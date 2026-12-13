@@ -1,0 +1,390 @@
+{
+  "unit": "house",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "house-1",
+      "name": "Her Mark, the first game's title (id four-dollars)",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "her mark"
+      ],
+      "instead": "last-train's own title; a branding line that says a cow bears 'her mark' echoes the first game. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The first game's title [read: docs/yard/last-train/research/what-binds.md R8]; a brand on a cow is a pun a writer reaches for [judged]."
+    },
+    {
+      "id": "house-2",
+      "name": "Augie Sloane, the ex-cop detective",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "augie sloane"
+      ],
+      "instead": "last-train's own hero, the cow. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The first game's hero [read: docs/yard/beast/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-3",
+      "name": "Dot Pruitt and Ida Pruitt, the girl sold on account and her mother",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "dot pruitt",
+        "ida pruitt"
+      ],
+      "instead": "last-train's own cast. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The first game's hook and recurring cast [read: docs/yard/beast/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-4",
+      "name": "Alderman Corwin Ashworth, the villain in gray gloves",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "corwin ashworth",
+        "alderman ashworth"
+      ],
+      "instead": "last-train's own villain. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The first game's villain behind its three bosses [read: docs/yard/beast/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-5",
+      "name": "Silas Fenn, the Ragman, and Mayor Ambrose Hale, the first two bosses",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "silas fenn",
+        "ambrose hale",
+        "mayor hale"
+      ],
+      "instead": "last-train's own bosses (LN220). A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "Act 1's and Act 2's bosses [read: docs/yard/beast/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-6",
+      "name": "Harrow, the city, 1931",
+      "kind": "place",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "last-train's own places. 'Harrow' is also a farm tool, and the Harrowing of Hell is public domain: a reader checks a use. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The first game's city [read: docs/yard/last-train/research/what-binds.md R8]; the word alone is common, so a reader checks it [judged]."
+    },
+    {
+      "id": "house-7",
+      "name": "Double Shift, the first game's rare skill card (raises the spend limit by 2 for the turn, exhausts)",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "The owner's Double Shift (LN217) is his own word for last-train; the first game's card of that name is a different card. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "Found in the first game's cards [read: docs/yard/last-train/research/what-binds.md R8]; the name is in own.txt, so it takes no match string [read: docs/yard/last-train/research/what-binds.md R1]."
+    },
+    {
+      "id": "house-8",
+      "name": "Dead Man, the first game's Act 3 foe",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "last-train's own foes; the owner's Dead Man's Switch is his own word. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "Found in the first game's Act 3 foes [read: docs/yard/last-train/research/what-binds.md R8]; a match would flag the owner's own card, so a reader checks it [judged]."
+    },
+    {
+      "id": "house-9",
+      "name": "The first game's turn: a card played for energy, or kept in hand and spent at the turn's end for symbols that fill a case's steps",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "last-train's play-or-install, whose second use builds a train that stays and fires.",
+      "why": "The first game's turn [read: docs/yard/beast/research/what-binds.md R11; read: docs/yard/last-train/research/engine-costs.md R2]."
+    },
+    {
+      "id": "house-10",
+      "name": "Drunk, the first game's risk: a drink now, its cost on later turns",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "last-train's own risk, if it has one.",
+      "why": "The first game's risk module [read: docs/yard/last-train/research/engine-costs.md R2]."
+    },
+    {
+      "id": "house-11",
+      "name": "The King Below, the second game's title (id delve)",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "the king below"
+      ],
+      "instead": "last-train's own title and its own Hell's ruler. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's title [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-12",
+      "name": "Wren, Keld, Tansy and Marl, the second game's hero and recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "keld"
+      ],
+      "instead": "last-train's own cast. Wren, Tansy and Marl are common words (a bird, a plant, a soil): a reader checks them. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's cast [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-13",
+      "name": "The King, the ruler under the ground who sends his things up every night to pull the hero's house down",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "last-train's Devil, who must be more than a ruler below sending things up (Q-house-9). A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's villain [read: docs/yard/last-train/research/what-binds.md R9]; the words are common, so a reader checks a use [judged]."
+    },
+    {
+      "id": "house-14",
+      "name": "The Great Tor and the Mason, the second game's first two bosses",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "great tor"
+      ],
+      "instead": "last-train's own bosses (LN220). 'The Mason' is a common trade: a reader checks it. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's bosses [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-15",
+      "name": "The Long Meadow and the King's Stair, the second game's first two acts",
+      "kind": "place",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "long meadow",
+        "king's stair"
+      ],
+      "instead": "last-train's own places; a pasture pun on 'the long meadow' echoes the second game. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's acts [read: docs/yard/last-train/research/what-binds.md R9]; a meadow is a cow's place, so the pun is near [judged]."
+    },
+    {
+      "id": "house-16",
+      "name": "Drive Home, the second game's starter card",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "drive home"
+      ],
+      "instead": "last-train's own card names; a cattle-drive pun on 'drive home' echoes the second game. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's starter card [read: docs/yard/last-train/research/what-binds.md R9]; a cattle drive is a cow pun a writer reaches for [judged]."
+    },
+    {
+      "id": "house-17",
+      "name": "Raise the Fold, the second game's card",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "raise the fold"
+      ],
+      "instead": "last-train's own card names; a fold is a pen for stock. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The second game's card [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-18",
+      "name": "The course: a row of blocks fired left to right by one Work; built things keep their block and fire at every Work; a card's width is its only cost; no energy",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "last-train's train: every card played with energy or installed; installed cards stay for the fight and the train is never laid again; foes act on it.",
+      "why": "The second game's defining module [read: docs/yard/last-train/research/what-binds.md R9; read: docs/yard/last-train/research/engine-costs.md R19]."
+    },
+    {
+      "id": "house-19",
+      "name": "Swing Through: fire the next card on the row twice",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "The owner's Double Shift (LN217), built as given, reads the carriage before it; the line that keeps it the train's is T3's.",
+      "why": "The second game's act-again card [read: docs/yard/last-train/research/engine-costs.md R19]."
+    },
+    {
+      "id": "house-20",
+      "name": "The noise: an arrival told now, brought in a turn later, billed at a later turn's start",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "last-train's own risk and arrivals.",
+      "why": "The second game's risk module [read: docs/yard/last-train/research/engine-costs.md R20]."
+    },
+    {
+      "id": "house-21",
+      "name": "The forge: ore dug in a fight raises a card's tier between fights",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "last-train's own growth between fights.",
+      "why": "The second game's act between fights [read: docs/yard/last-train/research/engine-costs.md R2]."
+    },
+    {
+      "id": "house-22",
+      "name": "Everybody Back In, the third game's title (id beast) and one of its cards",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "everybody back in"
+      ],
+      "instead": "last-train's own lines; herding the damned aboard with 'everybody back in' echoes the third game. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's title and card [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-23",
+      "name": "The Beast, the third game's hero",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "last-train's cow. 'Beast' is the common word for a head of cattle and the Beast of Revelation is public domain: a reader checks a use. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's hero [read: docs/yard/last-train/research/what-binds.md R10]; the word alone is common [judged]."
+    },
+    {
+      "id": "house-24",
+      "name": "The Porter, the third game's villain, who holds every door open ('After you')",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "A porter on a train is a common job; a villain who holds every door open is the third game's. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's villain [read: docs/yard/last-train/research/what-binds.md R10]; the word alone is common, so a reader checks it [judged]."
+    },
+    {
+      "id": "house-25",
+      "name": "The Counting Man, the Director and SCP-3125, the third game's bosses",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "counting man",
+        "scp-3125"
+      ],
+      "instead": "last-train's own bosses (LN220). A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's bosses [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-26",
+      "name": "Nan, Gus, Ruth and the Thing from the Bottom, the third game's recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "thing from the bottom"
+      ],
+      "instead": "last-train's own cast. Nan, Gus and Ruth are common names: a reader checks them. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's cast [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-27",
+      "name": "Head Count, the third game's card, and the head count its cells pay by",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "head count"
+      ],
+      "instead": "last-train's own names; a head of cattle is a cow pun a writer reaches for. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's card and growth system [read: docs/yard/last-train/research/what-binds.md R10]; the pun is near [judged]."
+    },
+    {
+      "id": "house-28",
+      "name": "Room for One More, the third game's card",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "room for one more"
+      ],
+      "instead": "last-train's own lines for the damned picked up (LN213). A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's card [read: docs/yard/last-train/research/what-binds.md R10]; a carriage taking on the damned is the same phrase [judged]."
+    },
+    {
+      "id": "house-29",
+      "name": "The pen: Fright to a thing's nerve; at the press things at their nerve run into the pen; bars hold; a shut door cages",
+      "kind": "mechanic",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "last-train's foes are fought, and the train acts every turn by itself.",
+      "why": "The third game's defining module [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-30",
+      "name": "The hundred days chalked on a door",
+      "kind": "mechanic",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "last-train's own counts, held to L75.",
+      "why": "The third game's count [read: docs/yard/last-train/research/what-binds.md R10; read: docs/yard/beast/research/what-binds.md R4]."
+    },
+    {
+      "id": "house-31",
+      "name": "The Deep Cells, the Offices and the Yard, the third game's acts",
+      "kind": "place",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "deep cells"
+      ],
+      "instead": "last-train's own places. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The third game's acts [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-32",
+      "name": "Mothlight, the Moth game's title",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "mothlight"
+      ],
+      "instead": "last-train's own title. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The Moth game's title [read: docs/yard/last-train/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-33",
+      "name": "Pip, the Moth game's hero",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "instead": "last-train's cow. 'Pip' is a common word: a reader checks it. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The Moth game's hero in its words [read: docs/yard/last-train/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-34",
+      "name": "Glass Harbour, the Drowned Choir and Midnight Sound, the Moth game's three coasts",
+      "kind": "place",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "glass harbour",
+        "drowned choir"
+      ],
+      "instead": "last-train's own places. 'Midnight sound' is a common phrase: a reader checks it. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The Moth game's acts [read: docs/yard/last-train/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-35",
+      "name": "The Buoy King, Mother of Bells and the Last Eclipse, the Moth game's bosses",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "buoy king",
+        "mother of bells",
+        "last eclipse"
+      ],
+      "instead": "last-train's own bosses (LN220). A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The Moth game's bosses [read: docs/yard/last-train/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-36",
+      "name": "The night ferry guided home by three beacons",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "night ferry"
+      ],
+      "instead": "last-train's train, which the cow rides and stole; a ferry of the dead is public domain, the Moth game's night ferry is its own. A reuse is a choice, said in the stage that makes it, never a default.",
+      "why": "The Moth game's hook [read: docs/yard/last-train/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-37",
+      "name": "The wick: end the turn with exactly one energy to gain Grit",
+      "kind": "mechanic",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "instead": "last-train's own turn.",
+      "why": "The Moth game's defining module [read: docs/yard/last-train/research/what-binds.md R11]."
+    }
+  ]
+}

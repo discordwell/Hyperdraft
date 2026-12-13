@@ -1,0 +1,250 @@
+{
+  "unit": "order",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "order-1",
+      "name": "The Defect's orbs: elemental spheres channelled into a few slots, each acting every turn, the oldest pushed out and evoked when the slots are full, all raised by Focus",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "cards installed in carriages for the fight and fired in line, each by its own text, with no elements, push-out evoke or Focus",
+      "why": "The reference game's own pieces that act by themselves [read: docs/yard/last-train/research/order.md R1, R2]."
+    },
+    {
+      "id": "order-2",
+      "name": "A row of up to five jokers scored left to right on each poker hand, with jokers that copy a neighbour (to the right, or the leftmost) and jokers that retrigger cards",
+      "kind": "mechanic",
+      "owner": "a video game (Balatro)",
+      "match": [],
+      "instead": "a train of installed cards in a fight with foes, with no poker hands, chips times Mult, blinds or antes",
+      "why": "Balatro's defining row [read: docs/yard/last-train/research/order.md R10, R11, R13, R14]."
+    },
+    {
+      "id": "order-3",
+      "name": "Balatro",
+      "kind": "name",
+      "owner": "a video game (Balatro)",
+      "match": ["balatro"],
+      "instead": "",
+      "why": "The game's title, read for its joker row [read: docs/yard/last-train/research/order.md R11]."
+    },
+    {
+      "id": "order-4",
+      "name": "Naneinf, Balatro's overflowed score",
+      "kind": "phrase",
+      "owner": "a video game (Balatro)",
+      "match": ["naneinf"],
+      "instead": "the game's own word for a score past counting, if it needs one",
+      "why": "The score Balatro shows past about 1.8e308, kept by its maker as iconic [read: docs/yard/last-train/research/order.md R17]."
+    },
+    {
+      "id": "order-5",
+      "name": "Amber Acorn and Crimson Heart, Balatro's last-ante bosses that flip and shuffle the jokers, or disable one each hand",
+      "kind": "name",
+      "owner": "a video game (Balatro)",
+      "match": ["amber acorn", "crimson heart"],
+      "instead": "the game's own names for foes that act on the train's order",
+      "why": "Balatro's showdown blinds against the joker row [read: docs/yard/last-train/research/order.md R15, R16]."
+    },
+    {
+      "id": "order-6",
+      "name": "A team of five pets that fights with no input, front pet first, on Faint and Hurt triggers; Tiger repeats the pet ahead, Parrot copies it",
+      "kind": "mechanic",
+      "owner": "a video game (Super Auto Pets)",
+      "match": [],
+      "instead": "a hand played each turn beside a train that fires in line; no shop of pets, no team that fights by itself",
+      "why": "Super Auto Pets' defining fight [read: docs/yard/last-train/research/order.md R23, R24, R25, R26]."
+    },
+    {
+      "id": "order-7",
+      "name": "Super Auto Pets",
+      "kind": "name",
+      "owner": "a video game (Super Auto Pets)",
+      "match": ["super auto pets"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R23, R40]."
+    },
+    {
+      "id": "order-8",
+      "name": "Cow, a Super Auto Pets pet that fills the food shop with two free Milk when bought",
+      "kind": "character",
+      "owner": "a video game (Super Auto Pets)",
+      "match": [],
+      "look": "a pet called Cow whose act is to stock free Milk; checked by eye against any cow that gives milk to the train's crew",
+      "instead": "the hero's own milk and udder jokes, written for this game",
+      "why": "A cow that gives milk in a game read here; its name is the game's own word, so it is checked by eye [read: docs/yard/last-train/research/order.md R23]."
+    },
+    {
+      "id": "order-9",
+      "name": "Items on a board that fire on real-time cooldowns, sped by Haste and Charge, stopped by Slow and Freeze, used again by Multicast",
+      "kind": "mechanic",
+      "owner": "a video game (The Bazaar)",
+      "match": [],
+      "instead": "turns, not cooldowns; one fixed order from the locomotive to the caboose",
+      "why": "The Bazaar's defining board [read: docs/yard/last-train/research/order.md R29, R30, R31, R32]."
+    },
+    {
+      "id": "order-10",
+      "name": "The Bazaar",
+      "kind": "name",
+      "owner": "a video game (The Bazaar)",
+      "match": ["the bazaar"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R35]."
+    },
+    {
+      "id": "order-11",
+      "name": "Multicast, The Bazaar's word for an item used more than once each time it fires",
+      "kind": "phrase",
+      "owner": "a video game (The Bazaar)",
+      "match": ["multicast"],
+      "instead": "the game's own word for a carriage that fires again",
+      "why": "The Bazaar's keyword [read: docs/yard/last-train/research/order.md R30]."
+    },
+    {
+      "id": "order-12",
+      "name": "Items on a grid of bags, linked by star and diamond cells, firing on cooldowns and paid from a stamina pool, with Fatigue at nightfall",
+      "kind": "mechanic",
+      "owner": "a video game (Backpack Battles)",
+      "match": [],
+      "instead": "a line of carriages, not a grid; turns, not seconds",
+      "why": "Backpack Battles' defining board [read: docs/yard/last-train/research/order.md R37, R38, R39]."
+    },
+    {
+      "id": "order-13",
+      "name": "Backpack Battles",
+      "kind": "name",
+      "owner": "a video game (Backpack Battles)",
+      "match": ["backpack battles"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R37]."
+    },
+    {
+      "id": "order-14",
+      "name": "Backpack Hero",
+      "kind": "name",
+      "owner": "a video game (Backpack Hero)",
+      "match": ["backpack hero"],
+      "instead": "",
+      "why": "The game's title, read in delve's research for items placed in a bag [read: docs/yard/delve/research/deckbuilders.md R29, R31]."
+    },
+    {
+      "id": "order-15",
+      "name": "A slot machine of 5 reels by 4 whose symbols are placed at random each spin, act on adjacent symbols and pay coins toward rent",
+      "kind": "mechanic",
+      "owner": "a video game (Luck be a Landlord)",
+      "match": [],
+      "instead": "a train whose carriages keep their places for the fight",
+      "why": "Luck be a Landlord's defining machine [read: docs/yard/last-train/research/order.md R41, R43]."
+    },
+    {
+      "id": "order-16",
+      "name": "Luck be a Landlord",
+      "kind": "name",
+      "owner": "a video game (Luck be a Landlord)",
+      "match": ["luck be a landlord"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R41]."
+    },
+    {
+      "id": "order-17",
+      "name": "Hearthstone Battlegrounds",
+      "kind": "name",
+      "owner": "a video game (Hearthstone)",
+      "match": ["hearthstone"],
+      "instead": "",
+      "why": "The game's title, read for its Battlegrounds mode [read: docs/yard/last-train/research/order.md R44]."
+    },
+    {
+      "id": "order-18",
+      "name": "Bob's Tavern, where Battlegrounds players buy minions",
+      "kind": "place",
+      "owner": "a video game (Hearthstone)",
+      "match": ["bob's tavern"],
+      "instead": "the game's own shop between fights",
+      "why": "Battlegrounds' shop [read: docs/yard/last-train/research/order.md R44]."
+    },
+    {
+      "id": "order-19",
+      "name": "Brann Bronzebeard and Baron and Titus Rivendare, minions whose aura makes Battlecries or Deathrattles fire again",
+      "kind": "character",
+      "owner": "a video game (Hearthstone)",
+      "match": ["brann bronzebeard", "rivendare"],
+      "instead": "the game's own carriage that fires another again",
+      "why": "Battlegrounds' act-again pieces [read: docs/yard/last-train/research/order.md R45, R46, R47]."
+    },
+    {
+      "id": "order-20",
+      "name": "Minions that attack by themselves from leftmost to rightmost, with no input in combat, arranged freely in the Recruit Phase",
+      "kind": "mechanic",
+      "owner": "a video game (Hearthstone)",
+      "match": [],
+      "instead": "a train fired from the locomotive to the caboose while the player plays a hand",
+      "why": "Battlegrounds' combat [read: docs/yard/last-train/research/order.md R44]."
+    },
+    {
+      "id": "order-21",
+      "name": "Vampire Survivors",
+      "kind": "name",
+      "owner": "a video game (Vampire Survivors)",
+      "match": ["vampire survivors"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R48]."
+    },
+    {
+      "id": "order-22",
+      "name": "Up to six weapons that fire on their own cooldowns while the player moves; a maxed weapon and its passive item evolve at a chest",
+      "kind": "mechanic",
+      "owner": "a video game (Vampire Survivors)",
+      "match": [],
+      "instead": "carriages that fire in line each turn, with the hand still played",
+      "why": "Vampire Survivors' weapons [read: docs/yard/last-train/research/order.md R48]."
+    },
+    {
+      "id": "order-23",
+      "name": "Frostpunk",
+      "kind": "name",
+      "owner": "a video game (Frostpunk)",
+      "match": ["frostpunk"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R50]."
+    },
+    {
+      "id": "order-24",
+      "name": "A city's heat generator whose Overdrive adds a heat level while a stress meter climbs to an explosion, with a warning at 95% and a last choice to sacrifice a Steam Core or children",
+      "kind": "mechanic",
+      "owner": "a video game (Frostpunk)",
+      "match": [],
+      "instead": "the train's own overload, with its own count, threshold and price, and no children sacrificed",
+      "why": "Frostpunk's defining overload, beside the owner's boiler (LN213, LN217) [read: docs/yard/last-train/research/order.md R50]."
+    },
+    {
+      "id": "order-25",
+      "name": "Factorio",
+      "kind": "name",
+      "owner": "a video game (Factorio)",
+      "match": ["factorio"],
+      "instead": "",
+      "why": "The game's title [read: docs/yard/last-train/research/order.md R52]."
+    },
+    {
+      "id": "order-26",
+      "name": "The Robot's CPU: each die calculated fills a meter; an exact hit pays a jackpot, going over makes all equipment vanish until next turn",
+      "kind": "mechanic",
+      "owner": "a video game (Dicey Dungeons)",
+      "match": [],
+      "instead": "an overload of the train's own, not a dice meter with a jackpot",
+      "why": "Dicey Dungeons' push-your-luck hero [read: docs/yard/last-train/research/order.md R51]."
+    },
+    {
+      "id": "order-27",
+      "name": "Heat of 3 or more at the end of a turn costs 1 hull",
+      "kind": "mechanic",
+      "owner": "a video game (Cobalt Core)",
+      "match": [],
+      "instead": "the owner's Heat (LN216, LN217), with a threshold and price a later stage writes and checks against this one",
+      "why": "Cobalt Core's overheat, the nearest rule read to the owner's Runaway Boiler [read: docs/yard/delve/research/deckbuilders.md R22]."
+    }
+  ]
+}

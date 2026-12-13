@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/char.car_salvage_crew.attack.png",
+ "prompt": "The reference image is the side view of one railway car at rest. Paint that same car again, matching its shape, length, wheels, trucks, paint and every part exactly, at the same scale and in the same place on the canvas, now at work as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A salvage car: a flatcar with a small wooden tool shed at one end, a hanging lantern glowing lemon-white, and a pile of salvaged scrap iron, spare wheels and rail ends lashed down with rope. Its tool shed and its flatcar's sides are freshly painted a bright jade green, the colour of the cars that bring cards and energy. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nAt work: the tool shed's door flung wide open with bright lemon-white light pouring out of it, the lantern swinging, and one salvaged cogwheel tossed up into the air above the scrap pile, the ropes snapped loose.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.car_salvage_crew.idle.png",
+   "sha256": "0ee43167efacf1b7e7823f35592e15dab7830178adcf329e8c8d714e8b0b5344"
+  }
+ ],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGBA",
+ "sha256": "0ff878c277956d503a29b5fd65f4cb4b1db6fbd74e417d276b08e54b1057d203",
+ "generation_id": "38072fb3-8230-4a8c-86b3-c45376bf3232",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-37-03-01a26f68-1d74-7de2-a5ed-a9ed2085c32a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f68-1d74-7de2-a5ed-a9ed2085c32a/exec-d31eb07b-ac66-40a9-8b10-31b0f8abbbc3.png",
+ "wall_seconds": 59.5,
+ "tool_seconds": 34.5
+}

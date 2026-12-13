@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/painted/bg.steerworks.flats.png",
+ "prompt": "A wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is iron blue, the colour of a cold stove: the sky is deep blue at the top and paler azure along the horizon, lit from below by furnaces, and the steam in it is white.\nThe Steerworks, the Devil's works on the slag flats. Along the horizon, foundries, rolling mills, cranes and tall chimneys stacked like haystacks in iron-blue silhouette, their furnace mouths burning blue-white, with white steam rising from them. A huge lime-green full moon sits exactly on the horizon behind the works, half of it showing, its light catching the edges of the steam. Far off, a whole town of chimneys and sheds rolls along on great iron wheels as tall as houses. The ground below the horizon is pale blue-green slag with a few dark cinder ruts.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. Everything in the picture is far away, calm and softly painted, in big simple shapes that pale with distance. The whole lower three fifths of the picture, from the horizon down to the bottom edge, is open, level ground seen from the side: plain, quiet and smooth, one soft colour with only a few low tufts, stones or ruts set far apart, and nothing standing on it. No figures, no animals, no vehicles, no train and no railway track anywhere.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "d9d23833e0b45c7a4f454de9ef9c04548ddd6a4aadac55f240394f91a402214e",
+ "generation_id": "4d59ccff-df09-4303-8265-ce25d179bfca",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-33-52-01a26f65-315b-7d61-8cbc-64ce828d17cd.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f65-315b-7d61-8cbc-64ce828d17cd/exec-e9d535c6-970d-4b5c-9c10-7d8858cabf50.png",
+ "wall_seconds": 48.5,
+ "tool_seconds": 28.7
+}

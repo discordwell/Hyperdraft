@@ -1,0 +1,205 @@
+{
+  "population": {
+    "what": "each game's pack and pose plan as its manifest names them",
+    "commit": "4f39e6467",
+    "games": [
+      "four-dollars",
+      "delve",
+      "beast",
+      "only-skating"
+    ]
+  },
+  "counts": [
+    {
+      "game": "four-dollars",
+      "pack": "noir",
+      "enemyKinds": {
+        "total": 43,
+        "byAct": {
+          "1": {
+            "swarm": 1,
+            "skirmisher": 1,
+            "bruiser": 4,
+            "minion": 2,
+            "caller": 1,
+            "nuisance": 1,
+            "rival": 2,
+            "elite": 3,
+            "boss": 1
+          },
+          "2": {
+            "minion": 2,
+            "bruiser": 3,
+            "gunner": 1,
+            "honest man": 1,
+            "caller": 1,
+            "nuisance": 1,
+            "blocker": 1,
+            "support": 1,
+            "rival of a step": 1,
+            "elite": 3,
+            "boss": 1
+          },
+          "3": {
+            "swarm": 1,
+            "hitter": 1,
+            "support": 2,
+            "bruiser": 2,
+            "wall": 1,
+            "tenant": 1,
+            "boss": 2,
+            "elite": 3
+          }
+        }
+      },
+      "fights": {
+        "byAct": {
+          "1": {
+            "normal": 21,
+            "boss": 3,
+            "elite": 3
+          },
+          "2": {
+            "normal": 17,
+            "boss": 1,
+            "elite": 3
+          },
+          "3": {
+            "normal": 13,
+            "elite": 3,
+            "boss": 10
+          }
+        },
+        "kindsAFight": {
+          "median": 4,
+          "most": 6
+        }
+      },
+      "pool": {
+        "cards": 100,
+        "relics": 56
+      },
+      "poses": null
+    },
+    {
+      "game": "delve",
+      "pack": "delve-probe",
+      "enemyKinds": {
+        "total": 17,
+        "byAct": {
+          "1": {
+            "regular": 4,
+            "elite": 1,
+            "boss": 1
+          },
+          "2": {
+            "regular": 4,
+            "elite": 1,
+            "boss": 1
+          },
+          "3": {
+            "regular": 3,
+            "elite": 1,
+            "boss": 1
+          }
+        }
+      },
+      "fights": {
+        "byAct": {
+          "1": {
+            "normal": 5,
+            "elite": 1,
+            "boss": 1
+          },
+          "2": {
+            "normal": 5,
+            "elite": 1,
+            "boss": 1
+          },
+          "3": {
+            "normal": 4,
+            "elite": 1,
+            "boss": 1
+          }
+        },
+        "kindsAFight": {
+          "median": 1,
+          "most": 2
+        }
+      },
+      "pool": {
+        "cards": 22,
+        "relics": 0
+      },
+      "poses": {
+        "perKind": 5,
+        "bossExtra": 1
+      }
+    },
+    {
+      "game": "beast",
+      "pack": "beast-probe",
+      "enemyKinds": {
+        "total": 8,
+        "byAct": {
+          "1": {
+            "regular": 5,
+            "elite": 2,
+            "boss": 1
+          }
+        }
+      },
+      "fights": {
+        "byAct": {
+          "1": {
+            "normal": 21,
+            "elite": 3,
+            "boss": 1
+          }
+        },
+        "kindsAFight": {
+          "median": 2,
+          "most": 3
+        }
+      },
+      "pool": {
+        "cards": 49,
+        "relics": 15
+      },
+      "poses": {
+        "perKind": 4,
+        "bossExtra": 1
+      }
+    },
+    {
+      "game": "only-skating",
+      "pack": "scaffold",
+      "enemyKinds": {
+        "total": 1,
+        "byAct": {
+          "1": {
+            "regular": 1
+          }
+        }
+      },
+      "fights": {
+        "byAct": {
+          "1": {
+            "normal": 3,
+            "elite": 1,
+            "boss": 1
+          }
+        },
+        "kindsAFight": {
+          "median": 1,
+          "most": 1
+        }
+      },
+      "pool": {
+        "cards": 3,
+        "relics": 0
+      },
+      "poses": null
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "meta": {
+    "unit": "T1 founder",
+    "written": "2026-12-13",
+    "game": "Tony Hawk's Pro Skater 1 + 2 (the skating kind's founder; D1)",
+    "population": "Tony Hawk's Pro Skater 1 + 2 (Vicarious Visions, 2020; on Steam since 2023), the remake of the series' first two games on their own park layouts and handling code, and the latest release of them. All platforms (PlayStation 4 and 5, Xbox One and Series X/S, Switch, Windows); a line that says PC is PC only. Skate Tour, the career, at default settings: the Default moveset, no assists. Read on 2026-12-13 from the publisher's support pages (by page), the series' fan wiki and English Wikipedia (each through api.php, at the revision a row names), GameSpot's review (through the Wayback Machine, as the page refused), a GamesRadar+ news item, four guide sites (by page) and the store's appdetails. No screen was seen in play, and the store's six screenshots show skating with no display, so where a screen's layout or its words at rest are not stated, the row says so. Why it stands for the founder: the first game took skating games into 3D and its 'goal-based progress' was 'mimicked in similar games for years to come' [read: founder R36]; this release keeps its layouts and handling and is its current form [read: founder R1, R11].",
+    "tags": {
+      "read": "the row's affordances and words at rest are stated by the pages its 'source' names",
+      "inferred": "the row's affordances follow from the named pages but no page states them whole",
+      "judged": "the reader's opinion. Every 'serves' line carries its own tag in brackets: [read] when a source states the reason, otherwise [inferred] or [judged]"
+    },
+    "note": "DESIGN 6.6: each line is marked ours, changed or absent with its reason at T2 and G2. Source ids are founder.md's References. A line names an affordance and its need, never the founder's interface look: its names, goal kinds and sounds are in belongs/founder.json."
+  },
+  "screens": {
+    "rows": [
+      {
+        "screen": "First launch: calibration and the tutorial",
+        "affordances": [
+          "a two-step brightness calibration (black point, then white point) the first time the game starts; it can be redone from the display options",
+          "an optional tutorial offered at first launch, and open at any time from the Extras menu",
+          "fifteen lessons, each starting when the skater reaches its place in the park"
+        ],
+        "words_at_rest": "the lesson names: Movement, Ollie, Flip Tricks, Pools, Catching Air On Vert, Grab Tricks, Grind Tricks, Manuals, Lip Tricks, Wallride, Reverts, Gaps, Special Meter and Tricks, Combos, Scoring",
+        "serves": "Teaches each verb in a park, in the order a chain uses them, and ends with combos and scoring [inferred: from the lesson list, founder R9, R21]. The publisher sends a struggling player back to it: 'If you have trouble Skating, don't forget you can revisit the Tutorials' [read: founder R6].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1+2 Accessibility' (founder R9); Gamepressure, 'Tony Hawks Pro Skater 1+2: Starting tips' (founder R21); Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Scoring and Combos' (founder R6)",
+        "checked": "support pages dated 10/28/20 and 09/03/20, and the guide page, read by page on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "The hub and its top bar",
+        "affordances": [
+          "the main menu, called the Hub, with a bar of tabs along its top; Skater, Skate Shop, Challenges and Profile are among them",
+          "a choice between the first game's tour and the second's, with a row of mode icons; the third icon is Free Skate, which leads to a park list",
+          "Create a Park, which opens My Parks; Extras, which holds the tutorial; the options",
+          "the current skater's name, with a button prompt beside it that opens skater select",
+          "the Featured list of challenges, where a challenge ready to claim waits"
+        ],
+        "words_at_rest": "the tab names, the two tours' names, the current skater's name and the featured challenges' names; the full list of tabs is not stated by the sources",
+        "serves": "One screen from which every mode, the skater and the rewards are reached [inferred: from founder R3, R4, R5, R17]. The featured challenges answer 'what now?': 'If you're not sure what to do next, check out the Featured List of Challenges in the Hub and Pause Menu for inspiration' [read: founder R6].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Advancement and Customization' (founder R4), 'The Tony Hawk's Pro Skater 1 + 2 Lineup' (founder R5), 'Tony Hawk's Pro Skater 1 + 2 Create a Park' (founder R7), 'Tony Hawk's Pro Skater 1+2 Accessibility' (founder R9); PowerPyx, 'Tony Hawk's Pro Skater 1+2 Gap Locations (All Gaps)' (founder R17)",
+        "checked": "support pages dated 09/03/20 and 10/28/20, and the guide page of 2020-09-11, read by page on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Skater select",
+        "affordances": [
+          "choose one of 21 pro skaters: 13 from the first two games and 8 new ones",
+          "secret skaters, unlocked in play, join the list",
+          "each pro skates a style (vert, street or park), which sets where that skater's stat points lie in each park",
+          "custom skater slots: an empty one opens Create-A-Skater"
+        ],
+        "words_at_rest": "the skaters' names; nothing else is stated by the sources",
+        "serves": "In the first game Tony Hawk chose the other pros 'based on their skills, personalities and diversity', and each chose their own clothes and special tricks [read: founder R12]; critics called the remake's roster 'a beacon of diversity and representation' [read: founder R11]. A style ties each skater to a route through each park [inferred: from founder R20].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Lineup' (founder R5); Push Square, 'Tony Hawk's Pro Skater 1 + 2: All Stat Points Locations' (founder R20); English Wikipedia, 'Tony Hawk's Pro Skater' and 'Tony Hawk's Pro Skater 1 + 2' (founder R12, R11)",
+        "checked": "support page dated 09/03/20 and the guide page read by page on 2026-12-13; Wikipedia revisions 1390637432 and 1348582445 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Create-A-Skater",
+        "affordances": [
+          "name and hometown",
+          "skating style and starting stats",
+          "stance and push style",
+          "tricks and stats, as for a pro",
+          "look: the board (its colours, graphic and wheels), clothes, hats, shoes, face, hair, make-up, tattoos and voice",
+          "new items come from challenges, the shop and play"
+        ],
+        "words_at_rest": "the category names and the item names",
+        "serves": "A skater of the player's own to wear what they earn: 'While the options for customizing Pro Skaters are limited, you can customize a ton of things for your Custom Skater' [read: founder R4]; the reviewer found the rewards 'all about making your created skater look cool' [read: founder R15]. The editor came in the second game, with the park editor [read: founder R13].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Lineup' and 'Advancement and Customization' (founder R5, R4); Gamepressure, 'Tony Hawks Pro Skater 1+2: Character creation' (founder R22); GameSpot's review (founder R15); English Wikipedia, 'Tony Hawk's Pro Skater 2' (founder R13)",
+        "checked": "support pages dated 09/03/20 and the guide page read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03; Wikipedia revision 1390637535 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Skater: tricks and trick slots",
+        "affordances": [
+          "for the chosen skater, set which direction gives which grab, flip and lip trick",
+          "set the direction and buttons of each special trick",
+          "trick slots: more special tricks can be equipped as the skater earns slots, by completing that skater's challenges",
+          "also open from the pause menu during a session (Skater, then Tricks)"
+        ],
+        "words_at_rest": "the trick names and their inputs; nothing else is stated by the sources",
+        "serves": "Lets the player put the tricks they want on the inputs they can reach mid-chain, and makes a wider set of specials the reward for a skater's challenges [inferred: from founder R5, R9]. In the first game each pro chose their own special tricks [read: founder R12].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1+2 Accessibility' and 'The Tony Hawk's Pro Skater 1 + 2 Lineup' (founder R9, R5); English Wikipedia, 'Tony Hawk's Pro Skater' (founder R12)",
+        "checked": "support pages dated 10/28/20 and 09/03/20 read by page on 2026-12-13; Wikipedia revision 1390637432 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Skater: stats and stat points",
+        "affordances": [
+          "stats that set a skater's abilities, among them Air, Hangtime, Ollie and Speed",
+          "spend a stat point by moving right on a stat; re-spec at any time",
+          "stat points are found in the parks of both tours, three a park, placed by the skater's style",
+          "each skater collects their own: points found with one skater are not available to another"
+        ],
+        "words_at_rest": "the stat names and their values; how the points left to spend show is not stated by the sources",
+        "serves": "Makes one skater stronger across sessions and sends the player through each park to find the points [inferred: from founder R3, R18]. Stat points as pick-ups came from the third game; before it the player found cash in the parks and bought stats with it, which 'encouraged you to explore every nook', and the reviewer found 1 + 2's points 'miss the mark' since a skater need not cover the whole park [read: founder R15]. The publisher: switch tours 'to take breaks or grab some Stat Points from another Tour' [read: founder R3].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Tours' and 'Lineup' (founder R3, R5); Push Square, 'Mall - All Park Goals, Gaps, and Challenges' and 'All Stat Points Locations' (founder R18, R20); GameSpot's review (founder R15)",
+        "checked": "support pages dated 09/03/20 and the guide pages read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "Tour and park select",
+        "affordances": [
+          "two tours, one for each game, nine parks in each; the second tour's last park is a secret",
+          "goal parks, finished by goals, and competition parks, finished by medals",
+          "parks unlock in a fixed order within a tour; the player may switch tours at any time",
+          "highlighting a park shows the goals or the medal it needs before the next park opens",
+          "finishing a tour in full unlocks secret parks and other rewards",
+          "from November 2020, Solo Tour replays a whole tour with one skater from reset goals; the shared tours were renamed Crew Tours"
+        ],
+        "words_at_rest": "the tour and park names, and the highlighted park's unlock requirement, such as eight park goals",
+        "serves": "Lays the career out as an ordered list the player sees ahead, and lets a stuck player go to the other tour [inferred: from founder R3]. Solo Tour answers a gap the reviewer found: a goal done once was done for every skater, so his second skater found 'all of the goals had already been completed' [read: founder R15, R16].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Tours' (founder R3); GamesRadar+, 'Tony Hawk's Pro Skater 1 + 2 adds more than 100 new challenges to help you level up' (founder R16); GameSpot's review (founder R15); Push Square, 'Mall - All Park Goals, Gaps, and Challenges' (founder R18)",
+        "checked": "support page dated 09/03/20, the news item of 2020-11-05 and the guide page read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "Loading screen",
+        "affordances": [
+          "shown while a park loads, with a pro-tip on every loading screen",
+          "in the first game, the loading screen listed the park's goals",
+          "loading and restarting take time: up to five seconds to restart a session in the reviewer's game"
+        ],
+        "words_at_rest": "one tip",
+        "serves": "Teaches between sessions: 'All Loading Screens feature Pro-Tips that will help you improve your skating' [read: founder R6]. In the first game it set the session's targets before the timer started [read: founder R24, R36].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Scoring and Combos' (founder R6); Tony Hawk's Games Wiki, 'Career Mode' (founder R24); Game Developer, 'The History of Tony Hawk's Pro Skater: Ollies, Grabs, and Grinds' (founder R36); GameSpot's review (founder R15)",
+        "checked": "support page dated 09/03/20 and the history of 2009-03-10 read by page on 2026-12-13; wiki revision 21841 through api.php on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "A park's goal list",
+        "affordances": [
+          "score goals in three tiers (High, Pro and Sick) and, in the second game's parks, a High Combo in one chain",
+          "collect five letters spelling the sport's name, placed around the park",
+          "collect or break five of one thing the park holds (in the mall, five toy robots and five directories)",
+          "land a named trick on a named spot",
+          "find the secret tape, hidden in a hard place",
+          "goals are kept between sessions: none need all be done in one run",
+          "a goal done counts for every skater",
+          "the publisher: the original games' goals, 'with a few new Goals sprinkled on top'"
+        ],
+        "words_at_rest": "each goal as a short line with its number, such as 'High Combo - 15,000'; where the list shows during a session is not stated by the sources",
+        "serves": "The tapes were 'directly inspired by the collection of stars in Super Mario 64', and the team made goals by drawing a level and asking what could be done in it [read: founder R12]. The first game's career aim was 'to capture the best sessions on videotape' [read: founder R36]. Each goal sends the player to one part of the park or one trick, so a short session of free skating has targets [inferred: from the goal kinds, founder R18].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Tours' (founder R3); Push Square, 'Mall - All Park Goals, Gaps, and Challenges' (founder R18); Tony Hawk's Games Wiki, 'Career Mode' (founder R24); English Wikipedia, 'Tony Hawk's Pro Skater' (founder R12); Game Developer's history (founder R36); GameSpot's review (founder R15)",
+        "checked": "support page dated 09/03/20 and the guide and history pages read by page on 2026-12-13; wiki revision 21841 and Wikipedia revision 1390637432 through api.php on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "The session: the skating screen and its display",
+        "affordances": [
+          "a two-minute timer for the session; a chain still going when it ends may finish",
+          "the score and the special meter",
+          "the trick string: the chain's tricks as they are added, with the multiplier",
+          "balance meters for grinds, manuals and lip tricks",
+          "a landing indicator and a stance indicator",
+          "a song notification when a track starts",
+          "in multiplayer, each player's score and name",
+          "each of these can be hidden in the options (HUD Visibility)",
+          "a gap landed shows its name in blue in the chain, with a camera sound (the series' rule)",
+          "the music gains reverb while the special meter is full and is muffled on a bail"
+        ],
+        "words_at_rest": "numbers and trick names: the score, the time, the chain's tricks and multiplier; a gap's name; the song's name for a moment. Where each element sits is not stated by the sources",
+        "serves": "'your main goal is to perform as many trick Combos as possible to earn the highest Score possible within a session' [read: founder R10]; the display keeps the chain and the risk to it (balance, landing, stance) on screen while the player skates [inferred: from the element list, founder R9]. The camera sound refers to skaters picking spots for photo shoots and footage [read: founder R28].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1+2 Accessibility' and 'Controls and Tricks in Tony Hawk's Pro Skater 1 + 2' (founder R9, R10); Tony Hawk's Games Wiki, 'Career Mode', 'Single Session' and 'Gap' (founder R24, R30, R28); GameSpot's review (founder R15)",
+        "checked": "support pages dated 10/28/20 and 06/23/21 read by page on 2026-12-13; wiki revisions 21841, 21840 and 21026 through api.php on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "The chain: how a combo scores and ends",
+        "affordances": [
+          "every trick landed in a chain adds its points to the chain's base",
+          "the multiplier rises with each trick, with each gap crossed mid-chain and with spins",
+          "a trick repeated in a chain scores less each time",
+          "manuals and reverts link tricks across flat ground and between ramps; a stance change by revert raises the score",
+          "the chain is cashed, its base times its multiplier, when the skater lands and rides on",
+          "a special trick, open while the special meter is full, scores far more than an ordinary one",
+          "a bail loses the whole chain"
+        ],
+        "words_at_rest": "the chain's base and multiplier, in the trick string",
+        "serves": "'you can't just button-mash your way there': variety and links are what score [read: founder R6]. The makers added manuals in the second game, having cut them from the first for time [read: founder R12, R13]; reverts, from the third, allow 'considerably longer combos' [read: founder R36]. The remake's design lead kept the first two games' layouts and brought in the later tricks: 'school is just like you remember it but now the possibilities of your combos are a whole lot different' [read: founder R39].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Scoring and Combos' (founder R6); English Wikipedia, 'Tony Hawk's Pro Skater 1 + 2', 'Tony Hawk's Pro Skater' and 'Tony Hawk's Pro Skater 2' (founder R11, R12, R13); Tony Hawk's Games Wiki, 'Combo' and 'Special Bar' (founder R27, R25); Game Developer's history (founder R36); Red Bull, 'The Wrap Up: Tony Hawk's Pro Skater 1 & 2 interview - the old is new again' (founder R39)",
+        "checked": "support page dated 09/03/20 and the history read by page on 2026-12-13; Wikipedia revisions 1348582445, 1390637432 and 1390637535 and wiki revisions 13497 and 19145 through api.php on 2026-12-13; the interview read in a browser on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "A bail",
+        "affordances": [
+          "the skater falls when a landing, grind, manual or lip trick fails, or on leaving the park's bounds",
+          "the chain's points are lost and the special meter empties",
+          "the fall plays with a tape-rewind effect, where the first games showed blood",
+          "pressing the face buttons gets the skater up faster",
+          "the music is muffled for a moment (a sound option)",
+          "an assist, No Bails, removes falls, and can keep the score off leaderboards",
+          "in the series, a bail out of bounds shows a joke line"
+        ],
+        "words_at_rest": "none stated for a plain bail; out of bounds, a joke line in the series, such as 'Out of bounds!' or 'Stay off my lawn!'",
+        "serves": "The price of a chain is all of it, so the player chooses when to land [inferred: from founder R6, R11]. The rewind effect replaced blood 'to save time' [read: founder R1], as the publisher's tip to get up faster also saves it [inferred: from founder R6].",
+        "source": "English Wikipedia, 'Tony Hawk's Pro Skater 1 + 2' (founder R11); Tony Hawk's Games Wiki, 'Tony Hawk's Pro Skater 1 + 2' and 'Bail' (founder R1, R29); Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Scoring and Combos' and 'Tony Hawk's Pro Skater 1+2 Accessibility' (founder R6, R9); GameSpot's review (founder R15)",
+        "checked": "Wikipedia revision 1348582445 and wiki revisions 21988 and 25204 through api.php on 2026-12-13; support pages dated 09/03/20 and 10/28/20 read by page on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Competition parks",
+        "affordances": [
+          "three parks in each tour are competitions: three one-minute runs before judges",
+          "five judges score each run; the highest and the lowest scores are dropped",
+          "the two best runs count; bails lower the score",
+          "bronze, silver and gold medals; a medal opens the next park",
+          "the crowd cheers a chain and boos a bail"
+        ],
+        "words_at_rest": "the judges' scores and the standings",
+        "serves": "'The jury bases its score on the variety, difficulty and quality of the performed tricks' [read: founder R13]; a park with no goal list, where style is judged [inferred: from founder R32].",
+        "source": "Tony Hawk's Games Wiki, 'Competition' (founder R32); Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Tours' (founder R3); English Wikipedia, 'Tony Hawk's Pro Skater' and 'Tony Hawk's Pro Skater 2' (founder R12, R13)",
+        "checked": "wiki revision 21885 and Wikipedia revisions 1390637432 and 1390637535 through api.php on 2026-12-13; support page dated 09/03/20 read by page on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "The end of a session",
+        "affordances": [
+          "when the two minutes end, a chain still going may finish; then the session ends",
+          "goals done in it stay done",
+          "XP and cash are earned in every mode; in Single Session the cash follows the score",
+          "the player goes again or leaves the park"
+        ],
+        "words_at_rest": "not stated by the sources read",
+        "serves": "A finished session leads straight to another: 'it's time to restart the two-minute timer and jump back in for one last go--which you already told yourself was three sessions prior' [read: founder R15]. The end shows what the session earned and offers the next go [inferred: from founder R4, R30].",
+        "source": "Tony Hawk's Games Wiki, 'Single Session' (founder R30); Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Advancement and Customization' and 'The Tony Hawk's Pro Skater 1 + 2 Tours' (founder R4, R3); GameSpot's review (founder R15)",
+        "checked": "wiki revision 21840 through api.php on 2026-12-13; support pages dated 09/03/20 read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "inferred"
+      },
+      {
+        "screen": "Pause menu",
+        "affordances": [
+          "stops the session",
+          "Retry restarts the session; a restart took up to five seconds in the reviewer's game",
+          "Game Options: View Gaps, and Game Mods with the assists",
+          "Skater, then Tricks: change trick inputs mid-session",
+          "the featured challenges"
+        ],
+        "words_at_rest": "menu labels; the full list is not stated by the sources",
+        "serves": "Going again is the founder's main move between sessions: the originals 'were quite snappy, and you were able to restart your run quickly if you weren't happy with how your session was going' [read: founder R15].",
+        "source": "Tony Hawk's Games Wiki, 'Single Session' (founder R30); PowerPyx, 'Tony Hawk's Pro Skater 1+2 Gap Locations (All Gaps)' (founder R17); Activision Support, 'Tony Hawk's Pro Skater 1+2 Accessibility' and 'Scoring and Combos' (founder R9, R6); GameSpot's review (founder R15)",
+        "checked": "wiki revision 21840 through api.php on 2026-12-13; the guide page of 2020-09-11 and support pages dated 10/28/20 and 09/03/20 read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "The gaps list",
+        "affordances": [
+          "Pause, Game Options, View Gaps, during a session",
+          "every gap of the park in a fixed order; one found shows white with the times it was landed; one not found is grey",
+          "536 gaps in the release; finding all of them earns an achievement",
+          "a gap is an aerial, grind, manual, lip, wallride or ground line (the series)"
+        ],
+        "words_at_rest": "the gaps' names and counts",
+        "serves": "Gaps 'originate from real-life stunt spots performed by professional skateboarders', and the camera sound refers to picking spots for footage [read: founder R28]; the list names every line the park holds, so a player learns the park by name [inferred: from founder R17]. The second game first made the gaps a checklist viewable from a menu [read: founder R13].",
+        "source": "PowerPyx, 'Tony Hawk's Pro Skater 1+2 Gap Locations (All Gaps)' (founder R17); Tony Hawk's Games Wiki, 'Gap' (founder R28); English Wikipedia, 'Tony Hawk's Pro Skater 2' (founder R13)",
+        "checked": "the guide page of 2020-09-11 read by page on 2026-12-13; wiki revision 21026 and Wikipedia revision 1390637535 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Challenges",
+        "affordances": [
+          "five categories: Skater, Combo, Skate Park, Multiplayer and Create a Park; a challenge is not tied to one park",
+          "a featured list, a browser of every challenge, and collections (Rookie, Veteran, Legend)",
+          "a completed challenge waits in the featured list until claimed",
+          "every challenge pays XP and cash; some give gear; a skater's own challenges give trick slots, outfits and boards",
+          "assists block some challenges",
+          "more than 100 more, in ten sets, came in November 2020"
+        ],
+        "words_at_rest": "each challenge's name and progress, and Claim",
+        "serves": "Challenges are 'designed to help you learn how to play better, they encourage you to play in new ways and help push you (and your Scores) to new heights' [read: founder R4]. Once the tours are done they 'give you compelling new goals to chase' [read: founder R15]; the November sets were tuned to make 'the road to level 100 more doable' [read: founder R16].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Advancement and Customization' and 'The Tony Hawk's Pro Skater 1 + 2 Lineup' (founder R4, R5); Gamepressure, 'Starting tips' (founder R21); GameSpot's review (founder R15); GamesRadar+'s news item (founder R16)",
+        "checked": "support pages dated 09/03/20, the guide page and the news item of 2020-11-05 read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "Skate Shop and level",
+        "affordances": [
+          "XP raises the player's level; cash buys items",
+          "items: apparel, boards, tattoos, logos for clothing, and props for Create a Park; highlight one and Accept",
+          "new items unlock as the level rises; the level runs to 100",
+          "every mode earns XP and cash",
+          "no real-money purchases inside the game; items change looks only, never the score"
+        ],
+        "words_at_rest": "item names and prices, and the level",
+        "serves": "Pays for every session, in any mode, with something to show [inferred: from founder R4]. The reviewer: 'This feels fair', with 'no effect on your points, combos, or anything else' [read: founder R15].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Advancement and Customization' (founder R4); GamesRadar+'s news item (founder R16); GameSpot's review (founder R15)",
+        "checked": "support page dated 09/03/20 and the news item of 2020-11-05 read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03",
+        "tag": "read"
+      },
+      {
+        "screen": "Profile",
+        "affordances": [
+          "a player badge to customise",
+          "Hall of Fame leaderboards",
+          "the player's stats",
+          "Create a Park stats"
+        ],
+        "words_at_rest": "labels and numbers; nothing else is stated by the source",
+        "serves": "Shows the player's record across the whole game, beside the world's [inferred: from founder R4].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Advancement and Customization' (founder R4)",
+        "checked": "support page dated 09/03/20 read by page on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Free Skate and Single Session",
+        "affordances": [
+          "both open every park from the start",
+          "Free Skate: no timer, and no goals, medals or collectibles",
+          "Single Session: two minutes for the highest score, posted to the park's leaderboard; cash by the score",
+          "retry at any time from the pause menu"
+        ],
+        "words_at_rest": "park names and the score",
+        "serves": "Free Skate's purpose 'is training' [read: founder R31]; Single Session lets a player 'post your high Scores to each Park's Leaderboard to compare with friends and players around the world' [read: founder R3].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Tours' (founder R3); Tony Hawk's Games Wiki, 'Free Skate' and 'Single Session' (founder R31, R30)",
+        "checked": "support page dated 09/03/20 read by page on 2026-12-13; wiki revisions 21839 and 21840 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Speed Runs",
+        "affordances": [
+          "opened for a park by finishing all its goals in the tours",
+          "the park's goals reset; finish all of them as fast as possible",
+          "best times go on the park's leaderboard"
+        ],
+        "words_at_rest": "the time; nothing else is stated by the source",
+        "serves": "'a new game mode inspired by the THPS community' [read: founder R3].",
+        "source": "Activision Support, 'The Tony Hawk's Pro Skater 1 + 2 Tours' (founder R3)",
+        "checked": "support page dated 09/03/20 read by page on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Create-A-Park",
+        "affordances": [
+          "My Parks: create, save and publish",
+          "an editor with first-time tutorials and hints",
+          "pieces such as quarter pipes, ramps, rails, bikes, chairs and trees; Smart Pieces, bent and twisted to shape",
+          "change the look of the pieces and of the park",
+          "a name, a description, tags and a screenshot; publish online; a Remixable flag lets others edit a copy",
+          "a park browser; upvote and favourite a park",
+          "camera, snapping and hint options",
+          "cosmetic pieces unlocked by challenges and the shop"
+        ],
+        "words_at_rest": "piece names; the park's name, description and tags",
+        "serves": "'Ever dream of designing and skating your own skatepark?' [read: founder R7]. Sharing made it, for the reviewer, 'a far more enjoyable mode than it ever was in its early days' [read: founder R15]. A park editor came in the second game [read: founder R13, R33].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Create a Park' and 'Tony Hawk's Pro Skater 1+2 Accessibility' (founder R7, R9); Gamepressure, 'Park creation' (founder R23); GameSpot's review (founder R15); English Wikipedia, 'Tony Hawk's Pro Skater 2' (founder R13); Tony Hawk's Games Wiki, 'Create-A-Park' (founder R33)",
+        "checked": "support pages dated 09/03/20 and 10/28/20 and the guide page read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03; Wikipedia revision 1390637535 and wiki revision 21866 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Multiplayer",
+        "affordances": [
+          "local split screen for two: choose the mode and the park",
+          "online Quick Playlist with up to seven others: Jams (the top four win) and Competitive (only the top skater wins)",
+          "private matches on any park, created parks included",
+          "modes: Free Skate, Score Challenge, Combo Challenge, Trick Attack, Combo Mambo and Graffiti; Tag and H-O-R-S-E are local only",
+          "H-O-R-S-E: players take turns to beat the last combo score; a miss earns a letter; the word can be changed"
+        ],
+        "words_at_rest": "mode names and the players' scores",
+        "serves": "Graffiti turns objects to a player's colour by tricks, and a higher trick steals one [read: founder R8, R12]; H-O-R-S-E is skating's game of S.K.A.T.E., built on combos [read: founder R35]. Reviewers found the multiplayer short of options [read: founder R11].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1 + 2 Multiplayer' (founder R8); English Wikipedia, 'Tony Hawk's Pro Skater' and 'Tony Hawk's Pro Skater 1 + 2' (founder R12, R11); Tony Hawk's Games Wiki, 'Horse' (founder R35)",
+        "checked": "support page dated 09/03/20 read by page on 2026-12-13; Wikipedia revisions 1390637432 and 1348582445 and wiki revision 22734 through api.php on 2026-12-13",
+        "tag": "read"
+      },
+      {
+        "screen": "Options and Game Mods",
+        "affordances": [
+          "sound: skip track; a playlist to switch songs off; music and sound levels; the bail and special music effects; subtitles; the skater's voice",
+          "gameplay: vibration; wall-plant control; a 180 spin on both bumpers; invert camera; camera view near, low or far; HUD Visibility",
+          "display: brightness calibration",
+          "Game Mods: a moveset slider (Default, Classic THPS1, Classic THPS2) and assists (perfect rail, manual and lip balance; always special; no bails), which can keep a score off leaderboards and block some challenges",
+          "PC: four control presets and rebinding"
+        ],
+        "words_at_rest": "option labels and their values",
+        "serves": "The classic movesets give 'a more authentic experience akin to the originals' [read: founder R15]; the remake's lead: 'everything you remember from the first two games, it's there for everyone to experience' [read: founder R39]. The songs are part of the game's character: 'The soundtrack was going to be a part of the personality' [read: founder R37]; the playlist lets the player cut a song [read: founder R9].",
+        "source": "Activision Support, 'Tony Hawk's Pro Skater 1+2 Accessibility' (founder R9); Push Square, 'Tony Hawk's Pro Skater 1 + 2 Guide: Tips, Tricks, and All Collectibles' (founder R19); GameSpot's review (founder R15); Red Bull's interview (founder R39); The Ringer, 'Tricks, Kickflips, and Thumbsticks: An Oral History of the Making of Tony Hawk's Pro Skater' (founder R37)",
+        "checked": "support page dated 10/28/20 and the guide page read by page on 2026-12-13; the review through the Wayback Machine's copy of 2020-09-03; the interview read in a browser and the oral history of 2019-08-30 read by page on 2026-12-13",
+        "tag": "read"
+      }
+    ]
+  }
+}

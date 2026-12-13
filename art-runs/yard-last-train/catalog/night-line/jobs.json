@@ -1,0 +1,749 @@
+[
+ {
+  "key": "char/brand_hand/idle",
+  "kind": "char",
+  "file": "char.brand_hand.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing stooped and sly, the long branding iron held upright in both gloved hands, its burning end up beside his hat; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: a brand hand, one of the Devil's stockyard crew, an imp. A lanky, stooped imp as tall as a man, with very long thin limbs, knobbly knees and elbows, two small horns, a long narrow face and a sly grin of small teeth. He wears a long dust coat with a ragged hem, a wide flat-brimmed hat with a band, a neckerchief and heavy work gloves, and carries a long iron branding iron as long as he is tall, its end shaped into a short bar with a small curved horn rising at each end. It is read by its silhouette: a tall stooped figure in a long coat and a hat, with a long pole. His skin is grey-green like dead grass, his long dust coat pale bone, his wide hat bone grey with a deep raspberry-pink band, his neckerchief the same raspberry pink, a cool bluish pink and never scarlet, his shirt and trousers a dark neutral grey, his gloves and boots ash grey. The end of his long iron burns with a clean pale blue flame like a gas jet.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.brand_hand.idle.png"
+ },
+ {
+  "key": "char/brand_hand/attack",
+  "kind": "char",
+  "file": "char.brand_hand.attack.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the contact frame of a downward strike: lunging toward screen-left, the long branding iron swung down in both hands at arm's length, its burning end thrust forward low at the height of his knees; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: a brand hand, one of the Devil's stockyard crew, an imp. A lanky, stooped imp as tall as a man, with very long thin limbs, knobbly knees and elbows, two small horns, a long narrow face and a sly grin of small teeth. He wears a long dust coat with a ragged hem, a wide flat-brimmed hat with a band, a neckerchief and heavy work gloves, and carries a long iron branding iron as long as he is tall, its end shaped into a short bar with a small curved horn rising at each end. It is read by its silhouette: a tall stooped figure in a long coat and a hat, with a long pole. His skin is grey-green like dead grass, his long dust coat pale bone, his wide hat bone grey with a deep raspberry-pink band, his neckerchief the same raspberry pink, a cool bluish pink and never scarlet, his shirt and trousers a dark neutral grey, his gloves and boots ash grey. The end of his long iron burns with a clean pale blue flame like a gas jet.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.brand_hand.attack.png",
+  "refs": [
+   "../../raw/night-line/char.brand_hand.idle.png"
+  ]
+ },
+ {
+  "key": "char/brand_hand/hit",
+  "kind": "char",
+  "file": "char.brand_hand.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: struck from screen-left: jolted backward, hat knocked askew, knees buckling, the branding iron flung up and away from him in one hand; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: a brand hand, one of the Devil's stockyard crew, an imp. A lanky, stooped imp as tall as a man, with very long thin limbs, knobbly knees and elbows, two small horns, a long narrow face and a sly grin of small teeth. He wears a long dust coat with a ragged hem, a wide flat-brimmed hat with a band, a neckerchief and heavy work gloves, and carries a long iron branding iron as long as he is tall, its end shaped into a short bar with a small curved horn rising at each end. It is read by its silhouette: a tall stooped figure in a long coat and a hat, with a long pole. His skin is grey-green like dead grass, his long dust coat pale bone, his wide hat bone grey with a deep raspberry-pink band, his neckerchief the same raspberry pink, a cool bluish pink and never scarlet, his shirt and trousers a dark neutral grey, his gloves and boots ash grey. The end of his long iron burns with a clean pale blue flame like a gas jet.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.brand_hand.hit.png",
+  "refs": [
+   "../../raw/night-line/char.brand_hand.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_caboose/idle",
+  "kind": "char",
+  "file": "char.car_caboose.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A caboose, the last car of the train: a short wooden car with a small raised cupola on its roof, pale ash-grey wooden sides with jade lining, small square windows lit lemon-white, a little railed platform at each end and a lemon-white tail lamp at the back. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_caboose.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_coal_shovel/idle",
+  "kind": "char",
+  "file": "char.car_coal_shovel.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A coal car: a low open wagon heaped high with coal, lemon-white embers glowing between the lumps, and a big iron coal shovel stuck upright in the heap. Its wooden sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_coal_shovel.idle.png"
+ },
+ {
+  "key": "char/car_coal_shovel/attack",
+  "kind": "char",
+  "file": "char.car_coal_shovel.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one railway car at rest. Paint that same car again, matching its shape, length, wheels, trucks, paint and every part exactly, at the same scale and in the same place on the canvas, now at work as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A coal car: a low open wagon heaped high with coal, lemon-white embers glowing between the lumps, and a big iron coal shovel stuck upright in the heap. Its wooden sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nAt work: the whole heap of coal blazing lemon-white from within, far brighter than at rest, with a fountain of lemon-white embers leaping up from it and the shovel tossed up above the heap, scattering glowing coals.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_coal_shovel.attack.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_coupling_rod/idle",
+  "kind": "char",
+  "file": "char.car_coupling_rod.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A turntable car: a flatcar carrying a low round turntable ring of pale steel lying flat on its bed, with one long heavy steel coupling rod resting across it on two cradles, a big coupling hook at each end of the rod. Its flatcar's sides and the turntable's rim are freshly painted bone white, the colour of the cars that work the train itself. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_coupling_rod.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_dead_mans_switch/idle",
+  "kind": "char",
+  "file": "char.car_dead_mans_switch.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A switch car: a flatcar with one very tall railway switch lever standing upright at its middle in a curved steel quadrant frame, a round grip handle at its top and a heavy counterweight at its foot, and one small signal lamp on a short post glowing lemon-white. Its flatcar's sides and the lever's frame are freshly painted bone white, the colour of the cars that work the train itself. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_dead_mans_switch.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_dining_car/idle",
+  "kind": "char",
+  "file": "char.car_dining_car.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A short dining car: a closed passenger car with a gently curved roof, its wooden sides freshly painted a bright jade green, the colour of the cars that bring cards and energy, and a row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them; nobody inside. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_dining_car.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_dining_car/attack",
+  "kind": "char",
+  "file": "char.car_dining_car.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one railway car at rest. Paint that same car again, matching its shape, length, wheels, trucks, paint and every part exactly, at the same scale and in the same place on the canvas, now at work as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A short dining car: a closed passenger car with a gently curved roof, its wooden sides freshly painted a bright jade green, the colour of the cars that bring cards and energy, and a row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them; nobody inside. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nAt work: every window blazing far brighter lemon-white than at rest, the end door standing open with light spilling out, and three small puffs of white steam rising from the roof vents.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_dining_car.attack.png",
+  "refs": [
+   "../../raw/night-line/char.car_dining_car.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_double_shift/idle",
+  "kind": "char",
+  "file": "char.car_double_shift.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A flywheel car: a flatcar carrying two big identical spoked pale steel flywheels standing upright side by side along its length, joined to each other by one long steel connecting rod, with a small shift bell on a post between them. Its flatcar's sides and the flywheels' frames are freshly painted bone white, the colour of the cars that work the train itself. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_double_shift.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_empty/idle",
+  "kind": "char",
+  "file": "char.car_empty.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A plain empty flatcar: a low flat bed of pale ash-grey planks with low plank sides, nothing on it. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_empty.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_runaway_boiler/idle",
+  "kind": "char",
+  "file": "char.car_runaway_boiler.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank and its flatcar's sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat, with pale steel bands round the tank. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_runaway_boiler.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_salvage_crew/idle",
+  "kind": "char",
+  "file": "char.car_salvage_crew.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A salvage car: a flatcar with a small wooden tool shed at one end, a hanging lantern glowing lemon-white, and a pile of salvaged scrap iron, spare wheels and rail ends lashed down with rope. Its tool shed and its flatcar's sides are freshly painted a bright jade green, the colour of the cars that bring cards and energy. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_salvage_crew.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_salvage_crew/attack",
+  "kind": "char",
+  "file": "char.car_salvage_crew.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one railway car at rest. Paint that same car again, matching its shape, length, wheels, trucks, paint and every part exactly, at the same scale and in the same place on the canvas, now at work as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A salvage car: a flatcar with a small wooden tool shed at one end, a hanging lantern glowing lemon-white, and a pile of salvaged scrap iron, spare wheels and rail ends lashed down with rope. Its tool shed and its flatcar's sides are freshly painted a bright jade green, the colour of the cars that bring cards and energy. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nAt work: the tool shed's door flung wide open with bright lemon-white light pouring out of it, the lantern swinging, and one salvaged cogwheel tossed up into the air above the scrap pile, the ropes snapped loose.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_salvage_crew.attack.png",
+  "refs": [
+   "../../raw/night-line/char.car_salvage_crew.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_steam_hammer/idle",
+  "kind": "char",
+  "file": "char.car_steam_hammer.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A steam-hammer car: a flatcar carrying a tall pale steel steam-hammer frame like a pile driver, two upright girders with a heavy iron hammer head raised between them, a small boiler and pipes at its foot. Its girders and its flatcar's sides are freshly painted a bright azure blue, the colour of the cars that strike. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_steam_hammer.idle.png",
+  "refs": [
+   "../../raw/night-line/char.car_coal_shovel.idle.png"
+  ]
+ },
+ {
+  "key": "char/car_steam_hammer/attack",
+  "kind": "char",
+  "file": "char.car_steam_hammer.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of one railway car at rest. Paint that same car again, matching its shape, length, wheels, trucks, paint and every part exactly, at the same scale and in the same place on the canvas, now at work as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A steam-hammer car: a flatcar carrying a tall pale steel steam-hammer frame like a pile driver, two upright girders with a heavy iron hammer head raised between them, a small boiler and pipes at its foot. Its girders and its flatcar's sides are freshly painted a bright azure blue, the colour of the cars that strike. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nAt work: the heavy hammer head slammed all the way down onto its anvil block, with a burst of lemon-white sparks flying out sideways from the blow and two jets of white steam shooting from its cylinder.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.car_steam_hammer.attack.png",
+  "refs": [
+   "../../raw/night-line/char.car_steam_hammer.idle.png"
+  ]
+ },
+ {
+  "key": "char/devil_rider/idle",
+  "kind": "char",
+  "file": "char.devil_rider.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this gentleman on foot. Paint the same man, matching his face, moustache, hat, horns, clothes, colours and proportions exactly, now on horseback as described below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite of one rider on one horse, the whole horse and rider in frame from the top of the hat to the hooves and from nose to tail, centred, filling about 80% of the canvas width, with clear margins.\nPose: the horse at a full gallop in exact profile facing screen-left, all four hooves off the ground; he sits easy and upright in the saddle, reins in one hand, touching the brim of his hat with two fingers of the other, smiling politely toward screen-left.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: the Devil riding beside the train. A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, polite smile. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them. He is in his shirtsleeves, with a waistcoat and a string tie and no coat, in trousers and tall riding boots. He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat. He rides a huge, lean, long-legged horse at a full gallop, with a plain saddle and a saddle blanket.\nHis face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, never pure black. His two short horns are pale bone. His horse is a glossy deep charcoal slate that reads as black and is never pure black, with long pale steel-grey highlights, small pale lemon eyes, and a raspberry saddle blanket under a charcoal saddle.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.devil_rider.idle.png",
+  "refs": [
+   "../../raw/night-line/char.villain.idle.png"
+  ]
+ },
+ {
+  "key": "char/devil_rider/attack",
+  "kind": "char",
+  "file": "char.devil_rider.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is this rider and his horse. Paint the same rider and the same horse, matching his face, hat, horns, clothes and colours and the horse's shape and colour exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite of one rider on one horse, the whole horse and rider in frame from the top of the hat to the hooves and from nose to tail, centred, filling about 80% of the canvas width, with clear margins.\nPose: the contact frame of a grab: the horse at a full gallop in exact profile facing screen-left; he leans far out of the saddle toward screen-left, one long arm stretched out at full reach with the hand open to seize something, the other hand on the reins, his smile gone thin.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: the Devil riding beside the train. A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, polite smile. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them. He is in his shirtsleeves, with a waistcoat and a string tie and no coat, in trousers and tall riding boots. He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat. He rides a huge, lean, long-legged horse at a full gallop, with a plain saddle and a saddle blanket.\nHis face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, never pure black. His two short horns are pale bone. His horse is a glossy deep charcoal slate that reads as black and is never pure black, with long pale steel-grey highlights, small pale lemon eyes, and a raspberry saddle blanket under a charcoal saddle.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.devil_rider.attack.png",
+  "refs": [
+   "../../raw/night-line/char.devil_rider.idle.png"
+  ]
+ },
+ {
+  "key": "char/devil_rider/hit",
+  "kind": "char",
+  "file": "char.devil_rider.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is this rider and his horse. Paint the same rider and the same horse, matching his face, hat, horns, clothes and colours and the horse's shape and colour exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite of one rider on one horse, the whole horse and rider in frame from the top of the hat to the hooves and from nose to tail, centred, filling about 80% of the canvas width, with clear margins.\nPose: struck from screen-left: the horse rearing back on its hind legs in profile facing screen-left, its head thrown up; he is rocked back in the saddle, one hand clamping his hat to his head, the other hauling on the reins, his eyes shut.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: the Devil riding beside the train. A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, polite smile. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them. He is in his shirtsleeves, with a waistcoat and a string tie and no coat, in trousers and tall riding boots. He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat. He rides a huge, lean, long-legged horse at a full gallop, with a plain saddle and a saddle blanket.\nHis face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, never pure black. His two short horns are pale bone. His horse is a glossy deep charcoal slate that reads as black and is never pure black, with long pale steel-grey highlights, small pale lemon eyes, and a raspberry saddle blanket under a charcoal saddle.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.devil_rider.hit.png",
+  "refs": [
+   "../../raw/night-line/char.devil_rider.idle.png"
+  ]
+ },
+ {
+  "key": "char/engine/idle",
+  "kind": "char",
+  "file": "char.engine.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: The Devil's own steam locomotive and its coal tender, coupled, side-on in exact profile facing screen-left, the whole engine in frame from the tip of the cowcatcher at the left to the back of the tender at the right: a long, tall nineteenth-century American steam locomotive with a big cowcatcher at the front, a big square headlamp on the smokebox, a tall flared smokestack, a long boiler with a steam dome and a sand dome, a bell, four large spoked driving wheels in a row joined by one long connecting rod, and two small leading wheels. Behind the boiler, where a cab would be, is an open footplate: a flat, bare iron deck at the height of the top of the driving wheels, completely open on the near side from the deck up to the roof, with no wall, no door, no window and no railing on the near side, under a curved roof held up by four slim iron corner posts. The deck is long and tall enough for a cow to stand on it, and it is empty: nobody and nothing stands on it. Behind the footplate a low tender heaped with coal, on two small four-wheeled trucks. All the wheels sit on one straight line along the bottom. No face on the smokebox, no legs, no driver, no smoke, no steam, no rails. Its iron is a glossy, muted slate: a dark greyish blue that reads as black at a distance but is never near black, its tops and curves catching long pale steel-grey highlights. Its four big driving wheels are painted a deep cool raspberry pink (a bluish crimson-pink, never scarlet, never orange-red) with pale steel rims; its connecting rod, rails, bands and cowcatcher are pale steel; its headlamp glass glows lemon-white; the tender's side carries one fine raspberry lining stripe. The roof posts of the footplate are joined at their tops by small pointed arches.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.engine.idle.png"
+ },
+ {
+  "key": "char/engine_gothic/idle",
+  "kind": "char",
+  "file": "char.engine_gothic.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is the side view of a steam locomotive and its tender. Paint that same locomotive again, at the same scale and in the same place on the canvas, with the same wheels, the same length, the same open footplate, the same tender and the same colours, and change only its ironwork as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: The Devil's own steam locomotive and its coal tender, coupled, side-on in exact profile facing screen-left, the whole engine in frame from the tip of the cowcatcher at the left to the back of the tender at the right: a long, tall nineteenth-century American steam locomotive with a big cowcatcher at the front, a big square headlamp on the smokebox, a tall flared smokestack, a long boiler with a steam dome and a sand dome, a bell, four large spoked driving wheels in a row joined by one long connecting rod, and two small leading wheels. Behind the boiler, where a cab would be, is an open footplate: a flat, bare iron deck at the height of the top of the driving wheels, completely open on the near side from the deck up to the roof, with no wall, no door, no window and no railing on the near side, under a curved roof held up by four slim iron corner posts. The deck is long and tall enough for a cow to stand on it, and it is empty: nobody and nothing stands on it. Behind the footplate a low tender heaped with coal, on two small four-wheeled trucks. All the wheels sit on one straight line along the bottom. No face on the smokebox, no legs, no driver, no smoke, no steam, no rails. Its iron is a glossy, muted slate: a dark greyish blue that reads as black at a distance but is never near black, its tops and curves catching long pale steel-grey highlights. Its four big driving wheels are painted a deep cool raspberry pink (a bluish crimson-pink, never scarlet, never orange-red) with pale steel rims; its connecting rod, rails, bands and cowcatcher are pale steel; its headlamp glass glows lemon-white; the tender's side carries one fine raspberry lining stripe. Its ironwork is Gothic, like a cathedral on wheels: the smokestack is a slender spire ringed with small pointed finials; the headlamp is a round rose window of lemon-white glass in an iron tracery frame; a row of slim flying buttresses braces the boiler along its side; the domes end in pointed finials; the cowcatcher is a row of tall lancet arches; and the footplate's roof is a steep pointed roof on four slim clustered columns with pointed arches between them. Every part is still big, simple and readable, with no fussy small detail.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.engine_gothic.idle.png",
+  "refs": [
+   "../../raw/night-line/char.engine.idle.png"
+  ]
+ },
+ {
+  "key": "char/herd/idle",
+  "kind": "char",
+  "file": "char.herd.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: standing in a row, all three side-on in exact profile facing screen-left, their hooves on one level line, their ears and tails blown back toward screen-right; nothing under their hooves: no roof, no car, no floor.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: the herd aboard, three cows the stolen train has picked up. Three cows standing close together side by side in a row, braced against the wind with their eyes half shut, plainly glad to be going. One is old and bony. They are real cattle drawn in a painted style, on four legs, with no tags, no brands and no clothes. It is read by its silhouette: three cows in a row. One is black and white, one a pale dun, one a soft grey.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.herd.idle.png"
+ },
+ {
+  "key": "char/hound/idle",
+  "kind": "char",
+  "file": "char.hound.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: running flat out in exact profile facing screen-left, all four legs gathered under it in mid-stride, head low and level, ears back, tail streaming out straight behind.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: one of the Devil's hounds, a huge hunting hound. A huge lean hunting hound as big as a pony, built like a greyhound, with a deep narrow chest, long thin legs, a long narrow head with long jaws, ears laid back and a long whip tail. It wears a broad collar with a small tag. It is read by its silhouette: a long, lean hound. Its short coat is a pale ash grey, a neutral grey with no violet in it, shading to a darker charcoal grey along its back, its muzzle and paws charcoal, its eyes glowing lime green. Its broad collar is deep raspberry pink, a cool bluish pink and never scarlet, with a small pale steel tag.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.hound.idle.png"
+ },
+ {
+  "key": "char/hound/attack",
+  "kind": "char",
+  "file": "char.hound.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: the contact frame of a lunge: at full stretch in mid-leap toward screen-left, front legs reaching forward, long jaws wide open, ears flat, tail streaming; exact profile facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: one of the Devil's hounds, a huge hunting hound. A huge lean hunting hound as big as a pony, built like a greyhound, with a deep narrow chest, long thin legs, a long narrow head with long jaws, ears laid back and a long whip tail. It wears a broad collar with a small tag. It is read by its silhouette: a long, lean hound. Its short coat is a pale ash grey, a neutral grey with no violet in it, shading to a darker charcoal grey along its back, its muzzle and paws charcoal, its eyes glowing lime green. Its broad collar is deep raspberry pink, a cool bluish pink and never scarlet, with a small pale steel tag.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.hound.attack.png",
+  "refs": [
+   "../../raw/night-line/char.hound.idle.png"
+  ]
+ },
+ {
+  "key": "char/hound/hit",
+  "kind": "char",
+  "file": "char.hound.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: struck from screen-left: thrown back onto its haunches, head twisted away and jaws shut, legs splayed, tail tucked; exact profile facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: one of the Devil's hounds, a huge hunting hound. A huge lean hunting hound as big as a pony, built like a greyhound, with a deep narrow chest, long thin legs, a long narrow head with long jaws, ears laid back and a long whip tail. It wears a broad collar with a small tag. It is read by its silhouette: a long, lean hound. Its short coat is a pale ash grey, a neutral grey with no violet in it, shading to a darker charcoal grey along its back, its muzzle and paws charcoal, its eyes glowing lime green. Its broad collar is deep raspberry pink, a cool bluish pink and never scarlet, with a small pale steel tag.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.hound.hit.png",
+  "refs": [
+   "../../raw/night-line/char.hound.idle.png"
+  ]
+ },
+ {
+  "key": "char/model_one/idle",
+  "kind": "char",
+  "file": "char.model_one.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: standing on its four wheels, both crane arms raised and folded, grab claws open; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Model One, a brand-new works machine from the Devil's foundries. A squat iron steam machine on four small flanged rail wheels, as tall as a man and twice as wide, with a fat riveted boiler body lying lengthwise, a short stack, one small round pressure gauge high on its side, and two long jointed iron crane arms ending in heavy grab claws. Its front end, toward screen-left, is a plain smooth domed boiler end with nothing on it at all: no gauge, no grate, no grille, no lamp, no door, nothing that could read as an eye or a mouth. It is a machine, not an animal or a person: no face, no eyes, no mouth, no teeth, no legs. It is read by its silhouette: a fat boiler on wheels with two long arms. Its iron is a muted grey-blue slate with pale steel rivets and bands, and one broad band of deep raspberry pink, a cool bluish pink and never scarlet, is painted round the middle of its boiler; the seams of its boiler glow lemon-white hot. Its front end is plain slate iron.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.model_one.idle.png"
+ },
+ {
+  "key": "char/model_one/attack",
+  "kind": "char",
+  "file": "char.model_one.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: the contact frame of a smash: one crane arm slammed down and forward at full reach toward screen-left with its grab claw closed, the other arm raised behind; its whole body tipped forward on its front wheels; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Model One, a brand-new works machine from the Devil's foundries. A squat iron steam machine on four small flanged rail wheels, as tall as a man and twice as wide, with a fat riveted boiler body lying lengthwise, a short stack, one small round pressure gauge high on its side, and two long jointed iron crane arms ending in heavy grab claws. Its front end, toward screen-left, is a plain smooth domed boiler end with nothing on it at all: no gauge, no grate, no grille, no lamp, no door, nothing that could read as an eye or a mouth. It is a machine, not an animal or a person: no face, no eyes, no mouth, no teeth, no legs. It is read by its silhouette: a fat boiler on wheels with two long arms. Its iron is a muted grey-blue slate with pale steel rivets and bands, and one broad band of deep raspberry pink, a cool bluish pink and never scarlet, is painted round the middle of its boiler; the seams of its boiler glow lemon-white hot. Its front end is plain slate iron.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.model_one.attack.png",
+  "refs": [
+   "../../raw/night-line/char.model_one.idle.png"
+  ]
+ },
+ {
+  "key": "char/model_one/hit",
+  "kind": "char",
+  "file": "char.model_one.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: struck from screen-left: rocked back onto its back wheels, both crane arms flung up and bent the wrong way, a rivet popping off; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Model One, a brand-new works machine from the Devil's foundries. A squat iron steam machine on four small flanged rail wheels, as tall as a man and twice as wide, with a fat riveted boiler body lying lengthwise, a short stack, one small round pressure gauge high on its side, and two long jointed iron crane arms ending in heavy grab claws. Its front end, toward screen-left, is a plain smooth domed boiler end with nothing on it at all: no gauge, no grate, no grille, no lamp, no door, nothing that could read as an eye or a mouth. It is a machine, not an animal or a person: no face, no eyes, no mouth, no teeth, no legs. It is read by its silhouette: a fat boiler on wheels with two long arms. Its iron is a muted grey-blue slate with pale steel rivets and bands, and one broad band of deep raspberry pink, a cool bluish pink and never scarlet, is painted round the middle of its boiler; the seams of its boiler glow lemon-white hot. Its front end is plain slate iron.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.model_one.hit.png",
+  "refs": [
+   "../../raw/night-line/char.model_one.idle.png"
+  ]
+ },
+ {
+  "key": "char/player/idle",
+  "kind": "char",
+  "file": "char.player.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one cow from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: standing four-square in exact profile facing screen-left, head up and level into the wind, ears blown back toward screen-right, calm and watchful, tail streaming back toward screen-right.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Daisy, a dairy cow who died, went to Cow Hell and stole the Devil's own train. A plain, lean, bony dairy cow on four legs: a long straight back, big square hip bones, a deep barrel body, a small udder, thin straight legs with neat hooves, and a long tail with a tuft. Her head is long and calm, with big dark eyes under heavy lids and a level, dry, unimpressed look, and big ears held out sideways; she has no horns. She has no brand, no clothes, no harness and no bell. She is plainly a real animal drawn in a painted style, not a mascot: never standing upright, no hands, no smile. Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.player.idle.png",
+  "refs": [
+   "../../raw/night-line/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/player/attack",
+  "kind": "char",
+  "file": "char.player.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one cow from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: the contact frame of a hard shove: in exact profile facing screen-left, leaning her whole weight forward, head lowered and thrust forward toward screen-left so her forehead leads, one front hoof stamped down hard in front of her, ears flattened back, eyes narrowed and set.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Daisy, a dairy cow who died, went to Cow Hell and stole the Devil's own train. A plain, lean, bony dairy cow on four legs: a long straight back, big square hip bones, a deep barrel body, a small udder, thin straight legs with neat hooves, and a long tail with a tuft. Her head is long and calm, with big dark eyes under heavy lids and a level, dry, unimpressed look, and big ears held out sideways; she has no horns. She has no brand, no clothes, no harness and no bell. She is plainly a real animal drawn in a painted style, not a mascot: never standing upright, no hands, no smile. Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.player.attack.png",
+  "refs": [
+   "../../raw/night-line/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/player/hit",
+  "kind": "char",
+  "file": "char.player.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one cow from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: struck from screen-right, from behind: jolted forward and down in exact profile facing screen-left, her hind end knocked up, her head turned back over her shoulder toward screen-right with her eyes squeezed shut and her ears pinned back, one hind hoof lifted off the ground.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Daisy, a dairy cow who died, went to Cow Hell and stole the Devil's own train. A plain, lean, bony dairy cow on four legs: a long straight back, big square hip bones, a deep barrel body, a small udder, thin straight legs with neat hooves, and a long tail with a tuft. Her head is long and calm, with big dark eyes under heavy lids and a level, dry, unimpressed look, and big ears held out sideways; she has no horns. She has no brand, no clothes, no harness and no bell. She is plainly a real animal drawn in a painted style, not a mascot: never standing upright, no hands, no smile. Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.player.hit.png",
+  "refs": [
+   "../../raw/night-line/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/stoker/idle",
+  "kind": "char",
+  "file": "char.stoker.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in three-quarter view facing screen-right, leaning on the upright shovel with both hands, looking up, unimpressed.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Clinker, the stoker of the Devil's own engine, a small imp. A small imp about as tall as a man's knee, round-bellied and short-legged, with a big round head, two stubby horns, big round eyes, a wide mouth, long thin arms with big hands and a thin pointed tail. He carries a coal shovel taller than he is, held upright beside him. His whole body is a deep charcoal-grey soot, so dark it reads as black but never pure black, with ash-grey smudges, his big round eyes lemon-white, the inside of his mouth soft greyish pink. His neckerchief is jade green. His shovel's blade is pale steel and its long handle pale ash wood.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.stoker.idle.png"
+ },
+ {
+  "key": "char/villain/idle",
+  "kind": "char",
+  "file": "char.villain.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing very straight with his weight on one hip, looking down toward screen-left with polite interest, the tally book held against his chest; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: the Devil, a courteous old cattleman who bought every cow in Cow Hell. A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, polite smile. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them. He is in his shirtsleeves, with a waistcoat and a string tie and no coat, in trousers and tall riding boots. He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat. He holds a small thick tally book closed against his chest in one hand, and his other thumb is hooked in his waistcoat pocket. His face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, with pale steel buttons, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, so dark it reads as black but never pure black. His two short horns are pale bone. His thick tally book is bound in raspberry cloth.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+  "out": "../../raw/night-line/char.villain.idle.png"
+ },
+ {
+  "key": "panel/act3_open",
+  "kind": "panel",
+  "file": "panel.act3_open.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference images show who and what is in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows the Devil, a very tall gentleman in shirtsleeves and a wide hat, the third shows the locomotive. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on and from a little below, a long slate-blue steam locomotive with raspberry-pink driving wheels thunders toward screen-left across a tall wooden trestle bridge high over a canyon of violet rock, sparks streaming back from its stack. The trestle behind it is on fire: tall lemon-white flames with pale lime edges climb its timbers at the right of the picture. A huge lime-green full moon hangs below the bridge, down in the canyon, shining up through the trestle's timbers. The night sky is a deep bottle green, with pale rose and lemon first light along a far rim. Beside the engine, galloping in the air level with its footplate and as tall as the engine itself, an enormous gentleman on an enormous charcoal horse rides toward screen-left, one long arm reaching out for the footplate; he is in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, facing forward, not looking at him. Far off in the green smoke, enormous dark riders on horseback, as tall as hills.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/panel.act3_open.png",
+  "refs": [
+   "../../raw/night-line/sheet.player.png",
+   "../../raw/night-line/char.villain.idle.png",
+   "../../raw/night-line/char.engine.idle.png"
+  ]
+ },
+ {
+  "key": "panel/devil_rides_up",
+  "kind": "panel",
+  "file": "panel.devil_rides_up.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference images show who and what is in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows the Devil, a very tall gentleman in shirtsleeves and a wide hat, the third shows the locomotive. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on, a long slate-blue steam locomotive with raspberry-pink driving wheels runs toward screen-left across pale dust and grey-green dead grass, under a deep violet dusk sky that glows rose along the horizon, with a small lime-green full moon high up. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, looking round at the rider. Beside the footplate, on the near side, a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, keeping pace, touching the brim of his wide hat to her with two fingers and smiling politely; he is in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his hat. The cow keeps her own cream and cocoa-brown colours and the man his white, raspberry and charcoal: the violet of the dusk stays in the sky and the dust. The ground is bare: no bones, no skulls, no fences near.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/panel.devil_rides_up.png",
+  "refs": [
+   "../../raw/night-line/sheet.player.png",
+   "../../raw/night-line/char.villain.idle.png",
+   "../../raw/night-line/char.engine.idle.png"
+  ]
+ },
+ {
+  "key": "panel/home_cab",
+  "kind": "panel",
+  "file": "panel.home_cab.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the whole lower two thirds of the picture is plain and calm: a wide bare floor of pale ash planks drawn with only three long plank lines, and above it a plain, smooth slate-blue wall with no rivets, no pipes and no panel lines; the firebox door is one plain round door with no rivets round it and no pipes under it, and the lever beside it is one simple shape; the coat is one simple shape with no buttons; the windows show a clear jade-green and rose dawn sky. This is a new image, not an edit of the reference.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nThe inside of the cab of the Devil's steam locomotive, seen side-on, a cosy cramped iron room at night: on the left the round firebox door in the back of the boiler, half open, its fire glowing lemon-white; gauges, valves and a long throttle lever on the boiler's back; a whistle cord hanging from the roof; on the right wall a large printed railroad chart pinned up beside a window, and a long charcoal frock coat hanging on an iron hook; through the windows a violet night sky glowing rose low down. The iron walls are deep slate blue with raspberry-pink lining stripes, the wooden floor pale ash. Nobody is in the cab.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/panel.home_cab.png",
+  "refs": [
+   "../../rejected/night-line/home_cab.r1.png"
+  ]
+ },
+ {
+  "key": "panel/intro_road",
+  "kind": "panel",
+  "file": "panel.intro_road.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference images show the people in this picture: the first shows Daisy, a brown-and-white dairy cow. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nThe first picture of the story, the road down. Night. A long dusty road winds down a canyon toward a violet glow far below. A long line of cattle walks down it nose to tail, driven by enormous dark riders on horseback, as tall as the canyon walls, whose hats are lost in violet smoke. Near the front of the line, a brown-and-white dairy cow with a lemon-yellow ear tag is turned half round, looking back up the road at the last pale rose light on the rim above. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/panel.intro_road.png",
+  "refs": [
+   "../../raw/night-line/sheet.player.png"
+  ]
+ },
+ {
+  "key": "bg/low_country/line",
+  "kind": "place",
+  "file": "bg.low_country.line.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference image is an earlier painting of this same place. Paint the same place again from the same viewpoint, keeping its walls, colours, light, layout and every thing in it where it is, and change only this: the small lime-green full moon sits lower in the sky, a third of the way down from the top edge to the horizon, well clear of the top edge, in the left half of the picture; nothing else changes. This is a new painting, not an edit of the reference.\nA wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is a violet dusk that never ends: the sky is deep violet at the top and glows rose along the horizon, lit from below, and the smoke in it is violet.\nThe Low Country, the bottom of Cow Hell. Along the horizon, long rows of empty cattle pens and stockyard fences in plum-violet silhouette, a few dead trees, and small clean pale blue branding fires burning like gas flames on posts. In the sky, enormous dark riders on horseback, as tall as hills, half lost in violet smoke, and a small lime-green full moon high up near the top of the picture. The moon is a third of the way down the sky, well clear of the top edge. The lower third of the sky, down to the horizon, is a wide band of clear rose pink. The ground below the horizon is a soft sage green, the colour of dead grass, plainly green and not grey, with a few bone-pale patches of dust.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. Everything in the picture is far away, calm and softly painted, in big simple shapes that pale with distance. The whole lower three fifths of the picture, from the horizon down to the bottom edge, is open, level ground seen from the side: plain, quiet and smooth, one soft colour with only a few low tufts, stones or ruts set far apart, and nothing standing on it. No figures, no animals, no vehicles, no train and no railway track anywhere.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/painted/bg.low_country.line.png",
+  "refs": [
+   "../../rejected/night-line/bg.low_country.line.r2.png"
+  ]
+ },
+ {
+  "key": "bg/steerworks/flats",
+  "kind": "place",
+  "file": "bg.steerworks.flats.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is iron blue, the colour of a cold stove: the sky is deep blue at the top and paler azure along the horizon, lit from below by furnaces, and the steam in it is white.\nThe Steerworks, the Devil's works on the slag flats. Along the horizon, foundries, rolling mills, cranes and tall chimneys stacked like haystacks in iron-blue silhouette, their furnace mouths burning blue-white, with white steam rising from them. A huge lime-green full moon sits exactly on the horizon behind the works, half of it showing, its light catching the edges of the steam. Far off, a whole town of chimneys and sheds rolls along on great iron wheels as tall as houses. The ground below the horizon is pale blue-green slag with a few dark cinder ruts.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. Everything in the picture is far away, calm and softly painted, in big simple shapes that pale with distance. The whole lower three fifths of the picture, from the horizon down to the bottom edge, is open, level ground seen from the side: plain, quiet and smooth, one soft colour with only a few low tufts, stones or ruts set far apart, and nothing standing on it. No figures, no animals, no vehicles, no train and no railway track anywhere.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/painted/bg.steerworks.flats.png"
+ },
+ {
+  "key": "bg/over_the_moon/trestles",
+  "kind": "place",
+  "file": "bg.over_the_moon.trestles.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is a deep bottle green: the sky is dark bottle green at the top and paler sea green along the horizon, lit from below by a lime-green light, and the smoke in it is green.\nOver the Moon, the high range at the rim of Cow Hell, so high that the moon is below it. Along the horizon, far canyon rims of violet rock, with pale rose and lemon first light along the farthest rim, and one far wooden trestle bridge burning with tall lemon-white flames. In the sky, enormous dark riders on horseback, as tall as hills, half lost in green smoke. There is no moon in the sky. The ground below the horizon is a level shelf of pale ash-grey grass and violet rock, and from a wide crack in it just under the horizon a strong lime-green glow shines upward, as if a huge moon were below the ground.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. Everything in the picture is far away, calm and softly painted, in big simple shapes that pale with distance. The whole lower three fifths of the picture, from the horizon down to the bottom edge, is open, level ground seen from the side: plain, quiet and smooth, one soft colour with only a few low tufts, stones or ruts set far apart, and nothing standing on it. No figures, no animals, no vehicles, no train and no railway track anywhere.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/painted/bg.over_the_moon.trestles.png"
+ },
+ {
+  "key": "card/coal_shovel",
+  "kind": "card",
+  "file": "card.coal_shovel.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: in the cab of a steam locomotive at night, a small soot-black imp with a jade-green neckerchief flings a big shovelful of coal into the open round firebox door, which blazes lemon-white; sparks fly; the cab's iron walls are deep slate blue.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/card.coal_shovel.png"
+ },
+ {
+  "key": "card/steam_hammer",
+  "kind": "card",
+  "file": "card.steam_hammer.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: in a foundry, a huge pale steel steam hammer slams down onto a bar of lemon-white hot iron on an anvil, a burst of lemon and white sparks flying; blue-grey slag walls and white steam behind.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/card.steam_hammer.png"
+ },
+ {
+  "key": "card/dining_car",
+  "kind": "card",
+  "file": "card.dining_car.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: a short jade-green dining car of a train at night, seen side-on from outside as it rushes along, its row of tall windows lit lemon-white from inside, and at every window the head of a cow riding along looking out at the night with her ears blown back, content. The cows are real cattle: no hands, no mugs, no clothes.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/card.dining_car.png"
+ },
+ {
+  "key": "card/runaway_boiler",
+  "kind": "card",
+  "file": "card.runaway_boiler.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: a huge riveted lemon-yellow boiler shaking on its flatcar, its safety valves screaming white steam, its seams glowing lemon-white, as the train crosses a burning wooden trestle high over a violet canyon under a lime-green moon.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/card.runaway_boiler.png"
+ },
+ {
+  "key": "card/coupling_rod",
+  "kind": "card",
+  "file": "card.coupling_rod.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen side-on at night, two railway cars of a moving train swap places in mid-air over the track: a bright azure-blue steam-hammer car and a bright lemon-yellow coal car arc past each other, lifted on one long pale steel coupling rod that turns like the hand of a clock, lemon-white sparks flying from its two hooks. Behind them a deep bottle-green night sky and far violet canyon rims. Only the two cars and the rod are in the picture: no locomotive, no driver, no animals and no people.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/card.coupling_rod.png"
+ },
+ {
+  "key": "card/double_shift",
+  "kind": "card",
+  "file": "card.double_shift.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen side-on at night, a bone-white flatcar carrying two big pale steel flywheels spinning so fast their spokes blur, joined by one long connecting rod, with a small bell on a post ringing between them and a ring of lemon-white sparks round each wheel. Behind it an iron-blue night sky, white steam, and far foundry chimneys in iron-blue silhouette. Only the one flatcar is in the picture: no locomotive, no driver, no animals and no people.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/night-line/card.double_shift.png"
+ },
+ {
+  "key": "relic/headlamp",
+  "kind": "relic",
+  "file": "relic.headlamp.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A big locomotive headlamp: a square iron lamp box of muted slate blue with a round glass lens glowing lemon-white, a little chimney on top and a bracket below to bolt it onto an engine, with pale steel bolts and one raspberry-pink lining stripe.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+  "out": "../../raw/night-line/relic.headlamp.png"
+ },
+ {
+  "key": "relic/bell",
+  "kind": "relic",
+  "file": "relic.bell.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A locomotive bell in its yoke: a big pale steel bell hung in a curved slate-blue iron yoke on a bracket, with a short jade-green pull rope, polished and gleaming.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+  "out": "../../raw/night-line/relic.bell.png"
+ },
+ {
+  "key": "relic/big_whistle",
+  "kind": "relic",
+  "file": "relic.big_whistle.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A big steam whistle: a tall pale steel whistle with three chimes of different lengths side by side on one slate-blue valve, with a short lever and a jade-green pull cord.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+  "out": "../../raw/night-line/relic.big_whistle.png"
+ }
+]

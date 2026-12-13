@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/relic.bell.png",
+ "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A locomotive bell in its yoke: a big pale steel bell hung in a curved slate-blue iron yoke on a bracket, with a short jade-green pull rope, polished and gleaming.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "7d1b48cd2fc040f345d2e5c12c8749a1f80a6a7bd3244602a247a8935044bb96",
+ "generation_id": "8ee4a377-71a3-43c1-b5be-657839ad3aec",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-39-44-01a26f6a-9029-7262-a3e8-0915477abd2c.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f6a-9029-7262-a3e8-0915477abd2c/exec-3b74ae5f-858a-4ff5-99e8-16ba1acbee62.png",
+ "wall_seconds": 41.6,
+ "tool_seconds": 25.7
+}

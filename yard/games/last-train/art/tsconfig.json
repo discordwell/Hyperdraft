@@ -1,0 +1,6 @@
+{
+  "//": "Last-train's art tables (games/last-train/art/tables.ts), as games/beast/art and games/delve/art have their own projects.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.ts"]
+}

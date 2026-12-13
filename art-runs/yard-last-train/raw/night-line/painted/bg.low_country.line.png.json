@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/painted/bg.low_country.line.png",
+ "prompt": "The reference image is an earlier painting of this same place. Paint the same place again from the same viewpoint, keeping its walls, colours, light, layout and every thing in it where it is, and change only this: the small lime-green full moon sits lower in the sky, a third of the way down from the top edge to the horizon, well clear of the top edge, in the left half of the picture; nothing else changes. This is a new painting, not an edit of the reference.\nA wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is a violet dusk that never ends: the sky is deep violet at the top and glows rose along the horizon, lit from below, and the smoke in it is violet.\nThe Low Country, the bottom of Cow Hell. Along the horizon, long rows of empty cattle pens and stockyard fences in plum-violet silhouette, a few dead trees, and small clean pale blue branding fires burning like gas flames on posts. In the sky, enormous dark riders on horseback, as tall as hills, half lost in violet smoke, and a small lime-green full moon high up near the top of the picture. The moon is a third of the way down the sky, well clear of the top edge. The lower third of the sky, down to the horizon, is a wide band of clear rose pink. The ground below the horizon is a soft sage green, the colour of dead grass, plainly green and not grey, with a few bone-pale patches of dust.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. Everything in the picture is far away, calm and softly painted, in big simple shapes that pale with distance. The whole lower three fifths of the picture, from the horizon down to the bottom edge, is open, level ground seen from the side: plain, quiet and smooth, one soft colour with only a few low tufts, stones or ruts set far apart, and nothing standing on it. No figures, no animals, no vehicles, no train and no railway track anywhere.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/rejected/night-line/bg.low_country.line.r2.png",
+   "sha256": "776293f8629ed8fe599a19c38495a304ca8393174475ad52009edfd8e0eb6b89"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "803d91e8f4382253a2c412f9d516a1a15d038106dae298fb180b4b604d180481",
+ "generation_id": "af518d78-4d86-472a-9aaf-12bd0de9e27a",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-53-10-01a26f76-da42-79c2-9e38-2a2da33fe1ea.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f76-da42-79c2-9e38-2a2da33fe1ea/exec-0a9e46c5-5073-4323-bca4-4d71ad85c43b.png",
+ "wall_seconds": 43.0,
+ "tool_seconds": 19.0
+}

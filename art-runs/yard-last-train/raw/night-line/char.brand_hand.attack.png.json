@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/char.brand_hand.attack.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the contact frame of a downward strike: lunging toward screen-left, the long branding iron swung down in both hands at arm's length, its burning end thrust forward low at the height of his knees; three-quarter view facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: a brand hand, one of the Devil's stockyard crew, an imp. A lanky, stooped imp as tall as a man, with very long thin limbs, knobbly knees and elbows, two small horns, a long narrow face and a sly grin of small teeth. He wears a long dust coat with a ragged hem, a wide flat-brimmed hat with a band, a neckerchief and heavy work gloves, and carries a long iron branding iron as long as he is tall, its end shaped into a short bar with a small curved horn rising at each end. It is read by its silhouette: a tall stooped figure in a long coat and a hat, with a long pole. His skin is grey-green like dead grass, his long dust coat pale bone, his wide hat bone grey with a deep raspberry-pink band, his neckerchief the same raspberry pink, a cool bluish pink and never scarlet, his shirt and trousers a dark neutral grey, his gloves and boots ash grey. The end of his long iron burns with a clean pale blue flame like a gas jet.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.brand_hand.idle.png",
+   "sha256": "3500de70d2f350874132a0e643cb63b24ce9ac39bcb3481476bd93fc658e94d9"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "c5e67446fd173953a226bac6ee60dba29be424efa3415fbe6fc7c128820f15d2",
+ "generation_id": "f7d981b4-8211-4226-82d3-155d932cc470",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-40-43-01a26f6b-7687-7332-9470-e0aebe39a632.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f6b-7687-7332-9470-e0aebe39a632/exec-36ebabe1-e045-40f8-8727-b976d0bf4036.png",
+ "wall_seconds": 61.5,
+ "tool_seconds": 34.3
+}

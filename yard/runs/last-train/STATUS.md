@@ -3,22 +3,22 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 0 of 250 agent-hours planned; 0 model runs (not planned); most: T0 0 of 8.9
+Bill: 8.8 of 250 agent-hours planned; 117 model runs (not planned); most: T1 2.9 of 8.9, T6 2.3 of 8.9, T3 2 of 8.9, T2 1.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 17 rows; 0 taken, 17 placed, 0 open, 0 red.
-Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness not made yet.
+Late notes: 30 rows; 19 taken, 11 placed, 0 open, 0 red.
+Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | running | 1 | first |  |  |  |
-| T2 | pending | 1 | first |  | needs T1 |  |
-| T6 | pending | 1 | first |  | needs T2 |  |
-| T3 | pending | 1 | first |  | needs T2, T6 |  |
-| T4 | pending | 1 | first |  | needs T3 |  |
+| T1 | done, passed | 1 | first |  |  | - Filed ask T1-sources-address (harness). Report written: results/T1/r1/p0/verifier.md. Late notes a |
+| T2 | done, passed | 1 | first |  |  | - Late notes read before finishing: LN209 to LN225, 17 rows, unchanged. |
+| T6 | done, passed | 1 | first |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
+| T3 | done, passed | 1 | first |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
+| T4 | running | 1 | first |  |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
-| T7 | pending | 1 | first |  | needs T5, T6 |  |
+| T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 14 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+## Open asks: 38 to the harness, 0 a stage must close, 1 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN209-holder (to harness, about yard/harness/ledger/rows.json): Row LN209 ("This session builds the whole game, its pictures and screens included.") waits on advisory check content.session-builds-it-c
@@ -61,3 +61,30 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
 - LN224-holder (to harness, about yard/harness/ledger/rows.json): Row LN224 ("With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that 
 - LN225-holder (to harness, about yard/harness/ledger/rows.json): Row LN225 ("The idea is rated 9.7 of 10 before anything is built.") waits on band check balance.pitch-rating, which no check holds yet. 
+- T1-refs-tool (to harness, about docs/yard/beast/research/references/measure_refs.py): The research stage's reference script is copied per game: delve's references/measure_refs.py, then beast's (634 li
+- T1-refs-batch (to harness, about docs/yard/last-train/research/references/measure_refs.py): When the harness holds one reference script (T1-refs-tool), take three changes last-train's copy needed: Com
+- T1-tags-no-map (to harness, about yard/tools/research/readers.py): tags.py lists no unknown reader in a research folder that has no research.md: a citation such as "[counted: `wc -l` of R19's `work.ts
+- T1-rendered-route (to harness, about docs/yard/last-train/research/look.md): LN221 asks for "a fully rendered side-on locomotive", which reads as painted to a finish or rendered from models (look.md s
+- T1-train-growth-reading (to harness, about docs/yard/last-train/research/engine-costs.md): Under LN214 and LN215 any card can be installed and fire every turn for the rest of the combat, so its act gr
+- T1-loop-w1-ln238 (to harness, about yard/harness/intake/test/apply.test.ts): The words lane's loop fails at the lane's base (97191afda) and at T1's join (282e1a91b), which changes only docs/yard/last-
+- T1-sources-address (to harness, about yard/tools/research/tags.py): research.tags (T1's gate) and tags.py read only a research folder's Markdown, so a visual reference named by an address in reference
+- T1-lint-common-word (to harness, about yard/tools/research/belongs.py): belongs.py lint accepts a common word alone as a match string, against the research contract's rule 7 ("never a common word alon
+- T1-refs-seal (to harness, about docs/yard/last-train/research/references/measure_refs.py): A hand-edited value in references/references.json passed the reference script's tests and research.tags (the 
+- T2-scene-stop (to harness, about yard/packages/core/src/content.ts): A kind of stop that is a scene with one optional step: a picture, a line or two, and a step taken or left that pays at once (scrip,
+- T2-herd-count (to harness, about yard/packages/core/src/mechanic.ts): A count across the run that a stop can raise outside a fight, shown on the top bar: last-train's herd aboard (LN213, "pick up damn
+- T2-trouble-mark (to harness, about yard/packages/core/src/run/map.ts): A second mark on a fight stop of the map, shown before the stop is chosen: where the fight's trouble comes from (Ahead, Alongside
+- T2-names-parity-row (to harness, about yard/harness/checks/research/names-list.check.ts): research.names-list lists `marks[1].screen` of every game's bible/screens.json, "Neow (run start)", against th
+- T2-away-span (to harness, about yard/packages/lint/src/story/runs.ts): story.pieces-read-as-intended passes a bible in which a person speaks while the story has them away, or before the scene that bri
+- T6-train-figure (to harness, about yard/packages/shell/src/stage/actors.ts): The shell stands one player figure with one plate. last-train's player is a train (LN214, LN215, LN219, LN222): the engine 
+- T6-screen-readings (to harness, about yard/harness/cmd/art.ts): `pnpm yard art check <screens folder>` prints no reading for a composed screen while the game has no accepted line (before a style is pi
+- T6-moving-ground (to harness, about yard/packages/shell/src/stage/backdrop.ts): The shell's backdrop is one still picture, cover-cropped, and a figure is one picture a pose. last-train's train never s
+- T6-train-stage (to harness, about yard/packages/shell/src/stage/director.ts): What the kept style asks of the fight stage, narrowing T6-train-figure (each car as its own figure works today, so no comp
+- T6-foe-ahead-facing (to harness, about yard/tools/art/check/game.ts): The art check's coverage gives every enemy of content the facing left (tools/art/check/game.ts wantedFromContent), and consistency
+- T6-car-coverage (to harness, about yard/tools/art/check/game.ts): Nothing asks each card of last-train for its car: the art check's coverage wants a card's picture (card.<id>) only, and LN222's own ch
+- T6-stale-anchors (to harness, about yard/tools/art/check/references/four-dollars.json): The first game's accepted screens and scenes in yard/tools/art/check/references/four-dollars.json were measured 
+- T3-run-after-draw (to harness, about yard/packages/core/src/engine/turn.ts): A defining-module member called after rule 13's energy and the turn's draw (a turn point between the draw and the first pla
+- T3-drawn-this-turn (to harness, about yard/packages/core/src/mechanic.ts): A member called as a card is drawn (cardDrawn, left out of A.2), with the count of cards drawn this turn after its opening dr
+- T3-lose-for-run (to harness, about yard/packages/core/src/run/fence.ts): A verb a module calls in a fight that takes one deck card out of the run's deck (logged as cardRemoved), beside the shop's remo
+
+To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
+- T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga

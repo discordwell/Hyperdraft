@@ -1,0 +1,426 @@
+{
+ "unit": "genre",
+ "written": "2026-12-13",
+ "rows": [
+  {
+   "id": "genre-1",
+   "name": "Slay the Spire, the reference game's title",
+   "kind": "name",
+   "owner": "a video game (Slay the Spire)",
+   "match": [
+    "slay the spire"
+   ],
+   "instead": "the reference game, named in research and never in the game",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-2",
+   "name": "The Silent's Shivs: 0-cost Attack tokens that feed counters of cards played and Attacks played in a turn (A Thousand Cuts, After Image, Finisher, Kunai, Shuriken, Ornamental Fan)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a turn of many plays read by payoffs is the kind's; blade tokens that feed cards-played counters are the Silent's",
+   "why": "[read: docs/yard/research/reference-mechanic-share.md, section 6]"
+  },
+  {
+   "id": "genre-3",
+   "name": "The Watcher's stances: Calm (2 energy on leaving), Wrath (double damage dealt and taken), Divinity (triple damage at 10 Mantra)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a state that raises gain and risk until it is left is a common idea; these three stances and Mantra are the Watcher's",
+   "why": "[read: genre R23]"
+  },
+  {
+   "id": "genre-4",
+   "name": "Time Eater and Velvet Choker, a boss and a boss relic that cap the cards played in a turn",
+   "kind": "name",
+   "owner": "a video game (Slay the Spire)",
+   "match": [
+    "time eater",
+    "velvet choker"
+   ],
+   "instead": "a foe or a price that limits a long turn, named for what it is in the game",
+   "why": "[read: genre R24]"
+  },
+  {
+   "id": "genre-5",
+   "name": "Balatro, the poker-hand roguelike's title",
+   "kind": "name",
+   "owner": "a video game (Balatro)",
+   "match": [
+    "balatro"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-6",
+   "name": "Balatro's scoring: a hand of up to five cards scored as chips times mult against a blind's target, with no foe acting, raised by jokers held in five slots outside the deck",
+   "kind": "mechanic",
+   "owner": "a video game (Balatro)",
+   "match": [],
+   "instead": "a count multiplied at the cash-in is common to score games (the founder's combo is base times multiplier); a poker hand scored against a target, with a joker row outside the deck, is Balatro's",
+   "why": "[read: genre R4, R5]"
+  },
+  {
+   "id": "genre-7",
+   "name": "Jimbo and the Planet cards, Balatro's joker mascot and its hand-levelling cards",
+   "kind": "name",
+   "owner": "a video game (Balatro)",
+   "match": [
+    "jimbo",
+    "planet card",
+    "planet cards"
+   ],
+   "instead": "the game's own items, named for what they do",
+   "why": "[read: genre R4, R5]; Jimbo as the mascot [read: docs/yard/delve/research/deckbuilders.md, Belongs to one game]"
+  },
+  {
+   "id": "genre-8",
+   "name": "Fights in Tight Spaces, the grid-tactics deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Fights in Tight Spaces)",
+   "match": [
+    "fights in tight spaces"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-9",
+   "name": "Fights in Tight Spaces' combo and momentum: combo +1 for each attack that lands, lost by moving, capped, cashed by cards that End Combo; momentum points pay for cards",
+   "kind": "mechanic",
+   "owner": "a video game (Fights in Tight Spaces)",
+   "match": [],
+   "instead": "a count built by a string of moves and cashed by a finisher is the kind's; combo lost by moving on a grid, with End Combo finishers and momentum as the currency, is this game's",
+   "why": "[read: genre R10, R11]"
+  },
+  {
+   "id": "genre-10",
+   "name": "Neon White, the card-and-parkour shooter's title",
+   "kind": "name",
+   "owner": "a video game (Neon White)",
+   "match": [
+    "neon white"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-11",
+   "name": "Neon White's cards: each card a gun with limited shots, or, discarded, a movement ability (Godspeed's dash)",
+   "kind": "mechanic",
+   "owner": "a video game (Neon White)",
+   "match": [],
+   "instead": "a card with a second use is common (docs/yard/research/dual-use-systems.md); a weapon card discarded for a movement ability is Neon White's",
+   "why": "[read: genre R13, R14]"
+  },
+  {
+   "id": "genre-12",
+   "name": "Soul Cards, Neon White's name for its weapon cards",
+   "kind": "name",
+   "owner": "a video game (Neon White)",
+   "match": [
+    "soul card",
+    "soul cards"
+   ],
+   "instead": "a card named for what it does",
+   "why": "[read: genre R13]"
+  },
+  {
+   "id": "genre-13",
+   "name": "Cobalt Core, the ship deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Cobalt Core)",
+   "match": [
+    "cobalt core"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-14",
+   "name": "Cobalt Core's movement: a ship slides left and right in a row to align its parts, Evade spent to move, Heat that costs hull",
+   "kind": "mechanic",
+   "owner": "a video game (Cobalt Core)",
+   "match": [],
+   "instead": "movement in a fight is common; a ship aligning parts along one row, with banked Evade, is Cobalt Core's",
+   "why": "[read: genre R15; read: docs/yard/delve/research/deckbuilders.md R21, R22]"
+  },
+  {
+   "id": "genre-15",
+   "name": "Shogun Showdown, the tile-queue roguelike's title",
+   "kind": "name",
+   "owner": "a video game (Shogun Showdown)",
+   "match": [
+    "shogun showdown"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-16",
+   "name": "Shogun Showdown's attack queue: up to three tiles queued, one a turn, unleashed in order on a one-row track; combo kills",
+   "kind": "mechanic",
+   "owner": "a video game (Shogun Showdown)",
+   "match": [],
+   "instead": "moves played in order are the kind's; a queue of three tiles on a one-row track, with cooldowns, is this game's",
+   "why": "[read: genre R16, R17]"
+  },
+  {
+   "id": "genre-17",
+   "name": "Hearthstone, Blizzard's card game's title",
+   "kind": "name",
+   "owner": "a video game (Hearthstone)",
+   "match": [
+    "hearthstone"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R21, R22]; a dictionary word, kept because in a card game about skating it names the card game [judged]"
+  },
+  {
+   "id": "genre-18",
+   "name": "Hearthstone's Combo keyword: a bonus if a card was already played this turn",
+   "kind": "mechanic",
+   "owner": "a video game (Hearthstone)",
+   "match": [],
+   "instead": "a bonus for a card played after another is a common idea; the keyword and its orange highlight are Hearthstone's",
+   "why": "[read: genre R21]"
+  },
+  {
+   "id": "genre-19",
+   "name": "Magic: The Gathering, the card game's title",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "magic the gathering"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R18, R19]"
+  },
+  {
+   "id": "genre-20",
+   "name": "Storm, Magic's keyword: copy the spell for each other spell cast before it this turn (rule 702.40a)",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "a count of plays this turn read by a finisher is the kind's; copying a spell per spell cast is storm",
+   "why": "[read: genre R19]"
+  },
+  {
+   "id": "genre-21",
+   "name": "Luck be a Landlord, the slot-machine roguelike Balatro's maker learned scoring from",
+   "kind": "name",
+   "owner": "a video game (Luck be a Landlord)",
+   "match": [
+    "luck be a landlord"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R1, R2]; its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-22",
+   "name": "Grab Your Deck, the skateboarding deckbuilder's title (2026)",
+   "kind": "name",
+   "owner": "a video game (Grab Your Deck)",
+   "match": [
+    "grab your deck"
+   ],
+   "instead": "named in research only; the nearest work to only-skating, checked at T2 and T3",
+   "why": "[read: genre R27, R28]"
+  },
+  {
+   "id": "genre-23",
+   "name": "Grab Your Deck's trick line: trick primitives fused into named tricks, manual and grind links that add to a whole-number MULT (a slide doubles it), a balance meter of ten pips, a bail that keeps a quarter, four of one type as that type's flush, stickers that change every scoreline",
+   "kind": "mechanic",
+   "owner": "a video game (Grab Your Deck)",
+   "match": [],
+   "instead": "a trick as a card and a line at risk are skating's (Skate Summer, the founder's series); this fusion of primitives, link multipliers, ten-pip balance, quarter bail and board stickers are Grab Your Deck's",
+   "why": "[read: genre R27, R28]"
+  },
+  {
+   "id": "genre-24",
+   "name": "Scuzzy's, the Shuffle Flip and the Supergrab: Grab Your Deck's shop and its coined legendary tricks",
+   "kind": "name",
+   "owner": "a video game (Grab Your Deck)",
+   "match": [
+    "scuzzy s",
+    "shuffle flip",
+    "supergrab"
+   ],
+   "instead": "tricks under their skating names, and the game's own places",
+   "why": "[read: genre R27, R28]"
+  },
+  {
+   "id": "genre-25",
+   "name": "Skate Summer, the tabletop skating game's title, its park and its skaters (Pelican Park, Noah Comply)",
+   "kind": "name",
+   "owner": "a board game (Skate Summer)",
+   "match": [
+    "skate summer",
+    "pelican park",
+    "noah comply"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R31]"
+  },
+  {
+   "id": "genre-26",
+   "name": "Skate Summer's trick line: cards laid left or right of the first on a balance track, one more balance die a trick, landed for a skill or bailed for half the Flames; the line's cards then spent to move on a park map",
+   "kind": "mechanic",
+   "owner": "a board game (Skate Summer)",
+   "match": [],
+   "instead": "a line landed or bailed is skating's; dice-pushed balance and left-or-right placement are Skate Summer's",
+   "why": "[read: genre R31]"
+  },
+  {
+   "id": "genre-27",
+   "name": "Skate: The Card Game's title",
+   "kind": "name",
+   "owner": "a board game (Skate: The Card Game)",
+   "match": [
+    "skate the card game"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R32]"
+  },
+  {
+   "id": "genre-28",
+   "name": "Skate: The Card Game's play: Foot cards planted to match a Trick's colours, a two-card hand limit, two Eat Pavement cards lose what is planted",
+   "kind": "mechanic",
+   "owner": "a board game (Skate: The Card Game)",
+   "match": [],
+   "instead": "landing a trick is skating's; colour-matched Foot cards and the two-card limit are this game's",
+   "why": "[read: genre R32]"
+  },
+  {
+   "id": "genre-29",
+   "name": "Kickflip, a press-your-luck skateboarding card and dice game: trick cards rolled for success, patterns of flip, grab and grind for rerolls and points, the best single turn wins",
+   "kind": "mechanic",
+   "owner": "a board game (Kickflip)",
+   "match": [],
+   "instead": "the title is a trick's name and free; its dice-rolled trick cards are this game's",
+   "why": "[read: genre R33]"
+  },
+  {
+   "id": "genre-30",
+   "name": "Golfie, the roguelike minigolf deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Golfie)",
+   "match": [
+    "golfie"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R30]"
+  },
+  {
+   "id": "genre-31",
+   "name": "Clutchtime, the basketball deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Clutchtime™: Basketball Deckbuilder)",
+   "match": [
+    "clutchtime"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R30]"
+  },
+  {
+   "id": "genre-32",
+   "name": "NUTMEG!, the deckbuilding football manager's title",
+   "kind": "name",
+   "owner": "a video game (NUTMEG! A Nostalgic Deckbuilding Football Manager)",
+   "match": [
+    "nostalgic deckbuilding football manager"
+   ],
+   "instead": "named in research only; its first word is a dictionary word, so it is matched by its subtitle",
+   "why": "[read: genre R30]"
+  },
+  {
+   "id": "genre-33",
+   "name": "Squiggle Football, the Australian rules deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Squiggle Football)",
+   "match": [
+    "squiggle football"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R30]"
+  },
+  {
+   "id": "genre-34",
+   "name": "Mark Out! The Wrestling Card Game's title",
+   "kind": "name",
+   "owner": "a video game (Mark Out! The Wrestling Card Game)",
+   "match": [
+    "mark out the wrestling card game"
+   ],
+   "instead": "named in research only",
+   "why": "[read: genre R30]"
+  },
+  {
+   "id": "genre-35",
+   "name": "Monster Train, the floor-defence deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Monster Train)",
+   "match": [
+    "monster train"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]; read for growth [read: docs/yard/beast/research/growth.md, section 8]."
+  },
+  {
+   "id": "genre-36",
+   "name": "Wildfrost, the counter deckbuilder's title",
+   "kind": "name",
+   "owner": "a video game (Wildfrost)",
+   "match": [
+    "wildfrost"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-37",
+   "name": "Dominion, the first deckbuilding card game's title",
+   "kind": "name",
+   "owner": "a board game (Dominion)",
+   "match": [],
+   "look": "the word Dominion as a card game's title, beside deck, Kingdom card or Copper",
+   "instead": "named in research only",
+   "why": "[read: docs/yard/beast/research/growth.md, section 3]; a dictionary word, so a reader checks it by eye [judged]"
+  },
+  {
+   "id": "genre-38",
+   "name": "Dicey Dungeons, the dice-into-equipment roguelike's title",
+   "kind": "name",
+   "owner": "a video game (Dicey Dungeons)",
+   "match": [
+    "dicey dungeons"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-39",
+   "name": "Inscryption, the lanes-and-sacrifice card game's title",
+   "kind": "name",
+   "owner": "a video game (Inscryption)",
+   "match": [
+    "inscryption"
+   ],
+   "instead": "named in research only",
+   "why": "Its store page's title [read: genre R34]."
+  },
+  {
+   "id": "genre-40",
+   "name": "Grab Your Deck's look: slams printed in a zine, a centrefold for a landed legendary trick, sponsor stickers taped on the board, a punk soundtrack",
+   "kind": "look",
+   "owner": "a video game (Grab Your Deck)",
+   "match": [],
+   "look": "a skateboard covered in sponsor stickers beside a photocopied zine page of a slam",
+   "instead": "skate-zine ink and punk are a culture's and free; a zine of the player's slams with a centrefold, and stickers on the board as the score's modifiers, are Grab Your Deck's",
+   "why": "[read: genre R27, R28]"
+  }
+ ]
+}

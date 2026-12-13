@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/painted/bg.over_the_moon.trestles.png",
+ "prompt": "A wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is a deep bottle green: the sky is dark bottle green at the top and paler sea green along the horizon, lit from below by a lime-green light, and the smoke in it is green.\nOver the Moon, the high range at the rim of Cow Hell, so high that the moon is below it. Along the horizon, far canyon rims of violet rock, with pale rose and lemon first light along the farthest rim, and one far wooden trestle bridge burning with tall lemon-white flames. In the sky, enormous dark riders on horseback, as tall as hills, half lost in green smoke. There is no moon in the sky. The ground below the horizon is a level shelf of pale ash-grey grass and violet rock, and from a wide crack in it just under the horizon a strong lime-green glow shines upward, as if a huge moon were below the ground.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. Everything in the picture is far away, calm and softly painted, in big simple shapes that pale with distance. The whole lower three fifths of the picture, from the horizon down to the bottom edge, is open, level ground seen from the side: plain, quiet and smooth, one soft colour with only a few low tufts, stones or ruts set far apart, and nothing standing on it. No figures, no animals, no vehicles, no train and no railway track anywhere.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "94bfbdc9440e33ffb439eb8272532d9d7d37023bf9c644663441929f8baf974f",
+ "generation_id": "f1773346-f526-4361-8742-51051f16e053",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-33-58-01a26f65-4985-7da0-a64a-f1752e863d15.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f65-4985-7da0-a64a-f1752e863d15/exec-52f7444d-3d6b-4298-8f31-4573dce4988a.png",
+ "wall_seconds": 55.4,
+ "tool_seconds": 34.7
+}

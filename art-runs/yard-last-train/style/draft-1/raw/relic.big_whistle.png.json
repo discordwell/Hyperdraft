@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/relic.big_whistle.png",
+ "prompt": "From a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: a big steam whistle: a tall pale steel whistle with three chimes of different lengths side by side on one valve, with a short lever and a pull cord.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nOne object alone, centred, in three-quarter view, filling about 70% of the canvas, drawn as a small treasure in the same painted style. Background: fully transparent, with no shadow, glow, smoke or sparks.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": true,
+ "refs": [],
+ "width": 1226,
+ "height": 1283,
+ "mode": "RGBA",
+ "sha256": "63b5936956bc3df04cfca0aacba751a9e91634658bc9e46ce9c403a5b60bd6d9",
+ "generation_id": "fdd097ec-7d6f-4f33-8963-10ff351574d9",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-26-19-01a26f27-5983-74d3-8bc3-be444ccc6378.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f27-5983-74d3-8bc3-be444ccc6378/exec-51940106-da12-4061-bcfb-40f7a1494bfd.png",
+ "wall_seconds": 57.1,
+ "tool_seconds": 41.3
+}

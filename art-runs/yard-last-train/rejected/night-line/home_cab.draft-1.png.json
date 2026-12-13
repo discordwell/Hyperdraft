@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/bg.home.cab.png",
+ "prompt": "A wide background for a side-on game scene.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: the inside of the cab of the Devil's steam locomotive, seen side-on, a cosy cramped iron room at night: on the left the round firebox door in the back of the boiler, half open, its fire glowing lemon-white; gauges, valves and a long throttle lever on the boiler's back; a whistle cord hanging from the roof; on the right wall a large printed railroad chart pinned up beside a window, and a long black frock coat hanging on an iron hook; through the windows the violet night sky glowing rose low down; the iron walls are deep slate blue with jade lining, the wooden floor pale ash. Nobody is in the cab. \nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "8a29c0956214fa8c77e09114b7f2852c6e7bd8eabff054e8d3b9b135b1ed53b1",
+ "generation_id": "25c894bc-4164-4811-8f50-97887eaed2fc",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-25-24-01a26f26-8109-7563-b687-6c58c4050023.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f26-8109-7563-b687-6c58c4050023/exec-7e29ddca-547a-458f-8bbb-639970191609.png",
+ "wall_seconds": 55.3,
+ "tool_seconds": 38.2
+}

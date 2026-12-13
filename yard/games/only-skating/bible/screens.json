@@ -1,0 +1,231 @@
+{
+  "marks": [
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Title and character select",
+      "mark": "changed",
+      "why": "One skater, Scuff, so no character select. The title screen is the zine's cover with the title lettered on it, and under it new run, continue, Regular or Hard (the only selector) and the run's seed. Her starting board and its parts are shown. No ascension ladder: Hard is the only step up."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Neow (run start)",
+      "mark": "changed",
+      "why": "The stash under the oldest rail in the city, at Act 1's home, after the first fight (synthesis 6.4): three things left by earlier skaters, and she takes one. One of the three is always wrapped in a page with DON'T written on it: the dark gods' gift, power now and paid later, which is the blessing with a cost. No blessing-giver: Velvet sits on the rail, and the gods speak from under it."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Map",
+      "mark": "changed",
+      "why": "The zine's page (synthesis 6.1): a hand-drawn double page of the act's place, in many skaters' inks, with her own pen line on it. Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, drawn by its kind with a key of plain words (Fight, Hard fight, Stash, Rest, Shop, Boss); each fight named by its spot and drawn with its party's face and the spot's shape; the boss drawn big at the far edge; the way taken in her pen, the ways open in dotted pencil, the ways shut scribbled over or marked BUST; opened from any screen. Drawing on the map is left out: the page is already drawn on by everyone who had it."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Top bar (every screen)",
+      "mark": "changed",
+      "why": "Skin (her health), coin, cans, board parts, the act, the deck and the zine. One count is the game's own: what she owes the dark gods, shown as the cracks of dark light in her board. No ascension and no keys."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat",
+      "mark": "changed",
+      "why": "A fight is a session at a spot: tricks played as a line, landed or bailed, with the spin toward a 720 shown, foes' intents over them, and the spot's optional trick with what it pays. No timer (L75). Its rules are T3's; the reference's intents, hover text, piles, statuses under each body and the end turn control are kept."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Card reward",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat rewards",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Rest site",
+      "mark": "changed",
+      "why": "The Rest stop, a squat skaters have used for years: rest, or fix the board, which improves one trick. The dark gods make their offer here too, from the dark, and it can be refused."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Merchant",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Event (? room)",
+      "mark": "changed",
+      "why": "No room of its own. A spot's story is the way into its fight (the zine's note on it, or the first thing someone there says), and its choice is the fight's optional trick, which says what it pays and pays at once. The one offer with a cost and a gain, the dark gods', is made at the stash and at every Rest, with yes and no."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Treasure",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Boss relic choice",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Deck view",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Death and victory",
+      "mark": "changed",
+      "why": "The loss is one picture by act and one line (synthesis 8.5); the win is the ending (8.4), whose fourth picture reads what the run did. Then the run summary, which lists every bargain with the dark gods as declined, paid or let off. No score and no unlocks."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Run history and compendium",
+      "mark": "ours"
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "First launch: calibration and the tutorial",
+      "mark": "absent",
+      "why": "A web page has no brightness calibration. The first fight teaches the verbs in play, as the reference game's does, so there is no lesson park."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "The hub and its top bar",
+      "mark": "changed",
+      "why": "The title screen and the zine stand where the hub does. There is one mode, the run, so there is no bar of modes."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Skater select",
+      "mark": "absent",
+      "why": "One skater, Scuff, whose story this is. A second skater is a second story."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Create-A-Skater",
+      "mark": "absent",
+      "why": "Scuff's look is the story's. Her board changes with the parts a run fits, and shows them in every picture."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Skater: tricks and trick slots",
+      "mark": "changed",
+      "why": "The deck is the tricks she can do. It grows and thins by rewards, the shop and a rest, never by slots or button inputs."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Skater: stats and stat points",
+      "mark": "changed",
+      "why": "Board parts found on the run (its relics) and tricks fixed at a Rest (its upgrades) do the stats' job, inside one run. Nothing is carried between runs."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Tour and park select",
+      "mark": "changed",
+      "why": "Three pages of the zine in a fixed order, one an act, each seen whole before its first fork. There is no park select: the road is chosen stop by stop."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Loading screen",
+      "mark": "absent",
+      "why": "Nothing loads that the player waits on. The act card and the opening cutscene stand where a tour's next park would."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "A park's goal list",
+      "mark": "changed",
+      "why": "Each spot's optional trick is a park goal (grind every ledge, ring every bell, jump the gap). It is shown in its fight, says what it pays and pays at once; a run keeps no list of goals between fights. No letters, tapes or score tiers."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "The session: the skating screen and its display",
+      "mark": "changed",
+      "why": "The fight screen shows the line as it is built, the spin toward a 720 and what a bail would lose. No two-minute timer (L75; the owner's ask T1-session-clock): a session ends when the fight does."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "The chain: how a combo scores and ends",
+      "mark": "changed",
+      "why": "T3's: what the line counts, how it is cashed on landing and how a bail loses it. The story asks only that the count is something the player arranges, never cards played."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "A bail",
+      "mark": "changed",
+      "why": "Skating's own fall, in a fight, costing the line. No rewind effect and none of the founder's bail lines: a foe's reaction is its own."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Competition parks",
+      "mark": "absent",
+      "why": "No judges and no crowd: a crowd and its hype are a story this yard has spent, and timed runs before judges are a clock (L75)."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "The end of a session",
+      "mark": "changed",
+      "why": "The fight's rewards: coin, a can, a part, a pick of tricks, each taken or left. No going again: a fight is skated once."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Pause menu",
+      "mark": "changed",
+      "why": "The shell's settings and quit. No retry: a run's choices stand, and a card may be lifted until it is played."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "The gaps list",
+      "mark": "changed",
+      "why": "The zine keeps every spot she has skated, ticked in her pen on its page, with its trick ticked beside it where she landed it. It is a record, never a goal list."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Challenges",
+      "mark": "absent",
+      "why": "Nothing outside the run asks for anything. The run is the game."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Skate Shop and level",
+      "mark": "changed",
+      "why": "Wheels's cart at a Shop stop, inside the run, for the run's coin. No level, no experience and nothing bought between runs."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Profile",
+      "mark": "absent",
+      "why": "The shell's run history stands in. No badge and no leaderboard."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Free Skate and Single Session",
+      "mark": "absent",
+      "why": "The run is the game. A single scored session is a clock (L75), and a practice park is a second mode."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Speed Runs",
+      "mark": "absent",
+      "why": "A clock (L75)."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Create-A-Park",
+      "mark": "absent",
+      "why": "Not a deckbuilder's screen. The places are the story's."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Multiplayer",
+      "mark": "absent",
+      "why": "One player."
+    },
+    {
+      "table": "docs/yard/only-skating/research/parity.json",
+      "screen": "Options and Game Mods",
+      "mark": "changed",
+      "why": "The shell's options. Regular or Hard is the only difficulty choice, and no assist removes a bail."
+    }
+  ]
+}

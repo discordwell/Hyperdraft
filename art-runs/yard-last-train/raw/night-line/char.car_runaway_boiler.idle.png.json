@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/char.car_runaway_boiler.idle.png",
+ "prompt": "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.\nOne wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank and its flatcar's sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat, with pale steel bands round the tank. A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.car_coal_shovel.idle.png",
+   "sha256": "f6682eeb4c5351784207432520bac099c5052dc292f75de0fce8676018524690"
+  }
+ ],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGBA",
+ "sha256": "bc85df67cef2b644eb01a8e582672c6cd302204d1e166d9d8724520e5b25873e",
+ "generation_id": "3b041434-b25f-46f3-969e-d645ac747b1f",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-36-35-01a26f67-acd9-71b3-88d2-7cbd1a8840bf.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f67-acd9-71b3-88d2-7cbd1a8840bf/exec-5bbdd6c7-b06a-4dcb-b9a0-afa81e48ab17.png",
+ "wall_seconds": 54.8,
+ "tool_seconds": 29.2
+}
