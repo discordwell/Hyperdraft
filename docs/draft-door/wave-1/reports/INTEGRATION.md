@@ -253,3 +253,46 @@ Each item names the unit that reported it. Paths are at the base unless marked "
 - `git merge --no-ff hd-w1/<unit>` 21 times, with no rebase, reset, clean or stash. One read-only `git stash list` ran by mistake inside a scratch worktree. It changed nothing.
 - The attribution script, the suite logs (`after.xml`, `after_direct.txt`, `after.pytest.log`, `suite_diff.out`, `attribution.out`) and the client logs are in the wave's scratch folder `hd/w1/_integrate/`, outside the repository.
 - The three scratch worktrees for the pair checks were removed with `git worktree remove` afterwards.
+
+## Closing
+
+Written 2026-12-13 at `d5079f241`. **Verdict: green.** Every test id that exists at the base and at this head has the same outcome. No test fails here that passed at the base. All 23 wave-1 units are merged.
+
+### MTG-1 and MTG-3 merged
+
+The coordinator ruled `src/engine/mana.py` into MTG-1 and `src/engine/targeting.py` into MTG-3. Neither file is in any other unit, and the two units share no path. `git merge --no-ff hd-w1/MTG-1` (`b3f7388be`, merge `e362ab91d`), then `hd-w1/MTG-3` (`54d7a1ff6`, merge `3f098bd45`): no conflict.
+
+### The merge faults, fixed
+
+| Fault | Fix | What proved it |
+|---|---|---|
+| `[cats]` recording | re-recorded (`d5079f241`) | Whole-recording diff: snapshots 0-13 (points 0-6) are equal. At point 7 the only change is the human's hand, 0 cards → 5. The old game stopped there, stuck in round 6. The new one plays on to round 9 and ends at point 12, and its three constructed states are built on that final state. Putting only `src/engine/cats.py` back to the base records the old fixture exactly. |
+| `[minecraft]` recording | re-recorded (`d5079f241`) | 132 of 134 snapshots are equal. In the end state, both viewers, `phase`/`step` read `ENDING`/`CLEANUP`, not `PRECOMBAT_MAIN`/`MAIN`. Nothing else differs. Removing only MC-1's four cleanup lines from `minecraft_turn.py` records the old fixture exactly. |
+| `[mtg]` recording (new with MTG-1 and MTG-3) | re-recorded (`d5079f241`) | MTG-3 alone changes 10 labels only: `Activate Mountain: ({T}: Add {R}.)` becomes `Activate Mountain: {T}: Add {R}.`. MTG-1 alone changes the play from point 13: the bot no longer taps its Mountain for nothing in turn 2. On turn 4 it no longer casts Hovel Hurler and Knucklebone Witch from two lands and banked mana. It plays Blood Crypt and pays for the Witch with it. Putting MTG-1's and MTG-3's source files back to the base records the old fixture exactly. |
+| `test_minecraft_home_deck_options_stay_in_sync_with_registered_starters` | reads `frontend/src/draft/minecraft.ts` (`7cd55e6a9`) | Passes. It fails when one deck line is removed from that file. |
+| `test_card_lys_alana_dignitary` (MTG-3's named outcome change) | the test puts an Elf card in the graveyard first (`f7281f618`) | Passes at this head and with MTG-3's files reverted. Without the Elf it fails at this head, which is the card's "Activate only if" rule. |
+
+Each re-recorded mode was recorded five more times (cats) or twice more (minecraft, mtg), and every recording matched. The diff and counterfactual scripts are in the scratch folder `hd/w1/_close/`.
+
+### Final numbers
+
+- Python suite: `run_suite.py` at `d5079f241`: `253 failed, 12707 passed, 205 skipped, 149 xfailed, 53 warnings in 198.26s` (base: `253 failed, 12141 passed, 24 skipped`).
+- `suite_diff.py base.xml after.xml --deleted <the same 14 files> --direct ...`: `12418 base ids, 13314 after, 1213 differences`. There are 0 CHANGED ids. That is the earlier 1164, minus the deck-options test, plus MTG-1's 18 new ids and 2 deleted `tests.test_ai` ids, plus MTG-3's 30 new ids. All 48 new ids pass, and both recordings that failed now pass. The 12 direct-run differences are the earlier T1a, T1b and T1c ones.
+- Client, from `frontend/`: `npx tsc --noEmit` exit 0; `npx vitest run` `49 passed (49)` files, `367 passed (367)` tests; `npm run build` exit 0.
+- `python3 -c "import src.server.main"`: exit 0, 27 `Loaded` lines.
+
+### For the intake: MTG-1's and MTG-3's breaks
+
+Each was reported by the unit named. "Probed" means checked again at this head.
+- Tapped by hand, a `{T}: Add {U} or {B}.` land adds both colours (probed: Restless Reef adds `U`, `B`). (MTG-1)
+- Legality offers a creature's `{T}: Add` ability on the turn it enters, because `priority.py` checks `entered_zone_at == state.timestamp` (probed). (MTG-1)
+- Auto-pay counts every Verge as both colours with no condition, and counts one mana for a source that makes more. (MTG-3, MTG-1)
+- `src/cards/bloomburrow.py:2184,2834` call `make_life_loss_trigger`, which the file never imports, so the setup raises `NameError`. Patched Plaything (`duskmourn.py`) raises `AttributeError: InterceptorPriority.RESOLVE` in the hand. (MTG-1, MTG-3)
+- `queries.has_ability` does not read keywords from rules text, so a ground Hired Claw can block a flying Aang. (MTG-3)
+- The MTG execution handlers do not repeat the legality checks: a crafted `activated:N` activates a hand card's battlefield ability. (MTG-3)
+- OBJECT_DESTROYED skips `setup_in_graveyard` (`pipeline/handlers/zone.py`). `activated.pay_activation_cost` removes a cost's counter twice. `parse_activation_cost` drops cost parts it cannot read. (MTG-3)
+- `frontend/index.html` still loads VT323, Crimson Text and UnifrakturCook, which only the deleted `.phx-*` rules used. (MTG-1)
+
+### Not done
+
+- No browser check of any game, as for the rest of wave 1.
