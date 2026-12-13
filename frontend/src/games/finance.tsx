@@ -66,10 +66,6 @@ function FinanceCSSInjector() {
         0%, 100% { box-shadow: 0 0 6px #00ff8830; }
         50%       { box-shadow: 0 0 18px #00ff8870, 0 0 4px #00ff88; }
       }
-      @keyframes fin-atk-bounce {
-        0%, 100% { transform: scale(1); }
-        50%       { transform: scale(1.04); }
-      }
       @keyframes fin-capital-danger {
         0%, 100% { filter: brightness(1); }
         50%       { filter: brightness(1.5); }
@@ -787,13 +783,15 @@ function BlockerPanel({
 
 // ---- Trading Floor row --------------------------------------------------
 
+const NO_TRADERS = new Set<string>();
+
 function TradingFloorRow({
   label,
   traders,
   assets,
   structures,
   isMe,
-  selectedId,
+  attackerIds,
   selectableIds,
   onClickTrader,
   onShowDetail,
@@ -805,9 +803,11 @@ function TradingFloorRow({
   assets: CardData[];
   structures: CardData[];
   isMe: boolean;
-  selectedId: string | null;
+  /** Traders marked ATK; a marked Trader stays clickable so it can be taken back. */
+  attackerIds: string[];
   selectableIds: Set<string>;
-  onClickTrader: (card: CardData) => void;
+  /** Omitted on the opponent's row: its Traders cannot be clicked. */
+  onClickTrader?: (card: CardData) => void;
   onShowDetail: (card: CardData) => void;
   flipped?: boolean;
   /** Only the viewer's row is a drop target; opponent row leaves this undefined. */
@@ -864,18 +864,21 @@ function TradingFloorRow({
         </div>
       ) : (
         <div className={`flex flex-wrap gap-2 ${flipped ? 'flex-row-reverse' : ''}`}>
-          {traders.map((c) => (
-            <TraderTile
-              key={c.id}
-              card={c}
-              isMe={isMe}
-              selected={selectedId === c.id}
-              selectable={selectableIds.has(c.id)}
-              isAttacker={false}
-              onClick={selectableIds.has(c.id) || selectedId === c.id ? () => onClickTrader(c) : undefined}
-              onShowDetail={onShowDetail}
-            />
-          ))}
+          {traders.map((c) => {
+            const marked = attackerIds.includes(c.id);
+            return (
+              <TraderTile
+                key={c.id}
+                card={c}
+                isMe={isMe}
+                selected={marked}
+                selectable={selectableIds.has(c.id)}
+                isAttacker={marked}
+                onClick={onClickTrader && (selectableIds.has(c.id) || marked) ? () => onClickTrader(c) : undefined}
+                onShowDetail={onShowDetail}
+              />
+            );
+          })}
           {assets.map((c) => (
             <PermanentTile key={c.id} card={c} isMe={isMe} onShowDetail={onShowDetail} />
           ))}
@@ -951,8 +954,23 @@ export function FinanceGameBoard({
   useFinanceSounds(gameState, playerId);
 
   // Local UI state
-  const [selectedAttackerId, setSelectedAttackerId] = useState<string | null>(null);
   const [selectedHandCardId, setSelectedHandCardId] = useState<string | null>(null);
+
+  // Attack declaration is only valid during TRADING_SESSION (engine reads
+  // attackers_declared before Settlement starts; anything declared in
+  // Settlement is wiped at the next turn's start and has no effect).
+  const inTradingSession = currentPhase === 'TRADING_SESSION' || currentPhase === 'PRECOMBAT_MAIN';
+
+  // The attack being declared: your marked Traders, in click order. Each
+  // change is sent whole, and the engine keeps the latest. It lasts one
+  // Trading Session; the server does not send it back.
+  const attackScope = inTradingSession ? gameState.turn_number : null;
+  const [attack, setAttack] = useState<{ scope: number | null; ids: string[] }>({ scope: null, ids: [] });
+  const attackerIds = attackScope !== null && attack.scope === attackScope ? attack.ids : [];
+  const declareAttack = (ids: string[]) => {
+    setAttack({ scope: attackScope, ids });
+    onDeclareAttackers(ids.map((id) => ({ attacker_id: id })));
+  };
   const [detailCard, setDetailCard] = useState<CardData | null>(null);
 
   // Shared "click to inspect, then Play" modal (additive — preserves the
@@ -978,18 +996,9 @@ export function FinanceGameBoard({
     return m;
   }, [gameState.battlefield]);
 
-  // Selectable IDs — attack declaration is only valid during TRADING_SESSION
-  // (engine reads attackers_declared before Settlement starts; anything declared
-  // in Settlement is wiped at the next turn's start and has no effect).
-  const inTradingSession = currentPhase === 'TRADING_SESSION' || currentPhase === 'PRECOMBAT_MAIN';
   const selectableMyTraders = useMemo(
     () => new Set(isMyTurn && !isCombatBlockStep && inTradingSession ? myTraders.filter(canAttack).map((c) => c.id) : []),
     [isMyTurn, isCombatBlockStep, inTradingSession, myTraders, canAttack],
-  );
-
-  const selectableOppTraders = useMemo(
-    () => new Set(selectedAttackerId ? oppTraders.map((c) => c.id) : []),
-    [selectedAttackerId, oppTraders],
   );
 
   // Player life totals
@@ -1003,25 +1012,13 @@ export function FinanceGameBoard({
   // Phase display
   const phaseLabel = PHASE_LABELS[currentPhase] || currentPhase.replace(/_/g, ' ');
 
-  // Attack / block handlers
+  // A click on one of your Traders marks it for the attack, or takes it back.
   const handleMyTraderClick = (card: CardData) => {
-    if (selectedAttackerId === card.id) {
-      setSelectedAttackerId(null);
-    } else if (canAttack(card)) {
-      setSelectedAttackerId(card.id);
-    }
-  };
-
-  const handleOppTraderClick = (card: CardData) => {
-    if (!selectedAttackerId) return;
-    onDeclareAttackers([{ attacker_id: selectedAttackerId, target_id: card.id }]);
-    setSelectedAttackerId(null);
-  };
-
-  const handleAttackPlayer = () => {
-    if (!selectedAttackerId || !opponentId) return;
-    onDeclareAttackers([{ attacker_id: selectedAttackerId, target_id: opponentId }]);
-    setSelectedAttackerId(null);
+    declareAttack(
+      attackerIds.includes(card.id)
+        ? attackerIds.filter((id) => id !== card.id)
+        : [...attackerIds, card.id],
+    );
   };
 
   const handleHandCardClick = (card: CardData) => {
@@ -1169,20 +1166,6 @@ export function FinanceGameBoard({
             >
               TURN {gameState.turn_number}
             </div>
-            {selectedAttackerId && (
-              <button
-                onClick={handleAttackPlayer}
-                className="mt-1 border px-2 py-0.5 text-[9px] font-black uppercase tracking-widest"
-                style={{
-                  borderColor: '#ef4444',
-                  color: '#ef4444',
-                  background: '#1a0505',
-                  animation: 'fin-atk-bounce 0.8s ease-in-out infinite',
-                }}
-              >
-                ⚔ ATTACK DIRECT
-              </button>
-            )}
           </div>
 
           {/* My info */}
@@ -1346,13 +1329,13 @@ export function FinanceGameBoard({
               />
             )}
 
-            {/* Attacker selection hint */}
-            {selectedAttackerId && !isCombatBlockStep && (
+            {/* Attack hint */}
+            {attackerIds.length > 0 && !isCombatBlockStep && (
               <div
                 className="border p-2 text-[11px] font-bold uppercase tracking-wider text-center"
                 style={{ borderColor: '#ffd700', color: '#ffd700', background: '#0d0a00' }}
               >
-                TRADER SELECTED — CLICK AN ENEMY TRADER OR "ATTACK DIRECT"
+                Combat runs when you press CLOSE MARKET
               </div>
             )}
 
@@ -1378,9 +1361,8 @@ export function FinanceGameBoard({
                 (c) => c.controller === opponentId && c.types.some((t) => t === 'FIN_STRUCTURE'),
               )}
               isMe={false}
-              selectedId={selectedAttackerId ? oppTraders.find((c) => selectableOppTraders.has(c.id))?.id ?? null : null}
-              selectableIds={selectableOppTraders}
-              onClickTrader={handleOppTraderClick}
+              attackerIds={[]}
+              selectableIds={NO_TRADERS}
               onShowDetail={setDetailCard}
               flipped
             />
@@ -1399,7 +1381,7 @@ export function FinanceGameBoard({
               assets={myAssets}
               structures={myStructures}
               isMe
-              selectedId={selectedAttackerId}
+              attackerIds={attackerIds}
               selectableIds={selectableMyTraders}
               onClickTrader={handleMyTraderClick}
               onShowDetail={setDetailCard}
@@ -1461,35 +1443,33 @@ export function FinanceGameBoard({
               </ul>
             </section>
 
-            {/* Selected trader detail */}
-            {selectedAttackerId && (
-              (() => {
-                const c = cardsById.get(selectedAttackerId);
-                if (!c) return null;
-                return (
-                  <section
-                    className="border p-3"
-                    style={{ borderColor: '#ffd70040', background: '#0d0a00' }}
-                  >
-                    <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.25em] text-amber-500">
-                      SELECTED TRADER
-                    </div>
-                    <div className="text-sm font-black uppercase text-slate-100">{c.name}</div>
-                    <div className="mt-1 font-mono text-[11px] text-amber-200">
-                      {c.power ?? 0} AGG / {c.toughness ?? 0} DEF
-                    </div>
-                    {c.text && (
-                      <div className="mt-2 text-[10px] leading-snug text-slate-400">{c.text}</div>
-                    )}
-                    <button
-                      onClick={() => setSelectedAttackerId(null)}
-                      className="mt-2 border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-400 hover:border-slate-500"
-                    >
-                      Deselect
-                    </button>
-                  </section>
-                );
-              })()
+            {/* The attack being declared */}
+            {attackerIds.length > 0 && (
+              <section
+                className="border p-3"
+                style={{ borderColor: '#ffd70040', background: '#0d0a00' }}
+              >
+                <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.25em] text-amber-500">
+                  ATTACK
+                </div>
+                <ul className="space-y-0.5">
+                  {attackerIds.map((id) => {
+                    const c = cardsById.get(id);
+                    return (
+                      <li key={id} className="flex justify-between gap-2 text-[11px] font-black uppercase text-slate-100">
+                        <span className="truncate">{c?.name ?? id}</span>
+                        <span className="font-mono text-amber-200">{c?.power ?? 0}/{c?.toughness ?? 0}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <button
+                  onClick={() => declareAttack([])}
+                  className="mt-2 border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-400 hover:border-slate-500"
+                >
+                  Clear
+                </button>
+              </section>
             )}
           </aside>
         </main>

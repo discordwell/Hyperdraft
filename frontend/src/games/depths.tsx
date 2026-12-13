@@ -68,7 +68,7 @@ const BAND_ACCENT: Record<DepthBand, string> = {
 // Detection cost-difficulty hint shown on each band header.
 const DETECT_DIFFICULTY: Record<DepthBand, number> = {
   SURFACE: 0,
-  PERISCOPE: 0,
+  PERISCOPE: 1,
   MID: 1,
   DEEP: 2,
   CRUSH: 3,

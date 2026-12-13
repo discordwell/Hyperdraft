@@ -90,7 +90,7 @@ AI: `src/ai/pokemon_adapter.py:PokemonAIAdapter(difficulty=str)` — planning-st
 
 `src/engine/yugioh_turn.py:YugiohTurnManager` runs Draw → Standby → Main 1 → Battle → Main 2 → End. First turn's Battle Phase is skipped. `yugioh_combat.py` does ATK/DEF calculation. The turn manager performs summons, sets and spell and trap activations itself, in `_do_normal_summon`, `_do_activate_spell` and the other `_do_*` methods.
 
-`yugioh_chain.py` holds a chain stack separate from MTG's `stack.py`, and `yugioh_summon.py` and `yugioh_spells.py` hold summon and spell managers. The played game uses none of the three: nothing the server runs imports them, and only tests build them.
+`yugioh_summon.py` holds a summon manager the played game does not use: nothing the server runs imports it, and only tests build it.
 
 Zone shapes differ by zone: **slotted** zones (`monster_zone`, `spell_trap_zone`) are fixed-size lists with `None` in empty slots; **list** zones (`hand`, `graveyard`, `banished`) hold no `None`s. Code that mutates zones must respect this distinction. Because `YugiohTurnManager` subclasses `TurnManager`, the active player ID must be synced to both `ygo_turn_state.active_player_id` and the base class `turn_state.active_player_id` — see Section H.
 

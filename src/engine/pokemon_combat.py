@@ -13,12 +13,12 @@ Damage pipeline:
 7. Apply as damage counters (each 10 HP = 1 counter)
 """
 
-import random
 from typing import Optional, TYPE_CHECKING
 
 from .types import (
-    GameState, GameObject, Event, EventType, EventStatus, CardType, ZoneType
+    GameState, Event, EventType, EventStatus, CardType, ZoneType
 )
+from .turn_state import _get_rng
 
 if TYPE_CHECKING:
     from .pipeline import EventPipeline
@@ -98,7 +98,7 @@ class PokemonCombatManager:
 
         # Confusion check: flip coin, tails = 3 damage counters to self
         if 'confused' in attacker.state.status_conditions:
-            flip = random.choice(['heads', 'tails'])
+            flip = _get_rng(self.state).choice(['heads', 'tails'])
             flip_event = Event(
                 type=EventType.PKM_COIN_FLIP,
                 payload={'result': flip, 'reason': 'confusion', 'pokemon_id': attacker_id},

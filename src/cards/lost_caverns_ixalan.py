@@ -31,7 +31,7 @@ from src.cards.interceptor_helpers import (
     other_creatures_you_control, other_creatures_with_subtype,
     creatures_you_control, creatures_with_subtype, create_target_choice,
     make_activated_ability, becomes_creature, make_ward,
-    make_activated_ability, becomes_creature, make_cost_reduction,
+    make_cost_reduction,
     make_cycling_setup,
     make_modal_resolve,
     ModeSpec,
@@ -40,7 +40,7 @@ from src.cards.interceptor_helpers import (
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
-    target_creature, target_any, target_player, target_spell,
+    target_creature, target_any, target_spell,
     permanent_filter, creature_filter, card_in_graveyard_filter,
 )
 
@@ -5007,14 +5007,6 @@ hidden_nursery_setup = _make_hidden_land_setup("G")
 hidden_volcano_setup = _make_hidden_land_setup("R")
 
 
-def promising_vein_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{T}: {C}. {1},{T},sac: search basic land tapped."""
-    def effect_fn(event: Event, state: GameState) -> list[Event]:
-        # engine gap: activated land with sacrifice/search cost
-        return []
-    return [make_etb_trigger(obj, effect_fn)]
-
-
 def sunken_citadel_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """ETB tapped, choose color. Mana abilities of chosen color."""
     def effect_fn(event: Event, state: GameState) -> list[Event]:
@@ -7906,7 +7898,6 @@ PROMISING_VEIN = make_land(
     name="Promising Vein",
     text="{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     subtypes={"Cave"},
-    setup_interceptors=promising_vein_setup,
 )
 
 RESTLESS_ANCHORAGE = make_land(

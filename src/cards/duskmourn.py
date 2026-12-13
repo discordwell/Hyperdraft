@@ -1922,32 +1922,12 @@ def _patched_plaything_hand_setup(obj: GameObject, state: GameState) -> list[Int
         id=new_id(),
         source=obj.id,
         controller=obj.controller,
-        priority=InterceptorPriority.RESOLVE,
+        priority=InterceptorPriority.REACT,
         filter=cast_filter,
         handler=cast_handler,
         duration='forever',
     )
     return [cast_marker]
-
-
-def possessed_goat_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{3}, Discard a card: Three +1/+1 counters and become Demon. Activate only once.
-
-    The "becomes Demon in addition to its other types" portion is a static type
-    addition (engine gap for activated abilities). Wire the +1/+1 counter half.
-    """
-    def _effect(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [
-            Event(type=EventType.COUNTER_ADDED,
-                  payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 3},
-                  source=o.id, controller=o.controller),
-        ]
-    make_activated_ability(
-        obj, cost="{3}, Discard a card", effect_fn=_effect,
-        description="Put three +1/+1 counters on this creature",
-        once_per_turn=True,
-    )
-    return []
 
 
 def reluctant_role_model_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3589,11 +3569,8 @@ def sporogenic_infection_setup(obj: GameObject, state: GameState) -> list[Interc
 
 def unholy_annex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Room — Unholy Annex: end-step draw + drain (Demon-conditional). Ritual Chamber: 6/6 Demon flying."""
-    def door1_effect(_o: GameObject, _st: GameState) -> list[Event]:
-        # Door 1 is a recurring end-step trigger ("Unholy Annex"); the unlock itself
-        # does nothing.
-        return []
-
+    # Door 1 ("Unholy Annex") has no unlock effect: its end-step trigger is
+    # unholy_annex_extra below.
     def door2_effect(o: GameObject, st: GameState) -> list[Event]:
         # Ritual Chamber: create a 6/6 black Demon creature token with flying.
         return [Event(
@@ -3669,7 +3646,6 @@ def unholy_annex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
     return make_room_setup(
         door1_name="Unholy Annex",
-        door1_unlock_effect=door1_effect,
         door2_name="Ritual Chamber",
         door2_cost="{3}{B}{B}",
         door2_unlock_effect=door2_effect,
@@ -5655,49 +5631,17 @@ EMERGE_FROM_THE_COCOON = make_sorcery(
 
 def enduring_innocence_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
-    Enduring Innocence abilities:
-    1. Lifelink (handled via keyword/damage interceptor)
-    2. Whenever one or more other creatures you control with power 2 or less enter,
+    Enduring Innocence abilities (the engine reads Lifelink from the text):
+    1. Whenever one or more other creatures you control with power 2 or less enter,
        draw a card. This ability triggers only once each turn.
-    3. When dies, if it was a creature, return as enchantment.
+    2. When dies, if it was a creature, return as enchantment.
     """
     is_creature = CardType.CREATURE in obj.characteristics.types
 
     # Track if we've triggered this turn (for once-per-turn limit)
     triggered_this_turn = [False]
 
-    # Trigger 1: Lifelink - convert damage dealt to life gain
-    def lifelink_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.DAMAGE:
-            return False
-        return event.payload.get('source') == source.id
-
-    def lifelink_effect(event: Event, state: GameState) -> list[Event]:
-        amount = event.payload.get('amount', 0)
-        if amount <= 0:
-            return []
-        return [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': obj.controller, 'amount': amount},
-            source=obj.id
-        )]
-
-    lifelink_trigger = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=lambda e, s: lifelink_filter(e, s, obj),
-        handler=lambda e, s: InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=lifelink_effect(e, s)
-        ),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=lifelink_effect,
-    )
-
-    # Trigger 2: Draw when small creatures enter (once per turn)
+    # Trigger 1: Draw when small creatures enter (once per turn)
     def small_creature_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if triggered_this_turn[0]:
             return False
@@ -5765,9 +5709,9 @@ def enduring_innocence_setup(obj: GameObject, state: GameState) -> list[Intercep
         duration='while_on_battlefield'
     )
 
-    interceptors = [lifelink_trigger, small_creature_trigger, turn_reset_interceptor]
+    interceptors = [small_creature_trigger, turn_reset_interceptor]
 
-    # Trigger 3: Return as enchantment when dies (only if currently a creature)
+    # Trigger 2: Return as enchantment when dies (only if currently a creature)
     if is_creature:
         def death_effect(event: Event, state: GameState) -> list[Event]:
             # Emit both RETURN_FROM_GRAVEYARD (for the graveyard handler /

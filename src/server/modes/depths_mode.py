@@ -85,6 +85,11 @@ class DepthsModeAdapter(ModeAdapter):
             if session.game.is_game_over():
                 session.is_finished = True
                 session.winner_id = session.game.get_winner()
+                # Release a handle_action still waiting for the human's next
+                # prompt, which will not come.
+                if session._action_processed_event:
+                    session._action_processed_event.set()
+                    session._action_processed_event = None
                 if session.on_state_change:
                     for pid in session.player_ids:
                         state = session.get_client_state(pid)
@@ -99,28 +104,14 @@ class DepthsModeAdapter(ModeAdapter):
     async def get_human_action(
         self, session: "GameSession", player_id: str, game_state: Any
     ) -> dict:
-        """Block until the client submits a Depths action.
+        """Block until the client submits a Depths action for a main phase.
 
-        If the session has _depths_ending_turn set, auto-resolve with
-        DEPTHS_END_TURN so a single button click skips through all
-        remaining human-action phases (MANEUVER → REGROUP) in one shot.
+        Releases the previous ``handle_action``, which waits for this next
+        prompt. A seat that sends nothing for 300 s ends its turn.
         """
         if session._action_processed_event:
             session._action_processed_event.set()
             session._action_processed_event = None
-
-        # Auto-forward through remaining phases when the human clicked end-turn.
-        if getattr(session, "_depths_ending_turn", False):
-            # Clear on the last phase (regroup) so the AI's turn resets it.
-            # We can't know which phase this is easily, so we trust the turn
-            # manager to call us only twice (maneuver + regroup). Use a counter.
-            count = getattr(session, "_depths_end_turn_count", 0)
-            session._depths_end_turn_count = count + 1
-            if count >= 1:
-                # Second call = regroup. After this the human's turn ends.
-                session._depths_ending_turn = False
-                session._depths_end_turn_count = 0
-            return {"action_type": "DEPTHS_END_TURN"}
 
         loop = asyncio.get_event_loop()
         session._pending_action_future = loop.create_future()
@@ -232,31 +223,26 @@ class DepthsModeAdapter(ModeAdapter):
             }
         elif atype == "DEPTHS_END_TURN":
             action_dict = {"action_type": "DEPTHS_END_TURN"}
-            # Signal get_human_action to auto-forward through remaining phases.
-            # Only set this flag for actual human players — an ultra-AI agent
-            # submits explicit per-phase actions and shouldn't poison the next
-            # player's turn with the auto-skip flag.
-            if request.player_id in session.human_players:
-                session._depths_ending_turn = True
-                session._depths_end_turn_count = 0
         else:
             return False, f"Unknown Depths action: {atype}"
-
-        self._add_log(session, request, action_dict)
 
         if (
             session._pending_action_future
             and not session._pending_action_future.done()
             and session._pending_player_id == request.player_id
         ):
-            is_end_turn = atype in ("DEPTHS_END_TURN",)
+            tm = session.game.turn_manager
+            turn = tm.turn_number
             pending_future = session._pending_action_future
             processed_event = session._action_processed_event
 
-            session._pending_action_future.set_result(action_dict)
+            # The turn manager stores the engine's answer before its next
+            # prompt (or game over) releases ``processed_event``.
+            tm.human_action_result = None
+            pending_future.set_result(action_dict)
             session._record_frame(action=request.model_dump())
 
-            timeout = 30.0 if is_end_turn else 5.0
+            timeout = 30.0 if atype == "DEPTHS_END_TURN" else 5.0
             if processed_event:
                 try:
                     await asyncio.wait_for(processed_event.wait(), timeout=timeout)
@@ -270,7 +256,10 @@ class DepthsModeAdapter(ModeAdapter):
                 session._action_processed_event = None
 
             await asyncio.sleep(0.05)
-            return True, "Action accepted"
+            ok, message = tm.human_action_result or (False, "The game did not take the move")
+            if ok:
+                self._add_log(session, request, turn)
+            return ok, message
 
         return False, "No pending action expected"
 
@@ -278,7 +267,7 @@ class DepthsModeAdapter(ModeAdapter):
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
-        action: dict,
+        turn: int,
     ) -> None:
         player_name = session.player_names.get(request.player_id, "Player")
         atype = request.action_type
@@ -305,8 +294,6 @@ class DepthsModeAdapter(ModeAdapter):
             text = f"{player_name} ended the turn."
         else:
             text = f"{player_name} acted."
-        tm = session.game.turn_manager
-        turn = getattr(tm, "turn_number", 0)
         session._game_log.append(GameLogEntry(
             turn=turn,
             text=text,

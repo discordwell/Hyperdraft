@@ -14,14 +14,8 @@ Rules:
 - Moving to Bench or evolving removes ALL conditions.
 """
 
-import random
-from typing import Optional
-
-from .types import (
-    GameState, GameObject, Event, EventType,
-    Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
-    ZoneType, CardType, new_id,
-)
+from .types import GameState, Event, EventType, ZoneType, CardType
+from .turn_state import _get_rng
 
 # Rotation conditions are mutually exclusive
 ROTATION_CONDITIONS = {'asleep', 'confused', 'paralyzed'}
@@ -155,7 +149,7 @@ def run_checkup(state: GameState, pipeline=None) -> list[Event]:
                 events.append(burn_event)
 
                 # Flip to cure burn
-                flip = random.choice(['heads', 'tails'])
+                flip = _get_rng(state).choice(['heads', 'tails'])
                 flip_event = Event(
                     type=EventType.PKM_COIN_FLIP,
                     payload={'result': flip, 'reason': 'burn_cure', 'pokemon_id': obj_id},
@@ -167,7 +161,7 @@ def run_checkup(state: GameState, pipeline=None) -> list[Event]:
 
             # Sleep: flip to wake
             if 'asleep' in obj.state.status_conditions:
-                flip = random.choice(['heads', 'tails'])
+                flip = _get_rng(state).choice(['heads', 'tails'])
                 sleep_event = Event(
                     type=EventType.PKM_CHECKUP_SLEEP,
                     payload={

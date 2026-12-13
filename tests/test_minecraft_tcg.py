@@ -123,14 +123,12 @@ def test_minecraft_column_target_picks_frontmost():
     assert mc.play_card(game, p1.id, bed.id, cell={"x": 1, "y": 0})[0]
     # With nothing in front of the Bed, attacking column 1 hits the Bed.
     assert mc.column_target(game.state, p1.id, 1) == bed.id
-    assert mc.is_exposed_grid_object(game.state, bed.id)
 
     # Place a wall in front of the bed (same column, front row).
     front_wall = _hand_card(game, p1.id, MINECRAFT_CARDS["Cobblestone Wall"])
     assert mc.play_card(game, p1.id, front_wall.id, cell={"x": 1, "y": 2})[0]
     # Now column 1 hits the wall, not the bed.
     assert mc.column_target(game.state, p1.id, 1) == front_wall.id
-    assert not mc.is_exposed_grid_object(game.state, bed.id)
     # Empty columns return None (avatar takes the hit).
     assert mc.column_target(game.state, p1.id, 0) is None
     assert mc.column_target(game.state, p1.id, 2) is None

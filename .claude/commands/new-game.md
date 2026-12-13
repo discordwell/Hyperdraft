@@ -283,7 +283,7 @@ After /new-set's stage 9 and stage 10 (lab registration) complete, append a "Pip
 
 ### CI pre-flight
 
-Before the status message, run `scripts/ci_quick.sh` (no domain arg — a brand-new engine touches shared infra and the new domain isn't in the case statement yet, so full-CI-equivalent is correct). Report `ci_quick: full passed` in the status message, or surface failures and signal `ci_quick: blocked` instead of `ready to commit`. After the engine has stabilized, the user can add a new domain case to `scripts/ci_quick.sh` so future `/ng-plus` runs are scoped.
+Before the status message, run `scripts/ci_quick.sh` with no domain: a brand-new engine touches shared code, so it runs the whole suite (`pytest -q`). Report `ci_quick: full passed` in the status message, or surface failures and signal `ci_quick: blocked` instead of `ready to commit`. To scope future `/ng-plus` runs, add the game to `GAMES` and its line to `RULES` in `tests/conftest.py` (a rule for each of its test files not named `test_<game>*`). `scripts/ci_quick.sh <game>` then runs exactly those files, escalates to the whole suite when shared code changed since the merge base with `origin/main` (`--base <ref>` sets another ref, for a branch far from it), and runs vitest and the build when `frontend/` changed.
 
 Then a short status message to the user.
 

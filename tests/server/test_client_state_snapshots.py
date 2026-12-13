@@ -13,6 +13,10 @@ the client sees, or to how a game plays, is deliberate, re-record that mode::
     python3 -m tests.server.snapshot_recorder <mode> --write
 """
 
+import asyncio
+import enum
+from types import SimpleNamespace
+
 import pytest
 
 from tests.server import snapshot_recorder as recorder
@@ -40,13 +44,66 @@ def test_client_state_matches_recording(mode):
 def test_renumber_follows_the_id_rule():
     """PLAN section 2.1: first appearance numbers an id, in strings and keys;
     an id first met in a set is #?; a set becomes a sorted list."""
+    from src.ai.core.fork import renumber
+
     value = {
         "p1-aaaa": {"text": "p1-aaaa plays obj-bbbb", "seen": {"obj-cccc", "p1-aaaa"}},
         "later": ["obj-cccc", ("hand_p1-aaaa", "obj-bbbbb")],
     }
     known = ["p1-aaaa", "obj-bbbb", "obj-cccc", "obj-bbbbb"]
 
-    assert recorder.renumber(value, known) == {
+    assert renumber(value, known) == {
         "#1": {"text": "#1 plays #2", "seen": ["#1", "#?"]},
         "later": ["#3", ["hand_#1", "#4"]],
     }
+
+
+def test_renumber_returns_a_leaf_that_is_not_json_unchanged():
+    """The event log's payloads hold enum members; the caller writes them as text."""
+    from src.ai.core.fork import renumber
+
+    class Band(enum.Enum):
+        MID = "mid"
+
+    assert renumber({"band": Band.MID, "who": "p1-aaaa"}, ["p1-aaaa"]) == {"band": Band.MID, "who": "#1"}
+
+
+def test_renumber_sorts_a_mixed_set_by_type_name_first():
+    """The recordings were made with sets sorted by (type name, JSON), so a number sorts before a string."""
+    from src.ai.core.fork import renumber
+
+    assert renumber({"zeta", 10}, []) == [10, "zeta"]
+    assert renumber({"obj-cccc", 3}, ["obj-cccc"]) == [3, "#?"]
+
+
+def _mulligan_session(human: str, future):
+    """A session the recorder reads: no choice or action pending, a Minecraft mulligan offer to ``human``."""
+    game = SimpleNamespace(
+        get_active_player=lambda: human,
+        state=SimpleNamespace(game_mode="minecraft", zones={}),
+        turn_manager=SimpleNamespace(turn_number=1),
+    )
+    return SimpleNamespace(
+        game=game,
+        _pending_choice_future=None,
+        _pending_action_future=None,
+        _pending_mulligan_futures={human: future},
+    )
+
+
+def test_recorder_keeps_a_pending_minecraft_mulligan():
+    human = "p-human"
+    loop = asyncio.new_event_loop()
+    try:
+        future = loop.create_future()
+        session = _mulligan_session(human, future)
+
+        assert recorder._waiting_on(session, human) == "mulligan"
+        move = recorder._mc_move(session, human, {}, recorder._Tried())
+        assert (move.action_type, move.player_id, move.keep) == ("MC_MULLIGAN_DECISION", human, True)
+
+        future.set_result(True)
+        assert recorder._waiting_on(session, human) is None
+        assert recorder._mc_move(session, human, {}, recorder._Tried()).action_type == "MC_END_TURN"
+    finally:
+        loop.close()

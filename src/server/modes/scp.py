@@ -376,6 +376,13 @@ class SCPModeAdapter(ModeAdapter):
             if pid is None:
                 return None
             rec = dict(board["players"].get(pid, {}))  # faction, credits, ap, counters, cells (redacted)
+            # A cell anomaly this viewer may see carries its threshold, so the board can show
+            # heat 2/4 and offer Contain only at threshold. One hidden from it gets no key: fog holds.
+            for cell in rec.get("cells", []):
+                anomaly = cell.get("anomaly")
+                if anomaly and not anomaly["hidden"]:
+                    cd = game_state.objects[anomaly["id"]].card_def
+                    anomaly["threshold"] = int(getattr(cd, "scp_threshold", 0) or 0)
             r = scp.ensure_scp_state(game_state, pid)
             is_me = (pid == eff_viewer)
             hand = scp.hand_ids(game_state, pid)

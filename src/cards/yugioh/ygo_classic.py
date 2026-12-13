@@ -8,7 +8,7 @@ Two 40-card decks: YUGI_DECK and KAIBA_DECK
 """
 
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
-from src.engine.types import Event, EventType, GameState, ZoneType
+from src.engine.types import Event, EventType, ZoneType
 from src.engine.yugioh_helpers import (
     destroy_all_monsters, destroy_attacking_monsters,
     revive_from_graveyard, destroy_spell_trap,
@@ -34,12 +34,6 @@ DARK_MAGICIAN_GIRL = make_ygo_monster(
     text="Gains 300 ATK for each 'Dark Magician' in either GY.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/38033121.jpg",
 )
-
-def _kuriboh_resolve(event, state):
-    """Discard from hand: reduce battle damage to 0."""
-    return [Event(type=EventType.YGO_CHAIN_LINK,
-                  payload={'effect': 'kuriboh_negate_battle_damage',
-                           'controller': event.payload.get('player')})]
 
 KURIBOH = make_ygo_monster(
     "Kuriboh", atk=300, def_val=200, level=1,

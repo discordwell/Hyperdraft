@@ -27,7 +27,7 @@ from typing import Optional, Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_damage_trigger,
-    make_life_gain_trigger, make_upkeep_trigger, make_spell_cast_trigger,
+    make_life_gain_trigger, make_life_loss_trigger, make_upkeep_trigger, make_spell_cast_trigger,
     make_end_step_trigger,
     other_creatures_you_control, other_creatures_with_subtype,
     creatures_you_control, creatures_with_subtype, create_target_choice,
@@ -2173,7 +2173,8 @@ def warren_warleader_setup(obj: GameObject, state: GameState) -> list[Intercepto
 def waxwane_witness_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Life gain or loss during your turn -> +1/+0 until end of turn."""
     def life_effect(event: Event, state: GameState) -> list[Event]:
-        if state.active_player != obj.controller:
+        # "Whenever you gain or lose life": the loss trigger hears every player.
+        if state.active_player != obj.controller or event.payload.get('player') != obj.controller:
             return []
         return [Event(type=EventType.PUMP,
                       payload={'object_id': obj.id, 'power': 1, 'toughness': 0,
@@ -2441,11 +2442,6 @@ def kitsa_otterball_elite_setup(obj: GameObject, state: GameState) -> list[Inter
                       source=obj.id)]
     # engine gap: activated {T}: loot ability; {2}{T}: copy-spell-with-power-gate
     return [make_spell_cast_trigger(obj, prowess_effect, filter_fn=noncreature_filter)]
-
-
-def mockingbird_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # engine gap: enter-as-copy with X mana value cap
-    return []
 
 
 def nightwhorl_hermit_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -2806,7 +2802,8 @@ def maha_its_feathers_night_setup(obj: GameObject, state: GameState) -> list[Int
 def moonstone_harbinger_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you gain or lose life, Bats you control get +1/+0 and gain deathtouch (1/turn)."""
     def life_effect(event: Event, state: GameState) -> list[Event]:
-        if state.active_player != obj.controller:
+        # "Whenever you gain or lose life": the loss trigger hears every player.
+        if state.active_player != obj.controller or event.payload.get('player') != obj.controller:
             return []
         key = f'moonstone_harbinger_{obj.id}_t{state.turn_number}'
         if state.turn_data.get(key):
@@ -6549,7 +6546,6 @@ MOCKINGBIRD = make_creature(
     colors={Color.BLUE},
     subtypes={"Bard", "Bird"},
     text="Flying\nYou may have this creature enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it's a Bird in addition to its other types and it has flying.",
-    setup_interceptors=mockingbird_setup,
 )
 
 NIGHTWHORL_HERMIT = make_creature(

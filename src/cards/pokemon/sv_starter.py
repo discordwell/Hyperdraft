@@ -7,12 +7,12 @@ sufficient for 2 playable 30-card decks.
 """
 
 import copy
-import random
 
 from src.engine.game import (
     make_pokemon, make_trainer_item, make_trainer_supporter,
     make_trainer_stadium, make_pokemon_tool, make_basic_energy,
 )
+from src.engine.turn_state import _get_rng
 from src.engine.types import PokemonType, Event, EventType, ZoneType, CardType
 
 
@@ -187,7 +187,7 @@ def _nest_ball_effect(event, state):
         obj.state.evolved_this_turn = False
         obj.state.status_conditions = set()
     # Shuffle deck
-    random.shuffle(library.objects)
+    _get_rng(state).shuffle(library.objects)
     return [Event(
         type=EventType.PKM_PLAY_BASIC,
         payload={'player': player_id, 'pokemon_id': best_id, 'pokemon_name': obj.name if obj else '?'},
@@ -313,7 +313,7 @@ def _ultra_ball_effect(event, state):
     obj = state.objects.get(best_id)
     if obj:
         obj.zone = ZoneType.HAND
-    random.shuffle(library.objects)
+    _get_rng(state).shuffle(library.objects)
     return []
 
 
@@ -558,7 +558,7 @@ def _iono_effect(event, state):
             obj = state.objects.get(card_id)
             if obj:
                 obj.zone = ZoneType.LIBRARY
-        random.shuffle(library.objects)
+        _get_rng(state).shuffle(library.objects)
         # Draw = remaining prizes
         draw_count = state.players[pid].prizes_remaining
         for _ in range(min(draw_count, len(library.objects))):
@@ -701,7 +701,7 @@ def _super_rod_effect(event, state):
             obj.zone = ZoneType.LIBRARY
             recovered += 1
     if recovered > 0:
-        random.shuffle(library.objects)
+        _get_rng(state).shuffle(library.objects)
     return []
 
 

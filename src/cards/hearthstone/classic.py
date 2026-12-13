@@ -10,8 +10,11 @@ Real Hearthstone cards with full mechanics:
 """
 
 from src.engine.game import make_minion, make_spell, make_weapon
-from src.engine.types import Color, Event, EventType, CardType, GameObject, GameState, ZoneType
-import random
+from src.engine.types import (
+    Color, Event, EventType, CardType, GameObject, GameState, ZoneType,
+    Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, new_id,
+)
+from src.engine.turn_state import _get_rng
 
 
 # =============================================================================
@@ -132,7 +135,6 @@ def backstab_effect(obj: GameObject, state: GameState, targets: list) -> list[Ev
 
 def arcane_missiles_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
     """Arcane Missiles: Deal 3 damage randomly split among all enemies."""
-    import random
     events = []
 
     enemy_hero_id = None
@@ -159,7 +161,7 @@ def arcane_missiles_effect(obj: GameObject, state: GameState, targets: list) -> 
     # Deal 3 missiles to random targets
     if enemy_targets:
         for _ in range(3):
-            target_id = random.choice(enemy_targets)
+            target_id = _get_rng(state).choice(enemy_targets)
             events.append(Event(
                 type=EventType.DAMAGE,
                 payload={'target': target_id, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -228,8 +230,7 @@ def shattered_sun_cleric_battlecry(obj: GameObject, state: GameState) -> list[Ev
                 friendly_minions.append(minion_id)
 
     if friendly_minions:
-        import random
-        target_id = random.choice(friendly_minions)
+        target_id = _get_rng(state).choice(friendly_minions)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target_id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'permanent'},
@@ -268,8 +269,7 @@ def ironforge_rifleman_battlecry(obj: GameObject, state: GameState) -> list[Even
                     enemies.append(minion_id)
 
     if enemies:
-        import random
-        target_id = random.choice(enemies)
+        target_id = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target_id, 'amount': 1, 'source': obj.id},
@@ -519,7 +519,6 @@ VENTURE_CO_MERCENARY = make_minion(
 
 def knife_juggler_setup(obj: GameObject, state: GameState):
     """After you summon a minion, deal 1 damage to a random enemy."""
-    import random as rng
     from src.engine.types import Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 
     def summon_filter(event, s):
@@ -549,7 +548,7 @@ def knife_juggler_setup(obj: GameObject, state: GameState):
                 if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                     enemies.append(mid)
         if enemies:
-            target = rng.choice(enemies)
+            target = _get_rng(s).choice(enemies)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
@@ -917,7 +916,7 @@ def abusive_sergeant_battlecry(obj: GameObject, state: GameState) -> list[Event]
                 friendly_minions.append(minion_id)
 
     if friendly_minions:
-        target_id = random.choice(friendly_minions)
+        target_id = _get_rng(state).choice(friendly_minions)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target_id, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'end_of_turn'},
@@ -978,7 +977,7 @@ def young_priestess_setup(obj: GameObject, state: GameState):
                     friendly_minions.append(minion_id)
 
         if friendly_minions:
-            target_id = random.choice(friendly_minions)
+            target_id = _get_rng(s).choice(friendly_minions)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
@@ -1022,7 +1021,7 @@ def hungry_crab_battlecry(obj: GameObject, state: GameState) -> list[Event]:
             murlocs.append(mid)
     if not murlocs:
         return []
-    target = random.choice(murlocs)
+    target = _get_rng(state).choice(murlocs)
     return [
         Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target, 'reason': 'hungry_crab'}, source=obj.id),
         Event(type=EventType.PT_MODIFICATION, payload={'object_id': obj.id, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'}, source=obj.id),
@@ -1236,7 +1235,7 @@ def master_swordsmith_setup(obj: GameObject, state: GameState):
                     friendly_minions.append(minion_id)
 
         if friendly_minions:
-            target_id = random.choice(friendly_minions)
+            target_id = _get_rng(s).choice(friendly_minions)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
@@ -1280,7 +1279,7 @@ def crazed_alchemist_battlecry(obj: GameObject, state: GameState) -> list[Event]
             targets.append(mid)
     if not targets:
         return []
-    target_id = random.choice(targets)
+    target_id = _get_rng(state).choice(targets)
     target = state.objects.get(target_id)
     if not target:
         return []
@@ -1325,7 +1324,7 @@ def mad_bomber_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     # Deal 3 damage randomly
     if targets:
         for _ in range(3):
-            target_id = random.choice(targets)
+            target_id = _get_rng(state).choice(targets)
             events.append(Event(
                 type=EventType.DAMAGE,
                 payload={'target': target_id, 'amount': 1, 'source': obj.id},
@@ -1553,7 +1552,7 @@ def mind_control_tech_battlecry(obj: GameObject, state: GameState) -> list[Event
             enemy_minions.append(mid)
     if len(enemy_minions) < 4:
         return []
-    target = random.choice(enemy_minions)
+    target = _get_rng(state).choice(enemy_minions)
     return [Event(type=EventType.CONTROL_CHANGE, payload={
         'object_id': target,
         'new_controller': obj.controller,
@@ -1644,7 +1643,7 @@ def alarm_o_bot_setup(obj: GameObject, state: GameState):
                 minion_ids.append(card_id)
         if not minion_ids:
             return []
-        chosen_id = random.choice(minion_ids)
+        chosen_id = _get_rng(s).choice(minion_ids)
         # Return Alarm-o-Bot to hand, put chosen minion on battlefield
         return [
             Event(type=EventType.RETURN_TO_HAND,
@@ -1716,7 +1715,7 @@ def demolisher_setup(obj: GameObject, state: GameState):
                 if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                     enemies.append(mid)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(s).choice(enemies)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 2, 'source': obj.id}, source=obj.id)]
@@ -1766,7 +1765,7 @@ def ironbeak_owl_battlecry(obj: GameObject, state: GameState) -> list[Event]:
         if minion and minion.controller != obj.controller and CardType.MINION in minion.characteristics.types:
             enemy_minions.append(minion_id)
     if enemy_minions:
-        target_id = random.choice(enemy_minions)
+        target_id = _get_rng(state).choice(enemy_minions)
         return [Event(type=EventType.SILENCE_TARGET, payload={'target': target_id}, source=obj.id)]
     return []
 
@@ -1799,7 +1798,7 @@ def spellbreaker_battlecry(obj: GameObject, state: GameState) -> list[Event]:
                 enemy_minions.append(minion_id)
 
     if enemy_minions:
-        target_id = random.choice(enemy_minions)
+        target_id = _get_rng(state).choice(enemy_minions)
         return [Event(
             type=EventType.SILENCE_TARGET,
             payload={'target': target_id},
@@ -1832,7 +1831,7 @@ def dark_iron_dwarf_battlecry(obj: GameObject, state: GameState) -> list[Event]:
                 friendly_minions.append(minion_id)
 
     if friendly_minions:
-        target_id = random.choice(friendly_minions)
+        target_id = _get_rng(state).choice(friendly_minions)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target_id, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'end_of_turn'},
@@ -1915,7 +1914,7 @@ def ancient_brewmaster_battlecry(obj: GameObject, state: GameState) -> list[Even
         if m and m.controller == obj.controller and m.id != obj.id and CardType.MINION in m.characteristics.types:
             friendly_minions.append(mid)
     if friendly_minions:
-        target_id = random.choice(friendly_minions)
+        target_id = _get_rng(state).choice(friendly_minions)
         return [Event(type=EventType.RETURN_TO_HAND, payload={'object_id': target_id}, source=obj.id)]
     return []
 
@@ -2078,7 +2077,7 @@ def stampeding_kodo_battlecry(obj: GameObject, state: GameState) -> list[Event]:
                     valid_targets.append(minion_id)
 
     if valid_targets:
-        target_id = random.choice(valid_targets)
+        target_id = _get_rng(state).choice(valid_targets)
         return [Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target_id, 'reason': 'stampeding_kodo'},
@@ -2110,7 +2109,7 @@ def faceless_manipulator_battlecry(obj: GameObject, state: GameState) -> list[Ev
             targets.append(mid)
     if not targets:
         return []
-    target_id = random.choice(targets)
+    target_id = _get_rng(state).choice(targets)
     target = state.objects.get(target_id)
     if not target:
         return []
@@ -2258,7 +2257,7 @@ def big_game_hunter_battlecry(obj: GameObject, state: GameState) -> list[Event]:
                     valid_targets.append(minion_id)
 
     if valid_targets:
-        target_id = random.choice(valid_targets)
+        target_id = _get_rng(state).choice(valid_targets)
         return [Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target_id, 'reason': 'big_game_hunter'},
@@ -2346,7 +2345,7 @@ def frost_elemental_battlecry(obj: GameObject, state: GameState) -> list[Event]:
             if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                 enemies.append(mid)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(type=EventType.FREEZE_TARGET, payload={'target': target}, source=obj.id)]
     return []
 
@@ -2374,7 +2373,7 @@ def sylvanas_windrunner_deathrattle(obj: GameObject, state: GameState) -> list[E
                 enemy_minions.append(minion_id)
 
     if enemy_minions:
-        target_id = random.choice(enemy_minions)
+        target_id = _get_rng(state).choice(enemy_minions)
         return [Event(
             type=EventType.CONTROL_CHANGE,
             payload={
@@ -2439,7 +2438,7 @@ def the_black_knight_battlecry(obj: GameObject, state: GameState) -> list[Event]
                     valid_targets.append(minion_id)
 
     if valid_targets:
-        target_id = random.choice(valid_targets)
+        target_id = _get_rng(state).choice(valid_targets)
         return [Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target_id, 'reason': 'the_black_knight'},
@@ -2609,7 +2608,7 @@ def ragnaros_setup(obj: GameObject, state: GameState):
                 if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                     enemies.append(mid)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(s).choice(enemies)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 8, 'source': obj.id}, source=obj.id)]
@@ -2883,7 +2882,7 @@ def ysera_setup(obj: GameObject, state: GameState):
         return event.type == EventType.TURN_END and event.payload.get('player') == obj.controller
 
     def dream_handler(event, s):
-        dream_card = random.choice(DREAM_CARDS)
+        dream_card = _get_rng(s).choice(DREAM_CARDS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=[Event(type=EventType.ADD_TO_HAND, payload={
@@ -3157,7 +3156,7 @@ def youthful_brewmaster_battlecry(obj, state):
         if m and m.controller == obj.controller and m.id != obj.id and CardType.MINION in m.characteristics.types:
             friendly_minions.append(mid)
     if friendly_minions:
-        target_id = random.choice(friendly_minions)
+        target_id = _get_rng(state).choice(friendly_minions)
         return [Event(type=EventType.RETURN_TO_HAND, payload={'object_id': target_id}, source=obj.id)]
     return []
 
@@ -3205,9 +3204,9 @@ def tinkmaster_overspark_battlecry(obj, state):
     minions = [mid for mid in battlefield.objects if mid != obj.id and state.objects.get(mid) and CardType.MINION in state.objects[mid].characteristics.types]
     if not minions:
         return []
-    target_id = random.choice(minions)
+    target_id = _get_rng(state).choice(minions)
     target = state.objects[target_id]
-    if random.random() < 0.5:
+    if _get_rng(state).random() < 0.5:
         target.characteristics.power = 5
         target.characteristics.toughness = 5
         target.name = "Devilsaur"
@@ -3512,7 +3511,7 @@ def nat_pagle_setup(obj, state):
     def turn_start_filter(event, s):
         return (event.type in (EventType.TURN_START, EventType.PHASE_START) and event.payload.get('player') == obj.controller)
     def maybe_draw(event, s):
-        if random.random() < 0.5:
+        if _get_rng(s).random() < 0.5:
             return InterceptorResult(action=InterceptorAction.REACT, new_events=[
                 Event(type=EventType.DRAW, payload={'player': obj.controller, 'count': 1}, source=obj.id)])
         return InterceptorResult(action=InterceptorAction.PASS)

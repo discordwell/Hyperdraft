@@ -1,5 +1,5 @@
 """Hearthstone Warrior Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
@@ -180,7 +180,7 @@ def cleave_effect(obj, state, targets):
 
     events = []
     targets_to_hit = min(2, len(enemies))
-    chosen = random.sample(enemies, targets_to_hit)
+    chosen = _get_rng(state).sample(enemies, targets_to_hit)
 
     for target in chosen:
         events.append(Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True}, source=obj.id))
@@ -212,7 +212,7 @@ def charge_spell_effect(obj, state, targets):
     """Give a friendly minion Charge."""
     friendlies = get_friendly_minions(obj, state)
     if friendlies:
-        target = random.choice(friendlies)
+        target = _get_rng(state).choice(friendlies)
         minion = state.objects.get(target)
         if minion:
             minion.characteristics.abilities.append({'keyword': 'charge'})
@@ -283,7 +283,7 @@ def inner_rage_effect(obj, state, targets):
     """Deal 1 damage to a minion and give it +2 Attack."""
     all_minions = get_all_minions(state)
     if all_minions:
-        target = random.choice(all_minions)
+        target = _get_rng(state).choice(all_minions)
         return [
             Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True}, source=obj.id),
             Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'permanent'}, source=obj.id)
@@ -343,7 +343,7 @@ def slam_effect(obj, state, targets):
     if not all_minions:
         return []
 
-    target = random.choice(all_minions)
+    target = _get_rng(state).choice(all_minions)
     events = [Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True}, source=obj.id)]
 
     # Check if minion will survive (simple check - doesn't account for interceptors)
@@ -367,7 +367,7 @@ def cruel_taskmaster_battlecry(obj, state):
     all_minions = [mid for mid in all_minions if mid != obj.id]
 
     if all_minions:
-        target = random.choice(all_minions)
+        target = _get_rng(state).choice(all_minions)
         return [
             Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 1, 'source': obj.id}, source=obj.id),
             Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'permanent'}, source=obj.id)
@@ -448,7 +448,7 @@ def mortal_strike_effect(obj, state, targets):
 
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(type=EventType.DAMAGE, payload={'target': target, 'amount': damage, 'source': obj.id, 'from_spell': True}, source=obj.id)]
 
     return []
@@ -466,7 +466,7 @@ def brawl_effect(obj, state, targets):
     if len(all_m) <= 1:
         return []
 
-    survivor = random.choice(all_m)
+    survivor = _get_rng(state).choice(all_m)
     events = []
 
     for mid in all_m:
@@ -494,7 +494,7 @@ def shield_slam_effect(obj, state, targets):
 
     enemies = get_enemy_minions(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': player.armor, 'source': obj.id, 'from_spell': True},
@@ -603,7 +603,7 @@ def rampage_effect(obj, state, targets):
     damaged = [mid for mid in all_minions if state.objects.get(mid) and state.objects[mid].state.damage > 0]
 
     if damaged:
-        target = random.choice(damaged)
+        target = _get_rng(state).choice(damaged)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 3, 'duration': 'permanent'},

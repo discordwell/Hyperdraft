@@ -20,7 +20,6 @@ from __future__ import annotations
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -32,17 +31,20 @@ from src.engine.types import (
     ZoneType,
     new_id,
 )
-from src.cards.interceptor_helpers import make_etb_trigger, make_upkeep_trigger
+from src.cards.interceptor_helpers import make_etb_trigger
+from src.cards.finance.fina.factories import (
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================
-# Helpers shared across all Finance card factories in this file
+# Shared helpers
 # =============================================================================
-
-def _cost_int(cost_str: str) -> int:
-    """'{3}' -> 3. Simple generic-mana extractor."""
-    return int(cost_str.strip("{}"))
-
 
 # ---------------------------------------------------------------------------
 # Trader-count helper
@@ -94,127 +96,6 @@ def _gain_liquidity(state: GameState, player_id: str, amount: int) -> None:
     player.mana_crystals_available = min(
         player.mana_crystals_available + amount,
         player.mana_crystals,
-    )
-
-
-# =============================================================================
-# Card-type factory helpers
-# =============================================================================
-
-def make_trader(
-    name: str,
-    cost: str,
-    power: int,
-    toughness: int,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=Characteristics(
-            types={CardType.FIN_TRADER},
-            power=power,
-            toughness=toughness,
-            mana_cost=cost,
-        ),
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_order(
-    name: str,
-    cost: str,
-    text: str = "",
-    rarity: str = "common",
-    resolve=None,
-    setup_interceptors=None,
-) -> CardDefinition:
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=Characteristics(types={CardType.FIN_ORDER}, mana_cost=cost),
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        resolve=resolve,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_strategy(
-    name: str,
-    cost: str,
-    text: str = "",
-    rarity: str = "common",
-    resolve=None,
-) -> CardDefinition:
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=Characteristics(types={CardType.FIN_STRATEGY}, mana_cost=cost),
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    cost: str,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=Characteristics(types={CardType.FIN_ASSET}, mana_cost=cost),
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    cost: str,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=Characteristics(types={CardType.FIN_STRUCTURE}, mana_cost=cost),
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    cost: str,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=Characteristics(types={CardType.FIN_DERIVATIVE}, mana_cost=cost),
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
     )
 
 
@@ -1787,7 +1668,7 @@ SMART_BETA_COMPOUNDER = make_trader(
     "Smart Beta Compounder",
     "{4}",
     3, 4,
-    "Arbitrage 2. When this enters, place a +1/+1 counter on it for each "
+    text="Arbitrage 2. When this enters, place a +1/+1 counter on it for each "
     "other Trader you control.",
     rarity="mythic",
     setup_interceptors=_smart_beta_compounder_setup,
@@ -1823,7 +1704,7 @@ def _monte_carlo_simulator_setup(obj: GameObject, state: GameState) -> list[Inte
 MONTE_CARLO_SIMULATOR = make_asset(
     "Monte Carlo Simulator",
     "{3}",
-    "At the start of your Pre-Market, if you control more Traders than your "
+    text="At the start of your Pre-Market, if you control more Traders than your "
     "opponent, look at the top card of your Book and put it into your hand.",
     rarity="rare",
     setup_interceptors=_monte_carlo_simulator_setup,
@@ -1866,7 +1747,7 @@ PRICING_MODEL_ORACLE = make_trader(
     "Pricing Model Oracle",
     "{3}",
     2, 3,
-    "Arbitrage 1. When this enters, reveal the top card of your Book. If it "
+    text="Arbitrage 1. When this enters, reveal the top card of your Book. If it "
     "is an Order or Strategy, put it into your hand.",
     rarity="rare",
     setup_interceptors=_pricing_model_oracle_setup,

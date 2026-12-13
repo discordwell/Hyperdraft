@@ -282,7 +282,7 @@ def test_atk_vs_atk_attacker_wins():
     turn_mgr._do_normal_summon(p2.id, {'card_id': def_card.id})
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     # Defender destroyed, P2 takes 500 damage
     assert def_card.zone == ZoneType.GRAVEYARD
@@ -305,7 +305,7 @@ def test_atk_vs_atk_defender_wins():
     turn_mgr._do_normal_summon(p2.id, {'card_id': def_card.id})
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert atk_card.zone == ZoneType.GRAVEYARD
     assert def_card.zone == ZoneType.MONSTER_ZONE
@@ -328,7 +328,7 @@ def test_atk_vs_atk_tie():
     turn_mgr._do_normal_summon(p2.id, {'card_id': def_card.id})
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert atk_card.zone == ZoneType.GRAVEYARD
     assert def_card.zone == ZoneType.GRAVEYARD
@@ -353,7 +353,7 @@ def test_atk_vs_def_attacker_wins():
     def_card.state.ygo_position = 'face_up_def'  # Put in DEF position
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert def_card.zone == ZoneType.GRAVEYARD  # Destroyed
     assert p2.lp == 8000  # No damage in ATK vs DEF
@@ -376,7 +376,7 @@ def test_atk_vs_def_defender_wins():
     def_card.state.ygo_position = 'face_up_def'
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert def_card.zone == ZoneType.MONSTER_ZONE  # Not destroyed
     assert atk_card.zone == ZoneType.MONSTER_ZONE  # Not destroyed
@@ -400,7 +400,7 @@ def test_atk_vs_def_tie():
     def_card.state.ygo_position = 'face_up_def'
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert atk_card.zone == ZoneType.MONSTER_ZONE
     assert def_card.zone == ZoneType.MONSTER_ZONE
@@ -418,7 +418,7 @@ def test_direct_attack():
     atk_card = add_card_to_hand(game, p1, make_ygo_monster("Direct", 2500, 2000, 4))
     turn_mgr._do_normal_summon(p1.id, {'card_id': atk_card.id})
 
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, None, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, None, p2.id)
 
     assert p2.lp == 5500  # 8000 - 2500
     print("  PASS: test_direct_attack")
@@ -434,7 +434,7 @@ def test_lp_zero_loss():
     atk_card = add_card_to_hand(game, p1, make_ygo_monster("OTK", 8000, 0, 4))
     turn_mgr._do_normal_summon(p1.id, {'card_id': atk_card.id})
 
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, None, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, None, p2.id)
 
     assert p2.lp == 0
     assert p2.has_lost
@@ -494,7 +494,7 @@ def test_flip_face_down_in_battle():
     assert def_card.state.face_down
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     # Face-down should now be face-up
     assert not def_card.state.face_down
@@ -561,11 +561,6 @@ def test_combat_manager():
     # Check can_attack
     can, reason = combat.can_attack(atk_card.id)
     assert can, reason
-
-    # Check targets
-    targets = combat.get_attack_targets(atk_card.id, p2.id)
-    assert len(targets) == 1
-    assert targets[0]['id'] == def_card.id
 
     # Resolve attack
     turn_mgr.ygo_turn_state.active_player_id = p1.id

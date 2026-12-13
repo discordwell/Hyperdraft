@@ -7,21 +7,37 @@ action logging, and Pokemon-specific card serialization.
 
 from __future__ import annotations
 
-import asyncio
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, zone_entry
+from .base import ModeAdapter, log_entry, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
     from src.server.models import CardData, PlayerActionRequest
 
 
+# Each Pokemon log line's icon, by its event type.
+_ICONS = {
+    "turn_start": "turn", "turn_end": "turn", "attack": "attack", "play_basic": "play",
+    "trainer": "cast", "evolution": "play", "energy": "play", "play": "play",
+    "ability": "ability", "ko": "death",
+}
+
+
+def _line(session: "GameSession", text: str, event_type: str, player: Optional[str], *,
+          card_ids=(), amount: Optional[int] = None) -> GameLogEntry:
+    return log_entry(session, text, event_type, player, icon=_ICONS.get(event_type, ""),
+                     card_ids=card_ids, amount=amount)
+
+
 class PokemonModeAdapter(ModeAdapter):
     """Pokemon adapter."""
+
+    action_prefix = "PKM"
+    timeout_action = "PKM_END_TURN"
+    end_turn_actions = frozenset({"PKM_END_TURN"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.pokemon_adapter import PokemonAIAdapter
@@ -54,63 +70,8 @@ class PokemonModeAdapter(ModeAdapter):
         # Setup game (shuffle, draw 7, mulligans, prizes, coin flip)
         await session.game.turn_manager.setup_game()
 
-    async def run_game_loop(self, session: "GameSession") -> None:
-        """
-        Pokemon game loop.
-
-        run_turn() blocks during human turns (via future) and auto-executes
-        AI turns, so we just keep calling it in a loop.
-        """
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # Pokemon's turn manager bypasses the MTG priority system, so
-            # `on_action_processed` never fires and the only per-action
-            # frames come from handle_action when the LLM/human submits an
-            # action through the API. When an ultra-AI subprocess dies or
-            # the agent goes idle, `get_human_action` returns its
-            # PKM_END_TURN timeout dict directly without going through
-            # handle_action — turns keep advancing but no frames are
-            # recorded, leaving the replay archive with only the initial
-            # frame from start_game(). Mirror bot_game.py's per-turn frame
-            # safety net here so /match/ ultra replays still capture the
-            # turn-by-turn progression even when the LLM falls silent.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "PKM_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            # Broadcast updated state after each turn
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """
-        Callback for PokemonTurnManager.human_action_handler.
-
-        Blocks (via asyncio.Future) until the client submits a Pokemon action.
-        """
-        # Log turn start when human is prompted for action
+    def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
+        """Log the turn's start when the human is first prompted in it."""
         turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
         player_name = session.player_names.get(player_id, "Player")
         # Only log if this is a new turn (avoid double-logging)
@@ -120,48 +81,6 @@ class PokemonModeAdapter(ModeAdapter):
             or session._game_log[-1].event_type != "turn_start"
         ):
             self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
-
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        # Notify the client they need to act
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            # Reset the dead-LLM streak whenever the seat actually acts.
-            session._pkm_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Bot-vs-bot ultra: if the ultra-agent subprocess has died (auth
-            # failure, watchdog idle-kill, OOM) the action handler never
-            # fires and we fall through to this branch on every turn,
-            # auto-ending each one via PKM_END_TURN. Without the
-            # has_lost-on-stalemate guard below, the engine would churn for
-            # 300 s/turn until a deckout fires — multiple hours after the
-            # operator-visible spectator wall-time cap. Track consecutive
-            # timeouts across both seats and short-circuit the match once
-            # we're confident no agent will act again.
-            session._pkm_consecutive_timeouts = (
-                getattr(session, "_pkm_consecutive_timeouts", 0) + 1
-            )
-            if session._pkm_consecutive_timeouts >= 3:
-                # Both seats have timed out 3 times in a row; nobody is
-                # acting. Mark the match finished so run_game_loop exits
-                # cleanly on the next iteration. winner_id stays unset
-                # (effectively a draw / abandoned match) so the archive
-                # still records what little frame data we have.
-                session.is_finished = True
-            return {"action_type": "PKM_END_TURN"}
 
     async def handle_action(
         self,
@@ -243,122 +162,89 @@ class PokemonModeAdapter(ModeAdapter):
         elif request.action_type == "PKM_END_TURN":
             action_dict = {"action_type": "PKM_END_TURN"}
 
-        # Log the action for the game log
-        self.log_action(session, request, action_dict)
+        log = self._move_log(session, request, action_dict)
+        ok, message = await self.submit_human_action(session, request, action_dict, log)
 
-        # Resolve the pending future
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
+        # Check for KOs after attack resolves
+        if ok and request.action_type == "PKM_ATTACK":
+            self._check_and_log_kos(session)
 
-            is_end_turn = request.action_type == "PKM_END_TURN"
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end_turn else 5.0
-
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            # Check for KOs after attack resolves
-            if request.action_type == "PKM_ATTACK":
-                self._check_and_log_kos(session)
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        return ok, message
 
     # --- Logging helpers --------------------------------------------------
 
-    def log_action(
+    def _move_log(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
         action_dict: dict,
-    ) -> None:
-        """Generate a log entry for a Pokemon action."""
+    ) -> list[GameLogEntry]:
+        """The log lines for a Pokemon move, read from the board before it is made."""
+        objects = session.game.state.objects
         player_name = session.player_names.get(request.player_id, "Player")
         action = request.action_type
+        pid = request.player_id
+        target_id = request.targets[0][0] if request.targets and request.targets[0] else None
 
         if action == "PKM_END_TURN":
-            self.add_log(session, f"{player_name} ended their turn.", "turn_end", request.player_id)
-        elif action == "PKM_ATTACK":
+            return [_line(session, f"{player_name} ended their turn.", "turn_end", pid)]
+        if action == "PKM_ATTACK":
             attack_idx = action_dict.get("attack_index", 0)
-            active_key = f"active_spot_{request.player_id}"
-            active_zone = session.game.state.zones.get(active_key)
+            active_zone = session.game.state.zones.get(f"active_spot_{pid}")
             atk_name = "?"
-            atk_dmg = ""
             if active_zone and active_zone.objects:
-                active_obj = session.game.state.objects.get(active_zone.objects[0])
+                active_obj = objects.get(active_zone.objects[0])
                 if active_obj and active_obj.card_def:
                     attacks = getattr(active_obj.card_def, "attacks", []) or []
+                    dmg = 0
                     if attack_idx < len(attacks):
                         atk_name = attacks[attack_idx].get("name", "?")
                         dmg = attacks[attack_idx].get("damage", 0)
-                        if dmg:
-                            atk_dmg = f" for {dmg}"
-                    pokemon_name = active_obj.name
-                    self.add_log(
-                        session,
-                        f"{pokemon_name} attacked with {atk_name}{atk_dmg}!",
-                        "attack",
-                        request.player_id,
-                    )
-                    return
-            self.add_log(session, f"{player_name} attacked with {atk_name}!", "attack", request.player_id)
-        elif action == "PKM_PLAY_CARD":
-            card_obj = session.game.state.objects.get(request.card_id or "")
+                    atk_dmg = f" for {dmg}" if dmg else ""
+                    return [_line(session, f"{active_obj.name} attacked with {atk_name}{atk_dmg}!", "attack", pid,
+                                  card_ids=[active_obj.id], amount=dmg or None)]
+            return [_line(session, f"{player_name} attacked with {atk_name}!", "attack", pid)]
+        if action == "PKM_PLAY_CARD":
+            card_obj = objects.get(request.card_id or "")
             card_name = card_obj.name if card_obj else "?"
+            card_ids = [request.card_id]
             sub = action_dict.get("action_type", "")
             if sub == "PKM_PLAY_BASIC":
-                self.add_log(session, f"{player_name} played {card_name} to bench.", "play_basic", request.player_id)
-            elif sub in ("PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
-                self.add_log(session, f"{player_name} played {card_name}.", "trainer", request.player_id)
-            elif sub == "PKM_EVOLVE":
-                self.add_log(session, f"{player_name} evolved into {card_name}.", "evolution", request.player_id)
-            elif sub == "PKM_ATTACH_ENERGY":
-                self.add_log(session, f"{player_name} attached {card_name}.", "energy", request.player_id)
-            else:
-                self.add_log(session, f"{player_name} played {card_name}.", "play", request.player_id)
-        elif action == "PKM_ATTACH_ENERGY":
-            card_obj = session.game.state.objects.get(request.card_id or "")
-            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-            target_obj = session.game.state.objects.get(target_id or "") if target_id else None
+                return [_line(session, f"{player_name} played {card_name} to bench.", "play_basic", pid, card_ids=card_ids)]
+            if sub in ("PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
+                return [_line(session, f"{player_name} played {card_name}.", "trainer", pid, card_ids=card_ids)]
+            if sub == "PKM_EVOLVE":
+                return [_line(session, f"{player_name} evolved into {card_name}.", "evolution", pid, card_ids=card_ids)]
+            if sub == "PKM_ATTACH_ENERGY":
+                return [_line(session, f"{player_name} attached {card_name}.", "energy", pid, card_ids=card_ids + [target_id])]
+            return [_line(session, f"{player_name} played {card_name}.", "play", pid, card_ids=card_ids)]
+        if action == "PKM_ATTACH_ENERGY":
+            card_obj = objects.get(request.card_id or "")
+            target_obj = objects.get(target_id or "") if target_id else None
             card_name = card_obj.name if card_obj else "Energy"
             target_name = target_obj.name if target_obj else "?"
-            self.add_log(session, f"{player_name} attached {card_name} to {target_name}.", "energy", request.player_id)
-        elif action == "PKM_RETREAT":
-            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-            target_obj = session.game.state.objects.get(target_id or "") if target_id else None
+            return [_line(session, f"{player_name} attached {card_name} to {target_name}.", "energy", pid,
+                          card_ids=[request.card_id, target_id])]
+        if action == "PKM_RETREAT":
+            target_obj = objects.get(target_id or "") if target_id else None
             target_name = target_obj.name if target_obj else "?"
-            self.add_log(session, f"{player_name} retreated, promoting {target_name}.", "retreat", request.player_id)
-        elif action == "PKM_EVOLVE":
-            card_obj = session.game.state.objects.get(request.card_id or "")
+            return [_line(session, f"{player_name} retreated, promoting {target_name}.", "retreat", pid,
+                          card_ids=[target_id])]
+        if action == "PKM_EVOLVE":
+            card_obj = objects.get(request.card_id or "")
             card_name = card_obj.name if card_obj else "?"
-            self.add_log(session, f"{player_name} evolved into {card_name}!", "evolution", request.player_id)
-        elif action == "PKM_USE_ABILITY":
-            source_obj = session.game.state.objects.get(request.source_id or "")
+            return [_line(session, f"{player_name} evolved into {card_name}!", "evolution", pid,
+                          card_ids=[request.card_id])]
+        if action == "PKM_USE_ABILITY":
+            source_obj = objects.get(request.source_id or "")
             ability_name = "?"
             if source_obj and source_obj.card_def:
                 ability = getattr(source_obj.card_def, "ability", None)
                 if ability:
                     ability_name = ability.get("name", "?")
-            self.add_log(session, f"{player_name} used {ability_name}.", "ability", request.player_id)
+            return [_line(session, f"{player_name} used {ability_name}.", "ability", pid,
+                          card_ids=[request.source_id])]
+        return []
 
     def _check_and_log_kos(self, session: "GameSession") -> None:
         """Check for Pokemon with lethal damage and log KO entries."""
@@ -371,7 +257,9 @@ class PokemonModeAdapter(ModeAdapter):
                         hp = getattr(obj.card_def, "hp", 0) if obj.card_def else 0
                         dmg = getattr(obj.state, "damage_counters", 0) * 10
                         if hp > 0 and dmg >= hp:
-                            self.add_log(session, f"{obj.name} was knocked out!", "ko", pid)
+                            session._game_log.append(
+                                _line(session, f"{obj.name} was knocked out!", "ko", pid, card_ids=[obj.id])
+                            )
 
     def add_log(
         self,
@@ -381,16 +269,7 @@ class PokemonModeAdapter(ModeAdapter):
         player: Optional[str] = None,
     ) -> None:
         """Add an entry to the Pokemon game log."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        session._game_log.append(
-            GameLogEntry(
-                turn=turn,
-                text=text,
-                event_type=event_type,
-                player=player,
-                timestamp=time.time(),
-            )
-        )
+        session._game_log.append(_line(session, text, event_type, player))
 
     # --- Serialization ----------------------------------------------------
 

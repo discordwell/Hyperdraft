@@ -1,16 +1,16 @@
 /**
  * projectClankersState — the server's game state → ClankersState.
  *
- * The board half lives under `state.clankers` (session.py
- * `_serialize_clankers_state`); whether the game is over and who won live on
- * the top-level state.
+ * The board half lives under `state.clankers` (`ClankersModeAdapter.client_fields`
+ * in src/server/modes/clankers.py); whether the game is over and who won live
+ * on the top-level state.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { projectClankersState, type ClankersState } from './useClankersGame';
 
-// What _serialize_clankers_state puts under `state.clankers`
+// What ClankersModeAdapter.client_fields puts under `state.clankers`
 // (FORGE-Δ vs ETHOS-7, viewer = FORGE-Δ).
 const clankersPayload = {
   turn_number: 3,

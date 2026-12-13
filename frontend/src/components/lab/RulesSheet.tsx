@@ -7,12 +7,20 @@
  * `usePageRulesSheet` (the Draft page names its selected game), else the
  * one in the route (`:game` param, `/game/:id/<suffix>`), else MTG.
  *
+ * A game's rules are its sheet, `data/rulesSheets/<game>.md`, while that
+ * file exists. A game's wiki unit deletes its sheet; from then on the same
+ * slide-over shows the game's wiki (`WikiBody`, from `/api/wiki/<game>`),
+ * with a link that opens the full page in a new tab. The slide-over never
+ * navigates, so a live match is never left.
+ *
  * The panel is paper / ink / sodium per HD-PAL-01. The body renders a
  * tiny subset of markdown (h2, h3, p, strong, em, inline code) — that's
  * all the per-engine `.md` files use. No `react-markdown` dependency.
  */
 
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -25,33 +33,22 @@ import { useQuestionMark } from '../../hooks/useQuestionMark';
 import { LAB_ENGINES, getLabEngine, type LabEngineMeta } from './engineMeta';
 import { type GameModeId } from '../brand/modes';
 
-// Static markdown imports — Vite's `?raw` suffix returns the file body as a
-// string at build time. This keeps the rules sheets in version control as
-// plain `.md` files (easy to edit, easy to read in PR review) without a
-// fetch round-trip.
-import mtgMd from '../../data/rulesSheets/mtg.md?raw';
-import hearthstoneMd from '../../data/rulesSheets/hearthstone.md?raw';
-import pokemonMd from '../../data/rulesSheets/pokemon.md?raw';
-import yugiohMd from '../../data/rulesSheets/yugioh.md?raw';
-import minecraftMd from '../../data/rulesSheets/minecraft.md?raw';
-import financeMd from '../../data/rulesSheets/finance.md?raw';
-import depthsMd from '../../data/rulesSheets/depths.md?raw';
-import scpMd from '../../data/rulesSheets/scp.md?raw';
-import catsMd from '../../data/rulesSheets/cats.md?raw';
-import clankersMd from '../../data/rulesSheets/clankers.md?raw';
+// The sheets, by game id, read at build time. Globbed rather than imported
+// one by one, so a deleted sheet is a missing key, not a broken import.
+const SHEET_FILES = import.meta.glob<string>('../../data/rulesSheets/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
-const SHEETS: Record<GameModeId, string> = {
-  mtg: mtgMd,
-  hearthstone: hearthstoneMd,
-  pokemon: pokemonMd,
-  yugioh: yugiohMd,
-  minecraft: minecraftMd,
-  finance: financeMd,
-  depths: depthsMd,
-  scp: scpMd,
-  cats: catsMd,
-  clankers: clankersMd,
-};
+export type RulesSheets = Partial<Record<GameModeId, string>>;
+
+const SHEETS: RulesSheets = Object.fromEntries(
+  Object.entries(SHEET_FILES).map(([path, md]) => [path.replace(/^.*\/([^/]+)\.md$/, '$1'), md]),
+);
+
+// The wiki body loads with the wiki page's chunk, only when a game has no sheet.
+const WikiBody = lazy(() => import('../../pages/DraftWiki').then((m) => ({ default: m.WikiBody })));
 
 // ────────────────────────────────────────────────────────────────────────
 // Shared state: whether the sheet is open, and which game's sheet the page
@@ -102,6 +99,8 @@ interface RulesSheetProps {
    * page's sheet and route detection. Used by tests.
    */
   engineId?: string;
+  /** The sheets by game id, in place of `data/rulesSheets/*.md`. Used by tests. */
+  sheets?: RulesSheets;
 }
 
 // Order matches the URL→engine map below; checked in priority order.
@@ -348,7 +347,7 @@ function MarkdownView({ md }: { md: string }) {
 // RulesSheet panel
 // ────────────────────────────────────────────────────────────────────────
 
-export function RulesSheet({ engineId }: RulesSheetProps = {}) {
+export function RulesSheet({ engineId, sheets = SHEETS }: RulesSheetProps = {}) {
   const params = useParams();
   const location = useLocation();
   const { open, pageSheet } = useSyncExternalStore(subscribeSheet, readSheetState);
@@ -360,7 +359,7 @@ export function RulesSheet({ engineId }: RulesSheetProps = {}) {
     [engineId, pageSheet, params, location.pathname],
   );
 
-  const md = SHEETS[engine.id];
+  const md = sheets[engine.id];
 
   const setOpen = useCallback((next: boolean) => setSheetState({ open: next }), []);
   const toggle = useCallback(() => setSheetState({ open: !sheetState.open }), []);
@@ -448,7 +447,7 @@ export function RulesSheet({ engineId }: RulesSheetProps = {}) {
                 color: 'var(--ink-3)',
               }}
             >
-              {engine.code} · rules sheet
+              {engine.code} · {md === undefined ? 'wiki' : 'rules sheet'}
             </span>
             <h1
               style={{
@@ -485,7 +484,31 @@ export function RulesSheet({ engineId }: RulesSheetProps = {}) {
           </button>
         </header>
 
-        <MarkdownView md={md} />
+        {md !== undefined ? (
+          <MarkdownView md={md} />
+        ) : (
+          <>
+            <a
+              href={`/draft/${engine.id}/wiki`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-block',
+                marginTop: 14,
+                fontFamily: 'var(--font-mono)',
+                fontSize: 10.5,
+                letterSpacing: '.14em',
+                textTransform: 'uppercase',
+                color: 'var(--ink-2)',
+              }}
+            >
+              Full wiki ↗
+            </a>
+            <Suspense fallback={null}>
+              <WikiBody game={engine.id} sheetNote={false} />
+            </Suspense>
+          </>
+        )}
 
         <footer
           style={{

@@ -11,15 +11,14 @@ Each deck includes AI_STRATEGY hints for the YugiohAIAdapter.
 """
 
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
-from src.engine.types import Event, EventType, GameState, ZoneType, CardType
+from src.engine.types import Event, EventType, ZoneType, CardType
 from src.engine.yugioh_helpers import (
-    destroy_all_monsters, destroy_attacking_monsters,
+    destroy_all_monsters,
     revive_from_graveyard, destroy_spell_trap,
-    make_ygo_summon_trigger, make_ygo_destroy_trigger, make_ygo_flip_trigger,
+    make_ygo_summon_trigger, make_ygo_destroy_trigger,
     make_ygo_standby_trigger, make_ygo_battle_damage_trigger,
     emit_lp_change,
-    make_ygo_summon_trigger, make_ygo_destroy_trigger,
-    make_ygo_send_to_gy_trigger, make_ygo_ignition_effect,
+    make_ygo_ignition_effect,
 )
 
 
@@ -873,9 +872,9 @@ def _snatch_steal_setup(obj, state):
     """Standby-phase 'gift' clause: opponent gains 1000 LP each of THEIR
     standby phases while Snatch Steal is on the field.
 
-    The control-theft proper is handled by ``yugioh_spells.activate_spell``
-    (which equips Snatch Steal to the target). This setup only covers the
-    LP-gift drawback.
+    ``YugiohTurnManager._do_activate_spell`` records the equip
+    (``obj.state.equipped_to``); nothing takes control of the target yet.
+    This setup covers only the LP gift.
     """
     def effect_fn(o, state):
         target_id = getattr(o.state, 'equipped_to', None)
@@ -1439,76 +1438,6 @@ def _giant_germ_setup(obj, state):
                 events.extend(emit_lp_change(pid, -500, "Giant Germ"))
         return events
     return [make_ygo_destroy_trigger(obj, effect_fn)]
-    """When destroyed by battle: 500 damage to opponent + SS up to 2 'Giant Germ' from Deck."""
-    def effect_fn(o, st):
-        events: list[Event] = []
-        # 500 damage to opponent
-        for opp in st.players:
-            if opp == o.controller:
-                continue
-            opp_player = st.players.get(opp)
-            if opp_player:
-                opp_player.lp = max(0, opp_player.lp - 500)
-                events.append(Event(
-                    type=EventType.YGO_LP_CHANGE,
-                    payload={'player': opp, 'amount': -500, 'source': 'Giant Germ'},
-                ))
-                if opp_player.lp <= 0:
-                    opp_player.has_lost = True
-        # SS up to 2 'Giant Germ' from Deck (by name match)
-        library = st.zones.get(f"library_{o.controller}")
-        zone = st.zones.get(f"monster_zone_{o.controller}")
-        if not library or not zone:
-            return events
-        count = 0
-        for cid in list(library.objects):
-            if count >= 2:
-                break
-            cobj = st.objects.get(cid)
-            if not cobj or cobj.name != 'Giant Germ':
-                continue
-            slot = None
-            for i in range(5):
-                if i >= len(zone.objects) or zone.objects[i] is None:
-                    slot = i
-                    break
-            if slot is None and len(zone.objects) < 5:
-                slot = len(zone.objects)
-            if slot is None:
-                break
-            library.objects.remove(cid)
-            while len(zone.objects) <= slot:
-                zone.objects.append(None)
-            zone.objects[slot] = cid
-            cobj.zone = ZoneType.MONSTER_ZONE
-            cobj.controller = o.controller
-            cobj.state.ygo_position = 'face_up_atk'
-            cobj.state.face_down = False
-            events.append(Event(
-                type=EventType.YGO_SPECIAL_SUMMON,
-                payload={'player': o.controller, 'card_id': cid,
-                         'card_name': cobj.name, 'summon_type': 'self-replicate'},
-            ))
-            count += 1
-        return events
-
-    from src.engine.types import (
-        Interceptor, InterceptorPriority, InterceptorAction,
-        InterceptorResult, new_id,
-    )
-
-    def _handler(event, state):
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=effect_fn(obj, state),
-        )
-
-    return [Interceptor(
-        id=new_id(), source=obj.id, controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=lambda e, s: _battle_destroyed_filter(obj, e, s),
-        handler=_handler, duration='forever', uses_remaining=1,
-    )]
 
 
 GIANT_GERM = make_ygo_monster(

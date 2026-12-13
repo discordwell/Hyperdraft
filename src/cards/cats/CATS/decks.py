@@ -51,7 +51,6 @@ from src.cards.cats.CATS.commanders import (
     PRINCESS_MAYHEM_THE_THIRD,
     GARY_THE_ONE_EYED_TABBY,
     GREG,
-    LORD_FLUFFINBOTTOM,
 )
 from src.cards.cats.CATS.sleek_cats import (
     MISTER_WHISKERS,
@@ -97,10 +96,8 @@ from src.cards.cats.CATS.moods import (
     AGGRESSIVE_LOAFING,
     KNOCKING_THINGS_OFF_TABLES,
     THE_QUIET_INTERROGATION,
-    WET_FOOD_O_CLOCK,
     THE_DIGNIFIED_SULK,
     SUDDEN_SUSPICION,
-    THE_DRAMATIC_RECOVERY,
     THE_INSCRUTABLE_STARE,
 )
 from src.cards.cats.CATS.snacks import (
@@ -109,7 +106,6 @@ from src.cards.cats.CATS.snacks import (
     THE_FORBIDDEN_HOUSEPLANT,
     A_SINGLE_CRUMB,
     THE_WHOLE_ROAST_CHICKEN,
-    EMPTY_YOGURT_CUP,
     THE_DISPUTED_SLICE_OF_CHEESE,
     THAT_ONE_THING_OFF_THE_COUNTER,
 )
@@ -434,153 +430,6 @@ assert len(GREG_DIARY) == 30, f"Greg's Diary: {len(GREG_DIARY)}"
 
 
 # -----------------------------------------------------------------------------
-# Deck 6 — Fluffinbottom Attention (Pile-Inversion)
-# -----------------------------------------------------------------------------
-# Commander: Lord Fluffinbottom. Passive: at game end, +5 score if controller
-# has the most Attention pile cards (and >0).
-#
-# Hypothesis: Cats's Attention pile is a designed tiebreaker — but with
-# Fluffinbottom + the Stolen Hair Tie x2 + Mittens x2 + 10 Moods (each Mood
-# drops an attn marker when claimed) + Forbidden Houseplant x2 (snack entry
-# → attn) you can easily land 8+ attention markers and lock the +5 bonus
-# AND the tiebreaker. We don't care if regular pile scoring is weak — the
-# +5 bonus offsets a lot. Forbidden Houseplant + Hair Tie + Mittens =
-# guaranteed attention drip on every claim regardless of trick outcome.
-#
-# Risk: Moods are Value 0 — we lose value comparisons unless the Mood rule
-# helps us. Five lowest-wins Moods plus a hand of cheap low-value bait
-# (Toby, Tabitha, Gary Junior, Whispertoes) means we can WIN those mood
-# tricks ourselves and claim the attention marker.
-FLUFFINBOTTOM_ATTENTION: list = [
-    # --- ALL 10 Moods (10) ---  each Mood when claimed drops attn marker
-    THE_3AM_ZOOMIES,               # lowest wins
-    SITTING_IN_THE_BOX,            # fewer-hand wins
-    AGGRESSIVE_LOAFING,            # more-piles wins
-    KNOCKING_THINGS_OFF_TABLES,    # lowest wins
-    THE_QUIET_INTERROGATION,       # highest wins
-    WET_FOOD_O_CLOCK,              # lowest wins
-    THE_DIGNIFIED_SULK,            # fewer-hand wins
-    SUDDEN_SUSPICION,              # highest wins
-    THE_DRAMATIC_RECOVERY,         # lowest wins
-    THE_INSCRUTABLE_STARE,         # equal wins
-
-    # --- Hair Tie x2 (2) ---  EVERY claim drips attn marker
-    THE_STOLEN_HAIR_TIE,
-    THE_STOLEN_HAIR_TIE,
-
-    # --- Mittens x2 (2) ---  Territory entry → attn marker
-    MITTENS_MCSOPHISTICATED,       # 5
-    MITTENS_MCSOPHISTICATED,       # repeat
-
-    # --- Forbidden Houseplant x2 (2) ---  Snack entry → attn marker
-    THE_FORBIDDEN_HOUSEPLANT,      # V2
-    THE_FORBIDDEN_HOUSEPLANT,      # repeat
-
-    # --- Trinket: backup pile (1) ---
-    YARN_BALL,                     # Territory: +1 per Sleek
-
-    # --- Low-value bait (5) ---  win lowest-wins Moods with these
-    TOBY_THE_TUBSTER,              # 1 Fluffy
-    GARY_JUNIOR,                   # 1 Scrappy
-    TABITHA,                       # 2 Sleek
-    LORD_TUFTS,                    # 3 Sleek — also draw on lose
-    THE_ALLEY_PHANTOM,             # 2 Scrappy — draw on lose
-
-    # --- Sneaky bluffs (3) ---  hidden value matters less but Whispertoes
-    # public V2 + S9 means we look weak but win
-    WHISPERTOES,                   # 2/9 — draw on win
-    THE_SHADOW_LOAF,               # 1/8
-    MIDNIGHT_PANCAKE,              # 4/5
-
-    # --- High-value insurance (4) ---  one or two normal trick wins
-    THE_MAGNIFICENT_BARTHOLOMEW,   # 10
-    EMPRESS_POMF,                  # 9 — draw + life
-    MISTER_WHISKERS,               # 7
-    DUCHESS_VELVET,                # 6 — draw on win
-
-    # --- Catnip Mouse (1) ---  Snack entry draw for tempo
-    CATNIP_MOUSE,                  # V2
-]
-FLUFFINBOTTOM_ATTENTION = list(FLUFFINBOTTOM_ATTENTION)
-assert len(FLUFFINBOTTOM_ATTENTION) == 30, f"Fluffinbottom Attention: {len(FLUFFINBOTTOM_ATTENTION)}"
-
-
-# -----------------------------------------------------------------------------
-# Deck 7 — Snack Rush v3 (Tight Bomb Chain)
-# -----------------------------------------------------------------------------
-# Commander: Princess Mayhem the Third (unchanged). Passive: +1 pt/card while
-# Snack pile <5 cards.
-#
-# Original Snack Rush ran ALL 8 unique Snacks — but the LLM tournament showed
-# 33.3% win rate because low-value snacks (V1 baits) gave OPPONENTS the snack-
-# force win and FED their pile. v3 keeps Princess Mayhem and the small-pile
-# bonus plan but commits to FOUR snacks ONLY (the V3 ones + 1 utility V2),
-# all of which we will win by surrounding them with raw-value bombs.
-#
-# Math: 4 cards in Snack pile = 4 * (3 base + 1 Cardboard Box + 1 Mayhem) = 20
-# points, plus on-entry effects: Roast Chicken x2 = 4 draws, Counter Thing x2
-# = +4 score, Catnip Mouse = 1 draw, Bedraggled Earl x2 = 2 draws. Net of
-# tempo: ~28-30 points from snack package alone.
-#
-# Replacing 11 low-value snack baits with high-value bombs: this is the LLM
-# tournament's diagnosed fix. Now we WIN snack tricks because we play V8-10
-# cats alongside the snacks.
-SNACK_RUSH_V3: list = [
-    # --- 4 best snacks ONLY (6 with repeats) ---
-    THE_WHOLE_ROAST_CHICKEN,       # V3 — draw 2 on Snack entry
-    THE_WHOLE_ROAST_CHICKEN,       # repeat
-    THAT_ONE_THING_OFF_THE_COUNTER,# V3 — +2 score on Snack entry
-    THAT_ONE_THING_OFF_THE_COUNTER,# repeat
-    CATNIP_MOUSE,                  # V2 — draw 1 on entry (utility)
-    THE_DISPUTED_SLICE_OF_CHEESE,  # V2 — vanilla mid (not a bait, decent)
-
-    # --- Cardboard Box (1) ---  +1 score while <5
-    THE_CARDBOARD_BOX,
-
-    # --- Bedraggled Earl x2 (2) ---  Scrappy V5, draws on Snack entry
-    THE_BEDRAGGLED_EARL,
-    THE_BEDRAGGLED_EARL,
-
-    # --- Sleek high-value bombs (6) ---  WIN every snack trick
-    THE_MAGNIFICENT_BARTHOLOMEW,   # 10
-    THE_BRIGADIER,                 # 9
-    MISTER_WHISKERS,               # 7 — peek for snack-pile cap awareness
-    DUCHESS_VELVET,                # 6 — draw on win
-    DUCHESS_VELVET,                # repeat
-    MITTENS_MCSOPHISTICATED,       # 5
-
-    # --- Fluffy bombs (3) ---
-    EMPRESS_POMF,                  # 9 — draw + life on win
-    EMPRESS_POMF,                  # repeat
-    SERGEANT_SNUGGLES,             # 8 vanilla
-
-    # --- Scrappy raw value (2) ---
-    MAXIMUM_CARNAGE,               # 10 — win+1 or lose+draw
-    THE_YOWLING_STRANGER,          # 8
-
-    # --- Sneaky bombs (3) ---  bluffs that win
-    THE_UNOBSERVED,                # 9/10
-    WHISPERTOES,                   # 2/9 — draw on win
-    THE_PENUMBRA_TWIN,             # 6/7
-
-    # --- Moods (3) ---  lowest-wins flips when we hold a snack
-    THE_3AM_ZOOMIES,               # lowest wins
-    KNOCKING_THINGS_OFF_TABLES,    # lowest wins
-    WET_FOOD_O_CLOCK,              # lowest wins
-
-    # --- Trinket (1) ---  attention tiebreak
-    THE_STOLEN_HAIR_TIE,
-
-    # --- Vanilla padding (3) ---
-    BISCUIT,                       # 7 Fluffy
-    CRUMPET,                       # 4 Sleek
-    TABITHA,                       # 2 Sleek
-]
-SNACK_RUSH_V3 = list(SNACK_RUSH_V3)
-assert len(SNACK_RUSH_V3) == 30, f"Snack Rush v3: {len(SNACK_RUSH_V3)}"
-
-
-# -----------------------------------------------------------------------------
 # Deck 8 — Naptime Denial (Anti-Naptime Counter-Deck)
 # -----------------------------------------------------------------------------
 # Commander: Gary the One-Eyed Tabby. Passive: our Sneaky cards use printed
@@ -659,10 +508,6 @@ assert len(NAPTIME_DENIAL) == 30, f"Naptime Denial: {len(NAPTIME_DENIAL)}"
 # -----------------------------------------------------------------------------
 
 CATS_DECKS: dict = {
-    # Canonical archetypes (post deckbuilding pass). Snack Rush is now the
-    # v3 (high-value bomb chain). Fluffinbottom Attention was a rejected
-    # hypothesis from /build-decks (15.1% in 8-deck tournament) and isn't
-    # registered; the SNACK_RUSH_V3 alias is kept as a re-export for tests.
     "Couch Empire":          (KAREN_THE_DIGNIFIED_CALICO,   COUCH_EMPIRE),
     "Naptime Tyrants":       (SIR_REGINALD_LOAFINGTON,      NAPTIME_TYRANTS),
     "Snack Rush":            (PRINCESS_MAYHEM_THE_THIRD,    SNACK_RUSH),
@@ -671,11 +516,6 @@ CATS_DECKS: dict = {
     "Naptime Denial":        (GARY_THE_ONE_EYED_TABBY,      NAPTIME_DENIAL),
 }
 
-# Back-compat alias: the build-decks subagent named the new Snack archetype
-# SNACK_RUSH_V3. It's now the canonical SNACK_RUSH; keep the alias so any
-# external imports / tests still resolve.
-SNACK_RUSH_V3 = SNACK_RUSH
-
 __all__ = [
     "CATS_DECKS",
     "COUCH_EMPIRE",
@@ -683,7 +523,5 @@ __all__ = [
     "SNACK_RUSH",
     "SHADOW_CATS",
     "GREG_DIARY",
-    "FLUFFINBOTTOM_ATTENTION",
-    "SNACK_RUSH_V3",
     "NAPTIME_DENIAL",
 ]

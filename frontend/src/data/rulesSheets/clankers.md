@@ -4,7 +4,7 @@ Bring the bot's **workshop integrity** to 0. Each workshop starts at its Core's 
 
 ## Your turn
 
-Your units untap, your hand refills to 7, and your **compute** resets: 4 on your first turn, then 5, 7, 9, and 10 from then on. The bot gets 4, 6, 8, then 10. Unspent compute is lost.
+Your units untap, your hand refills to 7, and your **compute** resets: 4 on your first turn, then 6, 8, and 10 from then on. The bot gets 5, 7, 9, then 10. Unspent compute is lost.
 
 You play cards in **Assemble**, fight in **Combat**, and play cards again in **Reassemble**. **Pass** moves to the next step. In Reassemble it ends your turn, and the bot plays its whole turn at once.
 

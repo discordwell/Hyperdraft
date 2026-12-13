@@ -1,21 +1,20 @@
 """
 Server-side Cats mode adapter.
 
-Cats is round-based: both players act every round. This adapter implements a
-transactional per-action model rather than the priority/turn future pattern
-used by MTG-style engines:
+Cats is round-based: both players act every round. The server drives every
+round of every game, human or bot, through the round helpers below
+(``_maybe_play_ai_pounce``, ``_drive_until_human``,
+``_advance_to_next_decision``), which call the engine's
+``play_card_to_trick``, ``resolve_trick``, ``claim_pile`` and ``end_round``.
+No turn manager runs.
 
 - ``CATS_PLAY_CARD``  : human plays a card into the current trick. If both
                        sides have committed, the round auto-resolves
                        (resolve_trick + claim by AI if AI won + end_round).
 - ``CATS_CHOOSE_PILE``: trick winner (human side) picks a pile. After the
                        pile is claimed we run end_round and begin the next.
-
-Because the cats engine's ``run_turn`` advances by one full round (and the
-human's two decisions span pounce/counter + claim phases), we drive the
-round manually here rather than relying on the CatsTurnManager's future
-infrastructure. Bot-vs-bot still uses ``turn_manager.run_turn`` for the
-spectator demo.
+- bot vs bot          : ``run_game_loop`` plays one round per pass with the
+                       same helpers until round 9 is over.
 """
 
 from __future__ import annotations
@@ -35,6 +34,17 @@ if TYPE_CHECKING:
 
 _PILE_NAMES = ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
 
+# The bot logic each requested level plays. Ultra seats no external agent in
+# Cats: it plays the Hard logic in-process.
+_BOT_LOGIC_FOR_LEVEL = {"easy": "easy", "medium": "medium", "hard": "hard", "ultra": "hard"}
+
+
+def _bot_logic(level: Any) -> str:
+    name = str(getattr(level, "value", level)).strip().lower()
+    if name not in _BOT_LOGIC_FOR_LEVEL:
+        raise ValueError(f"Unknown Cats difficulty: {level!r}")
+    return _BOT_LOGIC_FOR_LEVEL[name]
+
 
 class CatsModeAdapter(ModeAdapter):
     """Cats server adapter — round-based, transactional."""
@@ -43,37 +53,17 @@ class CatsModeAdapter(ModeAdapter):
         from src.ai.cats_adapter import CatsAIAdapter
         from src.engine.cats import begin_round
 
-        # Resolve difficulty
-        if session.ai_profiles_by_player:
-            first_profile = next(iter(session.ai_profiles_by_player.values()))
-            difficulty = first_profile.get("difficulty", session.ai_difficulty or "medium")
-        else:
-            difficulty = session.ai_difficulty or "medium"
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
-
-        tm = session.game.turn_manager
-
-        # Register cats AI adapters on the turn manager — primarily for the
-        # bot_vs_bot path that calls run_turn(). The per-action human path
-        # below uses the same adapters via session._cats_ai_adapters.
+        # One bot adapter per AI seat; the round helpers read them from
+        # session._cats_ai_adapters.
         cats_ai_adapters: dict[str, Any] = {}
         for pid in session.player_ids:
             if pid in session.human_players:
                 continue
             profile = session.ai_profiles_by_player.get(pid) or {}
-            player_diff = profile.get("difficulty", difficulty)
-            if hasattr(player_diff, "value"):
-                player_diff = player_diff.value
-            adapter = CatsAIAdapter(difficulty=str(player_diff).strip().lower())
+            level = profile.get("difficulty") or session.ai_difficulty or "medium"
+            adapter = CatsAIAdapter(difficulty=_bot_logic(level))
             adapter.player_id = pid
             cats_ai_adapters[pid] = adapter
-            if hasattr(tm, "set_ai_handler"):
-                tm.set_ai_handler(pid, adapter)
-            if hasattr(tm, "set_ai_player"):
-                tm.set_ai_player(pid)
-        # Stash adapters on the session for the transactional human-action path.
         session._cats_ai_adapters = cats_ai_adapters  # type: ignore[attr-defined]
 
         # Set the initial lead player. Cats begins round 1 with players[0] as
@@ -84,11 +74,8 @@ class CatsModeAdapter(ModeAdapter):
             session.game.state.cats_round_number = 1
             session.game.state.active_player = player_ids[0]
 
-        # Open round 1: untaps pile cards (none yet) and fires CATS_ROUND_START.
-        try:
-            begin_round(session.game.state)
-        except Exception as e:
-            print(f"[cats] begin_round failed during setup: {e}")
+        # Open round 1.
+        begin_round(session.game.state)
 
         # Pre-play the AI's Pounce if AI is the round-1 follower (i.e. human leads).
         # Cats §3: the *follower* (non-lead) plays first in the Pounce phase.
@@ -98,57 +85,38 @@ class CatsModeAdapter(ModeAdapter):
     async def run_game_loop(self, session: "GameSession") -> None:
         """Run the cats game loop.
 
-        - bot_vs_bot: drives full rounds via turn_manager.run_turn() until done.
+        - bot_vs_bot: plays one round per pass with the helpers the human
+          path uses, recording a ``CATS_ROUND_END`` frame per round, until
+          ``_advance_to_next_decision`` finalizes the game after round 9.
         - human_vs_bot: emits state and returns; the per-action path
           (handle_action) advances rounds when the human submits decisions.
         """
         if session.mode == "bot_vs_bot":
-            tm = session.game.turn_manager
+            state = session.game.state
             while not session.is_finished:
-                try:
-                    await tm.run_turn()
-                except Exception as e:
-                    print(f"[cats] run_turn failed: {e}")
-                    break
+                round_played = state.cats_round_number
+                self._maybe_play_ai_pounce(session)
+                await self._drive_until_human(session, role_just_played="pounce")
+                if not session.is_finished and state.cats_round_number == round_played:
+                    trick = state.cats_current_trick or {}
+                    hands = {
+                        session.player_names.get(pid, pid): len(state.zones[f"HAND_{pid}"].objects)
+                        for pid in session.player_ids
+                    }
+                    raise RuntimeError(
+                        f"Cats bot game made no progress in round {round_played}: "
+                        f"trick {[trick.get(k) for k in ('pounce_card', 'counter_card', 'winner')]}, "
+                        f"hand sizes {hands}"
+                    )
 
-                # Record a replay frame per round so ReplayView's scrubber has
-                # something to anchor on. The cats engine doesn't route through
-                # the MTG priority pipeline, so _on_action_processed never
-                # fires — this is the cats equivalent of the per-turn record
-                # block in src/server/routes/bot_game.py:run_bot_game.
                 if session.record_actions_for_replay:
-                    round_num = int(getattr(session.game.state, "cats_round_number", 0) or 0)
                     session._record_frame(action={
                         "kind": "action_processed",
-                        "player_id": session.game.get_active_player(),
-                        "player_name": session.player_names.get(
-                            session.game.get_active_player(), ""
-                        ) if hasattr(session.game, "get_active_player") else "",
                         "action_type": "CATS_ROUND_END",
-                        "data": {"round_number": round_num},
+                        "data": {"round_number": round_played},
                     })
-
-                if session.game.is_game_over():
-                    session.is_finished = True
-                    session.winner_id = session.game.get_winner()
-                    if session.on_state_change:
-                        for pid in session.player_ids:
-                            socket = session.player_sockets.get(pid)
-                            if socket:
-                                state = session.get_client_state(pid)
-                                await session.on_state_change(pid, state.model_dump())
-                    break
-
-                # Broadcast updated state after each round.
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        socket = session.player_sockets.get(pid)
-                        if socket:
-                            state = session.get_client_state(pid)
-                            await session.on_state_change(pid, state.model_dump())
-
-                # Pacing delay for spectators.
-                if session.spectator_delay_ms > 0:
+                await self._broadcast(session)
+                if not session.is_finished and session.spectator_delay_ms > 0:
                     await asyncio.sleep(session.spectator_delay_ms / 1000.0)
             return
 
@@ -160,12 +128,6 @@ class CatsModeAdapter(ModeAdapter):
                 if socket:
                     state = session.get_client_state(pid)
                     await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Not used — cats uses a transactional per-action path, not futures."""
-        return {"action_type": "CATS_PLAY_CARD"}
 
     async def handle_action(
         self,
@@ -249,70 +211,6 @@ class CatsModeAdapter(ModeAdapter):
 
             session._record_frame(action=request.model_dump())
             await self._broadcast(session)
-            return True, "Action accepted"
-
-        if atype == "CATS_KNOCK_OVER":
-            # Pile-tap activated ability. Validation rules (per design §8.7):
-            #   1. card_id required
-            #   2. card must be in one of the player's piles
-            #   3. card must be untapped
-            #   4. card must have a registered CATS_KNOCK_OVER interceptor
-            # `activate_pile_card` enforces (2) and (3) internally; we surface
-            # rejections by inspecting state before/after so the client sees a
-            # clear error. (4) is verified by scanning state.interceptors.
-            from src.engine.cats import activate_pile_card
-            from src.engine.types import EventType
-
-            if not request.card_id:
-                return False, "CATS_KNOCK_OVER requires card_id"
-            card_id = request.card_id
-            piles = state.cats_piles.get(request.player_id, {}) if hasattr(state, "cats_piles") else {}
-            pile_name = None
-            for name in ("pile_territory", "pile_nap", "pile_snack", "pile_attention"):
-                if card_id in piles.get(name, []):
-                    pile_name = name
-                    break
-            if pile_name is None:
-                return False, "Card is not in one of your piles"
-            obj = state.objects.get(card_id)
-            if obj is None:
-                return False, "Card not found"
-            if obj.state.tapped:
-                return False, "Card is already knocked over (tapped)"
-            # Confirm a CATS_KNOCK_OVER interceptor exists for this card.
-            has_handler = False
-            for ic in state.interceptors.values():
-                if ic.source != card_id:
-                    continue
-                # A pile-activated handler is REACT-priority and filters on
-                # CATS_KNOCK_OVER events. Build a synthetic probe event with
-                # the right card_id so the interceptor's filter accepts it.
-                from src.engine.types import Event as _Event
-                probe = _Event(
-                    type=EventType.CATS_KNOCK_OVER,
-                    payload={"player": request.player_id, "card_id": card_id, "pile": pile_name},
-                    source=card_id,
-                )
-                try:
-                    if ic.filter(probe, state):
-                        has_handler = True
-                        break
-                except Exception:
-                    continue
-            if not has_handler:
-                return False, "Card has no activated ability"
-
-            events = activate_pile_card(state, request.player_id, card_id)
-            self._log(
-                session,
-                request.player_id,
-                f"knocked over {self._card_name(state, card_id)} ({pile_name})",
-            )
-            session._record_frame(action=request.model_dump())
-            await self._broadcast(session)
-            if not events:
-                # activate_pile_card silently failed (eg owner mismatch). Surface as success=False.
-                return False, "Pile activation failed"
             return True, "Action accepted"
 
         return False, f"Unknown Cats action: {atype}"
@@ -531,41 +429,8 @@ class CatsModeAdapter(ModeAdapter):
                 return "me" if pid == next(iter(game_state.players.keys()), None) else "opponent"
             return "me" if pid == viewer_id else "opponent"
 
-        def _has_knock_over_handler(card_id: str) -> bool:
-            """True iff the card has a CATS_KNOCK_OVER REACT interceptor registered.
-
-            We probe by checking each interceptor sourced from this card with a
-            synthetic CATS_KNOCK_OVER payload — `make_pile_activated`'s filter
-            matches exactly that combination. Avoids importing engine helpers
-            into the hot serialization path.
-            """
-            try:
-                from src.engine.types import Event, EventType
-            except ImportError:
-                return False
-            probe = Event(
-                type=EventType.CATS_KNOCK_OVER,
-                payload={"card_id": card_id},
-                source=card_id,
-            )
-            for ic in (game_state.interceptors or {}).values():
-                if ic.source != card_id:
-                    continue
-                try:
-                    if ic.filter(probe, game_state):
-                        return True
-                except Exception:
-                    continue
-            return False
-
-        def _card_dto(obj_id: str, reveal: bool = True, in_my_pile: bool = False) -> dict:
-            """Serialize one card object to the cats wire shape.
-
-            ``in_my_pile`` is True when the card lives in the viewer's own
-            scoring pile — in that case we compute ``is_activatable`` so the
-            frontend can render a knock-over affordance. Opponent pile cards
-            and hand cards never get this flag.
-            """
+        def _card_dto(obj_id: str, reveal: bool = True) -> dict:
+            """Serialize one card object to the cats wire shape."""
             obj = game_state.objects.get(obj_id)
             if obj is None:
                 return {
@@ -612,7 +477,7 @@ class CatsModeAdapter(ModeAdapter):
                     "tapped": False,
                 }
             tapped = bool(getattr(obj.state, "tapped", False)) if obj.state else False
-            dto: dict = {
+            return {
                 "id": obj_id,
                 "name": name,
                 "value": value,
@@ -621,18 +486,12 @@ class CatsModeAdapter(ModeAdapter):
                 "text": text,
                 "tapped": tapped,
             }
-            if in_my_pile:
-                # is_activatable: pile card, owned by viewer, untapped, has a
-                # registered CATS_KNOCK_OVER handler. The first three are
-                # already implied by the call site; we add the handler check.
-                dto["is_activatable"] = (not tapped) and _has_knock_over_handler(obj_id)
-            return dto
 
-        def _pile_dto(piles_map: dict, pile_key: str, *, in_my_pile: bool = False) -> list[dict]:
+        def _pile_dto(piles_map: dict, pile_key: str) -> list[dict]:
             ids = piles_map.get(pile_key, []) if piles_map else []
-            return [_card_dto(oid, reveal=True, in_my_pile=in_my_pile) for oid in ids]
+            return [_card_dto(oid, reveal=True) for oid in ids]
 
-        def _player_state(pid: str, reveal_hand: bool, *, is_viewer: bool) -> dict:
+        def _player_state(pid: str, reveal_hand: bool) -> dict:
             hand_zone = game_state.zones.get(f"HAND_{pid}")
             hand_ids = list(hand_zone.objects) if hand_zone else []
             piles_map = (getattr(game_state, "cats_piles", {}) or {}).get(pid, {})
@@ -642,10 +501,10 @@ class CatsModeAdapter(ModeAdapter):
                 "hand": [_card_dto(cid, reveal=reveal_hand) for cid in hand_ids],
                 "hand_size": len(hand_ids),
                 "piles": {
-                    "territory": _pile_dto(piles_map, "pile_territory", in_my_pile=is_viewer),
-                    "nap": _pile_dto(piles_map, "pile_nap", in_my_pile=is_viewer),
-                    "snack": _pile_dto(piles_map, "pile_snack", in_my_pile=is_viewer),
-                    "attention": _pile_dto(piles_map, "pile_attention", in_my_pile=is_viewer),
+                    "territory": _pile_dto(piles_map, "pile_territory"),
+                    "nap": _pile_dto(piles_map, "pile_nap"),
+                    "snack": _pile_dto(piles_map, "pile_snack"),
+                    "attention": _pile_dto(piles_map, "pile_attention"),
                 },
                 "commander": _card_dto(cmd_id, reveal=True) if cmd_id else None,
             }
@@ -718,8 +577,8 @@ class CatsModeAdapter(ModeAdapter):
             "phase": phase,
             "lead_player": _seat(lead_id) or "me",
             "current_trick": current_trick,
-            "player": _player_state(me_id, reveal_hand=True, is_viewer=True) if me_id else None,
-            "opponent": _player_state(opp_id, reveal_hand=False, is_viewer=False) if opp_id else None,
+            "player": _player_state(me_id, reveal_hand=True) if me_id else None,
+            "opponent": _player_state(opp_id, reveal_hand=False) if opp_id else None,
             "game_over": bool(getattr(game_state, "cats_game_over", False)),
         }
         if final_scores is not None:

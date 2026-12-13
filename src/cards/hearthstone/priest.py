@@ -1,5 +1,5 @@
 """Hearthstone Priest Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
@@ -17,7 +17,7 @@ def holy_smite_effect(obj: GameObject, state: GameState, targets: list) -> list[
     """Deal 2 damage."""
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -38,7 +38,7 @@ def power_word_shield_effect(obj: GameObject, state: GameState, targets: list) -
     events = []
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         events.append(Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target_id, 'power_mod': 0, 'toughness_mod': 2, 'duration': 'permanent'},
@@ -104,7 +104,7 @@ def divine_spirit_effect(obj: GameObject, state: GameState, targets: list) -> li
     """Double a minion's Health."""
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         m = state.objects.get(target_id)
         if m:
             from src.engine.queries import get_toughness
@@ -334,7 +334,7 @@ def mind_vision_effect(obj: GameObject, state: GameState, targets: list) -> list
             hand = state.zones.get(hand_key)
             if hand and hand.objects:
                 # Pick a random card from opponent's hand
-                card_id = random.choice(list(hand.objects))
+                card_id = _get_rng(state).choice(list(hand.objects))
                 card = state.objects.get(card_id)
                 if card and card.card_def:
                     # Create a copy in our hand using ADD_TO_HAND with the card's definition
@@ -382,7 +382,7 @@ def inner_fire_effect(obj: GameObject, state: GameState, targets: list) -> list[
     """Change a minion's Attack to be equal to its Health."""
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         m = state.objects.get(target_id)
         if m:
             from src.engine.queries import get_toughness
@@ -409,7 +409,7 @@ def silence_spell_effect(obj: GameObject, state: GameState, targets: list) -> li
     """Silence a minion."""
     all_minions = get_all_minions(state)
     if all_minions:
-        target = random.choice(all_minions)
+        target = _get_rng(state).choice(all_minions)
         return [Event(
             type=EventType.SILENCE_TARGET,
             payload={'target': target},
@@ -446,7 +446,7 @@ def lightwell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         if not candidates:
             return InterceptorResult(action=InterceptorAction.PASS)
 
-        choice_type, choice_id = random.choice(candidates)
+        choice_type, choice_id = _get_rng(s).choice(candidates)
         if choice_type == 'hero':
             return InterceptorResult(
                 action=InterceptorAction.REACT,
@@ -570,7 +570,7 @@ def holy_fire_effect(obj: GameObject, state: GameState, targets: list) -> list[E
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 5, 'source': obj.id, 'from_spell': True},
@@ -595,7 +595,7 @@ def temple_enforcer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     """Battlecry: Give a friendly minion +3 Health."""
     friendly = get_friendly_minions(obj, state, exclude_self=True)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target_id, 'power_mod': 0, 'toughness_mod': 3, 'duration': 'permanent'},
@@ -750,7 +750,7 @@ def thoughtsteal_effect(obj: GameObject, state: GameState, targets: list) -> lis
             if library and library.objects:
                 # Pick up to 2 random cards from opponent's deck (without removing them)
                 sample_size = min(2, len(library.objects))
-                chosen_ids = random.sample(list(library.objects), sample_size)
+                chosen_ids = _get_rng(state).sample(list(library.objects), sample_size)
                 for card_id in chosen_ids:
                     card = state.objects.get(card_id)
                     if card and card.card_def:
@@ -933,7 +933,7 @@ def mindgames_effect(obj: GameObject, state: GameState, targets: list) -> list[E
                 if card and CardType.MINION in card.characteristics.types:
                     minions.append(card)
             if minions:
-                chosen = random.choice(minions)
+                chosen = _get_rng(state).choice(minions)
                 return [Event(
                     type=EventType.CREATE_TOKEN,
                     payload={

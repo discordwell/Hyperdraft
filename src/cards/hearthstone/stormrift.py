@@ -24,7 +24,7 @@ global modifiers (Rift Storm, Soul Residue, Arcane Feedback) -- either
 surviving them, exploiting them, or amplifying them.
 """
 
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_hero, make_hero_power
 from src.engine.turn_state import spells_cast_this_turn
 from src.engine.types import (
@@ -155,7 +155,7 @@ def rift_spark_elemental_deathrattle(obj: GameObject, state: GameState) -> list[
         if targets:
             return [Event(
                 type=EventType.DAMAGE,
-                payload={'target': random.choice(targets), 'amount': 1, 'source': obj.id},
+                payload={'target': _get_rng(state).choice(targets), 'amount': 1, 'source': obj.id},
                 source=obj.id,
             )]
 
@@ -331,7 +331,7 @@ def rift_firehound_battlecry(obj: GameObject, state: GameState) -> list[Event]:
             payload={'target': enemy_hero, 'amount': 2, 'source': obj.id},
             source=obj.id,
         )]
-    target = random.choice(targets)
+    target = _get_rng(state).choice(targets)
     events = [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': False},
@@ -367,7 +367,7 @@ def pyroclasm_adept_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     targets = get_enemy_targets(obj, state)
     if not targets:
         return []
-    target = random.choice(targets)
+    target = _get_rng(state).choice(targets)
     events = [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 2, 'source': obj.id},
@@ -506,7 +506,7 @@ def inferno_golem_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             action=InterceptorAction.REACT,
             new_events=[Event(
                 type=EventType.DAMAGE,
-                payload={'target': random.choice(targets), 'amount': 1, 'source': obj.id},
+                payload={'target': _get_rng(s).choice(targets), 'amount': 1, 'source': obj.id},
                 source=obj.id,
             )],
         )
@@ -877,7 +877,7 @@ def singe_effect(obj, state, targets=None):
     enemy_targets = get_enemy_targets(obj, state)
     if not enemy_targets:
         return []
-    target = random.choice(enemy_targets)
+    target = _get_rng(state).choice(enemy_targets)
     events = [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -904,7 +904,7 @@ def rift_bolt_effect(obj, state, targets=None):
     enemy_targets = get_enemy_targets(obj, state)
     if not enemy_targets:
         return []
-    target = random.choice(enemy_targets)
+    target = _get_rng(state).choice(enemy_targets)
     events = [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 3, 'source': obj.id, 'from_spell': True},
@@ -914,7 +914,7 @@ def rift_bolt_effect(obj, state, targets=None):
     if spells_cast_this_turn(obj.controller, state) >= 2 and minions:
         events.append(Event(
             type=EventType.DAMAGE,
-            payload={'target': random.choice(minions), 'amount': 1, 'source': obj.id, 'from_spell': True},
+            payload={'target': _get_rng(state).choice(minions), 'amount': 1, 'source': obj.id, 'from_spell': True},
             source=obj.id,
         ))
     return events
@@ -932,7 +932,7 @@ def searing_rift_effect(obj, state, targets=None):
     enemy_targets = get_enemy_targets(obj, state)
     if not enemy_targets:
         return []
-    target = random.choice(enemy_targets)
+    target = _get_rng(state).choice(enemy_targets)
     events = [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 4, 'source': obj.id, 'from_spell': True},
@@ -1046,7 +1046,7 @@ def chain_lightning_effect(obj, state, targets=None):
     if not enemy_targets:
         return []
     events = []
-    t1 = random.choice(enemy_targets)
+    t1 = _get_rng(state).choice(enemy_targets)
     events.append(Event(
         type=EventType.DAMAGE,
         payload={'target': t1, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -1054,7 +1054,7 @@ def chain_lightning_effect(obj, state, targets=None):
     ))
     remaining = [t for t in enemy_targets if t != t1]
     if remaining:
-        t2 = random.choice(remaining)
+        t2 = _get_rng(state).choice(remaining)
     else:
         t2 = t1
     events.append(Event(
@@ -1137,7 +1137,7 @@ def spell_echo_effect(obj, state, targets=None):
                     candidates.append(oid)
         if not candidates:
             return InterceptorResult(action=InterceptorAction.PASS)
-        target = random.choice(candidates)
+        target = _get_rng(s).choice(candidates)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=[Event(
@@ -1159,7 +1159,7 @@ def spell_echo_effect(obj, state, targets=None):
     if enemy_targets:
         return [Event(
             type=EventType.DAMAGE,
-            payload={'target': random.choice(enemy_targets), 'amount': 2, 'source': obj.id, 'from_spell': True},
+            payload={'target': _get_rng(state).choice(enemy_targets), 'amount': 2, 'source': obj.id, 'from_spell': True},
             source=obj.id,
         )]
     return []
@@ -1191,7 +1191,7 @@ def frost_wisp_deathrattle(obj: GameObject, state: GameState) -> list[Event]:
     if player and player.armor > 0 and targets:
         events.append(Event(
             type=EventType.FREEZE_TARGET,
-            payload={'target': random.choice(targets), 'source': obj.id},
+            payload={'target': _get_rng(state).choice(targets), 'source': obj.id},
             source=obj.id,
         ))
     return events
@@ -1223,7 +1223,7 @@ def void_sprite_deathrattle(obj: GameObject, state: GameState) -> list[Event]:
     if damaged:
         events.append(Event(
             type=EventType.FREEZE_TARGET,
-            payload={'target': random.choice(damaged), 'source': obj.id},
+            payload={'target': _get_rng(state).choice(damaged), 'source': obj.id},
             source=obj.id,
         ))
     return events
@@ -1261,7 +1261,7 @@ def glacial_sentinel_battlecry(obj: GameObject, state: GameState) -> list[Event]
         )]
     return [Event(
         type=EventType.FREEZE_TARGET,
-        payload={'target': random.choice(targets), 'source': obj.id},
+        payload={'target': _get_rng(state).choice(targets), 'source': obj.id},
         source=obj.id,
     )]
 
@@ -1294,7 +1294,7 @@ def rift_watcher_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         if player and player.armor > 0 and targets:
             new_events.append(Event(
                 type=EventType.FREEZE_TARGET,
-                payload={'target': random.choice(targets), 'source': obj.id},
+                payload={'target': _get_rng(s).choice(targets), 'source': obj.id},
                 source=obj.id,
             ))
         return InterceptorResult(
@@ -1332,7 +1332,7 @@ def void_seer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     if player and player.armor > 0 and targets:
         events.append(Event(
             type=EventType.FREEZE_TARGET,
-            payload={'target': random.choice(targets), 'source': obj.id},
+            payload={'target': _get_rng(state).choice(targets), 'source': obj.id},
             source=obj.id,
         ))
     return events
@@ -1992,7 +1992,7 @@ def apex_dragon_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     isn't used for HS battlecries -- but each mode is a genuine game-twist
     on its own.
     """
-    mode = random.choice(['pyromantic', 'cryomantic', 'riftshift'])
+    mode = _get_rng(state).choice(['pyromantic', 'cryomantic', 'riftshift'])
     events: list[Event] = []
 
     if mode == 'pyromantic':
@@ -2096,7 +2096,7 @@ def frost_spike_effect(obj, state, targets=None):
     enemy_targets = get_enemy_targets(obj, state)
     events = []
     if enemy_targets:
-        target = random.choice(enemy_targets)
+        target = _get_rng(state).choice(enemy_targets)
         was_damaged = bool(
             target in state.objects
             and CardType.MINION in state.objects[target].characteristics.types
@@ -2147,7 +2147,7 @@ def rift_sight_effect(obj, state, targets=None):
             if targets:
                 events.append(Event(
                     type=EventType.FREEZE_TARGET,
-                    payload={'target': random.choice(targets), 'source': obj.id},
+                    payload={'target': _get_rng(state).choice(targets), 'source': obj.id},
                     source=obj.id,
                 ))
     return events
@@ -2202,7 +2202,7 @@ def glacial_tomb_effect(obj, state, targets=None):
     events = []
     enemies = get_enemy_minions(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 4, 'source': obj.id, 'from_spell': True},
@@ -2284,7 +2284,7 @@ def void_drain_effect(obj, state, targets=None):
     events = []
     enemies = get_enemy_minions(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -2944,7 +2944,7 @@ def install_stormrift_modifiers(game) -> None:
         ]
         if not enemy_minions:
             return InterceptorResult(action=InterceptorAction.PASS)
-        target = random.choice(enemy_minions)
+        target = _get_rng(s).choice(enemy_minions)
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=[Event(

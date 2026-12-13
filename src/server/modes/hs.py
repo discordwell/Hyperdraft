@@ -1,17 +1,16 @@
 """
-Server-side Hearthstone mode adapter.
-
-Encapsulates the HS game loop, human-action handling, action dispatch, and
-hero-power query helpers that used to live on GameSession.
+Server-side Hearthstone mode adapter: action dispatch, the game log built from
+engine events, and the hero-power queries. The game loop is the base one.
 """
 
 from __future__ import annotations
 
-import asyncio
 import re
 from typing import TYPE_CHECKING, Any, Optional
 
-from .base import ModeAdapter
+from src.server.models import GameLogEntry
+
+from .base import ModeAdapter, log_entry, pipeline_log_line
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -20,6 +19,10 @@ if TYPE_CHECKING:
 
 class HearthstoneModeAdapter(ModeAdapter):
     """Hearthstone adapter."""
+
+    action_prefix = "HS"
+    timeout_action = "HS_END_TURN"
+    end_turn_actions = frozenset({"HS_END_TURN"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.hearthstone_adapter import HearthstoneAIAdapter
@@ -52,99 +55,12 @@ class HearthstoneModeAdapter(ModeAdapter):
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
 
-    async def run_game_loop(self, session: "GameSession") -> None:
-        """
-        Hearthstone game loop.
-
-        run_turn() blocks during human turns (via future) and auto-executes
-        AI turns, so we just keep calling it in a loop.
-        """
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # HS turn manager bypasses the MTG priority pipeline, so
-            # `on_action_processed` never fires; if the LLM stops acting,
-            # turns advance silently and the archive captures only the
-            # initial start_game frame. Mirror pkm.py / cats.py's safety net.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "HS_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                # Notify clients of game over
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            # After each turn completes, broadcast updated state
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """
-        Callback for HearthstoneTurnManager.human_action_handler.
-
-        Blocks (via asyncio.Future) until the client submits an HS action.
-        Returns an action dict with 'action_type' and relevant fields.
-        """
-        # Signal that the *previous* action has been fully processed
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        # Notify the client they need to act (send updated state)
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        # Wait for the action
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._hs_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Dead-LLM short-circuit (see pkm.py). 3 consecutive timeouts
-            # across either seat ≈ 15 min of silence; flag the match
-            # finished so run_game_loop exits cleanly on the next iteration.
-            session._hs_consecutive_timeouts = (
-                getattr(session, "_hs_consecutive_timeouts", 0) + 1
-            )
-            if session._hs_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "HS_END_TURN"}
-
     async def handle_action(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
     ) -> tuple[bool, str]:
-        """
-        Handle a Hearthstone-specific player action.
-
-        Validates the player is active and resolves the pending future.
-        """
+        """Handle a Hearthstone action: check the turn and the fields, then submit."""
         # Validate it's this player's turn
         active_player = session.game.get_active_player()
         if request.player_id != active_player:
@@ -170,46 +86,43 @@ class HearthstoneModeAdapter(ModeAdapter):
             "target_id": target_id,
         }
 
-        # If we're waiting for this player's input, resolve the future
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
+        return await self.submit_human_action(session, request, action_dict)
 
-            is_end_turn = request.action_type == "HS_END_TURN"
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
+    # --- Game log -----------------------------------------------------------
+    def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+        """Both seats' minions played, spells cast, attacks, damage, deaths,
+        hero powers and secrets. A secret is logged without its name: the
+        other seat cannot see it."""
+        from src.engine.types import CardType, EventStatus, EventType, ZoneType
 
-            session._pending_action_future.set_result(action_dict)
+        if event.status != EventStatus.RESOLVED:
+            return None
+        state = session.game.state
+        payload = event.payload or {}
+        kind = event.type.name.lower()
 
-            # Record the action
-            session._record_frame(action=request.model_dump())
+        if event.type == EventType.HERO_POWER_ACTIVATE:
+            power = state.objects.get(payload.get("hero_power_id"))
+            player = payload.get("player") or (power.controller if power else None)
+            if power is None:
+                return None
+            name = session.player_names.get(player, "A player")
+            return log_entry(session, f"{name} used {power.name}.", kind, player,
+                             icon="ability", card_ids=[power.id])
 
-            # For end turn, the human loop breaks and won't call get_human_action
-            # again, so we wait longer for the AI turn + next human draw to complete.
-            timeout = 30.0 if is_end_turn else 5.0
+        if event.type == EventType.ZONE_CHANGE:
+            obj = state.objects.get(payload.get("object_id"))
+            moved = (payload.get("from_zone_type"), payload.get("to_zone_type"))
+            if obj is not None and moved == (ZoneType.HAND, ZoneType.BATTLEFIELD):
+                name = session.player_names.get(obj.controller, "A player")
+                types = obj.characteristics.types
+                if CardType.SECRET in types:
+                    return log_entry(session, f"{name} set a secret.", kind, obj.controller, icon="set")
+                if CardType.WEAPON in types:
+                    return log_entry(session, f"{name} equipped {obj.name}.", kind, obj.controller,
+                                     icon="play", card_ids=[obj.id])
 
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            # Clear only the action context we resolved. The game loop may have
-            # already created the next turn's pending future by now.
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            # Yield briefly so the turn manager loop can advance
-            await asyncio.sleep(0.05)
-
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        return pipeline_log_line(session, event)
 
     # --- Hero power queries ----------------------------------------------
     def get_hero_power_name(self, session: "GameSession", player: Any) -> Optional[str]:

@@ -502,12 +502,20 @@ class CombatData(BaseModel):
 
 
 class GameLogEntry(BaseModel):
-    """Single game log entry for the event log."""
+    """One line of the game log, one list for both seats."""
     turn: int = 0
     text: str = ""
     event_type: str = ""
+    # The seat that acted.
     player: Optional[str] = None
     timestamp: float = 0.0
+    # Icon key the client maps to an icon: play, cast, attack, block, damage,
+    # heal, death, draw, discard, set, turn, ability (a game may add its own).
+    icon: str = ""
+    # Ids of the cards the line is about, the acting card first.
+    card_ids: list[str] = Field(default_factory=list)
+    # The line's number (damage dealt, life gained, cards drawn), if it has one.
+    amount: Optional[int] = None
 
 
 class GameStateResponse(BaseModel):
@@ -597,6 +605,10 @@ class GameStateResponse(BaseModel):
     mode_state: dict = Field(default_factory=dict, description="Per-game fields set by the active server mode")
     # Game log
     game_log: list[GameLogEntry] = Field(default_factory=list)
+    # The create request this match was made from, as received: posted back
+    # to /api/match/create (then /start) it makes the same match. None for a
+    # session made another way.
+    match_config: Optional[CreateMatchRequest] = None
 
 
 class ChoiceResultResponse(BaseModel):

@@ -8,13 +8,11 @@ SETTLEMENT → MARKET_CLOSE).
 
 from __future__ import annotations
 
-import asyncio
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -23,6 +21,10 @@ if TYPE_CHECKING:
 
 class FinanceModeAdapter(ModeAdapter):
     """Finance TCG server adapter."""
+
+    action_prefix = "FIN"
+    timeout_action = "FIN_END_TURN"
+    end_turn_actions = frozenset({"FIN_END_TURN", "FIN_END_PHASE"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.finance_adapter import FinanceAIAdapter
@@ -73,71 +75,6 @@ class FinanceModeAdapter(ModeAdapter):
                 lambda pid, atype, obj: self._log_ai_action(session, pid, atype, obj)
             )
 
-    async def run_game_loop(self, session: "GameSession") -> None:
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # Finance turn manager bypasses the MTG priority pipeline —
-            # mirror pkm.py / cats.py's per-turn frame safety net so the
-            # replay archive captures progression even when the LLM falls
-            # silent. See pkm.py for the longer rationale.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "FIN_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Block until the client submits a Finance action."""
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._fin_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Dead-LLM short-circuit — see pkm.py.
-            session._fin_consecutive_timeouts = (
-                getattr(session, "_fin_consecutive_timeouts", 0) + 1
-            )
-            if session._fin_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "FIN_END_TURN"}
-
     async def handle_action(
         self,
         session: "GameSession",
@@ -181,7 +118,12 @@ class FinanceModeAdapter(ModeAdapter):
                 "attackers": attackers,
             }
         elif request.action_type == "FIN_DECLARE_BLOCKERS":
-            blocks = dict(request.blockers or {}) if hasattr(request, "blockers") and isinstance(request.blockers, dict) else {}
+            # The board sends [{attacker_id, blocker_id}]; the engine takes
+            # {attacker_id: blocker_id}.
+            pairs = [(b.get("attacker_id"), b.get("blocker_id")) for b in request.blockers]
+            if not all(attacker and blocker for attacker, blocker in pairs):
+                return False, "Each block needs attacker_id and blocker_id"
+            blocks = dict(pairs)
             if not blocks and request.source_id and target_id:
                 # source_id = blocker, target_id = attacker it's blocking
                 blocks = {target_id: request.source_id}
@@ -206,37 +148,8 @@ class FinanceModeAdapter(ModeAdapter):
         else:
             return False, f"Unknown Finance action: {request.action_type}"
 
-        self._add_log(session, request, action_dict)
-
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
-            is_end_turn = request.action_type in ("FIN_END_TURN", "FIN_END_PHASE")
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end_turn else 5.0
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        log = self._move_log(session, request)
+        return await self.submit_human_action(session, request, action_dict, log)
 
     def _log_ai_action(
         self,
@@ -254,8 +167,9 @@ class FinanceModeAdapter(ModeAdapter):
         """
         player_name = session.player_names.get(player_id, "AI Opponent")
         card_name = getattr(obj, "name", None) or "a card"
+        icon = "cast"
         if action_type == "play_card":
-            text = f"{player_name} played {card_name}."
+            text, icon = f"{player_name} played {card_name}.", "play"
         elif action_type == "fin_card_cast":
             text = f"{player_name} cast {card_name}."
         elif action_type == "fin_card_resolved":
@@ -265,52 +179,35 @@ class FinanceModeAdapter(ModeAdapter):
         elif action_type == "play_response":
             text = f"{player_name} responded with {card_name}."
         else:
-            text = f"{player_name} acted."
-        tm = session.game.turn_manager
-        turn = getattr(tm, "turn_number", 0)
-        session._game_log.append(GameLogEntry(
-            turn=turn,
-            text=text,
-            event_type=action_type,
-            player=player_id,
-            timestamp=time.time(),
-        ))
+            text, icon = f"{player_name} acted.", ""
+        session._game_log.append(log_entry(session, text, action_type, player_id, icon=icon,
+                                           card_ids=[getattr(obj, "id", None)]))
 
-    def _add_log(
-        self,
-        session: "GameSession",
-        request: "PlayerActionRequest",
-        action: dict,
-    ) -> None:
+    def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
+        """The log line for a Finance move, read from the board before it is made."""
         player_name = session.player_names.get(request.player_id, "Player")
-        text = f"{player_name} acted."
+        text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "FIN_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
-            text = f"{player_name} played {card.name if card else 'a card'}."
+            text, icon, card_ids = f"{player_name} played {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "FIN_DECLARE_ATTACKERS":
-            text = f"{player_name} declared attackers."
+            attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
+            text, icon, card_ids = f"{player_name} declared attackers.", "attack", attackers
         elif request.action_type == "FIN_DECLARE_BLOCKERS":
-            text = f"{player_name} declared blockers."
+            blockers = [b.get("blocker_id") for b in request.blockers] or [request.source_id]
+            text, icon, card_ids = f"{player_name} declared blockers.", "block", blockers
         elif request.action_type == "FIN_ACTIVATE_ABILITY":
-            text = f"{player_name} activated an ability."
+            text, icon, card_ids = f"{player_name} activated an ability.", "ability", [request.source_id]
         elif request.action_type == "FIN_END_PHASE":
-            text = f"{player_name} ended the phase."
-        tm = session.game.turn_manager
-        if request.action_type == "FIN_END_TURN":
-            phase = getattr(getattr(tm, "fin_turn_state", None), "phase", None)
-            phase_name = phase.name if phase else ""
-            if phase_name == "TRADING_SESSION":
-                text = f"{player_name} closed the market."
+            text, icon = f"{player_name} ended the phase.", "turn"
+        elif request.action_type == "FIN_END_TURN":
+            phase = getattr(getattr(session.game.turn_manager, "fin_turn_state", None), "phase", None)
+            if phase is not None and phase.name == "TRADING_SESSION":
+                text, icon = f"{player_name} closed the market.", "turn"
             else:
-                text = f"{player_name} ended the turn."
-        turn = getattr(tm, "turn_number", 0)
-        session._game_log.append(GameLogEntry(
-            turn=turn,
-            text=text,
-            event_type=request.action_type.lower(),
-            player=request.player_id,
-            timestamp=time.time(),
-        ))
+                text, icon = f"{player_name} ended the turn.", "turn"
+        return [log_entry(session, text, request.action_type.lower(), request.player_id,
+                          icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Phase, dark pool, derivative desks, the priority stack and an open
@@ -327,9 +224,7 @@ class FinanceModeAdapter(ModeAdapter):
         if fin_stack is not None:
             for item in fin_stack.items:
                 obj = game_state.objects.get(item.card_id)
-                name = ""
-                if obj is not None and obj.characteristics:
-                    name = obj.characteristics.name or ""
+                name = obj.name if obj is not None else ""
                 stack.append({
                     "card_id": item.card_id,
                     "controller": item.controller,

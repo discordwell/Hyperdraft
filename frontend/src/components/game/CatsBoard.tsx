@@ -14,7 +14,7 @@
  * ("each game keeps its own identity").
  *
  * `gameState.cats` is the canonical Cats payload populated by the server's
- * `_serialize_cats_state` (see `src/server/session.py`). When that payload
+ * `CatsModeAdapter.client_fields` (see `src/server/modes/cats.py`). When that payload
  * is missing (e.g. a bot game that crashed during setup) we render a
  * graceful empty state instead of throwing.
  */

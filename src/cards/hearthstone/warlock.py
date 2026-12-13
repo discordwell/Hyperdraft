@@ -1,5 +1,5 @@
 """Hearthstone Warlock Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, Characteristics, ObjectState, new_id
 from src.cards.interceptor_helpers import (
@@ -17,7 +17,7 @@ def soulfire_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 4, 'source': obj.id, 'from_spell': True},
@@ -27,7 +27,7 @@ def soulfire_effect(obj, state, targets):
     hand_key = f"hand_{obj.controller}"
     hand = state.zones.get(hand_key)
     if hand and hand.objects:
-        discard_id = random.choice(list(hand.objects))
+        discard_id = _get_rng(state).choice(list(hand.objects))
         events.append(Event(
             type=EventType.DISCARD,
             payload={'player': obj.controller, 'object_id': discard_id},
@@ -41,7 +41,7 @@ def mortal_coil_effect(obj, state, targets):
     events = []
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -65,7 +65,7 @@ def shadow_bolt_effect(obj, state, targets):
     events = []
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 4, 'source': obj.id, 'from_spell': True},
@@ -79,7 +79,7 @@ def drain_life_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -137,7 +137,7 @@ def power_overwhelming_effect(obj, state, targets):
             return []
         target = chosen
     else:
-        target = random.choice(friendly_minions)
+        target = _get_rng(state).choice(friendly_minions)
 
     # Register end-of-turn interceptor to destroy the minion
     def end_turn_filter(event, s):
@@ -199,7 +199,7 @@ def demonfire_effect(obj, state, targets):
                 'Demon' in m.characteristics.subtypes):
                 friendly_demons.append(mid)
     if friendly_demons:
-        target = random.choice(friendly_demons)
+        target = _get_rng(state).choice(friendly_demons)
         events.append(Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'},
@@ -208,7 +208,7 @@ def demonfire_effect(obj, state, targets):
     else:
         enemy_minions = get_enemy_minions(obj, state)
         if enemy_minions:
-            target = random.choice(enemy_minions)
+            target = _get_rng(state).choice(enemy_minions)
             events.append(Event(
                 type=EventType.DAMAGE,
                 payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -305,7 +305,7 @@ def bane_of_doom_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
@@ -338,7 +338,7 @@ def siphon_soul_effect(obj, state, targets):
     events = []
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         events.append(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target, 'reason': 'siphon_soul'},
@@ -545,7 +545,7 @@ def succubus_battlecry(obj, state):
     hand_key = f"hand_{obj.controller}"
     hand = state.zones.get(hand_key)
     if hand and hand.objects:
-        discard_id = random.choice(list(hand.objects))
+        discard_id = _get_rng(state).choice(list(hand.objects))
         events.append(Event(
             type=EventType.DISCARD,
             payload={'player': obj.controller, 'object_id': discard_id},
@@ -600,7 +600,7 @@ def doomguard_battlecry(obj, state):
     hand = state.zones.get(hand_key)
     if hand and hand.objects:
         cards_to_discard = min(2, len(hand.objects))
-        discard_ids = random.sample(list(hand.objects), cards_to_discard)
+        discard_ids = _get_rng(state).sample(list(hand.objects), cards_to_discard)
         for discard_id in discard_ids:
             events.append(Event(
                 type=EventType.DISCARD,
@@ -716,7 +716,7 @@ def blood_imp_setup(obj: GameObject, state: GameState):
                     friendly_minions.append(mid)
 
         if friendly_minions:
-            target = random.choice(friendly_minions)
+            target = _get_rng(state).choice(friendly_minions)
             return [Event(
                 type=EventType.PT_MODIFICATION,
                 payload={
@@ -956,7 +956,7 @@ def sacrificial_pact_effect(obj, state, targets):
                 'Demon' in m.characteristics.subtypes):
                 friendly_demons.append(mid)
     if friendly_demons:
-        target = random.choice(friendly_demons)
+        target = _get_rng(state).choice(friendly_demons)
         events.append(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={'object_id': target, 'reason': 'sacrificial_pact'},

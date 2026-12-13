@@ -3,7 +3,7 @@
  * (asymmetric Foundation vs Chaos Insurgency).
  *
  * Used by ReplayView + SpectatorGameBody to render a recorded/spectated match.
- * Projects the server's `gameState.scp` payload (session.py:_serialize_scp_state)
+ * Projects the server's `gameState.scp` payload (SCPModeAdapter.client_fields in src/server/modes/scp.py)
  * via the same `projectSCPState` the live hook uses, then renders both seats'
  * win tracks (containment / liberation / total breach), containment cells with
  * public advancement "heat", the Insurgency rig, and Foundation assets.

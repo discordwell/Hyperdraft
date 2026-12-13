@@ -13,12 +13,13 @@ from src.ai.pokemon import scoring as scoring_mod
 async def _probe(card_name, games, max_turns):
     """Play ``games`` dimir-vs-golgari games and aggregate ``card_name``'s telemetry.
 
-    The global RNG is seeded first: library order and mulligans use
-    random.shuffle, so Voidmage's draw is otherwise luck.
+    Game ``index`` is dealt from seed ``20260529 + index`` (library order,
+    mulligans and flips), so Voidmage's draw is not luck. The global RNG is
+    seeded too, for the bot's noise and the BRV card code.
     """
     random.seed(20260529)
     aggregate = CardTelemetry(card_name=card_name)
-    for _ in range(games):
+    for index in range(games):
         aggregate.merge(await _run_pokemon_diagnostic_game(
             card_name=card_name,
             p1_deck_name="dimir",
@@ -26,6 +27,7 @@ async def _probe(card_name, games, max_turns):
             p1_bias="lz_engine",
             p2_bias="lz_engine",
             max_turns=max_turns,
+            seed=20260529 + index,
         ))
     if aggregate.games_run > 0:
         aggregate.deck_count_p1 //= aggregate.games_run

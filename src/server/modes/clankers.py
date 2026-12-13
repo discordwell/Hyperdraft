@@ -223,14 +223,6 @@ class ClankersModeAdapter(ModeAdapter):
                     state = session.get_client_state(pid)
                     await session.on_state_change(pid, state.model_dump())
 
-    # ─── Human action callback (not used; transactional path is below) ──
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Not used — clankers uses a transactional per-action path."""
-        return {"action_type": "CLANKERS_END_PHASE"}
-
     # ─── Turn predicates ────────────────────────────────────────────────
 
     def is_ai_turn(self, session: "GameSession") -> bool:
@@ -299,6 +291,9 @@ class ClankersModeAdapter(ModeAdapter):
             hand_zone = state.zones.get(f"hand_{request.player_id}")
             if hand_zone is None or request.card_id not in hand_zone.objects:
                 return False, "Card not in your hand"
+            refusal = clankers_engine.play_refusal(state, request.player_id, request.card_id)
+            if refusal is not None:
+                return False, refusal
             kwargs: dict[str, Any] = {}
             if request.target_chassis_id:
                 kwargs["target_chassis_id"] = request.target_chassis_id
@@ -355,13 +350,19 @@ class ClankersModeAdapter(ModeAdapter):
             return True, "Action accepted"
 
         if atype == "CLANKERS_DECLARE_ATTACKERS":
+            # Attacks happen only in Combat. One attack resolves the whole
+            # combat and moves on to Reassemble, so a second attack this turn
+            # is refused here too.
+            phase = getattr(state, "clankers_current_phase", None)
+            if phase != "combat":
+                where = f", not in {phase.capitalize()}" if phase else ""
+                return False, f"You can attack only in Combat{where}"
             # Record attackers and resolve combat phase immediately. The
             # combat manager pulls attackers/blockers from the per-seat
             # AI handler by default; for the human seat we register a
             # transient handler that returns these chosen attackers + then
             # delegates blocker choice to the defender's AI.
             attackers = list(request.attacker_ids or [])
-            self._set_phase(session, "combat")
             self._resolve_combat_with_attackers(session, request.player_id, attackers)
             self._log(session, request.player_id,
                       f"declared {len(attackers)} attacker(s)")
@@ -708,18 +709,33 @@ class ClankersModeAdapter(ModeAdapter):
                 return False
             return target in (obj.characteristics.types or set())
 
+        kinds = (
+            ("CLANKERS_CHASSIS", "Chassis"),
+            ("CLANKERS_WEAPON", "Weapon"),
+            ("CLANKERS_ADD_ON", "Add-On"),
+            ("CLANKERS_TRANSIENT", "Transient"),
+            ("CLANKERS_STRUCTURE", "Structure"),
+            ("CLANKERS_CORE", "Core"),
+        )
+
+        def _kind(obj, default: str) -> str:
+            return next((label for type_name, label in kinds if _is_type(obj, type_name)), default)
+
+        def _cost(card_def) -> int:
+            """The printed compute cost."""
+            return int(getattr(card_def, "compute_cost", 0) or 0) if card_def else 0
+
         def _part_dto(part_id: str) -> dict:
+            """A weapon or add-on (attached or solo), or a structure."""
             obj = game_state.objects.get(part_id)
             if obj is None:
                 return {"id": part_id, "name": "?", "kind": "Unknown"}
-            kind = "Weapon" if _is_type(obj, "CLANKERS_WEAPON") else (
-                "Add-On" if _is_type(obj, "CLANKERS_ADD_ON") else "Part"
-            )
             card_def = obj.card_def
             return {
                 "id": part_id,
                 "name": obj.name or "?",
-                "kind": kind,
+                "kind": _kind(obj, "Part"),
+                "compute_cost": _cost(card_def),
                 "power_bonus": int(getattr(card_def, "power_bonus", 0) or 0) if card_def else 0,
                 "integrity_bonus": int(getattr(card_def, "integrity_bonus", 0) or 0) if card_def else 0,
                 "armor_value": getattr(card_def, "armor_value", None) if card_def else None,
@@ -745,6 +761,7 @@ class ClankersModeAdapter(ModeAdapter):
             return {
                 "id": chassis_id,
                 "name": obj.name or "?",
+                "compute_cost": _cost(card_def),
                 "base_power": int(getattr(card_def, "power", 0) or 0) if card_def else 0,
                 "base_integrity": int(getattr(card_def, "integrity", 0) or 0) if card_def else 0,
                 "effective_power": eff_p,
@@ -759,8 +776,8 @@ class ClankersModeAdapter(ModeAdapter):
             }
 
         def _solo_part_dto(part_id: str) -> dict:
-            """A weapon / add-on on the floor with no host. Render as a 1/1
-            standalone unit per design §4."""
+            """A weapon / add-on on the floor with no host: a unit with the
+            engine's effective power and integrity."""
             obj = game_state.objects.get(part_id)
             if obj is None:
                 return {"id": part_id, "name": "?", "attached_parts": []}
@@ -794,27 +811,11 @@ class ClankersModeAdapter(ModeAdapter):
                     out.append({"id": cid, "name": "?", "hidden": False})
                     continue
                 card_def = obj.card_def
-                # Infer card type label.
-                kind = "Unknown"
-                if obj.characteristics is not None:
-                    types = obj.characteristics.types or set()
-                    if CardType.CLANKERS_CHASSIS in types:
-                        kind = "Chassis"
-                    elif CardType.CLANKERS_WEAPON in types:
-                        kind = "Weapon"
-                    elif CardType.CLANKERS_ADD_ON in types:
-                        kind = "Add-On"
-                    elif CardType.CLANKERS_TRANSIENT in types:
-                        kind = "Transient"
-                    elif CardType.CLANKERS_STRUCTURE in types:
-                        kind = "Structure"
-                    elif CardType.CLANKERS_CORE in types:
-                        kind = "Core"
                 out.append({
                     "id": cid,
                     "name": obj.name or "?",
-                    "kind": kind,
-                    "compute_cost": int(getattr(card_def, "compute_cost", 0) or 0) if card_def else 0,
+                    "kind": _kind(obj, "Unknown"),
+                    "compute_cost": _cost(card_def),
                     "power": int(getattr(card_def, "power", 0) or 0) if card_def else 0,
                     "integrity": int(getattr(card_def, "integrity", 0) or 0) if card_def else 0,
                     "power_bonus": int(getattr(card_def, "power_bonus", 0) or 0) if card_def else 0,
@@ -845,14 +846,16 @@ class ClankersModeAdapter(ModeAdapter):
                         solo_parts.append(_solo_part_dto(oid))
             return {"chassis": chassis, "solo_parts": solo_parts}
 
-        def _core_dto(pid: str) -> Optional[dict]:
+        def _core_obj(pid: str):
             cores = getattr(game_state, "clankers_cores", {}) or {}
             core_id = cores.get(pid)
-            if not core_id:
-                return None
-            obj = game_state.objects.get(core_id)
+            return game_state.objects.get(core_id) if core_id else None
+
+        def _core_dto(pid: str) -> Optional[dict]:
+            obj = _core_obj(pid)
             if obj is None:
                 return None
+            core_id = obj.id
             return {
                 "id": core_id,
                 "name": obj.name or "?",
@@ -873,8 +876,13 @@ class ClankersModeAdapter(ModeAdapter):
             scrap_zone = game_state.zones.get(f"clankers_scrap_heap_{pid}")
             scrap_heap_size = len(scrap_zone.objects) if scrap_zone else 0
 
+            core = _core_obj(pid)
+            # The workshop starts at its Core's printed number, and no card
+            # heals above the highest of them (BULWARK-9's 27).
+            integrity_max = getattr(core.card_def, "workshop_integrity", None) if core and core.card_def else None
             return {
                 "workshop_integrity": int(workshop_dict.get(pid, 0) or 0),
+                "workshop_integrity_max": int(integrity_max) if integrity_max is not None else None,
                 "compute_pool": int(compute_dict.get(pid, 0) or 0),
                 "compute_cap": int(compute_cap_dict.get(pid, 10) or 10),
                 "scrap_pool": int(scrap_dict.get(pid, 0) or 0),

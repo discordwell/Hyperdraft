@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -16,6 +14,10 @@ if TYPE_CHECKING:
 
 
 class MinecraftModeAdapter(ModeAdapter):
+    action_prefix = "MC"
+    timeout_action = "MC_END_TURN"
+    end_turn_actions = frozenset({"MC_END_TURN"})
+
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.minecraft_adapter import MinecraftAIAdapter
 
@@ -38,65 +40,6 @@ class MinecraftModeAdapter(ModeAdapter):
             session.game.turn_manager.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
-
-    async def run_game_loop(self, session: "GameSession") -> None:
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # Per-turn replay frame: MC turn manager bypasses the MTG
-            # priority pipeline — see pkm.py for the longer rationale.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "MC_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(self, session: "GameSession", player_id: str, game_state: Any) -> dict:
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._mc_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            session._mc_consecutive_timeouts = (
-                getattr(session, "_mc_consecutive_timeouts", 0) + 1
-            )
-            if session._mc_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "MC_END_TURN"}
 
     async def handle_action(self, session: "GameSession", request: "PlayerActionRequest") -> tuple[bool, str]:
         # Mulligan decisions arrive during game setup, before any "active player"
@@ -171,59 +114,29 @@ class MinecraftModeAdapter(ModeAdapter):
         else:
             return False, "Unknown Minecraft action"
 
-        self.add_log(session, request, action_dict)
+        log = self._move_log(session, request)
+        return await self.submit_human_action(session, request, action_dict, log)
 
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
-            is_end_turn = request.action_type == "MC_END_TURN"
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end_turn else 5.0
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
-
-    def add_log(self, session: "GameSession", request: "PlayerActionRequest", action: dict) -> None:
+    def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
+        """The log line for a Minecraft move, read from the board before it is made."""
         player_name = session.player_names.get(request.player_id, "Player")
-        text = f"{player_name} acted."
+        text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "MC_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
-            text = f"{player_name} crafted {card.name if card else 'a card'}."
+            text, icon, card_ids = f"{player_name} crafted {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "MC_ASSIGN_WORKER":
-            text = f"{player_name} assigned a worker to mine."
+            text, icon, card_ids = f"{player_name} assigned a worker to mine.", "ability", [request.source_id]
         elif request.action_type == "MC_AVATAR_ACTION":
-            text = f"{player_name} used an avatar action."
+            text, icon = f"{player_name} used an avatar action.", "ability"
         elif request.action_type == "MC_DECLARE_ATTACKERS":
-            text = f"{player_name} attacked."
+            attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
+            text, icon, card_ids = f"{player_name} attacked.", "attack", attackers
+        elif request.action_type == "MC_DECLARE_BLOCKERS":
+            icon = "block"
         elif request.action_type == "MC_END_TURN":
-            text = f"{player_name} ended the turn."
-        session._game_log.append(GameLogEntry(
-            turn=session.game.turn_manager.turn_number,
-            text=text,
-            event_type=request.action_type.lower(),
-            player=request.player_id,
-            timestamp=time.time(),
-        ))
+            text, icon = f"{player_name} ended the turn.", "turn"
+        return [log_entry(session, text, request.action_type.lower(), request.player_id,
+                          icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Day phase, biomes, each seat's 3x3 grid and exposed targets, combat,

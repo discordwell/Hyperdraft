@@ -267,57 +267,6 @@ h1, h2, h3, h4, .title-font {
   border-right: 1px solid var(--brand-foil);
 }
 
-/* Foil card-tile surface — used by GameModeTile. Combines a faint
-   inner gradient + the brand-tile shadow + the brand-frame corners. */
-.brand-tile {
-  background:
-    linear-gradient(180deg, var(--brand-shelf) 0%, var(--brand-obsidian) 100%);
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.brand-tile::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-    115deg,
-    transparent 0%,
-    transparent 28%,
-    rgba(233, 200, 118, 0.0) 38%,
-    rgba(94, 234, 212, 0.0) 50%,
-    rgba(157, 123, 234, 0.0) 62%,
-    transparent 72%,
-    transparent 100%
-  );
-  background-size: 250% 100%;
-  background-position: -180% 0%;
-  pointer-events: none;
-  transition: none;
-  z-index: 1;
-}
-.brand-tile:hover::before {
-  background-image: linear-gradient(
-    115deg,
-    transparent 0%,
-    transparent 28%,
-    rgba(233, 200, 118, 0.22) 38%,
-    rgba(94, 234, 212, 0.28) 50%,
-    rgba(157, 123, 234, 0.2) 62%,
-    transparent 72%,
-    transparent 100%
-  );
-  animation: brand-tile-sweep 1.1s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
-}
-@keyframes brand-tile-sweep {
-  0% { background-position: -180% 0%; }
-  100% { background-position: 180% 0%; }
-}
-.brand-tile > * {
-  position: relative;
-  z-index: 2;
-}
-
 /* Hero grid backdrop — caliper / card-grading layout */
 .brand-grid-bg {
   background-image:

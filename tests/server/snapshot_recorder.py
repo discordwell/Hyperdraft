@@ -20,7 +20,8 @@ this turn, and passes or ends the turn when none is left:
   (``legal_<game>_actions``), turned into the request the client would send.
 - Minecraft, Finance, Depths, Clankers, SCP: each card in hand in hand order,
   then the end of the turn; when the engine asks the human while it is not the
-  active player, the empty block or detect answer.
+  active player, the empty block or detect answer. A Minecraft opening hand
+  the server offers the human is kept.
 - Cats: each card in hand in hand order, or each pile in turn when it won the
   trick.
 
@@ -28,7 +29,7 @@ Determinism: the recorder runs in its own interpreter with
 ``PYTHONHASHSEED=0``, the global ``random`` seeded, ``state.rng_seed`` set
 before any deck is shuffled, and ``uuid.uuid4`` drawing from a seeded RNG (so
 play that orders by id is the same each run). Ids are then renumbered by the
-rule of PLAN section 2.1 (``renumber``). Wall-clock values are written as
+rule of PLAN section 2.1 (``src.ai.core.fork.renumber``). Wall-clock values are written as
 ``<t>``; ``BLANKED`` names each field. An empty ``mode_state`` is dropped so
 snapshots stay comparable with the ones recorded before that field existed.
 
@@ -51,7 +52,6 @@ import contextlib
 import json
 import os
 import random
-import re
 import subprocess
 import sys
 import uuid
@@ -77,7 +77,7 @@ _SETTLE_TIMEOUT_S = 180.0
 
 
 # ---------------------------------------------------------------------------
-# Determinism and the renumbering rule
+# Determinism
 # ---------------------------------------------------------------------------
 
 def seed_ids(seed: int) -> None:
@@ -92,75 +92,6 @@ def seed_ids(seed: int) -> None:
         return uuid.UUID(int=rng.getrandbits(128), version=4)
 
     uuid.uuid4 = _uuid4  # type: ignore[assignment]
-
-
-def _literal_pattern(words) -> Optional[re.Pattern]:
-    """One regex matching any of ``words``, longest first, built as a trie
-    (a plain alternation of a few thousand ids is far too slow)."""
-    trie: dict = {}
-    for word in words:
-        node = trie
-        for char in word:
-            node = node.setdefault(char, {})
-        node[""] = {}
-
-    def build(node: dict) -> str:
-        branches = [re.escape(char) + build(child) for char, child in sorted(node.items()) if char]
-        if not branches:
-            return ""
-        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
-        return f"(?:{body})?" if "" in node else body
-
-    return re.compile(build(trie)) if trie else None
-
-
-def _set_sort_key(value: Any) -> tuple[str, str]:
-    return (type(value).__name__, json.dumps(value, sort_keys=True, default=str))
-
-
-def renumber(value: Any, known_ids) -> Any:
-    """Return ``value`` with every known id replaced by ``#<n>``.
-
-    The walk is depth-first: lists and tuples in order, dicts in insertion
-    order, each key before its value. Every occurrence of a known id inside
-    any string (dict keys and log text included) becomes ``#<n>``, ``n``
-    counting ids in order of first appearance. An id first met inside a set
-    becomes ``#?``, and a set is written as a sorted list.
-    """
-    pattern = _literal_pattern({i for i in known_ids if i})
-    numbers: dict[str, int] = {}
-
-    def sub(text: str, in_set: bool) -> str:
-        if pattern is None:
-            return text
-
-        def repl(match: re.Match) -> str:
-            found = match.group(0)
-            if found in numbers:
-                return f"#{numbers[found]}"
-            if in_set:
-                return "#?"
-            numbers[found] = len(numbers) + 1
-            return f"#{numbers[found]}"
-
-        return pattern.sub(repl, text)
-
-    def walk(node: Any, in_set: bool) -> Any:
-        if isinstance(node, str):
-            return sub(node, in_set)
-        if isinstance(node, dict):
-            out = {}
-            for key, item in node.items():
-                new_key = walk(key, in_set)
-                out[new_key] = walk(item, in_set)
-            return out
-        if isinstance(node, (list, tuple)):
-            return [walk(item, in_set) for item in node]
-        if isinstance(node, (set, frozenset)):
-            return sorted((walk(item, True) for item in node), key=_set_sort_key)
-        return node
-
-    return walk(value, False)
 
 
 def _blank_clock(dump: dict) -> dict:
@@ -239,6 +170,8 @@ class Recorder:
         return states
 
     def result(self) -> list[dict]:
+        from src.ai.core.fork import renumber
+
         return _jsonable(renumber(self.entries, self.known))
 
 
@@ -431,7 +364,15 @@ def _hand_then_end(play_type: str, end_type: str):
     return move
 
 
+def _mulligan_pending(session, human) -> bool:
+    """The server waits on the human's keep-or-mulligan answer (Minecraft's opening hand)."""
+    future = session._pending_mulligan_futures.get(human)
+    return future is not None and not future.done()
+
+
 def _mc_move(session, human, states, tried):
+    if _mulligan_pending(session, human):
+        return _request(action_type="MC_MULLIGAN_DECISION", player_id=human, keep=True)
     if session.game.get_active_player() != human:
         return _request(action_type="MC_DECLARE_BLOCKERS", player_id=human, blockers=[])
     return _hand_then_end("MC_PLAY_CARD", "MC_END_TURN")(session, human, states, tried)
@@ -506,6 +447,8 @@ def _waiting_on(session, human) -> Optional[str]:
     action = session._pending_action_future
     if action is not None and not action.done() and session._pending_player_id == human:
         return "action"
+    if _mulligan_pending(session, human):
+        return "mulligan"
     return None
 
 
@@ -834,13 +777,11 @@ def _cats_pile(state, pid: str) -> list:
 
 @contextlib.contextmanager
 def _cats_pile_edges(session, human, bot):
-    """Viewer pile cards: one with a matching knock-over handler, one whose
-    handler's filter raises, one unknown id, a Trinket, and a card whose
+    """Viewer pile cards: an unknown id, a Trinket, and a card whose
     definition has no characteristics. Plus the resolve phase."""
     from types import SimpleNamespace
 
     from src.cards.cats import TRINKETS
-    from src.engine.types import Interceptor, InterceptorPriority
 
     state = session.game.state
     pile = _cats_pile(state, human)
@@ -850,29 +791,11 @@ def _cats_pile_edges(session, human, bot):
     trinket_def = next(iter(TRINKETS.values())) if isinstance(TRINKETS, dict) else TRINKETS[0]
     bare_def = SimpleNamespace(text="A card definition with no characteristics.", cats_value=2, cats_category="Sleek")
 
-    def matches(event, _state):
-        return True
-
-    def raises(event, _state):
-        raise RuntimeError("filter failed")
-
-    handlers = {
-        "recorder-ic-match": Interceptor(id="recorder-ic-match", source=cards[0], controller=human,
-                                         priority=InterceptorPriority.REACT, filter=matches,
-                                         handler=lambda e, s: None),
-        "recorder-ic-raise": Interceptor(id="recorder-ic-raise", source=cards[1], controller=human,
-                                         priority=InterceptorPriority.REACT, filter=raises,
-                                         handler=lambda e, s: None),
-    }
     trick = {"pounce_card": hand_bot[0], "counter_card": hand_bot[1], "winner": None,
              "installed_rule": None}
     with contextlib.ExitStack() as stack:
-        for key, ic in handlers.items():
-            stack.enter_context(_patched(state.interceptors, **{key: ic}))
         stack.enter_context(_patched(state.objects[cards[2]], card_def=trinket_def))
         stack.enter_context(_patched(state.objects[cards[3]], card_def=bare_def))
-        stack.enter_context(_patched(state.objects[cards[0]].state, tapped=False))
-        stack.enter_context(_patched(state.objects[cards[1]].state, tapped=False))
         saved_pile = list(pile)
         pile.append(_MISSING_ID)
         stack.callback(lambda: pile.__setitem__(slice(None), saved_pile))

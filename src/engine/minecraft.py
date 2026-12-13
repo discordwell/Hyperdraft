@@ -2,19 +2,17 @@
 Minecraft TCG alpha rules helpers.
 
 The mode keeps normal Hyperdraft objects/zones for cards and layers a small
-Minecraft board model beside them: material stockpiles, biome rows, 4x4 build
+Minecraft board model beside them: material stockpiles, biome rows, 3x3 build
 grids, avatar gear, and a compact attackers/blockers combat resolver.
 """
 
 from __future__ import annotations
 
-from collections import deque
 from typing import Any, Optional
 
 from .types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -667,20 +665,6 @@ def exposed_grid_targets(state: GameState, player_id: str) -> list[str]:
     return out
 
 
-def column_for_object(state: GameState, object_id: str) -> Optional[int]:
-    cell = object_cell(state, object_id)
-    return cell[1] if cell else None
-
-
-def is_exposed_grid_object(state: GameState, object_id: str) -> bool:
-    """Backward-compat shim: True if this object is the frontmost in its column."""
-    cell = object_cell(state, object_id)
-    if cell is None:
-        return False
-    player_id, x, _y = cell
-    return column_target(state, player_id, x) == object_id
-
-
 def _mob_attack_power(obj: GameObject, state: GameState) -> int:
     power = int(get_power(obj, state) or 0)
     subtypes = obj.characteristics.subtypes
@@ -725,7 +709,6 @@ def _resolve_attack_target(
         return target_column, column_target(state, defender_id, target_column, keywords) or defender_id
     # No column specified: pick the column with the bed first, else the
     # weakest-defended column.
-    grid = state.minecraft_grid.get(defender_id) or []
     bed_col: Optional[int] = None
     for column in range(GRID_SIZE):
         oid = column_target(state, defender_id, column, keywords)
@@ -767,12 +750,6 @@ def can_block(blocker: Optional[GameObject], attacker: Optional[GameObject]) -> 
         return True
     blocker_kw = mc_keywords_of(blocker)
     return "aerial" in blocker_kw or "reach" in blocker_kw
-
-
-def legal_blockers_for(state: GameState, defender_id: str, attacker_id: str) -> list[GameObject]:
-    """Subset of legal_blockers that can legally block this specific attacker."""
-    attacker = state.objects.get(attacker_id)
-    return [b for b in legal_blockers(state, defender_id) if can_block(b, attacker)]
 
 
 def auto_blockers(state: GameState, defender_id: str, attackers: list[dict[str, Any]]) -> dict[str, str]:
