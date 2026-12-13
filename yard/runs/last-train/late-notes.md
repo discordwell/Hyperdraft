@@ -157,3 +157,31 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: My rating: 9.7/10.
 - mark: verdict, kept
 - placed: T0
+
+## LN275
+
+- at: 2026-12-13T11:02:15.395Z
+- by: maintainer
+- rule: T2's referee (yard/runs/last-train/results/T2/r1/p0/referee.md, findings 1 and 2) found two defects in Act 1 of bible/story.ts that passed the gate and were left unfixed when the stage closed, so mend each at its cause with a test that reads what its name says: the scene The Back Car plays before row 10's stop, so Buck speaks and the back car is named in five pool pieces after he is taken (and in 208 of 1000 sampled runs on row 11), and the pieces Cow Tippers and Rodeo Clowns open in the Devil's mouth from rows 2 and 4, before The Devil Rides Up on row 6 (415 of 1000 runs).
+- placed: T7
+
+## LN276
+
+- at: 2026-12-13T11:02:15.820Z
+- by: maintainer
+- rule: T2's referee (yard/runs/last-train/results/T2/r1/p0/referee.md, findings 4 to 7) also left these for the slice's words: 'Boss' names both the Devil and the chart's last stop, which in Acts 1 and 2 is not him; seven lines listed there read wrong when said aloud; four statements in the story document are not so; and the name Bob Wire is a working country musician's stage name, to rename or keep with the reason written down.
+- placed: T7
+
+## LN277
+
+- at: 2026-12-13T11:02:16.657Z
+- by: maintainer
+- rule: T2's referee (yard/runs/last-train/results/T2/r1/p0/referee.md, finding 8) hands the mechanic two facts: outside the cold opens Act 3's pool holds one plain fight of each trouble mark (Ahead, Alongside, Aboard), so a train built against one kind has one fight to pick (L23) and needs more cases a mark or a case dealt to more than one stop, and four ways in speak of a race (The Yard Gate, The Rail Gang, Burning Ties, The Burning Trestle), which must not be built as a count of turns (L75).
+- placed: T3
+
+## LN278
+
+- at: 2026-12-13T11:02:40.433Z
+- by: maintainer
+- rule: T2's referee (yard/runs/last-train/results/T2/r1/p0/referee.md, finding 3) measured that Act 3 has no cow-pun name in its eighteen scene titles and three pun lines in a sampled run, which falls short of row LN211, so Act 3's pool and cold opens get pun names as Acts 1 and 2 have them, and whether the Devil stays silent through Act 3 goes to stop 1 as the referee's reading 1.
+- placed: A4
