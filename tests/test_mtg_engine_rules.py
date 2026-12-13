@@ -248,3 +248,152 @@ def test_skeleton_killed_by_damage_offers_its_graveyard_ability():
 
     assert _in_graveyard(game, skeleton)
     assert _offered(game, a, skeleton) == [RETURN_SKELETON]
+
+
+# --- Tokens from every payload shape --------------------------------------
+
+def _make_tokens(game, events):
+    """Emit the CREATE_TOKEN events among ``events``; return the tokens made."""
+    made = []
+    for event in events:
+        if event.type == EventType.CREATE_TOKEN:
+            game.emit(event)
+            made.extend(game.state.objects[oid] for oid in event.payload.get('object_ids', []))
+    return made
+
+
+def test_haunt_the_networks_flat_thopter_payload_makes_flying_thopters():
+    from types import SimpleNamespace
+
+    from src.cards.aetherdrift import _haunt_the_network_execute
+    from src.engine.queries import has_ability
+
+    game, a, d = _game()
+    choice = SimpleNamespace(player=a.id, source_id=None)
+
+    thopters = _make_tokens(game, _haunt_the_network_execute(choice, [d.id], game.state))
+
+    assert len(thopters) == 2
+    for thopter in thopters:
+        assert thopter.name == "Thopter"
+        assert (thopter.characteristics.power, thopter.characteristics.toughness) == (1, 1)
+        assert thopter.characteristics.types == {CardType.ARTIFACT, CardType.CREATURE}
+        assert thopter.characteristics.subtypes == {"Thopter"}
+        assert has_ability(thopter, 'flying', game.state)
+
+
+def test_token_data_payload_makes_the_named_token():
+    # The payload shape of Rocketeer Boostbuggy's Treasure (aetherdrift.py).
+    game, a, _ = _game()
+    [treasure] = _make_tokens(game, [Event(
+        type=EventType.CREATE_TOKEN,
+        payload={
+            'controller': a.id,
+            'name': 'Treasure',
+            'token_data': {
+                'name': 'Treasure',
+                'types': {CardType.ARTIFACT},
+                'subtypes': {'Treasure'},
+                'colors': set(),
+                'mana_cost': '',
+                'text': '{T}, Sacrifice this token: Add one mana of any color.',
+                'is_token': True,
+            },
+        },
+    )])
+
+    assert treasure.name == "Treasure"
+    assert treasure.characteristics.types == {CardType.ARTIFACT}
+    assert treasure.characteristics.subtypes == {"Treasure"}
+
+
+def test_flat_payload_with_string_abilities_makes_a_flying_spirit():
+    from types import SimpleNamespace
+
+    from src.cards.outlaws_thunder_junction import _phantom_interference_spirit
+    from src.engine.queries import has_ability
+
+    game, a, _ = _game()
+    spell = SimpleNamespace(id="spell", controller=a.id)
+
+    [spirit] = _make_tokens(game, _phantom_interference_spirit(spell, game.state, []))
+
+    assert spirit.name == "Spirit"
+    assert (spirit.characteristics.power, spirit.characteristics.toughness) == (2, 2)
+    assert has_ability(spirit, 'flying', game.state)
+
+
+def test_string_keyword_ability_on_a_token_is_a_keyword():
+    from src.engine.queries import has_ability
+
+    game, a, _ = _game()
+    [samurai] = _make_tokens(game, [Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': a.id,
+        'token': {'name': 'Samurai', 'types': {CardType.CREATURE}, 'subtypes': {'Samurai'},
+                  'power': 2, 'toughness': 2, 'abilities': ['first_strike']},
+    })])
+
+    assert has_ability(samurai, 'first_strike', game.state)
+    assert samurai.characteristics.abilities == [{'keyword': 'first_strike'}]
+
+
+def test_string_ability_text_on_a_token_is_kept_as_text():
+    from src.engine.queries import has_ability
+
+    game, a, _ = _game()
+    [clue] = _make_tokens(game, [Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': a.id,
+        'token': {'name': 'Clue', 'types': {CardType.ARTIFACT}, 'subtypes': {'Clue'},
+                  'abilities': ['{2}, Sacrifice: Draw a card.']},
+    })])
+
+    assert has_ability(clue, 'flying', game.state) is False
+    assert clue.characteristics.abilities == [{'text': '{2}, Sacrifice: Draw a card.'}]
+
+
+def test_object_created_string_abilities_are_keywords():
+    # OBJECT_CREATED shares the rule: Wilds of Eldraine's Bird token shape.
+    from src.engine.queries import has_ability
+
+    game, a, _ = _game()
+    event = Event(type=EventType.OBJECT_CREATED, payload={
+        'controller': a.id, 'name': 'Bird Token', 'power': 1, 'toughness': 1,
+        'types': {CardType.CREATURE}, 'subtypes': {'Bird'}, 'abilities': ['flying'],
+        'is_token': True,
+    })
+    game.emit(event)
+
+    bird = game.state.objects[event.payload['object_id']]
+    assert has_ability(bird, 'flying', game.state)
+
+
+def test_mirror_image_tokens_still_have_taunt():
+    import asyncio
+
+    from src.cards.hearthstone.hero_powers import HERO_POWERS
+    from src.cards.hearthstone.heroes import HEROES
+    from src.cards.hearthstone.mage import MIRROR_IMAGE
+    from src.engine.queries import has_ability
+
+    game = Game(mode="hearthstone")
+    mage = game.add_player("Mage", life=30)
+    warrior = game.add_player("Warrior", life=30)
+    game.setup_hearthstone_player(mage, HEROES["Mage"], HERO_POWERS["Mage"])
+    game.setup_hearthstone_player(warrior, HEROES["Warrior"], HERO_POWERS["Warrior"])
+    game.turn_manager.set_turn_order([mage.id, warrior.id])
+    game.state.active_player = mage.id
+    game.turn_manager.hs_turn_state.active_player_id = mage.id
+    mage.mana_crystals = mage.mana_crystals_available = 1
+    card = game.create_object(
+        name=MIRROR_IMAGE.name, owner_id=mage.id, zone=ZoneType.HAND,
+        characteristics=MIRROR_IMAGE.characteristics, card_def=MIRROR_IMAGE,
+    )
+
+    asyncio.run(game.turn_manager._execute_human_card_play(card.id, mage.id))
+
+    images = [
+        game.state.objects[oid] for oid in game.state.zones["battlefield"].objects
+        if game.state.objects[oid].name == "Mirror Image"
+    ]
+    assert len(images) == 2
+    assert all(has_ability(image, 'taunt', game.state) for image in images)
