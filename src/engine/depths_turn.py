@@ -28,8 +28,8 @@ This file lives behind the same TurnManager protocol as
 handlers, the charge cap and the loss check come from ``src/engine/depths.py``;
 combat from ``src/engine/depths_combat.py``.
 
-AI handler contract (``src/ai/depths_adapter.py`` implements the first,
-third, fourth and fifth; a handler without a method is skipped):
+AI handler contract (``src/ai/depths_adapter.py`` implements every method
+but ``choose_discards``; a handler without a method is skipped):
 
     async choose_maneuver_action(state, player_id)
         Returns ``None`` (or ``{"action_type": "DEPTHS_END_MANEUVER"}``)

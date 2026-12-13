@@ -11,6 +11,8 @@ counter and the defender's recent Flagship hull history. The turn manager
 
   * ``choose_maneuver_action(state, player_id) -> ManeuverAction``
         (loop until ``Done``)
+  * ``choose_regroup_action(state, player_id) -> ManeuverAction``
+        (the same policy, in the second main phase)
   * ``choose_attackers(state, player_id) -> list[AttackerSpec]``
   * ``choose_detections(state, defender_id, attackers) -> dict[str,int]``
   * ``choose_interceptors(state, defender_id, detected) -> list[BlockerSpec]``
@@ -586,6 +588,11 @@ class DepthsAIAdapter:
         if self.difficulty == "easy":
             return self._easy_maneuver(state, player_id)
         return self._medium_maneuver(state, player_id)
+
+    def choose_regroup_action(self, state: GameState, player_id: str) -> ManeuverAction:
+        """The second main phase plays the Maneuver policy. Both phases share
+        the turn's cap of ``MAX_ACTIONS_PER_PHASE`` actions."""
+        return self.choose_maneuver_action(state, player_id)
 
     # ─── Combat dispatch ───────────────────────────────────────────
 

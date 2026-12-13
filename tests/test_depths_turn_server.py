@@ -14,6 +14,9 @@ Regressions:
   nothing (DEP-1). Both now reach the caller.
 - After an End Turn on which the bot then won, nothing released the waiting
   request, so it sat out its 30-second cap. Game over now releases it.
+- The turn manager asks a bot for ``choose_regroup_action``, which the server's
+  ``DepthsAIAdapter`` lacked, so a server bot never acted in its second main
+  phase (DEP-1). It now plays it with its Maneuver policy.
 """
 
 from __future__ import annotations
@@ -265,3 +268,38 @@ def test_the_end_turn_after_which_the_bot_wins_returns_at_once():
     assert (finished, bot_won) == (True, True)
     assert result[0] is True, result
     assert seconds < 2, f"End Turn took {seconds:.1f} s and returned {result}"
+
+
+# ---------------------------------------------------------------------------
+# A server bot plays its REGROUP
+# ---------------------------------------------------------------------------
+
+async def _server_bot_regroup():
+    from src.server.session import session_manager
+
+    response, session = await _match()
+    try:
+        await session.start_game()
+        game, bot = session.game, response.opponent_id
+        state = game.state
+        # The bot holds only a Coastal Raider ({2T}, 3/1), which the medium
+        # policy deploys, and exactly the charges to pay for it.
+        hand, library = state.zones[f"hand_{bot}"], state.zones[f"library_{bot}"]
+        for oid in list(hand.objects):
+            hand.objects.remove(oid)
+            library.objects.append(oid)
+            state.objects[oid].zone = ZoneType.LIBRARY
+        raider = _put(game, bot, "Coastal Raider", ZoneType.HAND)
+        player = state.players[bot]
+        player.tc, player.sc = 2, 0
+
+        events = await game.turn_manager.phase_regroup(game, bot)
+        return raider.zone, [ev.type.name for ev in events]
+    finally:
+        await session_manager.remove_session(response.match_id)
+
+
+def test_a_server_bot_plays_its_regroup():
+    zone, events = _run(_server_bot_regroup())
+
+    assert zone == ZoneType.BATTLEFIELD, f"REGROUP events: {events}"
