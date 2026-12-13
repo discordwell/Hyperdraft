@@ -1047,8 +1047,6 @@ class FinanceTurnManager(TurnManager):
             self.fin_turn_state.pending_response_player = player_id
             try:
                 action = await self.human_action_handler(player_id, self.state)
-            except Exception:
-                return None
             finally:
                 self.fin_turn_state.pending_response_player = None
             if action is None:

@@ -345,3 +345,34 @@ def test_the_response_window_opens_with_the_bots_order_on_the_stack():
         assert order.id in session.game.state.zones[f"graveyard_{bot}"].objects
 
     _play(setup, body)
+
+
+# === Step 2: an exception in the human's handler surfaces =================
+
+
+def test_an_error_in_the_human_handler_reaches_the_caller_of_run_turn():
+    game = Game(mode="finance")
+    a = game.add_player("Bot")
+    b = game.add_player("Human")
+    setup_finance_player(game, a)
+    setup_finance_player(game, b)
+    tm = FinanceTurnManager(game.state)
+    game.turn_manager = tm
+    tm.set_turn_order([a.id, b.id])
+    tm.finance_combat_manager = FinanceCombatManager(game.state, game.pipeline)
+    order_def = _card("Quick Order", CardType.FIN_ORDER, "{0}", resolve=lambda event, state: [])
+    order = game.create_object(name=order_def.name, owner_id=a.id, zone=ZoneType.HAND,
+                               characteristics=order_def.characteristics, card_def=order_def)
+    tm.set_ai_handler(a.id, Scripted(plays=[order.id]))
+    asked: list[str] = []
+
+    async def human_handler(player_id, state):
+        asked.append(player_id)
+        raise RuntimeError("boom")
+
+    tm.human_action_handler = human_handler
+
+    with pytest.raises(RuntimeError, match="boom"):
+        asyncio.run(tm.run_turn(a.id))
+    assert asked == [b.id]
+    assert tm.fin_turn_state.pending_response_player is None
