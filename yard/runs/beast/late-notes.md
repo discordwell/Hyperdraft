@@ -759,3 +759,45 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Rows LN203 to LN207: some rooms show fallen staff on the floor (D-class, scientists, soldiers), most in the run's first rooms and now and then later, and the Site looks a little battle-damaged. Each body is a thing on the stage a pointer can rest on, with a tooltip of the person's viewer status: how many of the Beast's videos they liked, and whether they were a subscriber. It is dress and lore: no rule, card, count or check of play reads it, it is no count of the fight (LN172 does not hold it to an explanation by play), and no text a player reads says it does nothing. The game's data says which rooms hold whom and each person's two facts; the page draws them from that. Their pictures and the damage belong to the 3D redo (LN193): list each for it, and stand each in with the nearest picture the game has. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN229
+
+- at: 2026-12-13T06:23:11.356Z
+- by: maintainer
+- rule: Each module declares every count it shows in counts (core CountDef) with the plan's sentence, its claims and its core mechanic, and each module's run close reads a lost fight's state, as it now runs on a loss; the words state statusCounts for a state with no count and for a hit bonus, healthLost for what a thing loses, toldBy 'hero' and unknownHolds (harness HV-b 99332b64c, 1ce2555e2; HV-c a34a022bf, b9bf1817b).
+- placed: T4
+
+## LN230
+
+- at: 2026-12-13T06:23:11.913Z
+- by: maintainer
+- rule: The client gives words.credits with the bible's credits/entries/scp-3125 line as written, which page.credits-shown gates at T7, words.hard from the template's hardLine, a rarityRoom for its rarity tag, DressItem.tip on its bar's counts and data-tip-clear on the counts a card changes (harness HV-c cce8a0d78, 95176e649, 6643029c5).
+- placed: T7
+
+## LN231
+
+- at: 2026-12-13T06:23:12.427Z
+- by: maintainer
+- rule: The wiki data gives credits, the client's own list, which page.credits-shown gates at W1 (harness HV-c cce8a0d78).
+- placed: W1
+
+## LN232
+
+- at: 2026-12-13T06:23:12.950Z
+- by: maintainer
+- rule: The mechanic's document was drafted before the harness read counts, so this stage first writes, for each count a fight will show, the sentence a player would say of it, what raises and lowers it and what it does, and for each core mechanic the counts it is made of, and each module then declares them in counts (core CountDef); T5 reads them in play (content.counts-explained, content.count-twice, fights.safe-wait, and the first-time player's soft locks in fights.every-fight-ends) and A3 each core mechanic's share of the pool (content.core-share) (harness HV-b 99332b64c, 740dc78a3). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T4
+
+## LN246
+
+- at: 2026-12-13T06:23:31.716Z
+- by: maintainer
+- rule: The Beast is one of the three games named in LN240: its card selection is broad (LN233, LN236), each card is there for how it works with the others as the harness's players measure it, together against apart (LN237), most synergies are named on no card (LN238), and winning runs end on decks of several kinds (LN235). The mechanic's document sizes the pool at about 54 cards and 15 trophies; that is the floor for this stage's module, not the game's pool, which A3 takes well past it. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T4
+
+## LN247
+
+- at: 2026-12-13T06:23:32.247Z
+- by: maintainer
+- rule: The Beast is one of the three games named in LN240: its card selection is broad (LN233, LN236), each card is there for how it works with the others as the harness's players measure it, together against apart (LN237), most synergies are named on no card (LN238), and winning runs end on decks of several kinds (LN235). The mechanic's document sizes the pool at about 54 cards and 15 trophies; that is the floor for this stage's module, not the game's pool, which A3 takes well past it. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
