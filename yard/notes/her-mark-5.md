@@ -380,4 +380,42 @@ playing (it differs from the old only at a boss):
 | Act 3's elites (Open 6) | "5.7 HP" (the table: 8.5) | 9.6 (median 6), 127 | 9.2 (median 6), 122 | The check's and the third agree |
 | The newcomer on Hard | 0 of 20 won, Act 1 cleared 4 of 20 | 1 of 16, 9 of 16 | 0 of 16, 3 of 16 (the Ledger Cage 5, Big Sal 4) | "A blind first run loses" holds in all three |
 
-<!-- THE REST -->
+### The merge, the records and the loops
+
+- **The merge:** `origin/yard-trunk` merged (6ed9085f7): three conflicts in core, each kept both sides; the trunk's side
+  under harness, games/delve, games/beast, games/stub, packages/shell, runs and docs/yard/delve. The trunk did not
+  re-record Her Mark's trace; two of the old reference's runs replayed on the merged head, row for row the same.
+- **The records:** the trace re-recorded on the final players (101 items, 1,451.6 s on two workers at load 15 to 23; 18
+  lines moved: the expert's eight runs and three encounters, four of mid's runs and one each of the newcomer's and
+  careless's, from the boss search, the closing spend's line and rule 182). The text digest's sample: its text grew 90
+  characters (the defeat words), its play the same. The wiki: rules and examples regenerated, `pnpm wiki:check` green
+  (375 pages, 172 of 193 rules covered, the manual 11,924 words); the frames recorded again by `pnpm gfx`.
+- **`pnpm game`:** ok (907.4 s on two workers; two harness and art timeouts under load passed run again alone).
+- **`pnpm typecheck`:** 38 projects clean.
+- **`pnpm game:soak --workers 6`:** <!-- SOAK -->
+- **`pnpm gfx`:** typecheck, build, unit tests, facts (409 frames at five sizes, 0 mismatches, 22 of 22 plants) and drawn
+  green; frames red on 35 of 853 pictures, every one a class the base has (chips over a face 9, the room's chips over an
+  enemy's 9, rows 5, words 9, contrast 2, a 10.9 px status 1), standing at new ids because the frames were recorded
+  again (4d listed 17 such at its record's ids). No tuned number changed a picture (none moved); the Act 3 numbers on
+  screen read right (the house's opening: Show You Out 11, the glass's 7 and 4).
+- **`pnpm gfx:input`:** the resize sweep and 252 specs green; one red, `cutscene.spec.ts`'s page error on Esc out of the
+  ending, base and flaky (3 of 5 runs): fixed at its cause (the look layer drew after the stage was torn down), 1 failure
+  in 18 runs after.
+- **The build:** `art-runs/yard-noir/review/play-build-her-mark-tuned`, built from 40476797f with the frozen art
+  (`B-frozen-words3`'s 773 keys from the shared LFS cache, since `yard-wb` is gone); its `BUILT-FROM.txt` names five
+  changes a player would notice.
+- **`pnpm full`:** <!-- FULL -->
+
+### Open, worst first
+
+1. **The trace gate does not fit two workers.** It did not before this step (1,725 to 1,831 s at the wave's start) and
+   does not now: 1,451.6 s on two workers at load 15 to 23 to re-record, 2,699 s of CPU; the 600 s test needs the 101
+   items under about 1,200 s of one thread on an idle machine. The reference's boss search costs its runs 1.75 times the
+   old. No item was dropped and no timeout moved. Fitting needs the turn search about a half cheaper, or more threads.
+2. **The run policy is the Act 1 fit and four hand-set weights;** a three-act refit costs about ten hours of four workers.
+3. **Bad Temper is the reference's always-pick** (86% of runs that reach an Act 2 elite); raising its rivals, so Grit
+   has a second road, is a design step for the owner. No cut.
+4. **One slow fight:** the School on Cable Street on confirm 2000871, 32 turns, a weak deck against the Professor's
+   growing Grit; it ends by that growth (the owner's rule). One fight in 729.
+5. **Not run:** the hard centre on the anchor (`hard.centre`, which waits on its own reading), F2's ablation, the lab's
+   `discover:*` measures and `bold.far-stronger` (each hours on this machine), the causal Bad Temper arm.
