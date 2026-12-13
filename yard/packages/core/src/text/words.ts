@@ -159,6 +159,12 @@ export type Words = {
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**
+   * The game's word for a card used up for the fight, as its card's words end with it: absent, "Exhaust", the
+   * chassis's; the third game's cards say "Used up" (ask beast T4-look-alike-fate). The look-alike reading reads it as a
+   * word of what leaves.
+   */
+  readonly exhaust?: string;
+  /**
    * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
    * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
    * first").
