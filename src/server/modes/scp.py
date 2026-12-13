@@ -376,8 +376,8 @@ class SCPModeAdapter(ModeAdapter):
             if pid is None:
                 return None
             rec = dict(board["players"].get(pid, {}))  # faction, credits, ap, counters, cells (redacted)
-            # A face-up cell anomaly carries its threshold, so the board can show heat 2/4 and
-            # offer Contain only at threshold. A face-down one gets no key: fog holds.
+            # A cell anomaly this viewer may see carries its threshold, so the board can show
+            # heat 2/4 and offer Contain only at threshold. One hidden from it gets no key: fog holds.
             for cell in rec.get("cells", []):
                 anomaly = cell.get("anomaly")
                 if anomaly and not anomaly["hidden"]:
