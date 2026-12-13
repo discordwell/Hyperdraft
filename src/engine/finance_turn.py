@@ -536,11 +536,12 @@ class FinanceTurnManager(TurnManager):
                     events.extend(play_events)
 
             elif action_type == ACTION_DECLARE_ATTACKERS:
-                # Human declares which traders attack; stored for _run_combat to consume.
+                # A declaration names the whole attack and replaces the last
+                # one, so the player can take a Trader back before combat.
+                # _run_combat consumes it. A Trader named twice attacks once.
                 raw = action.get("attackers", [])
-                self.fin_turn_state.attackers_declared = [
-                    a["attacker_id"] if isinstance(a, dict) else str(a) for a in raw
-                ]
+                ids = [a["attacker_id"] if isinstance(a, dict) else str(a) for a in raw]
+                self.fin_turn_state.attackers_declared = list(dict.fromkeys(ids))
 
             # SBA check after each action.
             self._check_game_over()
