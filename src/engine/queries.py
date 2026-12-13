@@ -8,8 +8,11 @@ When you ask "what's this creature's power?", the query runs through
 all relevant interceptors to compute the final value.
 """
 
+import re
+from functools import lru_cache
 from typing import Optional
 
+from .face_down import is_face_down
 from .types import (
     GameState, GameObject, Interceptor, InterceptorPriority,
     CardType, Color, Event, EventType, ZoneType,
@@ -120,8 +123,40 @@ def get_colors(obj: GameObject, state: GameState) -> set[Color]:
     return _apply_queries('colors', obj, state, set(obj.characteristics.colors))
 
 
+# The static keywords the engine applies by asking ``has_ability``, in the
+# spelling its callers ask for. Keywords with a parameter (ward N, protection
+# from X, landwalk) and triggered keywords (prowess) are left out: their
+# effects need their own code.
+PRINTED_KEYWORDS = frozenset({
+    'flying', 'reach', 'trample', 'menace', 'deathtouch', 'lifelink',
+    'vigilance', 'haste', 'defender', 'first_strike', 'double_strike',
+    'hexproof', 'shroud', 'indestructible', 'flash',
+})
+
+
+@lru_cache(maxsize=None)
+def printed_keywords(text: Optional[str]) -> frozenset[str]:
+    """The keywords of ``PRINTED_KEYWORDS`` that rules text prints as keywords.
+
+    Real-set cards carry their keywords only in rules text. A keyword counts
+    when, with reminder text in parentheses removed and a line split on ``,``,
+    ``;`` and ``.``, one part is the keyword, ignoring case: "Flying",
+    "Vigilance, flying. Whenever ..." and "Haste. Temporal — ..." give their
+    keywords; "Equipped creature has flying." gives none.
+    """
+    found = set()
+    for line in (text or "").splitlines():
+        for part in re.split(r'[,;.]', re.sub(r'\(.*?\)', '', line)):
+            name = part.strip().lower().replace(' ', '_')
+            if name in PRINTED_KEYWORDS:
+                found.add(name)
+    return frozenset(found)
+
+
 def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
-    """Check if object has a specific ability (keyword or other)."""
+    """Check if object has a specific ability (keyword or other): a keyword
+    ability, a keyword printed in its card's rules text (not while face down),
+    a Hearthstone state flag, or a grant from a live QUERY interceptor."""
     # Legacy call shape: has_ability(obj, state, "taunt")
     if isinstance(ability_name, GameState) and isinstance(state, str):
         ability_name, state = state, ability_name
@@ -141,6 +176,11 @@ def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
         normalized |= {value.replace(" ", "_") for value in normalized}
         if aliases & normalized:
             return True
+
+    card_def = getattr(obj, 'card_def', None)
+    if (card_def is not None and aliases & printed_keywords(getattr(card_def, 'text', None))
+            and not is_face_down(obj)):
+        return True
 
     # Check Hearthstone state flags (keywords can be set directly on state)
     hs_state_keywords = {
