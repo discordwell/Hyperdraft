@@ -238,16 +238,16 @@
     "T5": {
       "status": "running",
       "round": 5,
-      "part": 0,
+      "part": 1,
       "role": "following",
       "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
         "job",
         "play"
       ],
-      "run": "job",
+      "run": "wf_421d33c4-c4a",
       "started": "2026-12-13T08:58:09.447Z",
-      "progress": "2026-12-13T08:58:09.447Z",
+      "progress": "2026-12-13T09:31:54.078Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

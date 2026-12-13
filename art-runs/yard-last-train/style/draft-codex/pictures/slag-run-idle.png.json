@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/slag-run-idle.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nSteerworks: blue-grey slag and soot-black iron with white steam, cool blue-white furnace apertures. The slag throws a pale mineral-green reflection on undersides.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nA rolling slag obstruction at the front of the line, one rough faceted grey-violet clinker boulder rolling LEFT out of a fallen iron skip, sharp tilt, hot pale core cracked through, square riveted skip lip and two shards forming a single compact sprite silhouette. This is inert metal and rock with no face, limbs, or wheels. Strong opal-green bounce from below. No rail or ground. Ready pose. Clear readable base silhouette, in motion but balanced.",
+ "transparent": true,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "e35ab0b55a614c4157120c0ce926406cc2c843545eebce488b4bf5ac36606346",
+ "generation_id": "9976312f-d47a-4ab7-81ef-fe6df4912d23",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-11-26-01a26f19-b849-76b1-bccd-64a7bba775fe.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f19-b849-76b1-bccd-64a7bba775fe/exec-ce6a4dc7-5b17-4478-861b-f255b59e7507.png",
+ "wall_seconds": 59.2,
+ "tool_seconds": 42.2
+}

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/devil-mounted.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nOver the Moon: pale ash, violet rock, deep bottle-green shadows. Far below the rails is an immense lime moon; pale rose and lemon break at the far rim. Pinpoint flame in trestle joints.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nThe Devil is a lean older cattleman with a light olive face, a long square chin, downturned narrow eyes, a small iron-grey moustache, and two pale short blunt horns through holes in an unusually wide flat black hat. Tall, in a long black frock coat, high pale linen collar, dark cloth trousers. His expression is courteous and composed. Side-on, facing LEFT, racing alongside an imagined locomotive. Full-length black horse with stretched stride and lifted forefeet, wind pulling the man's coat right. One hand calmly holds the reins, one reaches forward about to touch a rail. Very clear pale opal bounce around the bottom of the horse and the hat seen in dark silhouette.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/devil-model.png",
+   "sha256": "9f24e4f819392ebcb7ebfa46ff85147724d2055055868e6c6f2cf8ba664dbfc9"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "bd8b487047d645274af382d9066c8fa58910c1d31cc1164a7194050715e649ad",
+ "generation_id": "383ce266-14e2-4794-8304-d11522633459",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-15-13-01a26f1d-2e02-7742-9931-8592e08942cf.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1d-2e02-7742-9931-8592e08942cf/exec-e513e5f3-c1a6-4d8f-b761-c18c17bfcd5d.png",
+ "wall_seconds": 75.0,
+ "tool_seconds": 53.7
+}

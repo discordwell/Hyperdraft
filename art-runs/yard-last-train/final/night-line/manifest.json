@@ -1,0 +1,319 @@
+{
+ "style": "night-line",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.64,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "brand_hand": {
+   "height": 0.384,
+   "canvas": [
+    648,
+    731
+   ],
+   "baseline": 727,
+   "anchor": 334,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "car_caboose": {
+   "height": 0.216,
+   "canvas": [
+    776,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 387,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_coal_shovel": {
+   "height": 0.216,
+   "canvas": [
+    978,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 489,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack"
+   ]
+  },
+  "car_coupling_rod": {
+   "height": 0.216,
+   "canvas": [
+    1097,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 549,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_dead_mans_switch": {
+   "height": 0.216,
+   "canvas": [
+    982,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 491,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_dining_car": {
+   "height": 0.216,
+   "canvas": [
+    943,
+    426
+   ],
+   "baseline": 422,
+   "anchor": 471,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack"
+   ]
+  },
+  "car_double_shift": {
+   "height": 0.216,
+   "canvas": [
+    986,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 493,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_empty": {
+   "height": 0.216,
+   "canvas": [
+    1852,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 926,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_runaway_boiler": {
+   "height": 0.216,
+   "canvas": [
+    979,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 489,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_salvage_crew": {
+   "height": 0.216,
+   "canvas": [
+    1361,
+    481
+   ],
+   "baseline": 477,
+   "anchor": 680,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack"
+   ]
+  },
+  "car_steam_hammer": {
+   "height": 0.216,
+   "canvas": [
+    748,
+    415
+   ],
+   "baseline": 411,
+   "anchor": 373,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack"
+   ]
+  },
+  "devil_rider": {
+   "height": 0.456,
+   "canvas": [
+    1503,
+    866
+   ],
+   "baseline": 862,
+   "anchor": 785,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "engine": {
+   "height": 0.264,
+   "canvas": [
+    1547,
+    505
+   ],
+   "baseline": 501,
+   "anchor": 705,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "engine_gothic": {
+   "height": 0.276,
+   "canvas": [
+    1592,
+    527
+   ],
+   "baseline": 523,
+   "anchor": 721,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "herd": {
+   "height": 0.192,
+   "canvas": [
+    771,
+    369
+   ],
+   "baseline": 365,
+   "anchor": 364,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "hound": {
+   "height": 0.24,
+   "canvas": [
+    1899,
+    628
+   ],
+   "baseline": 624,
+   "anchor": 519,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "model_one": {
+   "height": 0.312,
+   "canvas": [
+    1047,
+    595
+   ],
+   "baseline": 591,
+   "anchor": 425,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "player": {
+   "height": 0.24,
+   "canvas": [
+    958,
+    485
+   ],
+   "baseline": 481,
+   "anchor": 430,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "stoker": {
+   "height": 0.144,
+   "canvas": [
+    207,
+    279
+   ],
+   "baseline": 275,
+   "anchor": 118,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "villain": {
+   "height": 0.408,
+   "canvas": [
+    243,
+    776
+   ],
+   "baseline": 772,
+   "anchor": 107,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "bg/case/scaffold_first": {
+   "raining": false
+  },
+  "bg/case/scaffold_last": {
+   "raining": false
+  },
+  "bg/case/scaffold_pair": {
+   "raining": false
+  },
+  "bg/case/scaffold_second": {
+   "raining": false
+  },
+  "bg/case/scaffold_third": {
+   "raining": false
+  },
+  "bg/low_country/line": {
+   "raining": false
+  },
+  "bg/steerworks/flats": {
+   "raining": false
+  },
+  "bg/over_the_moon/trestles": {
+   "raining": false
+  }
+ },
+ "casts": {}
+}

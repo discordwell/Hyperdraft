@@ -1,0 +1,2076 @@
+{
+ "game": "only-skating",
+ "written": "2026-12-13",
+ "refs": [
+  {
+   "id": "sparks",
+   "name": "Photographs of welding and grinding sparks",
+   "family": "the finish",
+   "directions": [
+    "A"
+   ],
+   "cite": "R1",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Welding Sparks (3843951412).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Grinding the sparks.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Metal sparks.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Making sparks for parts (8625884).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Grinding Sparks - Kolkata 2011-11-26 7427.JPG"
+    }
+   ]
+  },
+  {
+   "id": "foundry-pours",
+   "name": "Photographs of foundry pours",
+   "family": "the finish",
+   "directions": [],
+   "cite": "R2",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Allegheny Ludlum foundry ladle.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bessemer converter (iron into steel), Allegheny Ludlum Steee Corp., Brackenridge, Pa (cropped).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Interior of rail mill, now an iron foundry; Foundrymen are pouring the molten iron into the ladle which will then be positioned for pouring into the molds (the final products are HAER PA,48-BETH,19A-4.tif"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Interior of rail mill, now an iron foundry; The submarine car in the distance is filled with molten iron that will be poured into a ladle which will, in turn, be poured into the HAER PA,48-BETH,19A-3.tif"
+    },
+    {
+     "kind": "commons",
+     "title": "File:US Navy 030909-N-9954T-005 Foundry workers pour molten steel into a mold to form the bow stem of the Amphibious Transport Dock ship USS New York (LPD 21).jpg"
+    }
+   ]
+  },
+  {
+   "id": "engine-tests",
+   "name": "Photographs of rocket engine test firings",
+   "family": "the finish",
+   "directions": [
+    "A"
+   ],
+   "cite": "R3",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:RS-25 Engine Hot Fire Test.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:NASA Conducts Latest RS-25 Engine Test in Support of Future Artemis Missions (latest-rs-25-engine-test-in-support-of-future-artemis-missions - 4).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:NASA Conducts Latest RS-25 Engine Test in Support of Future Artemis Missions (latest-rs-25-engine-test-in-support-of-future-artemis-missions - 2).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:NASA Tests New RS-25 Engine (new-rs-25-engine).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Shuttle Main Engine Test Firing.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:NASA Conducts RS-25 Engine Test in Support of Future Artemis Missions (SSC-20261021-s00943H).jpg"
+    }
+   ]
+  },
+  {
+   "id": "dead-space",
+   "name": "Dead Space",
+   "family": "the finish",
+   "directions": [
+    "A"
+   ],
+   "cite": "R4",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1693980,
+     "id": 0,
+     "file": "ss_b4b02766216117747640523bb6e258d44053e355"
+    },
+    {
+     "kind": "steam",
+     "appid": 1693980,
+     "id": 1,
+     "file": "ss_179cb4f80343d464ea2d7712b5982555271ad707"
+    },
+    {
+     "kind": "steam",
+     "appid": 1693980,
+     "id": 2,
+     "file": "ss_06f8cc8ad27e53078b09df03c5c3fb1c75459960"
+    },
+    {
+     "kind": "steam",
+     "appid": 1693980,
+     "id": 3,
+     "file": "ss_a7a0bceba764978d54ff0bb7ba0f0aa08487cd05"
+    },
+    {
+     "kind": "steam",
+     "appid": 1693980,
+     "id": 4,
+     "file": "ss_973768134ba80cf0d591a4f0a834b8ae10ddca93"
+    },
+    {
+     "kind": "steam",
+     "appid": 1693980,
+     "id": 5,
+     "file": "ss_ac858a049e79f21d4578a24f345fbc3bc26b6669"
+    }
+   ]
+  },
+  {
+   "id": "callisto-protocol",
+   "name": "The Callisto Protocol™",
+   "family": "the finish",
+   "directions": [],
+   "cite": "R5",
+   "population": "the store's screenshots 1, 2, 3, 4, 6, 7 as listed on 2026-12-13 (screenshot 5 passed over: see look.md, Not reached)",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1544020,
+     "id": 0,
+     "file": "ss_4daaba46ca4be453dfdc2c1c2af5f96c85921457"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544020,
+     "id": 1,
+     "file": "ss_187717234058d8d23583cbde9dcd0b22456fcd2d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544020,
+     "id": 2,
+     "file": "ss_3eaa6817de5d3849c0f6fa04b937165147804c82"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544020,
+     "id": 3,
+     "file": "ss_bcee7d0948cdcd3ff45012f10ebc6fc73a8ffc61"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544020,
+     "id": 5,
+     "file": "ss_5437b99db6289ef8ec9360be734c7a716879efd3"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544020,
+     "id": 6,
+     "file": "ss_f155510709f3a455a741487eeac41166573873c7"
+    }
+   ]
+  },
+  {
+   "id": "helldivers-2",
+   "name": "HELLDIVERS™ 2",
+   "family": "the finish",
+   "directions": [
+    "A",
+    "C",
+    "E"
+   ],
+   "cite": "R6",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 553850,
+     "id": 0,
+     "file": "ss_aed08979e15f54798f287dd8820fb5838476b5fa"
+    },
+    {
+     "kind": "steam",
+     "appid": 553850,
+     "id": 1,
+     "file": "ss_71ef7c65fcf63ff974ce42150190c0420c66c72b"
+    },
+    {
+     "kind": "steam",
+     "appid": 553850,
+     "id": 2,
+     "file": "ss_6c8b61a7c63479b6f526d285af6687a362d5d7ae"
+    },
+    {
+     "kind": "steam",
+     "appid": 553850,
+     "id": 3,
+     "file": "ss_0c79f56fc7be1bd0102f2ca1c92c8f0900daf4fb"
+    },
+    {
+     "kind": "steam",
+     "appid": 553850,
+     "id": 4,
+     "file": "ss_33e684e9cb2517af1599f0ca2b57d65ee82c2e51"
+    },
+    {
+     "kind": "steam",
+     "appid": 553850,
+     "id": 5,
+     "file": "ss_8949ed7dd24a02d5ea13b08fc5c04fab400dc4bd"
+    }
+   ]
+  },
+  {
+   "id": "doom-eternal",
+   "name": "DOOM Eternal",
+   "family": "the finish",
+   "directions": [],
+   "cite": "R7",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 782330,
+     "id": 0,
+     "file": "ss_4f93a7c5003d49cb32f6c0c6e547452b284580a0"
+    },
+    {
+     "kind": "steam",
+     "appid": 782330,
+     "id": 1,
+     "file": "ss_7e6a2148321c8024285e3924903d8897cac95358"
+    },
+    {
+     "kind": "steam",
+     "appid": 782330,
+     "id": 2,
+     "file": "ss_af3b43c4be0029b52ceefaf55ebe1918e2cb3471"
+    },
+    {
+     "kind": "steam",
+     "appid": 782330,
+     "id": 3,
+     "file": "ss_ebd31ded4723e991446ededa9e65c980f988567d"
+    },
+    {
+     "kind": "steam",
+     "appid": 782330,
+     "id": 4,
+     "file": "ss_c836f889d696fa2b81d5fe9f20f75dd925c1b499"
+    },
+    {
+     "kind": "steam",
+     "appid": 782330,
+     "id": 5,
+     "file": "ss_1fcebe3689c6a941257509a2ac4b2fdfb1344730"
+    }
+   ]
+  },
+  {
+   "id": "scorn",
+   "name": "Scorn",
+   "family": "the finish",
+   "directions": [],
+   "cite": "R8",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 698670,
+     "id": 0,
+     "file": "ss_e00b00a3ebbc59543d5cbd25daa95affcdb6855f"
+    },
+    {
+     "kind": "steam",
+     "appid": 698670,
+     "id": 1,
+     "file": "ss_f8ae33865893a005d27eb093386c207a5c143f9c"
+    },
+    {
+     "kind": "steam",
+     "appid": 698670,
+     "id": 2,
+     "file": "ss_10eac18dbd005aae238a4a8ca462ca5a75bcd1ba"
+    },
+    {
+     "kind": "steam",
+     "appid": 698670,
+     "id": 3,
+     "file": "ss_771c258fce7c5c61f771d072a67139ee435131e6"
+    },
+    {
+     "kind": "steam",
+     "appid": 698670,
+     "id": 4,
+     "file": "ss_58f782b522a31a05ed061f49629e4810a74146d0"
+    },
+    {
+     "kind": "steam",
+     "appid": 698670,
+     "id": 5,
+     "file": "ss_881a6ba2f6a9c14778557a5cf036ae52f5c955a9"
+    }
+   ]
+  },
+  {
+   "id": "punk-flyers",
+   "name": "Punk show flyers, 1982 to 1991",
+   "family": "the eighties",
+   "directions": [
+    "B"
+   ],
+   "cite": "R9",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Punk Rock Show Flyer (33411069975).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ABC No Rio Flyer.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Spanky's Cafe Flyer.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Big Black, Urge Overkill, & Squirrel Bait at the Jockey Club (1985-05-26 concert flyer).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Ignition Swiz Short Dogs Grow Flyer.jpg"
+    }
+   ]
+  },
+  {
+   "id": "stencils",
+   "name": "Photographs of stencil graffiti in Britain",
+   "family": "the eighties",
+   "directions": [
+    "B"
+   ],
+   "cite": "R10",
+   "population": "4 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Stencil graffiti in a lane off The Leats, Truro, Cornwall - July 2022.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Stencil graffiti, Clinton Passage, off Fore Street, Redruth, Cornwall - September 2023 (1).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Stencil graffiti, Clinton Passage, off Fore Street, Redruth, Cornwall - September 2023 (2).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Stencil graffiti, Roberts Ope, Truro, Cornwall - May 2024.jpg"
+    }
+   ]
+  },
+  {
+   "id": "riso-prints",
+   "name": "Risograph and lino prints in two colours",
+   "family": "the eighties",
+   "directions": [
+    "B"
+   ],
+   "cite": "R11",
+   "population": "4 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Impressão em risografia em dua cores, 2014.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Garden Party, close.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Carteles en riso.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Dinosaur of Solidarity Lino Print.jpg"
+    }
+   ]
+  },
+  {
+   "id": "sable",
+   "name": "Sable",
+   "family": "the eighties",
+   "directions": [
+    "B"
+   ],
+   "cite": "R12",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 757310,
+     "id": 0,
+     "file": "ss_f7cf5d40340dfcfc534daff63be314fdbb9e6817"
+    },
+    {
+     "kind": "steam",
+     "appid": 757310,
+     "id": 1,
+     "file": "ss_dbe1b07f58393b56c20e9ac031442e1e161fa989"
+    },
+    {
+     "kind": "steam",
+     "appid": 757310,
+     "id": 2,
+     "file": "ss_cad83dc56ce2d4e690df7d31eac8346db25baa9d"
+    },
+    {
+     "kind": "steam",
+     "appid": 757310,
+     "id": 3,
+     "file": "ss_2a01e59f6610eb3fab65d17bc16f09430009db42"
+    },
+    {
+     "kind": "steam",
+     "appid": 757310,
+     "id": 4,
+     "file": "ss_b8cac63ad21d78bbce72255fa607b1a27d3b5228"
+    },
+    {
+     "kind": "steam",
+     "appid": 757310,
+     "id": 5,
+     "file": "ss_bb39016e03201f087cf07f6d15cb364577952f00"
+    }
+   ]
+  },
+  {
+   "id": "obra-dinn",
+   "name": "Return of the Obra Dinn",
+   "family": "the eighties",
+   "directions": [
+    "B"
+   ],
+   "cite": "R13",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 653530,
+     "id": 0,
+     "file": "ss_7dd3476ace2170e134141e487f9491d4c9d094f3"
+    },
+    {
+     "kind": "steam",
+     "appid": 653530,
+     "id": 1,
+     "file": "ss_380dc35237fde7d3863a44270abafc37924d1db4"
+    },
+    {
+     "kind": "steam",
+     "appid": 653530,
+     "id": 2,
+     "file": "ss_69b3c98eda3c3476a4dee6a1a220169ac70dcb6d"
+    },
+    {
+     "kind": "steam",
+     "appid": 653530,
+     "id": 3,
+     "file": "ss_4f555f01fa82723c28fcce8f0909570caaee8e8f"
+    },
+    {
+     "kind": "steam",
+     "appid": 653530,
+     "id": 4,
+     "file": "ss_7a8824f581b399abc52f598966b339fada982349"
+    },
+    {
+     "kind": "steam",
+     "appid": 653530,
+     "id": 5,
+     "file": "ss_f3e24e7a7f86ad925076f63b4e6cd86258f63d2c"
+    }
+   ]
+  },
+  {
+   "id": "sludge-life",
+   "name": "SLUDGE LIFE",
+   "family": "the eighties",
+   "directions": [],
+   "cite": "R14",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1144770,
+     "id": 0,
+     "file": "ss_99ea66621410745364df4a5d4429f1df07914ccc"
+    },
+    {
+     "kind": "steam",
+     "appid": 1144770,
+     "id": 1,
+     "file": "ss_eeefe093cf8f8db5e05f95a5f7c87b14dabaa897"
+    },
+    {
+     "kind": "steam",
+     "appid": 1144770,
+     "id": 2,
+     "file": "ss_e4b9d6ed64d447541db37e94e3c4f52e7bf06f6b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1144770,
+     "id": 3,
+     "file": "ss_8958014a5b8ddd3069e35d5870f5e77bcebd50f9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1144770,
+     "id": 4,
+     "file": "ss_c9bfcfdc5659c3526aca5796f2b81b0e207b3b20"
+    },
+    {
+     "kind": "steam",
+     "appid": 1144770,
+     "id": 5,
+     "file": "ss_a28eac65a69bc9b78cf8b9ccc5ec66d8a7d899df"
+    }
+   ]
+  },
+  {
+   "id": "mork-borg",
+   "name": "MÖRK BORG Heresy Supreme",
+   "family": "the eighties",
+   "directions": [],
+   "cite": "R15",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 3216800,
+     "id": 0,
+     "file": "ss_317fdb1dd97e619344e2b34b8652ec98e7aba875"
+    },
+    {
+     "kind": "steam",
+     "appid": 3216800,
+     "id": 1,
+     "file": "ss_1ca32db282f06e85d25adf9b539f4b7b558ed2fc"
+    },
+    {
+     "kind": "steam",
+     "appid": 3216800,
+     "id": 2,
+     "file": "ss_2e1d7ce39d51acba880d76febffb8585e7e913cb"
+    },
+    {
+     "kind": "steam",
+     "appid": 3216800,
+     "id": 3,
+     "file": "ss_e8baea5d9b365c260527a63d99e915098515964b"
+    },
+    {
+     "kind": "steam",
+     "appid": 3216800,
+     "id": 4,
+     "file": "ss_3ddc4672c228763c887208a190b1f11d9eb3f729"
+    },
+    {
+     "kind": "steam",
+     "appid": 3216800,
+     "id": 5,
+     "file": "ss_72f229a095356b479c04239f4d09a44eeb8ce2f3"
+    }
+   ]
+  },
+  {
+   "id": "lorelei",
+   "name": "Lorelei and the Laser Eyes",
+   "family": "the eighties",
+   "directions": [
+    "B"
+   ],
+   "cite": "R16",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2008920,
+     "id": 0,
+     "file": "ss_86f62a07410301ecd069518695cfca290c185785"
+    },
+    {
+     "kind": "steam",
+     "appid": 2008920,
+     "id": 1,
+     "file": "ss_6d6585ba21a31dff78818170b3090b738c3d2851"
+    },
+    {
+     "kind": "steam",
+     "appid": 2008920,
+     "id": 2,
+     "file": "ss_5fb55deabca4eb6e739dbc7349d22aa812f19345"
+    },
+    {
+     "kind": "steam",
+     "appid": 2008920,
+     "id": 3,
+     "file": "ss_c37c597f912935bad034f34449a06b9d948c992f"
+    },
+    {
+     "kind": "steam",
+     "appid": 2008920,
+     "id": 4,
+     "file": "ss_a17a6c305aa71449f39443e3666f092e9cd93443"
+    },
+    {
+     "kind": "steam",
+     "appid": 2008920,
+     "id": 5,
+     "file": "ss_73125f5b55ba8fdb2f8c5c4f35d3b23ad0be7573"
+    }
+   ]
+  },
+  {
+   "id": "ape-out",
+   "name": "APE OUT",
+   "family": "the eighties",
+   "directions": [],
+   "cite": "R17",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 447150,
+     "id": 0,
+     "file": "ss_c3829a1b40e0f3c88f33530d1e06d6888d85d211"
+    },
+    {
+     "kind": "steam",
+     "appid": 447150,
+     "id": 1,
+     "file": "ss_2bbf3b25845bab2b4d32d3cd5201be9e7cc745a1"
+    },
+    {
+     "kind": "steam",
+     "appid": 447150,
+     "id": 2,
+     "file": "ss_aaa4a17ce60a909664f5e1eba7187c1d792e32e6"
+    },
+    {
+     "kind": "steam",
+     "appid": 447150,
+     "id": 3,
+     "file": "ss_9b4c28fd4b68bbade791effd9b32a849cf7827b2"
+    },
+    {
+     "kind": "steam",
+     "appid": 447150,
+     "id": 4,
+     "file": "ss_a8c90ab1ef884b1bee441b8e1b4292a6f9dde5ea"
+    },
+    {
+     "kind": "steam",
+     "appid": 447150,
+     "id": 5,
+     "file": "ss_aec2303d9d65fdcebf8c046fbb6859de1633dc22"
+    }
+   ]
+  },
+  {
+   "id": "sedlec-ossuary",
+   "name": "Photographs of the Sedlec Ossuary",
+   "family": "the cathedral",
+   "directions": [],
+   "cite": "R18",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Interior of Sedlec Ossuary IMG 3335.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Interior of Sedlec Ossuary IMG 3344.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Interior of Sedlec Ossuary IMG 3351.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bones and skulls in Sedlec Ossuary 01.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Beinhaus Kutná Hora 1.jpg"
+    }
+   ]
+  },
+  {
+   "id": "cologne-nave",
+   "name": "Photographs of Cologne Cathedral's interior",
+   "family": "the cathedral",
+   "directions": [
+    "C"
+   ],
+   "cite": "R19",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Cologne Cathedral interior.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cologne Cathedral Interior (54491766984).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cologne Cathedral (165458653).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cologne Cathedral (165458669).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cologne Cathedral 03 (5481509408).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cologne-choir-interior-and-exterior-02.jpg"
+    }
+   ]
+  },
+  {
+   "id": "amiens-nave",
+   "name": "Photographs of Amiens Cathedral's nave",
+   "family": "the cathedral",
+   "directions": [
+    "C"
+   ],
+   "cite": "R20",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Amiens Cathedral Nave 1, Picardy, France - Diliff.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Amiens Cathedral Nave 2, Picardy, France - Diliff.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Amiens Cathédrale Notre-Dame Innen Langhaus Ost 1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Amiens Cathédrale Notre-Dame Innen Gewölbe.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Amiens - grandes arches, triforium et claire-voie.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Amiens Cathédrale Notre-Dame Innen Langhaus West 2.jpg"
+    }
+   ]
+  },
+  {
+   "id": "trellick-tower",
+   "name": "Photographs of Trellick Tower",
+   "family": "the cathedral",
+   "directions": [
+    "D"
+   ],
+   "cite": "R21",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:2002-05-Trellick-Tower-London.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:A view of the cliff-like lift shaft above the entrance of Trellik Tower.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Balconies of the Trellick Tower.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Elkstone Rd Trellick Tower NW532 (26619036544).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Greater London - Trellick Tower - 2025-09-21 23-50-45 001.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Golborne Road looking towards Trellick Tower 7 June 2011.jpg"
+    }
+   ]
+  },
+  {
+   "id": "barbican",
+   "name": "Photographs of the Barbican Estate",
+   "family": "the cathedral",
+   "directions": [
+    "E"
+   ],
+   "cite": "R22",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:1352667 II BARBICAN, Cromwell Tower City of London London 20250613 0001.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:1352667 II BARBICAN, Defoe House City of London London 20250613 0001.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:1352667 II BARBICAN, Highwalk over Beech Street City of London London 20250613 0001.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:1001668 II Star BARBICAN, Lake City of London London 20250613 0001.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:1352667 II BARBICAN, Shakespeare Tower City of London London 20250613 0001.jpg"
+    }
+   ]
+  },
+  {
+   "id": "cooling-towers",
+   "name": "Photographs of cooling towers in Britain",
+   "family": "the cathedral",
+   "directions": [],
+   "cite": "R23",
+   "population": "3 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Cooling Towers of Ironbridge B Power Station.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:End of line at Ironbridge PS.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Didcot black and white.jpg"
+    }
+   ]
+  },
+  {
+   "id": "volklingen",
+   "name": "Photographs of the Völklingen Ironworks",
+   "family": "the cathedral",
+   "directions": [
+    "A"
+   ],
+   "cite": "R24",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:UNESCO-Weltkulturerbe Völklinger Hütte 01.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:UNESCO-Weltkulturerbe Völklinger Hütte 03.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:UNESCO-Weltkulturerbe Völklinger Hütte 05.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:2024-10-04-Völklinger Hütte-0010.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Hochofengruppe Völklinger Hütte.jpg"
+    }
+   ]
+  },
+  {
+   "id": "duisburg-night",
+   "name": "Photographs of Landschaftspark Duisburg-Nord at night",
+   "family": "the cathedral",
+   "directions": [
+    "C"
+   ],
+   "cite": "R25",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Duisburg, Landschaftspark Duisburg-Nord, Hochofen 5 -- 2024 -- 4243-7.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Duisburg, Landschaftspark Duisburg-Nord, Hochofen 5 -- 2024 -- 4263-7.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Duisburg, Landschaftspark Duisburg-Nord, Hochofenstraße -- 2025 -- 7456.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Duisburg, Landschaftspark Duisburg-Nord, Winderhitzer -- 2025 -- 7404.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Kühlwerk im Landschaftspark Duisburg Nord.jpg"
+    }
+   ]
+  },
+  {
+   "id": "english-skateparks",
+   "name": "Photographs of concrete skateparks in England",
+   "family": "the bowl",
+   "directions": [
+    "E"
+   ],
+   "cite": "R26",
+   "population": "4 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Devonshire Green 2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:JubileeParkSBoard.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Skatepark, Hendra Park, Truro, Cornwall - October 2025 (2).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Skatepark, Thomas Playing Field, School Road, Summercourt, Cornwall - February 2024 (1).jpg"
+    }
+   ]
+  },
+  {
+   "id": "half-pipes",
+   "name": "Photographs of half-pipes and vert ramps in Britain",
+   "family": "the bowl",
+   "directions": [
+    "D",
+    "E"
+   ],
+   "cite": "R27",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:BoardmastersVert 1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Half-pipe at the skatepark, Hendra Park, Truro, Cornwall - October 2025.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:New halfpipe and vert wall 1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:New halfpipe and vert wall 3.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Norton & Malton's Iconic Halfpipe frame.jpg"
+    }
+   ]
+  },
+  {
+   "id": "concrete-channels",
+   "name": "Photographs of concrete flood channels in Los Angeles",
+   "family": "the bowl",
+   "directions": [
+    "D"
+   ],
+   "cite": "R28",
+   "population": "5 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Los Angeles River channelized.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Channel, Van Nuys, CA.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bell Creek.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Rio Hondo at Rosemead.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Los Angeles channel deepening 1937 - USACE-p15141coll5-18909.jpeg"
+    }
+   ]
+  },
+  {
+   "id": "venice-skatepark",
+   "name": "Photographs of the Venice Beach skatepark",
+   "family": "the bowl",
+   "directions": [
+    "D"
+   ],
+   "cite": "R29",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Venice bowl.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Venice Beach Skatepark (Unsplash).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Venice Skate Park filled with sand.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Venice skate park - Los Angeles 2017 - Panorama.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Venice Skate Park - panoramio.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Venice Beach Skate Park (July 2022) - 3.jpg"
+    }
+   ]
+  },
+  {
+   "id": "burnside",
+   "name": "Photographs of the Burnside skatepark under a bridge in Portland",
+   "family": "the bowl",
+   "directions": [
+    "E"
+   ],
+   "cite": "R30",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Burnside Skatepark May 18, 2019 Southwest corner.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Burnside Skatepark May 18, 2019 South Wall.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Burnside Skatepark May 18, 2019 Southeast corner.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:BurnsideSkatePark.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Burnside Skatepark Portland, Oregon.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Burnside Skatepark, Portland, Oregon, 2025.jpg"
+    }
+   ]
+  },
+  {
+   "id": "diy-bowl",
+   "name": "Photographs of a DIY skate bowl in Tampere",
+   "family": "the bowl",
+   "directions": [
+    "D"
+   ],
+   "cite": "R31",
+   "population": "3 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Skate bowl outside Kenneli DIY in Tampere 20250721 001.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Skate bowl outside Kenneli DIY in Tampere 20250721 002.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Skate bowl outside Kenneli DIY in Tampere 20250721 003.jpg"
+    }
+   ]
+  },
+  {
+   "id": "southbank-undercroft",
+   "name": "A photograph of the South Bank undercroft in London",
+   "family": "the bowl",
+   "directions": [],
+   "cite": "R32",
+   "population": "1 Wikimedia Commons file, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:The South Bank, London - Queen Elizabeth Hall - Undercroft graffiti.jpg"
+    }
+   ]
+  },
+  {
+   "id": "fdr-skatepark",
+   "name": "Photographs of the FDR skatepark under a highway in Philadelphia",
+   "family": "the bowl",
+   "directions": [
+    "E"
+   ],
+   "cite": "R33",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:FDR Park Skatepark 1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FDR Park Skatepark 2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FDR Park Skatepark 3.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FDR Park Skatepark 4.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FDR Park Skatepark 5.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FDR Park Skatepark 6.jpg"
+    }
+   ]
+  },
+  {
+   "id": "skateparks-night",
+   "name": "Photographs of skateparks at night",
+   "family": "the bowl",
+   "directions": [],
+   "cite": "R34",
+   "population": "4 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Louisville Skatepark-night-2002.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:LouisvilleExtremePark.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Skatepark Alajuela por la noche.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Tehran Abo Atash Skatepark.jpg"
+    }
+   ]
+  },
+  {
+   "id": "empty-pools",
+   "name": "Photographs of empty swimming pools",
+   "family": "the bowl",
+   "directions": [
+    "D"
+   ],
+   "cite": "R35",
+   "population": "6 Wikimedia Commons files, picked by name from the API's category listings and file search on 2026-12-13",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Empty pool with worn blue surface and visible steps in a backyard on a sunny day.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Ghost Pool (149245169).jpeg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Empty swimming pool in front of demolished Western Motel, Valdosta.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:McCarren Pool empty jeh.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Fleischhacker Pool & Bath House.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Outdoor Pool -- Empty for Winter (14859658063).jpg"
+    }
+   ]
+  },
+  {
+   "id": "thps-1-2",
+   "name": "Tony Hawk's™ Pro Skater™ 1 + 2",
+   "family": "the skate game",
+   "directions": [],
+   "cite": "R36",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2395210,
+     "id": 0,
+     "file": "ss_de7db46ee5f6164dfdb467ad1659f7981e285824"
+    },
+    {
+     "kind": "steam",
+     "appid": 2395210,
+     "id": 1,
+     "file": "ss_866a178397cc58e5578e39e19c2233b05528d720"
+    },
+    {
+     "kind": "steam",
+     "appid": 2395210,
+     "id": 2,
+     "file": "ss_ccc432a7c5c36283b40dc2460de7f0c40ad29e02"
+    },
+    {
+     "kind": "steam",
+     "appid": 2395210,
+     "id": 3,
+     "file": "ss_98797b019081480c5a788f9557355b87d4bfc8bf"
+    },
+    {
+     "kind": "steam",
+     "appid": 2395210,
+     "id": 4,
+     "file": "ss_ec25ed04ad1213a8fc7a5d7555ee661db7876eea"
+    },
+    {
+     "kind": "steam",
+     "appid": 2395210,
+     "id": 5,
+     "file": "ss_7433f500da1eb802c52bb71b02fdb72326246651"
+    }
+   ]
+  },
+  {
+   "id": "skate-story",
+   "name": "Skate Story",
+   "family": "the skate game",
+   "directions": [
+    "A"
+   ],
+   "cite": "R37",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1263240,
+     "id": 0,
+     "file": "ss_8bd0497ee249acfd5e17bbfb536fdf0fbca753dc"
+    },
+    {
+     "kind": "steam",
+     "appid": 1263240,
+     "id": 1,
+     "file": "ss_aa61ec52ab12e39d65fc1699856fd7b870a35e75"
+    },
+    {
+     "kind": "steam",
+     "appid": 1263240,
+     "id": 2,
+     "file": "ss_b9975ddf06e29db1117ea2270c4a918f547f2a8c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1263240,
+     "id": 3,
+     "file": "ss_5e04cb999c6f82556faf15656e0ef945fdf95ed6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1263240,
+     "id": 4,
+     "file": "ss_78bba3abd8af019ae101f04770ec04d1de753536"
+    },
+    {
+     "kind": "steam",
+     "appid": 1263240,
+     "id": 5,
+     "file": "ss_5bfc920def45d3c23eaecd7e1a217d205a7491c6"
+    }
+   ]
+  },
+  {
+   "id": "olliolli-world",
+   "name": "OlliOlli World",
+   "family": "the skate game",
+   "directions": [
+    "D"
+   ],
+   "cite": "R38",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1190170,
+     "id": 0,
+     "file": "ss_dff8e742c638c3484f3362d256cbf5b0e2213a7f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1190170,
+     "id": 1,
+     "file": "ss_1be7b63593451bdb708c4e1419a2c6f017b54f49"
+    },
+    {
+     "kind": "steam",
+     "appid": 1190170,
+     "id": 2,
+     "file": "ss_a3ab0cef2050ab2f4500170925727a231a09f3a7"
+    },
+    {
+     "kind": "steam",
+     "appid": 1190170,
+     "id": 3,
+     "file": "ss_9b32fc1a3386c3c66468827c011a39338f6dd60e"
+    },
+    {
+     "kind": "steam",
+     "appid": 1190170,
+     "id": 4,
+     "file": "ss_b1082f43070fdbe37ce57ed11acae82d4768f288"
+    },
+    {
+     "kind": "steam",
+     "appid": 1190170,
+     "id": 5,
+     "file": "ss_c1ab01c9404cf0c8fdde79b283593374b8460a5d"
+    }
+   ]
+  },
+  {
+   "id": "session",
+   "name": "Session: Skate Sim",
+   "family": "the skate game",
+   "directions": [],
+   "cite": "R39",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 861650,
+     "id": 0,
+     "file": "ss_0a04d074f765ea2cea0c38823bbbd87fb15ce405"
+    },
+    {
+     "kind": "steam",
+     "appid": 861650,
+     "id": 1,
+     "file": "ss_a07051d3f84e5117128efd31cf85f9b7c748f263"
+    },
+    {
+     "kind": "steam",
+     "appid": 861650,
+     "id": 2,
+     "file": "ss_fcb2cde98bbf6dcc249281fed2001343f16765c0"
+    },
+    {
+     "kind": "steam",
+     "appid": 861650,
+     "id": 3,
+     "file": "ss_bf8f71094edadd662cd73abfac2b2010ddeb2329"
+    },
+    {
+     "kind": "steam",
+     "appid": 861650,
+     "id": 4,
+     "file": "ss_4d24add598b90d75ba02689b3504b7af06ad8f43"
+    },
+    {
+     "kind": "steam",
+     "appid": 861650,
+     "id": 5,
+     "file": "ss_281551f8863dca31ad038f4f09ee5719d722e97e"
+    }
+   ]
+  },
+  {
+   "id": "jet-set-radio",
+   "name": "Jet Set Radio",
+   "family": "the skate game",
+   "directions": [],
+   "cite": "R40",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 205950,
+     "id": 0,
+     "file": "ss_96376dca753551169dda10976bee7c35c4e92ae4"
+    },
+    {
+     "kind": "steam",
+     "appid": 205950,
+     "id": 1,
+     "file": "ss_cd0537133862a2d4bc4dc5cbc94d928d2e7230db"
+    },
+    {
+     "kind": "steam",
+     "appid": 205950,
+     "id": 2,
+     "file": "ss_80a1456aab4491c6618f7620239d9665cf0f85b4"
+    },
+    {
+     "kind": "steam",
+     "appid": 205950,
+     "id": 3,
+     "file": "ss_65a7815b8c6344e16d8a3668a420fbc90aac972f"
+    },
+    {
+     "kind": "steam",
+     "appid": 205950,
+     "id": 4,
+     "file": "ss_8b2e9018f3b1d7fa7399f601072d4b2e177ebd0d"
+    },
+    {
+     "kind": "steam",
+     "appid": 205950,
+     "id": 5,
+     "file": "ss_a1781e0714ef2684c71918a8a27df882342006bd"
+    }
+   ]
+  },
+  {
+   "id": "skatebird",
+   "name": "SkateBIRD",
+   "family": "the skate game",
+   "directions": [],
+   "cite": "R41",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 971030,
+     "id": 0,
+     "file": "ss_4f4df38bf650ded11e2ea4f72d89cdbb2ac99326"
+    },
+    {
+     "kind": "steam",
+     "appid": 971030,
+     "id": 1,
+     "file": "ss_76c13cd48c484ebfde84daa292beef1191c69461"
+    },
+    {
+     "kind": "steam",
+     "appid": 971030,
+     "id": 2,
+     "file": "ss_b33f063df2ee360e786776c21815e6555abaf8d6"
+    },
+    {
+     "kind": "steam",
+     "appid": 971030,
+     "id": 3,
+     "file": "ss_32a9c4655db76e94b87af65e663659cdfa765fce"
+    },
+    {
+     "kind": "steam",
+     "appid": 971030,
+     "id": 4,
+     "file": "ss_efce20a9190d666f53d47b01304b53d9a4ea630b"
+    },
+    {
+     "kind": "steam",
+     "appid": 971030,
+     "id": 5,
+     "file": "ss_9e7fd15f63110ed4358f3468e84a4f1c18b38381"
+    }
+   ]
+  },
+  {
+   "id": "rollerdrome",
+   "name": "Rollerdrome",
+   "family": "the skate game",
+   "directions": [],
+   "cite": "R42",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1294420,
+     "id": 0,
+     "file": "ss_ed2d4c6f0fcdeb3fdc7828a2a341c469bd09e87b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1294420,
+     "id": 1,
+     "file": "ss_841c91627d59ab788a8457da025ee807b91d1e10"
+    },
+    {
+     "kind": "steam",
+     "appid": 1294420,
+     "id": 2,
+     "file": "ss_d13fe5b6c2c5684cf80c9b3f8259f8a80e1308bc"
+    },
+    {
+     "kind": "steam",
+     "appid": 1294420,
+     "id": 3,
+     "file": "ss_5e9685e863b9f764e275adb0ce80d22f7603ac0a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1294420,
+     "id": 4,
+     "file": "ss_036eebd8c217519c80d62d540fab7bf85c74b0b1"
+    },
+    {
+     "kind": "steam",
+     "appid": 1294420,
+     "id": 5,
+     "file": "ss_2eedf2ce30e307adc6252e60c092a53fcb3fca76"
+    }
+   ]
+  },
+  {
+   "id": "bomb-rush-cyberfunk",
+   "name": "Bomb Rush Cyberfunk",
+   "family": "the skate game",
+   "directions": [
+    "E"
+   ],
+   "cite": "R43",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1353230,
+     "id": 0,
+     "file": "ss_88eb0d62109e0994e6b7efc23d4d8f3b6ad7d08e"
+    },
+    {
+     "kind": "steam",
+     "appid": 1353230,
+     "id": 1,
+     "file": "ss_df565f3d006ab2b42435b70cc4c4feea0fe00bc4"
+    },
+    {
+     "kind": "steam",
+     "appid": 1353230,
+     "id": 2,
+     "file": "ss_044bea0014a39e31e6c3893dc6a4e80ad52896cd"
+    },
+    {
+     "kind": "steam",
+     "appid": 1353230,
+     "id": 3,
+     "file": "ss_843772514e648d1c38da29433e1ac1b9bbe487fb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1353230,
+     "id": 4,
+     "file": "ss_e4c1ea45cfa3ace9612bcb7b99950a9f05f436b7"
+    },
+    {
+     "kind": "steam",
+     "appid": 1353230,
+     "id": 5,
+     "file": "ss_7faf5ce864da517f0fdb923291cc1a6878d6f771"
+    }
+   ]
+  },
+  {
+   "id": "skate",
+   "name": "skate.",
+   "family": "the skate game",
+   "directions": [],
+   "cite": "R44",
+   "population": "the store's first 5 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 3354750,
+     "id": 0,
+     "file": "ss_7adbf5cebfb27cb950588e11124d1c47763be7cf"
+    },
+    {
+     "kind": "steam",
+     "appid": 3354750,
+     "id": 1,
+     "file": "ss_fe54b8c51239a678bdd113c029480fda808cb161"
+    },
+    {
+     "kind": "steam",
+     "appid": 3354750,
+     "id": 2,
+     "file": "ss_1408f241ced6a62e647e3a731886f0ac2c1e0190"
+    },
+    {
+     "kind": "steam",
+     "appid": 3354750,
+     "id": 3,
+     "file": "ss_d9e9ecbc23567e967ee4f6a3dcd821a168f42017"
+    },
+    {
+     "kind": "steam",
+     "appid": 3354750,
+     "id": 4,
+     "file": "ss_17682966bf5e5246347a271ff024ccd913f252aa"
+    }
+   ]
+  },
+  {
+   "id": "slay-the-spire",
+   "name": "Slay the Spire",
+   "family": "the table",
+   "directions": [],
+   "cite": "R45",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 0,
+     "file": "ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 1,
+     "file": "ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 2,
+     "file": "ss_b757436d08ba08292796bfed9c60e7cc99d5f2c3"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 3,
+     "file": "ss_1299d7fe55771cf564848c5046fbef7936178440"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 4,
+     "file": "ss_8af73365121b1b1e2d8004fca2cbffb9b9f6d7a5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 5,
+     "file": "ss_5b2b32f09da5a5bed99d5c5168b50fd681a4690c"
+    }
+   ]
+  },
+  {
+   "id": "slay-the-spire-2",
+   "name": "Slay the Spire 2",
+   "family": "the table",
+   "directions": [
+    "B"
+   ],
+   "cite": "R46",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2868840,
+     "id": 0,
+     "file": "ss_1a373a95229aab0cfd97f553ecbe86092364bb9c"
+    },
+    {
+     "kind": "steam",
+     "appid": 2868840,
+     "id": 1,
+     "file": "ss_f3af7cb9693b9c4b6a7555227db3fef943db3992"
+    },
+    {
+     "kind": "steam",
+     "appid": 2868840,
+     "id": 2,
+     "file": "ss_c3db69efd984ef012ae85c5b426663720152f0a4"
+    },
+    {
+     "kind": "steam",
+     "appid": 2868840,
+     "id": 3,
+     "file": "ss_0fdb2940c0d367a40b2be6433daf12e3634089cf"
+    },
+    {
+     "kind": "steam",
+     "appid": 2868840,
+     "id": 4,
+     "file": "ss_18e8bda7bc4cdb37b90e0e2ce546967cbec87076"
+    },
+    {
+     "kind": "steam",
+     "appid": 2868840,
+     "id": 5,
+     "file": "ss_0aa6bff0eff26e37ccfdb07ad6cab52f8ab1ed4b"
+    }
+   ]
+  },
+  {
+   "id": "balatro",
+   "name": "Balatro",
+   "family": "the table",
+   "directions": [
+    "C"
+   ],
+   "cite": "R47",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 0,
+     "file": "ss_96208723dbedef49d71bf1b0a74aee1689018c50"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 1,
+     "file": "ss_4862112e5030f74a5818cd4c31347d699ac5adf3"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 2,
+     "file": "ss_3be65a7dd3be072d567e11883d208861a7e959fa"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 3,
+     "file": "ss_e32ac94d7d1d6be7dd015d78f2b52aeb4cc282ed"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 4,
+     "file": "ss_b8455573ec1fd2c9412f22bd8df05f2d8027a95b"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 5,
+     "file": "ss_075cb45cbfa97d8139fb11f21667d6e35f908640"
+    }
+   ]
+  },
+  {
+   "id": "monster-train-2",
+   "name": "Monster Train 2",
+   "family": "the table",
+   "directions": [],
+   "cite": "R48",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 0,
+     "file": "ss_c7d7b211276aa8e30caea22789786daf0ad118e1"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 1,
+     "file": "ss_63ad70bede999265c852acd74ca91747fdd2280d"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 2,
+     "file": "ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 3,
+     "file": "ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 4,
+     "file": "ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 5,
+     "file": "ss_cbdf81f37bff6dd594e46b5e32a901914377149a"
+    }
+   ]
+  },
+  {
+   "id": "inscryption",
+   "name": "Inscryption",
+   "family": "the table",
+   "directions": [],
+   "cite": "R49",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 0,
+     "file": "ss_0191a69b0e94a9a7784f5b81e27f06379910645a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 1,
+     "file": "ss_3b714682e9e0a214df1630a234e9f6764528eece"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 2,
+     "file": "ss_7bfe728822807d232398df1cb1a5d64addd3d8fb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 3,
+     "file": "ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 4,
+     "file": "ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 5,
+     "file": "ss_e3338b329e4d92b56121f2e849486ee805a56169"
+    }
+   ]
+  },
+  {
+   "id": "cobalt-core",
+   "name": "Cobalt Core",
+   "family": "the table",
+   "directions": [
+    "A",
+    "C"
+   ],
+   "cite": "R50",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 0,
+     "file": "ss_61d8442fc974476e7d4f5d521cb61a577995315f"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 1,
+     "file": "ss_9accfa526e235a4a5ee331969f8a315cb67bb94f"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 2,
+     "file": "ss_62a984c6b1eddb3316ce648981f0a3527702d345"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 3,
+     "file": "ss_6087eccadbec96d9dbebe2d2f7a08af80c73fd1c"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 4,
+     "file": "ss_72195592b11810ac9be63e505096678324717121"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 5,
+     "file": "ss_c6f47f8b880b5d4c6a14cd720559f799eff2f25c"
+    }
+   ]
+  },
+  {
+   "id": "fights-in-tight-spaces",
+   "name": "Fights in Tight Spaces",
+   "family": "the table",
+   "directions": [],
+   "cite": "R51",
+   "population": "the store's first 6 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1265820,
+     "id": 0,
+     "file": "ss_0ea5ac7cbe02ce5bef48ee1cd61a99f3cbeff6d3"
+    },
+    {
+     "kind": "steam",
+     "appid": 1265820,
+     "id": 1,
+     "file": "ss_b1f510921036ae014ee37db203a8148d1bcadd01"
+    },
+    {
+     "kind": "steam",
+     "appid": 1265820,
+     "id": 2,
+     "file": "ss_492ef9a177e2b3beb0d4c51ba899b37e939c0a61"
+    },
+    {
+     "kind": "steam",
+     "appid": 1265820,
+     "id": 3,
+     "file": "ss_58d7a50732315f8b0d7a0a929a7bc331e708b15d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1265820,
+     "id": 4,
+     "file": "ss_482eb82792f88cfff3bae2d318617ff143733b31"
+    },
+    {
+     "kind": "steam",
+     "appid": 1265820,
+     "id": 5,
+     "file": "ss_23c651aa212855dea58d6b5b3bfb9d4ff62cc10c"
+    }
+   ]
+  },
+  {
+   "id": "neon-white",
+   "name": "Neon White",
+   "family": "the table",
+   "directions": [
+    "C"
+   ],
+   "cite": "R52",
+   "population": "the store's first 5 screenshots, as listed on 2026-12-13",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1533420,
+     "id": 0,
+     "file": "ss_d8c2c0eb97bc25344f24da92e55b6420ca94c607"
+    },
+    {
+     "kind": "steam",
+     "appid": 1533420,
+     "id": 1,
+     "file": "ss_27ea65326988eeeaa504bb8c0d2c892aae894b57"
+    },
+    {
+     "kind": "steam",
+     "appid": 1533420,
+     "id": 2,
+     "file": "ss_38fc87620e7706535193143404488e5c10863813"
+    },
+    {
+     "kind": "steam",
+     "appid": 1533420,
+     "id": 3,
+     "file": "ss_7ebe34f5d96739a0901619b31b8f5a2a1c43bc50"
+    },
+    {
+     "kind": "steam",
+     "appid": 1533420,
+     "id": 4,
+     "file": "ss_ca814762dba95590d9dc0aca6bd1add9de5fe0f6"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "by": "docs/yard/last-train/style/draft-2.md, section 7",
+ "painted": [
+  "idle",
+  "attack",
+  "hit"
+ ],
+ "roles": {
+  "player": [
+   "idle",
+   "attack",
+   "hit"
+  ],
+  "boss": [
+   "idle",
+   "attack",
+   "hit"
+  ]
+ },
+ "enemies": {},
+ "code": [
+  "sway",
+  "windup",
+  "contact-hold",
+  "shove",
+  "recover",
+  "left-behind",
+  "cold-cab"
+ ],
+ "train": {
+  "painted-layers": [
+   "engine body",
+   "four driving wheels",
+   "main rod",
+   "coupling rod"
+  ],
+  "painted-states-per-car": [
+   "rest",
+   "fire"
+  ],
+  "code": [
+   "wheels turn and rods pump at the train's speed",
+   "a lime light runs from the engine back along the cars, and each car jolts and shows its fire state as it fires",
+   "the whole train rocks on the rail at the wheel beat"
+  ]
+ }
+}

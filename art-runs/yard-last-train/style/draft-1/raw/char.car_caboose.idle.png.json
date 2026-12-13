@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/char.car_caboose.idle.png",
+ "prompt": "The reference image is the side view of this train's locomotive and tender. Paint one more vehicle of the same train in the same painted style, the same colours, the same iron, wheels and lining, at the same scale: its wheels the same size as the tender's wheels and its body the same height as the tender. This is a new image, not an edit of the reference.\nOne railway car side-on in exact profile, the whole car in frame from coupler to coupler, centred, filling about 80% of the canvas width, on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are deep slate-blue iron with fine jade-green lining and pale steel wheels. The car: a caboose, the last car of the train: a short wooden car with a small raised cupola on its roof, pale ash-grey wooden sides with jade lining, small square windows lit lemon-white, a little railed platform at each end and a lemon-white tail lamp at the back.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nThe figure stands in a clear, cool, nearly white light that shows its own colours true: the violet of the night does not tint it, and its greys stay neutral grey. Only a thin rim of pale rose light runs along its back and top edges.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/char.engine.idle.png",
+   "sha256": "9f3936506fc4022cb4c3975b9cfea5f6246110554dfecb313666abc4f20eb5b7"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "ebd9c9a289e9b2168e6d13f06daf70444d916d4fcb1e751f5f25b150b904aad1",
+ "generation_id": "217b7530-4ebe-4be7-8665-9f625b5a09fa",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-54-25-01a26f41-11ab-71c1-8622-f7ecc25936d7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f41-11ab-71c1-8622-f7ecc25936d7/exec-9739ca9e-19eb-4674-83b7-0e1f22206752.png",
+ "wall_seconds": 55.4,
+ "tool_seconds": 30.4
+}

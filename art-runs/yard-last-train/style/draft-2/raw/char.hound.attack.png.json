@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-2/raw/char.hound.attack.png",
+ "prompt": "The reference image shows this same hound. Draw the same hound, matching its shape, face, clothes, colours and proportions exactly, in the new pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: leaping toward screen-left at full stretch, jaws wide open, forelegs reaching, at the moment of the bite.\none of the Devil's hounds: a long, lean, long-legged hound like a coyote stretched thin, with a narrow head, big pointed ears, a long thin muzzle, a ragged ridge of hair along its spine and a thin tail. Its coat is ash grey with soft mauve shadow, its eyes small and pale lime-green, never red; a small raspberry-rose tag hangs from the ring of its plain grey collar.\nStyle: a painted illustration for a Western horror comedy, in broad flat planes like a moonlit oil sketch simplified to poster shapes: big simple shapes, a few confident strokes, no fine texture, no hatching, no grain. Every figure and machine is drawn in full and reads as one solid shape, with a thin deep bottle-green contour line, and the edges that face the moon (its top and its left side) carry a thin bright rim of lime-green moonlight. The light is a huge lime-green moon, a yellow-green halfway between lemon and leaf green: it lays a clear yellow-green on every lit top and edge. Shade is light and soft, never deep: a shadow side is a dusky sage green or a dusky mauve at a middle value, so every part keeps its own colour in shadow, and only the thin contour line is dark. Nothing is black. The Devil's own black (his coat, hat and boots, his horse, and his engine's iron) is a dark charcoal plum with lighter plum-grey planes where it turns, and the lime on its edges. Colours are clear where the moon falls. Hell's fire burns cold: the stolen engine's firebox, lamps and sparks burn lime-white, and the Devil's branding fires and furnaces burn blue-white. The one warm colour is a deep raspberry rose (a cool crimson-pink leaning to magenta, never scarlet, never orange), and it marks only what the Devil owns: his tags, his brands, his danger flags and the driving wheels of his engine. No orange, no gold, no brass, no copper, no yellow-orange, no red-orange and no warm brown light anywhere.\nOne flat colour on each large part with one step of shade and the lime rim; hair, cloth and hide are a few big shapes, never many small locks or folds. A figure's own colours are the ones its description names; the moon only lights them.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, steam, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-2/raw/char.hound.idle.png",
+   "sha256": "7be847b671668fa377bd0233dcf8bc6af4e2e6801b3cbe5c124271d16dc44b88"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "604c62ab51e9a1fb9b67ef090aa8715a0fce340b0c725375a765ec539b570c15",
+ "generation_id": "fc2625b9-ae42-419c-934d-b085826762ca",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-41-06-01a26f34-e18d-73a0-b678-20542dcbc4b6.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f34-e18d-73a0-b678-20542dcbc4b6/exec-d9ad9446-6f71-41ca-87d7-43ee903d1640.png",
+ "wall_seconds": 52.3,
+ "tool_seconds": 30.0
+}

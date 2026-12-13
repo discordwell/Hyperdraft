@@ -1,0 +1,787 @@
+{
+  "unit": "skate",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "skate-1",
+      "name": "skate., EA's skateboarding series, its cities San Vanelona and San Vansterdam and its Hall of Meat",
+      "kind": "name",
+      "owner": "a video game (skate.)",
+      "match": [
+        "san vanelona",
+        "san vansterdam",
+        "hall of meat"
+      ],
+      "instead": "a city and an injury count of the game's own",
+      "why": "[read: skate R14; read: skate R15; read: skate R17] the series' cities and its injury tracker"
+    },
+    {
+      "id": "skate-2",
+      "name": "skate.'s Flick-It: tricks put in as stick gestures, rated for accuracy and speed",
+      "kind": "mechanic",
+      "owner": "a video game (skate.)",
+      "match": [],
+      "instead": "a trick chosen as a card, not drawn as a gesture",
+      "why": "[read: skate R13; read: skate R16] the prototype and its ratings"
+    },
+    {
+      "id": "skate-3",
+      "name": "OlliOlli and OlliOlli World, with Radlandia, Gnarvana and Olliwood",
+      "kind": "name",
+      "owner": "a video game (OlliOlli World)",
+      "match": [
+        "olliolli",
+        "radlandia",
+        "gnarvana",
+        "olliwood"
+      ],
+      "instead": "a world and a goal of the game's own",
+      "why": "[read: skate R18; read: skate R21] the series, its world and its quest's goal"
+    },
+    {
+      "id": "skate-4",
+      "name": "OlliOlli's press-to-land: a landing timed by a button, a sketchy landing cutting most of the points",
+      "kind": "mechanic",
+      "owner": "a video game (OlliOlli World)",
+      "match": [],
+      "instead": "a chain that is cashed or lost, without a timed landing input",
+      "why": "[read: skate R18; read: skate R20] the landing as the series' core"
+    },
+    {
+      "id": "skate-5",
+      "name": "OlliOlli World's mystical skate gods and its skate wizard",
+      "kind": "character",
+      "owner": "a video game (OlliOlli World)",
+      "match": [
+        "skate gods",
+        "skate wizard"
+      ],
+      "instead": "the owner's dark gods, who sell power that costs later and shrug at a 720 (LN264)",
+      "why": "[read: skate R21; read: skate R61] the store's skate gods and the interview's skate wizard; copy check in skate.md section 8"
+    },
+    {
+      "id": "skate-6",
+      "name": "Session: Skate Sim",
+      "kind": "name",
+      "owner": "a video game (Session: Skate Sim)",
+      "match": [
+        "session skate sim"
+      ],
+      "instead": "",
+      "why": "[read: skate R22; read: skate R23] the title"
+    },
+    {
+      "id": "skate-7",
+      "name": "Session's dual-stick feet: each stick one foot, no scoring system",
+      "kind": "mechanic",
+      "owner": "a video game (Session: Skate Sim)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R23] the store's account of its controls"
+    },
+    {
+      "id": "skate-8",
+      "name": "Skater XL",
+      "kind": "name",
+      "owner": "a video game (Skater XL)",
+      "match": [
+        "skater xl"
+      ],
+      "instead": "",
+      "why": "[read: skate R24; read: skate R25] the title"
+    },
+    {
+      "id": "skate-9",
+      "name": "Skater XL's Independent Foot Control: each thumbstick the matching foot, no tricks programmed in",
+      "kind": "mechanic",
+      "owner": "a video game (Skater XL)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R25] the store's account of its controls"
+    },
+    {
+      "id": "skate-10",
+      "name": "Jet Set Radio, Jet Grind Radio, Tokyo-to, the Rokkaku Group, its gangs, DJ Professor K and Captain Onishima",
+      "kind": "name",
+      "owner": "a video game (Jet Set Radio)",
+      "match": [
+        "jet set radio",
+        "jet grind radio",
+        "tokyo to",
+        "rokkaku",
+        "love shockers",
+        "noise tanks",
+        "poison jam",
+        "professor k",
+        "onishima",
+        "devil's contract"
+      ],
+      "instead": "a city, gangs and pursuers of the game's own",
+      "why": "[read: skate R26] the game's names, its city, its gangs and its pursuers"
+    },
+    {
+      "id": "skate-11",
+      "name": "Jet Set Radio's graffiti tagging against a timer while riot police chase, deadlier the more is tagged",
+      "kind": "mechanic",
+      "owner": "a video game (Jet Set Radio)",
+      "match": [],
+      "instead": "pursuers who want something of the skater (LN259 to LN261), not to stop vandalism",
+      "why": "[read: skate R26] its street levels; copy check in skate.md section 8"
+    },
+    {
+      "id": "skate-12",
+      "name": "Bomb Rush Cyberfunk, the Bomb Rush Crew, its cyberheads, boostpacks and Project Algo",
+      "kind": "name",
+      "owner": "a video game (Bomb Rush Cyberfunk)",
+      "match": [
+        "bomb rush cyberfunk",
+        "bomb rush crew",
+        "cyberhead",
+        "boostpack",
+        "project algo"
+      ],
+      "instead": "crews and gear of the game's own",
+      "why": "[read: skate R27; read: skate R28] the game's names"
+    },
+    {
+      "id": "skate-13",
+      "name": "Bomb Rush Cyberfunk's REP from graffiti, police that scale up as the crew vandalizes, and boost from long combos",
+      "kind": "mechanic",
+      "owner": "a video game (Bomb Rush Cyberfunk)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R27; read: skate R28] the store's facts; copy check in skate.md section 8"
+    },
+    {
+      "id": "skate-14",
+      "name": "Skate Story and its Emptylands",
+      "kind": "name",
+      "owner": "a video game (Skate Story)",
+      "match": [
+        "skate story",
+        "emptylands"
+      ],
+      "instead": "",
+      "why": "[read: skate R29; read: skate R30] the title and its place"
+    },
+    {
+      "id": "skate-15",
+      "name": "Skate Story's deal: the Devil gives a demon of glass a skateboard to skate to the Moon and swallow it, and gear is bought by selling the soul",
+      "kind": "mechanic",
+      "owner": "a video game (Skate Story)",
+      "match": [],
+      "instead": "the dark gods' power taken by choice and paid later, skipped by a big enough trick (LN262 to LN264)",
+      "why": "[read: skate R29; read: skate R30] the store's premise; copy check in skate.md section 8"
+    },
+    {
+      "id": "skate-16",
+      "name": "Rollerdrome, the Matterhorn Corporation, Kara Hassan and the House Players",
+      "kind": "name",
+      "owner": "a video game (Rollerdrome)",
+      "match": [
+        "rollerdrome",
+        "matterhorn corporation",
+        "kara hassan",
+        "house players"
+      ],
+      "instead": "",
+      "why": "[read: skate R31] the game's names"
+    },
+    {
+      "id": "skate-17",
+      "name": "Rollerdrome's tricks and grinds that reload the guns, and kills that restore health",
+      "kind": "mechanic",
+      "owner": "a video game (Rollerdrome)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R31; read: skate R32] its dual-purpose design; copy check in skate.md section 8"
+    },
+    {
+      "id": "skate-18",
+      "name": "SSX and SSX Tricky, with Tokyo Megaplex, Merqury City and Uber tricks",
+      "kind": "name",
+      "owner": "a video game (SSX)",
+      "match": [
+        "ssx",
+        "tokyo megaplex",
+        "merqury city",
+        "uber trick",
+        "uber tricks"
+      ],
+      "instead": "",
+      "why": "[read: skate R33; read: skate R34] the series' names"
+    },
+    {
+      "id": "skate-19",
+      "name": "SSX Tricky's boost bar: tricks fill it, a full bar opens Uber tricks, six spell TRICKY for unlimited boost",
+      "kind": "mechanic",
+      "owner": "a video game (SSX)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R34] the Uber system"
+    },
+    {
+      "id": "skate-20",
+      "name": "720°, Atari Games' skateboarding arcade game of 1986",
+      "kind": "name",
+      "owner": "a video game (720°)",
+      "match": [],
+      "look": "a skating game titled by a spin's degrees, with the number and a degree sign",
+      "instead": "the 720 is the owner's own number (LN264) and free; a title set like the arcade game's is not",
+      "why": "[read: skate R1] the title; the number is a line of belongs/own.txt, so no match string holds it"
+    },
+    {
+      "id": "skate-21",
+      "name": "720°'s clock and killer bees: when the timer runs out a swarm chases the skater under SKATE OR DIE!, and points buy tickets into parks",
+      "kind": "mechanic",
+      "owner": "a video game (720°)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R1] its gameplay"
+    },
+    {
+      "id": "skate-22",
+      "name": "Skate or Die!, EA's 1987 game, and its skaters",
+      "kind": "name",
+      "owner": "a video game (Skate or Die!)",
+      "match": [
+        "skate or die",
+        "rodney recloose",
+        "bionic lester",
+        "poseur pete",
+        "aggro eddie"
+      ],
+      "instead": "",
+      "why": "[read: skate R35; read: skate R1; read: skate R38] the title, also 720°'s caption (1986) and an alternative title of Gleaming the Cube; its characters"
+    },
+    {
+      "id": "skate-23",
+      "name": "Thrasher Presents Skate and Destroy",
+      "kind": "name",
+      "owner": "a video game (Thrasher Presents Skate and Destroy)",
+      "match": [
+        "skate and destroy"
+      ],
+      "instead": "",
+      "why": "[read: skate R71] the 1999 game sponsored by the magazine"
+    },
+    {
+      "id": "skate-24",
+      "name": "Rollerball and its star Jonathan E.",
+      "kind": "name",
+      "owner": "a film (Rollerball, 1975)",
+      "match": [
+        "rollerball",
+        "jonathan e"
+      ],
+      "instead": "",
+      "why": "[read: skate R36] the film and its hero"
+    },
+    {
+      "id": "skate-25",
+      "name": "Rollerball's corporate sport whose rules are changed to kill its star",
+      "kind": "mechanic",
+      "owner": "a film (Rollerball, 1975)",
+      "match": [],
+      "instead": "",
+      "why": "[read: skate R36] its plot"
+    },
+    {
+      "id": "skate-26",
+      "name": "Thrashin', its Daggers and Ramp Locals",
+      "kind": "name",
+      "owner": "a film (Thrashin', 1986)",
+      "match": [
+        "thrashin",
+        "ramp locals"
+      ],
+      "instead": "",
+      "why": "[read: skate R37] the film and its rival crews"
+    },
+    {
+      "id": "skate-27",
+      "name": "Gleaming the Cube",
+      "kind": "name",
+      "owner": "a film (Gleaming the Cube, 1989)",
+      "match": [
+        "gleaming the cube"
+      ],
+      "instead": "",
+      "why": "[read: skate R38] the film's title, from a 1983 magazine interview"
+    },
+    {
+      "id": "skate-28",
+      "name": "Dogtown and Z-Boys",
+      "kind": "name",
+      "owner": "a film (Dogtown and Z-Boys, 2001)",
+      "match": [
+        "dogtown and z boys"
+      ],
+      "instead": "",
+      "why": "[read: skate R40] the documentary"
+    },
+    {
+      "id": "skate-29",
+      "name": "Lords of Dogtown",
+      "kind": "name",
+      "owner": "a film (Lords of Dogtown, 2005)",
+      "match": [
+        "lords of dogtown"
+      ],
+      "instead": "",
+      "why": "[read: skate R41] the feature film"
+    },
+    {
+      "id": "skate-30",
+      "name": "The Z-Boys, the Zephyr Competition Team of Dogtown",
+      "kind": "name",
+      "owner": "an organisation (Zephyr Competition Team)",
+      "match": [
+        "z boys",
+        "zephyr competition team",
+        "dogtown"
+      ],
+      "instead": "a crew of the game's own; skating drained pools is history and free",
+      "why": "[read: skate R39] the team and its home's nickname"
+    },
+    {
+      "id": "skate-31",
+      "name": "Back to the Future Part II and its Hill Valley",
+      "kind": "name",
+      "owner": "a film (Back to the Future Part II, 1989)",
+      "match": [
+        "back to the future",
+        "hill valley"
+      ],
+      "instead": "",
+      "why": "[read: skate R42] the film and its town"
+    },
+    {
+      "id": "skate-32",
+      "name": "Back to the Future Part II's hoverboard and its chase",
+      "kind": "look",
+      "owner": "a film (Back to the Future Part II, 1989)",
+      "match": [],
+      "look": "a skateboard-like board floating above the street, ridden in a chase by a bully's gang",
+      "instead": "the hoverboard as an idea, first in a 1967 novel, is free; a far-future board of the game's own design",
+      "why": "[read: skate R42; read: skate R43] the film made the hoverboard famous"
+    },
+    {
+      "id": "skate-33",
+      "name": "Prayer of the Rollerboys and its Heaven Mist",
+      "kind": "name",
+      "owner": "a film (Prayer of the Rollerboys, 1991)",
+      "match": [
+        "prayer of the rollerboys",
+        "rollerboys",
+        "heaven mist"
+      ],
+      "instead": "",
+      "why": "[read: skate R44] the film, its gang and its drug"
+    },
+    {
+      "id": "skate-34",
+      "name": "Solarbabies and its Eco Protectorate",
+      "kind": "name",
+      "owner": "a film (Solarbabies, 1986)",
+      "match": [
+        "solarbabies",
+        "eco protectorate"
+      ],
+      "instead": "",
+      "why": "[read: skate R45] the film and its regime"
+    },
+    {
+      "id": "skate-35",
+      "name": "Snow Crash, its Kouriers, burbclaves and Hiro Protagonist",
+      "kind": "name",
+      "owner": "a book (Snow Crash, Neal Stephenson)",
+      "match": [
+        "snow crash",
+        "kourier",
+        "burbclave",
+        "hiro protagonist"
+      ],
+      "instead": "a courier on a board is a trope and free",
+      "why": "[read: skate R46] the novel and its words"
+    },
+    {
+      "id": "skate-36",
+      "name": "Chopper, Marlon Shakespeare, 2000 AD's sky-surfer, the Midnight Surfer, his Powerboard and the Supersurf contest",
+      "kind": "character",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "marlon shakespeare",
+        "midnight surfer",
+        "supersurf",
+        "powerboard"
+      ],
+      "instead": "a skater of the game's own; 2000 AD itself is style's row",
+      "why": "[read: skate R47; read: skate R48] the character, his names and his race"
+    },
+    {
+      "id": "skate-37",
+      "name": "Chopper's story: an illegal board race in a fanatic future city, its rider hunted and threatened with death by its Judges",
+      "kind": "mechanic",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [],
+      "instead": "pursuers who want loot, a meal, their ground and a price (LN259 to LN262), not an arrest",
+      "why": "[read: skate R47] the Supersurf stories; copy check in skate.md section 8"
+    },
+    {
+      "id": "skate-38",
+      "name": "Brink!, its Soul-Skaters and Team X-Bladz",
+      "kind": "name",
+      "owner": "a film (Brink!, 1998)",
+      "match": [
+        "x bladz",
+        "soul skaters"
+      ],
+      "instead": "",
+      "why": "[read: skate R73] the film's crews"
+    },
+    {
+      "id": "skate-39",
+      "name": "Skatestopper, Intellicept's anti-skate device",
+      "kind": "brand",
+      "owner": "a company (Intellicept)",
+      "match": [
+        "skatestopper",
+        "skatestoppers"
+      ],
+      "instead": "an anti-skate bracket, the generic idea, under a name of the game's own",
+      "why": "[read: skate R68] a registered trademark used generically"
+    },
+    {
+      "id": "skate-40",
+      "name": "Skateboarding is not a crime, a skateboard company's slogan",
+      "kind": "phrase",
+      "owner": "a company (NHS, Inc.)",
+      "match": [
+        "skateboarding is not a crime"
+      ],
+      "instead": "",
+      "why": "[read: skate R67] begun by Powell Peralta in 1987, a brand line of NHS, Inc. from 1997"
+    },
+    {
+      "id": "skate-41",
+      "name": "Rollerblade, the inline skate brand",
+      "kind": "brand",
+      "owner": "a company (Rollerblade, Inc.)",
+      "match": [
+        "rollerblade",
+        "rollerblades",
+        "rollerblading"
+      ],
+      "instead": "inline skates",
+      "why": "[read: skate R64] the brand that names the kind"
+    },
+    {
+      "id": "skate-42",
+      "name": "Benihana, the restaurant chain a grab trick is named for",
+      "kind": "brand",
+      "owner": "a company (Benihana)",
+      "match": [
+        "benihana"
+      ],
+      "instead": "a grab named by its parts",
+      "why": "[read: skate R2] Lester Kasai's trick, named for the restaurants"
+    },
+    {
+      "id": "skate-43",
+      "name": "The Independent Truck Company, for which the Indy grab is named",
+      "kind": "brand",
+      "owner": "a company (Independent Truck Company)",
+      "match": [
+        "independent truck company"
+      ],
+      "instead": "the grab itself, a backside air with the back hand on the toe edge",
+      "why": "[read: skate R2] Duane Peters rode for the company"
+    },
+    {
+      "id": "skate-44",
+      "name": "Tony Hawk, the skater who first landed the 720 and the 900",
+      "kind": "person",
+      "owner": "a person (Tony Hawk)",
+      "match": [
+        "tony hawk"
+      ],
+      "instead": "a skater of the game's own; the 720 and the 900 are spins anyone may land",
+      "why": "[read: skate R2; read: skate R3] his first landings"
+    },
+    {
+      "id": "skate-45",
+      "name": "Lance Mountain, and the fakie mute 360 he and Neil Blender named with a slur",
+      "kind": "person",
+      "owner": "a person (Lance Mountain)",
+      "match": [
+        "lance mountain",
+        "gay twist"
+      ],
+      "instead": "a fakie 360 with a mute grab, described by its parts",
+      "why": "[read: skate R2] he suggested Hawk's 720; the trick's name and its reason"
+    },
+    {
+      "id": "skate-46",
+      "name": "Neil Blender and his Lien Air",
+      "kind": "person",
+      "owner": "a person (Neil Blender)",
+      "match": [
+        "neil blender",
+        "lien air"
+      ],
+      "instead": "a frontside air with a nose grab, described by its parts",
+      "why": "[read: skate R2; read: skate R53] \"Lien\" is Neil spelled backwards"
+    },
+    {
+      "id": "skate-47",
+      "name": "Mike McGill and his McTwist and McEgg",
+      "kind": "person",
+      "owner": "a person (Mike McGill)",
+      "match": [
+        "mike mcgill",
+        "mctwist",
+        "mcegg"
+      ],
+      "instead": "an inverted 540, described by its spin",
+      "why": "[read: skate R2; read: skate R53] his 540s"
+    },
+    {
+      "id": "skate-48",
+      "name": "Steve Caballero and the Caballerial",
+      "kind": "person",
+      "owner": "a person (Steve Caballero)",
+      "match": [
+        "steve caballero",
+        "caballerial",
+        "half cab"
+      ],
+      "instead": "a fakie 360 or 180 ollie, described by its spin",
+      "why": "[read: skate R56; read: skate R2] the trick named for him"
+    },
+    {
+      "id": "skate-49",
+      "name": "Christian Hosoi and the Christ Air",
+      "kind": "person",
+      "owner": "a person (Christian Hosoi)",
+      "match": [
+        "christian hosoi",
+        "christ air"
+      ],
+      "instead": "",
+      "why": "[read: skate R2] his trick"
+    },
+    {
+      "id": "skate-50",
+      "name": "Mike Smith and the Smith grind",
+      "kind": "person",
+      "owner": "a person (Mike Smith)",
+      "match": [
+        "smith grind"
+      ],
+      "instead": "a back-truck grind with the nose dipped",
+      "why": "[read: skate R56; read: skate R53] the frontside Smith by Mike Smith"
+    },
+    {
+      "id": "skate-51",
+      "name": "Chris Weddle, the deaf skater whose grab was called the mute",
+      "kind": "person",
+      "owner": "a person (Chris Weddle)",
+      "match": [
+        "chris weddle",
+        "mute air"
+      ],
+      "instead": "a backside grab named by where the hand goes; no name that mocks",
+      "why": "[read: skate R2] the grab's naming and its 2020 renaming"
+    },
+    {
+      "id": "skate-52",
+      "name": "Jeff Grosso and the Grossman air",
+      "kind": "person",
+      "owner": "a person (Jeff Grosso)",
+      "match": [
+        "jeff grosso",
+        "grossman air"
+      ],
+      "instead": "",
+      "why": "[read: skate R2] his grab"
+    },
+    {
+      "id": "skate-53",
+      "name": "The Madonna, Hawk's trick named for the singer",
+      "kind": "person",
+      "owner": "a person (Madonna)",
+      "match": [],
+      "look": "a trick or card called the Madonna, after Hawk's one-footed lien to tail",
+      "instead": "a one-footed grab to the tail, described by its parts",
+      "why": "[read: skate R2] named because Hawk and his friends were her fans"
+    },
+    {
+      "id": "skate-54",
+      "name": "The Sean Penn, a trick named for the actor",
+      "kind": "person",
+      "owner": "a person (Sean Penn)",
+      "match": [
+        "sean penn"
+      ],
+      "instead": "",
+      "why": "[read: skate R2] named as the opposite of the Madonna"
+    },
+    {
+      "id": "skate-55",
+      "name": "Alan Gelfand, whose nickname named the ollie",
+      "kind": "person",
+      "owner": "a person (Alan Gelfand)",
+      "match": [
+        "alan gelfand"
+      ],
+      "instead": "the ollie, the sport's common word for the popped jump, is free",
+      "why": "[read: skate R56] the ollie named for him"
+    },
+    {
+      "id": "skate-56",
+      "name": "Rodney Mullen, who made the flat-ground ollie, the kickflip, the heelflip and the impossible",
+      "kind": "person",
+      "owner": "a person (Rodney Mullen)",
+      "match": [
+        "rodney mullen"
+      ],
+      "instead": "the kickflip, heelflip and impossible are the sport's common names and free",
+      "why": "[read: skate R55; read: skate R56] his flips"
+    },
+    {
+      "id": "skate-57",
+      "name": "Darrell Miller and the Miller flip",
+      "kind": "person",
+      "owner": "a person (Darrell Miller)",
+      "match": [
+        "miller flip"
+      ],
+      "instead": "",
+      "why": "[read: skate R53] his lip trick"
+    },
+    {
+      "id": "skate-58",
+      "name": "Larry Bertlemann and the Bertslide",
+      "kind": "person",
+      "owner": "a person (Larry Bertlemann)",
+      "match": [
+        "bertslide",
+        "bert slide"
+      ],
+      "instead": "",
+      "why": "[read: skate R54] named for the surfer"
+    },
+    {
+      "id": "skate-59",
+      "name": "Duane Peters, the Master of Disaster",
+      "kind": "person",
+      "owner": "a person (Duane Peters)",
+      "match": [
+        "duane peters",
+        "master of disaster"
+      ],
+      "instead": "",
+      "why": "[read: skate R53; read: skate R2] the disaster and the Indy"
+    },
+    {
+      "id": "skate-60",
+      "name": "Tom Schaar, first to land a 1080",
+      "kind": "person",
+      "owner": "a person (Tom Schaar)",
+      "match": [
+        "tom schaar"
+      ],
+      "instead": "",
+      "why": "[read: skate R58; read: skate R59] the 1080 in 2012"
+    },
+    {
+      "id": "skate-61",
+      "name": "Mitchie Brusco, first to land a 1260",
+      "kind": "person",
+      "owner": "a person (Mitchie Brusco)",
+      "match": [
+        "mitchie brusco"
+      ],
+      "instead": "",
+      "why": "[read: skate R2] the 1260 in 2019"
+    },
+    {
+      "id": "skate-62",
+      "name": "Gui Khury, first to land a 1080 on a vert ramp",
+      "kind": "person",
+      "owner": "a person (Gui Khury)",
+      "match": [
+        "gui khury"
+      ],
+      "instead": "",
+      "why": "[read: skate R58] the 1080 in 2020"
+    },
+    {
+      "id": "skate-63",
+      "name": "Arisa Trew, the first woman to land a 720 in competition",
+      "kind": "person",
+      "owner": "a person (Arisa Trew)",
+      "match": [
+        "arisa trew"
+      ],
+      "instead": "",
+      "why": "[read: skate R60] the 720 in 2023"
+    },
+    {
+      "id": "skate-64",
+      "name": "Danny Way, first to land an Indy 720",
+      "kind": "person",
+      "owner": "a person (Danny Way)",
+      "match": [
+        "danny way"
+      ],
+      "instead": "",
+      "why": "[read: skate R2; read: skate R57] his 720 and his near 900"
+    },
+    {
+      "id": "skate-65",
+      "name": "Shaun White, skateboarder and snowboarder",
+      "kind": "person",
+      "owner": "a person (Shaun White)",
+      "match": [
+        "shaun white"
+      ],
+      "instead": "",
+      "why": "[read: skate R59] his missed 1080s"
+    },
+    {
+      "id": "skate-66",
+      "name": "Tony Alva of the Z-Boys",
+      "kind": "person",
+      "owner": "a person (Tony Alva)",
+      "match": [
+        "tony alva"
+      ],
+      "instead": "",
+      "why": "[read: skate R41; read: skate R2] the film's three leads; Alva made the frontside air popular"
+    },
+    {
+      "id": "skate-67",
+      "name": "Stacy Peralta of the Z-Boys",
+      "kind": "person",
+      "owner": "a person (Stacy Peralta)",
+      "match": [
+        "stacy peralta"
+      ],
+      "instead": "",
+      "why": "[read: skate R40; read: skate R41] the documentary's director, a Z-Boy"
+    },
+    {
+      "id": "skate-68",
+      "name": "Jay Adams of the Z-Boys",
+      "kind": "person",
+      "owner": "a person (Jay Adams)",
+      "match": [
+        "jay adams"
+      ],
+      "instead": "",
+      "why": "[read: skate R41] a Z-Boy"
+    }
+  ]
+}

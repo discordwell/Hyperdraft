@@ -1,0 +1,162 @@
+{
+ "tool": "player-cause",
+ "game": "beast",
+ "arm": "game=beast p4 probes=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "player": {
+  "bot": "p4",
+  "t2": {
+   "probes": true
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "wider": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "beam": 50,
+   "maxNodes": 600
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "limits": {
+  "width": 5,
+  "margin": 1,
+  "turnShare": 0.02,
+  "every": 1
+ },
+ "turns": {
+  "read": 3415,
+  "beaten": 265,
+  "share": 0.07759882869692533,
+  "meanGain": 22.67,
+  "chance": 354,
+  "worst": [
+   {
+    "seed": 1000731,
+    "fight": 6,
+    "turn": 10,
+    "gain": 1152.5,
+    "made": "End turn",
+    "wider": "Put Up Bars, then Jump Scare, then Duck, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1001214,
+    "fight": 4,
+    "turn": 1,
+    "gain": 984.8,
+    "made": "End turn",
+    "wider": "Surprise!, then Put Up Bars, then Surprise!, then Duck, then End turn"
+   },
+   {
+    "seed": 1001263,
+    "fight": 3,
+    "turn": 1,
+    "gain": 178.9,
+    "made": "Jump Scare, then Duck, then Put Up Bars, then End turn",
+    "wider": "Jump Scare, then Air Horn, then Duck, then Put Up Bars, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000864,
+    "fight": 5,
+    "turn": 3,
+    "gain": 168.4,
+    "made": "Surprise!, then Hello, Everybody!, then Air Horn, then Duck, then End turn",
+    "wider": "Hello, Everybody!, then Air Horn, then Duck, then Surprise!, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000185,
+    "fight": 4,
+    "turn": 3,
+    "gain": 166.32,
+    "made": "Surprise!, then The Unboxing, then Duck, then Surprise!, then End turn",
+    "wider": "Surprise!, then The Unboxing, then Surprise!, then End turn"
+   },
+   {
+    "seed": 1001158,
+    "fight": 0,
+    "turn": 2,
+    "gain": 164,
+    "made": "Surprise!, then Surprise!, then Duck, then Surprise!, then End turn",
+    "wider": "Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1001179,
+    "fight": 0,
+    "turn": 2,
+    "gain": 164,
+    "made": "Surprise!, then Surprise!, then Duck, then Surprise!, then End turn",
+    "wider": "Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000920,
+    "fight": 2,
+    "turn": 2,
+    "gain": 162.7,
+    "made": "Surprise!, then Put Up Bars, then Duck, then Surprise!, then End turn",
+    "wider": "Surprise!, then Surprise!, then Double Dare, then Put Up Bars, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000934,
+    "fight": 1,
+    "turn": 1,
+    "gain": 162,
+    "made": "Lean In Hard, then Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
+    "wider": "Surprise!, then Surprise!, then Surprise!, then Lean In Hard, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000710,
+    "fight": 4,
+    "turn": 1,
+    "gain": 161.9,
+    "made": "Air Horn, then Duck, then Duck, then Hello, Everybody!, then Put Up Bars, then End turn",
+    "wider": "Hello, Everybody!, then Air Horn, then Duck, then Put Up Bars, then End turn: hold the door"
+   }
+  ]
+ },
+ "headline": {
+  "name": "runs won",
+  "n": 200,
+  "base": 0.355,
+  "wider": 0.42,
+  "diff": 0.065,
+  "lo": 0.01671435287175934,
+  "hi": 0.11328564712824066,
+  "gained": 19,
+  "lost": 6,
+  "stalled": {
+   "base": 0,
+   "wider": 0
+  }
+ },
+ "verdict": "player",
+ "reasons": [
+  "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 265 of 3415 turns (7.8%, over the line of 2.0%), by 22.67 HP on average",
+  "runs won moves from 0.355 to 0.420 with the wider player, +0.065 [+0.017, +0.113] (19 pairs gained, 6 lost)"
+ ],
+ "contentHash": "de4be12713aad953",
+ "code": {
+  "engineHash": "acefff3bdb7c3b17",
+  "playerHash": "fe123943d6b707d8",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
+ }
+}

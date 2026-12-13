@@ -1,0 +1,28 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-2/raw/panel.act3_open.png",
+ "prompt": "The reference images show the Devil (the first), the stolen engine (the second) and Daisy, a brown-and-white dairy cow (the third). Draw those same characters and that same engine, each matching its shape, face, markings, clothes and colours exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nThe Devil: the Devil as a courteous cattleman: very tall and thin, long-legged, in a long black frock coat to his knees, a black waistcoat, a white shirt with a thin black string tie, black trousers and tall black riding boots, and a wide flat-brimmed black hat with a low crown and a deep raspberry-rose hatband; two short curved horns of pale bone come up through two holes cut in the brim. His skin is the pale grey of cold ash, never red; a long narrow face with high cheekbones, a neat pointed black beard and a thin moustache, pale lime-green eyes and a small polite smile. Long thin pale-grey hands. His coat, waistcoat, trousers, boots and hat are the Devil's own black, a dark charcoal plum with plum-grey planes where the cloth turns, never green. And his horse: a magnificent black horse, the Devil's own dark charcoal plum with plum-grey planes on its muscles, huge, long-legged and powerful, its long mane and tail streaming, its eyes pale lime-green, with a black saddle and bridle and a deep raspberry-rose saddle cloth.\nA story picture for a Western horror comedy set in Cow Hell, wide landscape format, shown whole on the screen: Side-on: the stolen black-green engine with its raspberry-rose driving wheels, steel connecting rods pumping and lime-white sparks flying from its stack, climbs across a tall wooden trestle high over a canyon; a huge lime-green moon hangs below the trestle and lights everything from beneath; far behind, the trestle burns with lime-white flames. Beside the train, on a high ridge of ash-grey grass level with the track, the Devil gallops his huge black horse, and he and his horse are as tall as the engine, half lost in smoke; he has stopped smiling and rides without a word, looking at the cab. In the cab window Daisy the brown-and-white cow looks straight ahead. The place: the high range over the moon: pale ash-grey grass and violet rock canyons crossed by tall wooden trestles, the line so high that a huge lime-green moon hangs below it and lights everything from beneath; burning trestles flame lime-white and lemon, never orange; far ahead along the rim the first light is pale rose and lemon; the shadows are deep bottle green.\nStyle: a painted illustration for a Western horror comedy, in broad flat planes like a moonlit oil sketch simplified to poster shapes: big simple shapes, a few confident strokes, no fine texture, no hatching, no grain. Every figure and machine is drawn in full and reads as one solid shape, with a thin deep bottle-green contour line, and the edges that face the moon (its top and its left side) carry a thin bright rim of lime-green moonlight. The light is a huge lime-green moon, a yellow-green halfway between lemon and leaf green: it lays a clear yellow-green on every lit top and edge. Shade is light and soft, never deep: a shadow side is a dusky sage green or a dusky mauve at a middle value, so every part keeps its own colour in shadow, and only the thin contour line is dark. Nothing is black. The Devil's own black (his coat, hat and boots, his horse, and his engine's iron) is a dark charcoal plum with lighter plum-grey planes where it turns, and the lime on its edges. Colours are clear where the moon falls. Hell's fire burns cold: the stolen engine's firebox, lamps and sparks burn lime-white, and the Devil's branding fires and furnaces burn blue-white. The one warm colour is a deep raspberry rose (a cool crimson-pink leaning to magenta, never scarlet, never orange), and it marks only what the Devil owns: his tags, his brands, his danger flags and the driving wheels of his engine. No orange, no gold, no brass, no copper, no yellow-orange, no red-orange and no warm brown light anywhere.\nA few large flat shapes and wide calm areas of sky and ground; nothing small and busy. The place takes its colour from its own ground, sky, smoke and stone under the lime moon; where it is dark, the dark is a dusky bottle green, plum or iron blue at a middle value, never black. The rose is only on what the Devil owns.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-2/raw/char.engine.idle.png",
+   "sha256": "ee068b8d7c661d74ca09593e18b8b35c5d5be2a5f3da8898c217f09f72c8fd9d"
+  },
+  {
+   "path": "art-runs/yard-last-train/style/draft-2/raw/sheet.player.png",
+   "sha256": "82a69014028f7d66540a9b4b79a34a395db7d86eb3e917a40771fec12a1974b6"
+  },
+  {
+   "path": "art-runs/yard-last-train/style/draft-2/raw/sheet.villain.png",
+   "sha256": "040ad046ae260abd4be17ff85efde63ae4b3d38ab40fe966abbb11c10a09eeb2"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "52255b5b78f4bc8e94f008086fce79801737d6c7fbc83dfe095fdf06cce16105",
+ "generation_id": "8d656223-8bd1-4f9b-a6a8-9f697c03cc3b",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-45-48-01a26f39-2d0f-7550-92c8-5cc390c0e3b7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f39-2d0f-7550-92c8-5cc390c0e3b7/exec-646c51d8-170e-4430-b774-bbcfdc922fb2.png",
+ "wall_seconds": 76.7,
+ "tool_seconds": 44.3
+}

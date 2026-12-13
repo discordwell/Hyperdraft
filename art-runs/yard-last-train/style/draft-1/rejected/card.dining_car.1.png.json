@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/card.dining_car.png",
+ "prompt": "From a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: Dining Car: inside a small railway dining car at night, three dairy cows of different colours sit on benches at a table with a white tablecloth, a lamp glowing lemon-white over them, mugs on the table; through the window the violet night and rose sky of Cow Hell rushing by.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nA card's picture: one clear subject, large and centred, read at a glance at a small size, with a simple background of the place's own sky and ground. No border, no frame, no text, no letters, no numbers.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "240ad240937c1da3e3c83bb29d2b33b5c7300b184618a3acb8b28da8c3adc750",
+ "generation_id": "1c2bc5f4-99d2-4fcb-a2f7-ac6ba89846cb",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-27-16-01a26f28-38f1-77f3-9921-4aa6f5291b8a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f28-38f1-77f3-9921-4aa6f5291b8a/exec-fa714886-c1f0-45ce-a092-6c8dd48a7c7a.png",
+ "wall_seconds": 41.0,
+ "tool_seconds": 24.2
+}

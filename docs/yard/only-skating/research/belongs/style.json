@@ -1,0 +1,714 @@
+{
+  "unit": "style",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "style-1",
+      "name": "Astartes, a fan film of Warhammer 40,000 by Syama Pedersen",
+      "kind": "name",
+      "owner": "a film (Astartes, 2018)",
+      "match": [
+        "astartes"
+      ],
+      "instead": "the finish (weight, grit, light) on the game's own designs; never the film's title",
+      "why": "[read: style R2; read: style R3; read: style R27] five parts, 2018 to 2020; the title also names Warhammer 40,000's Space Marines, whose rows are grimdark's"
+    },
+    {
+      "id": "style-2",
+      "name": "Astartes' armoured squad boarding a ship, its shots and choreography",
+      "kind": "look",
+      "owner": "a film (Astartes, 2018)",
+      "match": [],
+      "look": "five silent armoured super-soldiers in computer animation storming a ship's corridors and cutting down cultists",
+      "instead": "weight, a cold observing eye and haze-lit light on the game's own figures; the armour, squad, ship, chapter, shots and story are never drawn",
+      "why": "[read: style R2; read: style R5; read: style R8] wordless, weighty, a boarding action on a Chaos ship"
+    },
+    {
+      "id": "style-3",
+      "name": "Syama Pedersen, maker of Astartes",
+      "kind": "person",
+      "owner": "a person (Syama Pedersen)",
+      "match": [
+        "syama pedersen"
+      ],
+      "instead": "",
+      "why": "[read: style R1; read: style R3] the film's maker; no prompt names him"
+    },
+    {
+      "id": "style-4",
+      "name": "Digital Bones Animation, Syama Pedersen's studio",
+      "kind": "brand",
+      "owner": "a company (Digital Bones Animation)",
+      "match": [
+        "digital bones"
+      ],
+      "instead": "",
+      "why": "[read: style R3] the studio named with the film"
+    },
+    {
+      "id": "style-5",
+      "name": "Blade Runner",
+      "kind": "name",
+      "owner": "a film (Blade Runner, 1982)",
+      "match": [
+        "blade runner"
+      ],
+      "instead": "",
+      "why": "[read: style R11] the film's title; a source of the finish's light"
+    },
+    {
+      "id": "style-6",
+      "name": "Blade Runner's city and its light",
+      "kind": "look",
+      "owner": "a film (Blade Runner, 1982)",
+      "match": [],
+      "look": "a rain-soaked, neon-lit future city in smoke, searchlight beams sweeping from airships, warm uplight on faces and hard backlight behind",
+      "instead": "backlight, smoke, shafts of light and a coloured practical source are cinema's common tools and free; the city, its airships and its neon streets are not",
+      "why": "[read: style R10] Cronenweth on backlight, smoke, shafts of light and neon"
+    },
+    {
+      "id": "style-7",
+      "name": "Jordan Cronenweth, cinematographer of Blade Runner",
+      "kind": "person",
+      "owner": "a person (Jordan Cronenweth)",
+      "match": [
+        "jordan cronenweth"
+      ],
+      "instead": "",
+      "why": "[read: style R10] no prompt names him"
+    },
+    {
+      "id": "style-8",
+      "name": "Aliens' colonial marines, colony and hive",
+      "kind": "look",
+      "owner": "a film (Aliens, 1986)",
+      "match": [],
+      "look": "a squad of colonial marines with flamethrowers in a dark creature hive and artificially aged colony sets filled with smoke",
+      "instead": "darkness with one fire source and aged surfaces are free; the marines, their kit, the creature, the ship and the colony are not",
+      "why": "[read: style R12] the hive kept dark; aged sets; fire and heavy smoke; the film's name row is xenos's"
+    },
+    {
+      "id": "style-9",
+      "name": "Saving Private Ryan",
+      "kind": "name",
+      "owner": "a film (Saving Private Ryan, 1998)",
+      "match": [
+        "saving private ryan"
+      ],
+      "instead": "",
+      "why": "[read: style R13] the film's title; a source of the finish's grade"
+    },
+    {
+      "id": "style-10",
+      "name": "Saving Private Ryan's landing as Kaminski shot it",
+      "kind": "look",
+      "owner": "a film (Saving Private Ryan, 1998)",
+      "match": [],
+      "look": "a beach landing in a desaturated, blue-cast image with deep blacks, streaked shutter and a low camera among smoke",
+      "instead": "desaturation and silver retention are lab techniques anyone may use; the landing's staging is not",
+      "why": "[read: style R13; read: style R14] ENR, deeper blacks, blue hue, shutter, low camera"
+    },
+    {
+      "id": "style-11",
+      "name": "Gears of War",
+      "kind": "name",
+      "owner": "a video game (Gears of War)",
+      "match": [
+        "gears of war"
+      ],
+      "instead": "",
+      "why": "[read: style R15] the game's title; a source of the finish's weight"
+    },
+    {
+      "id": "style-12",
+      "name": "Gears of War's art theme, Destroyed Beauty",
+      "kind": "phrase",
+      "owner": "a video game (Gears of War)",
+      "match": [
+        "destroyed beauty"
+      ],
+      "instead": "a ruined, once-beautiful place is a common setting; not this phrase as a theme",
+      "why": "[read: style R15] the theme that guided its visuals and music"
+    },
+    {
+      "id": "style-13",
+      "name": "2000 AD, the British weekly science-fiction comic, and its host Tharg the Mighty",
+      "kind": "name",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "2000 ad",
+        "2000ad",
+        "tharg the mighty",
+        "tharg"
+      ],
+      "instead": "black-and-white British science-fiction ink of the 1980s as a way of drawing; never the title or its host",
+      "why": "[read: style R17] weekly from 1977; Tharg its fictional editor"
+    },
+    {
+      "id": "style-14",
+      "name": "Judge Dredd, Judge Death and Judge Anderson of Mega-City One, and Dredd's Lawgiver pistol",
+      "kind": "character",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "judge dredd",
+        "dredd",
+        "judge death",
+        "judge anderson",
+        "lawgiver"
+      ],
+      "instead": "a faceless lawman of a police state is a trope; not these judges or this pistol",
+      "why": "[read: style R17; read: style R21] the strip's characters and Dredd's pistol; Mega-City One's place row is grimdark's"
+    },
+    {
+      "id": "style-15",
+      "name": "Judge Dredd's design as Carlos Ezquerra drew it",
+      "kind": "look",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [],
+      "look": "a helmet that hides all but the mouth and jaw, black leather with body armour, zips and chains",
+      "instead": "an armoured, faceless enforcer is free; this helmet and costume are not",
+      "why": "[read: style R21] Ezquerra added body-armour, zips and chains to a black-leather costume; the helmet obscures all but mouth and jaw"
+    },
+    {
+      "id": "style-16",
+      "name": "Nemesis the Warlock, his ship the Blitzspear, and Torquemada, Grand Master of Termight",
+      "kind": "character",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "nemesis the warlock",
+        "torquemada",
+        "blitzspear",
+        "be pure be vigilant behave"
+      ],
+      "instead": "a fanatical human empire that exterminates aliens is a trope; not these characters, their ship or the motto. Torquemada is also a historical inquisitor, whose name the game leaves alone for the strip's sake",
+      "why": "[read: style R18] the strip's hero, villain, ship and motto; Termight's place row is grimdark's"
+    },
+    {
+      "id": "style-17",
+      "name": "Kevin O'Neill's designs for Nemesis the Warlock",
+      "kind": "look",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [],
+      "look": "a horned, dragon-headed, fire-breathing alien hero and a far-future Terran Empire drawn grotesque and intricate",
+      "instead": "grotesque, intricate ink is a way of drawing; these designs are not",
+      "why": "[read: style R18; read: style R19] the horned head from the Blitzspear's nose; O'Neill's grotesque style"
+    },
+    {
+      "id": "style-18",
+      "name": "2000 AD's other characters of the 1980s: Strontium Dog's Johnny Alpha, Rogue Trooper, Slaine, the ABC Warriors, Halo Jones",
+      "kind": "character",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "strontium dog",
+        "johnny alpha",
+        "rogue trooper",
+        "slaine",
+        "abc warriors",
+        "halo jones"
+      ],
+      "instead": "",
+      "why": "[read: style R17] series named in the comic's history; Games Workshop renamed its own game so as not to clash with Rogue Trooper"
+    },
+    {
+      "id": "style-19",
+      "name": "Pat Mills, 2000 AD's founding editor and writer",
+      "kind": "person",
+      "owner": "a person (Pat Mills)",
+      "match": [
+        "pat mills"
+      ],
+      "instead": "",
+      "why": "[read: style R17]"
+    },
+    {
+      "id": "style-20",
+      "name": "John Wagner, co-creator of Judge Dredd",
+      "kind": "person",
+      "owner": "a person (John Wagner)",
+      "match": [
+        "john wagner"
+      ],
+      "instead": "",
+      "why": "[read: style R21]"
+    },
+    {
+      "id": "style-21",
+      "name": "Brian Bolland, a 2000 AD Judge Dredd artist",
+      "kind": "person",
+      "owner": "a person (Brian Bolland)",
+      "match": [
+        "brian bolland"
+      ],
+      "instead": "",
+      "why": "[read: style R23] no prompt names him"
+    },
+    {
+      "id": "style-22",
+      "name": "Kevin O'Neill, artist of Nemesis the Warlock",
+      "kind": "person",
+      "owner": "a person (Kevin O'Neill)",
+      "match": [
+        "kevin o'neill"
+      ],
+      "instead": "",
+      "why": "[read: style R19] no prompt names him"
+    },
+    {
+      "id": "style-23",
+      "name": "Carlos Ezquerra, designer of Judge Dredd",
+      "kind": "person",
+      "owner": "a person (Carlos Ezquerra)",
+      "match": [
+        "carlos ezquerra",
+        "ezquerra"
+      ],
+      "instead": "",
+      "why": "[read: style R20] no prompt names him"
+    },
+    {
+      "id": "style-24",
+      "name": "Mike McMahon, a 2000 AD artist",
+      "kind": "person",
+      "owner": "a person (Mike McMahon)",
+      "match": [
+        "mike mcmahon"
+      ],
+      "instead": "",
+      "why": "[read: style R17] no prompt names him"
+    },
+    {
+      "id": "style-25",
+      "name": "Ian Gibson, a 2000 AD artist",
+      "kind": "person",
+      "owner": "a person (Ian Gibson)",
+      "match": [
+        "ian gibson"
+      ],
+      "instead": "",
+      "why": "[read: style R17] no prompt names him"
+    },
+    {
+      "id": "style-26",
+      "name": "Simon Bisley, a 2000 AD painter",
+      "kind": "person",
+      "owner": "a person (Simon Bisley)",
+      "match": [
+        "simon bisley"
+      ],
+      "instead": "",
+      "why": "[read: style R22] no prompt names him"
+    },
+    {
+      "id": "style-27",
+      "name": "Dave Gibbons, a 2000 AD artist",
+      "kind": "person",
+      "owner": "a person (Dave Gibbons)",
+      "match": [
+        "dave gibbons"
+      ],
+      "instead": "",
+      "why": "[read: style R17] no prompt names him"
+    },
+    {
+      "id": "style-28",
+      "name": "Bryan Talbot, an artist of Nemesis the Warlock",
+      "kind": "person",
+      "owner": "a person (Bryan Talbot)",
+      "match": [
+        "bryan talbot"
+      ],
+      "instead": "",
+      "why": "[read: style R18] no prompt names him"
+    },
+    {
+      "id": "style-29",
+      "name": "Massimo Belardinelli, a 2000 AD artist",
+      "kind": "person",
+      "owner": "a person (Massimo Belardinelli)",
+      "match": [
+        "massimo belardinelli",
+        "belardinelli"
+      ],
+      "instead": "",
+      "why": "[read: style R17] no prompt names him"
+    },
+    {
+      "id": "style-30",
+      "name": "John Hicklenton, an artist of Nemesis the Warlock",
+      "kind": "person",
+      "owner": "a person (John Hicklenton)",
+      "match": [
+        "john hicklenton",
+        "hicklenton"
+      ],
+      "instead": "",
+      "why": "[read: style R18] no prompt names him"
+    },
+    {
+      "id": "style-31",
+      "name": "Jesus Redondo, an artist of Nemesis the Warlock",
+      "kind": "person",
+      "owner": "a person (Jesus Redondo)",
+      "match": [
+        "jesus redondo"
+      ],
+      "instead": "",
+      "why": "[read: style R18] no prompt names him"
+    },
+    {
+      "id": "style-32",
+      "name": "John Blanche, Games Workshop's art director",
+      "kind": "person",
+      "owner": "a person (John Blanche)",
+      "match": [
+        "john blanche"
+      ],
+      "instead": "",
+      "why": "[read: style R26] Games Workshop's 1980s artist and art director; no prompt names him (LN272)"
+    },
+    {
+      "id": "style-33",
+      "name": "Ian Miller, an illustrator for Games Workshop and Fighting Fantasy",
+      "kind": "person",
+      "owner": "a person (Ian Miller)",
+      "match": [
+        "ian miller"
+      ],
+      "instead": "",
+      "why": "[read: style R25] etched gothic line and wash; no prompt names him (LN272)"
+    },
+    {
+      "id": "style-34",
+      "name": "Ratspike, a book of John Blanche's and Ian Miller's art",
+      "kind": "name",
+      "owner": "a book (Ratspike, John Blanche and Ian Miller)",
+      "match": [
+        "ratspike"
+      ],
+      "instead": "",
+      "why": "[read: style R25; read: style R26] published by Games Workshop's book arm"
+    },
+    {
+      "id": "style-35",
+      "name": "Games Workshop's 1980s look, the Rogue Trader era",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "dark, gothic, bizarre and punkish illustration in line and wash, from Games Workshop's art department after 1986",
+      "instead": "its roots (punk haircuts, studded leather, 2000 AD, Blade Runner, Aliens, Bosch, Durer) are anyone's at first hand; no Games Workshop picture, figure or design is copied (LN272)",
+      "why": "[read: style R26; read: style R27; read: style R28] Blanche's style and sources; Priestley's influences; first edition 1987"
+    },
+    {
+      "id": "style-36",
+      "name": "Fighting Fantasy, the gamebook series",
+      "kind": "name",
+      "owner": "a book (Fighting Fantasy, Steve Jackson and Ian Livingstone)",
+      "match": [
+        "fighting fantasy",
+        "in which you are the hero"
+      ],
+      "instead": "small spot illustrations beside text are a common book form; not the series' name or its line",
+      "why": "[read: style R24] Puffin, 1982 to 1995; the covers' caption"
+    },
+    {
+      "id": "style-37",
+      "name": "Les Edwards, a Fighting Fantasy illustrator",
+      "kind": "person",
+      "owner": "a person (Les Edwards)",
+      "match": [
+        "les edwards"
+      ],
+      "instead": "",
+      "why": "[read: style R24] no prompt names him"
+    },
+    {
+      "id": "style-38",
+      "name": "Terry Oakes, a Fighting Fantasy illustrator",
+      "kind": "person",
+      "owner": "a person (Terry Oakes)",
+      "match": [
+        "terry oakes"
+      ],
+      "instead": "",
+      "why": "[read: style R24] no prompt names him"
+    },
+    {
+      "id": "style-39",
+      "name": "Russ Nicholson, a Fighting Fantasy illustrator",
+      "kind": "person",
+      "owner": "a person (Russ Nicholson)",
+      "match": [
+        "russ nicholson"
+      ],
+      "instead": "",
+      "why": "[read: style R24] no prompt names him"
+    },
+    {
+      "id": "style-40",
+      "name": "Leo Hartas, a Fighting Fantasy illustrator",
+      "kind": "person",
+      "owner": "a person (Leo Hartas)",
+      "match": [
+        "leo hartas"
+      ],
+      "instead": "",
+      "why": "[read: style R24] no prompt names him"
+    },
+    {
+      "id": "style-41",
+      "name": "Martin McKenna, a Fighting Fantasy illustrator",
+      "kind": "person",
+      "owner": "a person (Martin McKenna)",
+      "match": [
+        "martin mckenna"
+      ],
+      "instead": "",
+      "why": "[read: style R24] no prompt names him"
+    },
+    {
+      "id": "style-42",
+      "name": "Iain McCaig, a Fighting Fantasy illustrator",
+      "kind": "person",
+      "owner": "a person (Iain McCaig)",
+      "match": [
+        "iain mccaig"
+      ],
+      "instead": "",
+      "why": "[read: style R24] no prompt names him"
+    },
+    {
+      "id": "style-43",
+      "name": "Jamie Reid, designer of the Sex Pistols' sleeves",
+      "kind": "person",
+      "owner": "a person (Jamie Reid)",
+      "match": [
+        "jamie reid"
+      ],
+      "instead": "",
+      "why": "[read: style R29] no prompt names him"
+    },
+    {
+      "id": "style-44",
+      "name": "The Sex Pistols and their album Never Mind the Bollocks",
+      "kind": "name",
+      "owner": "an organisation (Sex Pistols)",
+      "match": [
+        "sex pistols",
+        "never mind the bollocks"
+      ],
+      "instead": "",
+      "why": "[read: style R30] the band and the album's title"
+    },
+    {
+      "id": "style-45",
+      "name": "Jamie Reid's Sex Pistols sleeves",
+      "kind": "look",
+      "owner": "an organisation (Sex Pistols)",
+      "match": [],
+      "look": "sleeves in dayglo red and yellow (in the US, pink with green) with letters cut from newspapers and a crude screen-print finish; a defaced portrait of the Queen",
+      "instead": "cut-out ransom-note letters are Dada's and punk's common device and free; these sleeves' layouts are not",
+      "why": "[read: style R29; read: style R30; read: style R31]"
+    },
+    {
+      "id": "style-46",
+      "name": "The Crass logo, designed by Dave King",
+      "kind": "logo",
+      "owner": "an organisation (Crass)",
+      "match": [],
+      "look": "a circular emblem amalgamating a Christian cross, a swastika, a Union Jack and a two-headed ouroboros",
+      "instead": "stencilled slogans and black clothing are punk's common methods; the emblem is not",
+      "why": "[read: style R33] the band's logo and backdrop"
+    },
+    {
+      "id": "style-47",
+      "name": "Gee Vaucher, Crass's visual artist",
+      "kind": "person",
+      "owner": "a person (Gee Vaucher)",
+      "match": [
+        "gee vaucher"
+      ],
+      "instead": "",
+      "why": "[read: style R34] no prompt names her"
+    },
+    {
+      "id": "style-48",
+      "name": "Linder Sterling, punk photomontage artist",
+      "kind": "person",
+      "owner": "a person (Linder Sterling)",
+      "match": [
+        "linder sterling"
+      ],
+      "instead": "",
+      "why": "[read: style R36] no prompt names her"
+    },
+    {
+      "id": "style-49",
+      "name": "Barney Bubbles, record-sleeve designer",
+      "kind": "person",
+      "owner": "a person (Barney Bubbles)",
+      "match": [
+        "barney bubbles"
+      ],
+      "instead": "",
+      "why": "[read: style R41] no prompt names him"
+    },
+    {
+      "id": "style-50",
+      "name": "Neville Brody, art director of The Face",
+      "kind": "person",
+      "owner": "a person (Neville Brody)",
+      "match": [
+        "neville brody"
+      ],
+      "instead": "",
+      "why": "[read: style R40] no prompt names him"
+    },
+    {
+      "id": "style-51",
+      "name": "Sniffin' Glue, the first UK punk zine",
+      "kind": "name",
+      "owner": "a book (Sniffin' Glue, Mark Perry)",
+      "match": [
+        "sniffin' glue"
+      ],
+      "instead": "photocopied pages are a common method; not this title",
+      "why": "[read: style R37; read: style R38]"
+    },
+    {
+      "id": "style-52",
+      "name": "Skate Muties from the 5th Dimension, a Bristol skate zine",
+      "kind": "name",
+      "owner": "a book (Skate Muties from the 5th Dimension, its Bristol makers)",
+      "match": [
+        "skate muties"
+      ],
+      "instead": "a hand-made skate zine of clippings and cartoons is a common form; not this title",
+      "why": "[read: style R42; read: style R43] 1987 issue 4; offset A4, no photos"
+    },
+    {
+      "id": "style-53",
+      "name": "R.A.D., Read and Destroy, the British skate magazine",
+      "kind": "name",
+      "owner": "a book (R.A.D., Tim Leighton-Boyce)",
+      "match": [
+        "read and destroy"
+      ],
+      "instead": "",
+      "why": "[read: style R42; read: style R44] 1987 to 1993"
+    },
+    {
+      "id": "style-54",
+      "name": "Tim Leighton-Boyce, editor and photographer of R.A.D.",
+      "kind": "person",
+      "owner": "a person (Tim Leighton-Boyce)",
+      "match": [
+        "tim leighton-boyce"
+      ],
+      "instead": "",
+      "why": "[read: style R42; read: style R44]"
+    },
+    {
+      "id": "style-55",
+      "name": "Santa Cruz Skateboards",
+      "kind": "brand",
+      "owner": "a company (NHS, Inc.)",
+      "match": [
+        "santa cruz skateboards"
+      ],
+      "instead": "",
+      "why": "[read: style R45] the brand NHS, Inc. distributes"
+    },
+    {
+      "id": "style-56",
+      "name": "Santa Cruz's dot logo",
+      "kind": "logo",
+      "owner": "a company (NHS, Inc.)",
+      "match": [],
+      "look": "a red dot with 'Santa Cruz' in angular capitals across it diagonally, a triangle for the A",
+      "instead": "",
+      "why": "[read: style R45] designed by Jim Phillips in 1978"
+    },
+    {
+      "id": "style-57",
+      "name": "Santa Cruz's Screaming Hand",
+      "kind": "logo",
+      "owner": "a company (NHS, Inc.)",
+      "match": [
+        "screaming hand"
+      ],
+      "look": "the hand graphic called the Screaming Hand, the brand's main graphic since 1985",
+      "instead": "a grotesque or a skull on a deck is a trope; not this hand",
+      "why": "[read: style R45] designed by Jim Phillips Sr. in 1985"
+    },
+    {
+      "id": "style-58",
+      "name": "Jim Phillips, Santa Cruz's graphic artist",
+      "kind": "person",
+      "owner": "a person (Jim Phillips)",
+      "match": [
+        "jim phillips"
+      ],
+      "instead": "",
+      "why": "[read: style R45] no prompt names him"
+    },
+    {
+      "id": "style-59",
+      "name": "Powell Peralta and its Bones Brigade team",
+      "kind": "brand",
+      "owner": "a company (Powell Peralta)",
+      "match": [
+        "powell peralta",
+        "bones brigade"
+      ],
+      "instead": "",
+      "why": "[read: style R47] the company and its 1980s team"
+    },
+    {
+      "id": "style-60",
+      "name": "Vernon Courtlandt Johnson (VCJ), Powell Peralta's artist",
+      "kind": "person",
+      "owner": "a person (Vernon Courtlandt Johnson)",
+      "match": [
+        "vernon courtlandt johnson",
+        "vernon courtland johnson",
+        "vcj"
+      ],
+      "instead": "",
+      "why": "[read: style R47] no prompt names him"
+    },
+    {
+      "id": "style-61",
+      "name": "Pushead (Brian Schroeder), deck and album artist",
+      "kind": "person",
+      "owner": "a person (Brian Schroeder)",
+      "match": [
+        "pushead",
+        "brian schroeder"
+      ],
+      "instead": "skeletons and corpses on a deck are a trope; not his drawings",
+      "why": "[read: style R46] Zorlac decks from about 1981"
+    },
+    {
+      "id": "style-62",
+      "name": "Zorlac, the skateboard company",
+      "kind": "brand",
+      "owner": "a company (Zorlac)",
+      "match": [
+        "zorlac"
+      ],
+      "instead": "",
+      "why": "[read: style R46] printed Pushead's art on its decks"
+    },
+    {
+      "id": "style-63",
+      "name": "Thrasher, the American skateboarding magazine",
+      "kind": "name",
+      "owner": "a book (Thrasher, Eric Swenson and Fausto Vitello)",
+      "match": [
+        "thrasher magazine"
+      ],
+      "instead": "",
+      "why": "[read: style R48] founded January 1981; the single word is a dictionary word and is not a match string"
+    }
+  ]
+}

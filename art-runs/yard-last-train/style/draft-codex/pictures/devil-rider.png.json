@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/devil-rider.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nThe Devil is a lean older cattleman with a light olive face, a long square chin, downturned narrow eyes, a small iron-grey moustache, and two pale short blunt horns through holes in an unusually wide flat black hat. Tall, in a long black frock coat, high pale linen collar, dark cloth trousers. His expression is courteous and composed. Asset study on a pure flat saturated chroma-key purple #ef00b0 that fills all uncovered space exactly without gradients or texture. The ONLY objects in the file are man and horse, seen entirely from the side in left profile, isolated central margin on all four sides. Black horse in full four-legged gallop, long black frock coat thrown to the right. Pale cloth tack, one hand on reins and the other extended freely in the empty air. Hold the green reflected light on the belly and rims, a dark upright frock against pure magenta. Full unbroken outline and all four hooves well within the frame. Omit surrounding objects and effects entirely.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/devil-model.png",
+   "sha256": "9f24e4f819392ebcb7ebfa46ff85147724d2055055868e6c6f2cf8ba664dbfc9"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "11dc0a8a1bf75c1385b3ab0f3bad6ec1c55a12202acc5d5cd445c2fe81ceedb9",
+ "generation_id": "811c4e07-6343-4179-8d59-8decd21ce039",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-22-42-01a26f24-094a-79b1-a64b-b9d3a907b29d.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f24-094a-79b1-a64b-b9d3a907b29d/exec-8a07ee90-26e9-49a4-9672-108c08837336.png",
+ "wall_seconds": 48.2,
+ "tool_seconds": 30.1
+}

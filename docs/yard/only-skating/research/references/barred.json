@@ -1,0 +1,306 @@
+{
+ "game": "only-skating",
+ "written": "2026-12-13",
+ "what": "Steam apps that are Games Workshop's games or games set in its settings. No reference in sources.json is measured from one (the architect's D5; LN266, LN272, LN274). test_research.py holds every Steam app id of sources.json to this list.",
+ "route": "Steam store search, API (search results, games only), one search a term, every page, 2026-12-13; an app is kept when its store title holds the term",
+ "terms": [
+  "warhammer",
+  "blood bowl",
+  "necromunda",
+  "space hulk",
+  "mordheim",
+  "battlefleet gothic",
+  "adeptus titanicus",
+  "aeronautica imperialis",
+  "kill team",
+  "age of sigmar",
+  "gorkamorka",
+  "dark future",
+  "blackstone fortress",
+  "legions imperialis",
+  "space crusade",
+  "horus heresy",
+  "eisenhorn"
+ ],
+ "left_out": [
+  {
+   "appid": 535760,
+   "name": "Unforgiving Trials: The Space Crusade",
+   "why": "its title holds the term, but it is not Games Workshop's Space Crusade [judged]"
+  }
+ ],
+ "apps": [
+  {
+   "appid": 4570,
+   "name": "Warhammer 40,000: Dawn of War - Anniversary Edition (Classic)"
+  },
+  {
+   "appid": 15620,
+   "name": "Warhammer 40,000: Dawn of War II - Anniversary Edition (Classic)"
+  },
+  {
+   "appid": 55150,
+   "name": "Warhammer 40,000: Space Marine - Anniversary Edition"
+  },
+  {
+   "appid": 216890,
+   "name": "Blood Bowl: Chaos Edition (Classic)"
+  },
+  {
+   "appid": 235540,
+   "name": "Warhammer: End Times - Vermintide"
+  },
+  {
+   "appid": 236690,
+   "name": "Blood Bowl 2: Legendary Edition (Classic)"
+  },
+  {
+   "appid": 242570,
+   "name": "Space Hulk (Classic)"
+  },
+  {
+   "appid": 276810,
+   "name": "Mordheim: City of the Damned"
+  },
+  {
+   "appid": 285190,
+   "name": "Warhammer 40,000: Dawn of War III"
+  },
+  {
+   "appid": 312370,
+   "name": "Warhammer 40,000: Armageddon (Classic)"
+  },
+  {
+   "appid": 317620,
+   "name": "Space Hulk: Ascension (Classic)"
+  },
+  {
+   "appid": 326670,
+   "name": "Warhammer Quest (Classic)"
+  },
+  {
+   "appid": 344240,
+   "name": "Man O' War: Corsair - Warhammer Naval Battles (Classic)"
+  },
+  {
+   "appid": 358460,
+   "name": "Talisman: The Horus Heresy (Classic)"
+  },
+  {
+   "appid": 363680,
+   "name": "Battlefleet Gothic: Armada (Classic)"
+  },
+  {
+   "appid": 364360,
+   "name": "Total War: WARHAMMER"
+  },
+  {
+   "appid": 370870,
+   "name": "Dark Future: Blood Red States (Classic)"
+  },
+  {
+   "appid": 410390,
+   "name": "Warhammer: Vermintide VR - Hero Trials"
+  },
+  {
+   "appid": 489630,
+   "name": "Warhammer 40,000: Gladius - Relics of War"
+  },
+  {
+   "appid": 492230,
+   "name": "Space Hulk: Tactics (Classic)"
+  },
+  {
+   "appid": 502370,
+   "name": "Warhammer 40,000: Sanctus Reach (Classic)"
+  },
+  {
+   "appid": 527430,
+   "name": "Warhammer 40,000: Inquisitor - Martyr"
+  },
+  {
+   "appid": 552500,
+   "name": "Warhammer: Vermintide 2"
+  },
+  {
+   "appid": 566440,
+   "name": "Necromunda: Underhive Wars (Classic)"
+  },
+  {
+   "appid": 573100,
+   "name": "Battlefleet Gothic: Armada 2"
+  },
+  {
+   "appid": 594570,
+   "name": "Total War: WARHAMMER II"
+  },
+  {
+   "appid": 673880,
+   "name": "Warhammer 40,000: Mechanicus"
+  },
+  {
+   "appid": 774241,
+   "name": "Warhammer: Chaosbane"
+  },
+  {
+   "appid": 816090,
+   "name": "Space Hulk: Deathwing Enhanced Edition"
+  },
+  {
+   "appid": 910450,
+   "name": "Warhammer Quest 2: The End Times (Classic)"
+  },
+  {
+   "appid": 1016950,
+   "name": "Blood Bowl 3"
+  },
+  {
+   "appid": 1022310,
+   "name": "Warhammer Underworlds - Shadespire Edition (Classic)"
+  },
+  {
+   "appid": 1042800,
+   "name": "Warhammer 40,000: Inquisitor - Prophecy"
+  },
+  {
+   "appid": 1142710,
+   "name": "Total War: WARHAMMER III"
+  },
+  {
+   "appid": 1144170,
+   "name": "Warhammer: Chaos And Conquest"
+  },
+  {
+   "appid": 1222370,
+   "name": "Necromunda: Hired Gun"
+  },
+  {
+   "appid": 1233590,
+   "name": "Warhammer Age of Sigmar: Storm Ground"
+  },
+  {
+   "appid": 1253190,
+   "name": "Warhammer 40,000: Dakka Squadron - Flyboyz Edition (Classic)"
+  },
+  {
+   "appid": 1295500,
+   "name": "Warhammer 40,000: Battlesector"
+  },
+  {
+   "appid": 1324530,
+   "name": "Warhammer 40,000: Shootas, Blood & Teef"
+  },
+  {
+   "appid": 1361210,
+   "name": "Warhammer 40,000: Darktide"
+  },
+  {
+   "appid": 1611910,
+   "name": "Warhammer 40,000: Chaos Gate - Daemonhunters"
+  },
+  {
+   "appid": 1641990,
+   "name": "Warhammer Combat Cards"
+  },
+  {
+   "appid": 1733890,
+   "name": "Warhammer 40,000: Battle Sister"
+  },
+  {
+   "appid": 1844380,
+   "name": "Warhammer Age of Sigmar: Realms of Ruin"
+  },
+  {
+   "appid": 2005010,
+   "name": "Warhammer 40,000: Boltgun"
+  },
+  {
+   "appid": 2078450,
+   "name": "Warhammer 40,000: Speed Freeks"
+  },
+  {
+   "appid": 2183900,
+   "name": "Warhammer 40,000: Space Marine 2"
+  },
+  {
+   "appid": 2186680,
+   "name": "Warhammer 40,000: Rogue Trader"
+  },
+  {
+   "appid": 2272360,
+   "name": "Warhammer 40,000: Dawn of War IV"
+  },
+  {
+   "appid": 2532480,
+   "name": "Warhammer 40,000: Mechanicus II"
+  },
+  {
+   "appid": 3010270,
+   "name": "Warhammer 40,000: Chaos Gate – Deathwatch"
+  },
+  {
+   "appid": 3115160,
+   "name": "Warhammer 40,000: Boltgun 2"
+  },
+  {
+   "appid": 3169520,
+   "name": "Warhammer 40,000: Space Marine - Master Crafted Edition"
+  },
+  {
+   "appid": 3533730,
+   "name": "Warhammer 40,000: Boltgun - Words of Vengeance"
+  },
+  {
+   "appid": 3556750,
+   "name": "Warhammer 40,000: Dawn of War - Definitive Edition"
+  },
+  {
+   "appid": 3669620,
+   "name": "Warhammer Survivors"
+  },
+  {
+   "appid": 3710600,
+   "name": "Warhammer 40,000: Dark Heresy"
+  },
+  {
+   "appid": 3756700,
+   "name": "Warhammer Age of Sigmar: Deathmaster"
+  },
+  {
+   "appid": 4199910,
+   "name": "Total War: WARHAMMER 40,000"
+  },
+  {
+   "appid": 4245200,
+   "name": "Warhammer Blood Bowl"
+  },
+  {
+   "appid": 4280860,
+   "name": "Warhammer: Dark Omen (Classic)"
+  },
+  {
+   "appid": 4280870,
+   "name": "Warhammer: Shadow of the Horned Rat (Classic)"
+  },
+  {
+   "appid": 4280890,
+   "name": "Warhammer 40,000: Chaos Gate (Classic)"
+  },
+  {
+   "appid": 4280900,
+   "name": "Warhammer 40,000: Rites of War (Classic)"
+  },
+  {
+   "appid": 4280920,
+   "name": "Final Liberation: Warhammer Epic 40,000 (Classic)"
+  },
+  {
+   "appid": 4280930,
+   "name": "Warhammer 40,000: Fire Warrior (Classic)"
+  },
+  {
+   "appid": 4280940,
+   "name": "Warhammer: Mark of Chaos - Gold Edition (Classic)"
+  }
+ ]
+}

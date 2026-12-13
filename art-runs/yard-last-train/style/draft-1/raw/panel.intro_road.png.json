@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/panel.intro_road.png",
+ "prompt": "The reference image is a model sheet of this cow from three sides. Paint that same cow, matching her head, markings, ear tag, colours and proportions exactly. This is a new image, not an edit of the reference.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: the first picture of the story, the road down. Night. A long dusty road winds down a canyon toward a violet glow far below. A long line of cattle walks down it nose to tail, driven by enormous dark riders on horseback, as tall as the canyon walls, whose hats are lost in violet smoke. Near the front of the line, Daisy, Daisy, a dairy cow who died and went to Cow Hell, and stole the Devil's own train. A plain, lean, bony dairy cow on four legs: a long straight back, big square hip bones, a deep barrel body, a small udder, thin straight legs with neat hooves, and a long tail with a tuft. Her head is long and calm, with big dark eyes under heavy lids and a level, dry, unimpressed look, and big ears held out sideways; she has no horns. She has no brand, no clothes, no harness and no bell. She is plainly a real animal drawn in a painted style, not a mascot: never standing upright, no hands, no smile. Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it. She is turned half round, looking back up the road at the last pale rose light on the rim above. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nThe light is a violet night lit from below: the sky and the air glow violet and rose like a lamplit haze, and everything standing in it carries a thin rim of pale rose light along its back and top edges.\nA wide story picture, composed so the main figures are large and read at a glance. No border, no text, no letters, no numbers, no speech balloons.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/sheet.player.png",
+   "sha256": "665342577deb7efed7c0c7190c0398b77ebc4881f56c27226ab7d46332b9242a"
+  }
+ ],
+ "width": 1752,
+ "height": 897,
+ "mode": "RGB",
+ "sha256": "46bf807e863a4e616981d111147276e1c2f632f1ee4275f30fa3cb80487d7c5b",
+ "generation_id": "da44dc6f-c826-46a1-aff6-83519184e9ca",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-54-52-01a26f41-7bcb-7202-b4a9-403c2e2cb1f3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f41-7bcb-7202-b4a9-403c2e2cb1f3/exec-277cb9b0-6987-46b6-a587-2c882ef94b29.png",
+ "wall_seconds": 70.9,
+ "tool_seconds": 43.8
+}
