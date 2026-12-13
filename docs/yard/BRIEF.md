@@ -2199,6 +2199,43 @@ Rows LN265 to LN274.
   another. Both are shown on composed screens and he picks (row L57).
 - Three stops, as he did not say "no stops".
 
+### 5.40 The second game, played whole: money and Temper (2026-12-13)
+
+After playing the second game's three acts in a build Codex had changed for him:
+
+> Okay, a couple of things on existing roguelikes. I had Codex make some
+> changes to the Minecraft one and the problem is:
+> 1. I can't see my money anywhere so I have no idea how much money I have at
+> any point in time, given that money is fairly important.
+> 2. The temper becomes incredibly OP. I think I complained about the power
+> of temper but in the new retuned version it becomes even more overpowered.
+> Basically as soon as you can start getting upgrades, the first couple of
+> fights are hard if you pick Temper and then it's just cruising. Like,
+> having something that rewards you so much for picking all of the offensive
+> items that you're going to have anyways, that you basically start with: all
+> the picks and chisels and mattocks. Picking more of those is just very,
+> very, very strong. Set a prop becomes almost necessary if you want to have
+> a chance at winning. But that's more about deck scaling. I don't feel like
+> the card itself is broken in the same way.
+
+Rows LN294 to LN303. The maintainer's readings, which he may overrule:
+
+- **Every game** (LN294, LN296, LN297): the run's money is on screen at
+  every point of a run; no pick turns the rest of a run into a cruise once it
+  comes online; a scaler does not pay for what a deck starts with or would
+  take anyway.
+- **The money was already drawn on the trunk.** The second game's bar shows
+  gold since its screen stage of 2026-12-12. The build he played is pinned
+  at a commit of the branch Codex works on (82c364ec4), which had not taken
+  that stage's work.
+- **Temper** (LN295, LN302): its count is every edge the forge has raised,
+  the starter's Picks, Chisel and Mattock among them, and it has no top. The
+  lab read it as dead, because its fights hold no forged edge, and the
+  probes stage closed its fork with that route winning 97.5% of Hard runs.
+  Both are the harness's faults (asks A3-scaler-as-run-plays, A3-no-cruise).
+- **Set a Prop** (LN298, LN303) is not cut or weakened: the scaling that
+  makes it close to required is measured first.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
