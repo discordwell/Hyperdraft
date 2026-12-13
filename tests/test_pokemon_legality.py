@@ -20,6 +20,7 @@ from unittest.mock import ANY
 
 import pytest
 
+from src.ai.pokemon.adapter import PokemonAIAdapter
 from src.cards.pokemon.sv_starter import (
     BLASTOISE_EX,
     CHARMANDER,
@@ -281,6 +282,24 @@ def test_ultra_ball_needs_two_other_cards_in_hand():
     answer = asked[1][1]
     assert answer == (False, ANY)
     assert "Ultra Ball" in answer[1]
+
+
+def test_the_bot_keeps_rare_candy_on_game_turn_two():
+    """The "ultra" bot spent Rare Candy on game turn 2 and nothing evolved."""
+    table = Table(turn=2, me_first=False)
+    bot = PokemonAIAdapter(difficulty="ultra")
+    table.turns.set_ai_handler(bot)
+    table.turns.set_ai_player(table.me)
+    squirtle = table.card(SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    table.card(SQUIRTLE, ZoneType.ACTIVE_SPOT, owner=table.them)
+    candy = table.card(RARE_CANDY, ZoneType.HAND)
+    table.card(BLASTOISE_EX, ZoneType.HAND)
+
+    bot._current_context = bot._build_turn_context(table.me, table.game.state)
+    bot._do_play_items(table.me, table.game.state, table.turns)
+
+    assert candy.id in table.zone("hand")
+    assert squirtle.name == "Squirtle"
 
 
 def test_a_supporter_on_the_first_players_first_turn_is_refused_with_a_reason():
