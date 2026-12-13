@@ -20,6 +20,7 @@ vi.mock('../services/api', async (importOriginal) => {
 });
 
 const submitAction = vi.mocked(matchAPI.submitAction);
+const PASS = { name: /^(pass|end turn)/ };
 
 // ── Fixtures in the server's shape (session.py _serialize_clankers_state) ──
 
@@ -197,6 +198,13 @@ describe('Clankers page', () => {
     expect(screen.queryByTitle('Compute cost: 0')).not.toBeInTheDocument();
   });
 
+  it('gives the deathclock damage the engine deals next', () => {
+    // Three ticks dealt (2, 4, 8): the next one deals 16.
+    openMatch(serverState({ clankers: { deathclock_active: true, deathclock_turn: 3 } }));
+    renderPage();
+    expect(screen.getByText(/CONTAINMENT FAILURE/)).toHaveTextContent('NEXT DAMAGE 16');
+  });
+
   it('offers pass in Combat when no unit can attack', async () => {
     submitAction.mockResolvedValue({ success: true, message: 'Phase advanced', events: [] });
     openMatch(serverState({
@@ -206,7 +214,7 @@ describe('Clankers page', () => {
     renderPage();
     expect(screen.queryByRole('button', { name: 'ATTACK' })).not.toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'pass' }));
+      fireEvent.click(screen.getByRole('button', PASS));
     });
     expect(submitAction).toHaveBeenCalledWith('m1', { action_type: 'CLANKERS_END_PHASE', player_id: 'p1' });
   });
@@ -225,7 +233,7 @@ describe('Clankers page', () => {
     openMatch(serverState());
     renderPage();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'pass' }));
+      fireEvent.click(screen.getByRole('button', PASS));
     });
     expect(screen.getByRole('alert')).toHaveTextContent('Not your turn to act');
 
@@ -238,7 +246,7 @@ describe('Clankers page', () => {
     openMatch(serverState({ clankers: { phase: 'reassemble' } }));
     renderPage();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'end turn' }));
+      fireEvent.click(screen.getByRole('button', PASS));
     });
     expect(screen.getByRole('alert')).toHaveTextContent('Game is finished');
   });
