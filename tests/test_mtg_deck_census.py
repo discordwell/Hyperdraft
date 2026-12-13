@@ -390,7 +390,6 @@ KNOWN_GAPS = {
     ('MTG::Shock', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Spell Snare', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Spider-Sense', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Stock Up', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Winternight Stories', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     # untargeted: 17
     ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),

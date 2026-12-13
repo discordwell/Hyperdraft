@@ -3582,12 +3582,85 @@ STALL_OUT = make_sorcery(
 )
 STALL_OUT.setup_in_hand = make_cycling_setup("{2}")
 
+def _resolving_spell(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _card_options(state: GameState, ids: list[str]) -> list[dict]:
+    return [{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in ids]
+
+
+def _best_two_to_keep(state: GameState, player_id: str, ids: list[str]) -> list[str]:
+    """The bot's pick from Stock Up's five: one land while it has fewer than
+    four lands in play, then its costliest other cards."""
+    def is_land(oid):
+        return CardType.LAND in state.objects[oid].characteristics.types
+    lands_in_play = sum(1 for o in state.objects.values()
+                        if o.zone == ZoneType.BATTLEFIELD and o.controller == player_id
+                        and CardType.LAND in o.characteristics.types)
+    lands = [oid for oid in ids if is_land(oid)]
+    spells = sorted((oid for oid in ids if not is_land(oid)),
+                    key=lambda oid: -_mana_value(state.objects[oid].characteristics.mana_cost))
+    picks = lands[:1] if lands_in_play < 4 else []
+    picks += [oid for oid in spells + lands if oid not in picks]
+    return picks[:2]
+
+
+def _mana_value(cost: Optional[str]) -> int:
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def stock_up_resolve(targets: list, state: GameState) -> list[Event]:
+    """Look at the top five; two go to the hand, the rest to the bottom."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = _resolving_spell(state, "Stock Up")
+    if spell is None:
+        return []
+    caster = spell.controller
+    library = state.zones[f"library_{caster}"]
+    top = list(library.objects[:5])
+    if not top:
+        return []
+
+    def keep(choice, selected, st: GameState) -> list[Event]:
+        lib = st.zones[f"library_{caster}"]
+        kept = [oid for oid in selected if oid in top]
+        rest = [oid for oid in top if oid not in kept and oid in lib.objects]
+        for oid in rest:
+            lib.objects.remove(oid)
+        lib.objects.extend(rest)
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY,
+                               'to_zone_type': ZoneType.HAND},
+                      source=spell.id) for oid in kept]
+
+    count = min(2, len(top))
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster,
+        prompt="Stock Up: put two of these into your hand (the rest go to the bottom)",
+        options=_card_options(state, top), source_id=spell.id,
+        min_choices=count, max_choices=count, handler=keep,
+        heuristic_pick=_best_two_to_keep(state, caster, top),
+    )
+
+
 STOCK_UP = make_sorcery(
     name="Stock Up",
     mana_cost="{2}{U}",
     colors={Color.BLUE},
     text="Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
     rarity="uncommon",
+    resolve=stock_up_resolve,
 )
 
 THOPTER_FABRICATOR = make_artifact(
