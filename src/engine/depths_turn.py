@@ -128,6 +128,9 @@ class DepthsTurnManager(TurnManager):
         # while keeping single-handler usage backwards compatible.
         self.depths_ai_handlers: dict[str, Any] = {}
         self.human_action_handler = None  # async fn(player_id, state) -> action_dict
+        # ``(ok, message)`` of the last move taken from ``human_action_handler``,
+        # stored before the next prompt; the server mode returns it.
+        self.human_action_result: tuple[bool, str] | None = None
         self._combat_mgr = DepthsCombatManager()
         # Set by an End in a main phase; the rest of this turn's main phases
         # then end without asking anyone. ``run_turn`` clears it.
@@ -627,7 +630,8 @@ class DepthsTurnManager(TurnManager):
             if self._game_over(game):
                 break
 
-            if is_ai and ai is not None:
+            from_human = not (is_ai and ai is not None)
+            if not from_human:
                 action = await self._maybe_await(
                     self._call_ai(ai, method_name, self.state, player_id)
                 )
@@ -650,13 +654,18 @@ class DepthsTurnManager(TurnManager):
             action_type = action.get("action_type")
             if action_type == ACTION_END_TURN:
                 self._turn_end_requested = True
+                if from_human:
+                    self.human_action_result = (True, "Turn ended")
                 break
             if action_type in (end_action, "END_PHASE"):
+                if from_human:
+                    self.human_action_result = (True, "Phase ended")
                 break
 
-            ok, _msg, action_events = await self.execute_action(player_id, action)
-            if action_events:
-                events.extend(action_events)
+            ok, message, action_events = await self.execute_action(player_id, action)
+            if from_human:
+                self.human_action_result = (ok, message)
+            events.extend(action_events)
             self._check_sba(game)
             if self._game_over(game):
                 break

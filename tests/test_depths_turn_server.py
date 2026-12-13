@@ -5,14 +5,42 @@ Regressions:
 - "Surface (End)" answered End to the server's next two prompts, wherever
   they came from, so the human lost a whole turn and a main phase every few
   turns (``depths.play.md`` break 2). End now ends this turn only.
+- The server wrote a log line before the engine looked at a move and then
+  answered "Action accepted", so a refused play read as accepted and logged
+  (break 5). The engine's answer now reaches the client, and only an accepted
+  move is logged.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 
+from src.engine import depths
+from src.engine.types import ZoneType
 from src.server.models import CreateMatchRequest, PlayerActionRequest
+
+
+def _card_def(name: str):
+    from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS
+
+    for deck in SUBS_STARTER_DECKS.values():
+        for card_def in deck():
+            if card_def.name == name:
+                return card_def
+    raise LookupError(name)
+
+
+def _put(game, owner_id: str, name: str, zone: ZoneType):
+    card_def = _card_def(name)
+    return game.create_object(
+        name=card_def.name,
+        owner_id=owner_id,
+        zone=zone,
+        characteristics=copy.deepcopy(card_def.characteristics),
+        card_def=card_def,
+    )
 
 
 async def _match(seed: int = 7):
@@ -102,3 +130,54 @@ def test_end_in_maneuver_ends_only_this_turn():
         (first + 2, "PRECOMBAT_MAIN"),
         (first + 4, "PRECOMBAT_MAIN"),
     ], f"the human was prompted at {seen}"
+
+
+# ---------------------------------------------------------------------------
+# A refused move returns the engine's reason and writes no log line
+# ---------------------------------------------------------------------------
+
+async def _deploy_twice(monkeypatch):
+    async with _running() as (session, human, _bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        raider = _put(session.game, human, "Coastal Raider", ZoneType.HAND)
+        assert raider.characteristics.mana_cost == "{2T}"
+        player = session.game.state.players[human]
+        player.tc, player.sc = 1, 0
+
+        returned = []
+        deploy = depths.deploy_vessel
+
+        def spy(*args, **kwargs):
+            result = deploy(*args, **kwargs)
+            returned.append(result)
+            return result
+
+        monkeypatch.setattr(depths, "deploy_vessel", spy)
+        request = PlayerActionRequest(action_type="DEPTHS_DEPLOY_VESSEL", player_id=human, card_id=raider.id)
+
+        log_before = len(session._game_log)
+        refused = await session.handle_action(request)
+        refusal = (returned[-1][:2] if returned else None, raider.zone, len(session._game_log) - log_before)
+
+        assert await _prompt(session, human, loop_task)
+        player.tc = 2
+        log_before = len(session._game_log)
+        accepted = await session.handle_action(request)
+        acceptance = (returned[-1][:2], raider.zone, [e.text for e in session._game_log[log_before:]])
+        return refused, refusal, accepted, acceptance
+
+
+def test_a_refused_move_returns_the_engine_reason_and_logs_nothing(monkeypatch):
+    refused, (engine_said, zone, new_lines), accepted, (engine_said_2, zone_2, lines_2) = _run(
+        _deploy_twice(monkeypatch)
+    )
+
+    assert engine_said is not None and engine_said[0] is False, f"the engine took the 2T card with 1T: {engine_said}"
+    assert refused == (False, engine_said[1])
+    assert zone == ZoneType.HAND
+    assert new_lines == 0, "a refused move wrote a log line"
+
+    assert engine_said_2[0] is True
+    assert accepted == (True, engine_said_2[1])
+    assert zone_2 == ZoneType.BATTLEFIELD
+    assert lines_2 == ["Human deployed Coastal Raider."]

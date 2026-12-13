@@ -221,21 +221,23 @@ class DepthsModeAdapter(ModeAdapter):
         else:
             return False, f"Unknown Depths action: {atype}"
 
-        self._add_log(session, request, action_dict)
-
         if (
             session._pending_action_future
             and not session._pending_action_future.done()
             and session._pending_player_id == request.player_id
         ):
-            is_end_turn = atype in ("DEPTHS_END_TURN",)
+            tm = session.game.turn_manager
+            turn = tm.turn_number
             pending_future = session._pending_action_future
             processed_event = session._action_processed_event
 
-            session._pending_action_future.set_result(action_dict)
+            # The turn manager stores the engine's answer before its next
+            # prompt (or game over) releases ``processed_event``.
+            tm.human_action_result = None
+            pending_future.set_result(action_dict)
             session._record_frame(action=request.model_dump())
 
-            timeout = 30.0 if is_end_turn else 5.0
+            timeout = 30.0 if atype == "DEPTHS_END_TURN" else 5.0
             if processed_event:
                 try:
                     await asyncio.wait_for(processed_event.wait(), timeout=timeout)
@@ -249,7 +251,10 @@ class DepthsModeAdapter(ModeAdapter):
                 session._action_processed_event = None
 
             await asyncio.sleep(0.05)
-            return True, "Action accepted"
+            ok, message = tm.human_action_result or (False, "The game did not take the move")
+            if ok:
+                self._add_log(session, request, turn)
+            return ok, message
 
         return False, "No pending action expected"
 
@@ -257,7 +262,7 @@ class DepthsModeAdapter(ModeAdapter):
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
-        action: dict,
+        turn: int,
     ) -> None:
         player_name = session.player_names.get(request.player_id, "Player")
         atype = request.action_type
@@ -284,8 +289,6 @@ class DepthsModeAdapter(ModeAdapter):
             text = f"{player_name} ended the turn."
         else:
             text = f"{player_name} acted."
-        tm = session.game.turn_manager
-        turn = getattr(tm, "turn_number", 0)
         session._game_log.append(GameLogEntry(
             turn=turn,
             text=text,
