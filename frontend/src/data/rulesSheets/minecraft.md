@@ -12,11 +12,11 @@ Cards cost wood, stone, iron, redstone and diamond. Unspent materials stay for l
 
 ## Avatar
 
-Your avatar takes one action a turn: mine a biome, explore a biome, or attack a column. Exploring upgrades a biome, at most twice, to more or rarer materials: Cave becomes Deep Cave, then Diamond Depths. The avatar's attack hits a column the way a mob's does, cannot be blocked, and deals your weapon's damage, or 1 with no weapon. Armor takes its value off any damage to you. A tool adds its material when your avatar mines. A new weapon, armor or tool replaces the old one.
+Your avatar takes one action a turn: mine a biome, explore a biome, or attack a column. Exploring upgrades a biome to richer yields, at most twice. The avatar's attack hits a column the way a mob's does, cannot be blocked, and deals your weapon's damage, or 1 with no weapon. Armor takes its value off any damage to you. A tool adds its material when your avatar mines. A new weapon, armor or tool replaces the old one.
 
 ## Workers
 
-A Worker is a mob that can mine a biome. Mining taps it, and it cannot mine on the turn it is played. Some Workers add a material of their own.
+A Worker is a mob that can mine a biome. Mining taps it, and it cannot mine the turn it is played. Some add a material of their own.
 
 ## Your 3×3
 
