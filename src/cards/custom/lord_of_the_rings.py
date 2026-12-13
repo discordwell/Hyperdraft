@@ -21,7 +21,6 @@ from src.engine import (
     make_creature, make_instant, make_enchantment,
     new_id, get_power, get_toughness,
 )
-from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_damage_trigger, make_static_pt_boost, make_keyword_grant,

@@ -26,7 +26,7 @@ from typing import Optional, Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_damage_trigger, make_static_pt_boost, make_keyword_grant,
-    other_creatures_you_control, creatures_with_subtype,
+    other_creatures_you_control,
     make_spell_cast_trigger, make_upkeep_trigger,
     creatures_you_control,
     other_creatures_with_subtype, all_opponents,
