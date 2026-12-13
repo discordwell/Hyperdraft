@@ -16,7 +16,8 @@ An action is legal when the engine accepts it:
 
 - ``play_card``: ``FinanceTurnManager._play_card_action`` on a fork takes the card out of
   the hand and emits its FIN_PLAY_CARD (it paid the cost). A card whose resolution asks the
-  seat for a target gives one action per target the engine offers;
+  seat for a target gives one action per target the engine offers, and the play takes the
+  target sent with it;
 - ``end_phase``, ``end_turn``: always, at a main decision;
 - ``declare_attackers``: any subset of ``get_legal_attackers``, the empty one included;
 - ``declare_blockers``: any map of ``get_legal_blockers`` onto the declared attackers, one
@@ -445,12 +446,10 @@ def _apply(built: Built, pid: str, action: dict) -> None:
         events = _run(tm._play_card_action(pid, source, targets))
         if not _accepted(game, pid, source, events):
             raise PuzzleError(f"the engine refuses to play {game.state.objects[source].name}")
-        choice = _target_choice(game, pid)
-        if choice is not None:
-            # As the human answers the target prompt the play leaves (Game.submit_choice).
-            ok, reason, _events = game.submit_choice(choice.id, pid, targets)
-            if not ok:
-                raise PuzzleError(f"the target choice refuses {targets}: {reason}")
+        if _target_choice(game, pid) is not None:
+            # The engine takes a target sent with the play, so a choice left
+            # means the sent target was not one it offers.
+            raise PuzzleError(f"{game.state.objects[source].name} left a target choice for {targets}")
         return
     if kind == "declare_attackers":
         attackers = sorted(action["attackers"])

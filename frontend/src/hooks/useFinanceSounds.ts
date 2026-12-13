@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { readSounds } from "../games/finance/SettingsPopover";
 import type { GameState } from "../types/game";
 
 const STACK_SOUND_PATHS = {
@@ -38,13 +39,6 @@ type GameSoundEvent = keyof typeof GAME_SOUND_PATHS;
 
 function isStackSoundEvent(value: string): value is StackSoundEvent {
   return value in STACK_SOUND_PATHS;
-}
-
-function soundsEnabled(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage?.getItem("financeSoundsEnabled") !== "false"
-  );
 }
 
 export function useFinanceSounds(
@@ -87,7 +81,7 @@ export function useFinanceSounds(
   }, []);
 
   function play(audio: HTMLAudioElement | undefined) {
-    if (!audio || !soundsEnabled()) return;
+    if (!audio || !readSounds()) return;
     try {
       audio.currentTime = 0;
       const p = audio.play();

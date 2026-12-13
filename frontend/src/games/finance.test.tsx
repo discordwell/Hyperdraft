@@ -10,9 +10,18 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
-vi.mock('../hooks/useFinanceSounds', () => ({ useFinanceSounds: () => {} }));
+// The board's sounds are stubbed, except where a test turns the real hook on.
+const sounds = vi.hoisted(() => ({ real: false }));
+vi.mock('../hooks/useFinanceSounds', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hooks/useFinanceSounds')>();
+  return {
+    useFinanceSounds: (...args: Parameters<typeof actual.useFinanceSounds>) =>
+      sounds.real ? actual.useFinanceSounds(...args) : undefined,
+  };
+});
 
 import { FinanceGameBoard } from './finance';
+import { SettingsPopover } from './finance/SettingsPopover';
 
 // happy-dom's window.localStorage has no methods; the board's response-window
 // timer reads it, so give it an in-memory Storage.
@@ -84,11 +93,19 @@ function gameState(): GameState {
   } as GameState;
 }
 
-function board(currentPhase: string, onDeclareAttackers: (a: { attacker_id: string }[]) => void) {
+function board(
+  currentPhase: string,
+  onDeclareAttackers: (a: { attacker_id: string }[]) => void,
+  opts: {
+    state?: GameState;
+    isMyTurn?: boolean;
+    onDeclareBlockers?: (b: { attacker_id: string; blocker_id: string }[]) => void;
+  } = {},
+) {
   const noop = () => {};
   return (
     <FinanceGameBoard
-      gameState={gameState()}
+      gameState={opts.state ?? gameState()}
       playerId="p1"
       opponentId="p2"
       myPlayer={makePlayer('p1', 'You')}
@@ -104,13 +121,13 @@ function board(currentPhase: string, onDeclareAttackers: (a: { attacker_id: stri
       myLiquidity={3}
       myLiquidityMax={3}
       darkPoolActive={false}
-      isMyTurn
+      isMyTurn={opts.isMyTurn ?? true}
       canPlayCard={() => false}
       canAttack={(c) => c.controller === 'p1' && !c.tapped && !c.summoning_sickness}
       canBlock={() => false}
       onPlayCard={noop}
       onDeclareAttackers={onDeclareAttackers}
-      onDeclareBlockers={noop}
+      onDeclareBlockers={opts.onDeclareBlockers ?? noop}
       onActivateAbility={noop}
       onEndTurn={noop}
     />
@@ -168,4 +185,121 @@ describe('FinanceGameBoard attack selection', () => {
     expect(declare).toHaveBeenLastCalledWith([]);
     expect(screen.queryAllByText('ATK')).toHaveLength(0);
   });
+});
+
+describe('FinanceGameBoard block prompt', () => {
+  // The bot (p2) attacks with Rival Desk; you (p1) are asked to block.
+  const prompt = {
+    phase: 'declare_blockers',
+    attacking_player: 'p2',
+    defending_player: 'p1',
+    attackers: [{ attacker_id: 'e' }],
+  };
+  const botTurn = (fields: Partial<GameState>): GameState => ({
+    ...gameState(),
+    active_player: 'p2',
+    priority_player: 'p2',
+    ...fields,
+  });
+  const panel = () => screen.getByText('DECLARE BLOCKERS').closest('.border-rose-500') as HTMLElement;
+
+  it('opens from mode_state, and Confirm sends the chosen block', () => {
+    const declare = vi.fn();
+    render(board('TRADING_SESSION', vi.fn(), {
+      state: botTurn({ mode_state: { finance_combat: prompt } }),
+      isMyTurn: false,
+      onDeclareBlockers: declare,
+    }));
+
+    expect(within(panel()).getByText('Rival Desk')).toBeInTheDocument();
+    expect(screen.getByText('CHOOSE YOUR BLOCKS')).toBeInTheDocument();
+    expect(screen.queryByText('AWAITING OPPONENT')).toBeNull();
+
+    fireEvent.change(within(panel()).getByRole('combobox'), { target: { value: 'a' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Confirm' }));
+    expect(declare).toHaveBeenLastCalledWith([{ attacker_id: 'e', blocker_id: 'a' }]);
+  });
+
+  it('sends no blocks on Take Hits', () => {
+    const declare = vi.fn();
+    render(board('TRADING_SESSION', vi.fn(), {
+      state: botTurn({ mode_state: { finance_combat: prompt } }),
+      isMyTurn: false,
+      onDeclareBlockers: declare,
+    }));
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take Hits' }));
+    expect(declare).toHaveBeenLastCalledWith([]);
+  });
+
+  it('reads the prompt only from mode_state', () => {
+    render(board('TRADING_SESSION', vi.fn(), {
+      state: botTurn({ finance_combat: prompt } as unknown as Partial<GameState>),
+      isMyTurn: false,
+    }));
+
+    expect(screen.queryByText('DECLARE BLOCKERS')).toBeNull();
+    expect(screen.getByText('AWAITING OPPONENT')).toBeInTheDocument();
+  });
+});
+
+describe('Finance board where the browser blocks storage', () => {
+  const blocked = () => new DOMException('The operation is insecure.', 'SecurityError');
+  const stubs: Record<string, PropertyDescriptor> = {
+    'a getter that throws': {
+      configurable: true,
+      get() {
+        throw blocked();
+      },
+    },
+    'methods that throw': {
+      configurable: true,
+      writable: true,
+      value: {
+        get length() {
+          return 0;
+        },
+        clear: () => {
+          throw blocked();
+        },
+        getItem: () => {
+          throw blocked();
+        },
+        key: () => {
+          throw blocked();
+        },
+        removeItem: () => {
+          throw blocked();
+        },
+        setItem: () => {
+          throw blocked();
+        },
+      },
+    },
+  };
+
+  for (const [name, stub] of Object.entries(stubs)) {
+    it(`renders, and its settings change in memory, with ${name}`, () => {
+      const saved = Object.getOwnPropertyDescriptor(window, 'localStorage');
+      Object.defineProperty(window, 'localStorage', stub);
+      sounds.real = true;
+      try {
+        render(board('TRADING_SESSION', vi.fn()));
+        expect(tile('Alpha Desk')).toBeInTheDocument();
+
+        render(<SettingsPopover />);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        const fiveSeconds = screen.getByRole('button', { name: '5s' });
+        fireEvent.click(fiveSeconds);
+        expect(fiveSeconds).toHaveStyle({ color: '#00FF88' });
+        const soundsBox = screen.getByRole('checkbox');
+        expect(soundsBox).toBeChecked();
+        fireEvent.click(soundsBox);
+        expect(soundsBox).not.toBeChecked();
+      } finally {
+        sounds.real = false;
+        if (saved) Object.defineProperty(window, 'localStorage', saved);
+      }
+    });
+  }
 });

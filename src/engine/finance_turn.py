@@ -27,7 +27,7 @@ Secondary pattern: DepthsTurnManager (depths_turn.py).
 from __future__ import annotations
 
 import inspect
-import random
+import re
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Optional
@@ -39,6 +39,7 @@ from .types import (
     Event,
     EventType,
     GameState,
+    PendingChoice,
     ZoneType,
 )
 
@@ -57,8 +58,51 @@ ACTION_PASS_RESPONSE      = "FIN_PASS_RESPONSE"
 # Safety cap: action loops exit after this many iterations regardless.
 _ACTION_LOOP_CAP = 200
 
+# Rounds of a person's chained choices one wait answers, as
+# drain_pending_choices_for_ai caps a bot's.
+_CHOICE_ROUNDS_CAP = 16
+
 # Default hand limit (design doc: 7).
 _DEFAULT_HAND_LIMIT = 7
+
+_END_ACTIONS = ("end_phase", "end_turn", ACTION_END_PHASE, ACTION_END_TURN)
+_PLAY_ACTIONS = ("play_card", ACTION_PLAY_CARD)
+_RESPONSE_ACTIONS = (ACTION_PLAY_RESPONSE, "play_response")
+_PASS_ACTIONS = (ACTION_PASS_RESPONSE, "pass", "FIN_PASS")
+
+# Why a person's move that is not a play, an attack or an end is refused in
+# their own Trading Session or Settlement.
+_NOT_NOW = {
+    ACTION_DECLARE_BLOCKERS: "Nothing is attacking you",
+    ACTION_PLAY_RESPONSE: "Nothing to respond to",
+    ACTION_PASS_RESPONSE: "Nothing to respond to",
+    "FIN_ACTIVATE_ABILITY": "Abilities cannot be activated yet",
+}
+
+
+_TYPE_NAMES = {
+    CardType.FIN_TRADER: "Trader",
+    CardType.FIN_ORDER: "Order",
+    CardType.FIN_STRATEGY: "Strategy",
+    CardType.FIN_ASSET: "Asset",
+    CardType.FIN_STRUCTURE: "Structure",
+    CardType.FIN_DERIVATIVE: "Derivative",
+}
+
+
+def _cost_and_type(obj) -> str:
+    """A hand card's printed cost and type, for a choice option: "3 Liquidity · Trader"."""
+    cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
+    kind = next((name for t, name in _TYPE_NAMES.items() if t in obj.characteristics.types), "Card")
+    return f"{cost} Liquidity · {kind}"
+
+
+def _declared_attackers(action: dict) -> list[str]:
+    """The Trader ids an attack declaration names, in order. A Trader named
+    twice attacks once."""
+    raw = action.get("attackers", [])
+    ids = [a["attacker_id"] if isinstance(a, dict) else str(a) for a in raw]
+    return list(dict.fromkeys(ids))
 
 
 # =============================================================================
@@ -87,6 +131,9 @@ class FinanceTurnState:
     # Set while ``_poll_response`` is awaiting a player's response to the
     # top of the FinanceStack. Cleared when the priority window closes.
     pending_response_player: Optional[str] = None
+    # Set while ``_person_blocks`` is awaiting a person's blocks; the server
+    # sends the block prompt while it is set.
+    awaiting_blocks_from: Optional[str] = None
 
 
 # =============================================================================
@@ -117,6 +164,14 @@ class FinanceTurnManager(TurnManager):
         self.finance_ai_handlers: dict[str, Any] = {}
         self.ai_players: set[str] = set()
         self.human_action_handler = None   # async fn(player_id, state) -> action_dict
+        # The answer to the last action dict human_action_handler returned:
+        # (ok, reason), stored once the engine has taken or refused it, before
+        # it runs anything that can wait on a person (SRV-2's contract).
+        self.human_action_result: tuple[bool, str] | None = None
+        # async fn(player_id, state) -> None: waits until the person answers
+        # state.pending_choice. The server wires it; with none set, a person's
+        # choice is left pending and the engine goes on.
+        self.human_choice_handler = None
         self.action_log_handler = None     # sync fn(player_id, action_type, obj_or_payload)
         self.finance_combat_manager = None  # set after construction
 
@@ -364,6 +419,9 @@ class FinanceTurnManager(TurnManager):
         """
         events: list[Event] = []
         events.extend(self._emit_phase("trading_session", "start", player_id))
+        # The Dark Pool fires at this phase start; its Order may ask its
+        # controller for a target before anyone acts.
+        await self._await_human_choices()
 
         # Pre-combat action loop.
         events.extend(await self._action_loop(player_id))
@@ -419,11 +477,7 @@ class FinanceTurnManager(TurnManager):
                     ai.choose_blockers(self.state, attackers, opponent_id)
                 ) or {}
         elif self.human_action_handler is not None:
-            action = await self.human_action_handler(opponent_id, self.state)
-            atype = action.get("action_type", "") if action else ""
-            if atype == ACTION_DECLARE_BLOCKERS:
-                blocks = dict(action.get("blocks", {}))
-            # FIN_END_TURN or any other action = pass (no blocks)
+            blocks = await self._person_blocks(opponent_id, attackers)
 
         self.fin_turn_state.combat_blocks = dict(blocks)
 
@@ -441,6 +495,28 @@ class FinanceTurnManager(TurnManager):
         self._check_game_over()
 
         return events
+
+    async def _person_blocks(self, defender: str, attackers: list[str]) -> dict[str, str]:
+        """Ask the defender for blocks (attacker id -> blocker id) until the
+        engine takes them. A refused block is answered with its reason and
+        asked again; any action but a block declaration is no blocks."""
+        self.fin_turn_state.awaiting_blocks_from = defender
+        try:
+            for _ in range(_ACTION_LOOP_CAP):
+                action = await self.human_action_handler(defender, self.state)
+                atype = action.get("action_type", "") if action else ""
+                if atype != ACTION_DECLARE_BLOCKERS:
+                    self.human_action_result = (True, "")
+                    return {}
+                blocks = dict(action.get("blocks", {}))
+                refusal = self._block_refusal(defender, attackers, blocks)
+                if refusal is None:
+                    self.human_action_result = (True, "")
+                    return blocks
+                self.human_action_result = (False, refusal)
+            return {}
+        finally:
+            self.fin_turn_state.awaiting_blocks_from = None
 
     # ------------------------------------------------------------------
     # Phase 4: SETTLEMENT
@@ -480,8 +556,17 @@ class FinanceTurnManager(TurnManager):
         # your Market Close" interceptors registered by cards in finance.py.
         events.extend(self._emit_phase("market_close", "start", player_id))
 
-        # Discard to hand limit.
+        # Discard to hand limit. A person chooses; what they leave short
+        # (a timeout) goes from the end of the hand, as a bot's fallback does.
         hand = self._get_hand(player_id)
+        if (
+            len(hand) > _DEFAULT_HAND_LIMIT
+            and not self._is_ai_player(player_id)
+            and self.human_choice_handler is not None
+        ):
+            for card_id in await self._person_discards(player_id, hand):
+                events.extend(await self._discard_card(player_id, card_id))
+            hand = self._get_hand(player_id)
         while len(hand) > _DEFAULT_HAND_LIMIT:
             discard_id = self._choose_discard(player_id, hand)
             if discard_id is None:
@@ -514,8 +599,10 @@ class FinanceTurnManager(TurnManager):
 
             if is_ai and ai is not None:
                 action = await self._maybe_await(ai.choose_play_action(self.state, player_id))
+                from_person = False
             elif self.human_action_handler is not None:
                 action = await self.human_action_handler(player_id, self.state)
+                from_person = True
             else:
                 break
 
@@ -523,10 +610,15 @@ class FinanceTurnManager(TurnManager):
                 break
 
             action_type = action.get("type") or action.get("action_type", "")
-            if action_type in ("end_phase", "end_turn", ACTION_END_PHASE, ACTION_END_TURN):
+            if action_type in _END_ACTIONS:
+                if from_person:
+                    self.human_action_result = (True, "")
                 break
 
-            if action_type in ("play_card", ACTION_PLAY_CARD):
+            if from_person:
+                events.extend(await self._take_person_action(player_id, action_type, action))
+
+            elif action_type in _PLAY_ACTIONS:
                 card_id = action.get("card_id")
                 targets = action.get("targets", [])
                 if card_id:
@@ -536,12 +628,7 @@ class FinanceTurnManager(TurnManager):
                     events.extend(play_events)
 
             elif action_type == ACTION_DECLARE_ATTACKERS:
-                # A declaration names the whole attack and replaces the last
-                # one, so the player can take a Trader back before combat.
-                # _run_combat consumes it. A Trader named twice attacks once.
-                raw = action.get("attackers", [])
-                ids = [a["attacker_id"] if isinstance(a, dict) else str(a) for a in raw]
-                self.fin_turn_state.attackers_declared = list(dict.fromkeys(ids))
+                self.fin_turn_state.attackers_declared = _declared_attackers(action)
 
             # SBA check after each action.
             self._check_game_over()
@@ -549,6 +636,99 @@ class FinanceTurnManager(TurnManager):
                 break
 
         return events
+
+    async def _take_person_action(self, player_id: str, action_type: str, action: dict) -> list[Event]:
+        """Take or refuse one move a person sent in their own action loop.
+
+        Stores the answer in ``human_action_result`` before the move runs, so
+        the request that sent it is answered even if the move waits on a
+        person (a response window, a choice). A refused move changes nothing,
+        and the loop asks again.
+        """
+        if action_type in _PLAY_ACTIONS:
+            card_id = action.get("card_id")
+            cost, refusal = self._play_cost(player_id, card_id)
+            if refusal is not None:
+                self.human_action_result = (False, refusal)
+                return []
+            self.human_action_result = (True, "")
+            return await self._play_paid(player_id, card_id, action.get("targets", []), cost)
+
+        if action_type == ACTION_DECLARE_ATTACKERS:
+            # A declaration names the whole attack and replaces the last
+            # accepted one, so the player can take a Trader back before
+            # combat. _run_combat consumes it.
+            attackers = _declared_attackers(action)
+            refusal = self._attack_refusal(player_id, attackers)
+            if refusal is not None:
+                self.human_action_result = (False, refusal)
+                return []
+            self.fin_turn_state.attackers_declared = attackers
+            self.human_action_result = (True, "")
+            return []
+
+        self.human_action_result = (False, _NOT_NOW.get(action_type, "You cannot do that now"))
+        return []
+
+    def _attack_refusal(self, player_id: str, attackers: list[str]) -> Optional[str]:
+        """Why ``attackers`` cannot be declared now, or None. An empty attack is legal."""
+        if self.fin_turn_state.phase != FinancePhase.TRADING_SESSION:
+            return "Attacks are declared in the Trading Session"
+        legal = set(self.finance_combat_manager.get_legal_attackers(player_id))
+        for attacker_id in attackers:
+            if attacker_id not in legal:
+                return self._trader_refusal(attacker_id, player_id, attacking=True)
+        return None
+
+    def _block_refusal(self, defender: str, attackers: list[str], blocks: dict[str, str]) -> Optional[str]:
+        """Why ``blocks`` (attacker id -> blocker id) cannot be declared, or None.
+
+        Each attacker named is attacking in this combat, each blocker can
+        block, and no blocker is named twice. No blocks is legal.
+        """
+        attacking = set(self.attacking_now(attackers))
+        legal = set(self.finance_combat_manager.get_legal_blockers(defender, list(attackers)))
+        used: set[str] = set()
+        for attacker_id, blocker_id in blocks.items():
+            if attacker_id not in attacking:
+                return f"{self._name(attacker_id)} is not attacking"
+            if blocker_id not in legal:
+                return self._trader_refusal(blocker_id, defender, attacking=False)
+            if blocker_id in used:
+                return f"{self._name(blocker_id)} can block one attacker"
+            used.add(blocker_id)
+        return None
+
+    def attacking_now(self, attackers: list[str]) -> list[str]:
+        """The declared attackers that are on the battlefield and attacking."""
+        battlefield = self.state.zones.get("battlefield")
+        on_field = set(battlefield.objects) if battlefield else set()
+        return [
+            aid for aid in attackers
+            if aid in on_field and getattr(self.state.objects[aid].state, "attacking", False)
+        ]
+
+    def _trader_refusal(self, object_id: str, player_id: str, *, attacking: bool) -> str:
+        """Why the Trader ``object_id`` cannot attack (or block) for ``player_id``."""
+        obj = self.state.objects.get(object_id)
+        battlefield = self.state.zones.get("battlefield")
+        if (
+            obj is None
+            or battlefield is None
+            or object_id not in battlefield.objects
+            or obj.controller != player_id
+            or CardType.FIN_TRADER not in obj.characteristics.types
+        ):
+            return f"{self._name(object_id)} is not your Trader"
+        if obj.state.tapped:
+            return f"{obj.name} is tapped"
+        if attacking and obj.state.summoning_sickness:
+            return f"{obj.name} entered this turn"
+        return f"{obj.name} cannot {'attack' if attacking else 'block'}"
+
+    def _name(self, object_id: Optional[str]) -> str:
+        obj = self.state.objects.get(object_id) if object_id else None
+        return obj.name if obj is not None else "That card"
 
     # ------------------------------------------------------------------
     # Card play
@@ -560,25 +740,37 @@ class FinanceTurnManager(TurnManager):
         card_id: str,
         targets: list,
     ) -> list[Event]:
-        """Validate cost, emit FIN_PLAY_CARD, deduct Liquidity, resolve effect."""
-        import re as _re
-        events: list[Event] = []
+        """Validate cost, emit FIN_PLAY_CARD, deduct Liquidity, resolve effect.
 
-        obj = self.state.objects.get(card_id)
+        A refused play returns no events and changes nothing.
+        """
+        cost, refusal = self._play_cost(player_id, card_id)
+        if refusal is not None:
+            return []
+        return await self._play_paid(player_id, card_id, targets, cost)
+
+    def _play_cost(self, player_id: str, card_id: Optional[str]) -> tuple[int, None] | tuple[None, str]:
+        """The Liquidity a play costs, or why it is refused. Changes nothing.
+
+        Checked in this order: the card exists and is in the player's hand,
+        Liquidity covers the cost, a Dark Pool consumer finds a staged Order,
+        and the card's ``cast_prerequisite`` holds.
+        """
+        obj = self.state.objects.get(card_id) if card_id else None
         if obj is None:
-            return events
+            return None, "Choose a card to play"
 
         player = self.state.players.get(player_id)
         if player is None:
-            return events
+            return None, "No such player"
 
         if not self._card_is_in_player_hand(player_id, card_id):
-            return events
+            return None, f"{obj.name} is not in your hand"
 
         # Compute mana cost (simple numeric extraction — finance uses {N}).
         cost = 0
         if obj.characteristics and obj.characteristics.mana_cost:
-            nums = _re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
+            nums = re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
             cost = sum(int(n) for n in nums)
 
         # Dynamic cost override.
@@ -611,7 +803,7 @@ class FinanceTurnManager(TurnManager):
 
         # Liquidity check.
         if player.mana_crystals_available < cost:
-            return events
+            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
 
         # bug #13: Off-Exchange Position (and other DP-consumer cards) must
         # refuse to cast when no Dark Pool slot is populated. Check prerequisite
@@ -623,14 +815,21 @@ class FinanceTurnManager(TurnManager):
             if consumer:
                 from .finance import get_dark_pool as _get_dp
                 if _get_dp(self.state) is None:
-                    # Refuse to cast — no DP slot populated. Caller sees no events.
-                    return events
+                    return None, f"{obj.name} needs a staged Dark Pool Order"
             if callable(prereq_fn):
                 try:
                     if not prereq_fn(obj, self.state):
-                        return events
+                        return None, f"{obj.name} cannot be played now"
                 except Exception:
                     pass
+
+        return cost, None
+
+    async def _play_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> list[Event]:
+        """Play ``card_id``, which ``_play_cost`` accepted at ``cost``."""
+        events: list[Event] = []
+        obj = self.state.objects[card_id]
+        player = self.state.players[player_id]
 
         # Deduct Liquidity.
         player.mana_crystals_available -= cost
@@ -849,26 +1048,25 @@ class FinanceTurnManager(TurnManager):
         # bugs into infinite repush.
         for _ in range(_ACTION_LOOP_CAP):
             response = await self._poll_response(current)
-            if response is None:
-                break
-            atype = response.get("action_type") or response.get("type", "")
-            if atype in (ACTION_PASS_RESPONSE, "pass", "FIN_PASS"):
-                break
-            if atype not in (ACTION_PLAY_RESPONSE, "play_response"):
-                # Anything other than play_response is treated as pass.
-                break
-            card_id = response.get("card_id")
-            targets = response.get("targets", [])
+            # A person's answer is stored here, before the cast runs.
+            person = not self._is_ai_player(current) and self.human_action_handler is not None
+            atype = (response.get("action_type") or response.get("type", "")) if response else ""
+            card_id = response.get("card_id") if atype in _RESPONSE_ACTIONS else None
             if not card_id:
+                # A pass, or anything other than a response, passes.
+                if person:
+                    self.human_action_result = (True, "")
                 break
-            cast_events = await self._cast_response_to_stack(
-                current, card_id, targets
-            )
-            if not cast_events:
-                # Cast failed (cost, illegal target, not an Order, etc.) —
-                # treat as a pass so we don't loop forever.
+            cost, refusal = self._response_cost(current, card_id)
+            if refusal is not None:
+                # A response that cannot be cast is a pass, so a refusal
+                # cannot loop. The window is not asked again.
+                if person:
+                    self.human_action_result = (False, refusal)
                 break
-            events.extend(cast_events)
+            if person:
+                self.human_action_result = (True, "")
+            events.extend(self._cast_response_paid(current, card_id, response.get("targets", []), cost))
             current = self._get_opponent(current) or current
         return events
 
@@ -893,8 +1091,6 @@ class FinanceTurnManager(TurnManager):
             self.fin_turn_state.pending_response_player = player_id
             try:
                 action = await self.human_action_handler(player_id, self.state)
-            except Exception:
-                return None
             finally:
                 self.fin_turn_state.pending_response_player = None
             if action is None:
@@ -903,48 +1099,33 @@ class FinanceTurnManager(TurnManager):
             # Only response-flavored actions are honored; anything else
             # (e.g. play_card, end_turn) is treated as a pass at this
             # priority window.
-            if atype in (
-                ACTION_PLAY_RESPONSE,
-                ACTION_PASS_RESPONSE,
-                "play_response",
-                "pass",
-                "FIN_PASS",
-            ):
+            if atype in _RESPONSE_ACTIONS or atype in _PASS_ACTIONS:
                 return action
             return None
         return None
 
-    async def _cast_response_to_stack(
-        self,
-        player_id: str,
-        card_id: str,
-        targets: list,
-    ) -> list[Event]:
-        """Cast a responding Order onto the stack. Mirrors the cost-pay
-        and FIN_PLAY_CARD emission of ``_play_card_action`` for spells."""
-        import re as _re
-        from .finance_stack import FinanceStackItem
-
-        events: list[Event] = []
+    def _response_cost(self, player_id: str, card_id: str) -> tuple[int, None] | tuple[None, str]:
+        """The Liquidity a responding Order costs, or why it cannot be cast.
+        Changes nothing."""
         obj = self.state.objects.get(card_id)
         if obj is None:
-            return events
+            return None, "Choose an Order to respond with"
         player = self.state.players.get(player_id)
         if player is None:
-            return events
+            return None, "No such player"
 
         if not self._card_is_in_player_hand(player_id, card_id):
-            return events
+            return None, f"{obj.name} is not in your hand"
 
         # Only Orders can be played as responses.
         card_types = obj.characteristics.types if obj.characteristics else set()
         if CardType.FIN_ORDER not in card_types:
-            return events
+            return None, f"{obj.name} is not an Order"
 
         # Compute cost (same path as _play_card_action).
         cost = 0
         if obj.characteristics and obj.characteristics.mana_cost:
-            nums = _re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
+            nums = re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
             cost = sum(int(n) for n in nums)
         if (
             getattr(obj, "card_def", None) is not None
@@ -959,13 +1140,38 @@ class FinanceTurnManager(TurnManager):
             if mod.get("amount"):
                 cost = max(0, cost + mod["amount"])
         if player.mana_crystals_available < cost:
-            return events
+            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
 
         card_def = getattr(obj, "card_def", None)
         # Dark Pool Orders cannot be played as responses (they stage,
         # they don't resolve). Skip for now — stack semantics don't fit.
         if card_def and getattr(card_def, "_dark_pool", False):
-            return events
+            return None, f"{obj.name} is a Dark Pool Order and cannot respond"
+
+        return cost, None
+
+    async def _cast_response_to_stack(
+        self,
+        player_id: str,
+        card_id: str,
+        targets: list,
+    ) -> list[Event]:
+        """Cast a responding Order onto the stack. Mirrors the cost-pay
+        and FIN_PLAY_CARD emission of ``_play_card_action`` for spells.
+        A response that cannot be cast returns no events."""
+        cost, refusal = self._response_cost(player_id, card_id)
+        if refusal is not None:
+            return []
+        return self._cast_response_paid(player_id, card_id, targets, cost)
+
+    def _cast_response_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> list[Event]:
+        """Cast ``card_id``, which ``_response_cost`` accepted at ``cost``."""
+        from .finance_stack import FinanceStackItem
+
+        events: list[Event] = []
+        obj = self.state.objects[card_id]
+        player = self.state.players[player_id]
+        card_def = getattr(obj, "card_def", None)
 
         # Pay the cost and remove from hand.
         player.mana_crystals_available -= cost
@@ -1043,6 +1249,9 @@ class FinanceTurnManager(TurnManager):
             if item is None:
                 break
             events.extend(self._resolve_stack_item(item))
+            # state.pending_choice is one slot: a choice this item left is
+            # answered before the next item can leave its own.
+            await self._await_human_choices()
         return events
 
     def _resolve_stack_item(self, item) -> list[Event]:
@@ -1080,16 +1289,16 @@ class FinanceTurnManager(TurnManager):
                 getattr(card_def, "resolve", None) if card_def else None
             )
             if callable(resolve_fn):
+                target_id = None
+                if targets:
+                    first = targets[0]
+                    if isinstance(first, list) and first:
+                        target_id = first[0]
+                    elif isinstance(first, str):
+                        target_id = first
                 try:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = True
-                    target_id = None
-                    if targets:
-                        first = targets[0]
-                        if isinstance(first, list) and first:
-                            target_id = first[0]
-                        elif isinstance(first, str):
-                            target_id = first
                     resolve_event = Event(
                         type=EventType.FIN_PLAY_CARD,
                         payload={
@@ -1111,6 +1320,7 @@ class FinanceTurnManager(TurnManager):
                 finally:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = False
+                events.extend(self._answer_sent_target(card_id, player_id, target_id))
 
             resolved_ev = Event(
                 type=EventType.FIN_CARD_RESOLVED,
@@ -1151,6 +1361,48 @@ class FinanceTurnManager(TurnManager):
 
         self._check_game_over()
         return events
+
+    def _answer_sent_target(self, card_id: str, player_id: str, target_id: Optional[str]) -> list[Event]:
+        """Answer the target choice ``card_id``'s resolve left for its
+        controller with the target sent with the play.
+
+        Only a one-target choice from this card, and only when the sent
+        target is one of its options; otherwise the choice stays for the
+        person to answer. ``submit_choice`` emits the events it returns.
+        """
+        choice = self.state.pending_choice
+        if (
+            target_id is None
+            or choice is None
+            or choice.choice_type != "target"
+            or choice.player != player_id
+            or choice.source_id != card_id
+            or choice.max_choices != 1
+        ):
+            return []
+        options = {o.get("id") if isinstance(o, dict) else o for o in choice.options}
+        if target_id not in options:
+            return []
+        _ok, _reason, answered = self.state._game.submit_choice(choice.id, player_id, [target_id])
+        return answered
+
+    async def _await_human_choices(self) -> None:
+        """Wait while a person owes ``state.pending_choice``.
+
+        Awaits ``human_choice_handler`` while the pending choice belongs to a
+        seat not in ``ai_players``. Stops when the game is over, or when the
+        same choice is still pending after the handler returns (it was not
+        answered). With no handler set it does nothing.
+        """
+        if self.human_choice_handler is None:
+            return
+        for _ in range(_CHOICE_ROUNDS_CAP):
+            choice = self.state.pending_choice
+            if choice is None or self._is_ai_player(choice.player) or self._is_game_over():
+                return
+            await self.human_choice_handler(choice.player, self.state)
+            if self.state.pending_choice is choice:
+                return
 
     # ------------------------------------------------------------------
     # Derivative attachment helpers
@@ -1467,7 +1719,7 @@ class FinanceTurnManager(TurnManager):
     # ------------------------------------------------------------------
 
     def _choose_discard(self, player_id: str, hand: list[str]) -> Optional[str]:
-        """Pick a card to discard. AI: lowest-cost card. Human: prompt."""
+        """Pick a card to discard: a bot's own pick, else the last card in hand."""
         if not hand:
             return None
 
@@ -1477,16 +1729,42 @@ class FinanceTurnManager(TurnManager):
                 result = ai.choose_discard(self.state, player_id, hand)
                 if result is not None:
                     return result if isinstance(result, str) else None
-            # Fallback: discard last card in hand (least recent draw).
-            return hand[-1]
-
-        # Human: for now fall back to last card; the session layer will
-        # override this with a proper prompt when human_action_handler is set.
-        if self.human_action_handler is not None:
-            # Cannot await here; session code should pre-drain discards before
-            # calling run_turn. Fallback to random.
-            return random.choice(hand)
         return hand[-1]
+
+    async def _person_discards(self, player_id: str, hand: list[str]) -> list[str]:
+        """Ask a person which cards to discard down to the hand limit.
+
+        One ``discard`` choice of exactly the excess, over the hand's cards.
+        Returns the chosen ids still in hand; an unanswered or short choice
+        returns fewer.
+        """
+        count = len(hand) - _DEFAULT_HAND_LIMIT
+        chosen: list[str] = []
+
+        def record(choice, selected, state):
+            chosen[:] = [s.get("id") if isinstance(s, dict) else s for s in selected]
+            return []
+
+        choice = PendingChoice(
+            choice_type="discard",
+            player=player_id,
+            prompt=f"Discard {count} down to {_DEFAULT_HAND_LIMIT}",
+            options=[
+                {"id": cid, "label": self.state.objects[cid].name,
+                 "description": _cost_and_type(self.state.objects[cid])}
+                for cid in hand
+            ],
+            source_id=player_id,
+            min_choices=count,
+            max_choices=count,
+            callback_data={"handler": record, "heuristic_pick": hand[-count:]},
+        )
+        self.state.pending_choice = choice
+        await self._await_human_choices()
+        if self.state.pending_choice is choice:
+            self.state.pending_choice = None
+        in_hand = set(self._get_hand(player_id))
+        return [cid for cid in dict.fromkeys(chosen) if cid in in_hand][:count]
 
     # ------------------------------------------------------------------
     # Turn-start / turn-end events

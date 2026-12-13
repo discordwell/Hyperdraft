@@ -71,12 +71,15 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 ## Pending choice flow
 
-If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID`, submit:
+If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID`, the game waits for
+your answer (a Dark Pool target, a target your play did not name, the discards at Market
+Close). Send between `min_choices` and `max_choices` option ids, each an `id` from
+`pending_choice.options`:
 
 ```bash
 curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
   -H "Content-Type: application/json" \
-  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":[0]}'
+  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":["<option id>", ...]}'
 ```
 
 ## Pending response flow
