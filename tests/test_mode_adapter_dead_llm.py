@@ -8,10 +8,11 @@ The Pokemon fix (commit 9995e472) added two guards to ``pkm.py``:
      flagged ``is_finished=True`` so the engine doesn't churn for hours
      past the spectator wall-time cap.
 
-Every non-MTG mode adapter (YGO, HS, MC, Finance, SCP, Depths) has the
-same shape and the same latent bug. These tests confirm the guards are
-wired uniformly. MTG uses the priority pipeline and is exempt; Cats had
-the per-turn frame from day one and uses a non-future action path.
+Every non-MTG mode adapter on the shared loop (YGO, HS, MC, Finance,
+Depths) has the same shape and the same latent bug. These tests confirm the
+guards are wired uniformly. MTG uses the priority pipeline and is exempt;
+Cats had the per-turn frame from day one and uses a non-future action path;
+SCP plays its own turns (tests/test_scp_server_turns.py, SCP-4).
 
 The tests use a minimal ``StubSession`` instead of constructing full
 real engines per adapter — each adapter touches the same surface
@@ -111,7 +112,8 @@ ADAPTERS = [
                  id="mc-MinecraftModeAdapter-_mc_consecutive_timeouts-MC_END_TURN-MC"),
     pytest.param("finance", FinanceModeAdapter, "_consecutive_timeouts", "FIN_END_TURN", "FIN",
                  id="finance-FinanceModeAdapter-_fin_consecutive_timeouts-FIN_END_TURN-FIN"),
-    ("depths", DepthsModeAdapter, "_depths_consecutive_timeouts", "DEPTHS_END_TURN", "DEPTHS"),
+    pytest.param("depths", DepthsModeAdapter, "_consecutive_timeouts", "DEPTHS_END_TURN", "DEPTHS",
+                 id="depths-DepthsModeAdapter-_depths_consecutive_timeouts-DEPTHS_END_TURN-DEPTHS"),
 ]
 
 
