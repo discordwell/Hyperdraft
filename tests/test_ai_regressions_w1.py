@@ -1,23 +1,33 @@
-"""MTG bot regressions fixed in Draft-door wave 1 (unit MTG-1).
+"""MTG bot regressions from Draft-door wave 1 (unit MTG-1).
 
-1. A graveyard activation (unearth, embalm, eternalize) offered without a
-   ``mana_cost`` crashed ``AIEngine.get_action``: the scorer called
-   ``self._get_mana_value``, which ``AIEngine`` never defined.
-2. The bot spent priority windows tapping lands for mana it had nothing to
-   spend on. Auto-pay taps lands when a spell is cast, so a land's mana ability
-   is never an action for the bot.
+Fixed: a graveyard activation (unearth, embalm, eternalize) offered without a
+``mana_cost`` crashed ``AIEngine.get_action``. The scorer called
+``self._get_mana_value``, which ``AIEngine`` never defined.
+
+Not fixed yet (strict xfail): the bot spends priority windows tapping lands for
+mana it has nothing to spend on. Dropping land mana abilities from its
+candidates is right only once the engine charges for what it offers. Today an
+ability whose cost needs floating mana plus lands is offered, and then it
+resolves without payment (``test_activation_needing_floating_mana_and_lands_is_paid``).
+The bot's random land taps were what topped up the pool and ended that loop.
 """
 
+import asyncio
 import random
 
+import pytest
+
 from src.ai import AIEngine
+from src.cards.interceptor_helpers import make_activated_ability
 from src.engine import (
     ActionType,
     CardType,
     Characteristics,
     Game,
     LegalAction,
+    ManaType,
     Phase,
+    PlayerAction,
     ZoneType,
     make_creature,
     make_land,
@@ -25,7 +35,21 @@ from src.engine import (
 
 MOUNTAIN = make_land("Mountain", text="({T}: Add {R}.)", subtypes={"Mountain"}, supertypes={"Basic"})
 FOREST = make_land("Forest", text="({T}: Add {G}.)", subtypes={"Forest"}, supertypes={"Basic"})
+SWAMP = make_land("Swamp", text="({T}: Add {B}.)", subtypes={"Swamp"}, supertypes={"Basic"})
 GRIZZLY = make_creature("Grizzly Bears", power=2, toughness=2, mana_cost="{1}{G}", colors=set())
+
+
+def _idol_setup(obj, state):
+    make_activated_ability(obj, cost="{4}", effect_fn=lambda o, st, targets: [], description="Do nothing.")
+    return []
+
+
+IDOL = make_land("Idle Idol", text="{4}: Do nothing.", setup_interceptors=_idol_setup)
+
+LAND_TAPS_BLOCKED = (
+    "Dropping land mana abilities from the bot's candidates waits on the engine "
+    "charging for what it offers: see test_activation_needing_floating_mana_and_lands_is_paid."
+)
 
 
 def _main_phase_game():
@@ -85,6 +109,7 @@ def test_graveyard_activation_without_mana_cost_is_scored():
     assert action.source_id == raider.id
 
 
+@pytest.mark.xfail(strict=True, reason=LAND_TAPS_BLOCKED)
 def test_bot_passes_when_only_land_mana_abilities_are_legal():
     game, p1, _ = _main_phase_game()
     _put(game, p1.id, MOUNTAIN, ZoneType.BATTLEFIELD)
@@ -100,6 +125,7 @@ def test_bot_passes_when_only_land_mana_abilities_are_legal():
     assert [a.type for a in chosen] == [ActionType.PASS] * len(chosen)
 
 
+@pytest.mark.xfail(strict=True, reason=LAND_TAPS_BLOCKED)
 def test_bot_casts_from_untapped_lands_without_tapping_them_first():
     game, p1, _ = _main_phase_game()
     _put(game, p1.id, FOREST, ZoneType.BATTLEFIELD)
@@ -112,3 +138,31 @@ def test_bot_casts_from_untapped_lands_without_tapping_them_first():
 
     assert not [a for a in chosen if a.type == ActionType.ACTIVATE_ABILITY]
     assert (ActionType.CAST_SPELL, bears.id) in {(a.type, a.card_id) for a in chosen}
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "engine: legality counts floating mana plus untapped lands, but ManaSystem.pay_cost "
+        "pays from the pool alone or from lands alone, and pay_activation_cost ignores the "
+        "failure, so the ability resolves for free"
+    ),
+)
+def test_activation_needing_floating_mana_and_lands_is_paid():
+    game, p1, _ = _main_phase_game()
+    swamps = [_put(game, p1.id, SWAMP, ZoneType.BATTLEFIELD) for _ in range(2)]
+    idol = _put(game, p1.id, IDOL, ZoneType.BATTLEFIELD)
+    game.mana_system.produce_mana(p1.id, ManaType.COLORLESS, 2)
+    legal = game.priority_system.get_legal_actions(p1.id)
+    offered = [a for a in legal if a.source_id == idol.id and str(a.ability_id).startswith("activated:")]
+    assert offered, "the {4} ability is offered with 2 floating mana and 2 untapped Swamps"
+
+    asyncio.run(game.priority_system._execute_action(PlayerAction(
+        type=ActionType.ACTIVATE_ABILITY,
+        player_id=p1.id,
+        source_id=idol.id,
+        ability_id=offered[0].ability_id,
+    )))
+
+    assert all(s.state.tapped for s in swamps)
+    assert game.mana_system.get_pool(p1.id).total() == 0

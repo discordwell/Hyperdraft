@@ -125,8 +125,6 @@ class AIEngine:
         analysis = evaluator.analyze(player_id)
 
         scored_actions = self._score_actions_staged(legal_actions, state, evaluator, player_id)
-        if not scored_actions:
-            return PlayerAction(type=ActionType.PASS, player_id=player_id)
 
         # Chance to make a mistake (pick second-best option)
         if len(scored_actions) >= 2 and random.random() < self.settings['mistake_chance']:
@@ -1193,21 +1191,10 @@ class AIEngine:
         evaluator: BoardEvaluator,
         player_id: str
     ) -> list[ActionCandidateScore]:
-        """Fast first-pass scoring followed by deeper scoring of retained candidates.
-
-        A mana ability of a land that auto-pay taps is never a candidate: the
-        land is tapped when a spell or ability is paid for, so activating it on
-        its own only floats mana. Auto-pay taps nothing but lands
-        (``ManaSystem.get_untapped_lands``), so a creature's or an artifact's
-        mana ability stays a candidate.
-        """
-        from src.engine import ManaSystem
-
-        auto_paid = {source.land_id for source in ManaSystem(state).get_untapped_lands(player_id)}
+        """Fast first-pass scoring followed by deeper scoring of retained candidates."""
         candidates = [
             self._score_action_candidate(action, state, evaluator, player_id)
             for action in legal_actions
-            if not (str(action.ability_id or "").startswith("mana:") and action.source_id in auto_paid)
         ]
 
         retained = self._retain_for_deep_scoring(candidates)
