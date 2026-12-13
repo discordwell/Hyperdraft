@@ -223,14 +223,6 @@ class ClankersModeAdapter(ModeAdapter):
                     state = session.get_client_state(pid)
                     await session.on_state_change(pid, state.model_dump())
 
-    # ─── Human action callback (not used; transactional path is below) ──
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Not used — clankers uses a transactional per-action path."""
-        return {"action_type": "CLANKERS_END_PHASE"}
-
     # ─── Turn predicates ────────────────────────────────────────────────
 
     def is_ai_turn(self, session: "GameSession") -> bool:
