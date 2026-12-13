@@ -56,3 +56,17 @@ describe("the reference at a boss sees the enemy turn after next", () => {
     expect(r.hp).toBeGreaterThan(leafOnly.hp);
   }, 300_000);
 });
+
+// A candidate plan is found on one sample and played on others (encounter-search.ts playPlan), where a card it drew,
+// scried or put back may not be in hand: on confirm 2001088's Sluice Gate Nine, turn 5, the plan's later play of card 28
+// met a rollout sample without it and the engine threw "card 28 is not in the hand", ending a whole run of the reference
+// (the arms after the check, 2026-12-13). The plan now stops there and the rollout finishes the turn.
+describe("the reference's boss search on a sample its plan does not fit", () => {
+  it("decides at confirm 2001088's Sluice Gate Nine, turn 5, where a candidate's play meets a hand without its card", async () => {
+    const reference = parseFlags(["--skill", "expert", "--hard"]);
+    const game = applyOverrides(await loadGame(NOIR), reference.overrides);
+    const s = board("hale-confirm-2001088-t5");
+    const bot = makeBot(game, reference.spec);
+    expect(() => bot.decide(observe(game, s), publicModel(game, s))).not.toThrow();
+  }, 300_000);
+});
