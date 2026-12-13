@@ -21,6 +21,7 @@
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
+//   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -163,7 +164,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let route: "random" | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean } = {};
   let rollouts: number | undefined;
   let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
@@ -281,6 +282,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--probes":
         t2.probes = int(flag, next()) !== 0;
+        break;
+      case "--distinct":
+        t2.distinct = int(flag, next()) !== 0;
         break;
       case "--chance-shrink": {
         const v = Number(next());

@@ -1,5 +1,5 @@
 // pnpm discover:growth --game <id>|<module>#<export> [--regular] [--runs N] [--seeds dev|confirm] [--from N] [--per N]
-//                      [--workers N] [--census FILE] [--out FILE] [--cache DIR] [--no-cache] [--summary FILE]
+//                      [--workers N] [--census FILE] [--out FILE] [--cache DIR] [--no-cache] [--summary FILE] [--progress FILE]
 //
 // Whether taking cards pays (ledger LN75, LN77; src/growth.ts): whole runs by the game's strongest player that take no
 // card, every first offer, one of each offer at random, and by a table of worths, each against taking none by the read
@@ -7,16 +7,18 @@
 // is the census's pay (`--census`, default the census beside FILE, when it read this content). Writes FILE (default
 // <runs>/<game>/lab/growth.json for a game id, packages/discover/out/<export>-growth.json otherwise) and FILE with .md.
 // Chunks are kept in the cache folder (default beside FILE); the result is stale when the content, the engine or the
-// players' code changes.
+// players' code changes. Where it is while it runs: FILE with .progress.json (or --progress; sim progress.ts), and a
+// chunk stuck far past its fellows ends the tool with exit 3 and the command that plays it alone.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
-import { DiskCache, GROWTH_SIZES, Pool, censusDeck, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, playArms, renderGrowth, rewardPool, startOf } from "../src/index.ts";
+import { DiskCache, GROWTH_SIZES, Pool, censusDeck, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, playArms, renderGrowth, rewardPool, startOf } from "../src/index.ts";
 import type { CensusMeasured, GrowthMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
+import { progressPath } from "@yard/sim";
 import { packArms, playerHash, unpackArms } from "../src/census.ts";
 import { censusLine, censusPlayers } from "./players.ts";
 import { LIMITS } from "../../../harness/targets.ts";
@@ -60,13 +62,13 @@ if (existsSync(censusFile)) {
 }
 const engine = engineHash(YARD, isId ? join(YARD, "games", gameArg) : null);
 const players_ = playerHash(YARD, isId ? join(YARD, "games", gameArg) : null);
-const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `growth|${hash}|${engine}|${players_}`);
+const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `growth|${hash}|${engine}|${players_}`, { file: progressPath(flag("--progress"), out), tool: "discover:growth", game: isId ? gameArg : ref.export });
 const live = liveCards(rewardPool(game), 17, Math.max(...GROWTH_SIZES));
 const act = Math.min(LIMITS["growth.act"].value, game.content.acts.length);
 const engineCards = engineOf(game, starter);
 const t0 = performance.now();
 console.log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} runs an arm on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); act ${act}'s boss read; table: ${tableSaid}; ${workers} workers`);
-const arms = await playArms({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec })));
+const arms = await measureOn(pool, playArms({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec }))));
 const result: GrowthMeasured = {
   tool: "discover:growth",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,

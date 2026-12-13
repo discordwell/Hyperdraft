@@ -7,7 +7,7 @@
 // fifteen rules of the story lint and nothing else.
 
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
-import { type ScreenMarks, marksPath, parityTablesOf, readMarks, strayMarks, unmarkedLines } from "../../reference/parity.ts";
+import { ParityError, type ScreenMarks, marksPath, parityTablesOf, readMarks, strayMarks, unmarkedLines } from "../../reference/parity.ts";
 import type { Check, Ctx } from "../types.ts";
 
 /** What the check reads beyond the context: the game's manifest and its marks. A plant or a test gives its own. */
@@ -22,12 +22,19 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T2", "G2"],
-  plants: ["parity.unmarked-line"],
+  plants: ["parity.unmarked-line", "parity.empty-affordances"],
   async run(_game, ctx) {
     const { readManifest } = await import("../../../packages/core/node/manifest.ts");
     const c = ctx as ParityCtx;
     const m = c.parity?.manifest ?? readManifest(ctx.gameId);
-    const tables = parityTablesOf(m);
+    let tables: ReturnType<typeof parityTablesOf>;
+    try {
+      tables = parityTablesOf(m);
+    } catch (e) {
+      if (!(e instanceof ParityError)) throw e;
+      // A table that does not read is no line to mark against: the gate fails with it, never a pass on fewer lines.
+      return { check: check.id, state: "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: "parity.table-unread", path: e.message.split(": ")[0] ?? m.id, message: e.message, row: "L5", fix: "give each row of the table its screen, the affordances on it (one or more, none blank) and its words at rest" }], evidence: `a parity table did not read: ${e.message}` };
+    }
     const lines = tables.reduce((n, t) => n + t.rows.length, 0);
     const from = tables.map((t) => `${t.from} (${t.rows.length})`).join(" and ");
     const marks = c.parity?.marks ?? readMarks(m);

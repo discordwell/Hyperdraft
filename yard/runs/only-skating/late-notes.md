@@ -318,3 +318,87 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The 3D stage of this game exists as uncommitted files in another session's checkout (a Theatre for the stage table's renderer, checked there against a React fixture) and reaches this lane only as a commit that session names: until it does, build on the 2D stage, leave the renderer slot open and client/skin/theatre.tsx unwritten, and write in the report one real layout (the stage scene with its figures' boxes at 1440 by 900 and 1024 by 768) and the real beat lists of one whole turn, a multi-target action and a multi-hit action, as JSON.
 - placed: T7
+
+## LN344
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: The page asks core for a new energy member, but core already has hooks.afterDraw, which runs after the turn's energy is set and which the fifth game's train uses to add energy: use it and add no member.
+- placed: T4
+
+## LN345
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Promise 29's test plays the run policy only; play the lookahead too, since its rollouts see a gift work at once and its Bailiff only in the boss probe, so it may take more gifts than the module's weighing would. Put the weighing's table of what each fight is expected to cost, by act and tier, on the page or state the rule that makes it.
+- placed: T4
+
+## LN346
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Every whole-run number on the mechanic page was played with round 1's Bell-Metal Bearings (the simulation's switch was never set), the part the page cut as the strongest thing in the pack; on the page's own rule the weighing player wins 10 and 20 runs of 200, not 26 and 31. Measure again on the built rules before any number is trusted.
+- placed: T5
+
+## LN347
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Every win lands a 720: no run that never landed one won (0 of 133 and 0 of 149), and decks that never held five half turns won 1 of 114. The other routes clear their line in stress fights and win nothing in runs. One route carrying every win is a fault to mend by making the others win, not by weakening the 720.
+- placed: T5
+
+## LN348
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: On the page's rules taking every gift ties refusing every gift (6 and 10 against 6 and 9 of 200; dev seeds 10, 6, 6), where row LN324 holds that taking everything is the worst arm and judging each offer the best. Size the gifts and the Bailiff until the three arms separate in that order beyond noise.
+- placed: T5
+
+## LN349
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Fork gift-size: round 1's larger gifts with the flat bar are in neither arm measured and read best for a judging player (21 and 26 of 200 against 10 and 20), but then taking everything beats refusing and an Act 1 let-off run wins 2 in 3. Measure that arm with the Bailiff sized for it and the cruise read with a freed gift dealt dead.
+- placed: T5
+
+## LN350
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Riding a line is seldom the choice and a bail almost never happens: she rides on 13 and 14 percent of turn ends (6 percent with the starter), a line bails 26 and 44 times in 200 runs, and 5 and 0 Bailiffs come in after one. The risk the mechanic is built on is rarely taken; find why before sizing it.
+- placed: T5
+
+## LN351
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Nerve is over half of the gifts taken (139 of 226 and 140 of 264): Block every turn is cover and keeps her breath, so it softens its own debt. One gift dominating the offer is a finding with that theory to test.
+- placed: T5
+
+## LN352
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Four parties of fifteen (the Attendants, the Licensed, the Forewarned, the Bailiffs) change how she ends her turn on under a tenth of turns, five on a fifth or more; the Cook and Lord Alabaster do not make a waiter pay. Each party's want should change the turn it is met in.
+- placed: T5
+
+## LN353
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Breath is a nudge (Winded on about three cards a run; the arms read the same wins with it off) and its bill is the fifth game's ash again; held is a count with one reader (Hang On). Either earn each its place with more readers or take it out, as the page took out Stoked.
+- placed: T5
+
+## LN358
+
+- at: 2026-12-13T22:11:17.330Z
+- by: maintainer
+- rule: The research's measure_refs.py retires for yard/tools/research/refs.py, and every name a later stage adds to the bible is searched with yard/tools/research/names.py (harness HW-c 03e719fa6, d114328e7).
+- placed: T7
+
+## LN361
+
+- at: 2026-12-13T22:11:25.760Z
+- by: maintainer
+- rule: A case's party and spot marks are CaseDef.marks, carried on each map stop's view before it is chosen, and a boss that takes the skater's loot reads as a threat (harness HW-b f38a80776, 5411bc53f).
+- placed: A1

@@ -178,15 +178,20 @@ export function recordScreens(files: readonly string[], widths: readonly number[
  * least median difference across a figure's edge and the most share of the edge under `dE`, over every figure.
  */
 export function recordOutline(dir: string, what: string, workers: number, dE = OUTLINE_DE): OutlineLine {
-  const shots = readBatch(dir, { screens: true }).pictures.map((p) => ({ p, mask: maskOf(p.path) })).filter((x) => x.mask !== null);
+  const shots = readBatch(dir, { screens: true }).pictures.map((p) => ({ path: p.path, mask: maskOf(p.path) })).flatMap((x) => (x.mask === null ? [] : [{ path: x.path, mask: x.mask }]));
   if (shots.length === 0) throw new Error(`${dir}: no composed screen with a mask beside it (masks/<file>)`);
-  const ms = measureScreens(shots.map(({ p, mask }) => ({ path: p.path, mask: mask!, line: dE })), workers);
+  return recordOutlineOf(shots, what, workers, dE, shownPath, dir);
+}
+
+/** The outline line from the screens given, each with its figure mask, in order (`recordOutline` reads a folder's). */
+export function recordOutlineOf(shots: readonly { readonly path: string; readonly mask: string }[], what: string, workers: number, dE: number, shown: (f: string) => string = shownPath, named = "the screens"): OutlineLine {
+  const ms = measureScreens(shots.map(({ path, mask }) => ({ path, mask, line: dE })), workers);
   const figures = ms.flatMap((m, i) => {
-    if ("error" in m) throw new Error(`${shots[i]!.p.file}: ${m.error}`);
-    if (m.mask_error !== undefined) throw new Error(`${shots[i]!.p.file}: its mask: ${m.mask_error}`);
-    return (m.figures ?? []).map((f) => ({ screen: shownPath(shots[i]!.p.path), box: [...f.box], median: f.median, under: f.under }));
+    if ("error" in m) throw new Error(`${basename(shots[i]!.path)}: ${m.error}`);
+    if (m.mask_error !== undefined) throw new Error(`${basename(shots[i]!.path)}: its mask: ${m.mask_error}`);
+    return (m.figures ?? []).map((f) => ({ screen: shown(shots[i]!.path), box: [...f.box], median: f.median, under: f.under }));
   });
-  if (figures.length === 0) throw new Error(`${dir}: the masks hold no figure`);
+  if (figures.length === 0) throw new Error(`${named}: the masks hold no figure`);
   return { what, method: screenMethod(), dE, median: Math.min(...figures.map((f) => f.median)), under: Math.max(...figures.map((f) => f.under)), figures };
 }
 

@@ -530,6 +530,8 @@ export type MapStopView = {
   readonly name?: string;
   /** What a fight there pays, as data (rules 100, 118): the last fight's by the boss its flags choose now. */
   readonly pays?: LeadPay;
+  /** The marks of the case standing there (content `CaseDef.marks`), shown before the stop is chosen; absent where it has none. */
+  readonly marks?: readonly string[];
   /**
    * What the game's modules pay for a fight there beyond the chassis's pay (`modulePays`: delve's harder fight's ore), each
    * in its own words, which `says` also carries; absent when no module pays there (LN46, LN117, LN118: the harder way
@@ -673,7 +675,8 @@ export function mapView(game: Game, run: RunState): MapView | null {
     }
     const kase = caseAt(map, s);
     const named = kase !== null && (d?.named === true || been !== undefined) ? { name: caseDef(game.content, kase).name } : {};
-    return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...saysOf(game, run, s, rules) };
+    const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
+    return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...saysOf(game, run, s, rules) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
     const x = (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act);

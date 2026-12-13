@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-13T21:01:46.536Z",
+  "at": "2026-12-13T21:02:51.339Z",
   "machine": {
     "mechanicsHash": "071dd728e5603b3c",
     "contentHash": "97bc02c9bd7812d7",
     "commit": "636cb4bbd40c",
-    "load": 47.45
+    "load": 96.15
   },
   "plan": {
     "source": "counts derived from the content (games/only-skating/bible/plan.ts does not exist)",
@@ -24,8 +24,27 @@
       "starterDeck": 10
     }
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "071dd728e5603b3c",
+        "contentHash": "97bc02c9bd7812d7",
+        "commit": "636cb4bbd40c",
+        "load": 96.15
+      },
+      "evidence": "judged by the session, by hand: Read the round's revise and referee reports against the gate's three parts: the contract fits (the debt module's hub menu lists Walk on and orders its acts by its own weighing, which the run policy and the gate's probe both play to an end), four growth systems each say how they are reached, and the debt module writes only its own state. The referee's list of gate failures is empty and I found none; round 1's two contract findings are mended. The kept page names nothing of the other work (its copy checks say what is not taken). Ten findings of tuning are carried."
+    }
+  ],
   "refused": [],
   "blocking": []
 }

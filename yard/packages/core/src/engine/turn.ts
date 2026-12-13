@@ -13,7 +13,7 @@ import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -40,11 +40,15 @@ export function startPlayerTurn(es: EncSim): void {
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
 
-  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1.
+  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
+  // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const removed = player.block;
-    player.block = 0;
-    log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: 0 });
+    const kept = Math.min(player.block, mechKeptBlock(es));
+    const removed = player.block - kept;
+    if (removed > 0) {
+      player.block = kept;
+      log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
+    }
   }
   bleed(es, { unit: "player" });
   if (enc.outcome === null) {
@@ -95,8 +99,8 @@ export function startPlayerTurn(es: EncSim): void {
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
  * next turn starts.
  */
-export function endTurn(es: EncSim, payload: string): void {
-  endTurnThroughEnemyTurn(es, payload);
+export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
+  endTurnThroughEnemyTurn(es, payload, undefined, between);
   if (es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
@@ -104,9 +108,11 @@ export function endTurn(es: EncSim, payload: string): void {
 /**
  * endTurn short of the next turn: rule 21 and the enemy turn, stopping before
  * the next draw, so a search can value the end of a turn and the screen can
- * forecast it (`watch`, forecast.ts).
+ * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
+ * the enemy turn, where the fight goes on (sim counts.ts reads there a count
+ * the turn's end raised; StepOptions.betweenTurns).
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): void {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   runTurnEnd(es, payload);
@@ -123,6 +129,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   }
   log.close();
   if (enc.outcome !== null) return;
+  between?.(es);
   runEnemyTurn(es, watch);
 }
 

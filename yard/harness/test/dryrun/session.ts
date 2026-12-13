@@ -25,7 +25,7 @@ import { whereStage } from "../../run/stage.ts";
 import { snapshot } from "../stage/scratch.ts";
 import { Worker } from "node:worker_threads";
 import { type LaneData, type LaneRepo, adoptLaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
-import { scriptedHarness } from "./registry.ts";
+import { type ExtraCheck, scriptedHarness } from "./registry.ts";
 
 /**
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
@@ -41,7 +41,7 @@ export type WorkSpec = {
   readonly agentHours?: number;
   readonly modelRuns?: number;
   readonly stopped?: readonly { readonly label: string; readonly why: string }[];
-  readonly open?: readonly { readonly what: string; readonly worst: number }[];
+  readonly open?: readonly { readonly what: string; readonly worst: number; readonly ask?: readonly string[]; readonly band?: string }[];
   readonly redo?: { readonly keys: readonly string[]; readonly batch: number; readonly drawn?: readonly string[]; readonly missing?: readonly string[] };
   readonly stepBack?: { readonly to: StageId; readonly why: string };
   /** The workflow has not returned at the first look: the session waits this many hours first. */
@@ -52,6 +52,10 @@ export type WorkSpec = {
   readonly takes?: readonly string[];
   /** false: its agents never read the late-notes file, as no brief allows, and list no row. */
   readonly reads?: boolean;
+  /** Its agents' own results, as a shape returns them (`agents`): a referee's findings (run/referee.ts). */
+  readonly agents?: readonly Record<string, unknown>[];
+  /** A several round that took its referee's findings of the gate (shapes/several.js). */
+  readonly gateTaken?: boolean;
   /** Files its agents shrank by more than half, with why, as a result's `shrinks` says (brief/common.js). */
   readonly shrinks?: readonly { readonly path: string; readonly why: string }[];
 };
@@ -98,10 +102,10 @@ export class DryRun {
   /** Whether each step also holds that a second advance leaves the lanes, the refs and the remote as they were. */
   readonly laneTwice: boolean;
 
-  constructor(script: Script, without: readonly string[] = [], opts: { readonly laneTwice?: boolean } = {}) {
+  constructor(script: Script, without: readonly string[] = [], opts: { readonly laneTwice?: boolean; readonly checks?: readonly ExtraCheck[] } = {}) {
     this.script = script;
     this.laneTwice = opts.laneTwice ?? false;
-    this.harness = scriptedHarness(without);
+    this.harness = scriptedHarness(without, opts.checks ?? []);
     writeFileSync(this.scriptFile, JSON.stringify(script.verdicts));
     initRun(this.dir, { game: this.game, theme: `a dry run: ${script.name}`, stops: script.stops, created: this.now() });
   }
@@ -239,7 +243,7 @@ function writeWorkflow(run: DryRun, l: Launch, spec: WorkSpec, revived: boolean,
   const stopped = revived ? [] : (spec.stopped ?? []);
   const read = spec.reads === false ? [] : seen;
   const late_notes = read.map((row) => ({ id: row, status: spec.takes?.includes(row) ? "taken" : "not mine" }));
-  const result = { report: `results/${l.stage}/r${l.round}/report.md`, agentHours: spec.agentHours ?? 1, ...(spec.modelRuns ? { modelRuns: spec.modelRuns } : {}), ...(spec.open ? { open: spec.open } : {}), ...(spec.redo ? { redo: spec.redo } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}), ...(spec.shrinks ? { shrinks: spec.shrinks } : {}), ...(read.length ? { late_notes } : {}), stopped };
+  const result = { report: `results/${l.stage}/r${l.round}/report.md`, agentHours: spec.agentHours ?? 1, ...(spec.modelRuns ? { modelRuns: spec.modelRuns } : {}), ...(spec.open ? { open: spec.open } : {}), ...(spec.redo ? { redo: spec.redo } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}), ...(spec.shrinks ? { shrinks: spec.shrinks } : {}), ...(spec.agents ? { agents: spec.agents } : {}), ...(spec.gateTaken ? { gateTaken: true } : {}), ...(read.length ? { late_notes } : {}), stopped };
   mkdirSync(join(session, "workflows"), { recursive: true });
   mkdirSync(join(session, "subagents", "workflows", id), { recursive: true });
   const rows = [{ type: "launched" }, { type: "started", agentId: `a-${id}`, label: `${l.work}:${l.stage}` }, stopped.length ? { type: "failed", agentId: `a-${id}` } : { type: "result", agentId: `a-${id}`, result: "{}" }];

@@ -159,6 +159,12 @@ export type Words = {
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**
+   * The game's word for a card used up for the fight, as its card's words end with it: absent, "Exhaust", the
+   * chassis's; the third game's cards say "Used up" (ask beast T4-look-alike-fate). The look-alike reading reads it as a
+   * word of what leaves.
+   */
+  readonly exhaust?: string;
+  /**
    * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
    * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
    * first").
@@ -243,8 +249,11 @@ export function statusSaid(w: Pick<Words, "statusCounts">, id: string, name: str
   return how === "none" ? name : how === "adds" ? `${name} +${n}` : `${n} ${name}`;
 }
 
-/** The noun a thing loses in the narration's sentences (Words.healthLost), the hero's or a foe's. */
-export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => w.healthLost ?? (hero ? (w.heroHealth ?? w.health ?? "HP") : (w.health ?? "HP"));
+/**
+ * The noun a thing loses in the narration's sentences: a foe's Words.healthLost, else its health word; the hero's own
+ * health word (ask beast T4-hero-lost: a held door's price read "You lose 6 nerve." where the hero loses health).
+ */
+export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => (hero ? (w.heroHealth ?? w.healthLost ?? w.health ?? "HP") : (w.healthLost ?? w.health ?? "HP"));
 
 /** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
 export function pluralOf(noun: string): string {
@@ -260,6 +269,19 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
+
+/**
+ * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money
+ * first ("0 prize money, a trophy and a card"), and a stop that pays no money says none in any money word ("a trophy
+ * and a card"). A stop that pays money, or whose pay says no money first, is said as it is.
+ */
+export function payWithoutZero(says: string, gold: number): string {
+  if (gold !== 0 || !says.startsWith("0 ")) return says;
+  const ends = [", ", " and "].map((sep) => says.indexOf(sep)).filter((i) => i >= 0);
+  if (ends.length === 0) return "";
+  const at = Math.min(...ends);
+  return says.slice(at + (says.startsWith(", ", at) ? 2 : 5));
+}
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

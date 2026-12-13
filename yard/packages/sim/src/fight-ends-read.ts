@@ -167,7 +167,9 @@ export function playFightBy(game: Game, start: GameState, cap: number, next: (s:
   let foeLost = 0;
   const log: TurnLog[] = [];
   const hpByTurn: number[] = [s.run.hp];
-  const refs = countRefs(game);
+  // A count the module empties at each turn's end by rule is back every turn whatever the player did: not his work
+  // undone (ask beast T5-loss-read-as-lock: the cage's push and bars read so on every fight a thing ran into it).
+  const refs = countRefs(game).filter((c) => c.def.empties !== "turn-end");
   const declared = (st: GameState): Record<string, number> => Object.fromEntries(refs.map((c) => [c.def.name, total(readCount(game, st, c))]));
   const open = (st: GameState, turn: number) => ({ turn, ...countsOf(game, st), moved: new Set<string>(), laid: 0, ...(refs.length === 0 ? {} : { started: declared(st), work: {} as Record<string, readonly [number, number]> }) });
   let cur: { turn: number; counts: Record<string, number>; board: string; moved: Set<string>; laid: number; started?: Record<string, number>; work?: Record<string, readonly [number, number]> } = open(s, s.screen.enc.turn);

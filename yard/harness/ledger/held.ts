@@ -3,6 +3,7 @@
 //   check:<id>                               a registered check (one that holds the row, or every game's rows: gameRows)
 //   brief:<line> | observation:<what>        a line the stages' briefs carry, and what a tool prints that shows it
 //   judge:<who reads it, and where>          held by a judge and no check: said plainly, on every stop page (holder none)
+//     [| told:<line>]                        told: the line carried to the briefs of the stages carry.json names
 //   edge:<from>><to>                         an edge of the stage graph
 //   default:<path> | example:<what>          a default in code, with its example
 //   stop:<part>                              a part of the stop page
@@ -11,7 +12,7 @@
 
 import type { Holder } from "./schema.ts";
 
-export const HELD_GRAMMAR = "check:<id> | brief:<line> | observation:<what> | judge:<who reads it> | edge:<from>><to> | default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what> [| told:<line>]";
+export const HELD_GRAMMAR = "check:<id> | brief:<line> | observation:<what> | judge:<who reads it> [| told:<line>] | edge:<from>><to> | default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what> [| told:<line>]";
 
 /** The words a `judge:` holder is kept as: a row no check holds, said so. */
 export const JUDGE = "a judge, no check: ";
@@ -40,8 +41,14 @@ export function parseHeld(s: string): Holder {
       const [line, observation] = two("observation");
       return { kind: "brief", line, observation };
     }
-    case "judge":
-      return { kind: "none", proxy: `${JUDGE}${one()}` };
+    case "judge": {
+      const at = rest.indexOf(" | told:");
+      if (at < 0) return { kind: "none", proxy: `${JUDGE}${one()}` };
+      const who = rest.slice(0, at).trim();
+      const told = rest.slice(at + " | told:".length).trim();
+      if (who === "" || told === "") return bad("a judge holder says who reads it, and its told line says what");
+      return { kind: "none", proxy: `${JUDGE}${who}`, told };
+    }
     case "edge": {
       const e = /^([A-Z]\d+)>([A-Z]\d+)$/.exec(one());
       if (e === null) return bad("an edge is <from>><to>, as T2>T3");
@@ -78,7 +85,7 @@ export function heldLine(h: Holder): string {
     case "brief":
       return `a brief line ("${h.line}"), seen in ${h.observation ?? "nothing a tool prints"}`;
     case "none":
-      return h.proxy;
+      return `${h.proxy}${h.told === undefined ? "" : `; told ("${h.told}")`}`;
     case "edge":
       return `the edge ${h.from}>${h.to}`;
     case "default":

@@ -1,11 +1,12 @@
 {
  "tool": "player-cause",
  "game": "beast",
- "arm": "game=beast p4 probes=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=beast p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
-   "probes": true
+   "probes": true,
+   "distinct": true
   },
   "policy": "prior",
   "lookahead": {
@@ -23,6 +24,7 @@
   "bot": "p4",
   "t2": {
    "probes": true,
+   "distinct": true,
    "beam": 50,
    "maxNodes": 600
   },
@@ -45,59 +47,35 @@
   "every": 1
  },
  "turns": {
-  "read": 3149,
-  "beaten": 274,
-  "share": 0.08701174976182915,
-  "meanGain": 19.58,
-  "chance": 249,
+  "read": 3319,
+  "beaten": 45,
+  "share": 0.013558300692979813,
+  "meanGain": 50.21,
+  "chance": 258,
   "worst": [
    {
-    "seed": 1001158,
-    "fight": 0,
-    "turn": 2,
-    "gain": 164,
-    "made": "Surprise!, then Surprise!, then Duck, then Surprise!, then End turn",
-    "wider": "Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn"
+    "seed": 1000115,
+    "fight": 6,
+    "turn": 1,
+    "gain": 981,
+    "made": "End turn",
+    "wider": "Surprise!, then Take Cover, then Surprise!, then Put Up Bars, then End turn"
    },
    {
-    "seed": 1001179,
-    "fight": 0,
+    "seed": 1001284,
+    "fight": 4,
     "turn": 2,
-    "gain": 164,
-    "made": "Surprise!, then Surprise!, then Duck, then Surprise!, then End turn",
-    "wider": "Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn"
+    "gain": 158.82,
+    "made": "Hello, Everybody!, then Duck, then Wait For It, then End turn",
+    "wider": "Hello, Everybody!, then The Unboxing, then Duck, then End turn: hold the door"
    },
    {
-    "seed": 1000920,
+    "seed": 1000290,
     "fight": 2,
     "turn": 2,
-    "gain": 162.7,
-    "made": "Surprise!, then Put Up Bars, then Duck, then Surprise!, then End turn",
-    "wider": "Surprise!, then Surprise!, then Double Dare, then Put Up Bars, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000934,
-    "fight": 1,
-    "turn": 1,
-    "gain": 162,
-    "made": "Lean In Hard, then Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Surprise!, then Lean In Hard, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1000227,
-    "fight": 5,
-    "turn": 2,
-    "gain": 161.8,
-    "made": "Air Horn, then Put Up Bars, then Hello, Everybody!, then Duck, then End turn",
-    "wider": "Hello, Everybody!, then Air Horn, then Duck, then Last to Leave, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1001277,
-    "fight": 4,
-    "turn": 1,
-    "gain": 160.2,
-    "made": "I Bet I Can, then Hello, Everybody!, then Duck, then Duck, then End turn",
-    "wider": "I Bet I Can, then Hello, Everybody!, then Surprise!, then Duck, then End turn: hold the door"
+    "gain": 158.6,
+    "made": "Creepy Mask, then Surprise!, then Put Up Bars, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Creepy Mask, then Surprise!, then Hello, Everybody!, then Duck, then Put Up Bars, then End turn"
    },
    {
     "seed": 1001270,
@@ -108,55 +86,76 @@
     "wider": "Creepy Mask, then Surprise!, then Surprise!, then Lean In Hard, then End turn: hold the door"
    },
    {
-    "seed": 1000332,
-    "fight": 2,
-    "turn": 2,
-    "gain": 157.6,
-    "made": "Surprise!, then Hello, Everybody!, then Duck, then Never Seen Anything Like It, then End turn",
-    "wider": "Surprise!, then Never Seen Anything Like It, then Hello, Everybody!, then Put Up Bars, then Duck, then End turn"
-   },
-   {
-    "seed": 1000472,
-    "fight": 6,
-    "turn": 2,
-    "gain": 157.2,
-    "made": "Hello, Everybody!, then Surprise!, then Air Horn, then Surprise!, then End turn",
-    "wider": "Hello, Everybody!, then Air Horn, then Hold Still, then Surprise!, then Surprise!, then End turn: hold the door"
-   },
-   {
-    "seed": 1001193,
+    "seed": 1001025,
     "fight": 7,
-    "turn": 6,
-    "gain": 156.8,
-    "made": "Surprise!, then Put Up Bars, then End turn",
-    "wider": "Put Up Bars, then Double Take, then Hold Still, then End turn: hold the door"
+    "turn": 1,
+    "gain": 156.7,
+    "made": "Duck, then Found You!, then Put Up Bars, then Hello, Everybody!, then End turn",
+    "wider": "Found You!, then Put Up Bars, then Hello, Everybody!, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001263,
+    "fight": 3,
+    "turn": 1,
+    "gain": 152.2,
+    "made": "Air Horn, then Selfie, then Put Up Bars, then Jump Scare, then Duck, then End turn: hold the door",
+    "wider": "Jump Scare, then Air Horn, then Duck, then Put Up Bars, then End turn: hold the door"
+   },
+   {
+    "seed": 1001347,
+    "fight": 4,
+    "turn": 1,
+    "gain": 151.8,
+    "made": "Hello, Everybody!, then Surprise!, then Selfie, then Duck, then End turn: hold the door",
+    "wider": "Hello, Everybody!, then Surprise!, then Selfie, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001263,
+    "fight": 4,
+    "turn": 1,
+    "gain": 151.2,
+    "made": "Air Horn, then Surprise!, then Duck, then Selfie, then End turn: hold the door",
+    "wider": "Air Horn, then Selfie, then Selfie, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000976,
+    "fight": 3,
+    "turn": 1,
+    "gain": 22,
+    "made": "Hello, Everybody!, then Surprise!, then Duck, then Creepy Mask, then Creepy Mask, then End turn: hold the door",
+    "wider": "Creepy Mask, then Surprise!, then Creepy Mask, then End turn: hold the door"
+   },
+   {
+    "seed": 1000283,
+    "fight": 2,
+    "turn": 1,
+    "gain": 16,
+    "made": "Hello, Everybody!, then Duck, then Creepy Mask, then Surprise!, then Surprise!, then End turn: hold the door",
+    "wider": "Hello, Everybody!, then Creepy Mask, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
    }
   ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.315,
-  "wider": 0.39,
-  "diff": 0.075,
-  "lo": 0.0290496772502737,
-  "hi": 0.1209503227497263,
-  "gained": 19,
+  "base": 0.41,
+  "wider": 0.395,
+  "diff": -0.015,
+  "lo": -0.03686937465358106,
+  "hi": 0.006869374653581062,
+  "gained": 1,
   "lost": 4,
   "stalled": {
    "base": 0,
    "wider": 0
   }
  },
- "verdict": "player",
- "reasons": [
-  "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average",
-  "runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost)"
- ],
+ "verdict": "trusted",
+ "reasons": [],
  "contentHash": "cb937b5951474a8e",
  "code": {
-  "engineHash": "0e9c184f5df8fb0d",
-  "playerHash": "39e97c89ee8b752b",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
+  "engineHash": "e0d89bd51b6f1e1a",
+  "playerHash": "8f4e2f1052073bc5",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }
