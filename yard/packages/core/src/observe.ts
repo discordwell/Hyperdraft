@@ -294,7 +294,8 @@ export type StageView = {
   readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark; readonly figure?: string }[];
   readonly waiting: readonly WaitingView[];
   /** Rule 175's opening line, the open beat's line or the line of the step that just filled, until your next action. */
-  readonly line: { readonly who: Speaker; readonly name: string; readonly says: string } | null;
+  /** `narrated`: a narrator says it (core Line `narrated`), so no speaker's name is drawn over it. */
+  readonly line: { readonly who: Speaker; readonly name: string; readonly says: string; readonly narrated?: true } | null;
 };
 
 /**
@@ -873,7 +874,7 @@ function lineView(game: Game, line: Line | null): StageView["line"] {
   const who = line.who;
   // The speaker key `augie` is the saves' and the content's; the name a screen shows is the game's word for its hero.
   const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
-  return { who, name, says: line.says };
+  return { who, name, says: line.says, ...(line.narrated === true ? { narrated: true as const } : {}) };
 }
 
 function personName(game: Game, who: PersonId): string {
