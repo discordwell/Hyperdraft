@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/panel.the-cook-v2.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nThe rider is Velvet, very tall and thin, clean-shaven, with a young long face, old grey eyes, straight nose, dark centre-parted hair tucked behind his ears and an unhurried gaze. He wears a long plain black velvet coat worn shiny at both elbows, a dove-grey shirt, straight trousers and thin black shoes. His dark ashwood board is old and immaculately kept, with small off-white wheels, and it floats a finger's width above the ground. The wheel gap is visible. He leaves no tracks.\n\nLandscape still in a wide pale concrete trench under flat white overcast. Three people left to right: Scuff on her plywood deck, a looming fern-green Cook in a chalk apron with an overturned saucepan cap beside his large cooking pot, and Velvet. Crucial action: Velvet is in a skate stance on his own board with both shoes visibly on the horizontal grip tape and wheel pairs beneath him. The board floats a finger above the ground. Show all three figures, their lower legs, both separate boards and ground along the bottom with space around the boards. Velvet extends the handle of a cracked cleaver to the Cook without stepping away from the board. A very small black-purple fracture with ultraviolet edges runs only through the cleaver. Very few other bright points. The Cook has nothing in his pot. No text.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  },
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/npc.velvet.model.png",
+   "sha256": "b6d3ff7742df17e3ca5faf09f4f6a60eb51ccf8c3ff925529886405eacc9e27c"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "72297d7d1e9ac2c72a3e153247caf379cbc57f2f25be717cea9b44842d3ea08d",
+ "generation_id": "104df1ac-fa2b-419e-8667-a9fd1f4b12c6",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-58-53-01a26fe9-f5ad-7582-9fac-8eef519ec5c0.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fe9-f5ad-7582-9fac-8eef519ec5c0/exec-9f54aa84-c230-420d-933f-b13a03360a48.png",
+ "wall_seconds": 79.6,
+ "tool_seconds": 55.3
+}

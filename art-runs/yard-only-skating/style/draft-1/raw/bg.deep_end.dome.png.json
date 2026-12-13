@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/bg.deep_end.dome.png",
+ "prompt": "A wide background for a side-on game fight scene, at eye level, the far and middle distance only: no figures in the foreground and nothing standing in the lower quarter. The lower quarter of the picture is a plain, flat, quiet band of the place's ground, with no objects, cracks or markings, where figures will be drawn later.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Act 3, The Deep End: inside a colossal ancient dome as big as a city, whose ceiling is painted as a flawless, cloudless azure noon sky, the only blue sky left; no weather. Across the floor stand whole skating places of a lost age, each kept on its own low pale stone plinth behind a deep plum velvet rope on silver posts: a plaza of ledges, a short flight of stairs with a handrail, a curving concrete ditch. Far off, long chains hang down from the dome's ribs. Everything is sun-bleached pale concrete, clean, polished and very still.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: the air is a cool blue haze lit from behind, by searchlights, arc lamps and work lamps in fog, making shafts and halos of white-blue light; the sky is a lit blue haze, never black. Far things fade into the haze as flat pale blue silhouettes.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "9f903b74ce985cdd984b32473798c184328699bcced8ece393106fa18b0fc06e",
+ "generation_id": "53e6e630-2e51-4f62-921f-b9db981a5ae1",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-38-13-01a26fd7-0ad0-7f20-bdf1-afa1808e4925.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd7-0ad0-7f20-bdf1-afa1808e4925/exec-bdbe0518-ca4e-4b5f-bda9-a1dcf456c414.png",
+ "wall_seconds": 69.7,
+ "tool_seconds": 50.9
+}

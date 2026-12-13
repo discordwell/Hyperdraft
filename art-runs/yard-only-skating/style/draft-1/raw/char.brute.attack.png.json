@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.brute.attack.png",
+ "prompt": "The reference image is this same figure in another pose. Paint that same figure, matching its design, armour, clothes, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the bottom of the feet, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: the contact frame of a lunge, in three-quarter view facing screen-left: he lunges forward and to the left, stabbing the huge fork straight out at arm's length, his huge jaw wide open, his other arm reaching out to grab.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. One of the Greedyguts, a huge green brute of No Man's Land who wants to eat the skater: twice a man's height and nearly as wide, hunched, with enormous long arms that reach his knees, short thick bowed legs, a small bald lumpy head sunk between massive shoulders, small deep-set eyes, small ears, and a huge underbite jaw with two thick upward tusks. His skin is a clear, strong moss green. He wears a stained pale canvas bib tied round his neck over a bare chest, a white napkin tucked in at its collar, ragged mid-grey trousers, and a few dented plates of grey steel strapped on with rope. He carries a huge iron fork with three long prongs, as tall as he is. No tattoos, no painted marks, no fungus, no clan signs, no war paint.\nIt stands on its own feet on the ground: no skateboard, no wheels.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-1/raw/char.brute.idle.png",
+   "sha256": "e025b6588b475b34704a4a39e817f0a8936a5c2b3ec0e760016b3e76389f29ed"
+  }
+ ],
+ "width": 1145,
+ "height": 1374,
+ "mode": "RGBA",
+ "sha256": "78b7e9deb53209ddf54e7098a45e9943e9aa8627704e64636e2148bb8346e64c",
+ "generation_id": "efa1280d-6486-4190-ba35-a5e23cff4eb2",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-53-28-01a26fe5-01be-7262-b62e-82825affadb3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fe5-01be-7262-b62e-82825affadb3/exec-546ad6e9-94d3-476b-b705-41450dca6872.png",
+ "wall_seconds": 81.6,
+ "tool_seconds": 57.1
+}

@@ -1395,3 +1395,12 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Row LN298: before Set a Prop is touched, measure why it is close to required, with the theory written first that a deck's cards and their widths outgrow the course's blocks by Act 2 so a Work lays a falling share of the hand: the share of a hand a Work lays by act with and without a Set a Prop in the deck, and the Hard win rate of runs that never take one, and mend the scaling (the course's own growth across a run, or what widths cost) and not the card. This adds to the round's work; every other finding of the round is still the round's.
 - placed: A3
+
+## LN306
+
+- at: 2026-12-13T16:21:14.279Z
+- by: owner
+- rule: Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole.
+- quote: Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.
+- mark: instruction, kept
+- placed: A3

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/char.greedygut.attack.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks.\n\nA theatrical pot clang at the edge of a crater, entirely about a kitchen object. The solitary Greedygut with a box jaw, fern-green skin and a white bib strikes the outside face of his own round cooking pot with the bowl of a short wooden ladle. The round iron pot and ladle meet at the centre of a big clear gesture. Wide knees, planted rubber-soled boots and weight moving forward. The pot hangs loosely from his other hand beside his hip. An empty pocket of space surrounds the cook and his pot. Paint worn iron, matte cloth and linen with cold white daylight. Whole unmarked figure and its hand-held objects isolated on real transparency. No scenery, deck, floor, lettering or cast shadow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/char.greedygut.idle-v2.png",
+   "sha256": "ed20eceeb01d4fb8340ee6dc4ff56f9ffcc293e822b00df162ec0dc931d769d5"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "d922d01dfe9d36d00e4588fe8dca6dd04a9918d3368ef16f01a17d6bf017cf13",
+ "generation_id": "d2438e5d-a448-4a51-8e21-0ef438f8a912",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T09-01-35-01a26fec-6eff-76b2-9d4d-5edaa9c6b353.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fec-6eff-76b2-9d4d-5edaa9c6b353/exec-6c87f742-0cb7-4590-84e2-46218ff1e2ee.png",
+ "wall_seconds": 76.3,
+ "tool_seconds": 60.2
+}

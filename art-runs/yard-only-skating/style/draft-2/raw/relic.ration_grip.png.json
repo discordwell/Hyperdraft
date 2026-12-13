@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-2/raw/relic.ration_grip.png",
+ "prompt": "A board part for a grim far-future skateboarding card game, an object drawn for its card. Object: a square sheet of pale grey skateboard griptape cut from a ration tin's lid, its corners curling up, with a crude hot rose arrow pointing forward drawn on it in marker; no star, no pentagram and no other symbol.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident black brush-and-pen line of varied weight, a little rough at its ends, drawing everything grotesque, gothic and full of character. Shadow is drawn in ink, never painted: a few spotted solid blacks and a little short black hatching on the shade side of a figure, and nowhere else. Colour is printed, not painted: each part is one flat area of clear ink inside the black line, with at most one flat second tone of the same ink for its shade, no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in black line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red), and it belongs to the skaters. The dark gods' power is 'dark light': a jagged black crack glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue). The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no copper, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire.\nOne object alone, drawn whole and centred, seen slightly from above and to the side, in black line with flat ink and a little hatching in its shade; no hands, no figure and no scenery.\nBackground: fully transparent. Only the object, with no backdrop, table, shadow, reflection, glow or smoke.",
+ "transparent": true,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "6c617c98d52001a8d2e3bdb0c50678a6866593df22b16bc0ba60e0c0562a568e",
+ "generation_id": "b6e8fe56-a167-4b1f-9333-73db52539270",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-33-57-01a26fd3-2028-7691-9c08-3ca602dfc5f9.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd3-2028-7691-9c08-3ca602dfc5f9/exec-84496182-5da0-435b-b33a-ac908aa05daa.png",
+ "wall_seconds": 60.0,
+ "tool_seconds": 40.5
+}

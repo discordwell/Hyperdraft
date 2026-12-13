@@ -7,6 +7,12 @@
     "export": "game"
   },
   "docs": "docs/yard/only-skating",
+  "art": {
+    "run": "art-runs/yard-only-skating",
+    "style": "hot-rose",
+    "references": "docs/yard/only-skating/style/references.json",
+    "table": "content"
+  },
   "lanes": {
     "gameplay": [
       "yard/games/only-skating/test/**",

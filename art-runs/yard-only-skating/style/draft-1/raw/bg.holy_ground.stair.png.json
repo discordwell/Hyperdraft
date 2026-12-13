@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/bg.holy_ground.stair.png",
+ "prompt": "A wide background for a side-on game fight scene, at eye level, the far and middle distance only: no figures in the foreground and nothing standing in the lower quarter. The lower quarter of the picture is a plain, flat, quiet band of the place's ground, with no objects, cracks or markings, where figures will be drawn later.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Act 1, Holy Ground: the cathedral city at night. In the middle distance a colossal stair a mile long climbs away to the right in broad steps of wet grey slate with long iron handrails; behind it enormous Gothic buttresses, spires and bell towers rise into blue smoke, their tall narrow windows glowing a soft pale violet; searchlight beams cross the haze from behind the towers; on a high bridge far away, a long column of tiny marching soldiers as flat silhouettes. The ground is wet grey slate paving catching the blue light.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: the air is a cool blue haze lit from behind, by searchlights, arc lamps and work lamps in fog, making shafts and halos of white-blue light; the sky is a lit blue haze, never black. Far things fade into the haze as flat pale blue silhouettes.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "2c6f6411d45ec7bbb031f1cc9d4ed5705754d08469497122a8f209ec3fee6f65",
+ "generation_id": "db60fc4a-0d07-4668-aa0b-ec0cf9522ace",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-14-58-01a26fc1-bec8-7350-8364-f1afa890bf4a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fc1-bec8-7350-8364-f1afa890bf4a/exec-2dead9be-6fea-4b98-9a9c-70de61a43e1d.png",
+ "wall_seconds": 62.9,
+ "tool_seconds": 40.7
+}
