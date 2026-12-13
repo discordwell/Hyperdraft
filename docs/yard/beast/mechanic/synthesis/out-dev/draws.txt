@@ -1,0 +1,4 @@
+starter + Blank {"fights": {"n": 160, "won": 100.0, "lost_in_won": 13.3, "turns_won": 3.39, "bursts": 2, "capped": 0, "holds": 27, "heldhp": 104, "big_cells": 52}, "acts": "12 of 20"}
+starter + Read Me the Rules {"fights": {"n": 160, "won": 100.0, "lost_in_won": 9.8, "turns_won": 2.97, "bursts": 2, "capped": 0, "holds": 35, "heldhp": 148, "big_cells": 72}, "acts": "20 of 20"}
+starter + 2 Blank {"fights": {"n": 160, "won": 100.0, "lost_in_won": 15.6, "turns_won": 3.66, "bursts": 0, "capped": 0, "holds": 40, "heldhp": 150, "big_cells": 51}, "acts": "3 of 20"}
+starter + 2 Read Me the Rules {"fights": {"n": 160, "won": 100.0, "lost_in_won": 8.7, "turns_won": 2.83, "bursts": 0, "capped": 0, "holds": 51, "heldhp": 200, "big_cells": 70}, "acts": "20 of 20"}

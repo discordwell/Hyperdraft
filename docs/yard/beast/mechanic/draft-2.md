@@ -1,545 +1,931 @@
-# One Door a Night: draft-2
+# The box: beast's mechanic, draft-2 (round 4)
 
-Stage T3 (mechanic) of *Everybody Back In* (id `beast`), round 1, draft-2, written blind on 2026-12-10. This is the
-whole mechanic in the story's words. It starts from caging (LN12 (3)): no fight is won by a kill, and nothing in a
-fight can be killed. A throwaway simulation plays it, with three players over the same fights (section 14). Its files
-are in this seat's scratch folder, outside the lane, and its numbers are in that folder's `sim.json`.
+Stage T3 (mechanic) of *Everybody Back In* (id `beast`), round 4, draft-2, 2026-12-12. One draft, written blind, from
+the owner's words of 2026-12-12 (LN170 to LN180, LN187) and the research done again for them
+(`docs/yard/beast/research/depth.md`, `threshold.md`, `waiting.md`, `counts.md`, `capture.md`;
+`docs/yard/research/reference-mechanic-share.md`). It replaces round 3's mechanic, beast v0.5
+(`synthesis.md` beside this file). Section 16 says what it carries from v0.5, what it drops, and why.
+
+Every number of a card, a thing or a rule here is a draft number, set so the simulation's players spread. No
+target's number is written here; targets live in `yard/harness/targets.ts`.
+
+The simulation is a throwaway model of this page, not the game. It is in the seat's scratch folder,
+`yard-trunk-lanes/beast/scratch/T3/r4/p0/draft-2/` beside the trunk's checkout: `sim.py` (the rules, the players,
+every reading), `trace.py` (one fight play by play), `runall.sh` (every reading for one seed pool, run under the
+worker lock with `node lease.mjs 1 sh runall.sh dev 20`), and the results in `out-dev/` and `out-confirm/`.
 
 ## On one page
 
-- **What is scarce in a turn.** The door: the Beast shuts one cage door a night, so the whole turn goes into getting
-  one thing ready for it while everything else in the room comes at him.
-- **The turn.** Draw five. There is no energy: play any of them, on any thing or on yourself. Wear a thing's Fight
-  down, load it with prizes, scare it, pull it toward the door. Then press the play triangle (End turn) and name the
-  thing whose door you shut. It goes in if tonight's Pull on it reaches its Fight plus its Brace. Then the night: what
-  is still out acts on its intent.
-- **A fight ends in a cage.** A thing's Fight never falls below 1, so nothing is ever beaten out of the room. The room
-  is clear when the last thing is behind a door.
-- **Why not wear it all the way down.** A thing caged with more than half its Fight left is a fresh catch, a star of
-  the video. Its cell pays double at home. Push harder and the door is easier; hold back and the catch is worth more.
-- **The hundred days.** Every caught thing goes to a cell on the Beast's block with its days chalked on the door. Ten
-  days pass on the block for every fight won. At a hundred days the cell is held for good and pays its prize money
-  (LN7, built as given, dated). L75's variant is beside it (section 4).
-- **The risk.** Promises. "I'll give you a car!" pulls a thing in tonight. The car is owed. The bill comes at the
-  fight's end, out of prize money. If he cannot pay, word gets round, and another of its kind comes at him next
-  fight wanting a car.
-- **How it differs.** No energy, no row, no symbols. The hand is spent freely, and the one door at the end of the turn
-  decides what the hand was for.
+- **What is scarce in a turn.** Room in the box. Every card the Beast plays is loud and drives things toward their
+  nerve, whatever reaches its nerve runs into his box at once, and when he presses play the box holds only what its
+  bars can take. Every loud card played after a thing is in pushes it harder.
+- **The turn.** He draws half his deck. Nothing costs energy. Each card does its act (scare one thing, put up bars,
+  guard him, raise Hype) and is **Loud** by a number: that much Fright on everything not yet shut in. A thing
+  whose Fright reaches its **nerve** runs into the open box on the spot. He presses play: if the bars hold
+  everything in the box, the door shuts on it, one cell, out of the fight. If not, the box **bursts**.
+- **Nothing waits in the box.** Every press shuts the door or bursts it. No thing sits behind an open door skipping
+  its moves (LN179). A loose thing acts every turn, and one he has frightened past half its nerve is **Cornered**:
+  it bites harder every turn it stays loose (LN180).
+- **Three counts in a fight that are his to grow**, each read by many cards: **Fright** on each thing (the scare),
+  **bars** on the box (the hold), **Hype** on him (the show, kept as built, LN175). The pot and the days on the door
+  are gone from the fight (LN173, LN171, LN174): one count done whole reads deeper than five done thin (LN189).
+- **The core mechanics by their parts** (LN177, LN189, section 3). The scare and the box are one core mechanic with
+  two halves, each with makers of several shapes, a multiplier, converters, a protector and cash-ins. Hype is the
+  second core mechanic. Loud is the price every ordinary card pays, as Exhaust is the Ironclad's.
+- **Three routes, each arranged** (section 7): **the stampede** (Spooked things: one run-in sets the rest off, and
+  Spooked things push half), **the show** (Hype: one aimed card does a turn's Fright), **the build** (bars kept
+  between cells and doubled, then shaken at the room). Read alone, with partners and among random cards, each
+  scaler needs its partners.
+- **The risk module: dares**, carried from v0.5 and made clock-free: a dare bets on the next cell's size.
+- **Growth systems that multiply** (section 6): the deck, Ruth's pages, trophies, the block.
+- **The run** is the Site's plan of v0.5, written in the map's terms as the core now holds them (section 10.6).
+- **What the simulation says** (section 14; 20 dev seeds, confirm seeds in brackets). With the starter at Act 1's
+  size the random player wins 15.0% (9.4%) of fights, the player who plays every card 51.9% (38.8%), the one-ply
+  greedy player 62.5% (61.9%), the searching player 100% (100%) and 8 (7) acts of 10 with health carried. At Act 2's
+  size each route deck of seventeen wins every fight and every boss of 20 on both pools, where the plain deck of
+  seventeen wins 95.6% (91.2%) and 15 (12) bosses. The safest slow line loses 35.2 (33.4) health in a won fight
+  against the search's 14.8 (16.0) and wins no boss. No fight in any reading ran to the cap.
 
 ## 1. What is scarce, in one sentence
 
-Each turn, the door is scarce: the Beast shuts one cage door a night, so a turn's cards go to the one thing he will
-shut in tonight, to a thing he is readying for a later night, or to keeping himself standing.
+What is scarce in a turn is room in the box: every card the Beast plays is loud and drives things toward their nerve,
+whatever reaches its nerve runs into the box at once, and when he presses play the box holds only what its bars can
+take.
+
+The reference game's turn spends energy on cards against shown intents. Here nothing is spent. A card's price is
+its noise, paid by the room: it brings the things he is not aiming at nearer their nerve, and it pushes harder on
+the things already in the box. So the turn is an order and a stop: put the bars up, get the right things in, then
+stop being loud. The Beast cannot do anything quietly, and the old things dread him because he is having the best
+night of his life (story 5.5). His whole skill is making sure the only place to run is the box, and that the box
+holds when they get there.
 
 ## 2. The rules, as a player reads them
 
-### 2.1 A thing: its Fight and its class
+### 2.1 A thing
 
-Every thing in a fight (a monster, a guard, the staff, a boss) has **Fight**: a bar, drawn as the health bar is drawn,
-for how hard it is to get through a door. The Beast's cards wear Fight down. **Fight never falls below 1.** Nothing
-the Beast does takes a thing out of the room except a door.
-
-Every thing has a **class**, printed on its page in the Site's book: **Safe**, **Euclid** or **Keter**. The class is how
-hard the thing is to hold, never how hard it hits (research finding 2). It sets the thing's **Brace**: what a door must
-beat on top of its Fight. Safe 0, Euclid 4, Keter 8 in the simulation. A thing's **need** is its Fight plus its Brace,
-and the screen shows it on the thing as one number beside the cage icon.
+- **Nerve** is how much Fright a thing takes before it runs. It is drawn as a bar that Fright fills (`Words.health`:
+  "nerve"). Fright does not fall in a fight but by a calm card or a burst (2.6).
+- **Weight** is how hard it pushes the bars once it is in the box. It is the thing's class made a number, shown on
+  its class mark: Safe things are light, Keter things heavy. Class is how hard a thing is to hold, never how hard it
+  hits (story 12).
+- **Panic.** Fright does not stop at the nerve. Every point past it is a point more of push. The bar runs past its
+  end and shows the panic there, so one bar answers "will it run, and how hard will it push" (research Q-counts-12).
+- **Cornered.** A loose thing frightened to half its nerve or more is cornered. At the end of each of its turns its
+  hits grow by its bite: Safe 1, Euclid 1, Keter 2, at Act 1's size, growing with the act's hits. It keeps what it
+  has grown while it stays loose. The intent shows the hit with the bite in it, and the thing carries a chip,
+  "Cornered +4". A frightened thing still bites, and a cornered one bites harder the longer it is left (story 12).
+- **Spooked** (a status cards put on it). While it is loose, every Loud number frightens it twice over. With Everybody Back In down
+  (section 7.1), a Spooked thing in the box pushes with half its weight.
 
 ### 2.2 The hand
 
-Draw five cards at the start of each turn. There is **no energy**. Play any card in hand, in any order, on any thing it
-names or on yourself. A card not played goes to the discard pile at the end of the turn, as in the reference.
+He draws **half his deck** each turn, the bigger half first, and never fewer than five: the starter's ten as five and
+five, seventeen as nine and eight. There is no energy: he plays any card in hand, in any order, on any thing it
+names. A card not played goes to the discard pile as the turn ends. **A card played stays out until the turn ends**
+(`Tuning.playedStaysOut`), so no card is played twice in a turn. **A card that draws adds to this turn and takes
+nothing from the next**: the next hand is half the deck again. So every card he owns comes round every two turns,
+whatever the deck's size, and a card found never makes another come round less often (LN77). Each card that draws
+brings cards round sooner, and two more than one (L26, 14.7).
 
-### 2.3 Pull
+The first hand of a fight holds a quiet Block card when the deck has one (carried from v0.5).
 
-**Pull** is how far a thing is drawn toward a cage tonight: the lure, the prize, the sheer nerve of the host. Cards put
-Pull on one thing. Pull lasts until the night, then it is gone. The screen shows tonight's Pull on each thing against
-its need: "Pull 20 of 14".
+### 2.3 Loud: the price every card pays
 
-### 2.4 One door a night
+Each card shows a speaker and a number, its **Loud**. When the card has done its act, every thing not yet shut in
+takes that much Fright: the loose things and the things in the box alike. Quiet cards (Loud 0) say "quiet". A card's
+own target takes its Loud as well.
 
-The end-turn control is the play triangle. It says **End turn**. Pressing it asks one thing: **whose door do you shut
-tonight?** The answer is a thing whose Pull tonight is at or over its need, or nobody. That thing goes in: a cage drops
-over it, the door shuts, and the Beast chalks day one on it. It leaves the room at once (engine-costs row 1). This is
-the defining module's end-turn payload.
+So noise does two things at once. It brings everyone nearer their nerve, which is how a crowd gets frightened
+together. And it reaches what is already in the box, where every point past the nerve is push. The last scare is the
+one that counts: after a thing is in, every loud card costs bars.
 
-One door a night is the rule. **Bunk Beds** (a card) shuts a second door tonight, and one trophy shuts two every night
-(section 7.4).
+### 2.4 The box and its bars
 
-### 2.5 The night
+One box stands open in every fight: a frame and a few thick bars, the story's cage. **Bars** are its number. Cards
+put bars up. Bars stay up until a door shuts.
 
-After the door, everything still out acts on the intent it showed: an attack, a mend (Fight back, to its max), or a
-guard's net (**Netted**: tonight's Pull on every thing is lower by that much, next turn). Guard from the Beast's cards
-takes hits first, as Block does. A thing called in by a boss arrives at the night's end and acts a turn later (L117).
+**A thing runs in the moment its Fright reaches its nerve**, after the card that did it. It is in the box: no card can
+aim at it, and it hears every loud card after. Things in the box push with their weight and their panic, summed:
+the box's **push**. The box's plate shows the bars over the push, the whole turn long, and the play control says what
+the press will do ("End turn: shut the door on two", or "End turn: the box will burst").
 
-### 2.6 A fresh catch
+### 2.5 The press
 
-A thing caged with **more than half of its Fight left** is a **fresh catch**: the screen stamps its cage with a star,
-and the Beast says so. A fresh catch's cell pays double at home (section 4). This is the reason not to wear a thing
-all the way down (research finding 7; `capture.md` section 7): Fight worn is Pull saved, and a star lost.
+The end-turn control is the play triangle. It says **End turn** (LN17, LN24). Pressing it:
 
-### 2.7 Statuses: each with cards that apply it and cards that read it (L27)
+1. **Hold or burst.** If the bars are at least the push, **the door shuts**: everything in the box is caged, one cell,
+   out of the fight for his block. **The cell takes every bar**: a new box stands at once, with none. If the box is
+   empty, nothing happens and the bars stay up.
+2. If the bars are short of the push, **the box bursts**. The bars are gone. Everything in it is loose again, its
+   Fright falls to half its nerve, and it is **Riled**: its next hit lands half again as hard. It is cornered at once
+   (half its nerve), so it grows from this turn.
 
-| Status | On | What it does | Applied by | Read by |
+There is no setting of the door, and nothing is held. Every press ends what is in the box, one way or the other.
+
+### 2.6 The answer to a thing frightened past its nerve (LN152 to LN154)
+
+Every deck holds it from the first fight. **Duck**, a starter card, calms the box: everything in it falls back to its
+nerve, and its panic is gone. Its quiet Block is the starter's guard. The box's plate shows the push with and without
+the panic, so a player sees what a calm buys. Two pool cards calm too (Hold Still, Reaction Shot), and Indoor Voice
+and Earplugs keep the noise off the box (7.4).
+
+No state undoes the player's work every turn. A burst costs the bars and half the Fright, once, and the next press is
+the player's again: the things it let out need frightening anew, so nothing runs straight back into an empty box.
+Bars that stand when nothing is in the box are never taken. The simulation's every reading ran no fight to its cap
+(section 14.8).
+
+### 2.7 The things' turn
+
+Every loose thing acts on the intent it showed, with its Cornered bite, Riled or Starstruck as they stand. Then each
+loose thing at half its nerve or more grows its bite. Nothing is in the box during their turn: the press emptied it.
+
+### 2.8 The end of a fight
+
+The fight is won when the last thing is shut in: the room is clear when no thing stands loose or in the box. The fight
+is lost when his health is gone; health carries from fight to fight. There is no second way through (`secondWay`
+false). A fight is passed by caging every thing in it, and caging pays nothing more for being slow (L76).
+
+### 2.9 Every count on the screen, and what it does for him (LN172)
+
+| Count | Where it is drawn | What raises it | What it does for him | Why he wants it higher |
 |---|---|---|---|---|
-| **Prize** | a thing | Each 2 stacks add 1 to its hits: a thing holding a prize is pleased with itself. Lasts the fight | You Won a House, Unopened Box | The Reveal: Pull 5 a stack |
-| **Scared** | a thing | Each 2 stacks take 1 off its hits; each 4 stacks add 1 to its Brace: a scared thing hides in a corner and has to be dragged out | Lights Off, Jump Scare | Coming to Find You: wears 5 a stack |
-| **Netted** | the Beast | Tonight's Pull is lower by its number | the Site's people (guards, office security) | Cut the Net (a pool card): Pull equal to Netted removed |
-| **Invited** | a thing | It came in because the Beast asked it. It acts as any thing does | Come One, Come All | One of Every Size: counts guests caged |
-| **Fresh** | a cage | Caged with more than half its Fight | the door | the block (pays double) |
+| Health | his plate | rests, a few cards and trophies | he loses at 0 | it is the run |
+| Block | his plate | quiet guard cards | takes hits this turn; gone at his next turn | a hit he does not take |
+| **Hype** | his plate, by the play triangle | Hype cards; cells, under The Crowd Goes Wild | named cards turn it into Fright, bars or Block | every Hype card's number grows with it |
+| **Fright** (over nerve) | each thing's bar | every loud card, every scare | at its nerve the thing runs into the box | it is how anything gets caught |
+| Panic | the same bar, past its end | noise after the nerve | adds to the box's push | he does not: it is the cost of noise after the run-in |
+| Weight | the thing's class mark | nothing; Spooked halves it under Everybody Back In | what the bars must hold | lower is better; it is the thing's own |
+| **Bars** over **push** | the box's plate | bar cards | the door shuts if bars cover the push | it is what lets the door shut |
+| Intent | over each thing | its pattern, Cornered, Riled | what lands next | he wants it lower: Block, Starstruck, a cage |
+| Cornered | a chip on the thing, and in its intent | a loose thing past half its nerve, each turn | nothing: it is the price of a slow scare | he wants it never to start |
 
-The two hit statuses use core's own behaviours (adds to hits, deals less); Brace, Netted, Invited and Fresh are the
-module's.
+Nine kinds, against 17 to 24 in v0.5 (research counts.md section 1) and 7 to 13 in the references. Spooked,
+Starstruck, Riled and Hiding are statuses with a chip and a hover. The first fight's opening lines teach the three
+this game turns on, as the reference's first fight teaches energy, Block and intent: **bars over push**, **a thing's
+nerve**, and **Loud** (research Q-counts-3). Everything else is a hover.
 
-### 2.8 Guests
+## 3. The core mechanics, by their parts (LN176, LN177, LN189)
 
-**Come One, Come All** brings a small Safe thing in from the corridor (a hall moth in Act 1). It shows its intent and
-acts a turn later (L117). It is a fight the Beast asked for: it hits him, and it needs a door. One of Every Size
-counts only guests caged, so a boss's own callers feed nothing a player did not arrange.
+Two core mechanics, as a reference character keeps one or two. Their parts are named by the research's roles
+(depth.md section 8): makes, scales, converts, protects, cashes in, and the trophies that change how each plays.
 
-### 2.9 The end of a fight
+### 3.1 The cage: Fright in, bars to hold it
 
-The fight is won when the room is clear: no thing standing and no wave left. A thing calls no one once it is behind a
-door. The fight is lost when the Beast's health is gone. There is no second way: caging is the only way through, and
-the module's `secondWay` is false.
+One mechanic with two halves, each with its own way in (threshold.md: two bars on one thing ask two decisions when
+each has its own way in): Fright says who is ready, bars say how many the box can take.
 
-### 2.10 What is hidden, and the answer to it (B5.23-hidden)
+**Fright**, made in every shape the references use:
 
-One thing hides its intent, and it is the fear route's own cost: **a thing with 6 Scared or more is hiding**, and its
-intent shows only a question mark. The answer is on the screen and is the player's choice: **any Pull on it tonight
-coaxes it out**, and its intent shows at once. So a fear deck either keeps a Pull card for the thing it scared, or
-takes its hits blind. Nothing else in the game hides an intent. The Counting Man's count is shown in full ("Counting:
-40"), and nothing fires when it lands: a count to a hundred inside a fight would be a timer (L75). What is hidden, and
-how often the answer is used, are measured at T5 (fork F3).
+| Shape | Cards (draft) |
+|---|---|
+| Once, aimed | Surprise!, Found You!, Jump Scare, Selfie, Creepy Mask |
+| Spread | every card's Loud; Lights Out; Hello, Everybody!; Bump in the Night (quiet: every loose thing 3) |
+| Every turn | Scary Movie Night (a power: every loose thing 2 at each turn's start) |
+| From another act | Rattle the Cage (from bars); Peer Pressure (from the push in the box); The Unboxing and Megaphone (from Hype) |
+| On a run-in | Everybody Back In (each one that runs in frightens every Spooked thing by a third of its nerve) |
 
-## 3. The cards
+- **Multiplier.** Double Take (double one thing's Fright). Spooked doubles every Loud on a thing.
+- **Converters.** Too Scared to Swing (a thing at half its nerve or more loses its next move: Fright into
+  defence), Reaction Shot (the panic in the box becomes Hype, and the box is calmed).
+- **Protects.** Duck (starter), Hold Still: calm the box. Indoor Voice and Earplugs (trophies).
+- **Cash-in.** The run-in itself, and Last One In (a thing at half its nerve or more runs in now).
 
-Names send up a challenge-video format, never a real video, product or brand (LN10, LN12 (1)). Every name is checked
-with `belongs.py check` and against the SCP Wiki's entry titles (section 9).
+**Bars**:
 
-| Card | Format it sends up | Target | What it does | Archetype |
+| Shape | Cards (draft) |
+|---|---|
+| Once | Put Up Bars, Steel Bars, Lean on It, Lean In Hard, Room for One More, Last to Leave, I Bet I Can |
+| Every turn | Reinforce (a power: bars 3 at each turn's start) |
+| From another act | Wall of Sound (twice the Loud played this turn), Crowd Barrier (twice his Hype), Squeeze In (the push in the box; used up), Mixed Company (5 for each class in the box) |
+
+- **Multiplier.** Double Up (double the bars).
+- **Converters.** Rattle the Cage (every loose thing takes half his bars as Fright; the bars stay), Behind Bars
+  (Block equal to half his bars).
+- **Protects.** Scaffolding (a power: a shut door takes only the bars it needs; the rest stay), Squeeze In.
+- **Cash-in.** The press. A Hundred Days (shut the door now, mid-turn, if the bars hold; a new box stands; used up).
+
+**The price ordinary cards pay.** Loud is on 20 of the pool's 44 kinds and on 2 of the starter's 4. Each loud card
+feeds every reader of noise (Wall of Sound, Spooked, the stampede's chain) as Exhaust's bearers feed Feel No Pain, and
+each pushes on the box after the run-in, which is the order every turn asks.
+
+**Trophies that change how it plays** (Q-depth-6): Indoor Voice (cards of Loud 1 are quiet: aimed makers beat spread
+ones), The Bullhorn (his first loud card each turn is Loud 3 more: spread beats aimed), Earplugs (noise does not reach
+the box: no panic from noise, so he can be loud after the run-in), The Padded Box (the first burst each fight holds
+instead, and its bars go), The Old Padlock (the first door each fight takes no bars), Spare Parts (a burst leaves half
+the bars), Party Popper (every thing starts each fight Spooked), The Stick of Chalk (a door shut on two or more
+frightens every loose thing 3).
+
+### 3.2 The show: Hype
+
+Kept as the owner understood it (LN175): one way up, no way down in a fight, named cards that turn it into numbers
+the screen already shows (counts.md: the shape of the reference's Strength).
+
+| Part | Cards and trophies (draft) |
+|---|---|
+| Makes, once | Turn It Up (+3), Hype Man (+5, Loud 3), Wait For It (+2, Block 4) |
+| Makes, every turn | Live Stream (a power: +1 at each turn's start) |
+| Makes, from another act | The Crowd Goes Wild (a power: +1 for each thing a door shuts on), Reaction Shot (+ the panic in the box) |
+| Multiplier | Go Viral (double his Hype; used up) |
+| Converters | Crowd Barrier (bars twice his Hype), Merch Table (Block equal to his Hype) |
+| Cashes in | Megaphone (a power: every aimed card frightens its target by his Hype too), The Unboxing (frighten one thing 3 for each Hype) |
+| Trophies | The Biscuit Tin (start each fight with Hype 3), Ring Light (+1 Hype each time a door shuts), Applause Sign (the first Hype each turn is one more) |
+
+### 3.3 The pool it is written for, and the share (LN177, LN189)
+
+The draft pool is **48 card kinds**: the starter's 4 and 44 to find (section 4), and 15 trophies. At 48 kinds the
+share note's floors (reference-mechanic-share.md section 8) ask, for each core mechanic, at least 5 cards strict and
+6 wide, at least 3 trophies acting and 1 own that makes or pays it; for both together 8 strict and 12 wide.
+
+| Core mechanic | Strict (make or pay), of 48 | Wide (bears Loud, or plainly stronger with it) | Trophies acting |
+|---|---|---|---|
+| The cage (Fright and bars) | 39 (81%) | 44 (92%): the five loud Hype cards bear it | 10 |
+| The show (Hype) | 11 (23%) | 11 (23%) | 3 |
+
+The cage's share is the Defect's and the Watcher's kind (one mechanic is the class's whole game), not the Silent's:
+the game is about caging. The reason for each count is its parts, not the share: several makers of different shapes,
+one multiplier, a converter each way, a cash-in, and trophies that change which maker is best. A3 counts the pool it
+writes against the same floors.
+
+## 4. The cards
+
+Names send up a challenge-video format or are the Beast's own words (LN10, LN12 (1)); none names a real video,
+product or brand. Names are A3's to check against `belongs/` and the SCP Wiki's titles; the ones carried from v0.5
+passed both. Draft numbers, at Act 1's tier. "Used up" leaves the deck for the fight. A power stays down for the fight.
+
+**The starter** (10 cards, weak basic scares and guards any deck could hold, LN77):
+
+| Card | Format | Does | Loud |
+|---|---|---|---|
+| Surprise! ×4 | the host's jump at the camera | Frighten one thing 5 | 1 |
+| Put Up Bars ×3 | the build before the challenge | Bars 6 | quiet |
+| Duck ×2 | | Block 5. Calm the box | quiet |
+| Hello, Everybody! | the host's opening shout | nothing but the noise | 4 |
+
+**The pool** (44 kinds). A scaler, a card whose number grows with a count the fight keeps, is in bold, with what it
+reads (`scales`, LN14).
+
+| Group | Card | Format | Does | Loud |
 |---|---|---|---|---|
-| **Boo** ×4 | the host's jump at the camera | a thing | Fight −6 | starter |
-| **Stand in the Door** ×4 | guard the cage | you | Guard 6 | starter |
-| **Come On In** ×2 | the host's welcome | a thing | Pull 5 | starter |
-| **You Won a House** | a prize nobody asked for | a thing | Prize 2, Pull 2 | Prize |
-| **Unopened Box** | the box nobody opened | a thing | Prize 4 | Prize |
-| **The Reveal** | the unboxing | a thing | Pull 5 for each Prize on it | Prize (its scaler) |
-| **Lights Off** | hide and seek at scale | every thing | Scared 3 | Fear |
-| **Jump Scare** | the jump scare | a thing | Fight −4, Scared 3 | Fear |
-| **Coming to Find You** | the seeker's count | a thing | Fight −5 for each Scared on it | Fear (its scaler) |
-| **Come One, Come All** | a hundred contestants | you | A Safe guest comes in from the corridor | Lineup |
-| **Cardboard Box** | the cheap against the dear | a Safe thing | Pull 9 | Lineup |
-| **Bunk Beds** | two captives in one cell | you | A second door tonight | Lineup |
-| **One of Every Size** | ages in a row | you | Used up. For the rest of the fight, every Boo wears and every Come On In pulls 4 more for each guest caged | Lineup (its scaler) |
-| **One of Each** | the variety prize | a thing | Pull 6 for each kind of status on it (Prize, Scared, Pull already) | Variety (L28) |
-| **I'll Give You a Car** | giving a stranger something absurd | a thing | Pull 10. You owe a promise (section 5) | Risk |
-| **In You Go**, **Hold the Bars**, **Tip Them Big**, **Read Me the Rules** | | | Fight −9; Guard 10; Pull 7; draw 2 | filler |
+| Plain | Found You! | hide and seek | Frighten one thing 9; it finds a hider | 2 |
+| Plain | Steel Bars | the cheap against the dear | Bars 10 | quiet |
+| Plain | Take Cover | | Block 9 | quiet |
+| Plain | Read Me the Rules | the rules, read to camera | Draw 2 | quiet |
+| Plain | Lights Out | hide and seek at scale | nothing but the noise | 5 |
+| Plain | Lean on It | his back against the door | Block 5, bars 4 | quiet |
+| Plain | Jump Scare | | Frighten one thing 12 | 3 |
+| Plain | Hold Still | last to move | Calm the box. Bars 4 | quiet |
+| Plain | Last One In | last to leave | A thing at half its nerve or more runs in now | 1 |
+| Plain | A Hundred Days | a hundred days in a box | Shut the door now if the bars hold; a new box stands. Used up | quiet |
+| The scare | Bump in the Night | | Frighten every loose thing 3 | quiet |
+| The scare | Scary Movie Night | the all-night marathon | Power: at each turn's start, every loose thing takes 2 | 1 |
+| The scare | Double Take | | Double one thing's Fright | 1 |
+| The scare | Too Scared to Swing | | A thing at half its nerve or more loses its next move | quiet |
+| The stampede | **Everybody Back In** (Spooked things) | his own shout | Power: each thing that runs in frightens every Spooked thing by a third of its nerve; a Spooked thing in the box pushes half | 1 |
+| The stampede | **Wall of Sound** (Loud this turn) | | Bars twice the Loud played this turn | quiet |
+| The stampede | Air Horn | | Every loose thing is Spooked | 2 |
+| The stampede | Creepy Mask | the costume reveal | Frighten one thing 4; it is Spooked | 1 |
+| The stampede | Squeeze In | how many fit in one cell | Bars equal to the push in the box. Used up | quiet |
+| The stampede | **Peer Pressure** (push in the box) | | Frighten one thing by half the push in the box | quiet |
+| The stampede | Head Count | counting very high | Draw a card for each thing in the box, at most 3 | quiet |
+| The stampede | Room for One More | one more contestant | Bars 5; frighten one thing 4 | 1 |
+| The show | Turn It Up | the host getting louder | Hype +3 | 1 |
+| The show | Hype Man | the friend who shouts | Hype +5 | 3 |
+| The show | Wait For It | the pause before the reveal | Hype +2, Block 4 | quiet |
+| The show | Live Stream | going live | Power: Hype +1 at each turn's start | 1 |
+| The show | Go Viral | | Double his Hype. Used up | 1 |
+| The show | The Crowd Goes Wild | | Power: Hype +1 for each thing a door shuts on | 1 |
+| The show | **Megaphone** (Hype) | the host who cannot be quiet | Power: each card he aims at a thing frightens it by his Hype too | 1 |
+| The show | **The Unboxing** (Hype) | the reveal | Frighten one thing 3 for each Hype | 1 |
+| The show | **Crowd Barrier** (Hype) | the crowd at the rope | Bars twice his Hype | 1 |
+| The show | Merch Table | the merch drop | Block equal to his Hype | quiet |
+| The show | Reaction Shot | the reaction video | Hype + the panic in the box; then calm it | quiet |
+| The build | **Rattle the Cage** (bars) | | Every loose thing takes half his bars as Fright; the bars stay | quiet |
+| The build | **Double Up** (bars) | double or nothing | Double the bars | quiet |
+| The build | Scaffolding | the build montage | Power: bars 4; a shut door takes only the bars it needs | quiet |
+| The build | Reinforce | | Power: bars 3 at each turn's start | quiet |
+| The build | Lean In Hard | | Bars 7, Block 3 | quiet |
+| The build | Behind Bars | | Block equal to half his bars | quiet |
+| Variety | Mixed Company | ages in a row | Bars 5 for each different class in the box | quiet |
+| Variety | Never Seen Anything Like It | the variety prize | Frighten one thing 4 for each different status on it | 1 |
+| Variety | Selfie | the fan photo | Frighten one thing 4; it is Starstruck (hits a quarter softer) for two turns | quiet |
+| Dares | Last to Leave | last to leave wins | Bars 10. Dare: the next door holds one or more | quiet |
+| Dares | I Bet I Can | "I bet I can" | Bars 8. Dare: the next door holds two or more | 4 |
 
-The numbers are a draft's, set so the simulation's three players spread. A3 sets the pool's, and T4 the starter's.
+A card's tier (Ruth's page) raises its first number by about a half; a power's tier raises its number a turn.
 
-## 4. The hundred days (LN7), and L75's variant beside it
+## 5. The risk module: dares
 
-### 4.1 As given: a hundred days in a cage
+The challenge video's own bet, carried from v0.5 (unfaulted) with one change for L75.
 
-Built first exactly as the owner gave it, "lock this guy in a cage for a hundred days", with a dated comment in the
-module: `// 2026-12-10, LN7 (example, loose): a cell holds its thing for good at a hundred days.` Its numbers may move
-only on evidence, with the cause in `run/changes.tsv`, and a move heads the change list (LN7's brief line).
-
-- **The block.** Every thing the Beast cages goes to a cell on his own block at home, its kind on the door, "day one"
-  in chalk, and a star if it was a fresh catch. The block is the defining module's run state.
-- **The days.** Ten days pass on the block for every fight won: the video cuts ahead ("ten days later"), as the
-  hundred-day videos jump days in a single cut (`format.md` 1.3, beat 11). The chalk on every door goes up by ten.
-- **A hundred.** When a cell reaches a hundred days, the thing in it is held for good. The cell pays its prize money
-  once: by class, more for a harder thing (the simulation's draft numbers: Safe 15, Euclid 25, Keter 40), doubled for
-  a fresh catch. The Beast chalks a ring round the hundred. Nothing in the cell ever comes out.
-- **When it lands.** A run has about seven fights an act on the plan (row 1, rows 2 to 9 by route, the boss), about
-  twenty-one in all. A cell caught in fight *k* reaches a hundred in fight *k*+10, so what Act 1 cages pays in Act 2,
-  and what is caged after the middle of Act 2 never pays: the last third of the run cages for the record. The searching
-  player cages about 3 things in an ordinary fight, 2 in an elite and 8 in a boss fight (its called hiders included).
-- **On screen.** The run line carries "Block: 23 cells, 4 at a hundred" (`run.carried`). The block is drawn at home
-  with every door's chalk.
-
-### 4.2 The variant L75 asks for: no rule at a hundred
-
-L75 (no timer: nothing counts down and no rule fires on an announced count) is a chassis default, and 4.1 fires a rule
-at a known number. DESIGN keeps both, logged, and the owner picks at stop 1 (`what-binds.md` section 6, item 1).
-
-- **The variant.** The chalk still goes up ten a fight, and nothing happens at a hundred. Instead, after every fight
-  won, every cell pays prize money for each ten days on its door, a little each time (fresh catches double). The count
-  only goes up, and the pay grows with it, with no line to cross.
-- **What differs for a player.** Under 4.1 the money comes in lumps a third of the way through the run, and late
-  catches pay nothing. Under the variant it trickles from the first fight, and a late catch still pays a little.
-- **The switch** is one tuning name in the module (`hundredDays: "as-given" | "count-up"`), never on the player's
-  screen (B5.19-one-tuning). The default is as given (LN7).
-
-## 5. The risk module: promises
-
-- **The resource.** Promises. A promise card ("I'll Give You a Car") puts a big Pull on a thing tonight and owes it a
-  prize. What is owed shows as a chip on the Beast ("Owed: 2") and on the run line.
-- **The bill, paid later (L62).** When the fight is won, each promise costs prize money (the simulation's draft: 12).
-  A promise he cannot pay is a **walkout**: word gets round, and at the next fight's first turn another thing of the
-  same kind comes in wanting its car. It is told at that turn's start, and it acts a turn later (L117).
-- **Why it is not the first game's Drunk or delve's noise.** Drunk is a drink now that costs a later turn of the same
-  fight and is refused at a cap. Noise is the Work's sound, told now, an arrival a turn later in the same fight. A
-  promise pays at once and is billed in the run's money after the fight. It brings anyone only when the money runs
-  out, and then in the next fight.
-- **L62 by structure.** The car's Pull is the defining module's: the card carries two modules' data, the door's Pull
-  and the promise's debt, and each module fires its own part. The promise module keeps only what is owed. It bills
-  through the chassis (prize money, an arrival) and never touches a thing's Pull, a cage or a cell. Its `writes`
-  names neither the door module nor its state.
-- **Trophies that lean in (B1.4-risk-relics).** *The Big Check*: every promise pulls 5 more. *Fine Print*: a promise
-  costs half. *The Showroom*: the first walkout each act does not come. A player who finds one wants more promises.
-- **The simulation's reading.** The variety deck, which holds the one car, won every fight it played (350 of 350), and
-  the searching player made 0.2 promises an ordinary fight and 0.6 a boss fight. The bill is outside a single fight,
-  so the simulation cannot price it (section 14.4); T5 measures it on whole runs (fork F4).
+- **A dare card** is a strong card with a bet: "the next door I shut holds two or more".
+- **Judged at the next shut**, or at a burst, never on an announced turn: v0.5 judged at the end of the next turn,
+  which is a rule on an announced turn under L75. A burst before the next shut loses it.
+- **Won:** prize money by the bet's size. **Lost:** a forfeit, 7 health, lands at the next turn's start as a hit
+  from the dare. A dare still open as the room clears is judged by the last door.
+- **Leaning in costs more.** Each dare open when another is taken raises its forfeit by 3. Nothing refuses a dare.
+- **Trophies that lean in** (B1.4): Stunt Mat (the first forfeit each fight costs nothing), Double or Nothing (a won
+  dare pays twice), Crowd Pleaser (each open dare frightens every loose thing 1 at each turn's start).
+- **L62 by structure.** Its state is its own: the open dares and the forfeits owed. It reads the box's public `shut`
+  and `burst` events (their head counts) as the risk module hears them. Its bill is a hit through the chassis and
+  its pay is prize money. A dare card's bars are the box's operation; the dare fires only the bet.
 
 ## 6. Growth systems that multiply (L9)
 
-Four systems grow a run. Each makes the others worth more.
-
-1. **The deck.** Cards won after fights and bought from Nan up the tray lift.
-2. **Ruth's pages (a card's better face).** At a Rest room Ruth reads a card's page from the book, and it takes its
-   better face (story 6.4). A scaler's face raises its rate: The Reveal 5 to 7 a Prize, Coming to Find You 5 to 7 a Scared,
-   One of Every Size 4 to 6 a guest. A feeder's face raises its stacks: Unopened Box 4 to 6.
-3. **Trophies (relics).** Each changes a rule of the door: two doors a night, the first Prize each fight doubled, Brace
-   lower by 2 on scared things, a promise's upside or its cost (section 7.4).
-4. **The block.** The cells pay prize money (section 4), which buys from Nan: cards, a card taken away, trophies. A
-   fresh catch doubles its cell's pay, so the fight's push-your-luck feeds the run's money.
-
-**The multiplication, worked.** Two raised Unopened Boxes and a You Won a House put 14 Prize on one Keter thing over
-three turns. A raised Reveal then pulls 7 × 14 = 98: a door shuts on a thing that needs 90, with its Fight above half,
-fresh. Its cell pays double at a hundred days, which buys the next Unopened Box at Nan's. Each step is a different
-system: the deck gave the boxes, Ruth the faces, the block the money, and a trophy (*Gift Wrap*, the first Prize each
-fight doubled) shortens the setup by a turn.
-
-## 7. Archetypes and their routes (L25, B5.24-routes, P1)
-
-Every route here names its scaler (what grows with a count the game keeps), the count, what the player arranges to
-feed it, and its own cost. None grows by itself with turns, and none pays for being played last: each count is stacks
-on one thing, or guests the Beast caged, and the player builds it over several turns.
-
-### 7.1 The routes
-
-| Archetype | Scaler | The count | What the player arranges | Its own cost (P1) |
-|---|---|---|---|---|
-| **Prize** (a prize nobody asked for) | The Reveal | Prize on the thing | Stack Prize on one thing over turns (Unopened Box, You Won a House), then reveal on the night its door should shut | The thing hits 1 harder for every 2 Prize, for the whole fight: a boss holding 14 Prize hits 7 harder |
-| **Fear** (hide and seek) | Coming to Find You | Scared on the thing | Scare one thing over turns (Lights Off, Jump Scare), then send the seeker | Every 4 Scared add 1 to its Brace: a scared thing hides in a corner and must be dragged out, so the route needs Pull at the end. At 6 Scared or more its intent is hidden until it has Pull on it (section 2.10) |
-| **Lineup** (ages in a row) | One of Every Size | Guests caged this fight | Invite guests (Come One, Come All), cage them cheaply (Cardboard Box, Bunk Beds), then every Boo and Come On In grows | Each guest hits the Beast, and each takes a night's door |
-
-The variety payer, **One of Each**, pays for kinds of status on one thing (L28): at most three, so it is not a route.
-It is there because trophies push one status (a Prize trophy, a fear trophy), and something must pay for mixing.
-
-### 7.2 What the simulation read (section 14.3)
-
-Each scaler was read three ways: alone (the starter and one to three copies of it, the best read), with its named
-partners, and among four cards drawn at random from the pool (four draws). The reading is a deck's work a turn over
-turns 7 to 9 of a long fight, against the starter's over turns 1 to 3, in the lab's shape (`routes.stress` and
-`routes.windows`, read from `harness/targets.ts`), compared with `routes.line`, read the same way.
-
-| Scaler | Alone | With partners | Among random cards | Verdict |
-|---|---|---|---|---|
-| The Reveal | 0.94 | 3.18 | 0.98 | **Arranged**: clears the line with partners only |
-| Coming to Find You | 0.94 | 2.93 | 0.97 | **Arranged**: clears the line with partners only |
-| One of Every Size | 1.00 | 1.21 | 1.19 | **Does not clear**: open (section 7.3) |
-| One of Each | 1.04 | 1.17 | 1.25 | not a route, as designed |
-
-So two separate arranged routes clear the line, with different partners and different counts: the count
-`routes.count` asks for. Neither rides random cards.
-
-### 7.3 Lineup: what went wrong, and what is open
-
-- **Round one of the sim** counted every thing caged this fight. It read higher alone (2.15) than with its partners
-  (1.43) where a boss called hiders at plain Fight: the boss fed the count, not the player. That is the fault the
-  brief names, so the count became guests: things the Beast invited and caged.
-- **As it stands** the route is honest and short of the line. Its arrangement takes three nights (invite, cage, then
-  the readers), and the searching player plans one night ahead; the reader is a single card in fifteen.
-- **Open for T5** (fork F1): read it with a player that plans three nights, and with the reader at its raised face.
-  If it still falls short, its height comes from the count's rate, never from a cap or from the boss's calls.
-
-### 7.4 Trophies that change a rule (L21, B1.4)
-
-- **L21: a trophy that lifts the door's limit.** *The Bunk Room*: two doors every night. A Lineup deck that finds it
-  goes all in: two guests a night become two catches a night.
-- **Prize.** *Gift Wrap*: the first Prize each fight is doubled. *The Big Reveal*: The Reveal also wears Fight equal to
-  half its Pull.
-- **Fear.** *Night Shift*: scared things' Brace rises one for every 6 Scared, not 4.
-- **Risk (B1.4).** *The Big Check*, *Fine Print*, *The Showroom* (section 5).
-
-### 7.5 Snowballing (L133)
-
-Snowballing stays. A Prize deck with *Gift Wrap* and two raised boxes cages bosses fresh in four turns, and fresh
-catches pay double, which buys more. Nothing averages it down: the upside is large, and each route keeps its own
-steep cost.
-
-## 8. An example fight, turn by turn
-
-Act 1's Hard fight *A Thousand Eyes* as the simulation plays it: the thing with a thousand eyes (Keter: Fight 60,
-Brace 8; it hits 10, hits 6, mends 10, in turn) and a hall moth (Safe: Fight 14; it hits 4, then 5). The Beast has 70
-health and the Prize deck: the starter, The Reveal, You Won a House, two Unopened Boxes and Tip Them Big. The searching
-player, dev seed 0; `node trace.mjs eyes prize search 1 0 0` in the scratch folder prints it.
-
-| Turn | Intents shown | Hand | Played | Door | The night |
-|---|---|---|---|---|---|
-| 1 | Eyes: hit 10. Moth: hit 4 | Boo, Boo, Stand in the Door ×2, Unopened Box | Boo ×2 on the eyes (60 to 48); Unopened Box on the eyes (Prize 4); Guard 12 | none | The eyes hit 12 (2 more for its Prize) and the moth 4, against Guard 12: Beast 66 |
-| 2 | Eyes: hit 6 (+2). Moth: hit 5 | Stand in the Door, Unopened Box, Tip Them Big, Come On In, The Reveal | Unopened Box on the moth (Prize 4); The Reveal on the moth: Pull 20 of 14; Guard 6. Tip Them Big and Come On In held | **the moth**, fresh (14 of 14) | The eyes hit 8 against Guard 6: Beast 64 |
-| 3 | Eyes: mend 10 | Boo ×2, You Won a House, Come On In, Stand in the Door | Boo ×2 on the eyes (48 to 36); You Won a House on it (Prize 6) | none | The eyes mend to 46 |
-| 4 | Eyes: hit 10 (+3) | Stand in the Door, Unopened Box, Come On In, Boo ×2 | Unopened Box on the eyes (Prize 10); Boo ×2 (46 to 34); Guard 6 | none | The eyes hit 15 (5 more for its Prize): 9 through, Beast 55 |
-| 5 | Eyes: hit 6 (+5) | Come On In, Boo, Unopened Box, The Reveal, Stand in the Door | The Reveal on the eyes: Pull 50 against its need of 42 (Fight 34, Brace 8). The Boo held | **the eyes**, fresh (34 of 60) | none: the room is clear |
-
-Won in five turns; the Beast lost 15 of 70, and both catches are fresh. What each turn asked: on turn 2, whether the
-Reveal goes to the little thing now or waits for the big one (it took the moth, which stopped its hits for good, and
-saved the boxes on the eyes for later); on turns 3 and 4, how far to wear the eyes, since every Boo is Pull it will
-not need and every Prize makes it hit harder; on turn 5, whether to play the last Boo. Played, it would have worn the
-eyes to 28, under half its Fight: an easier door and no star. The searching player held it back.
-
-## 9. The copy checks (research section 2.3), each in a line
-
-- **Pokémon (capture-1).** No ball, no chance and no shakes: a door shuts on a shown number at the turn's end, after a
-  turn of the player's own cards (the research's stand-in).
-- **Palworld (capture-2, 3).** Nothing is thrown, there is no open world, and caught things do no work.
-- **Cassette Beasts (capture-4).** No recording turn and no transformation: an attempt spends the night's one door.
-- **Monster Hunter (capture-5).** No trap-then-sedative order: wear and Pull in any order, on any turn.
-- **Luigi's Mansion (capture-6).** No light-then-vacuum and no tug over time: a door is shut in one night or not at all.
-- **Ghostbusters (capture-7).** No beam, no trap and no rifts.
-- **Undertale (capture-8).** No act menu, no spare and no task for each enemy: one rule, Pull over need, for every thing.
-- **Shin Megami Tensei (capture-9).** No talk and no fusion: a promise is a card, paid later in prize money.
-- **Dredge (capture-10).** No shaped hold: one door a night is a rate, not a space.
-- **Lobotomy Corporation (capture-11, genre-13).** Caged things need no work, nothing counts down in a cell, and no
-  cell breaches. The only arrival from the past is an unpaid promise's walkout.
-- **Library of Ruina (capture-12).** No books and no pages: Ruth's pages raise a card the Beast already has.
-- **Cult of the Lamb (capture-13).** No followers and no upkeep.
-- **Inscryption (capture-14, comedy-38).** No caught thing becomes a card, and the camera makes nothing.
-- **Magic (capture-15).** A cage never stands on the board and never frees its prisoner.
-- **Hearthstone's Dormant (capture-16).** No hold for a count inside a fight: the hundred days are at home.
-- **Pandemic, Arkham Horror, Horrified, Ghost Stories (capture-17 to 20).** No spreading breach, no doom track, no
-  task for each monster and no matched roll.
-- **Slay the Spire (capture-21).** No energy. The main decision is which thing gets tonight's door and how much Fight
-  to leave it, not energy against intents. The simulation's searching player held a card back on 79% of its turns in
-  ordinary fights, though every card is free (section 14.2).
-- **Content Warning (comedy-34) and Lethal Company (comedy-36).** No views and no quota: the view count is dress (LN24).
-- **Monsters, Inc. (comedy-30).** Scared is a status on a thing, and it powers nothing of the Beast's.
-- **The Cabin in the Woods (comedy-28).** Nothing opens every cage, and no cell ever opens.
-- **Dungeon Crawler Carl (format-38).** The Beast is the host himself: no system voice and no loot boxes.
-- **Contain and Extract (genre-23).** No extraction and no roster: the block is cells that pay, never a party.
-- **The house SCP game (house-37, 38).** No public tokens advanced to a threshold by class: class is a Brace added to
-  one shown number. No breach clock, no duel, no layers to run.
-- **Four Dollars (house-10, 11).** No symbols, no steps and no play-or-spend: every card is played for what it does.
-  No drink and no cap.
-- **Delve (house-20, 21, 22).** No row, no order and no width; no noise; no walls; no forge (a better face comes from
-  Ruth at a Rest room, the chassis's tier).
-- **The yard's own questions (`what-binds.md` section 4).** The hero wants to cage; a cage is his, made and filled by
-  him; the turn is neither "which symbols fill this step" nor "which cards go in which block, fired left to right";
-  the run moves on the floor's plan (T2), not the lead board.
-- **B5.25-kind.** The verbs are the genre's: contain, class, a page in the book, held for good; and the format's: a
-  prize, an unopened box, a reveal, hide and seek, a hundred days, a contestant. Nothing is one work's own.
-
-## 10. What it costs to build (engine-costs.md section 3)
-
-| Part | engine-costs row | Size | What core gains |
+| System | What grows | Where it is made | How it multiplies the others |
 |---|---|---|---|
-| A caged thing leaves the room | 1, a thing taken out without dying | **S** | `defeatEnemy(es, uid, "caged")` and a third `how` on `defeated` (or a `cage` verb), so the log, the narration and the screen tell a cage from a kill |
-| Fight never falls below 1 | none: new | **S** | A floor on a thing's health for a game that states one (a tuning name read where damage lands on an enemy). Ask, at T4 |
-| The door as the end-turn payload | the contract's payload | **S** | Nothing: the module's `endTurn.menu` lists the things whose Pull reaches their need, and "nobody" |
-| Pull, Brace, Netted, guests, fresh | module state | **S** | Nothing: the module's fight state |
-| Prize and Scared | 7 (statuses as content) | **S** | Nothing: two of core's four behaviours (adds to hits, deals less) |
-| Module cards fired as played (Pull, The Reveal, One of Every Size) | 8 (a card the module hears) | **S to M** | The `cardPlayed` hook the contract left out, with beast its first reader. Ask, at T4 |
-| A hidden intent on a scared thing | 2 (hidden intent per thing) | **S** | Nothing: `intentHidden` |
-| The block and the hundred days | 6 (a run collection) | **S** | Nothing: `run.mech`, `run.close`, `run.carried`, `gainGold` |
-| Promises and walkouts | 6, at the next fight | **S** | Prize money taken at `run.close` (a spend verb, if a negative `gainGold` is not one); the walkout an arrival in the next fight's `turnStart` |
-| The client | 4, things leave the room | **M** | The game's fight view draws Pull against need on each thing, the door, a cage dropping, the star; the block at home |
+| **The deck** | cards of each route, and the hand with it (half the deck) | rewards after fights; Nan's stock | brings every scaler and partner round every two turns at any size |
+| **Ruth's pages** | a card's better face (the chassis's tier) | a Rest room's study (story 6.4) | raises a maker's number, which a multiplier then doubles: a raised Steel Bars under Double Up |
+| **Trophies** | relics | Hard rooms, Stores, boss rooms, Nan's three | change which maker is best, or lift a limit of the box (7.4) |
+| **The block** | cells, each with its head count | each won fight (`run.close`) | pays prize money by the square of each cell's head count, which Nan turns into cards and trophies |
 
-**For the search bots.** No new kind of decision: plays with targets, then one payload. The simulation's searching
-player enumerated a median 62 distinct hand assignments a turn (90th percentile 191, most 486), over 350 fights. T2's
-beam meets each card as one play with a target, so a five-card hand on four things grows a tree of that size. Whether
-the beam drops the best door is A2's measure (`probe-search` with `--wide 50`).
+**Worked.** A raised Put Up Bars (9 bars) and a Steel Bars put up 19, and Double Up makes 38. The moth's door, the
+fight's first, takes none under The Old Padlock: 38 stay. Rattle the Cage frightens every loose thing 19. From then on
+Scaffolding keeps what each door does not need, so the next Double Up starts from what is left. The deck gave the
+cards, Ruth the raised face, a Hard room the trophy, and the block's prize money bought Scaffolding at Nan's.
 
-**For the scaling measure.** `pnpm discover:routes` reads damage as health lost by enemies. It sees Fight worn but not
-Pull. The Reveal's whole height is Pull, so the measure as built reads the Prize route as dead. Before A3, the measure
-must read a module's own work: Pull counts as worn Fight up to the thing's need, as this simulation reads it. That is
-the harness's to decide; the synthesis files the ask if this draft is taken.
+## 7. Archetypes and their routes (L25, LN13, P1)
 
-## 11. The contract (DESIGN 6.1; `docs/yard/harness/X4-contract.md`)
+Each route has a scaler that reads a count the fight keeps, and partners the player arranges to feed it. Section
+14.4 reads each scaler three ways, and 14.3 reads each route's deck beside the plain deck of its size. A scaler with
+partners reads well above itself alone and above itself among random cards; partners without the scalers read low.
+Each keeps a steep cost of its own (P1).
 
-### 11.1 `door`, the defining module
+### 7.1 The stampede: Spooked things
+
+- **Scalers.** Everybody Back In (reads Spooked things: each run-in frightens them, and they push half in the box);
+  Wall of Sound (reads the Loud played this turn); Peer Pressure (reads the push in the box).
+- **Partners.** Air Horn and Creepy Mask (make Spooked things), Lights Out (noise), Squeeze In.
+- **What the player arranges.** Spook the room first, put a few loud cards down so the things come near their nerve
+  together, then one run-in sets the rest off, and Wall of Sound turns the turn's noise into the bars that hold them.
+- **Where it breaks.** The whole room in one turn, one cell, and with Spooked things pushing half the bars a Keter
+  needs fall by half: the count reads a crowd and a boss alike, which v0.5's crowd cards never did (its 7.4).
+- **Its cost.** Everything is frightened at once, so whatever is not caught that turn is cornered at once. A burst
+  lets out a crowd, Riled.
+
+### 7.2 The show: Hype
+
+- **Scalers.** Megaphone, The Unboxing, Crowd Barrier (each reads his Hype).
+- **Partners.** Turn It Up, Hype Man, Live Stream, Go Viral.
+- **Arranged.** Hype first, then the readers. A power on the first turn pays every turn after.
+- **Where it breaks.** One aimed card frightens a boss by a turn's worth, and Crowd Barrier puts up the bars to hold
+  it.
+- **Its cost.** Hype cards do nothing to the room themselves, and Hype Man is loud. A Hype turn is a turn the
+  room hits him.
+
+### 7.3 The build: bars
+
+- **Scalers.** Rattle the Cage and Double Up (each reads his bars).
+- **Partners.** Scaffolding (bars no longer go with a cell), Reinforce, Lean In Hard, Steel Bars.
+- **Arranged.** Without Scaffolding every cell takes every bar, so the bars never pile up past one cell's worth. With
+  it, what a cell does not need stays, Double Up doubles it, and Rattle the Cage shakes it at every loose thing.
+- **Where it breaks.** Bars past any push, and the room frightened by its own cage each turn.
+- **Its cost.** Its cards are quiet and slow to start, and Rattle the Cage spends nothing, so the first cycle is all
+  build while the room hits him. Behind Bars turns the bars into Block too; it pays twice (LN141) and is not a
+  partner of the route's reading.
+
+### 7.4 Trophies (L21, B1.4, L28)
+
+- **Lift a limit, keeping a price** (L21): *Earplugs* (noise does not reach the box, so he can be loud after the
+  run-in; Wall of Sound still counts the noise), *The Padded Box* (the first burst each fight holds instead, and every
+  bar goes), *The Old Padlock* (the first door each fight takes no bars: Scaffolding's lift, once a fight), *Spare
+  Parts* (a burst leaves half the bars).
+- **Change which maker is best**: *Indoor Voice*, *The Bullhorn*, *Party Popper*, *The Stick of Chalk*.
+- **The show**: *The Biscuit Tin*, *Ring Light*, *Applause Sign*.
+- **Risk** (B1.4): *Stunt Mat*, *Double or Nothing*, *Crowd Pleaser*.
+- **Variety** (L28): *Mixed Bag*: a cell of two classes or more pays double at home. Trophies push one count; this,
+  Mixed Company and Never Seen Anything Like It pay for mixing.
+- **Nan's three things** (story 6.4; LN125's first choice) are Party Popper, The Biscuit Tin and The Old Padlock:
+  one lean for each route.
+
+### 7.5 Buffs and debuffs, each applied and read (L27)
+
+| Status | On | What it does | Applied by | Read by |
+|---|---|---|---|---|
+| Spooked | a thing | Loud frightens it twice; with Everybody Back In, it pushes half in the box | Air Horn, Creepy Mask, Party Popper | Everybody Back In, Never Seen Anything Like It |
+| Starstruck | a thing | hits a quarter softer, two turns | Selfie | Never Seen Anything Like It |
+| Cornered | a thing | its hits grow each turn it stays loose past half its nerve | the rule | Never Seen Anything Like It, Too Scared to Swing (half its nerve) |
+| Riled | a thing | next hit half again | a burst | Never Seen Anything Like It |
+| Hiding | a thing | its intent shows a question mark | the hiders (8) | Found You!, any aimed card |
+| Hype | the Beast | read by the show's cards | 3.2 | 3.2 |
+| Netted | the Beast | the guards' net: his next quiet card is Loud 2 | a guard's move (A4) | none |
+
+### 7.6 Snowballing (L133)
+
+The fight's own snowball is the box: once a crowd is near its nerve, one run-in frightens the next (under Everybody
+Back In), a cell's Hype pays the next scare (under The Crowd Goes Wild), and the room thins. The run's is the block:
+big cells pay the square of their heads in prize money.
+
+## 8. Hidden intent, and the answer to it (B5.23)
+
+Only hiders hide: the things whose page says so (the coat rack among the coats, the typewriters, the thing behind
+every warning; story 12). A hider shows a question mark and a **Hiding** chip. The answer is on the screen and is the
+player's choice: **any card he aims at it finds it**, and its intent shows from then on (carried from v0.5). Loud
+alone does not find it. SCP-3125's hiding is the same rule kept every turn (10.4): it is found again each turn a card
+is aimed at it.
+
+## 9. The example fight, turn by turn
+
+Act 1's Hard fight in the Hall Monitor's room, as the simulation's searching player plays it
+(`python3 -B trace.py "<deck>" monitor,guard,moth 1000024 1` in the seat's scratch; `example-monitor.txt`). The Beast
+has 70 health and the starter with three finds, Air Horn, Everybody Back In and Steel Bars: thirteen cards, so hands
+of seven and six.
+
+| | Nerve | Weight, class | Intents, in turn |
+|---|---|---|---|
+| The Hall Monitor | 34 | 21, Keter (bites 2) | hits 11, 6, 14 |
+| A night guard | 14 | 8, Euclid (bites 1) | hits 6, 9 |
+| A hall moth | 8 | 6, Safe (bites 1) | hits 4, 6 |
+
+**Turn 1.** Hand: Hello, Everybody!, Surprise! ×3, Put Up Bars, Duck, Everybody Back In. Shown: the Monitor hits 11,
+the guard 6, the moth 4.
+
+- Hello, Everybody! (everyone at 4). Surprise! on the guard (10; the others 5). Everybody Back In goes down (its
+  noise: 6, 11, 6). Surprise! on the Monitor (12; the guard 12, the moth 7). Put Up Bars: bars 6, quiet.
+- Surprise! on the Monitor again: 18, and its noise takes the moth to 8, its nerve. **The moth runs in.** It pushes 6
+  against 6 bars. Nothing is Spooked, so Everybody Back In does nothing yet.
+- Duck: Block 5. **The order is the turn**: every loud card went down before the moth ran in, and only quiet ones
+  after. Hello, Everybody! went first: played after the moth was in, its 4 would have been 4 points of panic, a push
+  of 10 against 6 bars, and a burst.
+- Press: the door shuts on the moth. The cell takes the 6 bars. The Monitor hits 11 and the guard 6 into Block 5:
+  health 58. The Monitor (18 of 34) and the guard (13 of 14) are past half their nerve: cornered, +2 and +1.
+
+**Turn 2.** Hand: Duck, Surprise!, Put Up Bars ×2, Air Horn, Steel Bars. Shown: the Monitor hits 8 (6 and its
+bite), the guard 10.
+
+- Steel Bars first: bars 10, quiet.
+- **Air Horn**: both are Spooked, and its Loud 2 lands twice on each. The guard reaches 17 and runs in. Everybody Back
+  In: its run-in frightens every Spooked thing by a third of its nerve, 4, so the Monitor is at 26. The guard is
+  Spooked and pushes with half its weight, 4, and 3 of panic: 7 against 10.
+- Surprise! on the Monitor: 33 of 34. Its noise is a point more of panic on the guard: push 8.
+- Duck: the guard is calmed to its nerve, push 4, Block 5.
+- The Monitor stands at 33 of 34, and no loud card is left in his hand. **Two Put Up Bars stay in hand**: a cell takes
+  every bar, so bars put up now would go with the guard for nothing.
+- Press: the door shuts on the guard. The Monitor hits 8 into Block 5: health 55. Its bite grows to +4.
+
+**Turn 3.** Hand: Surprise! ×2, Put Up Bars ×2, Duck, Air Horn. Shown: the Monitor hits 18.
+
+- Surprise! on the Monitor: 40 of 34. It runs in six past its nerve: half its weight, 11, and 6 of panic, push 17.
+- Duck: calmed to its nerve, push 11. Put Up Bars twice: bars 12.
+- **The other Surprise! and Air Horn stay in hand**: each would be panic on the Monitor in the box.
+- Press: 12 bars against 11. The door shuts. The room is clear. Won on turn 3 at 55 of 70, three cells of one.
+
+What each turn asked: on turn 1, the order (every loud card before the run-in, the quiet ones after);
+on turn 2, the order again (bars, then the Spooked chain, then the calm) and which bars not to waste on a small cell;
+on turn 3, the calm before the bars, and two loud cards kept back.
+
+## 10. The world around the box
+
+### 10.1 The built things of a fight (story 12)
+
+| Thing | Its place in the mechanic |
+|---|---|
+| **a cage** | The box: one stands open in every fight, with its bars. Its door shuts at every press that it holds; what is behind it is out of the fight and goes to a cell on his block |
+| **a chalk mark** | A mark on each cell's door at home, one for each thing in it (the story's chalk). It is the cell's record, and no rule reads it. *The Stick of Chalk* draws it in a fight |
+| **a door** | The press: it shuts, or the box bursts. The Hall Monitor keeps it shut for a turn (an enemy's word to the box: things at their nerve wait outside and run in together at the press, so no chain runs that turn). The Porter opens it (his After You, shown as his intent: at the next press what the box holds walks out) |
+| **his camera** | Set down on the box while he works (T6's picture). It does nothing: no card is made with it, and it is no resource |
+| **a net** | How the Site's people cage: Netted on the Beast, and a guard's *Cut the Bars* takes bars off the box |
+| **a shelter door** | Marked, never fought (A4) |
+
+### 10.2 What is made from what
+
+| Made | From |
+|---|---|
+| A cell | A shut box and everyone in it |
+| Prize money | The block pays as a fight closes: the square of each new cell's head count. A won dare pays. Pockets and drains, as the story has them |
+| A trophy | Hard rooms, Stores, boss rooms |
+| A card's better face | Ruth reading its page at a Rest room: the chassis's tier |
+| Nan's stock | Prize money, at the tray lift's hatch |
+| Nan's three things | One trophy for each route (7.4) |
+
+### 10.3 Between fights (B5.14-office)
+
+The box sells nothing between fights and has no `hub`. The scarce services are the story's: a Rest room (sleep, or
+Ruth reads a card its page: one or the other, LN125's `either` stop) and a Shop room (Nan's hatch). Each is a stop on
+the plan, taken at the cost of another stop, timed by the route (10.6). The block is run state: its cells, each with
+its kinds and head count. The run line carries it ("cells 9, the biggest of four", `run.carried`). Nothing the Beast
+shuts comes out of the block.
+
+### 10.4 The bosses, as the rules hold them
+
+Directions for A4.
+
+- **The Counting Man** (Act 1, Keter). A big nerve and a weight no starter's bars hold in one turn. His ramp is the
+  rule's own: cornered from half his nerve, he bites harder every turn he is left. Caught by bars built over two turns
+  and one big scare, by Hype turned into bars, by a Spooked chain, or by bars kept and doubled.
+- **The Director** (Act 2, Safe). The bravest thing in the game: the highest nerve for her class. Her guards cut
+  bars, and while a guard stands she cannot be Spooked (her people are with her). The book's rule holds her once
+  her guards are in.
+- **SCP-3125** (Act 3; LN196 to LN198). Nobody who sees it remembers it. It hides (8), and it is found again only on
+  a turn a card is aimed at it. At the start of each turn it was not aimed at, it forgets him: half the Fright on it
+  is gone. So it cannot be waited out or scared slowly: it asks a big turn, and a turn spent elsewhere costs. It is
+  fought and caged as any thing. The video that ends it is the ending's, after the fight, and is no move in it.
+- **The Porter.** He has no nerve and is never frightened. His move *After You*, shown a turn ahead, opens the door at
+  the next press whatever the bars (an enemy's word to the box): the player waits a turn, or shuts the door mid-turn
+  with A Hundred Days. The Hard rooms left behind come in through the gate (story 6.2). He goes through last: when
+  nothing else is loose, he walks into the empty box at the press, as his manners make him, and the door shuts on him
+  if the bars hold his weight.
+
+### 10.5 What grows from act to act
+
+| | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| A thing's nerve and weight | as section 14.1 writes them | three times | four times |
+| Its hits and its bite | as written | a quarter harder | half again |
+| Heads in a room | two or three | three or four | four to six, and one for each Hard room walked past at the gate |
+| His health | 70 | 70 | 70 |
+
+The number the player's growth must meet is bars in a turn against what one turn's run-ins push. Fright comes with
+any cards, since every card is loud; the bars do not come by themselves. A deck entering an act needs its bars a
+turn grown as the act's weight has, or a route that gets round weight: Spooked things pushing half, Hype into bars,
+or bars kept between cells.
+
+### 10.6 The run on the Site's plan (LN21, LN22, LN33, LN39, LN125)
+
+Carried from v0.5's section 10.6, which the owner did not fault, and written in the map's terms as the core holds
+them now (`MapRules`, `yard/packages/core/src/content.ts`; the worked example is
+`yard/games/stub-map/content/plan.ts`). A1 writes it in `yard/games/beast/content/`; T4 reads it in the text game;
+T7 draws it on the floor's plan.
+
+- **Rows.** `rows: 11`: the story's rows 1 to 11; the stair (the act's boss) stands alone after them.
+- **Widths.** `width: [3, 4]`; a `through` row holds one.
+- **Kinds.**
+
+| Id | Word on the plan | `does` | Weight | Stands on |
+|---|---|---|---|---|
+| `fight` | Fight | `{ does: "fight", tier: "normal" }`, `dealt: "entered"`, `caseRows`, `follows` | 10 | any row from the story's 2 |
+| `hard` | Hard fight | `{ does: "fight", tier: "elite" }` with its own pool; walked past, it sets its `passed` flag | 16, held to three by `counts` | the story's rows 7 to 9; never two in a row |
+| `unknown` | Unknown | `{ does: "fight", tier: "normal", cases: <the act's Unknown rooms> }`, `hidden: true`, `dealt: "entered"` | 5 | any row from the story's 2 |
+| `stores` | Stores | `{ does: "prize", relics: 1 }`, taken or left | 2 | the story's rows 4, 5 and 7 to 9; never two in a row |
+| `rest` | Rest | `{ does: "either", of: ["rest", "study"] }`: sleep, or Ruth reads a card its page (LN125) | 3 | the story's rows 4, 5, 7 to 9, and the whole Rest row; never two in a row |
+| `shop` | Shop | `{ does: "fence" }`: Nan's hatch | 3 | the story's rows 4, 5 and 7 to 9; never two in a row |
+| `open` | Fight | its own pool, the act's cold opens | spine | the story's row 1 |
+| `middle` | Fight | its own pool of one, the midpoint; `named: true` | spine | the story's row 6 |
+| `post` | Fight | its own pool of one, the late scene; `named: true` | spine | the story's row 10 |
+
+- **Spacing.** `through: { 0: "open", 5: "middle", 9: "post" }`; `beforeLast: ["rest"]` (the Rest row under the
+  stair, each room an either stop); `from: { unknown: 1, hard: 6, rest: 3, shop: 3, stores: 3 }` (no service before
+  the story's row 4; Hard rooms from row 7, LN33); `notTwice: ["hard", "rest", "shop", "stores"]`.
+- **Counts** (LN39): `counts: { hard: { least: 3, most: 3, ways: 2 } }`: three Hard rooms on every plan, each reached by
+  more than one way, so which to leave for the gate is a choice on every floor.
+- **Scenes** by row, `caseRows` and `follows` as the story's 7.1 to 7.3 give them.
+- **A harder fight pays more.** A Hard room pays a trophy beside the plain reward, and its cells are bigger (its
+  things come in threes), so its square pays more prize money. Walked past, its flag brings its thing to the gate
+  (`passed`), and the top bar counts them.
+
+## 11. The contract with the engine (the gate's first part; `docs/yard/harness/X4-contract.md`)
+
+Two modules, apart. `box` has the role defining. `dare` has the role risk and writes none of `box`'s state.
+
+### 11.1 `box`, the defining module
 
 | Member | What it does |
 |---|---|
-| `role`, `secondWay` | defining; `false`: caging is the only way through |
-| `writes` | `door` |
-| `init` | Pull 0 and Netted 0 on every thing; the night's door count from trophies; Brace from each thing's class (`mech` data on the enemy) |
-| `run` | `init`: an empty block. `close`: the caught things to cells; ten days on every door; a cell at a hundred held for good and paid (4.1), or the count-up pay (4.2). `carried`: "Block: 23 cells, 4 at a hundred" |
-| `hub` | none between fights: Ruth's pages are the chassis's tier at a Rest room, and Nan's hatch is the chassis's shop (B5.14-office) |
-| `hooks` | `turnStart`: tonight's door count; Netted from the night before. `turnEnd(payload)`: shut the named doors (`defeatEnemy` as caged), then clear Pull |
-| `canPlay` | refuses Cardboard Box on a thing that is not Safe |
-| `enemyOp` | `net`: Netted on the Beast for the next turn |
-| `endTurn` | `menu`: each thing whose Pull reaches its need, then "nobody". `problem`: "Its Pull is 20 of 42." `name`: "Shut the eyes in". `forecast`: the door and the star. `search.seeds`: the menu |
-| `intentHidden` | a thing with 6 Scared or more and no Pull on it |
-| `progress` | things caged this fight over things met; never falls |
-| `value` | each Prize and Scared stack at what the deck's scalers turn it into, capped at the thing's need; a guest at the catch it promises to One of Every Size; a fresh catch's worth at home |
-| `cardText`, `tierWord` | each card's words at each face; the tier word is "read" ("The Reveal (read)") |
-| `scales` | The Reveal: "Prize on the thing". Coming to Find You: "Scared on the thing". One of Every Size: "guests caged this fight". One of Each: "kinds of status on the thing". Every other card: none |
-| `observe`, `narrate`, `tell` | Pull against need on each thing; "The moth is in. Fresh!"; "Day one." |
+| `role`, `secondWay`, `atZero` | defining; `false`; `"stays"`: a thing at its nerve stays on the board, in the box, until the press removes it |
+| `writes` | `box` (the bars, what is in the box, each thing's panic and Spooked, Hype, the powers down); enemies' health (Fright, through core's `loseHp` with the card as its source, LN115); statuses Cornered, Riled, Starstruck (core behaviours: adds to hits, adds to hits for one turn, deals less); the defeated list (caged); the hand (draws) |
+| `tuning`, `rules` | the hand (`"half"`); panic (a point of push a point past the nerve); a burst's half nerve and its Riled; Cornered's bite by class; Spooked's double noise and half push; a cell takes every bar. One rule an entry, as section 2 |
+| `check` | every enemy has a weight and a class; every card's `mech` operation names an event the box knows; every aimed card carries `aimed`; no card lowers health but as Fright; every power and used-up card says so |
+| `init` | an empty box (no bars, no Hype, no power down); the run's trophies; the first hand's quiet Block card (it may order the draw pile) |
+| `run` | `init`: an empty block. `close`: the fight's cells to the block; prize money by the square of each head count (`gainGold`). `carried`: "cells 9, the biggest of four" |
+| `hub` | none (B5.14-office) |
+| `hooks.turnStart` | first the Cornered bite: each loose thing at half its nerve or more, having just acted, grows its Cornered status; then the powers that act at a turn's start (Reinforce, Live Stream, Scary Movie Night) and the run-ins they cause; SCP-3125's forgetting (10.4) |
+| `hooks.turnEnd(payload)` | the press: hold or burst; `defeatEnemies(es, cell, "caged")` once a press; a burst's half nerve (core's health set back through the box) and Riled. Events `ran`, `shut` (its number the head count), `burst`, each with `about.foe` |
+| a card's word to it | `{ op: "mech", id: "box", ev, n, target? }` (HR-A's `cardOp`): `scare`, `loud`, `bars`, `hype`, `calm`, `spook`, `power`, `aimed`, and the readers `barsByLoud`, `barsByHype`, `barsByPush`, `barsByClasses`, `frightByHype`, `frightByPush`, `frightByBars`, `frightByStatuses`, `double`, `runNow`, `shutNow`. **The run-in happens inside `cardOp.apply`**: after each card's last operation (its `loud`), every loose thing at its nerve runs in, and Everybody Back In's chain runs there too |
+| `enemyOp` | `burst` (the Porter's After You: at the next press the door opens whatever the bars, and what is in the box walks out at half its nerve; a door shut mid-turn by A Hundred Days is shut before he reaches it), `cut` (a guard: bars down by n), `shut` (the Hall Monitor: for his next turn the door is shut, so things that reach their nerve wait outside and run in together at the press, before the hold) |
+| `endTurn` | one payload, `"press"`: `menu` lists it alone; `name` says what it will do ("End turn: shut the door on two", "End turn: the box will burst"); `problem` none; `search.seeds` the one payload, no `grow` (cards are the chassis's plays, and the search's beam grows the turn's order) |
+| `draw` | half his deck by count, the bigger half first, at least the chassis's five (v0.5's, carried) |
+| `intentHidden` | a hider no card has been aimed at this fight; SCP-3125, any turn no card has been aimed at it |
+| `progress` | things caged over the things the fight writes; a burst takes back no cage, so it never falls |
+| `value` | in health, at the leaf: each caged thing worth more than the room it leaves (HR-A's note: above the room that walks in after it); Fright on a loose thing by its share of its nerve; bars as far as they cover what is near its nerve; Hype with a reader in the deck; a Spooked thing; a power down for the turns left |
+| `scales` | Everybody Back In: "Spooked things". Wall of Sound: "Loud played this turn". Peer Pressure: "the push in the box". Megaphone, The Unboxing, Crowd Barrier: "your Hype". Rattle the Cage, Double Up: "your bars". Mixed Company: "classes in the box". Never Seen Anything Like It: "statuses on it". Head Count: "things in the box". Every other card: none |
+| `cardText`, `tierWord` | the words of every card with a box operation, Loud number included; no tier word |
+| `observe`, `narrate`, `tell` | the box (bars over push, what is in it), each thing's nerve, panic and weight; "The moth runs into the box." "The door shuts on two chairs and a guard." "The box bursts." |
 
-### 11.2 `promise`, the risk module
+### 11.2 `dare`, the risk module
 
-| Member | What it does |
-|---|---|
-| `role`, `writes` | risk; `promise` only |
-| `init` | owed 0 this fight |
-| `run` | `init`: nothing owed. `close`: bill each promise in prize money; each unpaid one becomes a walkout for the next fight. `carried`: "Owed: 1" |
-| `hooks` | `turnStart`: bring in a walkout (told on the first turn, acting a turn later); `turnEnd(heard)`: count the promises made this turn |
-| `coming` | the walkouts told and not yet in |
-| `value` | each promise's price in prize money, at its worth in health |
-| `observe` | owed, and the walkouts coming |
+As v0.5's 11.2, with one change: it judges a dare at the next heard `shut` or `burst`, not at the end of the turn after
+it is taken (section 5). `writes`: `dare` only. Its bill is a hit on the Beast (`dealHit`, no attacker) and its pay is
+prize money (`gainGold`).
 
-**L62 by structure.** `promise` reads only its own state and the defining module's public events. A promise card's
-Pull is fired by `door` from the card's `door` data; `promise` fires only the debt. The contract's comparison throws
-if `promise` writes `door`'s state, and its `writes` names only itself.
+### 11.3 The gate's third part (L62), by structure and by test
 
-**What `plan.ts` holds** (the synthesis writes it): the defining module `door`, the risk module `promise`; archetypes
-prize, fear, lineup; growth systems the deck, Ruth's pages, trophies, the block; statuses Prize, Scared, Netted; and
-the promises: a door shuts only where Pull reaches Fight plus Brace; Fight never falls below 1; one door a night unless
-a card or trophy says more; a thing caged with more than half its Fight is fresh; the hundred days as given, with its
-variant; a promise is billed after the fight, and only an unpaid one brings anyone.
+- **Structure.** `dare` keeps only its own list and is given only its own state. Its `writes` names nothing of
+  `box`'s. It never opens, empties or weakens a box, never moves a bar, a Fright or a Hype. A lost dare costs health,
+  a won one money, both through the chassis.
+- **Test.** `box`'s fight and run state, as JSON, are byte-equal before and after every member of `dare` the engine
+  calls, on a fight that takes, wins and loses dares and clears a room with one open; and a planted `dare` that takes
+  one bar off the box when it bills is stopped by the engine's L62 comparison (`mechanic.contract`'s probe, X4).
 
-## 12. The built things of a fight, and what is made from what (story section 12)
+### 11.4 What core lacks
 
-### 12.1 The built things the story names
+Nothing new, as far as this draft can see. HR-A built every member the box needs (`atZero`, `defeatEnemies` caged,
+`cardOp` with its target, `playedStaysOut`, the plan's `about`), and the map has `either` and `counts`. Two things the
+next stages ask of the shell, filed by the synthesis if this draft is taken: the box's plate (bars over push, what is
+in it) and the nerve bar that runs past its end for panic, each with the pictures the game already has (LN200).
 
-| Thing (story 12) | Its place in the mechanic |
-|---|---|
-| **a cage** | What the night's door drops: a frame and a few thick bars over the thing, and then it is gone from the room to a cell. The cage is built by the turn's own cards (Pull) and shut by the payload; the screen draws it falling, with a star on a fresh catch |
-| **a chalk mark** | The day count on every cell door at home, ten more for each fight won, and the ring at a hundred (section 4). In a fight he chalks "day one" on the cage as it shuts |
-| **a door** | The scarce thing: one a night (section 1). In the Porter's last fight the doors he opens round the yard are the hard rooms the run left behind coming in, each an arrival that acts a turn later; A4 writes it, and this mechanic gives it nothing new to learn |
-| **his camera** | Set down on a shelf or a cage while he fights, as the story says. It is no card, no resource and no weapon (`capture-14`, `comedy-34`): nothing in the mechanic reads it |
-| **a net** | The Site's people cage too: a guard's or office security's intent `net` leaves the Beast Netted, and tonight's Pull is lower by its number |
-| **a shelter door** | Marked, never fought: the staff behind it are caged by the book's rule (story 5.1) in a scene, with no fight. The mechanic counts them on the block as cells, with no pay (nothing was caught) |
+## 12. What it costs to build (the research's engine account, `engine-costs.md` section 3)
 
-### 12.2 What is made from what was found
-
-| Made | From | In the mechanic |
+| Part | The research's kind | Size |
 |---|---|---|
-| A card's better face | Ruth reading its page, at a Rest room | The chassis's tier, worded by `door` (section 6) |
-| Nan's stock | prize money, up the tray lift | The chassis's shop at a Shop room |
-| Prize money | pockets, drains, drawers; and the block | Each fight's gold, and a cell at a hundred days (4.1) or each fight (4.2) |
-| A trophy | a Hard fight, a store room, a boss's own room | The relics of section 7.4 |
-| A cell | any door he shuts | A caught thing on the block; a fresh catch pays double |
-| A tip | a chart, a notice, a page | Story 12, the plan's, not the mechanic's |
-| Nan's three things at the run's start | sixty years in Cell One | Three trophies, one each from Prize, Fear and Lineup's list (7.4), so the first choice is an archetype |
+| A thing taken out of a fight without dying | row 1: off the board, caged | S, built (HR-A) |
+| A hold that can fail, shown failing | row 2: bars over push, a burst | S, in the module |
+| A fight won when every thing is held | row 4: off the board, so the cleared room ends it | S, nothing new |
+| A counter on screen | row 7: bars, Hype, Cornered | S |
+| A run-level collection | row 6: the block, closed at each won fight | S |
+| `box` | the defining module: the press, the run-in inside `cardOp`, Cornered, Spooked, the powers, the readers, `value` | M |
+| `dare` | v0.5's module, judged at the next shut | S |
+| The client | the box's plate, the panic past the bar, chips | M, T7's |
 
-### 12.3 On the screen, in the picked style (T6, `gloss`, *On Air*)
+No slots and no payload of cards (row 5, delve's course, is the copy risk the research names), so the turn search
+grows the turn as any card game's and needs no `grow`.
 
-- **Each thing** shows its Fight bar, its need beside a cage icon, and tonight's Pull filling toward the need in his
-  pink chalk. When Pull reaches the need, the thing's cage icon is chalked in: its door can shut tonight.
-- **The play disc** says End turn, and names the door before it is pressed: "End turn: shut the eyes in". With no
-  door ready it says "End turn".
-- **A door shutting** is the thing's painted defeat pose, sat in its cage (T6's ask `T6-cage-stays`), with "day one"
-  chalked on it and a star on a fresh catch. His camera is set down on the filled cage, as the style paints it.
-- **The block** is the bar's "subscribed" count, which the style already makes what is in his cells. The run line's
-  words are `run.carried`'s.
+## 13. The copy checks (research section 2.3), each in a line
 
-## 13. The run around it (story section 6)
-
-- **The plan, not the lead board.** The run is travelled on each floor's plan (T2, `T2-site-plan`). The mechanic needs
-  only what the story gives: fights on rows, Hard fights that pay a trophy, a Rest room and a Shop room.
-- **Home and its services (B5.14-office).** The services are the story's and stay scarce: a Rest room is sleep or
-  Ruth's page, one or the other, and a Shop room is Nan's hatch, each a room on the route taken instead of another, the
-  same Ruth and the same Nan in every act. The mechanic adds no act between fights of its own: the block pays by
-  itself, and no service is free.
-- **A Hard fight left behind.** It climbs to the gate (story 6.2). In the last fight it comes through a door the Porter
-  opens, and it is one more thing that needs a night's door: so a route round the hard rooms meets a longer last fight,
-  in nights as well as in health.
-- **The Porter's own end** is the one door the mechanic cannot shut: the story's ending puts him in the Beast's cell by
-  "After you." His fight is won when the room is clear of what came through his doors, and the ending does the rest.
+- **Pokémon's ball and shakes; Palworld's sphere.** No throw and no chance: the box holds by a number shown all turn.
+- **Cassette Beasts' recording turn.** No recording; the camera does nothing.
+- **Monster Hunter's trap.** Nothing is lured into a set trap; everything frightened enough runs into one box whose
+  bars must hold the sum.
+- **Luigi's Mansion's tug; Ghostbusters' wrangle and rifts.** No tug, no stream, no rift.
+- **Undertale's spare; Shin Megami Tensei's talk.** No mercy meter and no talk; Fright is the only way in.
+- **Dredge's shaped hold.** No shapes; the box holds by one number.
+- **Lobotomy Corporation's work types and meltdowns.** No work types, no timer on a cell.
+- **Library of Ruina's books; Cult of the Lamb's followers.** A caged thing gives nothing in a fight and serves no one.
+- **Inscryption's camera.** His camera is no card-maker.
+- **Magic's exile-until; Hearthstone's Dormant.** A cage is not held by a card staying in play, and wakes by no count.
+- **The board games' seals and outbreaks.** No shared outbreak counter; a burst is one box's, once.
+- **Content Warning's views quota.** Hype is no quota and nothing is owed to it.
+- **The Cabin in the Woods' release of every cage.** The Porter's After You bursts one box, never the block.
+- **Monsters, Inc.'s fear for power.** Fright is not harvested; only Reaction Shot turns panic into Hype, one card.
+- **SCP: Secret Laboratory's tickets; Contain and Extract's collect loop.** Neither.
+- **A system AI hosting a lethal dungeon as a show (format-38); the share-or-take finale (format-29).** The host is
+  the hero and an anomaly, nothing is lethal, and no finale splits a pot.
+- **The reference game.** Not energy against intents: there is no energy; the turn's limit is the box's room and the
+  noise after the run-in.
+- **The yard's games.** The hero wants to cage, which neither earlier hero wanted; the cage is his, made and filled;
+  the turn is neither symbols filling a step (Her Mark) nor cards laid in blocks fired in order (delve's course): cards
+  are played free, in any order, and the room runs in by its own nerve; the run is on the Site's plan, not the lead
+  board.
+- **The house SCP game.** Not public tokens racing to a threshold by class (Fright is each thing's own, against its
+  own nerve); no shared breach counter; not a duel; class is what a thing takes to hold (its weight).
 
 ## 14. The simulation
 
-What it is, what it found and what it cannot say. Every number is in `sim.json` in this seat's scratch folder; the
-files are `rules.mjs` (the rules and content), `players.mjs` (the three players and the scaler pilot), `sim.mjs` (the
-runner), `trace.mjs` (one fight, turn by turn) and `tree.mjs` (the turn's tree). `node hold.ts node sim.mjs --seeds 50`
-from that folder rebuilds it while holding one slot of the worker lock. It ran in 16 s on one thread.
+`sim.py` in the seat's scratch (the head of this page). It plays the rules of section 2 with every number of sections
+4 and 14.1. It is a model of this page, not of the engine.
 
 ### 14.1 What it plays
 
-- **Seven fights, the same for every player**: three hall moths; two drain hands and rats; two night guards; the
-  laundry (a coat rack, rats, a moth, rats); the thing with a thousand eyes and a moth (elite); the Hall Monitor and a
-  night guard (elite); the Counting Man, who calls a hall moth every second night (boss). Each fight starts the Beast
-  at 70 health.
-- **Five decks**: the starter (four Boo, four Stand in the Door, two Come On In), and the starter plus five cards of
-  each archetype: Prize, Fear, Lineup, and Variety (with the one promise).
-- **Three players.** *Random*: plays each card four times in five, in a random order on a random thing; shuts a door
-  on a random ready thing four nights in five. *Greedy*: plays one card at a time where its leaf rises most, then
-  shuts the best door. *Searching*: every distinct assignment of the hand's cards to things or to the hand (scalers
-  played last), each with its best door and the night played out, valued by the leaf.
-- **The leaf.** Health counts twice; a caught thing 25 and a fresh one 8 more; a thing still out counts its need
-  against, and its coming hit; Pull short of a door counts a little; Prize and Scared count at what the deck's scalers
-  turn them into over two turns, never more than the thing's need; a guest counts the catch it promises the streak.
-- **Population.** Dev seeds 0 to 49: 1,750 fights a player (7 fights, 5 decks, 50 seeds).
+- **Eight Act 1 fights, the same for every player**: three moths; two chairs and a guard; two drain hands and a moth;
+  two guards; a rat swarm and a moth; the thing with a thousand eyes and a moth (Hard); the Hall Monitor and a guard
+  (Hard); the Counting Man and two moths (boss). The Beast has 70 health.
+- **Things at Act 1's size**, nerve and weight (v0.5's nerve and strain): a moth 8 and 6, a chair 8 and 5 (Safe); a
+  guard 14 and 8, drain hands 10 and 7, a rat swarm 19 and 11 (Euclid); the eyes 29 and 18, the Hall Monitor 34 and
+  21, the Counting Man 68 and 38 (Keter). Hits are v0.5's less a fifth, since nothing softens them and Cornered adds;
+  the Counting Man's are 6, 8, 4 twice, 14, and his ramp is Cornered.
+- **Acts**: six fights in order with health carried, a rest of three tenths, the boss. **Grown fights**: every
+  nerve and weight three times and every hit a quarter harder (Act 2's size), four times and half again (Act 3's).
+- **Decks.** The starter. The plain deck (the starter and plain finds round and round). A route deck of seventeen: the
+  starter, the route's three scalers, two partners, Steel Bars and Take Cover. Of twenty-four: that and the other two
+  partners, the scalers again and two Found You!. Four decks of the starter and finds drawn at random from the pool.
+- **Players.** *Random*: each card with even odds, in a random order, at a random thing. *Plays everything*: every
+  card in the order dealt, each aimed card at the loose thing nearest its nerve: what a first-time person does
+  (LN156). *Greedy*: the card that most raises a reading of the state after the press and the things' turn, until none
+  does: one ply. *Search*: a beam of 10 over the turn's plays and their order, each line read after the press and the
+  things' turn by the leaf of 11.1's `value`. *Slow*: section 14.5. No player reads the draw pile's order.
+- **No cap in the rules.** A fight not over by turn 60 is counted lost and reported as run to the cap.
+- **Population.** Each reading on 20 dev seeds (the yard's pool: 1,000,000 + 7i + 3), then on 20 confirm seeds
+  (2,000,000 + 7i + 3): 160 fights a player a deck, 10 acts. Never the frozen pool. Confirm numbers are in brackets.
 
-### 14.2 The three players
+### 14.2 The players, with the starter at Act 1's size
 
-| | Random | Greedy | Searching |
-|---|---|---|---|
-| Ordinary fights won (1,000) | 71.1% | 84.9% | 100% |
-| Elite fights won (500) | 60.0% | 50.2% | 93.8% |
-| Boss fights won (250) | 0% | 4.4% | 53.2% |
-| Health lost in a won fight: ordinary, elite, boss | 29.4, 34.3, none won | 14.2, 30.1, 55 | 7.4, 16.0, 43.0 |
-| Turns in a won fight: ordinary, elite, boss | 10.1, 14.1, none | 6.3, 9.2, 8 | 5.1, 9.8, 13.8 |
-| Things caged a fight: ordinary, elite, boss | 2.67, 1.84, 1.21 | 2.78, 1.38, 1.31 | 3.00, 1.94, 7.74 |
-| Share of catches fresh: ordinary, elite, boss | 10.6%, 15.7%, 27.5% | 15.2%, 21.6%, 9.1% | 31.1%, 32.3%, 45.8% |
-| Promises a fight: ordinary, elite, boss | 0.53, 0.87, 0.45 | 0.24, 0.21, 0.04 | 0.19, 0.20, 0.65 |
+| | Random | Plays everything | Greedy | Search |
+|---|---|---|---|---|
+| Fights won, of 160 | 15.0% (9.4%) | 51.9% (38.8%) | 62.5% (61.9%) | 100% (100%) |
+| Bosses won, of 20 | 0 (0) | 1 (2) | 17 (16) | 20 (20) |
+| Health lost in a won fight | 45.3 (42.1) | 29.1 (27.3) | 24.5 (23.6) | 14.8 (16.0) |
+| Acts cleared with health carried, of 10 | 0 (0) | 0 (0) | 0 (0) | 8 (7) |
+| Bursts over the 160 fights | 240 (377) | 409 (456) | 14 (12) | 4 (6) |
 
-- **The door asks something.** The searching player cages fresh three times as often as the random player in ordinary
-  fights, and it held at least one card back on 79% of its ordinary turns and 92% of its elite turns, with every card
-  free. Holding back a Boo to keep a catch fresh is the commonest reason (section 8, turn 5).
-- **The decks.** Over the searching player's 350 fights a deck: the starter won 337, Prize 334, Fear 285, Lineup 296,
-  Variety 350. In these short Act 1 fights the routes' setup costs about what it gives, and Fear and Lineup pay their
-  own costs (a harder door; a guest that hits). Variety holds the one promise, whose bill falls after the fight
-  (14.4).
+- **The players spread.** The search beats the greedy player, and the greedy player beats the one who plays every
+  card, by fights, by health and by acts. A first-timer who plays every card wins two fights in five to one in two
+  from full health and no act: he loses a first run, and the expert walks Act 1.
+- **The turn holds a choice.** In the example (section 9) the search keeps back two cards of six on two turns of
+  three, with every card free. The player who plays every card bursts the box 409 (456) times in 160 fights.
 
-### 14.3 The routes, read three ways
+### 14.3 Route decks beside the plain deck of their size
 
-The reading of section 7.2, on the elite and boss fights, with every thing's Fight and the Beast's health raised by
-`routes.stress` and read to the late window's end, as the lab reads (both from `harness/targets.ts`); 25 seeds a deck,
-the searching player as pilot, valuing the night's work beside its leaf. "Work" is Fight worn on every thing plus the
-most Pull on one thing, counted only up to that thing's need. The starter's work over turns 1 to 3 is 16.9 a turn and
-over turns 7 to 9 17.5: a flat base, 1.03.
+The search and the player who plays every card, each deck against the eight fights grown to an act's size: decks of
+seventeen at Act 2's, of twenty-four at Act 3's. 160 fights and 20 bosses a deck a player. Fights won, health lost in
+a won fight, bosses won; confirm seeds in brackets.
 
-A second shape, where the boss's called hiders come in at plain Fight, reads the same within a few hundredths for every
-scaler (The Reveal 3.31 with partners, Coming to Find You 3.07, One of Every Size 1.15). In round one of the simulation, when
-the streak counted every thing caged, that shape read it at 2.15 alone and 1.43 with partners: the fault 7.3 fixes.
+| Deck | Act 2, 17: search | Act 2, 17: plays everything | Act 3, 24: search | Act 3, 24: plays everything |
+|---|---|---|---|---|
+| The starter (10) | 60.0% (62.5%); 45.0; 0 (0) | 5.6% (3.1%) | 3.1% (5.6%); 64; 0 (0) | 0% (0.6%) |
+| Plain | 95.6% (91.2%); 16.0; 15 (12) | 30.0% (28.1%) | 97.5% (99.4%); 7.3; 18 (20) | 66.9% (78.1%) |
+| The stampede | 100% (100%); 12.6; 20 (20) | 88.8% (87.5%) | 100% (100%); 15.1; 20 (20) | 86.9% (77.5%) |
+| The show | 100% (100%); 14.8; 20 (20) | 37.5% (44.4%) | 99.4% (98.8%); 19.4; 19 (19) | 17.5% (21.9%) |
+| The build | 100% (100%); 7.0; 20 (20) | 81.9% (80.6%) | 100% (100%); 6.6; 20 (20) | 65.0% (72.5%) |
+| Four random decks, the range (dev) | 80.6% to 100%; 0 to 20 bosses | 8.1% to 77.5% | 82.5% to 98.8%; 1 to 18 bosses | 10.0% to 83.1% |
 
-### 14.4 What it cannot say
+- **Each route deck beats the plain deck of its size at Act 2's**, on both pools, in fights and in bosses. At Act 3's
+  size a plain deck of twenty-four is level with them (v0.5's open case stands): Act 3's things are A4's and A6's to
+  size against the deck Act 2 leaves.
+- **Random decks spread wide**: a deck that holds a scaler with a partner or two by chance does well, one that holds
+  none loses bosses. That is a pool where what is taken matters.
+- **Two routes forgive careless play.** The stampede and the build win four fights in five at Act 2's size for the
+  player who plays every card, against three in ten for the plain deck. The theory: each one's scaler acts on every
+  thing at once (the chain, the rattle) and its quiet partners hold whatever runs in, so the order of play and the aim
+  matter little once it is down. It is a route breaking the game once arranged, as the brief asks; whether each still
+  asks enough decisions late in a run (LN137) is the open item of the report, for the pool stage to read with the
+  owner's measure.
 
-- Each fight is played alone at full health with a fixed deck: no run, no rewards, no Ruth, no trophies, no block, no
-  hundred days. Section 4's timing is arithmetic on the searching player's catches.
-- A promise's bill is after the fight, so the simulation never pays one. The Variety deck's clean sweep is that.
-- Netted, the scared thing's hidden intent, Cut the Net and the walkout are not in it. Every player reads every intent.
-- The searching player plans one night ahead, so a route that takes three nights to arrange (Lineup) is read short.
-- The numbers (Fight, hits, Brace, every card's size) are a draft's, set by short runs so the three players spread.
-  They are not the game's. The growth line is the yard's, not this sim's: a reading here is a direction for A3.
+### 14.4 The routes: each scaler alone, with its partners, and among random cards
+
+The routes measure's shape (`routes.line` in `yard/harness/targets.ts`): nerve taken a turn over turns 7 to 9 of a
+long room, against the starter's over turns 1 to 3. The long room holds three things and brings one from a queue of
+sixty for each caged; his health has no end. Its things are Act 2's or Act 3's size, so no deck empties the room in
+a turn. Every arm holds the same two Steel Bars, so bars do not decide it. "Alone": the scalers with plain cards that
+feed no count in the partners' places. "Partners only": the partners with the scalers swapped for those plain
+cards. "Among random cards": the scalers with as many cards drawn at random from the pool, 60 decks. The search.
+
+| | Act 2's size | Act 3's size |
+|---|---|---|
+| The starter | 0.56 | 0.48 |
+| The plain deck of 17 | 0.97 | 1.05 |
+| The stampede: alone / with partners / partners only / among random cards | 1.30 / 2.27 / 1.23 / 1.43 | 1.38 / 2.40 / 0.98 / 1.57 |
+| The show: the same | 1.03 / 2.20 / 1.03 / 1.71 | 1.11 / 2.79 / 1.21 / 1.91 |
+| The build: the same | 1.63 / 3.31 / 1.39 / 1.86 | 1.58 / 3.76 / 1.51 / 2.10 |
+
+Confirm seeds, the same rows: Act 2's size 0.59, 0.97; the stampede 1.28 / 2.26 / 1.11 / 1.48; the show 1.11 /
+2.56 / 1.03 / 1.73; the build 1.60 / 3.05 / 1.47 / 1.91. Act 3's size 0.67, 1.18; 1.23 / 2.48 / 0.84 / 1.60; 1.08 /
+2.61 / 1.21 / 1.88; 1.56 / 3.22 / 1.53 / 1.90.
+
+- **Each scaler needs its partners.** With them, each reads 1.7 to 2.5 times itself alone and above itself among
+  random cards; the partners alone read near the plain deck. None reaches its height alone or beside any cards.
+- **The build reads highest** and its random reading is its highest too (1.86 and 2.10): the pool's random cards often
+  hold bars. That is the route on the count the whole mechanic feeds; Scaffolding is what it asks for (7.3).
+- **Against `routes.line`** (its number is the target's, in `targets.ts`): the build clears it at both sizes on both
+  pools; the show at Act 3's size on both and at Act 2's on the confirm pool only; the stampede reads under it at
+  both sizes on both pools. The theory for the stampede: the long room brings in one thing, not yet Spooked, for each
+  one caged, so its chain runs through at most the two left standing and Air Horn must come round again for each new
+  one; in a room of four to six, Act 3's, the chain is longer. The pool stage reads it at the game's own rooms, and
+  Party Popper and Air Horn's reach are the numbers to move.
+
+### 14.5 The safest slow line (LN180)
+
+*Slow* plays every quiet card first (bars, Block, Hype), then a loud or aimed card only while the bars would hold
+every thing in the room at once, and never a card it can see bursting the box: bars first, a little Block, and
+scaring only when the box can take it, as the owner played v0.5 (LN179).
+
+| | Fights won | Health lost in a won fight | Turns to win | Bosses won, of 20 |
+|---|---|---|---|---|
+| The starter at Act 1's size: slow | 84.4% (80.6%) | 35.2 (33.4) | 6.04 (5.68) | 0 (0) |
+| The starter at Act 1's size: search | 100% (100%) | 14.8 (16.0) | 3.76 (3.76) | 20 (20) |
+| The plain deck of 17 at Act 2's size: slow | 77.5% (75.6%) | 31.3 (30.1) | 8.65 (8.63) | 0 (0) |
+| The plain deck of 17 at Act 2's size: search | 95.6% (91.2%) | 16.0 (18.0) | 5.77 (5.79) | 15 (12) |
+
+- **What it wins and what it risks.** It wins most ordinary fights and no boss, and it pays twice the search's health
+  for each fight it wins, over half again as many turns. Nothing it does stops a thing's move: the loose things hit
+  every turn, and those it has frightened past half their nerve hit harder each turn it waits.
+- **What pressed it.** The room's hits, every turn, and the Cornered bite on top. There is no state to wait in.
+- **Cornered's share** (14.6): without it, the slow line loses about as much (it is the plain hits that cost it), and
+  the strong player loses less. Cornered is the boss's ramp and the price of a slow scare more than the slow line's.
+
+### 14.6 Each rule tried the other way
+
+The search on the starter at Act 1's size and on each deck of seventeen at Act 2's size; health lost in a won fight;
+bosses of 20; and the fights the player who plays everything wins.
+
+| Arm | Starter, Act 1 | Plain 17, Act 2 | Stampede 17 | Show 17 | Build 17 |
+|---|---|---|---|---|---|
+| As drafted | 14.8; 20; 51.9% | 16.0; 15; 30.0% | 12.6; 20; 88.8% | 14.8; 20; 37.5% | 7.0; 20; 81.9% |
+| No Cornered | 12.1; 20; 59.4% | 11.4; 19; 41.2% | 9.9; 20; 89.4% | 12.8; 20; 50.6% | 6.6; 20; 88.1% |
+| Shaken in place of Cornered | 7.3; 20; 67.5% | 7.2; 20; 48.8% | 6.3; 20; 93.1% | 7.6; 20; 70.6% | 4.2; 20; 97.5% |
+| Bars stay after a shut | 10.9; 20; 63.1% | 13.4; 17; 39.4% | 12.5; 20; 89.4% | 12.0; 20; 44.4% | 7.0; 20; 81.9% |
+| No panic | 14.5; 20; 71.9% | 13.5; 10; 51.9% | 11.9; 20; 98.1% | 13.0; 20; 71.9% | 6.8; 20; 92.5% |
+| Spooked pushes whole | 14.8; 20; 51.9% | 16.0; 15; 30.0% | 19.1; 20; 44.4% | 14.8; 20; 37.5% | 7.0; 20; 81.9% |
+
+Dev seeds. The confirm seeds order every arm the same way on the careless player's column (as drafted 38.8%, 28.1%,
+87.5%, 44.4%, 80.6%; Shaken 51.9%, 52.5%, 93.8%, 76.2%, 97.5%; no panic 70.0%, 47.5%, 98.1%, 73.8%, 94.4%).
+
+- **Cornered stays.** Without it every deck loses less and the careless player wins more; with v0.5's Shaken in its
+  place (a thing past half its nerve hits softer) the careless player wins two thirds of Act 1's fights and the build
+  deck 97.5% of Act 2's: frightening became a guard, which is the safety the owner found (LN179).
+- **A cell takes every bar.** With bars kept after a shut, the starter loses 10.9 where it loses 14.8, and the careless
+  player wins more: bars piled before the scare are a safe store. Taking them makes over-building a waste and gives
+  Scaffolding its job.
+- **Panic stays.** Without it the careless player wins 71.9% of Act 1's fights: noise after the run-in costs nothing,
+  and the order stops mattering.
+- **Spooked's half push is the stampede.** With Spooked things pushing whole, the stampede's careless player falls from
+  88.8% to 44.4% and its long-room reading to 1.36 and 1.55 (no spike).
+
+### 14.7 A card that draws (L26)
+
+The search, the starter and one or two more cards, Act 1, 160 fights and 20 acts an arm.
+
+| | Health lost in a won fight | Acts cleared, of 20 |
+|---|---|---|
+| A card that does nothing | 15.0 | 12 |
+| Read Me the Rules (draw 2) | 11.1 | 12 |
+| Two cards that do nothing | 15.6 | 11 |
+| Two Read Me the Rules | 8.1 | 19 |
+
+Two draws are worth more than one, and one more than none (L26). Confirm seeds: 15.4 and 11; 10.8 and 14; 14.0 and 9;
+6.4 and 18.
+
+### 14.8 No fight a player cannot leave (LN154)
+
+Over every reading on both pools, every player, every deck and every size, no fight ran to the cap of 60 turns
+(`capped` is 0 in every result file). A burst lets its things out at half their nerve, so nothing runs straight back
+into an empty box, and the next press is the player's.
+
+### 14.9 What it cannot say
+
+- It is one seat's model, read at 20 seeds a pool: a difference under about five points of fights won, or two
+  bosses of 20, is noise.
+- The search is a beam of 10 with a hand-made leaf. On an earlier draft of these rules it won fewer stampede bosses
+  at Act 2's size than the player who plays everything (10 against 13 of 16): its leaf priced bars past what the box
+  needed and nothing for a Spooked thing or a power down. The leaf now prices both (LN90: a pilot that misses a play
+  the careless player stumbles on is mended before a route is read), and the search wins every stampede boss.
+- Dares are not played in it (v0.5's readings of them stand: section 5's change moves when a dare is judged, not what
+  it pays).
+- The Act 3 boss, the Porter, the guards' cuts, the Hall Monitor's shut door and the hiders are not in it.
+- It plays 31 of the pool's 44 kinds. Not played: Jump Scare, Hold Still, Last One In, A Hundred Days, Bump in the
+  Night, Scary Movie Night, Double Take, Too Scared to Swing, Room for One More, The Crowd Goes Wild, Merch Table,
+  Behind Bars, and the two dare cards. Each is written in the shapes the played ones already have; A3 reads them.
 
 ## 15. Forks for T5
 
-Each with its measure; none is a win rate.
+| # | Fork | Arms | The measure and its direction |
+|---|---|---|---|
+| 1 | `cornered` | the bite 1/1/2 by class; none; Shaken in its place | the share of fights the player who plays everything wins (lower) and the strong player's health lost (not raised past the ends of 14.5) |
+| 2 | `spook-push` | half with Everybody Back In down; half always; whole | the stampede's reading with partners over its reading among random cards (higher), and its careless player's wins (lower) |
+| 3 | `cell-bars` | a cell takes every bar; only what it needs | the build route's random reading over its partners' (lower) |
 
-| Fork | Options | Measure |
-|---|---|---|
-| F1. The streak | Guests caged (this draft); every catch this fight | Its reading alone, with partners and among filler, with a player that plans three nights; a count the fight feeds by itself is the weaker arm |
-| F2. The hundred days | As given (4.1); the count-up (4.2) | Share of runs whose money lands before the Act 2 boss; the owner at stop 1 |
-| F3. Hidden intent on scared things | At 6 Scared (this draft); none hidden | Share of fear turns played blind, and share of them answered with Pull |
-| F4. The promise's bill | Prize money, then a walkout; a walkout only | Promises a fight on whole runs, and the share of runs that meet a walkout |
-| F5. Fresh | More than half its Fight (this draft); a third | Share of catches fresh for the searching player, against the random player's |
+At most two stay open at T5's end.
 
-## 16. Decided in my seat
+## 16. What this draft carries from v0.5, what it drops, and why
 
-- **The mechanic's name is "the door"** (module `door`), and the risk's is "promises" (module `promise`). Overrule by
-  renaming in `plan.ts`; no identifier outside the modules carries either.
-- **Fight, not health, for a thing's bar.** The bar is drawn as health is, so the chassis's views work, but nothing in
-  this world dies. Overrule in the words table.
-- **No energy.** The door is the turn's price. Overrule by giving the economy a pool; the door stays the payload.
-- **`secondWay` is false.** No fight is passed by wearing everything down: Fight stops at 1. Overrule by letting a thing
-  at 1 run (rule 58's flee) and pay nothing.
-- **The hundred days at home, not in a fight.** A count to a hundred inside a fight is a timer (L75); at home it is the
-  owner's example as given, with the variant beside it.
-- **The numbers are a draft's**, set so the simulation's three players spread. T4, A3, A4 and A6 set the game's.
+**Carried** (the owner did not fault them): the premise (things frightened into a box whose door the player shuts,
+LN152 to LN154's answer, Duck's calm); nerve, Fright, panic; class as what a thing takes to hold; every card Loud; no
+energy; the hand of half the deck and a card played kept out; Hype and its three readers as built (LN175); the dares;
+the block and its prize money by the square; Ruth's pages, Nan's hatch, the trophies' kinds; hiders and the aimed
+answer; the Site's plan of 10.6; the bosses' directions.
+
+**Dropped**:
+
+- **The pot** (LN173, LN174). It did the bars' job (a thing pushed less by what it took) and Fright's (it brought in a
+  thing short of its nerve), at the same press, and the player did not choose whom it paid. Its format, the prize
+  nobody asked for, goes to A3 as a card name.
+- **The days on the door and the hundred-day lock** (LN171, LN172, LN174). They paid nothing before a hundred, rose
+  from a cost (the rattle), and fired a rule at a count (L75). The story keeps a day as one thing, a chalk mark for a
+  thing held (story 12, round 5); the chalk stays on the cells at home and the hundred days stay the Beast's own
+  (his ninety-nine in the intro) and a card's name (A Hundred Days). No count in a fight is called a day.
+- **The held door** (LN179, LN180). It was the safe place to wait: held things lost their moves while bars stood. Now
+  every press shuts or bursts.
+- **The rattle**, **Shaken**, **the scarecrow** (the pen frightening the room a point a turn) and **the lock**: each a
+  count or a rule the new rules no longer need. Shaken made Fright a guard (14.6).
+- **Things running in only at the press.** They run in as they reach their nerve, so the chain (Everybody Back In) and
+  the readers of the box work inside a turn.
+- **Bars standing after a shut.** A cell takes every bar (14.6), and Scaffolding lifts it.
+
+**New**: Cornered (the wait's price, the boss's ramp); Spooked (the stampede's count); a burst that calms what it lets
+out (to half its nerve); bars a cell takes whole; mid-turn run-ins; 24 new card kinds (48 in all, against v0.5's 32)
+and 7 new trophies (15 in all), built on three counts in place of five.
+
+## 17. The owner's rows and the lines this stage carries
+
+| Row | Where |
+|---|---|
+| L5, L80 (the reference read for its reasons) | sections 1, 3, 13; the research's depth, threshold, waiting and counts files |
+| L9 (three or more growth systems) | section 6 |
+| L21 (relics that lift a limit) | 7.4 |
+| L25 (a few archetypes) | section 7 |
+| L26 (deck manipulation twice better than once) | 2.2, 14.7 |
+| L27 (buffs and debuffs, applied and read) | 7.5 |
+| L28 (something pays for variety) | 7.4 |
+| L62 (risk writes none of the defining state) | 5, 11.3 |
+| L75 (no timer) | nothing counts down; no rule fires on an announced turn: the lock is gone (16) and the dare is judged at the next shut (5) |
+| L76 (lingering earns nothing) | 2.8, 14.5: nothing is paid for turns, and caging pays no more for being slow |
+| L133 (snowballing) | 7.6 |
+| P1 (a compounding payoff keeps its cost) | each route's cost, 7.1 to 7.3 |
+| LN7 (the hundred days) | 16: the cage compulsion stays the game; the count is gone from the fight (decision 2 of the report) |
+| LN10, LN12 (formats, not a likeness) | section 4's names |
+| LN12-cage (won by caging, never killing) | 2.5, 2.8 |
+| LN13 (routes and what each asks) | section 7, 14.3, 14.4 |
+| LN21 (the Site's plan) | 10.6 |
+| LN74 (a boss that threatens) | 10.4: Cornered is every boss's ramp; SCP-3125 forgets him if he waits |
+| LN75, LN77 (small decks; a found card better than the starter's) | 2.2; the starter of 4 |
+| LN85, LN86, LN88, LN90 (a weak card is data; theories; a place weighed; a play mended) | 14.3, 14.4, 14.6, 14.9 |
+| LN137 (more than one decision) | the example's three turns each ask a different one (9); open for the stampede and the build (report) |
+| LN139, LN141 (power priced by its holding cost; defence into offence) | 7.3 (Rattle the Cage and Behind Bars named for the pool stage's measure) |
+| LN152 to LN154 (no soft lock) | 2.6, 14.8 |
+| LN170 to LN180 (the owner's words of 2026-12-12) | 2.9 (every count explained), 3 (depth), 16 (pot, days, held door dropped), 14.5 (the slow line) |
+| LN189 (counts, parts, pool size) | 3 |
+| LN192, LN199 (story, style and look kept) | this draft relies on the story's cage, cell, chalk mark, door, camera and net (10.1) and changes none |
+| LN194, LN195 (boxes stay; plain is a floor) | the box is the whole game; the draft is deeper than the floor |
+| LN196 to LN198 (SCP-3125) | 10.4 |
+| B5.14-office | 10.3 |
+| B5.16-own-turn | 1, 13 |
+| B5.23-hidden | 8 |
+| B5.25-kind | the verbs are containment's (cage, class, breach as a burst) and the challenge video's (formats, Hype, the bet) |
+| B1.4-risk-relics | 5, 7.4 |

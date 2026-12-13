@@ -1,26 +1,27 @@
-// The probe pack's shared ids (the T4 architect, 2026-12-10): what the pack unit's things and relics, the map unit's
-// cases and the forks unit's populations name each other by. Every key starts with the pack's prefix and carries no word
-// of the title (LN12).
+// The probe pack's shared ids (the T4 architect, round 2, 2026-12-13): what the pack unit's things, statuses and relics,
+// the map unit's cases and the forks unit's populations name each other by. Every key starts with the pack's prefix and
+// carries no word of the title (LN12).
 
 import type { CaseId, EnemyId, RelicId, StatusKey } from "../../../packages/core/src/index.ts";
 import { caseId, enemyId, relicId } from "../../../packages/core/src/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
-import { PREFIX } from "../mechanics/pen/cards.ts";
+import { PREFIX } from "../mechanics/cage/cards.ts";
 
 export { PREFIX };
 
 /**
- * The simulation's eight kinds of thing (synthesis 14.1), at Act 1's size, as the pack unit writes them in
- * `content/things.ts`: nerve and strain a hall moth 8 and 6 (Safe); a chair 8 and 5 (Safe); a night guard 14 and 8
- * (Euclid); drain hands 10 and 7 (Euclid); a rat swarm 19 and 11 (Euclid); the thing with a thousand eyes 29 and 18
- * (Keter); the Hall Monitor 34 and 21 (Keter); the Counting Man 68 and 38 (Keter). Their hits are `sim.py`'s `FOES`.
+ * The simulation's eight kinds of thing (synthesis 16.1), at Act 1's size, as the pack unit writes them in
+ * `content/things.ts`: nerve and push a hall moth 8 and 4, a chair 8 and 3 (Safe); a night guard 14 and 5, drain hands
+ * 10 and 4, a rat swarm 19 and 7 (Euclid); the thing with a thousand eyes 29 and 11, the Hall Monitor 34 and 13, the
+ * Counting Man 68 and 23 (Keter). Their hits are `sim.py`'s `FOES` (v0.5's less a fifth); the Counting Man hits 6, 8, 4
+ * twice and 14, and counts 1 each move (`mech.cage.counts`).
  */
 export const THING_KEYS = ["moth", "chair", "guard", "hands", "rats", "eyes", "monitor", "counting"] as const;
 export type ThingKey = (typeof THING_KEYS)[number];
 export const thingId = (k: ThingKey): EnemyId => enemyId(`${PREFIX}${k}`);
 
 /**
- * The simulation's eight fights (14.1), by the story's Act 1 piece each is (story 7.1), as the map unit writes them in
+ * The simulation's eight fights (16.1), by the story's Act 1 piece each is (story 7.1), as the map unit writes them in
  * `content/fights.ts` among Act 1's other pieces: three hall moths (the cold open *Hall Moths*); two night guards (*Two
  * Guards*); two drain hands and a moth (*The Drain*); two chairs and a night guard (*Two Chairs*); a rat swarm and a
  * moth (*The Drains*); the eyes and a moth (*A Thousand Eyes*, hard); the Hall Monitor and a guard (*The Hall
@@ -34,14 +35,16 @@ export const FIGHT_TIERS: Readonly<Record<FightKey, "normal" | "elite" | "boss">
   moths: "normal", guards: "normal", drain: "normal", chairs: "normal", drains: "normal", eyes: "elite", monitor: "elite", boss: "boss",
 };
 
-/** The ten trophies of 7.3 and 5 as relics; the modules read the run's relics by these ids. */
+/** The fifteen trophies of 3.1, 3.2, 6 and 8.4 as relics; the modules read the run's relics by these ids. */
 export const trophyId = (k: TrophyKey): RelicId => relicId(`${PREFIX}${k}`);
 
-/** The statuses the pen writes (7.5; `content/statuses.ts`): Shaken (deals less, core's `shakenBps`) and Riled (a burst's harder hit). */
-export const SHAKEN: StatusKey = "shaken";
-export const RILED: StatusKey = "riled";
 /**
- * The Counting Man's count (T5 r1, F3; LN74): each move he counts on, and every hit after lands harder by the count.
- * Under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is (sim eval.ts `statusValue`).
+ * The statuses the cage writes (8.5; `content/statuses.ts`): Cornered (core `hitBonus`, never ticks: stacks sized from
+ * the thing's shown hit for each time it got out, gone with it when it is caged), Starstruck (core `dealsLess` at the
+ * content's `shakenBps`, its next hit a quarter softer: one move) and the Counting Man's count (core `hitBonus`, never
+ * ticks; under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is, sim eval.ts
+ * `statusValue`). Spooked, a prize and Hiding are the cage's marks, not statuses (types.ts `CageState`).
  */
+export const CORNERED: StatusKey = "cornered";
+export const STARSTRUCK: StatusKey = "starstruck";
 export const COUNTED = "grit" as const satisfies StatusKey;

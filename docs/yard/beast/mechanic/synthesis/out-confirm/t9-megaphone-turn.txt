@@ -1,0 +1,2 @@
+starter, Megaphone / search {"acts": 20, "of": 20, "fell": {}, "rooms": 19.4, "boss": 20, "boss_lost": 20.6, "boss_turns": 5.05}
+starter, blank / search {"acts": 20, "of": 20, "fell": {}, "rooms": 22.7, "boss": 20, "boss_lost": 22.7, "boss_turns": 5.3}

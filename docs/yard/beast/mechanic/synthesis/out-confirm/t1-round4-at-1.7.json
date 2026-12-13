@@ -1,0 +1,178 @@
+{
+ "switches": {
+  "R5": false,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.7,
+    1.15,
+    1.7,
+    1
+   ],
+   "3": [
+    2.6,
+    1.3,
+    2.6,
+    1
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 3,
+  "PRIZE": "kept",
+  "COUNTS": 0,
+  "HUNDRED": "half",
+  "MEGA": "power",
+  "TIU": "r4",
+  "UNBOX_BASE": 0,
+  "BARRIER_BASE": 0,
+  "BIGLOUD": 0,
+  "HORN_BASE": 0,
+  "WALL_BASE": 0,
+  "LOOT": "none",
+  "LOOTTO": "top",
+  "ENCORE": "r4",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "acts",
+  "pool": "confirm",
+  "seeds": 40,
+  "players": "random,everything,greedy,search",
+  "player": "greedy",
+  "act": 2,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-confirm/t1-round4-at-1.7.json",
+  "only": "plain mix,plain draw,hype 17,volume 17",
+  "acts": 0,
+  "deck": "",
+  "decks": ""
+ },
+ "out": {
+  "plain mix 17": {
+   "acts": 29,
+   "of": 40,
+   "fell": {
+    "boss": 11
+   },
+   "rooms": 46.9,
+   "boss": 39,
+   "boss_lost": 40.1,
+   "boss_turns": 7.33
+  },
+  "plain draw 17": {
+   "acts": 30,
+   "of": 40,
+   "fell": {
+    "boss": 10
+   },
+   "rooms": 36.2,
+   "boss": 39,
+   "boss_lost": 45.2,
+   "boss_turns": 7.56
+  },
+  "volume 17": {
+   "acts": 15,
+   "of": 40,
+   "fell": {
+    "boss": 20,
+    "eyes": 4,
+    "rats": 1
+   },
+   "rooms": 52.0,
+   "boss": 39,
+   "boss_lost": 40,
+   "boss_turns": 6.46
+  },
+  "volume 17 alone": {
+   "acts": 10,
+   "of": 40,
+   "fell": {
+    "boss": 25,
+    "eyes": 4,
+    "rats": 1
+   },
+   "rooms": 58.2,
+   "boss": 33,
+   "boss_lost": 49.8,
+   "boss_turns": 8.12
+  },
+  "volume 17 swapped": {
+   "acts": 25,
+   "of": 40,
+   "fell": {
+    "boss": 13,
+    "eyes": 1,
+    "guards": 1
+   },
+   "rooms": 31.9,
+   "boss": 38,
+   "boss_lost": 40.4,
+   "boss_turns": 8.13
+  },
+  "hype 17": {
+   "acts": 0,
+   "of": 40,
+   "fell": {
+    "eyes": 12,
+    "guards": 13,
+    "rats": 11,
+    "boss": 4
+   },
+   "rooms": 84.4,
+   "boss": 40,
+   "boss_lost": 43.6,
+   "boss_turns": 6.12
+  },
+  "hype 17 alone": {
+   "acts": 0,
+   "of": 40,
+   "fell": {
+    "eyes": 11,
+    "boss": 17,
+    "rats": 7,
+    "guards": 5
+   },
+   "rooms": 72.0,
+   "boss": 3,
+   "boss_lost": 64.7,
+   "boss_turns": 10.33
+  },
+  "hype 17 swapped": {
+   "acts": 0,
+   "of": 40,
+   "fell": {
+    "boss": 36,
+    "eyes": 3,
+    "rats": 1
+   },
+   "rooms": 57.2,
+   "boss": 31,
+   "boss_lost": 60.6,
+   "boss_turns": 9.65
+  }
+ }
+}

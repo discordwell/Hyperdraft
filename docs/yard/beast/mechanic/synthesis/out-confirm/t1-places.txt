@@ -1,0 +1,4 @@
+no finds but two / search {"acts": 0, "of": 20, "fell": {"boss": 20}, "rooms": 28.9, "boss": 1, "boss_lost": 67, "boss_turns": 8}
+five blanks / search {"acts": 0, "of": 20, "fell": {"drain": 13, "guards": 6, "rats": 1}, "rooms": 137.6, "boss": 0, "boss_lost": null, "boss_turns": null}
+three draws / search {"acts": 0, "of": 20, "fell": {"boss": 20}, "rooms": 31.1, "boss": 0, "boss_lost": null, "boss_turns": null}
+five draws / search {"acts": 0, "of": 20, "fell": {"boss": 20}, "rooms": 42.0, "boss": 0, "boss_lost": null, "boss_turns": null}

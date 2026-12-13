@@ -1,0 +1,99 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "routes",
+  "pool": "confirm",
+  "seeds": 20,
+  "players": "random,everything,greedy,search",
+  "player": "search",
+  "act": 1,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-confirm/routes-clear.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": ""
+ },
+ "out": {
+  "base_turns_1_3": 17.15,
+  "player": "search",
+  "population": "20 confirm seeds, the long room (three things at Act 3's size, each one caged replaced from a queue of sixty; health without end), nine turns",
+  "rows": {
+   "starter": 0.8,
+   "plain 17": 0.72,
+   "crowd: scalers alone (partners swapped for plain cards)": 0.97,
+   "crowd: with partners": 0.89,
+   "crowd: partners, scalers swapped for plain cards": 0.73,
+   "crowd: among random cards": 1.01,
+   "volume: scalers alone (partners swapped for plain cards)": 0.84,
+   "volume: with partners": 0.52,
+   "volume: partners, scalers swapped for plain cards": 0.83,
+   "volume: among random cards": 0.82,
+   "hype: scalers alone (partners swapped for plain cards)": 0.68,
+   "hype: with partners": 0.78,
+   "hype: partners, scalers swapped for plain cards": 0.73,
+   "hype: among random cards": 0.78,
+   "build: scalers alone (partners swapped for plain cards)": 0.64,
+   "build: with partners": 0.77,
+   "build: partners, scalers swapped for plain cards": 0.82,
+   "build: among random cards": 0.75
+  }
+ }
+}

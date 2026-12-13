@@ -1,0 +1,123 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "kept",
+  "COUNTS": 0,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "named",
+  "pool": "dev",
+  "seeds": 20,
+  "players": "search,stall",
+  "player": "greedy",
+  "act": 2,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/t2-prize-acts-kept.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": "prize 2|prize 4, cover 3"
+ },
+ "out": {
+  "prize 2 / search": {
+   "acts": 18,
+   "of": 20,
+   "fell": {
+    "boss": 2
+   },
+   "rooms": 22.6,
+   "boss": 18,
+   "boss_lost": 33.7,
+   "boss_turns": 12
+  },
+  "prize 2 / stall": {
+   "acts": 0,
+   "of": 20,
+   "fell": {
+    "eyes": 5,
+    "boss": 11,
+    "drain": 1,
+    "rats": 1,
+    "guards": 2
+   },
+   "rooms": 85.0,
+   "boss": 0,
+   "boss_lost": null,
+   "boss_turns": null
+  },
+  "prize 4, cover 3 / search": {
+   "acts": 20,
+   "of": 20,
+   "fell": {},
+   "rooms": 18.1,
+   "boss": 20,
+   "boss_lost": 9.3,
+   "boss_turns": 16.45
+  },
+  "prize 4, cover 3 / stall": {
+   "acts": 6,
+   "of": 20,
+   "fell": {
+    "guards": 1,
+    "boss": 13
+   },
+   "rooms": 43.3,
+   "boss": 12,
+   "boss_lost": 48.5,
+   "boss_turns": 30.83
+  }
+ }
+}
