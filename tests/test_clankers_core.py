@@ -7,6 +7,15 @@ from __future__ import annotations
 import ast
 import dataclasses
 import importlib
+import json
+import os
+import pickle
+import random
+import statistics
+import subprocess
+import sys
+import time
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -681,3 +690,222 @@ def test_the_core_and_the_data_import_nothing_they_must_not():
 
 def test_no_two_ported_cards_share_a_name():
     assert duplicate_names(ported_cards()) == []
+
+
+# ── The fuzz, the fire census, the clone and determinism (step 4) ───────────
+
+
+def forge_deck() -> tuple[str, ...]:
+    from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS  # the deck list, read here only
+
+    _, deck = CLAN_STARTER_DECKS["CLAN_forge"]()
+    return tuple(c.name for c in deck)
+
+
+def every_card_deck() -> tuple[str, ...]:
+    """Each of the 47 ported cards that is not a Core, once, and 13 chassis to carry the parts."""
+    every = [c.name for _, c in ported_cards() if c.kind != core.CORE]
+    extra = ["Heavy Assembly", "Ironclad Foreman", "Smelter Frame", "Plant Foreman", "Workshop Prototype",
+             "Foundryman", "Iron Spire", "Salvager-7", "Bulwark Frame", "Vault Chassis", "Apex Hulk",
+             "Tungsten Walker", "Carbon-Steel Drudge"]
+    assert len(every) == 47
+    return tuple(every + extra)
+
+
+def invariant_faults(s: core.State) -> list[str]:
+    faults = []
+    seen: Counter = Counter()
+    for sid, st in s.seats.items():
+        seen[st.core] += 1
+        for zone_name, ids in ((core.LIBRARY, st.library), (core.HAND, st.hand), (core.FLOOR, st.floor),
+                               (core.SCRAP_HEAP, st.scrap_heap)):
+            for oid in ids:
+                seen[oid] += 1
+                if (s.objects[oid].zone, s.objects[oid].owner) != (zone_name, sid):
+                    faults.append(f"{oid} is listed in {sid}'s {zone_name} but says {s.objects[oid].zone}")
+        if st.compute < 0 or not 0 <= st.scrap <= core.SCRAP_CAP:
+            faults.append(f"{sid}: compute {st.compute}, scrap {st.scrap}")
+        if sum(core.card_named(s.objects[o].card).kind == core.STRUCTURE for o in st.floor) > core.MAX_STRUCTURES:
+            faults.append(f"{sid}: more than {core.MAX_STRUCTURES} Structures")
+        for oid in st.floor:
+            obj, card = s.objects[oid], core.card_named(s.objects[oid].card)
+            if obj.host is not None:
+                host = s.objects[obj.host]
+                if (host.zone, host.owner, core.card_named(host.card).kind) != (core.FLOOR, sid, core.CHASSIS) \
+                        or oid not in host.parts:
+                    faults.append(f"{oid}'s host {obj.host} is not a chassis of {sid}'s floor holding it")
+            if card.kind == core.CHASSIS:
+                parts = [core.card_named(s.objects[p].card) for p in obj.parts]
+                if sum(p.slot_cost for p in parts if p.kind == core.WEAPON) > card.weapon_slots or \
+                        sum(p.kind == core.ADD_ON for p in parts) > card.add_on_slots:
+                    faults.append(f"{oid} ({card.name}) carries parts over its slots")
+                faults += [f"{p} is in {oid}'s parts but its host is {s.objects[p].host}"
+                           for p in obj.parts if s.objects[p].host != oid]
+            if core.is_unit(s, oid) and obj.damage >= core.effective_integrity(s, oid):
+                faults.append(f"{oid} ({card.name}) has {obj.damage} damage on {core.effective_integrity(s, oid)}")
+    if set(seen) != set(s.objects) or any(n != 1 for n in seen.values()):
+        faults.append("an object is in no zone or in two")
+    return faults
+
+
+def fired_cards(events) -> list[str]:
+    """The cards whose effects happened, from the events `apply` returned."""
+    names = []
+    for e in events:
+        if e["kind"] == "effect" or (e["kind"] == "prevent" and "card" in e):
+            names.append(e["card"])
+        elif e["kind"] == "play":
+            names += e["discounts"]
+        elif e["kind"] == "damage":
+            names += e["power_from"] + e["integrity_from"]
+    return names
+
+
+def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter | None = None,
+                times: list | None = None, policy=None) -> tuple[core.State, int]:
+    """One game, both seats taking a uniformly random enabled action from random.Random(seed)."""
+    s = core.new_game(seed, [("a", "FORGE-Δ", deck_a), ("b", "FORGE-Δ", deck_b)])
+    rng = random.Random(seed)
+    n = 0
+    while (p := core.pending(s)) is not None:
+        before = core.digest(s) if check else ""
+        acts = core.legal_actions(s, p.seat)
+        if check:
+            assert core.digest(s) == before, f"seed {seed}: legal_actions changed the state"
+            for a in [a for a in acts if a.disabled_reason][:3]:
+                assert core.apply(s, a) == core.Result(False, a.disabled_reason), f"seed {seed}: {a}"
+            assert core.digest(s) == before, f"seed {seed}: a refused action changed the state"
+        enabled = [a for a in acts if a.disabled_reason is None]
+        action = (policy or rng.choice)(enabled)
+        start = time.perf_counter()
+        result = core.apply(s, action)
+        if times is not None:
+            times.append(time.perf_counter() - start)
+        assert result.ok, f"seed {seed}: {action} refused: {result.reason}"
+        if fired is not None:
+            fired.update(fired_cards(result.events))
+        if check:
+            assert invariant_faults(s) == [], f"seed {seed} after {action.id}: {invariant_faults(s)}"
+        n += 1
+        assert n <= 5000, f"seed {seed} did not end within 5,000 actions"
+    return s, n
+
+
+def fuzz(games: int) -> tuple[Counter, list[int], list[int], int]:
+    fired: Counter = Counter()
+    turns, actions, draws = [], [], 0
+    for deck in (forge_deck(), every_card_deck()):
+        for seed in range(games):
+            s, n = play_random(seed, deck, deck, fired=fired)
+            turns.append(s.turn)
+            actions.append(n)
+            draws += core.outcome(s).winner is None
+    return fired, turns, actions, draws
+
+
+# Cards with an effect that random play may never fire, with the reason (none: every one fires).
+NEVER_FIRES: dict[str, str] = {}
+
+
+@pytest.mark.slow
+def test_fuzz_400_random_games_hold_the_invariants_and_every_effect_fires():
+    fired, turns, actions, draws = fuzz(200)
+    assert len(turns) == 400
+    with_effects = {c.name for _, c in ported_cards() if core.all_effects(c)}
+    assert {n for n in with_effects if fired[n] == 0} == set(NEVER_FIRES)
+
+
+def test_fuzz_20_random_games_hold_the_invariants():
+    _, turns, _, _ = fuzz(10)
+    assert len(turns) == 20
+
+
+def _mutables(root) -> set[int]:
+    """The ids of every list, dict, set, Random and mutable record reachable from `root`."""
+    found: set[int] = set()
+    stack = [root]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, (list, dict, set, random.Random)) or (
+                dataclasses.is_dataclass(v) and not isinstance(v, type) and not v.__dataclass_params__.frozen):
+            if id(v) in found:
+                continue
+            found.add(id(v))
+        if dataclasses.is_dataclass(v) and not isinstance(v, type):
+            stack += [getattr(v, f.name) for f in dataclasses.fields(v)]
+        elif isinstance(v, dict):
+            stack += list(v.keys()) + list(v.values())
+        elif isinstance(v, (list, tuple, set, frozenset)):
+            stack += list(v)
+    return found
+
+
+def step_without_attacking(s: core.State, rng: random.Random) -> None:
+    """One random enabled action that is not an attack, so a seeded game lasts past turn 12."""
+    enabled = [a for a in core.legal_actions(s, core.pending(s).seat) if a.disabled_reason is None]
+    assert core.apply(s, rng.choice([a for a in enabled if a.kind != "declare_attacker"])).ok
+
+
+def test_clone_is_a_full_independent_copy_and_fast():
+    rng = random.Random(5)
+    s = core.new_game(5, [("a", "FORGE-Δ", forge_deck()), ("b", "FORGE-Δ", forge_deck())])
+    timings = {}
+    for turn in (4, 8, 12):
+        while not (s.turn == turn and core.pending(s).kind == "main"):
+            step_without_attacking(s, rng)
+        original = core.digest(s)
+        copy = core.clone(s)
+        assert core.digest(copy) == original
+        assert _mutables(copy).isdisjoint(_mutables(s))
+        crng = random.Random(turn)
+        while copy.turn < turn + 2:
+            step_without_attacking(copy, crng)
+        assert core.digest(copy) != original and core.digest(s) == original
+        assert core.digest(pickle.loads(pickle.dumps(s))) == original
+        samples = []
+        for _ in range(20):
+            start = time.perf_counter()
+            core.clone(s)
+            samples.append(time.perf_counter() - start)
+        timings[turn] = statistics.median(samples)
+    print("clone median seconds by turn:", timings)
+    assert timings[8] < 0.015
+
+
+_REPLAY = """
+import hashlib, json, random, sys
+from src.engine import clankers_core as core
+from tests.test_clankers_core import forge_deck
+s = core.new_game(11, [("a", "FORGE-Δ", forge_deck()), ("b", "FORGE-Δ", forge_deck())])
+rng = random.Random(11)
+log = []
+while (p := core.pending(s)) is not None:
+    a = rng.choice([a for a in core.legal_actions(s, p.seat) if a.disabled_reason is None])
+    r = core.apply(s, a)
+    log.append([a.id, [e["kind"] for e in r.events]])
+print(json.dumps({"log": hashlib.sha256(json.dumps(log).encode()).hexdigest(), "actions": len(log),
+                  "digest": core.digest(s)}))
+"""
+
+
+def test_one_seed_plays_the_same_game_under_any_hash_seed():
+    root = Path(__file__).resolve().parents[1]
+    runs = []
+    for hash_seed in ("1", "2"):
+        env = {**os.environ, "PYTHONHASHSEED": hash_seed, "PYTHONPATH": str(root)}
+        out = subprocess.run([sys.executable, "-c", _REPLAY], cwd=root, env=env, capture_output=True, text=True,
+                             check=True)
+        runs.append(json.loads(out.stdout.strip().splitlines()[-1]))
+    print("replays:", runs)
+    assert runs[0] == runs[1] and runs[0]["actions"] > 0
+
+
+def test_a_game_never_calls_the_global_random(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("the global random was called")
+
+    for name in ("random", "randint", "randrange", "choice", "choices", "shuffle", "sample", "uniform",
+                 "getrandbits", "seed", "gauss"):
+        monkeypatch.setattr(random, name, refuse)
+    s, n = play_random(3, forge_deck(), forge_deck(), check=False)
+    assert core.outcome(s) is not None and n > 0

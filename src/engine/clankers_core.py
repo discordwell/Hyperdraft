@@ -232,16 +232,16 @@ def card_named(name: str) -> Card:
     return catalog()[name]
 
 
-_ALL_EFFECTS: dict[Card, tuple[Effect, ...]] = {}
+_ALL_EFFECTS: dict[str, tuple[Card, tuple[Effect, ...]]] = {}  # by name; checked against the record itself
 
 
 def all_effects(card: Card) -> tuple[Effect, ...]:
     """The card's effects, then each keyword's."""
-    found = _ALL_EFFECTS.get(card)
-    if found is None:
-        found = card.effects + tuple(e for kw in card.keywords for e in _keyword_effects(kw))
-        _ALL_EFFECTS[card] = found
-    return found
+    found = _ALL_EFFECTS.get(card.name)
+    if found is None or found[0] is not card:
+        found = (card, card.effects + tuple(e for kw in card.keywords for e in _keyword_effects(kw)))
+        _ALL_EFFECTS[card.name] = found
+    return found[1]
 
 
 def activated(card: Card) -> list[Effect]:
