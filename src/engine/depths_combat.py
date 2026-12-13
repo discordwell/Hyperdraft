@@ -24,7 +24,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from .depths import DepthBand, depth_difference, is_vessel
+from .depths import DETECTION_DIFFICULTY, DepthBand, depth_difference, is_vessel
+from .depths import detection_cost as band_detection_cost
 from .types import (
     Event,
     EventType,
@@ -81,17 +82,6 @@ class _DepthsCombatState:
 # Module-level constants
 # ---------------------------------------------------------------------------
 
-# How much it costs in Sonar Charges to detect at each depth, BEFORE keyword
-# adjustments. Linear with depth.
-DETECTION_DIFFICULTY: dict["DepthBand", int] = {
-    DepthBand.SURFACE: 0,
-    DepthBand.PERISCOPE: 1,
-    DepthBand.MID: 1,
-    DepthBand.DEEP: 2,
-    DepthBand.CRUSH: 3,
-}
-
-
 # Maximum interceptor reach (in bands of separation between attacker's TARGET
 # depth and the interceptor's depth). The ``reach`` keyword bumps this to 2.
 DEFAULT_INTERCEPT_RANGE = 1
@@ -143,7 +133,7 @@ def _spend_charges(state: GameState, player_id: str, kind: str, amount: int) -> 
 def detection_cost(vessel: GameObject, state: GameState) -> int:
     """Sonar Charges needed to detect ``vessel`` right now.
 
-    ``1 + depth_difficulty(depth_band) + (1 if silent_running else 0)``.
+    The band's price (``depths.detection_cost``), +1 for silent running.
     Already-detected vessels return 0 (no point detecting twice).
     """
 
@@ -151,12 +141,7 @@ def detection_cost(vessel: GameObject, state: GameState) -> int:
         return 0
     if is_detected(vessel):
         return 0
-    band = _vessel_depth(vessel)
-    if band is None:
-        difficulty = 0
-    else:
-        difficulty = DETECTION_DIFFICULTY.get(band, 0)
-    cost = 1 + int(difficulty)
+    cost = band_detection_cost(_vessel_depth(vessel))
     if has_ability(vessel, "silent_running", state):
         cost += 1
     return cost
@@ -479,9 +464,12 @@ class DepthsCombatManager:
     ) -> tuple[bool, str, list[AttackerSpec]]:
         """Register attacks. Returns (ok, message, accepted_specs).
 
-        Validates each spec; rejects illegal ones. Taps each accepted attacker
-        and emits ``ATTACK_DECLARED``. The caller (turn manager) is responsible
-        for choosing which player is attacking; we trust ``state.active_player``.
+        Two passes, so every attack trigger sees the whole attack:
+          1. validate each spec in order; tap the accepted attacker and mark it
+             attacking (a second spec for the same attacker fails as tapped);
+          2. emit one ``ATTACK_DECLARED`` per accepted attacker, in order.
+        The caller (turn manager) is responsible for choosing which player is
+        attacking; we trust ``state.active_player``.
         """
 
         self._ensure_modifier_installed(state)
@@ -490,13 +478,13 @@ class DepthsCombatManager:
             ok, _reason = self._validate_attacker(state, spec)
             if not ok:
                 continue
-            attacker = state.objects.get(spec.vessel_id)
-            if attacker is None:
-                continue
+            attacker = state.objects[spec.vessel_id]
             attacker.state.tapped = True
             attacker.state.attacking = True
             accepted.append(spec)
 
+        for spec in accepted:
+            attacker = state.objects[spec.vessel_id]
             ev = Event(
                 type=EventType.ATTACK_DECLARED,
                 payload={
@@ -920,7 +908,6 @@ __all__ = [
     "AttackerSpec",
     "BlockerSpec",
     "DepthsCombatManager",
-    "DETECTION_DIFFICULTY",
     "DEFAULT_INTERCEPT_RANGE",
     "REACH_INTERCEPT_RANGE",
     "MIN_DAMAGE_AFTER_MODIFIER",

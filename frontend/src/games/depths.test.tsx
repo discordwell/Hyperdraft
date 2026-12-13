@@ -162,6 +162,17 @@ function renderBoard(
 
 // ── Tests ──────────────────────────────────────────────────────────────
 
+describe('DepthsGameBoard band headers', () => {
+  it('price a ping at each band as combat does, Periscope the same as Mid', () => {
+    // Detecting costs 1 + this many Sonar: 1, 2, 2, 3, 4 from Surface to Crush
+    // (the engine's one detection table, src/engine/depths.py). Periscope used to read +0S.
+    renderBoard({ mine: [], opp: [] });
+
+    const headers = screen.getAllByText(/^ping \+\d+S$/i).map((el) => el.textContent);
+    expect(headers).toEqual(['ping +0S', 'ping +1S', 'ping +1S', 'ping +2S', 'ping +3S']);
+  });
+});
+
 describe('DepthsGameBoard depth-ladder art slot', () => {
   it('renders <img> with backend-populated src for an own vessel on the ladder', () => {
     const mine = makeVessel({
