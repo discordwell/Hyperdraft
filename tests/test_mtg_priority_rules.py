@@ -8,6 +8,7 @@ import pytest
 from src.cards import ALL_CARDS
 from src.cards.custom import CUSTOM_CARDS
 from src.engine import ActionType, Game, PlayerAction, make_land
+from src.engine.targeting import TargetingSystem
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
 
@@ -105,14 +106,6 @@ def test_removal_is_offered_only_with_something_to_target():
     assert _offers_cast(game, a, get_lost)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "src/engine/targeting.py (no unit owns it): TargetingSystem._can_target_players "
-        "admits both players for any filter with types=None, so 'target spell' "
-        "(zones=[STACK]) always has two legal targets"
-    ),
-)
 async def test_counterspell_is_offered_only_with_a_spell_to_target():
     game, a, b = _game()
     _turn(game, b, Phase.PRECOMBAT_MAIN, Step.MAIN)
@@ -129,6 +122,11 @@ async def test_counterspell_is_offered_only_with_a_spell_to_target():
     )
     assert claw.zone == ZoneType.STACK
     assert _offers_cast(game, a, no_more_lies)
+
+    # The spell is its only legal target; no player is one.
+    requirement = no_more_lies.card_def.target_requirements[0]
+    targets = TargetingSystem(game.state).get_legal_targets(requirement, no_more_lies, a.id)
+    assert targets == [claw.id]
 
 
 @pytest.mark.parametrize("basic", ["Plains", "Island"])
