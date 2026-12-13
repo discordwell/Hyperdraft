@@ -110,7 +110,7 @@ Live:
 
 - `turnIs { turn }`: every "first turn" relic uses it.
 - `compare { of: <live count>, atLeast | atMost }`: "if 2 or more cards are Exhausted this encounter".
-- `targetDefeated`.
+- `targetDefeated`: verified (section 2.2).
 - `statusesOnEnemies { statuses }`: "At the start of your turn, if Exposed and Shaken are each on at least one enemy, gain
   7 Block." Verified.
 
@@ -251,8 +251,19 @@ Not usable without work:
 - Six cards exhaust. Three of them, Marsh Wisp, Fan the Wick and Bell Buoy, cost 0 or 1 and give energy back.
 - Draw comes from Wing Dust, Skim, Fan the Wick and Bell Buoy.
 - 7 of the 12 relics fire only on turn 1.
-- No card reads Block, Grit or a status. No card pays out over more than one turn: there are no Habits, Pocket cards or
-  delayed effects.
+- No card reads Block, Grit or a status. Apart from the exhausted count, which lasts the fight, nothing carries from one
+  turn to the next: there are no Habits, Pocket cards or delayed effects.
+
+**How many pieces act on each thing.** The owner measures this against Slay the Spire's poison, shivs and exhaust.
+
+| Thing | Cards and relics that make it | Cards and relics that read it |
+|---|---|---|
+| Energy left, and the wick (exactly 1 left) | Marsh Wisp, Fan the Wick, Bell Buoy; Twin Flint, Dry Wick, North Star; Oil Jar carries it | First Light, Mist Veil, Sun Fleck, Fresnel Lens. Nothing reads "exactly 1". |
+| Cards played this turn | every 0-cost card (Wing Dust, Flashbulb, Marsh Wisp, Sun Fleck, Bell Buoy) and draw | Afterglow, Sea Foam, Arc Lamp, Echo Chamber |
+| Exhausted this fight | 6 cards that exhaust | Live Ember, Cinder Coat, Daybreak; Hot Coals |
+| Grit | the wick; Blue Flame, Coral Crown | none (multi-hit cards gain from it: Spark Shower, Echo Chamber) |
+| Shaken, Exposed, Bleeding | Fog Horn, Prism, Salt Spray (one each) | none |
+| Block | 7 cards; Limpet, Storm Glass | none |
 
 **Why the runs feel alike.** All three counts pay for the same turn. Chaining 0-cost draw and energy cards that exhaust
 raises the played count and the exhausted count at once. Those cards also leave energy for First Light and Fresnel Lens.
