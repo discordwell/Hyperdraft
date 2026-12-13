@@ -4,7 +4,7 @@
  * Cats-engine game state + action dispatch. Mirrors the shape of
  * useMinecraftGame / useHSGame: subscribes to gameState via useSocket, then
  * projects the nested `gameState.cats` payload (built by the server's
- * cats serializer in session.py) into the CatsState shape the cats.tsx
+ * `CatsModeAdapter.client_fields` in src/server/modes/cats.py) into the CatsState shape the cats.tsx
  * board renders.
  *
  * Action protocol:
@@ -21,7 +21,7 @@ import type { ActionType } from '../types';
 
 // ---------------------------------------------------------------------------
 // Local types — the canonical wire shape for cats. Sourced from
-// src/server/session.py:_serialize_cats_state.
+// src/server/modes/cats.py:CatsModeAdapter.client_fields.
 // ---------------------------------------------------------------------------
 
 export type CatsCategory = 'Sleek' | 'Fluffy' | 'Scrappy' | 'Sneaky';
@@ -44,11 +44,6 @@ export interface CatsCard {
   card_type: CatsCardType;
   text?: string;
   tapped?: boolean; // "knocked over"
-  // Server-computed flag: this card lives in the viewer's own pile,
-  // is currently untapped, and has a registered CATS_KNOCK_OVER
-  // handler. Only set for cards in the viewer's piles — opponent
-  // cards and hand cards always have this undefined.
-  is_activatable?: boolean;
 }
 
 export interface CatsPiles {
@@ -96,7 +91,6 @@ export interface CatsState {
 export type CatsAction =
   | { type: 'CATS_PLAY_CARD'; cardId: string }
   | { type: 'CATS_CLAIM_PILE'; pile: Exclude<CatsPileName, 'attention'> }
-  | { type: 'CATS_KNOCK_OVER'; cardId: string }
   | { type: 'CATS_END_ROUND' };
 
 // ---------------------------------------------------------------------------
@@ -153,12 +147,6 @@ export function useCatsGame(): UseCatsGameResult {
           action_type: 'CATS_CHOOSE_PILE' as ActionType,
           player_id: playerId,
           pile_name: PILE_NAME_TO_SERVER[action.pile],
-        };
-      } else if (action.type === 'CATS_KNOCK_OVER') {
-        request = {
-          action_type: 'CATS_KNOCK_OVER' as ActionType,
-          player_id: playerId,
-          card_id: action.cardId,
         };
       } else {
         return; // CATS_END_ROUND unused for v1 — rounds auto-advance server-side.

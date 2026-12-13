@@ -107,6 +107,19 @@ def _pretty_deck_name(deck_id: str) -> str:
     return deck_id.replace("_", " ").strip().title()
 
 
+def _turns_played(session: GameSession) -> int:
+    """The turn count the spectate page prints as "turn" and "total turns".
+
+    A Cats game counts rounds: the Magic turn manager it builds never runs, and
+    the engine leaves the round number at 10 once round 9 is over.
+    """
+    state = session.game.state
+    if state.game_mode == "cats":
+        from src.engine.cats import CATS_TOTAL_ROUNDS
+        return min(int(getattr(state, "cats_round_number", 0) or 0), CATS_TOTAL_ROUNDS)
+    return session.game.turn_manager.turn_number
+
+
 def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     """Build the enriched BotGameStatus row for an active bot-game session."""
     pids = list(session.player_ids)
@@ -115,7 +128,7 @@ def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     return BotGameStatus(
         game_id=session.id,
         status="finished" if session.is_finished else "running",
-        turn=session.game.turn_manager.turn_number if session.is_started else 0,
+        turn=_turns_played(session) if session.is_started else 0,
         winner=session.winner_id,
         game_mode=getattr(session.game.state, "game_mode", None),
         player1_label=_format_player_label(session, p1_id) if p1_id else None,
@@ -588,13 +601,15 @@ async def start_bot_game(
     # Spawn one `claude -p` subprocess per seat with brain=claude_code.
     # The subprocess polls the REST API and posts actions for its seat;
     # the engine reaches it through the human-action-handler path because
-    # the profile normalization above set difficulty=ultra.
+    # the profile normalization above set difficulty=ultra. Cats spawns
+    # none: its Ultra seats play the Hard logic in-process.
     from .match import _spawn_ultra_subprocess
     claude_seats: list[tuple[str, str, Optional[str]]] = []
-    if request.bot1_brain.value == "claude_code":
-        claude_seats.append((bot1_id, bot2_id, request.bot1_model))
-    if request.bot2_brain.value == "claude_code":
-        claude_seats.append((bot2_id, bot1_id, request.bot2_model))
+    if request.mode != "cats":
+        if request.bot1_brain.value == "claude_code":
+            claude_seats.append((bot1_id, bot2_id, request.bot1_model))
+        if request.bot2_brain.value == "claude_code":
+            claude_seats.append((bot2_id, bot1_id, request.bot2_model))
     for seat_id, opponent_id, model in claude_seats:
         await _spawn_ultra_subprocess(
             match_id=session.id,
@@ -622,16 +637,17 @@ async def run_bot_game(session: GameSession):
     try:
         await session.start_game()
 
-        # Clankers' run_turn is synchronous (and the mode adapter drives the
-        # full bot_vs_bot loop with workshop-breach detection + replay frames
-        # internally). Delegate to the mode adapter rather than the generic
-        # ``await turn_manager.run_turn()`` driver below.
-        if session.game.state.game_mode == "clankers":
+        # Clankers and Cats drive their own bot_vs_bot loop in the mode
+        # adapter (Clankers' run_turn is synchronous; Cats plays rounds, not
+        # turn-manager turns), recording replay frames as they go. Delegate
+        # to it rather than the generic ``await turn_manager.run_turn()``
+        # driver below.
+        if session.game.state.game_mode in ("clankers", "cats"):
             await session.mode_adapter.run_game_loop(session)
             completed_replays[session.id] = ReplayResponse(
                 game_id=session.id,
                 winner=session.winner_id,
-                total_turns=session.game.turn_manager.turn_number,
+                total_turns=_turns_played(session),
                 frames=session.replay_frames
             )
             return
@@ -643,7 +659,7 @@ async def run_bot_game(session: GameSession):
             # For non-MTG modes, the priority system loop is bypassed so
             # _on_action_processed never fires.  Record a frame per turn
             # so that replays capture the game progression.
-            if session.game.state.game_mode in ("hearthstone", "yugioh", "pokemon", "minecraft", "depths", "finance", "scp", "cats", "clankers") and session.record_actions_for_replay:
+            if session.game.state.game_mode in ("hearthstone", "yugioh", "pokemon", "minecraft", "depths", "finance", "scp", "clankers") and session.record_actions_for_replay:
                 active = session.game.get_active_player()
                 session._record_frame(action={
                     "kind": "action_processed",
@@ -728,14 +744,14 @@ async def get_replay(game_id: str, since: int = 0, limit: int = 5000) -> ReplayR
             completed_replays[game_id] = ReplayResponse(
                 game_id=session.id,
                 winner=session.winner_id,
-                total_turns=session.game.turn_manager.turn_number,
+                total_turns=_turns_played(session),
                 frames=session.replay_frames,
             )
 
         return ReplayResponse(
             game_id=session.id,
             winner=session.winner_id,
-            total_turns=session.game.turn_manager.turn_number if session.is_started else 0,
+            total_turns=_turns_played(session) if session.is_started else 0,
             frames=session.replay_frames[since:since + limit],
         )
 

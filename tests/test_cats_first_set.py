@@ -32,7 +32,6 @@ from src.engine.cats import (
     resolve_trick,
     setup_cats_player,
 )
-from src.engine.cats_combat import CatsTrickManager
 from src.ai.cats_adapter import CatsAIAdapter
 from src.engine.types import EventType, GameState, Player
 
@@ -157,19 +156,20 @@ def test_cats_first_set_full_game():
     ai_p2.player_id = "p2"
 
     all_events: list = []
-    rounds_played = 0
-    max_rounds = CATS_TOTAL_ROUNDS * 3  # safety budget
+    tricks_played = 0
 
-    while not check_game_over(state) and rounds_played < max_rounds:
+    while not check_game_over(state) and tricks_played <= CATS_TOTAL_ROUNDS:
         ev_list = _run_one_round(state, ai_p1, ai_p2)
-        if not ev_list:
-            break
         all_events.extend(ev_list)
-        rounds_played += 1
+        if not any(e.type == EventType.CATS_ROUND_END for e in ev_list):
+            break
+        tricks_played += 1
 
-    # Game must have actually ended.
-    assert rounds_played > 0, "no rounds played"
-    assert rounds_played <= max_rounds, "game ran past safety budget"
+    # Nine real tricks, every one claimed, then the game is over.
+    assert check_game_over(state), f"game stopped in round {state.cats_round_number}"
+    assert tricks_played == CATS_TOTAL_ROUNDS
+    claimed = sum(len(cards) for piles in state.cats_piles.values() for cards in piles.values())
+    assert claimed == 2 * CATS_TOTAL_ROUNDS
 
     # Scoring + finalize.
     finalize_events = finalize_game(state)

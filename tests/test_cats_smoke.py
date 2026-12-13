@@ -1,9 +1,8 @@
 """Smoke test for the Cats engine.
 
-Verifies that two AIs can play a complete game (9 rounds) and that:
-1. The game ends after CATS_TOTAL_ROUNDS.
-2. Both AIs make at least one non-no-op decision.
-3. The game ends legitimately (not a timeout).
+Two bots play a whole game through the played path (``play_card_to_trick``,
+``resolve_trick``, ``claim_pile``, ``end_round``): nine tricks, each one
+claimed, then ``check_game_over``. The rest checks scoring and the rules.
 """
 
 from __future__ import annotations
@@ -26,8 +25,6 @@ from src.engine.cats import (
     score_cats_player,
     setup_cats_player,
 )
-from src.engine.cats_combat import CatsTrickManager
-from src.engine.cats_turn import CatsTurnManager
 from src.ai.cats_adapter import CatsAIAdapter
 from src.engine.types import GameState, Player
 
@@ -67,7 +64,7 @@ def _build_game_state(seed: int = 42) -> GameState:
     return state
 
 
-def _run_one_round_manual(state, trick_mgr, ai_p1, ai_p2):
+def _run_one_round_manual(state, ai_p1, ai_p2):
     """Manually drive one round through the engine — pounce, counter, resolve, claim, end."""
     from src.engine.cats import (
         play_card_to_trick, resolve_trick, claim_pile, end_round, begin_round,
@@ -111,36 +108,23 @@ def _run_one_round_manual(state, trick_mgr, ai_p1, ai_p2):
 
 
 def test_cats_smoke_full_game():
-    """Two AI agents play a complete game; assert it finishes legitimately."""
+    """Two medium bots play the whole game: nine tricks, every one claimed."""
     state = _build_game_state(seed=42)
     ai_p1 = CatsAIAdapter("medium")
     ai_p1.player_id = "p1"
     ai_p2 = CatsAIAdapter("medium")
     ai_p2.player_id = "p2"
-    trick_mgr = CatsTrickManager(state)
 
-    decisions_made = {"p1": 0, "p2": 0}
-    rounds_played = 0
-    max_rounds = CATS_TOTAL_ROUNDS * 3  # safety budget
-
-    while not check_game_over(state) and rounds_played < max_rounds:
-        from src.engine.types import ZoneType
-        hand_p1 = state.zones.get("HAND_p1")
-        hand_p2 = state.zones.get("HAND_p2")
-        if hand_p1 and hand_p2:
-            if hand_p1.objects:
-                decisions_made["p1"] += 1
-            if hand_p2.objects:
-                decisions_made["p2"] += 1
-        ok = _run_one_round_manual(state, trick_mgr, ai_p1, ai_p2)
-        if not ok:
+    tricks_played = 0
+    while not check_game_over(state) and tricks_played <= CATS_TOTAL_ROUNDS:
+        if not _run_one_round_manual(state, ai_p1, ai_p2):
             break
-        rounds_played += 1
+        tricks_played += 1
 
-    assert rounds_played > 0, "no rounds played"
-    assert rounds_played <= max_rounds, "game ran past safety budget — timeout"
-    assert decisions_made["p1"] > 0, "p1 made no decisions"
-    assert decisions_made["p2"] > 0, "p2 made no decisions"
+    assert check_game_over(state), f"game stopped in round {state.cats_round_number}"
+    assert tricks_played == CATS_TOTAL_ROUNDS
+    claimed = sum(len(cards) for piles in state.cats_piles.values() for cards in piles.values())
+    assert claimed == 2 * CATS_TOTAL_ROUNDS
 
     events = finalize_game(state)
     assert state.cats_game_over, "game_over flag not set after finalize"
@@ -227,13 +211,6 @@ def test_cats_ai_pile_choice_returns_string():
     result = ai.choose_pile(state, ["c1", "c2"], ["pile_territory", "pile_nap", "pile_snack"])
     assert isinstance(result, str)
     assert result in ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
-
-
-def test_cats_trick_manager_constructs():
-    """CatsTrickManager constructs with a real state."""
-    state = _build_game_state(seed=7)
-    tm = CatsTrickManager(state)
-    assert tm.state is state
 
 
 def test_cats_mode_adapter_registered():
