@@ -25,3 +25,17 @@ rows in A's files.
   the line.
 - HU-NH8 done, 9aa3e50b3: verdict.harness-unread + harnessUnread(); HARNESS_HOLD; B and C adopt it in their checks
   (A1-map-module-pay is C's screen.harder-way).
+- HU-NH3 done, 8cf612bb6: plainQuestion + Ask.plain + `yard ask --owner --plain` (refused with ids).
+- HU-NH2 done, e5be4f6d4: SOURCE takes json/yaml/tsv/csv.
+- LN192 + LN135 done, 102618dc1: keptBy/keptFaults (kept.changed stated), `yard back --keep` alone (kept row),
+  checkpoint --kept; verdictQuestions at each stop after; rows bound (LN192 default guard.ts; LN135 stop Questions);
+  carry entries dropped. Beast's send-back of 12-12 kept nothing: the session runs `yard back --game beast --keep
+  T2,T6,T7 --note LN192` for the guard to apply (report).
+- A1-doc-forge-prop done, c700abfd4 (amendsGameDocs, docs.amend-unsaid stated, --amends).
+- T1-browser-hold + HU-NH11 done, 0291cdf57 (lock --browser; ancestor cover).
+- json shrink narrowed, c447d5f26: data tables only under yard/games and yard/packages, less the pin and the
+  references record (the F7 pin read as a shrink).
+- T1-cite-resolve, T1-titles-nav, T1-belongs-owner done, 456dc9925. Theory for titles: ~17 nav rows out; read 15
+  (3 hubs, 12 Tales Edition); first rule (every page alike, any slug) dropped a real slug entry (scp-3-j) and missed
+  the hubs (on 10 of 11 pages): narrowed to more than half and slugs beginning with a page's slug.
+- Left: all asks of the plan done. Next: suites, typecheck, ledger, merge trunk, report.
