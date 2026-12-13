@@ -267,7 +267,6 @@ def _registered(t, obj, starts):
         "−11: Search your library for any number of colorless nonland cards, exile them, then shuffle.",
         "Until end of turn, you may cast those cards without paying their mana costs.")
 def test_ugin_exiles_on_casts_and_runs_its_registered_loyalty_abilities():
-    from src.engine import PlayerAction
     t = Table()
     bear = t.card(*GROUND, owner=t.opp)
     t.any_card("Island", ZoneType.LIBRARY)
