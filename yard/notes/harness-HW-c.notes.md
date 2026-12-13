@@ -15,3 +15,9 @@ G3, G4*. Plan: `yard-hw-a/yard/notes/harness-HW-plan.md`, builder C's table.
   Red before on the old tools: 15 failures of the new tests. Live games past T1 that the new rules list: beast 34 bare
   tags, 218 owner/common lines; last-train 29 bare, 9; only-skating 3 bare, 11 (incl. 'chaos' alone). Only T1 reads.
 - Next: titles table (T1-titles-table, name-left), parity-empty, HW-7 names tool, T1 stage text.
+- Merged origin/yard-trunk at e84eb7c2c (2f59ce61c), clean. LN294 bound to screen.money-always-shown (new gate).
+  For the checker: harness/intake/test/apply.test.ts line 227 pins G4's told lines with LN294; with LN294 held by the
+  gate it leaves G4's list (A's HW-5 derivation, or drop "LN294" there).
+- HW-7 done (d114328e7): names.py + test_names.py; research.tags runs names.py lint; research.names-searched (T2 gate,
+  rows [], gameRows). Live probe of "Hellbound Train" in the five sources: 25 works found, MusicBrainz 21.
+- zero pay + parity marks (8173f0443).

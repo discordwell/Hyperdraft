@@ -5889,10 +5889,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source and the session's answer to it.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.likeness-allowed-declined-census",
-      "told": "The owner allows the game's figures and art to be plainly Warhammer 40,000's, which the session declined on 2026-12-13 (BRIEF 5.39), so the game takes none of Warhammer 40,000's names, characters, designs, art, text or look, under those names or others, and its figures and art are its own."
+      "kind": "check",
+      "id": "research.names-list"
     },
     "proposed": []
   },
@@ -5957,10 +5955,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.never-names-trazyn-census",
-      "told": "The game never names Trazyn and never says a character is someone's copyright; the collector who wants the skater off his ground has a name and a design of his own."
+      "kind": "check",
+      "id": "research.names"
     },
     "proposed": []
   },
@@ -6025,8 +6021,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source and the session's answer to it.",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: the session, reading each stage's result and each stop page for a name, figure or picture that is Warhammer 40,000's"
+      "kind": "check",
+      "id": "research.names"
     },
     "proposed": []
   },
