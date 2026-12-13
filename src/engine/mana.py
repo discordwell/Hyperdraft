@@ -896,9 +896,9 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
     and whose "Activate only if" clause holds now. A station ability needs
     its charge counters and an ability the card has "as long as it has a(n)
     <kind> counter" needs that counter. A land also has "{T}: Add <colour>."
-    for each basic land type it has whose mana no ability writes (CR 305.6);
-    those come after the text abilities. An ability that would add no mana
-    now is left out.
+    for each basic land type it has whose colour its text never adds alone
+    (CR 305.6); those come after the text abilities, at a place fixed by the
+    colour. An ability that would add no mana now is left out.
     """
     written = text_abilities(obj, state)
     abilities: list[ManaAbility] = []
@@ -935,15 +935,16 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
         if not types and obj.name in _BASIC_LAND_MANA:
             types = [_BASIC_LAND_MANA[obj.name]]
         written_colours = {
-            option[0] for ability in abilities if ability.tap_only and ability.exact
-            for option in ability.options if len(option) == 1
+            option[0]
+            for read in (_read_mana_text(ability.text, obj.name) for ability in written) if read
+            for option in read[1] if len(option) == 1
         }
-        for colour in (c for c in _FIVE_COLOURS if c in types and c not in written_colours):
-            abilities.append(ManaAbility(
-                index=len(written) + len([a for a in abilities if a.index >= len(written)]),
-                text=f'{{T}}: Add {{{colour.value}}}.', cost=_TAP, options=((colour,),),
-                exact=True, restricted=False, condition=None,
-            ))
+        for place, colour in enumerate(_FIVE_COLOURS):
+            if colour in types and colour not in written_colours:
+                abilities.append(ManaAbility(
+                    index=len(written) + place, text=f'{{T}}: Add {{{colour.value}}}.', cost=_TAP,
+                    options=((colour,),), exact=True, restricted=False, condition=None,
+                ))
     return abilities
 
 

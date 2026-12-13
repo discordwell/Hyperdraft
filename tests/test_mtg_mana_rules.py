@@ -225,8 +225,9 @@ async def test_a_basic_land_type_taps_for_its_colour_when_the_text_does_not_say_
     forest = _card(game, a, "Forest", domain="OPC")
     assert (forest.card_def.text or "") == ""
 
-    assert _offers(game, a, forest) == [("mana:0", "{T}: Add {G}.")]
-    assert await _activate(game, a, forest, "mana:0") == (["G"], ["G"])
+    [(ability_id, line)] = _offers(game, a, forest)
+    assert line == "{T}: Add {G}."
+    assert await _activate(game, a, forest, ability_id) == (["G"], ["G"])
 
 
 # Auto-pay taps a source for the mana its abilities make now: it reads each

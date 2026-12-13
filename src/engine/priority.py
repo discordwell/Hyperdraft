@@ -16,7 +16,6 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING, Any
 from enum import Enum, auto
 import asyncio
-import functools
 import inspect
 import re
 

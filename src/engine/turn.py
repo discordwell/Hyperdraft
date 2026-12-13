@@ -15,9 +15,7 @@ from typing import Callable, Optional, TYPE_CHECKING
 from enum import Enum, auto
 
 from .mana import ManaSystem
-from .types import (
-    GameState, Event, EventType, ZoneType, CardType, new_id
-)
+from .types import GameState, Event, EventType, CardType
 
 if TYPE_CHECKING:
     from .priority import PrioritySystem
