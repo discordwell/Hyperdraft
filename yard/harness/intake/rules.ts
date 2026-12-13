@@ -71,6 +71,39 @@ const GATE_GROUP: Readonly<Record<GateKind, string>> = { 1: "content", 2: "engin
 export const EXAMPLE_LINE = "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.";
 const EXAMPLE_SEEN = "changes.tsv rows on its paths, which head the change list";
 
+/** Who reads a row a judge holds, by the stages that decide it: each stage's reading seats, as its last shape casts them. */
+const READERS: Readonly<Record<string, string>> = {
+  several: "referee",
+  build: "verifier",
+  "look-fix": "lookers",
+  author: "fixer",
+  play: "players",
+  "art-batch": "art lookers",
+  review: "reviewers",
+  "tune-round": "mid-check",
+  solo: "seat",
+};
+
+/** The seats that read a row, in words: "T2's referee, T6's referee and the session at T0". */
+export function readersOf(stages: readonly string[]): string {
+  const said = stages.flatMap((id) => {
+    try {
+      const g = stageOf(id);
+      if (g.work.includes("session")) return [`the session at ${id}`];
+      if (g.work.includes("page")) return [`the owner at ${id}'s stop`];
+      const last = [...g.work].reverse().find((w) => w in READERS);
+      return last === undefined ? [] : [`${id}'s ${READERS[last]}`];
+    } catch {
+      return [];
+    }
+  });
+  const all = said.length === 0 ? ["the session"] : said;
+  return all.length === 1 ? `${all[0]} reads its stage's result against it` : `${all.slice(0, -1).join(", ")} and ${all.at(-1)} read their stage's result against it, row by row`;
+}
+
+/** A row held by the seats of the stages that decide it, told to them meanwhile. */
+const judged = (r: Remark): Holder => ({ kind: "none", proxy: `a judge, no check: ${readersOf(r.stages)}`, told: r.rule });
+
 /** Marks whose row a brief carries (a brief line, or a line told until its check is built): all but a direction and a question. */
 export const TELLS = (m: Mark): boolean => m !== "direction" && m !== "question";
 
@@ -111,21 +144,26 @@ export function bind(r: Remark, game: string, date: string): Bound {
         holder = pending(`check:gate:${GATE_GROUP[r.gate]}.${name}`);
         held = `a gate (${r.gate}: ${GATE_KIND_WORDS[r.gate]})`;
       } else {
-        holder = pending(`check:advisory:${groupOf(r.stages)}.${name}-census`);
-        held = 'a census; a departure is an entry in "Decided in your seat" with both variants built';
+        // A row no measure reads (its theme, story or look; the session's own work) is held as it is made by the seats
+        // of the stages that decide it, and told to them (harness unit HW, HW-intake): bound to a census check that no
+        // unit would write, the fourth and sixth games' theme rows waited on the harness, seventeen asks.
+        holder = judged(r);
+        held = `a judge, no check: ${readersOf(r.stages)}`;
       }
       break;
     case "guideline":
-      holder = pending(`check:advisory:${groupOf(r.stages)}.${name}-census`);
-      held = "a census: a list and nothing else";
+      holder = judged(r);
+      held = `a judge, no check: ${readersOf(r.stages)}`;
       break;
     case "owner-number":
       holder = pending("check:gate:content.owner-numbers");
       held = "pinned by a test, with a dated comment";
       break;
     case "verdict":
-      holder = pending(`check:band:balance.${name}`);
-      held = "an anchor: the measure on that build is a band's centre or limit";
+      // A verdict is asked again at each stop, its default "it still is" (stop/read.ts verdictQuestions), as the second
+      // game's LN135 is; a band anchored on a pitch's rating or an owner's acceptance is no check any unit writes.
+      holder = { kind: "stop", part: "Questions" };
+      held = "asked again at each stop: is it still so";
       break;
     case "philosophy":
       holder = pending(`check:band:design.${name}`);
@@ -144,7 +182,7 @@ export function bind(r: Remark, game: string, date: string): Bound {
   const hedges = hedgesIn(r.quote);
   if (binding === "kept" && hedges.length > 0)
     flags.push(`Or an example: "${hedges.join('", "')}" is in the words. Read so, it is loose, built first as given, with no check.`);
-  if (holder.kind === "pending") carry = r.stages;
+  if (holder.kind === "pending" || holder.kind === "none") carry = r.stages;
   return {
     row: {
       date,

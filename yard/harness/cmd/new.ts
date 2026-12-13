@@ -21,7 +21,8 @@
 // error, or intake waits for a reading.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { homedir, loadavg } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -41,7 +42,7 @@ import { git, gitTry, readConfig, sha, topOf } from "../run/lanes.ts";
 import { type StopNo, Tx, initRun, parseStops, readRun, readState, runPaths, writeState } from "../run/state.ts";
 import { addArtLines, provePointer } from "../scaffold/art.ts";
 import { ensureLanes } from "../scaffold/lanes.ts";
-import { type Proof, proveCompiles, proveLoop, provePlays } from "../scaffold/prove.ts";
+import { type Proof, proveCompiles, provePlays } from "../scaffold/prove.ts";
 import { gameFiles, gameFolder, titleOf, writeFiles } from "../scaffold/scaffold.ts";
 import { standing } from "../scaffold/standing.ts";
 
@@ -100,8 +101,30 @@ function absolutePaths(repo: string, paths: readonly string[], folders: readonly
 
 async function defaultProofs(yard: string, id: string, workers: number, skipLoop: boolean): Promise<Proof[]> {
   const out = [proveCompiles(yard, id), await provePlays(yard, id)];
-  if (out.every((p) => p.ok) && !skipLoop) out.push(proveLoop(yard, id, workers));
+  if (out.every((p) => p.ok) && !skipLoop) out.push(proveLoopAlone(yard, id, workers));
   return out;
+}
+
+/**
+ * `pnpm game --game <id>` as the proof runs it: every step that fails is run again alone before the proof fails
+ * (loops/steps.ts rerunFailures), as the loop runs again a step whose failures are all timeouts. The proof ran the loop
+ * once at a load of 78 on 16 cores and failed two steps whose failures were not timeouts; both passed alone, and the run
+ * started only when the command was run again by hand (harness unit HW). The evidence says the load it began at and
+ * each step that passed only alone.
+ */
+export function proveLoopAlone(yard: string, id: string, workers: number, loop: readonly string[] = ["pnpm", "game"]): Proof {
+  const load = Math.round(loadavg()[0]! * 10) / 10;
+  const r = spawnSync(loop[0]!, [...loop.slice(1), "--game", id, "--workers", String(workers), "--rerun-failed-alone"], { cwd: yard, encoding: "utf8", timeout: 40 * 60_000 });
+  const ok = r.status === 0;
+  const lines = `${r.stdout ?? ""}`.trim().split("\n");
+  const last = lines.filter((l) => l.startsWith("pnpm game:")).pop() ?? `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-2).join(" ");
+  const alone = lines.filter((l) => / run again alone: passed alone in /.test(l)).map((l) => l.replace(/: passed alone in .*/, "").trim());
+  const failed = lines.filter((l) => l.startsWith("FAIL ")).map((l) => l.slice(5).trim());
+  return {
+    what: "pnpm game passes",
+    ok,
+    evidence: `pnpm game --game ${id} --workers ${workers}, begun at a load of ${load}: ${last}${alone.length ? `; passed only alone: ${alone.join("; ")}` : ""}${!ok && failed.length ? `; failed: ${failed.join("; ")}` : ""}`,
+  };
 }
 
 export async function newGame(o: NewOptions): Promise<number> {

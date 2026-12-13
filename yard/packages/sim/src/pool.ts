@@ -4,7 +4,10 @@
 // returns results in job order.
 
 import { Worker } from "node:worker_threads";
+import { rmSync } from "node:fs";
 import { lease, machineSlots } from "../../lock/src/index.ts";
+import type { ProgressFile } from "./progress.ts";
+import { ChunkStuck, chunkNamed, keepChunk } from "./progress.ts";
 import type { Lease } from "../../lock/src/index.ts";
 import type { Job, JobKind, JobMap } from "./jobs.ts";
 import type { Task, TaskResult } from "./task.ts";
@@ -49,12 +52,16 @@ const yieldAfterMs = (): number => {
  * input, so running it again gives the same result): on 2026-12-08 a stage's
  * loop of a minute's tests waited 35 minutes for slots three pools of
  * ten-minute runs held above their share.
+ *
+ * With `progress` (progress.ts; harness unit HW-b), each job is a chunk of the measure's progress file, its job kept
+ * beside it while it runs; a chunk past the harder bound rejects the run with ChunkStuck.
  */
 export async function runJobs<K extends JobKind>(
   kind: K,
   inputs: readonly JobMap[K][0][],
   workers = defaultWorkers(),
   onResult?: (index: number, r: JobMap[K][1]) => boolean | void,
+  progress: ProgressFile | null = null,
 ): Promise<(JobMap[K][1] | undefined)[]> {
   const results: (JobMap[K][1] | undefined)[] = new Array(inputs.length);
   if (inputs.length === 0) return [];
@@ -72,14 +79,35 @@ export async function runJobs<K extends JobKind>(
       let ending = 0;
       // What each thread is running and since when; a thread ended in the middle of its job is in `gone`, and
       // whatever it still posts is dropped (its job runs again on another thread).
-      const busy = new Map<Worker, { readonly env: Envelope; readonly at: number }>();
+      const busy = new Map<Worker, { readonly env: Envelope; readonly at: number; readonly chunk: number | null; readonly file: string | null }>();
+      progress?.plan(inputs.length);
+      const unkeep = (b: { readonly chunk: number | null; readonly file: string | null } | undefined, ms: number | null) => {
+        if (b === undefined || b.chunk === null) return;
+        if (ms === null) progress!.drop(b.chunk);
+        else progress!.end(b.chunk, ms / 1000);
+        if (b.file !== null) rmSync(b.file, { force: true });
+      };
+      if (progress !== null)
+        progress.onStop = (id, chunk) => {
+          for (const [w, b] of busy) {
+            if (b.chunk !== id) continue;
+            busy.delete(w);
+            gone.add(w);
+            progress.drop(id);
+            stopped = true;
+            reject(new ChunkStuck(chunk));
+            return;
+          }
+        };
       const gone = new Set<Worker>();
       let overSince: number | null = null;
       let overSeen = 0;
       const feed = (w: Worker) => {
         const env = queue.shift();
         if (env === undefined) return;
-        busy.set(w, { env, at: Date.now() });
+        const kept = progress === null ? null : keepChunk(progress.path, { pool: "sim", job: env.job });
+        const chunk = progress === null ? null : progress.start({ key: `${kind} ${env.index}`, ...chunkNamed(kind, env.job.input), replay: kept!.replay });
+        busy.set(w, { env, at: Date.now(), chunk, file: kept?.file ?? null });
         w.postMessage(env);
       };
       /** Called while the lease holds more than its share and another job waits (each poll of the lock). */
@@ -92,6 +120,7 @@ export async function runJobs<K extends JobKind>(
         for (const [w, b] of busy) if (last === null || b.at > busy.get(last)!.at) last = w;
         if (last === null) return;
         queue.unshift(busy.get(last)!.env);
+        unkeep(busy.get(last), null);
         busy.delete(last);
         gone.add(last);
         alive--;
@@ -108,6 +137,8 @@ export async function runJobs<K extends JobKind>(
         alive++;
         w.on("message", (reply: Reply) => {
           if (stopped || gone.has(w)) return;
+          const b = busy.get(w);
+          unkeep(b, reply.ok ? Date.now() - b!.at : null);
           busy.delete(w);
           if (!reply.ok) {
             reject(new Error(`${kind} job ${reply.index}: ${reply.error}`));
@@ -149,6 +180,7 @@ export async function runJobs<K extends JobKind>(
   } finally {
     await Promise.all(threads.map((w) => w.terminate()));
     (slots as Lease | null)?.release();
+    if (progress !== null) progress.onStop = null;
   }
   return results;
 }
@@ -158,10 +190,12 @@ export async function runPool(
   tasks: readonly Task[],
   workers = defaultWorkers(),
   onResult?: (index: number, r: TaskResult) => boolean | void,
+  progress: ProgressFile | null = null,
 ): Promise<(TaskResult | undefined)[]> {
   try {
-    return await runJobs("runs", tasks, workers, onResult);
+    return await runJobs("runs", tasks, workers, onResult, progress);
   } catch (err) {
+    if (err instanceof ChunkStuck) throw err;
     const m = /runs job (\d+)/.exec(String(err));
     const task = m === null ? undefined : tasks[Number(m[1])];
     throw task === undefined ? err : new Error(`task ${m![1]} (seeds ${task.seeds[0]}..): ${String(err)}`);

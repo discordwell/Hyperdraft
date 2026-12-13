@@ -36,6 +36,12 @@ import { clearLine } from "./staging.ts";
 export type StepOptions = {
   /** Build the event log (default true). The simulator turns it off; the state must be identical either way. */
   readonly events: boolean;
+  /**
+   * For an end of the turn: run on the fight after the turn's end and before the foes' turn (sim counts.ts takes a
+   * count the turn's end raised back off there, to read what it does in the rest of the step; ask beast
+   * T4-count-same-step). Absent: the step as it is.
+   */
+  readonly betweenTurns?: (es: EncSim) => void;
 };
 
 export type StepResult =
@@ -48,7 +54,7 @@ function inBlock(sim: Sim, block: BlockKind, label: string, body: () => void): v
   sim.log.close();
 }
 
-function encounterAction(es: EncSim, action: Action): void {
+function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => void): void {
   // Rule 175: a line shows until your next action.
   clearLine(es.enc);
   switch (action.t) {
@@ -67,7 +73,7 @@ function encounterAction(es: EncSim, action: Action): void {
       inBlock(es, "play", "choose", () => doneChoosing(es));
       return;
     case "endTurn":
-      endTurn(es, action.payload);
+      endTurn(es, action.payload, between);
       return;
     default:
       throw new Error(`action ${action.t} is not an encounter action`);
@@ -90,7 +96,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   const screen = sim.state.screen.screen;
   switch (screen) {
     case "encounter":
-      encounterAction(encSim(sim), action);
+      encounterAction(encSim(sim), action, opts?.betweenTurns);
       break;
     case "board":
       inBlock(sim, "day", action.t, () => boardAction(sim, action));

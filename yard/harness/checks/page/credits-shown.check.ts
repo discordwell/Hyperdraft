@@ -5,13 +5,16 @@
 // credits page (drawn in Node from the game's client, packages/shell/src/ui/Credits.tsx), which the title and the settings
 // must reach, and on the wiki's (packages/wiki credits.html, from the module the manifest's `wiki` names). A graphics
 // stage reads the game's page, a words stage the wiki, a join both. A game that names no source passes, having nothing
-// to credit.
+// to credit. A line that names a share-alike licence (CC BY-SA) is credited with the words that what the game makes from
+// it is shared under the same licence (the HV check, not held 2: a client that copied the bible's line as written said
+// nothing of it).
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Check, Fault, Verdict } from "../types.ts";
 import { manifestUnder } from "./pages.ts";
+import { shareAlike } from "../../../packages/protocol/src/credits.ts";
 
 const ROW = "B5.26-licence";
 
@@ -50,10 +53,18 @@ async function sourcesOf(root: string, gameId: string): Promise<readonly Source[
   return out;
 }
 
+/** The words that say what is made from a share-alike work is shared alike, as protocol creditOf says them. */
+const SAID_ALIKE = /shared under the same licen[cs]e|shared alike/i;
+
 /** Why a page does not credit a source, or null when it does. */
 function uncredited(s: Source, html: string): string | null {
   const text = textOf(html);
-  if (s.kind === "line") return text.includes(s.text) ? null : `"${s.text}" is not on it`;
+  if (s.kind === "line") {
+    if (!text.includes(s.text)) return `"${s.text}" is not on it`;
+    if (!shareAlike(s.text)) return null;
+    const lines = [...html.matchAll(/<p[^>]*data-credit[^>]*>([\s\S]*?)<\/p>/g)].map((m) => textOf(m[1]!)).filter((l) => l.includes(s.text));
+    return (lines.length > 0 ? lines : [text]).some((l) => SAID_ALIKE.test(l)) ? null : `"${s.text}" names a share-alike licence, and its credit does not say that what the game makes from it is shared under the same licence`;
+  }
   const lines = [...html.matchAll(/<p[^>]*data-credit[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]!);
   const line = lines.find((l) => textOf(l).includes(s.title) && textOf(l).includes(s.author));
   if (line === undefined) return `no line names "${s.title}" by ${s.author}`;
@@ -66,7 +77,7 @@ const check: Check = {
   level: "engine",
   cls: "gate",
   stages: ["T7", "G4", "W1", "J1", "F5", "F6"],
-  plants: ["page.credit-missing"],
+  plants: ["page.credit-missing", "page.share-alike-unsaid"],
   needs: "the client's `words.credits` and the wiki data's `credits` (packages/protocol credits.ts), each made from the game's data: a line for each of the bible's `credits/` strings and each bed of its audio table",
   async run(_game, ctx): Promise<Verdict> {
     const sources = await sourcesOf(existsSync(join(ctx.root, "games", ctx.gameId)) ? ctx.root : join(import.meta.dirname, "../../.."), ctx.gameId);

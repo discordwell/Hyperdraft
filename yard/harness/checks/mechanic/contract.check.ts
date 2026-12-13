@@ -41,8 +41,8 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "scales", "observe", "narrate", "tell"] as const) fn(m[k], k);
-  for (const k of ["turnStart", "turnEnd"] as const) fn(m.hooks?.[k], `hooks.${k}`);
+  for (const k of ["check", "init", "canPlay", "amountNow", "relicWorth", "beforeBlock", "draw", "keepsBlock", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "scales", "observe", "narrate", "tell"] as const) fn(m[k], k);
+  for (const k of ["turnStart", "turnEnd", "afterDraw"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close", "carried"] as const) fn(m.run[k], `run.${k}`);
   if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);
   if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
@@ -314,8 +314,14 @@ async function probe(game: Game): Promise<Fault[]> {
     // The contract's ceiling, not the module's own word for its bound: no module holds a room more than CLEARED_MOST times.
     const rounds = sayers.length * core.CLEARED_MOST + 1;
     for (let k = 0; k < rounds; k++) {
-      for (const e of es.enc.enemies) e.hp = 0;
-      core.settle(es);
+      // The room felled as the game's own rules fell it (ask beast T4-cleared-stays): a game whose defining module keeps
+      // a foe at 0 removes it itself (core defeatEnemies), so health at 0 and a settle cleared nothing there and the
+      // say was never heard; the probe failed there at its first state, and none of its walks ran.
+      if (core.staysAtZero(game)) core.defeatEnemies(es, es.enc.enemies.map((e) => e.uid), "killed");
+      else {
+        for (const e of es.enc.enemies) e.hp = 0;
+        core.settle(es);
+      }
       if (es.enc.outcome !== null || es.enc.enemies.length === 0) return null;
     }
     return fault("mechanic.cleared", "rules.mechanics", `a cleared room was held open ${rounds} times in one fight: a module's say never let it end`);
@@ -348,7 +354,6 @@ async function probe(game: Game): Promise<Fault[]> {
     return null;
   };
   const protocol = await import("../../../packages/protocol/src/index.ts");
-  const topTier = core.topTier(game);
   /**
    * HG (asks T5-contract-members, T5-forecast-member), for an end of the turn the probe takes: its forecast (where the
    * module states one) is a list of fires, each at a place, of a card of the run, at a tier of the game, counted from 1,
@@ -362,8 +367,12 @@ async function probe(game: Game): Promise<Fault[]> {
       const fires = core.payloadForecast(es, payload);
       const where = "rules.mechanics.defining.endTurn.forecast";
       if (!Array.isArray(fires)) return fault("mechanic.forecast", where, `the forecast of "${payload}", a turn the module takes, is ${JSON.stringify(fires)}: a list of what it fires`);
-      const odd = fires.find((f) => !(Number.isInteger(f.at) && f.at >= 0 && s.run.deck[f.card] !== undefined && Number.isInteger(f.tier) && f.tier >= 0 && f.tier <= topTier && Number.isInteger(f.times) && f.times >= 1));
-      if (odd !== undefined) return fault("mechanic.forecast", where, `the forecast of "${payload}" holds the fire ${JSON.stringify(odd)}: a place from 0, a card of the run, a tier from 0 to ${topTier}, and a count from 1`);
+      // Ask delve A1-forecast-bounds: a place of -1 where the module says what it is (`before`), and a tier from 0 with no
+      // top (a module may raise a card past the game's top tier); the course's thing beside it and its edges under
+      // Temper failed here though its rules make them.
+      const least = payloads.before === undefined ? 0 : -1;
+      const odd = fires.find((f) => !(Number.isInteger(f.at) && f.at >= least && s.run.deck[f.card] !== undefined && Number.isInteger(f.tier) && f.tier >= 0 && Number.isInteger(f.times) && f.times >= 1));
+      if (odd !== undefined) return fault("mechanic.forecast", where, `the forecast of "${payload}" holds the fire ${JSON.stringify(odd)}: a place from ${least}${least < 0 ? ` (-1: ${payloads.before})` : " (a module that fires before its first place says what -1 is in `endTurn.before`)"}, a card of the run, a tier from 0, and a count from 1`);
       if (JSON.stringify(core.payloadForecast(es, payload)) !== JSON.stringify(fires)) return fault("mechanic.forecast", where, `the forecast of "${payload}" differs when read twice on one state: what is shown would not be what happens`);
     }
     if (payloads.read !== undefined && !payloads.menu(es).includes(payload)) {
@@ -476,12 +485,48 @@ async function probe(game: Game): Promise<Fault[]> {
       return ends % 3 === 0 ? loudly(s) : a;
     };
   };
+  /**
+   * Ask beast T4-probe-held on a game whose beaten things stay: holdThenLet plays every card, so everything is in the
+   * module's hold when it lets go, and on the third game the turn that let go shut the door on all of it and won the
+   * fight, 24 times of 24: a progress that falls as the state is let go was never read inside a fight. This walk plays
+   * cards only until the turn's end lists a payload other than the empty one (something is held to be let go), so the
+   * foes not yet held stand apart, ends turns on the empty payload, and once two have ended so in a row, ends the first
+   * turn after on that other payload where the fight goes on after it (a progress is read inside a fight), and again.
+   */
+  const heldThenLet = (): ((s: GameState) => Action | undefined) => {
+    let inRow = 0;
+    let fight = "";
+    return (s: GameState): Action | undefined => {
+      const legal = core.legalActions(game, s);
+      const key = s.screen.screen === "encounter" ? s.screen.enc.key : "";
+      if (key !== fight) {
+        fight = key;
+        inRow = 0;
+      }
+      const end = legal.filter((l) => l.action.t === "endTurn").map((l) => l.action as Extract<Action, { readonly t: "endTurn" }>);
+      if (end.length === 0) return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+      const none = payloads.none(core.encSim({ game, state: s, log: core.createLog(false) }));
+      const other = end.find((a) => a.payload !== none);
+      const play = legal.find((l) => l.action.t === "play");
+      if (other === undefined && play !== undefined) return play.action;
+      const after = other === undefined || inRow < 2 ? null : core.step(game, s, other);
+      if (after !== null && after.ok && after.state.screen.screen === "encounter") {
+        inRow = 0;
+        return other!;
+      }
+      inRow++;
+      return { t: "endTurn", payload: none };
+    };
+  };
   const walks: { readonly runSeed: number; readonly steps: number; readonly choose: (s: GameState) => Action | undefined; readonly start?: Game }[] = [
     ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
     { runSeed: 1, steps: 300, choose: greedily() },
     { runSeed: 2, steps: 80, choose: loudly },
     { runSeed: 6, steps: 160, choose: holdThenLet() },
     ...(riskCards.length === 0 ? [] : [{ runSeed: 4, steps: 300, choose: greedily(), start: risky }, { runSeed: 5, steps: 160, choose: holding, start: risky }, { runSeed: 7, steps: 160, choose: holdThenLet(), start: risky }]),
+    // Three runs each: on the third game one run in three met a fight it could let go of with a foe still standing.
+    ...[8, 9, 10].map((runSeed) => ({ runSeed, steps: 160, choose: heldThenLet() })),
+    ...(riskCards.length === 0 ? [] : [11, 12, 13].map((runSeed) => ({ runSeed, steps: 160, choose: heldThenLet(), start: risky }))),
   ];
   try {
     for (const { runSeed, steps, choose, start } of walks) {

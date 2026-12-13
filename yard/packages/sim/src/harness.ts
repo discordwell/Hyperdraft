@@ -12,6 +12,7 @@ import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, tur
 import { publicModel } from "./model.ts";
 import { WatchedBot } from "./player-cause.ts";
 import { runGrowthOf } from "./growth.ts";
+import { watchStep } from "./step-watch.ts";
 
 export type RunOptions = {
   readonly difficulty: Difficulty;
@@ -136,6 +137,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     const d0 = now();
     const decision = bot.decide(obs, model);
     const micros = now() - d0;
+    watchStep(`run ${runSeed}`, i, state, micros / 1000);
     botMicros += micros;
     stats.cost.decisions++;
     stats.cost.steps += decision.steps;

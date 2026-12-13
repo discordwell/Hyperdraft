@@ -73,6 +73,13 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     finds: true,
   },
   fixer: { does: FIX, fills: ["tests", "shrinks"] },
+  "gate-fixer": {
+    does: `The referee found faults against the gate's own words: its \`found\` items marked \`of: "gate"\` (and any it gave no \`of\`), in its report. Mend each at its cause in the result and the files it names, here in the lane, with a test that fails without the mend wherever one can hold it (a story check, a test of the bible, the screens or the plan). Take nothing else: a finding of tuning is a later stage's and a reading for the owner is his. ${SHRINKS} Say in your report, for each finding, what you changed and where, and the test.`,
+    fills: ["tests", "shrinks"],
+  },
+  confirm: {
+    does: "You are the second reader. Read each of the referee's findings of the gate's own words (its `found` items marked `of: \"gate\"`, and any it gave no `of`) and the fixer's report, then the result as it now stands. Say of each, in a table: mended (where, and the test that holds it) or not (what remains). Return each one not mended in `open`, its words and its worst as the referee gave them, with no ask and no band: the runner opens a look round for it. Fix nothing, and add no finding of your own.",
+  },
 
   contract: {
     does: "Write the typed contract the authors write against: the stubs and types, and the split into parts that share no file. Return the parts in `units`, each with its paths. Write no content yourself.",

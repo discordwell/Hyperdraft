@@ -11,8 +11,8 @@
 //
 // Judged from there: either one wins, and the state is not a trap (listed); neither wins and the fight goes on to the
 // cap, or both lose with the board repeating (a state a rule keeps, a count that comes back, the player's work undone
-// every turn), or both lose a fight the strongest player wins from its start while the hero still had half the health
-// he began it with, and the state is a soft lock: the game's, which fails the gate with the run named. Both lose and
+// every turn), or both lose a fight the strongest player wins from its start while the hero still had half his most
+// health, and the state is a soft lock: the game's, which fails the gate with the run named. Both lose and
 // none of that holds: a lost position (a person at 1 health before a boss), listed.
 
 import type { Action, Difficulty, Game, GameState } from "@yard/core";
@@ -54,8 +54,8 @@ const repeats = (why: readonly StallWhy[]): boolean => why.some((w) => w.why ===
 
 /**
  * The judgement of a state played on from by the strongest player (`mine`) and the wider one. `start`: the strongest
- * player's play of the same fight from its own start, and `healthy`: whether the hero still had half the health he
- * started the fight with. A state neither wins from is a soft lock when the fight goes on to the cap, when both lose with
+ * player's play of the same fight from its own start, and `healthy`: whether the hero still had half his most health
+ * (healthyAt). A state neither wins from is a soft lock when the fight goes on to the cap, when both lose with
  * the board repeating or the player's work undone every turn, or when the strongest player wins the fight from its start
  * and the hero was still healthy: the plays that led there, not the hero's health, made it unwinnable.
  */
@@ -67,6 +67,13 @@ export function trapOf(mine: Played, theirs: Played, start?: Played, healthy = f
   if (start !== undefined && won(start.play) && healthy) return { fault: "soft-lock", why };
   return { fault: "lost", why };
 }
+
+/**
+ * Whether the hero still stood at half his most health or more where a fight was played on from: then the plays that
+ * led there, not his health, lost it. Ask beast T5-lock-healthy: read against the health he began the fight with, a hero
+ * who began it at 13 of 70 and lost in two turns to a blow of 14 read healthy, and his lost position a soft lock.
+ */
+export const healthyAt = (from: GameState): boolean => from.run.hp * 2 >= from.run.maxHp;
 
 const endSaid = (p: FightPlay): string => (p.end === "won" ? `won in ${p.turns} turns` : p.end === "lost" ? `lost in ${p.turns} turns` : `still going at turn ${p.turns}`);
 
@@ -86,7 +93,7 @@ export function playOn(game: Game, from: GameState, strongest: Bot, wider: Bot, 
     strongest.reset();
     fromStart = playFightLog(game, cloneState(start), strongest, cap);
   }
-  const healthy = start !== undefined && from.run.hp * 2 >= start.run.hp;
+  const healthy = healthyAt(from);
   const { fault, why } = trapOf(mine, theirs, fromStart, healthy);
   const name = game.content.cases[enc.caseId]?.name ?? enc.caseId;
   const both = `from its turn ${enc.turn}${start === undefined ? "" : ` (the hero at ${from.run.hp} of the ${start.run.hp} health he began it with)`} the strongest player ${endSaid(mine.play)}, and a player ${where.width} times as wide ${endSaid(theirs.play)}${fromStart === undefined ? "" : `; from the fight's start the strongest player ${endSaid(fromStart.play)}`}`;

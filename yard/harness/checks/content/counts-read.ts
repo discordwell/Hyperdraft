@@ -4,15 +4,18 @@
 // holds the cards the probes found make it, so a count is never failed for a card the plain player's draft never takes.
 //
 // The plain player is the greedy player (G1: one play at a time by the searching player's leaf, the expert's draft), at
-// a cost a gate can bear (the measuring player's search costs minutes a run); beside it, the first-time player plays
-// every card it can, as a person plays his first fights. The two are read on the same seeds and joined.
+// a cost a gate can bear (the measuring player's search costs minutes a run), with the play a person sees at once: a
+// card that reads a count is played after the cards in hand that make it (sim makers-first.ts; ask beast
+// T5-noise-order: G1 played Air Horn at a big noise of 0 in 66 of 67 plays, its maker in hand in 19). Beside it, the
+// first-time player plays every card it can, as a person plays his first fights. The two are read on the same seeds and
+// joined.
 
 import type { CountsReading, CountSeen, ShareReading } from "../../../packages/sim/src/index.ts";
 import type { Game } from "../types.ts";
 import { LIMITS } from "../../targets.ts";
 
 /** The plain player, in the words a verdict's stamp gives. */
-export const PLAIN = "greedy (G1), the expert's draft";
+export const PLAIN = "greedy (G1) with a count's makers before its readers, the expert's draft";
 
 const memo = new WeakMap<Game, Promise<{ readonly counts: CountsReading; readonly share: ShareReading }>>();
 
@@ -24,12 +27,14 @@ export function readings(game: Game): Promise<{ readonly counts: CountsReading; 
 }
 
 async function make(game: Game): Promise<{ readonly counts: CountsReading; readonly share: ShareReading }> {
-  const { makeBot, readCounts, readShare, seedsOf } = await import("../../../packages/sim/src/index.ts");
+  const { MakersFirst, countRoles, makeBot, readCounts, readShare, seedsOf } = await import("../../../packages/sim/src/index.ts");
   const runs = LIMITS["counts.runs"].value;
   const seeds = seedsOf("dev", runs);
   const [probes, fights] = LIMITS["share.probes"].value;
   const share = readShare(game, makeBot(game, { bot: "greedy" }), { seeds: seeds.slice(0, 4), difficulty: "hard", probes: probes!, relicFights: fights! });
-  const plain = readCounts(game, makeBot(game, { bot: "greedy" }), PLAIN, { seeds, difficulty: "hard", steps: LIMITS["counts.steps"].value });
+  const roles = countRoles(share);
+  const player = () => new MakersFirst(game, makeBot(game, { bot: "greedy" }), roles);
+  const plain = readCounts(game, player(), PLAIN, { seeds, difficulty: "hard", steps: LIMITS["counts.steps"].value });
   // A count only cards raise is met only by a deck that takes them, as a person drafting its route does: one the plain
   // runs met in fewer fights than they number is read again with the cards the probes found make or pay it in the
   // starting deck (three of each at most). A count the turn raises is met by every deck, and is read on the plain runs.
@@ -39,7 +44,7 @@ async function make(game: Game): Promise<{ readonly counts: CountsReading; reado
     const of = (role: string) => Object.entries(share.cards).filter(([, r]) => (r[c.key] ?? []).includes(role as never)).map(([id]) => id).slice(0, 3);
     const deck = [...new Set([...of("makes"), ...of("pays")])];
     if (deck.length === 0) continue;
-    const r = readCounts(game, makeBot(game, { bot: "greedy" }), `${PLAIN}, with its cards in the deck`, { seeds, difficulty: "hard", steps: LIMITS["counts.steps"].value, cards: deck });
+    const r = readCounts(game, player(), `${PLAIN}, with its cards in the deck`, { seeds, difficulty: "hard", steps: LIMITS["counts.steps"].value, cards: deck });
     const seen = r.counts.find((x) => x.key === c.key);
     if (seen !== undefined) again.set(c.key, { ...seen, with: deck });
   }

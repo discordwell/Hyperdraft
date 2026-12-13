@@ -80,16 +80,25 @@ export const refsLine = (at: RefsAt): string =>
  * writes it beside the packet's motion section, `yard/games/<id>/style/poses.json`:
  *
  *   { "painted": ["idle", "attack", "hit"], "roles": { "boss": ["contact"] }, "enemies": { "stowe": ["contact"] },
- *     "code": ["recover", "defeat"] }
+ *     "code": ["recover", "defeat"], "facing": { "rail_wolf": "right" },
+ *     "pieces": { "*": ["char.car_{id}.idle"], "stoker": ["char.car_{id}.attack"] } }
  *
  * A game with no plan is asked for the first game's three (its catalog's ENEMY_POSES): an enemy idles, attacks and is
- * hit in every game (L13, "fully illustrated and animated"; LN5).
+ * hit in every game (L13, "fully illustrated and animated"; LN5). `facing` gives an enemy's facing, by its id or its
+ * role, where it is not left (ask last-train T6-foe-ahead-facing: a foe ahead on the line faces the train, screen-right).
+ * `pieces` gives the pictures a card of content asks for beside its card picture, `{id}` its id: "*" for every card,
+ * else by card id (ask last-train T6-car-coverage: each installed card is drawn as its car, and a car that fires has
+ * its firing pose); a piece is a figure on the stage, and a missing one fails as an enemy's does.
  */
 export type PosePlan = {
   readonly painted: readonly string[];
   readonly roles: Readonly<Record<string, readonly string[]>>;
   readonly enemies: Readonly<Record<string, readonly string[]>>;
   readonly code: readonly string[];
+  /** An enemy's facing where it is not left, by its id, else by its role. */
+  readonly facing: Readonly<Record<string, "left" | "right">>;
+  /** The pictures each card asks for beside its card picture, `{id}` its id: "*" for every card, else by card id. */
+  readonly pieces: Readonly<Record<string, readonly string[]>>;
   /** Where it was read, or why the default stands. */
   readonly from: string;
 };
@@ -114,22 +123,28 @@ export function parsePosePlan(raw: unknown, from: string): PosePlan {
   const enemies = table(o["enemies"], "enemies");
   const both = [...painted, ...Object.values(roles).flat(), ...Object.values(enemies).flat()].filter((p) => code.includes(p));
   if (both.length > 0) bad(`${[...new Set(both)].join(", ")} is both painted and made in code`);
-  return { painted, roles, enemies, code, from };
+  const f = o["facing"];
+  if (f !== undefined && (typeof f !== "object" || f === null || Array.isArray(f) || Object.values(f).some((x) => x !== "left" && x !== "right"))) bad("facing must map an enemy's id or role to left or right");
+  const pieces = o["pieces"];
+  const PIECE = /^[a-z][a-z0-9_]*(\.[a-z0-9_{}]+)*$/;
+  if (pieces !== undefined && (typeof pieces !== "object" || pieces === null || Array.isArray(pieces) || Object.values(pieces).some((v) => !Array.isArray(v) || v.some((x) => typeof x !== "string" || !PIECE.test(x)))))
+    bad('pieces must map "*" or a card\'s id to the picture names it asks for ("char.car_{id}.idle")');
+  return { painted, roles, enemies, code, facing: (f ?? {}) as Record<string, "left" | "right">, pieces: (pieces ?? {}) as Record<string, string[]>, from };
 }
 
 /** The pose plan of a game: its `style/poses.json`, or the default when it has none. */
 export function posePlanOf(gameId: string, root: string = REPO): PosePlan {
   const shown = `yard/games/${gameId}/style/poses.json`;
   const f = join(root, shown);
-  if (!existsSync(f)) return { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], from: `the default (${shown} does not exist)` };
+  if (!existsSync(f)) return { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], facing: {}, pieces: {}, from: `the default (${shown} does not exist)` };
   return parsePosePlan(JSON.parse(readFileSync(f, "utf8")), shown);
 }
 
 /** The poses one enemy is painted in, by the plan: every enemy's, then its role's, then its own, once each. */
 export const posesOf = (plan: PosePlan, id: string, role: string): readonly string[] => [...new Set([...plan.painted, ...(plan.roles[role] ?? []), ...(plan.enemies[id] ?? [])])];
 
-/** What a content key needs a picture for. */
-export type Need = "enemy" | "person" | "card" | "relic" | "place" | "panel";
+/** What a content key needs a picture for. `piece`: a figure a card stands for on the stage (an installed card's car). */
+export type Need = "enemy" | "person" | "card" | "relic" | "place" | "panel" | "piece";
 
 /** One picture the game asks for. */
 export type Wanted = {
@@ -153,9 +168,11 @@ export type Wanted = {
  * plan paints for it (T1-art-poses, T6-poses: one idle an enemy was asked for where the game paints three), every
  * person, card, relic and case.
  */
-export function wantedFromContent(game: Game, plan: PosePlan = { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], from: "the default" }): readonly Wanted[] {
+export function wantedFromContent(game: Game, plan: PosePlan = { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], facing: {}, pieces: {}, from: "the default" }): readonly Wanted[] {
   const c = game.content;
   const w = (need: Need, id: string, own: readonly string[]): Wanted => ({ need, id, own, borrows: null, standin: null, facing: need === "enemy" ? "left" : null });
+  const facingOf = (id: string, role: string): "left" | "right" => plan.facing[id] ?? plan.facing[role] ?? "left";
+  const piecesOf = (id: string): readonly string[] => [...new Set([...(plan.pieces["*"] ?? []), ...(plan.pieces[id] ?? [])])].map((p) => p.replaceAll("{id}", id));
   // The scaffold's stand-in keys (harness/scaffold/mark.ts) are not the game's content: no picture is asked of them, as
   // the art plan counts none (a game's art stages may run while the pool still holds the scaffold's cards).
   const own = (id: string): boolean => !id.startsWith(SCAFFOLD_PREFIX);
@@ -163,9 +180,10 @@ export function wantedFromContent(game: Game, plan: PosePlan = { painted: DEFAUL
     ...Object.values(c.enemies)
       .filter((e) => own(e.id))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .flatMap((e) => posesOf(plan, e.id, e.role).map((pose): Wanted => ({ ...w("enemy", e.id, [`char.${e.id}.${pose}`]), pose }))),
+      .flatMap((e) => posesOf(plan, e.id, e.role).map((pose): Wanted => ({ ...w("enemy", e.id, [`char.${e.id}.${pose}`]), facing: facingOf(e.id, e.role), pose }))),
     ...Object.keys(c.people).filter(own).sort().map((id) => w("person", id, [`person.${id}`, `bust.${id}`])),
     ...Object.keys(c.cards).filter(own).sort().map((id) => w("card", id, [`card.${id}`])),
+    ...Object.keys(c.cards).filter(own).sort().flatMap((id) => piecesOf(id).map((p): Wanted => ({ ...w("piece", id, [p]), pose: p }))),
     ...Object.keys(c.relics).filter(own).sort().map((id) => w("relic", id, [`relic.${id}`])),
     ...Object.keys(c.cases).filter(own).sort().map((id) => w("place", `bg/case/${id}`, [`bg.case.${id}`])),
   ];
@@ -203,8 +221,24 @@ export async function wantedFromNoirCatalog(game: Game): Promise<readonly Wanted
   return out;
 }
 
+/**
+ * The facing each figure of a game's art tables gives (`yard/games/<id>/art/tables.ts` exporting `art`, its
+ * `cast.<id>.facing`), by id; none for a game whose tables are a function or that has none (ask last-train
+ * T6-foe-ahead-facing: a foe ahead on the line faces the train, screen-right, as its table says).
+ */
+export async function castFacing(gameId: string, root: string = REPO): Promise<Readonly<Record<string, "left" | "right">>> {
+  const file = join(root, "yard", "games", gameId, "art", "tables.ts");
+  if (!existsSync(file)) return {};
+  const { pathToFileURL } = await import("node:url");
+  const t = (await import(pathToFileURL(file).href)) as { readonly art?: { readonly cast?: Readonly<Record<string, { readonly facing?: string }>> } };
+  return Object.fromEntries(Object.entries(t.art?.cast ?? {}).flatMap(([id, f]) => (f.facing === "left" || f.facing === "right" ? [[id, f.facing]] : [])));
+}
+
 export async function wantedFor(gameId: string, game: Game): Promise<readonly Wanted[]> {
-  return GAME_ART[gameId]?.table === "noir-client" ? wantedFromNoirCatalog(game) : wantedFromContent(game, posePlanOf(gameId));
+  if (GAME_ART[gameId]?.table === "noir-client") return wantedFromNoirCatalog(game);
+  const plan = posePlanOf(gameId);
+  // The art tables' facing stands over the plan's: the tables are what each figure is painted from.
+  return wantedFromContent(game, { ...plan, facing: { ...plan.facing, ...(await castFacing(gameId)) } });
 }
 
 /** The file names a batch holds. */

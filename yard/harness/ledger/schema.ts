@@ -15,7 +15,12 @@ export type Holder =
   | { readonly kind: "edge"; readonly from: string; readonly to: string }
   | { readonly kind: "brief"; readonly line: string; readonly observation: string | null }
   | { readonly kind: "stop"; readonly part: string }
-  | { readonly kind: "none"; readonly proxy: string }
+  /**
+   * Held by a judge and no check: `proxy` says who reads it and where, on every stop page. `told`: the line the briefs of
+   * the stages carry.json names carry, so the seats that judge it hear it (harness unit HW: a theme, story or look row
+   * is bound so as it is made, never left waiting on a census no unit will write).
+   */
+  | { readonly kind: "none"; readonly proxy: string; readonly told?: string }
   /**
    * Waits on `unit` for what `then` names. `told`: the line the briefs of the stages carry.json names carry meanwhile,
    * the lesson's sentence, so a new game hears a kept remark at once and not only once its check is built (BRIEF 5.27;
@@ -46,7 +51,7 @@ export type LedgerRow = {
 };
 
 /** Each holder kind with exactly its fields (beside `kind`), and those it may have. */
-const HOLDER_OPTIONAL: Readonly<Partial<Record<Holder["kind"], readonly string[]>>> = { pending: ["told"] };
+const HOLDER_OPTIONAL: Readonly<Partial<Record<Holder["kind"], readonly string[]>>> = { pending: ["told"], none: ["told"] };
 const HOLDER_FIELDS: Readonly<Record<Holder["kind"], readonly string[]>> = {
   check: ["id"],
   default: ["path", "example"],
