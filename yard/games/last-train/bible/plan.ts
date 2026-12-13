@@ -1,0 +1,103 @@
+// The train's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 12 of
+// `docs/yard/last-train/mechanic/synthesis.md` and its promises in 12.2, with what the late notes placed at T4 added
+// (LN284 to LN286). It is the one place the checks read the game's plan (`harness/cmd/check.ts` `planPath`);
+// `mechanic.contract` reads it beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's
+// words, and `engine.promise-examples` reads `promises`.
+//
+// Counts are what the plan itself promises and the probe pack's sizes (12.5, content/keys.ts), which
+// test/plan.test.ts holds equal to the pack. The game's pool, fittings and encounters are A3's and A4's to write here
+// when they write them. The harness's content plan is the target `content.counts` in `yard/harness/targets.ts`, and no
+// number of a target is copied here.
+
+import type { Plan } from "../../../harness/checks/types.ts";
+import { SCALE_COUNTS } from "../mechanics/types.ts";
+import { story } from "./story.ts";
+
+/**
+ * Section 12.2's promises in order, then the four the late notes placed here: promise N is `PROMISES[N - 1]`. A test
+ * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay rides the end of the turn's payload, so
+ * lifting a card off is the screen's and the engine holds no state for it (the T3 referee's finding 13). Promises 20
+ * and 21 are LN284's (the Town's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car,
+ * The Offer's price), rules A1 wires into the run's stops.
+ */
+export const PROMISES = [
+  "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1.",
+  "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+  "At the whistle the laid cards couple and each fires once, in flatcar order.",
+  "A coupled card is out of the draw for the fight and back in the deck after it.",
+  "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand.",
+  "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
+  "An activation fires a car at that moment; a card sets a given car firing at most once a run, and a fire made by an activation activates nothing.",
+  "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
+  "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+  "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+  "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
+  "A hit on a car meets Block; if any of it passes, the car is knocked loose, its card goes to the discard pile, and Daisy takes none of it.",
+  "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
+  "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
+  "No rule fires on an announced turn, and no count on the screen counts down.",
+  "What the whistle will fire is shown before it is blown, and the whistle fires that.",
+  "Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length.",
+  "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town.",
+  "A hidden intent shows once its foe is hit this turn.",
+  "Felling the Company Town ends the fight: its models leave with it.",
+  "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
+  "A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead.",
+  "From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short.",
+  "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run.",
+] as const;
+
+/**
+ * What each count the train's `scales` names is called on a card (12.6; `mechanic.scales-said`): the words a scaler's
+ * text says it grows with, and that no other card's text says. The keys are `scales`'s own words (types.ts
+ * `SCALE_COUNTS`). The words unit words every card to these: a card that spends a fixed 2 Heat says none of them
+ * ("Spend 2 Heat to deal 12 damage."), and a scaler says its own at every tier.
+ */
+const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
+  [SCALE_COUNTS.heat]: /\bspend (?:all|half) (?:of )?your Heat\b|\bdouble your Heat\b/i,
+  [SCALE_COUNTS.heatAhead]: "if the car ahead of it made Heat this run",
+  [SCALE_COUNTS.repeats]: /\bfor each repeat fire\b/i,
+  [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
+  [SCALE_COUNTS.named]: "for each car a foe's intent names",
+  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor each Cinder in your hand\b/i,
+  [SCALE_COUNTS.block]: /\blose all your Block\b/i,
+};
+
+export const plan: Plan = {
+  source: "yard/games/last-train/bible/plan.ts",
+  counts: {
+    acts: 3,
+    // The recurring cast and the bosses, as the story (bible/story.ts) names them.
+    people: story.cast.length,
+    bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
+    archetypes: 4,
+    routes: 4,
+    // Every card the train's `scales` gives a count: Runaway Boiler, Firebox Blast, Bellows, Flywheel, Whistle Stop,
+    // Armour Plate, Ash Hopper, Spark Shower and Ram.
+    scalers: 9,
+    growth: 4,
+    promises: PROMISES.length,
+    forks: 12,
+    // The probe pack (12.5, content/keys.ts): 30 kinds and the Cinder; 16 foes and 14 fights (12.5's 15 and 13, and the
+    // Devil Himself); the fittings of 8.3, the Berth in its three kinds.
+    cards: 31,
+    enemies: 16,
+    encounters: 14,
+    relics: 15,
+  },
+  mechanics: { defining: "train", risk: "ash" },
+  // Section 7: four systems that multiply.
+  growth: [
+    "the deck: cards taken, bought and removed, each a better car than a starter",
+    "tiers: Water raises a card a tier, both faces",
+    "the train's length: one flatcar a Pick-up, three to eight",
+    "fittings: bolted on the locomotive, the caboose or a flatcar",
+  ],
+  scalesSaid: SCALES_SAID,
+  // Section 8.1: four routes.
+  archetypes: ["firebox", "works", "dining", "ash"],
+  // 12.1: every service is a stop. Between fights the player stands in the cab (the story's safe place), where a Berth's
+  // card is chosen (the train's act between fights).
+  hub: ["the cab"],
+  promises: [...PROMISES],
+};

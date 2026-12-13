@@ -1,0 +1,892 @@
+{
+ "about": "Every fork the train's plan leaves open (docs/yard/last-train/mechanic/synthesis.md 12.3, and LN285's six built with both arms), each with the measure that settles it, its direction, its player and its population, written before anything is measured (T4 r1). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them; an arm with no `sets` differs in its population, which players/forks.ts builds. Every arm also reports LN280's four numbers on the same fights and seeds (players/measures.ts `fourNumbers`, LN287): the turn each example card's coupling has paid back its play; the strict share of fights the train plays by itself by act; the share of later turns whose best play differs from doing nothing; and the spread of fight cost between every flatcar full and half of them. The probes stage runs `job` (harness/jobs/T5.job.ts); the forks unit writes `job` and times its chunks.",
+ "forks": [
+  {
+   "id": "first-fire",
+   "from": "synthesis 3.4, 12.3 F1, 14 decision 2; the T3 referee's finding 3",
+   "measure": "The starter alone, and the starter with three random pool cards that are no payoff (24 hands), read by the harness's routes measure (pnpm discover:routes: a deck's late damage a turn over the starter's early, against routes.line in yard/harness/targets.ts) with the reference player; beside it the strict share of Act 1 fights the train plays by itself.",
+   "direction": "Lower is better: the starter alone stays under the routes line and fewer hands of random cards clear it; the first fire at coupling is kept unless the other arm is lower on both.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "the starter, and the starter with three random non-payoff cards x the routes measure's long dummy; whole runs of Act 1 x 40 dev seeds",
+   "arms": [
+    {
+     "name": "at-coupling",
+     "sets": {}
+    },
+    {
+     "name": "next-run",
+     "sets": {
+      "tuning.mech.train.firesAtCoupling": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "highball",
+   "from": "synthesis 3.4, 12.3 F2, 14 decision 4",
+   "measure": "Highballs a fight by act, and the share of turns on which a highball that does not end the fight is taken, over whole runs of 40 dev seeds.",
+   "direction": "Between none and one a turn: an arm whose highball is taken on most turns, or on none, loses; of arms in range, the one whose share of turns sits nearer a third.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "whole runs, three acts x 40 dev seeds",
+   "arms": [
+    {
+     "name": "two-and-cinders",
+     "sets": {}
+    },
+    {
+     "name": "one-energy",
+     "sets": {
+      "tuning.mech.train.highball": 1
+     }
+    },
+    {
+     "name": "cinders-stay",
+     "sets": {
+      "tuning.mech.ash.cinders": "stay"
+     }
+    }
+   ]
+  },
+  {
+   "id": "plays-itself",
+   "from": "synthesis 12.3 F3, 13.2, 14 decision 5; LN223, LN287",
+   "measure": "The strict share of fights the train plays by itself (from that turn, ending every turn with nothing played still wins with half the foes' health standing), by act; the hard fights and bosses it reaches; and the share of later turns whose best play differs from doing nothing, over whole runs of 40 dev seeds.",
+   "direction": "Better where the share rises from Act 1 to Act 3, is rare in Act 1, and reaches a hard fight or a boss in some runs, while the later turns that differ from doing nothing stay above three in four.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "whole runs, three acts x 40 dev seeds; the second arm takes a Berth after each boss beaten, its card the run's best car (players/forks.ts)",
+   "arms": [
+    {
+     "name": "berths-rare",
+     "sets": {}
+    },
+    {
+     "name": "berth-a-boss",
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "id": "car-hit",
+   "from": "synthesis 3.7, 12.3 F4, 14 decision 6; LN285; the T3 referee's finding 4",
+   "measure": "Cars knocked loose and laid again a fight, and the cars' share of the damage dealt in Alongside fights, by act; beside them the strict share by act (fork plays-itself's measure), over whole runs of 40 dev seeds.",
+   "direction": "The built arm is kept while the cars' share of damage in Alongside fights stays above a fifth and the strict share still rises by act; else the arm that keeps both.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "whole runs, three acts x 40 dev seeds",
+   "arms": [
+    {
+     "name": "loose",
+     "sets": {}
+    },
+    {
+     "name": "hold",
+     "sets": {
+      "tuning.mech.train.carHit": "hold"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dining-car",
+   "from": "synthesis 4 (reading 3), 12.3 F5, 14 decision 8",
+   "measure": "Dining Car's pick rate by the harness's drafter and its payback turn (LN280's first number), beside the other jade cars (Salvage Crew, Mail Car, Pressure Valve), over whole runs of 40 dev seeds.",
+   "direction": "Better where it is not picked over every other jade card and pays back no sooner than they do; the owner's wording is kept unless it fails that and the other arm passes.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "whole runs, three acts x 40 dev seeds",
+   "arms": [
+    {
+     "name": "as-worded",
+     "sets": {}
+    },
+    {
+     "name": "past-hand",
+     "sets": {
+      "cards.dining_car.mech.train.coupled.0.0.hears": "thirdPast",
+      "cards.dining_car.mech.train.coupled.1.0.hears": "thirdPast"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hook",
+   "from": "synthesis 10.1, 12.3 F6, 14 decision 7",
+   "measure": "The share of the cards the Hangman's hook takes that are starters, and the Act 1 boss fight's health lost and share won, over Act 1 with health carried, 40 dev seeds.",
+   "direction": "Better where under half of what the hook takes is a starter, or where giving it a starter costs the player something (bait has a price).",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "Act 1 runs with health carried x 40 dev seeds",
+   "arms": [
+    {
+     "name": "for-fight",
+     "sets": {}
+    },
+    {
+     "name": "for-run",
+     "sets": {
+      "tuning.mech.train.hook": "run"
+     }
+    },
+    {
+     "name": "with-flatcar",
+     "sets": {
+      "tuning.mech.train.hook": "flatcar"
+     }
+    }
+   ]
+  },
+  {
+   "id": "stacking",
+   "from": "synthesis 8.2, 12.3 F7; L26",
+   "measure": "Health saved by a second deck-manipulation card against the first (a second Salvage Crew, a second Mail Car), over the nine plain fights from full health at Act 2's size, 40 dev seeds; the second arm adds a Whistle Stop, the card that pays for the second.",
+   "direction": "Higher is better: the second use saves more health than the first (L26).",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "the plain deck with none, one and two copies x the nine plain fights x 40 dev seeds",
+   "arms": [
+    {
+     "name": "as-built",
+     "sets": {}
+    },
+    {
+     "name": "with-payoff",
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "id": "chain",
+   "from": "synthesis 3.3; LN285; the T3 referee's finding 6",
+   "measure": "The Works deck with its partners: its best turn's damage and its late damage a turn over the starter's (the routes measure's shape on the long dummy), and fights at the turn cap; over whole runs, the strict share of fights the train plays by itself by act.",
+   "direction": "Higher late damage for the Works is better (act-again cards multiply, the bold rows) so long as no fight runs to the turn cap and the strict share still rises by act.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "the Works deck x the long dummy x 24 fights; whole runs x 40 dev seeds",
+   "arms": [
+    {
+     "name": "none",
+     "sets": {}
+    },
+    {
+     "name": "loop",
+     "sets": {
+      "tuning.mech.train.chain": "loop"
+     }
+    }
+   ]
+  },
+  {
+   "id": "flying-switch",
+   "from": "synthesis 8.3; LN285, LN139; the T3 referee's finding 5",
+   "measure": "Runs won and health lost a fight with Flying Switch bolted on from the run's start, against the same runs with no fitting and with Brass Bell from the start, 40 dev seeds.",
+   "direction": "Better where its lift over no fitting is no larger than Brass Bell's: a power-up that keeps no place lifts every card (LN139).",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "whole runs x 40 dev seeds, with Flying Switch, with Brass Bell, and with neither",
+   "arms": [
+    {
+     "name": "free",
+     "sets": {}
+    },
+    {
+     "name": "flatcar",
+     "sets": {
+      "tuning.mech.train.flyingSwitch": "flatcar"
+     }
+    },
+    {
+     "name": "idle",
+     "sets": {
+      "tuning.mech.train.flyingSwitch": "idle"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hopper",
+   "from": "synthesis 8.1 (Ash); LN285; the T3 referee's finding 7",
+   "measure": "The Ash deck's late damage a turn (the routes measure's shape) with its two Ash Hoppers, against the same deck with two Rivet Guns in their place, by a player made to highball each turn and by the reference player.",
+   "direction": "Higher is better for the Ash deck over the Rivet Gun deck: the route's payoff adds something.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts); and the highball player: the reference player made to highball each turn it can pay for",
+   "population": "the Ash deck and the Rivet Gun deck x the long dummy x 24 fights, for each player",
+   "arms": [
+    {
+     "name": "one",
+     "sets": {}
+    },
+    {
+     "name": "every",
+     "sets": {
+      "cards.ash_hopper.mech.train.coupled.0.0.n": "all",
+      "cards.ash_hopper.mech.train.coupled.1.0.n": "all"
+     }
+    }
+   ]
+  },
+  {
+   "id": "armour-plate",
+   "from": "synthesis 4 (the mended cards); LN285; the T3 referee's finding 9",
+   "measure": "Armour Plate's Block a fight by trouble mark, against a Cowcatcher on the same flatcar, over the nine plain fights at Act 2's size, 40 dev seeds.",
+   "direction": "Kept where it gives more Block than the Cowcatcher in Alongside and Aboard fights and is no dead car in Ahead fights (at least half the Cowcatcher's Block there).",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+   "population": "a plain deck with Armour Plate, and the same with a Cowcatcher in its place x the nine plain fights x 40 dev seeds",
+   "arms": [
+    {
+     "name": "armour-plate",
+     "sets": {}
+    },
+    {
+     "name": "cowcatcher",
+     "sets": {}
+    }
+   ]
+  },
+  {
+   "id": "town",
+   "from": "synthesis 10.2; LN284, LN285, LN154; the T3 referee's finding 10",
+   "measure": "The Company Town's fight by a deck whose every attack is coupled and that holds no Semaphore: fights run to the turn cap and the share won, 40 dev seeds; beside it the reference player's Town fights with the Act 2 decks.",
+   "direction": "Better where no fight runs to the turn cap (LN154) and the train-only deck can still lose (the question stays the player's).",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts); and the train-only player: lays every attack, plays only Block",
+   "population": "the Act 2 decks and a train-only deck x the Company Town x 40 dev seeds",
+   "arms": [
+    {
+     "name": "none",
+     "sets": {}
+    },
+    {
+     "name": "carry",
+     "sets": {
+      "tuning.mech.train.overflow": "carry"
+     }
+    }
+   ]
+  }
+ ],
+ "job": {
+  "what": "last-train's train forks on the real modules, each arm on its population for its fork's players (players/forks.ts), with LN280's four numbers on every arm",
+  "arms": 27,
+  "seeds": 40,
+  "interval": "whole runs of 40 dev seeds, paired by seed across arms: a difference in runs won under about seven runs is noise (binomial at the 10 to 25% won read at four seeds); a share of fights, read over the about 200 Act 1 fights a population of whole runs plays, about 0.07 either way, and wider in Acts 2 and 3 while runs end in Act 1; LN280's payback and every-flatcar-against-half are read on the chunk's first 8 seeds, a direction and not a size (measured by the forks unit, T4 r1, 2026-12-13)",
+  "chunks": [
+   {
+    "id": "first-fire-at-coupling",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "first-fire",
+     "--arm",
+     "at-coupling",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "first-fire-next-run",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "first-fire",
+     "--arm",
+     "next-run",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "highball-two-and-cinders",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "highball",
+     "--arm",
+     "two-and-cinders",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "highball-one-energy",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "highball",
+     "--arm",
+     "one-energy",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "highball-cinders-stay",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "highball",
+     "--arm",
+     "cinders-stay",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "plays-itself-berths-rare",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "plays-itself",
+     "--arm",
+     "berths-rare",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "plays-itself-berth-a-boss",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "plays-itself",
+     "--arm",
+     "berth-a-boss",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "car-hit-loose",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "car-hit",
+     "--arm",
+     "loose",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "car-hit-hold",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "car-hit",
+     "--arm",
+     "hold",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "dining-car-as-worded",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "dining-car",
+     "--arm",
+     "as-worded",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "dining-car-past-hand",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "dining-car",
+     "--arm",
+     "past-hand",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hook-for-fight",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "hook",
+     "--arm",
+     "for-fight",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hook-for-run",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "hook",
+     "--arm",
+     "for-run",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hook-with-flatcar",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "hook",
+     "--arm",
+     "with-flatcar",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "stacking-as-built",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "stacking",
+     "--arm",
+     "as-built",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "stacking-with-payoff",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "stacking",
+     "--arm",
+     "with-payoff",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "chain-none",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "chain",
+     "--arm",
+     "none",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "chain-loop",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "chain",
+     "--arm",
+     "loop",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "flying-switch-free",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "flying-switch",
+     "--arm",
+     "free",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "flying-switch-flatcar",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "flying-switch",
+     "--arm",
+     "flatcar",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "flying-switch-idle",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "flying-switch",
+     "--arm",
+     "idle",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hopper-one",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "hopper",
+     "--arm",
+     "one",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hopper-every",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "hopper",
+     "--arm",
+     "every",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "armour-plate-armour-plate",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "armour-plate",
+     "--arm",
+     "armour-plate",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "armour-plate-cowcatcher",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "armour-plate",
+     "--arm",
+     "cowcatcher",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "town-none",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "town",
+     "--arm",
+     "none",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "town-carry",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "town",
+     "--arm",
+     "carry",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   }
+  ],
+  "chunkThreadSeconds": 360,
+  "workers": 4,
+  "wallBudget": 21600,
+  "cwd": "."
+ }
+}
