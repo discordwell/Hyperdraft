@@ -3235,6 +3235,25 @@ CHAMPION_OF_DUSAN = make_creature(
     rarity="common",
 )
 
+def craterhoof_behemoth_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: your creatures gain trample and get +X/+X until end of turn,
+    X the number of creatures you control."""
+    def enters(event: Event, st: GameState) -> list[Event]:
+        mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
+                and CardType.CREATURE in o.characteristics.types]
+        x = len(mine)
+        events = []
+        for o in mine:
+            events.append(Event(type=EventType.PT_MODIFICATION,
+                                payload={'object_id': o.id, 'power_mod': x, 'toughness_mod': x,
+                                         'duration': 'end_of_turn'}, source=obj.id))
+            events.append(Event(type=EventType.GRANT_KEYWORD,
+                                payload={'object_id': o.id, 'keyword': 'trample', 'duration': 'end_of_turn'},
+                                source=obj.id))
+        return events
+    return [make_etb_trigger(obj, enters)]
+
+
 CRATERHOOF_BEHEMOTH = make_creature(
     name="Craterhoof Behemoth",
     power=5, toughness=5,
@@ -3243,6 +3262,7 @@ CRATERHOOF_BEHEMOTH = make_creature(
     subtypes={"Beast"},
     text="Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.",
     rarity="mythic",
+    setup_interceptors=craterhoof_behemoth_setup,
 )
 
 DRAGON_SNIPER = make_creature(

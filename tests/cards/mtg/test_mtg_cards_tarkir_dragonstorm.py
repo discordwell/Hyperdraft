@@ -235,3 +235,22 @@ def test_winternight_stories_draws_three_then_discards_two_or_a_creature():
     with play(t.game):
         t.resolve(answers=[[bear.id]])  # one creature card is enough
     assert bear.zone == ZoneType.GRAVEYARD and len(t.hand()) == 6 and stories.zone == ZoneType.EXILE
+
+
+@card_test(TKR, "Craterhoof Behemoth", text_sha="0aef1f82d2614af9b1c8d5a8bd0064f74f1a3d854bbb990a12962d48a20dcc57")
+@covers("Haste",
+        "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.")
+def test_craterhoof_behemoth_pumps_your_team_by_its_size_and_gives_trample():
+    from src.engine.queries import get_power, has_ability
+    t = Table()
+    bears = [t.card(*GROUND) for _ in range(2)]
+    theirs = t.card(*GROUND, owner=t.opp)
+    hoof = t.card(TKR, "Craterhoof Behemoth", ZoneType.HAND)
+    t.lands("Forest", 8)
+    t.cast(hoof)
+    with play(t.game):
+        t.resolve()
+    assert [get_power(b, t.state) for b in bears] == [5, 5] and get_power(hoof, t.state) == 8  # X = 3
+    assert all(has_ability(o, "trample", t.state) for o in bears + [hoof])
+    assert get_power(theirs, t.state) == 2 and not has_ability(theirs, "trample", t.state)
+    assert t.game.combat_manager._can_attack(hoof.id, t.you.id)  # haste

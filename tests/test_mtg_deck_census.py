@@ -358,7 +358,6 @@ def computed_gaps() -> set:
 
 KNOWN_GAPS = {
     # unwired: 21
-    ('MTG::Craterhoof Behemoth', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."'),
     ('MTG::Tersa Lightshatter', 'partial'): ('engine', 'src/engine/priority.py offers a land play only from the hand or, with a permission, the graveyard, so a land Tersa exiles cannot be played; a spell can. Kept (2 copies): MTG-11\'s Lynx-waits position casts the hasty Tersa, raised with the coordinator; missing: "You may play that card this turn."'),
     ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
     # partial: 17 (listed by hand; read from each card's code, not run)
