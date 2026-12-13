@@ -1,0 +1,46 @@
+python3 -B sim.py players --pool dev --seeds 20 --out out-dev/players.json > out-dev/players.txt
+python3 -B sim.py decks --pool dev --seeds 20 --act 2 --size 17 --players search,everything --random-decks 30 --out out-dev/decks-a2-17.json > out-dev/decks-a2-17.txt
+python3 -B sim.py decks --pool dev --seeds 20 --act 3 --size 24 --players search,everything --random-decks 30 --out out-dev/decks-a3-24.json > out-dev/decks-a3-24.txt
+python3 -B sim.py acts --pool dev --seeds 40 --act 2 --size 17 --out out-dev/acts-a2-17.json > out-dev/acts-a2-17.txt
+python3 -B sim.py acts --pool dev --seeds 40 --act 3 --size 24 --out out-dev/acts-a3-24.json > out-dev/acts-a3-24.txt
+python3 -B sim.py slow --pool dev --seeds 20 --out out-dev/slow.json > out-dev/slow.txt
+python3 -B sim.py finds --pool dev --seeds 20 --out out-dev/finds.json > out-dev/finds.txt
+python3 -B sim.py draws --pool dev --seeds 20 --out out-dev/draws.json > out-dev/draws.txt
+LONG_ACT=3 REFILL=each python3 -B sim.py routes --pool dev --seeds 20 --player search --out out-dev/routes-each.json > out-dev/routes-each.txt
+LONG_ACT=3 REFILL=clear python3 -B sim.py routes --pool dev --seeds 20 --player search --out out-dev/routes-clear.json > out-dev/routes-clear.txt
+python3 -B sim.py read --pool dev --seeds 20 --act 2 --size 17 --decks 'plain mix|prize 1|prize 2|prize 4, cover 3' --players search,stall --out out-dev/t2-prize-a2.json > out-dev/t2-prize-a2.txt
+PRIZE=kept COUNTS=0 python3 -B sim.py read --pool dev --seeds 20 --act 2 --size 17 --decks 'prize 2|prize 4, cover 3' --players search,stall --out out-dev/t2-prize-a2-kept.json > out-dev/t2-prize-a2-kept.txt
+python3 -B sim.py read --pool dev --seeds 20 --act 3 --size 24 --decks 'plain mix|prize 2|prize 4, cover 3' --players search,stall --out out-dev/t2-prize-a3.json > out-dev/t2-prize-a3.txt
+PRIZE=kept COUNTS=0 python3 -B sim.py read --pool dev --seeds 20 --act 3 --size 24 --decks 'prize 2|prize 4, cover 3' --players search,stall --out out-dev/t2-prize-a3-kept.json > out-dev/t2-prize-a3-kept.txt
+python3 -B sim.py named --pool dev --seeds 20 --act 2 --size 17 --decks 'prize 2|prize 4, cover 3' --players search,stall --out out-dev/t2-prize-acts.json > out-dev/t2-prize-acts.txt
+PRIZE=kept COUNTS=0 python3 -B sim.py named --pool dev --seeds 20 --act 2 --size 17 --decks 'prize 2|prize 4, cover 3' --players search,stall --out out-dev/t2-prize-acts-kept.json > out-dev/t2-prize-acts-kept.txt
+HUNDRED=cage python3 -B sim.py read --pool dev --seeds 20 --act 2 --size 17 --decks 'mix, 1 Hundred Days|mix, 2 Hundred Days' --players search --out out-dev/t3-hundred-a2-cage.json > out-dev/t3-hundred-a2-cage.txt
+HUNDRED=cage python3 -B sim.py read --pool dev --seeds 20 --act 3 --size 24 --decks 'mix, 1 Hundred Days|mix, 2 Hundred Days' --players search --out out-dev/t3-hundred-a3-cage.json > out-dev/t3-hundred-a3-cage.txt
+HUNDRED=half python3 -B sim.py read --pool dev --seeds 20 --act 2 --size 17 --decks 'mix, 1 Hundred Days|mix, 2 Hundred Days' --players search --out out-dev/t3-hundred-a2-half.json > out-dev/t3-hundred-a2-half.txt
+HUNDRED=half python3 -B sim.py read --pool dev --seeds 20 --act 3 --size 24 --decks 'mix, 1 Hundred Days|mix, 2 Hundred Days' --players search --out out-dev/t3-hundred-a3-half.json > out-dev/t3-hundred-a3-half.txt
+HUNDRED=three python3 -B sim.py read --pool dev --seeds 20 --act 2 --size 17 --decks 'mix, 1 Hundred Days|mix, 2 Hundred Days' --players search --out out-dev/t3-hundred-a2-three.json > out-dev/t3-hundred-a2-three.txt
+HUNDRED=three python3 -B sim.py read --pool dev --seeds 20 --act 3 --size 24 --decks 'mix, 1 Hundred Days|mix, 2 Hundred Days' --players search --out out-dev/t3-hundred-a3-three.json > out-dev/t3-hundred-a3-three.txt
+BIGLOUD=0 HORN_BASE=0 HORNX=3 python3 -B sim.py acts --pool dev --seeds 40 --act 2 --size 17 --only volume --out out-dev/t4-volume-allnoise-a2.json > out-dev/t4-volume-allnoise-a2.txt
+BIGLOUD=0 HORN_BASE=0 HORNX=3 python3 -B sim.py decks --pool dev --seeds 20 --act 3 --size 24 --players search --only volume --out out-dev/t4-volume-allnoise-a3.json > out-dev/t4-volume-allnoise-a3.txt
+python3 -B sim.py read --pool dev --seeds 20 --act 1 --size 5 --decks 'kept only|kept only, round 4' --players everything,search,slow --out out-dev/t8-kept-a1.json > out-dev/t8-kept-a1.txt
+python3 -B sim.py read --pool dev --seeds 20 --act 2 --size 5 --decks 'kept only' --players everything,search --out out-dev/t8-kept-a2.json > out-dev/t8-kept-a2.txt
+HYPE0=3 python3 -B sim.py named --pool dev --seeds 20 --act 1 --decks 'starter, Megaphone|starter, blank' --players search --out out-dev/t9-megaphone-turn.json > out-dev/t9-megaphone-turn.txt
+HYPE0=3 MEGA=power python3 -B sim.py named --pool dev --seeds 20 --act 1 --decks 'starter, Megaphone|starter, blank' --players search --out out-dev/t9-megaphone-power.json > out-dev/t9-megaphone-power.txt
+python3 -B sim.py named --pool dev --seeds 20 --act 2 --decks 'no finds but two|five blanks|three draws|five draws' --players search --out out-dev/t1-places.json > out-dev/t1-places.txt
+LOOT=none python3 -B sim.py named --pool dev --seeds 20 --act 2 --decks 'three draws|five draws' --players search --out out-dev/t1-places-freedraw.json > out-dev/t1-places-freedraw.txt
+R5=0 G2=1.7 DRAWFIRST=1 python3 -B sim.py acts --pool dev --seeds 40 --act 2 --size 17 --only 'plain mix,plain draw,hype 17,volume 17' --out out-dev/t1-round4-at-1.7.json > out-dev/t1-round4-at-1.7.txt
+BASE=1 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-BASE=1.json' > 'out-dev/arm-BASE=1.txt'
+HOLD=0 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-HOLD=0.json' > 'out-dev/arm-HOLD=0.txt'
+HOLDX=1 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-HOLDX=1.json' > 'out-dev/arm-HOLDX=1.txt'
+PANIC=0 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-PANIC=0.json' > 'out-dev/arm-PANIC=0.txt'
+LEFTOVER=need python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-LEFTOVER=need.json' > 'out-dev/arm-LEFTOVER=need.txt'
+LEFTOVER=1 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-LEFTOVER=1.json' > 'out-dev/arm-LEFTOVER=1.txt'
+CORNER=riled python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-CORNER=riled.json' > 'out-dev/arm-CORNER=riled.txt'
+CORNER=both python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-CORNER=both.json' > 'out-dev/arm-CORNER=both.txt'
+LEFT=1 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-LEFT=1.json' > 'out-dev/arm-LEFT=1.txt'
+HYPE_RULE=aimed python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-HYPE_RULE=aimed.json' > 'out-dev/arm-HYPE_RULE=aimed.txt'
+WMUL=1 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-WMUL=1.json' > 'out-dev/arm-WMUL=1.txt'
+HAND=half python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-HAND=half.json' > 'out-dev/arm-HAND=half.txt'
+LOOT=none python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-LOOT=none.json' > 'out-dev/arm-LOOT=none.txt'
+C2=1 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-C2=1.json' > 'out-dev/arm-C2=1.txt'
+B2=1.5 python3 -B sim.py variants --pool dev --seeds 20 --acts 1 --out 'out-dev/arm-B2=1.5.json' > 'out-dev/arm-B2=1.5.txt'

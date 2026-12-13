@@ -1,0 +1,126 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "read",
+  "pool": "dev",
+  "seeds": 20,
+  "players": "everything,search",
+  "player": "greedy",
+  "act": 2,
+  "size": 5,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/t8-kept-a2.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": "kept only"
+ },
+ "out": {
+  "kept only / everything": {
+   "cards": 6,
+   "fights": {
+    "n": 160,
+    "won": 75.0,
+    "lost_in_won": 26.1,
+    "turns_won": 7.3,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 5,
+    "heldhp": 20,
+    "big_cells": 100
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 20
+   }
+  },
+  "kept only / search": {
+   "cards": 6,
+   "fights": {
+    "n": 160,
+    "won": 75.0,
+    "lost_in_won": 24.9,
+    "turns_won": 6.94,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 99
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 19
+   }
+  }
+ }
+}

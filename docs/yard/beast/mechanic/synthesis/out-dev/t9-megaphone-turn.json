@@ -1,0 +1,94 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 3
+ },
+ "args": {
+  "cmd": "named",
+  "pool": "dev",
+  "seeds": 20,
+  "players": "search",
+  "player": "greedy",
+  "act": 1,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/t9-megaphone-turn.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": "starter, Megaphone|starter, blank"
+ },
+ "out": {
+  "starter, Megaphone / search": {
+   "acts": 20,
+   "of": 20,
+   "fell": {},
+   "rooms": 18.6,
+   "boss": 20,
+   "boss_lost": 18.7,
+   "boss_turns": 4.9
+  },
+  "starter, blank / search": {
+   "acts": 20,
+   "of": 20,
+   "fell": {},
+   "rooms": 19.3,
+   "boss": 20,
+   "boss_lost": 22.4,
+   "boss_turns": 5.1
+  }
+ }
+}

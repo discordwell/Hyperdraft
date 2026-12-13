@@ -1,5 +1,6 @@
 {
  "switches": {
+  "R5": true,
   "CORNER": "burst",
   "LEFTOVER": "0",
   "SHAKEN": false,
@@ -12,15 +13,21 @@
   "GROW": {
    "1": [
     1.0,
-    1.0
+    1.0,
+    1.0,
+    1
    ],
    "2": [
-    2.2,
-    1.15
+    1.5,
+    1.15,
+    2.0,
+    2
    ],
    "3": [
-    2.6,
-    1.3
+    1.7,
+    1.3,
+    2.2,
+    2
    ]
   },
   "BGROW": 1,
@@ -28,7 +35,24 @@
   "HOLDK": 0.35,
   "BEAM": 10,
   "WALLX": 3,
-  "HORNX": 3
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
  },
  "args": {
   "cmd": "routes",
@@ -44,31 +68,32 @@
   "out": "out-dev/routes-clear.json",
   "only": "",
   "acts": 0,
-  "deck": ""
+  "deck": "",
+  "decks": ""
  },
  "out": {
-  "base_turns_1_3": 20.0,
+  "base_turns_1_3": 16.82,
   "player": "search",
   "population": "20 dev seeds, the long room (three things at Act 3's size, each one caged replaced from a queue of sixty; health without end), nine turns",
   "rows": {
-   "starter": 0.88,
-   "plain 17": 0.9,
-   "crowd: scalers alone (partners swapped for plain cards)": 0.85,
-   "crowd: with partners": 1.02,
-   "crowd: partners, scalers swapped for plain cards": 0.82,
-   "crowd: among random cards": 0.88,
-   "volume: scalers alone (partners swapped for plain cards)": 0.73,
-   "volume: with partners": 1.05,
-   "volume: partners, scalers swapped for plain cards": 0.83,
-   "volume: among random cards": 0.94,
-   "hype: scalers alone (partners swapped for plain cards)": 0.7,
-   "hype: with partners": 0.77,
-   "hype: partners, scalers swapped for plain cards": 0.82,
-   "hype: among random cards": 0.87,
-   "build: scalers alone (partners swapped for plain cards)": 0.75,
-   "build: with partners": 0.82,
-   "build: partners, scalers swapped for plain cards": 0.9,
-   "build: among random cards": 0.72
+   "starter": 0.85,
+   "plain 17": 0.69,
+   "crowd: scalers alone (partners swapped for plain cards)": 0.79,
+   "crowd: with partners": 1.0,
+   "crowd: partners, scalers swapped for plain cards": 0.84,
+   "crowd: among random cards": 0.92,
+   "volume: scalers alone (partners swapped for plain cards)": 0.84,
+   "volume: with partners": 0.75,
+   "volume: partners, scalers swapped for plain cards": 0.64,
+   "volume: among random cards": 0.78,
+   "hype: scalers alone (partners swapped for plain cards)": 0.82,
+   "hype: with partners": 0.93,
+   "hype: partners, scalers swapped for plain cards": 0.66,
+   "hype: among random cards": 0.71,
+   "build: scalers alone (partners swapped for plain cards)": 0.5,
+   "build: with partners": 0.77,
+   "build: partners, scalers swapped for plain cards": 0.83,
+   "build: among random cards": 0.73
   }
  }
 }

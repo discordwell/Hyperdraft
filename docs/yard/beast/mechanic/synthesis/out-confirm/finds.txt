@@ -3,17 +3,17 @@ Found You! {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.4, "turns_won":
 Jump Scare {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.2, "turns_won": 2.73, "bursts": 7, "capped": 0, "holds": 69, "heldhp": 292, "big_cells": 79}, "acts": "20 of 20"}
 Steel Bars {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.1, "turns_won": 3.24, "bursts": 0, "capped": 0, "holds": 17, "heldhp": 70, "big_cells": 60}, "acts": "16 of 20"}
 Take Cover {"fights": {"n": 160, "won": 100.0, "lost_in_won": 7.3, "turns_won": 3.32, "bursts": 3, "capped": 0, "holds": 47, "heldhp": 166, "big_cells": 63}, "acts": "20 of 20"}
-Read Me the Rules {"fights": {"n": 160, "won": 100.0, "lost_in_won": 9.8, "turns_won": 2.91, "bursts": 10, "capped": 0, "holds": 33, "heldhp": 124, "big_cells": 78}, "acts": "19 of 20"}
+Read Me the Rules {"fights": {"n": 160, "won": 100.0, "lost_in_won": 9.8, "turns_won": 2.94, "bursts": 1, "capped": 0, "holds": 41, "heldhp": 164, "big_cells": 69}, "acts": "20 of 20"}
 Lights Out {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.7, "turns_won": 2.88, "bursts": 8, "capped": 0, "holds": 51, "heldhp": 190, "big_cells": 77}, "acts": "19 of 20"}
 Lean on It {"fights": {"n": 160, "won": 100.0, "lost_in_won": 8.0, "turns_won": 3.26, "bursts": 0, "capped": 0, "holds": 32, "heldhp": 136, "big_cells": 54}, "acts": "20 of 20"}
 Hold Still {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.2, "turns_won": 3.24, "bursts": 0, "capped": 0, "holds": 29, "heldhp": 112, "big_cells": 52}, "acts": "16 of 20"}
-A Prize Nobody Asked For {"fights": {"n": 160, "won": 100.0, "lost_in_won": 6.9, "turns_won": 3.16, "bursts": 6, "capped": 0, "holds": 45, "heldhp": 180, "big_cells": 78}, "acts": "20 of 20"}
+A Prize Nobody Asked For {"fights": {"n": 160, "won": 100.0, "lost_in_won": 8.9, "turns_won": 3.06, "bursts": 6, "capped": 0, "holds": 46, "heldhp": 188, "big_cells": 78}, "acts": "20 of 20"}
 Everybody Back In {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.4, "turns_won": 2.94, "bursts": 13, "capped": 0, "holds": 51, "heldhp": 214, "big_cells": 89}, "acts": "19 of 20"}
 Peer Pressure {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.8, "turns_won": 3.17, "bursts": 3, "capped": 0, "holds": 45, "heldhp": 178, "big_cells": 75}, "acts": "17 of 20"}
-Wall of Sound {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.0, "turns_won": 3.23, "bursts": 0, "capped": 0, "holds": 21, "heldhp": 92, "big_cells": 60}, "acts": "16 of 20"}
-Air Horn {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.1, "turns_won": 2.73, "bursts": 2, "capped": 0, "holds": 58, "heldhp": 216, "big_cells": 82}, "acts": "19 of 20"}
+Wall of Sound {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.9, "turns_won": 3.23, "bursts": 0, "capped": 0, "holds": 20, "heldhp": 86, "big_cells": 60}, "acts": "17 of 20"}
+Air Horn {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.3, "turns_won": 2.78, "bursts": 9, "capped": 0, "holds": 59, "heldhp": 210, "big_cells": 77}, "acts": "20 of 20"}
 Louder! {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.0, "turns_won": 2.94, "bursts": 1, "capped": 0, "holds": 51, "heldhp": 202, "big_cells": 80}, "acts": "18 of 20"}
-Encore {"fights": {"n": 160, "won": 100.0, "lost_in_won": 8.2, "turns_won": 2.69, "bursts": 7, "capped": 0, "holds": 40, "heldhp": 160, "big_cells": 79}, "acts": "19 of 20"}
+Encore {"fights": {"n": 160, "won": 100.0, "lost_in_won": 9.7, "turns_won": 2.88, "bursts": 0, "capped": 0, "holds": 49, "heldhp": 186, "big_cells": 70}, "acts": "20 of 20"}
 Make Some Noise! {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.8, "turns_won": 2.92, "bursts": 7, "capped": 0, "holds": 51, "heldhp": 198, "big_cells": 83}, "acts": "19 of 20"}
 Bump in the Night {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.4, "turns_won": 3.03, "bursts": 2, "capped": 0, "holds": 49, "heldhp": 196, "big_cells": 76}, "acts": "20 of 20"}
 Squeeze In {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.0, "turns_won": 3.25, "bursts": 0, "capped": 0, "holds": 17, "heldhp": 72, "big_cells": 56}, "acts": "17 of 20"}
@@ -21,17 +21,17 @@ Head Count {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.2, "turns_won":
 Creepy Mask {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.4, "turns_won": 2.77, "bursts": 7, "capped": 0, "holds": 64, "heldhp": 238, "big_cells": 81}, "acts": "19 of 20"}
 Last One In {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.3, "turns_won": 2.88, "bursts": 3, "capped": 0, "holds": 60, "heldhp": 230, "big_cells": 77}, "acts": "19 of 20"}
 Mixed Company {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.8, "turns_won": 3.31, "bursts": 0, "capped": 0, "holds": 26, "heldhp": 118, "big_cells": 54}, "acts": "15 of 20"}
-Turn It Up {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.6, "turns_won": 3.14, "bursts": 3, "capped": 0, "holds": 46, "heldhp": 186, "big_cells": 80}, "acts": "16 of 20"}
+Turn It Up {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.3, "turns_won": 2.85, "bursts": 5, "capped": 0, "holds": 59, "heldhp": 240, "big_cells": 83}, "acts": "20 of 20"}
 Hype Man {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.5, "turns_won": 3.02, "bursts": 2, "capped": 0, "holds": 49, "heldhp": 196, "big_cells": 75}, "acts": "19 of 20"}
 Wait For It {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.0, "turns_won": 3.33, "bursts": 2, "capped": 0, "holds": 48, "heldhp": 168, "big_cells": 61}, "acts": "19 of 20"}
 Go Viral {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.9, "turns_won": 3.07, "bursts": 3, "capped": 0, "holds": 45, "heldhp": 190, "big_cells": 81}, "acts": "17 of 20"}
 The Crowd Goes Wild {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.8, "turns_won": 3.06, "bursts": 3, "capped": 0, "holds": 47, "heldhp": 192, "big_cells": 81}, "acts": "18 of 20"}
-The Unboxing {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.6, "turns_won": 3.14, "bursts": 3, "capped": 0, "holds": 46, "heldhp": 186, "big_cells": 80}, "acts": "16 of 20"}
-Crowd Barrier {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.6, "turns_won": 3.14, "bursts": 3, "capped": 0, "holds": 46, "heldhp": 186, "big_cells": 80}, "acts": "16 of 20"}
+The Unboxing {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.6, "turns_won": 2.86, "bursts": 4, "capped": 0, "holds": 60, "heldhp": 254, "big_cells": 77}, "acts": "19 of 20"}
+Crowd Barrier {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.7, "turns_won": 3.05, "bursts": 0, "capped": 0, "holds": 33, "heldhp": 142, "big_cells": 77}, "acts": "18 of 20"}
 The Big Reveal {"fights": {"n": 160, "won": 100.0, "lost_in_won": 13.1, "turns_won": 3.34, "bursts": 3, "capped": 0, "holds": 33, "heldhp": 128, "big_cells": 62}, "acts": "14 of 20"}
 Cool Down {"fights": {"n": 160, "won": 100.0, "lost_in_won": 13.1, "turns_won": 3.34, "bursts": 3, "capped": 0, "holds": 33, "heldhp": 128, "big_cells": 62}, "acts": "14 of 20"}
 Reaction Shot {"fights": {"n": 160, "won": 100.0, "lost_in_won": 13.1, "turns_won": 3.33, "bursts": 3, "capped": 0, "holds": 34, "heldhp": 132, "big_cells": 64}, "acts": "14 of 20"}
-Megaphone {"fights": {"n": 160, "won": 100.0, "lost_in_won": 11.8, "turns_won": 3.06, "bursts": 3, "capped": 0, "holds": 47, "heldhp": 192, "big_cells": 81}, "acts": "18 of 20"}
+Megaphone {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.6, "turns_won": 3.14, "bursts": 3, "capped": 0, "holds": 46, "heldhp": 186, "big_cells": 80}, "acts": "16 of 20"}
 Double Up {"fights": {"n": 160, "won": 99.4, "lost_in_won": 12.3, "turns_won": 3.28, "bursts": 3, "capped": 0, "holds": 22, "heldhp": 94, "big_cells": 64}, "acts": "14 of 20"}
 Rattle the Bars {"fights": {"n": 160, "won": 100.0, "lost_in_won": 13.1, "turns_won": 3.31, "bursts": 3, "capped": 0, "holds": 36, "heldhp": 144, "big_cells": 65}, "acts": "15 of 20"}
 Behind the Bars {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.8, "turns_won": 3.38, "bursts": 3, "capped": 0, "holds": 68, "heldhp": 198, "big_cells": 60}, "acts": "20 of 20"}
@@ -40,4 +40,4 @@ Lean In Hard {"fights": {"n": 160, "won": 100.0, "lost_in_won": 8.9, "turns_won"
 Check the Locks {"fights": {"n": 160, "won": 99.4, "lost_in_won": 11.4, "turns_won": 3.16, "bursts": 4, "capped": 0, "holds": 34, "heldhp": 130, "big_cells": 64}, "acts": "19 of 20"}
 Selfie {"fights": {"n": 160, "won": 100.0, "lost_in_won": 9.8, "turns_won": 3.03, "bursts": 0, "capped": 0, "holds": 57, "heldhp": 214, "big_cells": 73}, "acts": "20 of 20"}
 Never Seen Anything Like It {"fights": {"n": 160, "won": 100.0, "lost_in_won": 12.6, "turns_won": 3.14, "bursts": 3, "capped": 0, "holds": 46, "heldhp": 186, "big_cells": 80}, "acts": "16 of 20"}
-A Hundred Days {"fights": {"n": 160, "won": 100.0, "lost_in_won": 8.0, "turns_won": 2.72, "bursts": 2, "capped": 0, "holds": 15, "heldhp": 62, "big_cells": 42}, "acts": "20 of 20"}
+A Hundred Days {"fights": {"n": 160, "won": 100.0, "lost_in_won": 10.3, "turns_won": 3.18, "bursts": 2, "capped": 0, "holds": 12, "heldhp": 52, "big_cells": 47}, "acts": "16 of 20"}

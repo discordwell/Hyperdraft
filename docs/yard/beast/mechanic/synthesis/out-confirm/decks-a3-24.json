@@ -1,5 +1,6 @@
 {
  "switches": {
+  "R5": true,
   "CORNER": "burst",
   "LEFTOVER": "0",
   "SHAKEN": false,
@@ -12,15 +13,21 @@
   "GROW": {
    "1": [
     1.0,
-    1.0
+    1.0,
+    1.0,
+    1
    ],
    "2": [
-    2.2,
-    1.15
+    1.5,
+    1.15,
+    2.0,
+    2
    ],
    "3": [
-    2.6,
-    1.3
+    1.7,
+    1.3,
+    2.2,
+    2
    ]
   },
   "BGROW": 1,
@@ -28,7 +35,24 @@
   "HOLDK": 0.35,
   "BEAM": 10,
   "WALLX": 3,
-  "HORNX": 3
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
  },
  "args": {
   "cmd": "decks",
@@ -44,57 +68,58 @@
   "out": "out-confirm/decks-a3-24.json",
   "only": "",
   "acts": 0,
-  "deck": ""
+  "deck": "",
+  "decks": ""
  },
  "out": {
   "volume 24 among random cards / search": {
    "fights": {
     "n": 120,
-    "won": 15.8,
-    "lost_in_won": 54.6,
-    "turns_won": 7.63,
+    "won": 2.5,
+    "lost_in_won": 66.3,
+    "turns_won": 7.33,
     "bursts": 0,
     "capped": 0,
-    "holds": 41,
-    "heldhp": 298,
-    "big_cells": 63
+    "holds": 88,
+    "heldhp": 382,
+    "big_cells": 31
    },
    "boss": {
     "n": 120,
-    "won": 15.8,
-    "lost_in_won": 54.6,
-    "turns_won": 7.63,
+    "won": 2.5,
+    "lost_in_won": 66.3,
+    "turns_won": 7.33,
     "bursts": 0,
     "capped": 0,
-    "holds": 41,
-    "heldhp": 298,
-    "big_cells": 63
+    "holds": 88,
+    "heldhp": 382,
+    "big_cells": 31
    },
    "decks": 30,
-   "decks_that_win_half": 4
+   "decks_that_win_half": 0
   },
   "hype 24 among random cards / search": {
    "fights": {
     "n": 120,
-    "won": 2.5,
-    "lost_in_won": 64,
-    "turns_won": 8,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
     "bursts": 0,
     "capped": 0,
-    "holds": 61,
-    "heldhp": 410,
-    "big_cells": 38
+    "holds": 87,
+    "heldhp": 412,
+    "big_cells": 30
    },
    "boss": {
     "n": 120,
-    "won": 2.5,
-    "lost_in_won": 64,
-    "turns_won": 8,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
     "bursts": 0,
     "capped": 0,
-    "holds": 61,
-    "heldhp": 410,
-    "big_cells": 38
+    "holds": 87,
+    "heldhp": 412,
+    "big_cells": 30
    },
    "decks": 30,
    "decks_that_win_half": 0
@@ -102,14 +127,14 @@
   "starter / search": {
    "fights": {
     "n": 160,
-    "won": 75.0,
-    "lost_in_won": 31.8,
-    "turns_won": 5.18,
+    "won": 87.5,
+    "lost_in_won": 21.7,
+    "turns_won": 4,
     "bursts": 0,
     "capped": 0,
-    "holds": 40,
-    "heldhp": 230,
-    "big_cells": 31
+    "holds": 26,
+    "heldhp": 96,
+    "big_cells": 64
    },
    "boss": {
     "n": 20,
@@ -118,94 +143,94 @@
     "turns_won": null,
     "bursts": 0,
     "capped": 0,
-    "holds": 9,
-    "heldhp": 54,
-    "big_cells": 0
+    "holds": 2,
+    "heldhp": 8,
+    "big_cells": 12
    }
   },
   "starter / everything": {
    "fights": {
     "n": 160,
-    "won": 65.0,
-    "lost_in_won": 35.5,
-    "turns_won": 5.85,
-    "bursts": 88,
+    "won": 86.9,
+    "lost_in_won": 27.3,
+    "turns_won": 4.52,
+    "bursts": 70,
     "capped": 0,
-    "holds": 43,
-    "heldhp": 166,
-    "big_cells": 3
+    "holds": 55,
+    "heldhp": 214,
+    "big_cells": 33
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 7,
+    "bursts": 6,
     "capped": 0,
     "holds": 9,
-    "heldhp": 34,
-    "big_cells": 0
+    "heldhp": 32,
+    "big_cells": 7
    }
   },
   "plain mix 24 / search": {
    "fights": {
     "n": 160,
-    "won": 88.8,
-    "lost_in_won": 16.4,
-    "turns_won": 4.41,
+    "won": 87.5,
+    "lost_in_won": 12.0,
+    "turns_won": 3.19,
     "bursts": 1,
     "capped": 0,
     "holds": 55,
-    "heldhp": 254,
-    "big_cells": 38
-   },
-   "boss": {
-    "n": 20,
-    "won": 10.0,
-    "lost_in_won": 67,
-    "turns_won": 9,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 6,
-    "heldhp": 38,
-    "big_cells": 9
-   }
-  },
-  "plain mix 24 / everything": {
-   "fights": {
-    "n": 160,
-    "won": 65.0,
-    "lost_in_won": 31.0,
-    "turns_won": 5.6,
-    "bursts": 272,
-    "capped": 0,
-    "holds": 69,
-    "heldhp": 306,
-    "big_cells": 12
+    "heldhp": 234,
+    "big_cells": 47
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 30,
+    "bursts": 0,
     "capped": 0,
-    "holds": 6,
-    "heldhp": 26,
-    "big_cells": 3
+    "holds": 3,
+    "heldhp": 16,
+    "big_cells": 7
+   }
+  },
+  "plain mix 24 / everything": {
+   "fights": {
+    "n": 160,
+    "won": 70.6,
+    "lost_in_won": 26.6,
+    "turns_won": 4.45,
+    "bursts": 234,
+    "capped": 0,
+    "holds": 56,
+    "heldhp": 222,
+    "big_cells": 24
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 24,
+    "capped": 0,
+    "holds": 3,
+    "heldhp": 16,
+    "big_cells": 4
    }
   },
   "plain draw 24 / search": {
    "fights": {
     "n": 160,
     "won": 87.5,
-    "lost_in_won": 16.0,
-    "turns_won": 4.25,
-    "bursts": 10,
+    "lost_in_won": 9.6,
+    "turns_won": 3.15,
+    "bursts": 1,
     "capped": 0,
-    "holds": 34,
-    "heldhp": 156,
-    "big_cells": 47
+    "holds": 29,
+    "heldhp": 126,
+    "big_cells": 59
    },
    "boss": {
     "n": 20,
@@ -214,70 +239,166 @@
     "turns_won": null,
     "bursts": 0,
     "capped": 0,
-    "holds": 5,
-    "heldhp": 38,
-    "big_cells": 8
+    "holds": 2,
+    "heldhp": 4,
+    "big_cells": 10
    }
   },
   "plain draw 24 / everything": {
    "fights": {
     "n": 160,
-    "won": 78.1,
-    "lost_in_won": 24.5,
-    "turns_won": 5.05,
-    "bursts": 152,
+    "won": 75.6,
+    "lost_in_won": 19.5,
+    "turns_won": 3.88,
+    "bursts": 141,
     "capped": 0,
-    "holds": 29,
-    "heldhp": 124,
-    "big_cells": 35
+    "holds": 32,
+    "heldhp": 118,
+    "big_cells": 37
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 18,
+    "bursts": 14,
     "capped": 0,
-    "holds": 3,
-    "heldhp": 12,
-    "big_cells": 6
+    "holds": 2,
+    "heldhp": 10,
+    "big_cells": 7
    }
   },
   "plain fright 24 / search": {
    "fights": {
     "n": 160,
-    "won": 88.8,
-    "lost_in_won": 20.9,
-    "turns_won": 4.18,
-    "bursts": 1,
+    "won": 89.4,
+    "lost_in_won": 13.7,
+    "turns_won": 3.19,
+    "bursts": 3,
     "capped": 0,
-    "holds": 55,
-    "heldhp": 240,
-    "big_cells": 47
+    "holds": 68,
+    "heldhp": 320,
+    "big_cells": 58
    },
    "boss": {
     "n": 20,
-    "won": 10.0,
-    "lost_in_won": 68,
-    "turns_won": 8,
+    "won": 15.0,
+    "lost_in_won": 68.7,
+    "turns_won": 7,
     "bursts": 0,
     "capped": 0,
-    "holds": 6,
-    "heldhp": 38,
-    "big_cells": 5
+    "holds": 8,
+    "heldhp": 40,
+    "big_cells": 8
    }
   },
   "plain fright 24 / everything": {
    "fights": {
     "n": 160,
-    "won": 47.5,
-    "lost_in_won": 31.0,
-    "turns_won": 5.01,
-    "bursts": 313,
+    "won": 51.2,
+    "lost_in_won": 26.6,
+    "turns_won": 4.04,
+    "bursts": 304,
     "capped": 0,
-    "holds": 61,
-    "heldhp": 224,
-    "big_cells": 15
+    "holds": 35,
+    "heldhp": 148,
+    "big_cells": 32
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 27,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 5
+   }
+  },
+  "plain bars 24 / search": {
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 13.2,
+    "turns_won": 3.22,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 37,
+    "heldhp": 180,
+    "big_cells": 54
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 4,
+    "heldhp": 18,
+    "big_cells": 6
+   }
+  },
+  "plain bars 24 / everything": {
+   "fights": {
+    "n": 160,
+    "won": 83.8,
+    "lost_in_won": 23.5,
+    "turns_won": 4.31,
+    "bursts": 124,
+    "capped": 0,
+    "holds": 25,
+    "heldhp": 100,
+    "big_cells": 29
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 10,
+    "capped": 0,
+    "holds": 1,
+    "heldhp": 4,
+    "big_cells": 5
+   }
+  },
+  "plain cover 24 / search": {
+   "fights": {
+    "n": 160,
+    "won": 88.8,
+    "lost_in_won": 11.0,
+    "turns_won": 3.5,
+    "bursts": 7,
+    "capped": 0,
+    "holds": 106,
+    "heldhp": 502,
+    "big_cells": 54
+   },
+   "boss": {
+    "n": 20,
+    "won": 10.0,
+    "lost_in_won": 67,
+    "turns_won": 8,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 10,
+    "heldhp": 54,
+    "big_cells": 7
+   }
+  },
+  "plain cover 24 / everything": {
+   "fights": {
+    "n": 160,
+    "won": 57.5,
+    "lost_in_won": 28.3,
+    "turns_won": 4.92,
+    "bursts": 339,
+    "capped": 0,
+    "holds": 76,
+    "heldhp": 308,
+    "big_cells": 25
    },
    "boss": {
     "n": 20,
@@ -286,334 +407,94 @@
     "turns_won": null,
     "bursts": 31,
     "capped": 0,
-    "holds": 8,
-    "heldhp": 24,
+    "holds": 7,
+    "heldhp": 32,
     "big_cells": 4
    }
   },
-  "plain bars 24 / search": {
+  "plain scares 24 / search": {
    "fights": {
     "n": 160,
-    "won": 87.5,
-    "lost_in_won": 19.0,
-    "turns_won": 4.55,
-    "bursts": 1,
+    "won": 88.1,
+    "lost_in_won": 9.2,
+    "turns_won": 3.41,
+    "bursts": 5,
     "capped": 0,
-    "holds": 37,
-    "heldhp": 160,
-    "big_cells": 44
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 3,
-    "heldhp": 14,
-    "big_cells": 10
-   }
-  },
-  "plain bars 24 / everything": {
-   "fights": {
-    "n": 160,
-    "won": 79.4,
-    "lost_in_won": 28.1,
-    "turns_won": 5.48,
-    "bursts": 142,
-    "capped": 0,
-    "holds": 42,
-    "heldhp": 194,
-    "big_cells": 18
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 10,
-    "capped": 0,
-    "holds": 4,
-    "heldhp": 18,
-    "big_cells": 5
-   }
-  },
-  "crowd 24 / search": {
-   "fights": {
-    "n": 160,
-    "won": 77.5,
-    "lost_in_won": 39.4,
-    "turns_won": 5.29,
-    "bursts": 2,
-    "capped": 0,
-    "holds": 63,
-    "heldhp": 304,
-    "big_cells": 56
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 6,
-    "heldhp": 38,
-    "big_cells": 9
-   }
-  },
-  "crowd 24 / everything": {
-   "fights": {
-    "n": 160,
-    "won": 26.9,
-    "lost_in_won": 45.6,
-    "turns_won": 6.05,
-    "bursts": 229,
-    "capped": 0,
-    "holds": 43,
-    "heldhp": 192,
-    "big_cells": 15
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 25,
-    "capped": 0,
-    "holds": 5,
-    "heldhp": 26,
-    "big_cells": 3
-   }
-  },
-  "crowd 24 swapped / search": {
-   "fights": {
-    "n": 160,
-    "won": 87.5,
-    "lost_in_won": 18.2,
-    "turns_won": 4.8,
-    "bursts": 1,
-    "capped": 0,
-    "holds": 47,
-    "heldhp": 212,
-    "big_cells": 46
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 8,
-    "heldhp": 48,
-    "big_cells": 9
-   }
-  },
-  "crowd 24 swapped / everything": {
-   "fights": {
-    "n": 160,
-    "won": 74.4,
-    "lost_in_won": 27.3,
-    "turns_won": 5.73,
-    "bursts": 193,
-    "capped": 0,
-    "holds": 46,
-    "heldhp": 184,
-    "big_cells": 24
+    "holds": 71,
+    "heldhp": 324,
+    "big_cells": 50
    },
    "boss": {
     "n": 20,
     "won": 5.0,
     "lost_in_won": 69,
-    "turns_won": 10,
-    "bursts": 12,
+    "turns_won": 8,
+    "bursts": 0,
     "capped": 0,
-    "holds": 7,
-    "heldhp": 30,
+    "holds": 5,
+    "heldhp": 26,
     "big_cells": 5
    }
   },
-  "crowd 24 alone / search": {
+  "plain scares 24 / everything": {
    "fights": {
     "n": 160,
-    "won": 87.5,
-    "lost_in_won": 21.8,
-    "turns_won": 5.06,
-    "bursts": 2,
+    "won": 70.6,
+    "lost_in_won": 25.3,
+    "turns_won": 4.97,
+    "bursts": 280,
     "capped": 0,
     "holds": 66,
-    "heldhp": 298,
-    "big_cells": 36
+    "heldhp": 290,
+    "big_cells": 31
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 0,
+    "bursts": 24,
     "capped": 0,
-    "holds": 8,
-    "heldhp": 50,
-    "big_cells": 3
-   }
-  },
-  "crowd 24 alone / everything": {
-   "fights": {
-    "n": 160,
-    "won": 64.4,
-    "lost_in_won": 33.0,
-    "turns_won": 6.38,
-    "bursts": 240,
-    "capped": 0,
-    "holds": 53,
-    "heldhp": 226,
-    "big_cells": 15
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 22,
-    "capped": 0,
-    "holds": 7,
-    "heldhp": 30,
-    "big_cells": 3
-   }
-  },
-  "volume 24 / search": {
-   "fights": {
-    "n": 160,
-    "won": 94.4,
-    "lost_in_won": 25.2,
-    "turns_won": 3.84,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 65,
-    "heldhp": 322,
-    "big_cells": 75
-   },
-   "boss": {
-    "n": 20,
-    "won": 60.0,
-    "lost_in_won": 62,
-    "turns_won": 6.58,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 7,
-    "heldhp": 36,
-    "big_cells": 11
-   }
-  },
-  "volume 24 / everything": {
-   "fights": {
-    "n": 160,
-    "won": 31.2,
-    "lost_in_won": 34.6,
-    "turns_won": 4.64,
-    "bursts": 305,
-    "capped": 0,
-    "holds": 35,
-    "heldhp": 134,
-    "big_cells": 29
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 33,
-    "capped": 0,
-    "holds": 3,
-    "heldhp": 10,
+    "holds": 5,
+    "heldhp": 26,
     "big_cells": 6
    }
   },
-  "volume 24 swapped / search": {
+  "plain aimed 24 / search": {
    "fights": {
     "n": 160,
-    "won": 91.2,
-    "lost_in_won": 15.7,
-    "turns_won": 4.53,
+    "won": 88.1,
+    "lost_in_won": 10.8,
+    "turns_won": 3.25,
     "bursts": 5,
     "capped": 0,
-    "holds": 65,
-    "heldhp": 288,
-    "big_cells": 52
-   },
-   "boss": {
-    "n": 20,
-    "won": 30.0,
-    "lost_in_won": 63.5,
-    "turns_won": 9.33,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 7,
-    "heldhp": 48,
-    "big_cells": 12
-   }
-  },
-  "volume 24 swapped / everything": {
-   "fights": {
-    "n": 160,
-    "won": 68.8,
-    "lost_in_won": 28.0,
-    "turns_won": 5.77,
-    "bursts": 291,
-    "capped": 0,
-    "holds": 61,
-    "heldhp": 262,
-    "big_cells": 18
+    "holds": 74,
+    "heldhp": 336,
+    "big_cells": 61
    },
    "boss": {
     "n": 20,
     "won": 5.0,
-    "lost_in_won": 64,
-    "turns_won": 9,
-    "bursts": 27,
-    "capped": 0,
-    "holds": 8,
-    "heldhp": 40,
-    "big_cells": 5
-   }
-  },
-  "volume 24 alone / search": {
-   "fights": {
-    "n": 160,
-    "won": 89.4,
-    "lost_in_won": 17.8,
-    "turns_won": 4.46,
-    "bursts": 2,
-    "capped": 0,
-    "holds": 57,
-    "heldhp": 286,
-    "big_cells": 52
-   },
-   "boss": {
-    "n": 20,
-    "won": 15.0,
-    "lost_in_won": 64.3,
-    "turns_won": 9,
+    "lost_in_won": 69,
+    "turns_won": 7,
     "bursts": 0,
     "capped": 0,
-    "holds": 6,
-    "heldhp": 40,
-    "big_cells": 9
+    "holds": 8,
+    "heldhp": 42,
+    "big_cells": 8
    }
   },
-  "volume 24 alone / everything": {
+  "plain aimed 24 / everything": {
    "fights": {
     "n": 160,
-    "won": 68.1,
-    "lost_in_won": 26.6,
-    "turns_won": 5.48,
-    "bursts": 215,
+    "won": 64.4,
+    "lost_in_won": 28.8,
+    "turns_won": 4.67,
+    "bursts": 301,
     "capped": 0,
-    "holds": 44,
-    "heldhp": 194,
-    "big_cells": 20
+    "holds": 70,
+    "heldhp": 298,
+    "big_cells": 38
    },
    "boss": {
     "n": 20,
@@ -623,69 +504,117 @@
     "bursts": 23,
     "capped": 0,
     "holds": 6,
-    "heldhp": 26,
-    "big_cells": 5
+    "heldhp": 32,
+    "big_cells": 7
    }
   },
-  "hype 24 / search": {
+  "crowd 24 / search": {
    "fights": {
     "n": 160,
-    "won": 92.5,
-    "lost_in_won": 31.9,
-    "turns_won": 4.51,
-    "bursts": 3,
+    "won": 86.2,
+    "lost_in_won": 27.1,
+    "turns_won": 4.05,
+    "bursts": 11,
     "capped": 0,
-    "holds": 59,
-    "heldhp": 278,
-    "big_cells": 45
+    "holds": 56,
+    "heldhp": 230,
+    "big_cells": 57
    },
    "boss": {
     "n": 20,
-    "won": 50.0,
-    "lost_in_won": 60,
-    "turns_won": 5.7,
-    "bursts": 0,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 1,
     "capped": 0,
-    "holds": 10,
-    "heldhp": 52,
-    "big_cells": 5
+    "holds": 5,
+    "heldhp": 14,
+    "big_cells": 9
    }
   },
-  "hype 24 / everything": {
+  "crowd 24 / everything": {
    "fights": {
     "n": 160,
-    "won": 30.0,
-    "lost_in_won": 39.3,
-    "turns_won": 5.02,
-    "bursts": 326,
+    "won": 54.4,
+    "lost_in_won": 37.8,
+    "turns_won": 4.85,
+    "bursts": 207,
     "capped": 0,
-    "holds": 41,
-    "heldhp": 174,
-    "big_cells": 2
+    "holds": 51,
+    "heldhp": 196,
+    "big_cells": 25
    },
    "boss": {
     "n": 20,
-    "won": 10.0,
-    "lost_in_won": 59.5,
-    "turns_won": 5.5,
-    "bursts": 29,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 28,
     "capped": 0,
-    "holds": 7,
-    "heldhp": 28,
-    "big_cells": 0
+    "holds": 3,
+    "heldhp": 16,
+    "big_cells": 3
    }
   },
-  "hype 24 swapped / search": {
+  "crowd 24 alone / search": {
    "fights": {
     "n": 160,
     "won": 87.5,
-    "lost_in_won": 17.9,
-    "turns_won": 4.79,
+    "lost_in_won": 14.4,
+    "turns_won": 3.66,
+    "bursts": 5,
+    "capped": 0,
+    "holds": 54,
+    "heldhp": 258,
+    "big_cells": 73
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
     "bursts": 1,
     "capped": 0,
-    "holds": 58,
-    "heldhp": 262,
-    "big_cells": 38
+    "holds": 5,
+    "heldhp": 20,
+    "big_cells": 15
+   }
+  },
+  "crowd 24 alone / everything": {
+   "fights": {
+    "n": 160,
+    "won": 65.0,
+    "lost_in_won": 25.1,
+    "turns_won": 4.74,
+    "bursts": 219,
+    "capped": 0,
+    "holds": 56,
+    "heldhp": 222,
+    "big_cells": 32
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 22,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 20,
+    "big_cells": 6
+   }
+  },
+  "crowd 24 swapped / search": {
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 12.9,
+    "turns_won": 3.39,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 57,
+    "heldhp": 244,
+    "big_cells": 63
    },
    "boss": {
     "n": 20,
@@ -695,45 +624,237 @@
     "bursts": 0,
     "capped": 0,
     "holds": 6,
-    "heldhp": 38,
-    "big_cells": 7
+    "heldhp": 22,
+    "big_cells": 10
    }
   },
-  "hype 24 swapped / everything": {
+  "crowd 24 swapped / everything": {
    "fights": {
     "n": 160,
-    "won": 76.9,
-    "lost_in_won": 29.2,
-    "turns_won": 5.87,
-    "bursts": 205,
+    "won": 78.1,
+    "lost_in_won": 24.8,
+    "turns_won": 4.74,
+    "bursts": 191,
     "capped": 0,
-    "holds": 54,
-    "heldhp": 194,
-    "big_cells": 18
+    "holds": 40,
+    "heldhp": 162,
+    "big_cells": 31
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 19,
+    "bursts": 20,
+    "capped": 0,
+    "holds": 2,
+    "heldhp": 6,
+    "big_cells": 6
+   }
+  },
+  "volume 24 / search": {
+   "fights": {
+    "n": 160,
+    "won": 93.1,
+    "lost_in_won": 12.5,
+    "turns_won": 3.29,
+    "bursts": 6,
+    "capped": 0,
+    "holds": 42,
+    "heldhp": 218,
+    "big_cells": 75
+   },
+   "boss": {
+    "n": 20,
+    "won": 45.0,
+    "lost_in_won": 58.2,
+    "turns_won": 6.89,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 36,
+    "big_cells": 13
+   }
+  },
+  "volume 24 / everything": {
+   "fights": {
+    "n": 160,
+    "won": 60.6,
+    "lost_in_won": 24.5,
+    "turns_won": 4.04,
+    "bursts": 255,
+    "capped": 0,
+    "holds": 56,
+    "heldhp": 244,
+    "big_cells": 33
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 29,
     "capped": 0,
     "holds": 5,
-    "heldhp": 24,
-    "big_cells": 3
+    "heldhp": 26,
+    "big_cells": 5
+   }
+  },
+  "volume 24 alone / search": {
+   "fights": {
+    "n": 160,
+    "won": 88.1,
+    "lost_in_won": 10.0,
+    "turns_won": 3.31,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 58,
+    "heldhp": 234,
+    "big_cells": 63
+   },
+   "boss": {
+    "n": 20,
+    "won": 5.0,
+    "lost_in_won": 67,
+    "turns_won": 8,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 9,
+    "heldhp": 44,
+    "big_cells": 9
+   }
+  },
+  "volume 24 alone / everything": {
+   "fights": {
+    "n": 160,
+    "won": 75.0,
+    "lost_in_won": 24.0,
+    "turns_won": 4.71,
+    "bursts": 214,
+    "capped": 0,
+    "holds": 65,
+    "heldhp": 282,
+    "big_cells": 31
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 18,
+    "capped": 0,
+    "holds": 7,
+    "heldhp": 34,
+    "big_cells": 6
+   }
+  },
+  "volume 24 swapped / search": {
+   "fights": {
+    "n": 160,
+    "won": 88.1,
+    "lost_in_won": 10.3,
+    "turns_won": 3.3,
+    "bursts": 3,
+    "capped": 0,
+    "holds": 64,
+    "heldhp": 292,
+    "big_cells": 49
+   },
+   "boss": {
+    "n": 20,
+    "won": 5.0,
+    "lost_in_won": 65,
+    "turns_won": 7,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 7,
+    "heldhp": 38,
+    "big_cells": 6
+   }
+  },
+  "volume 24 swapped / everything": {
+   "fights": {
+    "n": 160,
+    "won": 66.2,
+    "lost_in_won": 26.2,
+    "turns_won": 4.61,
+    "bursts": 280,
+    "capped": 0,
+    "holds": 64,
+    "heldhp": 270,
+    "big_cells": 33
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 17,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 30,
+    "big_cells": 6
+   }
+  },
+  "hype 24 / search": {
+   "fights": {
+    "n": 160,
+    "won": 96.2,
+    "lost_in_won": 14.7,
+    "turns_won": 3.58,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 31,
+    "heldhp": 144,
+    "big_cells": 71
+   },
+   "boss": {
+    "n": 20,
+    "won": 70.0,
+    "lost_in_won": 52.7,
+    "turns_won": 6.29,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 2,
+    "heldhp": 8,
+    "big_cells": 11
+   }
+  },
+  "hype 24 / everything": {
+   "fights": {
+    "n": 160,
+    "won": 64.4,
+    "lost_in_won": 24.1,
+    "turns_won": 4.26,
+    "bursts": 229,
+    "capped": 0,
+    "holds": 39,
+    "heldhp": 138,
+    "big_cells": 32
+   },
+   "boss": {
+    "n": 20,
+    "won": 5.0,
+    "lost_in_won": 48,
+    "turns_won": 6,
+    "bursts": 27,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 20,
+    "big_cells": 5
    }
   },
   "hype 24 alone / search": {
    "fights": {
     "n": 160,
     "won": 87.5,
-    "lost_in_won": 22.1,
-    "turns_won": 5.21,
-    "bursts": 2,
+    "lost_in_won": 10.8,
+    "turns_won": 3.51,
+    "bursts": 1,
     "capped": 0,
-    "holds": 74,
-    "heldhp": 350,
-    "big_cells": 24
+    "holds": 55,
+    "heldhp": 238,
+    "big_cells": 62
    },
    "boss": {
     "n": 20,
@@ -743,45 +864,93 @@
     "bursts": 0,
     "capped": 0,
     "holds": 8,
-    "heldhp": 54,
-    "big_cells": 2
+    "heldhp": 40,
+    "big_cells": 11
    }
   },
   "hype 24 alone / everything": {
    "fights": {
     "n": 160,
-    "won": 66.2,
-    "lost_in_won": 32.6,
-    "turns_won": 6.27,
-    "bursts": 239,
+    "won": 74.4,
+    "lost_in_won": 22.4,
+    "turns_won": 4.69,
+    "bursts": 216,
     "capped": 0,
-    "holds": 71,
-    "heldhp": 288,
-    "big_cells": 10
+    "holds": 65,
+    "heldhp": 282,
+    "big_cells": 40
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 28,
+    "bursts": 17,
     "capped": 0,
-    "holds": 8,
-    "heldhp": 30,
-    "big_cells": 2
+    "holds": 7,
+    "heldhp": 32,
+    "big_cells": 9
+   }
+  },
+  "hype 24 swapped / search": {
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 11.4,
+    "turns_won": 3.38,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 61,
+    "heldhp": 304,
+    "big_cells": 64
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 28,
+    "big_cells": 11
+   }
+  },
+  "hype 24 swapped / everything": {
+   "fights": {
+    "n": 160,
+    "won": 77.5,
+    "lost_in_won": 23.2,
+    "turns_won": 4.57,
+    "bursts": 190,
+    "capped": 0,
+    "holds": 71,
+    "heldhp": 296,
+    "big_cells": 31
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 16,
+    "capped": 0,
+    "holds": 5,
+    "heldhp": 22,
+    "big_cells": 5
    }
   },
   "build 24 / search": {
    "fights": {
     "n": 160,
-    "won": 85.0,
-    "lost_in_won": 30.2,
-    "turns_won": 6.11,
+    "won": 86.9,
+    "lost_in_won": 21.2,
+    "turns_won": 4.42,
     "bursts": 2,
     "capped": 0,
-    "holds": 40,
-    "heldhp": 182,
-    "big_cells": 22
+    "holds": 59,
+    "heldhp": 254,
+    "big_cells": 43
    },
    "boss": {
     "n": 20,
@@ -790,93 +959,21 @@
     "turns_won": null,
     "bursts": 0,
     "capped": 0,
-    "holds": 8,
-    "heldhp": 42,
-    "big_cells": 3
+    "holds": 5,
+    "heldhp": 16,
+    "big_cells": 4
    }
   },
   "build 24 / everything": {
    "fights": {
     "n": 160,
-    "won": 20.0,
-    "lost_in_won": 40.6,
-    "turns_won": 6.75,
-    "bursts": 276,
+    "won": 37.5,
+    "lost_in_won": 36.0,
+    "turns_won": 5.22,
+    "bursts": 285,
     "capped": 0,
-    "holds": 20,
-    "heldhp": 100,
-    "big_cells": 5
-   },
-   "boss": {
-    "n": 20,
-    "won": 0.0,
-    "lost_in_won": null,
-    "turns_won": null,
-    "bursts": 26,
-    "capped": 0,
-    "holds": 4,
-    "heldhp": 24,
-    "big_cells": 1
-   }
-  },
-  "build 24 swapped / search": {
-   "fights": {
-    "n": 160,
-    "won": 88.1,
-    "lost_in_won": 15.3,
-    "turns_won": 4.62,
-    "bursts": 1,
-    "capped": 0,
-    "holds": 32,
-    "heldhp": 166,
-    "big_cells": 43
-   },
-   "boss": {
-    "n": 20,
-    "won": 5.0,
-    "lost_in_won": 67,
-    "turns_won": 11,
-    "bursts": 0,
-    "capped": 0,
-    "holds": 4,
-    "heldhp": 26,
-    "big_cells": 5
-   }
-  },
-  "build 24 swapped / everything": {
-   "fights": {
-    "n": 160,
-    "won": 83.8,
-    "lost_in_won": 19.3,
-    "turns_won": 4.99,
-    "bursts": 76,
-    "capped": 0,
-    "holds": 35,
-    "heldhp": 160,
-    "big_cells": 28
-   },
-   "boss": {
-    "n": 20,
-    "won": 5.0,
-    "lost_in_won": 69,
-    "turns_won": 11,
-    "bursts": 10,
-    "capped": 0,
-    "holds": 5,
-    "heldhp": 26,
-    "big_cells": 4
-   }
-  },
-  "build 24 alone / search": {
-   "fights": {
-    "n": 160,
-    "won": 87.5,
-    "lost_in_won": 20.4,
-    "turns_won": 5.41,
-    "bursts": 1,
-    "capped": 0,
-    "holds": 76,
-    "heldhp": 374,
+    "holds": 34,
+    "heldhp": 128,
     "big_cells": 21
    },
    "boss": {
@@ -884,35 +981,107 @@
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 0,
+    "bursts": 23,
     "capped": 0,
-    "holds": 10,
-    "heldhp": 68,
-    "big_cells": 1
+    "holds": 4,
+    "heldhp": 10,
+    "big_cells": 4
    }
   },
-  "build 24 alone / everything": {
+  "build 24 alone / search": {
    "fights": {
     "n": 160,
-    "won": 48.1,
-    "lost_in_won": 34.7,
-    "turns_won": 6.96,
-    "bursts": 332,
+    "won": 87.5,
+    "lost_in_won": 14.2,
+    "turns_won": 3.81,
+    "bursts": 6,
     "capped": 0,
-    "holds": 57,
-    "heldhp": 222,
-    "big_cells": 9
+    "holds": 74,
+    "heldhp": 370,
+    "big_cells": 60
    },
    "boss": {
     "n": 20,
     "won": 0.0,
     "lost_in_won": null,
     "turns_won": null,
-    "bursts": 35,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 36,
+    "big_cells": 13
+   }
+  },
+  "build 24 alone / everything": {
+   "fights": {
+    "n": 160,
+    "won": 60.0,
+    "lost_in_won": 32.2,
+    "turns_won": 5.64,
+    "bursts": 324,
+    "capped": 0,
+    "holds": 69,
+    "heldhp": 296,
+    "big_cells": 15
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 33,
     "capped": 0,
     "holds": 7,
-    "heldhp": 24,
+    "heldhp": 28,
     "big_cells": 2
+   }
+  },
+  "build 24 swapped / search": {
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 11.2,
+    "turns_won": 3.55,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 31,
+    "heldhp": 144,
+    "big_cells": 59
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 5,
+    "heldhp": 32,
+    "big_cells": 7
+   }
+  },
+  "build 24 swapped / everything": {
+   "fights": {
+    "n": 160,
+    "won": 86.2,
+    "lost_in_won": 20.1,
+    "turns_won": 4.24,
+    "bursts": 86,
+    "capped": 0,
+    "holds": 38,
+    "heldhp": 154,
+    "big_cells": 35
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 10,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 26,
+    "big_cells": 5
    }
   }
  }

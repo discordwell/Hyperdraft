@@ -1,0 +1,3 @@
+volume 17 {"acts": 14, "of": 40, "fell": {"boss": 26}, "rooms": 24.2, "boss": 16, "boss_lost": 53.1, "boss_turns": 7.44}
+volume 17 alone {"acts": 0, "of": 40, "fell": {"boss": 40}, "rooms": 28.6, "boss": 0, "boss_lost": null, "boss_turns": null}
+volume 17 swapped {"acts": 3, "of": 40, "fell": {"boss": 37}, "rooms": 23.4, "boss": 8, "boss_lost": 62.2, "boss_turns": 8}

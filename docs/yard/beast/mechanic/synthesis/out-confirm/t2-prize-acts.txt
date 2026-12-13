@@ -1,0 +1,4 @@
+prize 2 / search {"acts": 0, "of": 20, "fell": {"boss": 20}, "rooms": 24.2, "boss": 0, "boss_lost": null, "boss_turns": null}
+prize 2 / stall {"acts": 0, "of": 20, "fell": {"guards": 2, "eyes": 7, "boss": 9, "rats": 1, "drain": 1}, "rooms": 90.1, "boss": 0, "boss_lost": null, "boss_turns": null}
+prize 4, cover 3 / search {"acts": 0, "of": 20, "fell": {"boss": 20}, "rooms": 17.0, "boss": 0, "boss_lost": null, "boss_turns": null}
+prize 4, cover 3 / stall {"acts": 0, "of": 20, "fell": {"boss": 20}, "rooms": 48.2, "boss": 0, "boss_lost": null, "boss_turns": null}

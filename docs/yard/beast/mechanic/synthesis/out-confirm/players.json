@@ -1,5 +1,6 @@
 {
  "switches": {
+  "R5": true,
   "CORNER": "burst",
   "LEFTOVER": "0",
   "SHAKEN": false,
@@ -12,15 +13,21 @@
   "GROW": {
    "1": [
     1.0,
-    1.0
+    1.0,
+    1.0,
+    1
    ],
    "2": [
-    2.2,
-    1.15
+    1.5,
+    1.15,
+    2.0,
+    2
    ],
    "3": [
-    2.6,
-    1.3
+    1.7,
+    1.3,
+    2.2,
+    2
    ]
   },
   "BGROW": 1,
@@ -28,7 +35,24 @@
   "HOLDK": 0.35,
   "BEAM": 10,
   "WALLX": 3,
-  "HORNX": 3
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
  },
  "args": {
   "cmd": "players",
@@ -44,7 +68,8 @@
   "out": "out-confirm/players.json",
   "only": "",
   "acts": 0,
-  "deck": ""
+  "deck": "",
+  "decks": ""
  },
  "out": {
   "random": {

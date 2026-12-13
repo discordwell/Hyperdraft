@@ -1,5 +1,6 @@
 {
  "switches": {
+  "R5": true,
   "CORNER": "burst",
   "LEFTOVER": "0",
   "SHAKEN": false,
@@ -12,15 +13,21 @@
   "GROW": {
    "1": [
     1.0,
-    1.0
+    1.0,
+    1.0,
+    1
    ],
    "2": [
-    2.2,
-    1.15
+    1.5,
+    1.15,
+    2.0,
+    2
    ],
    "3": [
-    2.6,
-    1.3
+    1.7,
+    1.3,
+    2.2,
+    2
    ]
   },
   "BGROW": 1,
@@ -28,7 +35,24 @@
   "HOLDK": 0.35,
   "BEAM": 10,
   "WALLX": 3,
-  "HORNX": 3
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
  },
  "args": {
   "cmd": "variants",
@@ -44,15 +68,20 @@
   "out": "out-dev/arm-HYPE_RULE=aimed.json",
   "only": "",
   "acts": 1,
-  "deck": ""
+  "deck": "",
+  "decks": ""
  },
  "out": {
   "starter, Act 1": "search 100.0% lost 10.5 bosses 20/20 bursts 2 holds 50 cap 0; careless 99.4% lost 20.7 bursts 104 cap 0",
-  "plain mix 17, Act 2": "search 92.5% lost 14.4 bosses 8/20 bursts 1 holds 56 cap 0; careless 70.6% lost 25.6 bursts 254 cap 0",
-  "hype 17, Act 2": "search 96.2% lost 22.5 bosses 14/20 bursts 3 holds 60 cap 0; careless 42.5% lost 31.4 bursts 377 cap 0",
-  "volume 17, Act 2": "search 95.6% lost 18.0 bosses 13/20 bursts 2 holds 38 cap 0; careless 73.8% lost 31.3 bursts 166 cap 0",
+  "plain mix 17, Act 2": "search 88.8% lost 8.7 bosses 2/20 bursts 7 holds 58 cap 0; careless 74.4% lost 21.6 bursts 210 cap 0",
+  "hype 17, Act 2": "search 100.0% lost 9.9 bosses 20/20 bursts 5 holds 60 cap 0; careless 60.0% lost 26.6 bursts 382 cap 0",
+  "volume 17, Act 2": "search 93.8% lost 9.0 bosses 10/20 bursts 6 holds 53 cap 0; careless 66.9% lost 21.4 bursts 299 cap 0",
   "acts everything": "0 of 20",
   "acts greedy": "4 of 20",
-  "acts search": "20 of 20"
+  "acts search": "20 of 20",
+  "acts Act 2, plain cover 17": "2 of 20",
+  "acts Act 2, plain scares 17": "6 of 20",
+  "acts Act 2, hype 17": "19 of 20",
+  "acts Act 2, volume 17": "8 of 20"
  }
 }
