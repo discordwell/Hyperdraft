@@ -58,7 +58,7 @@ describe("what a foe turn would take bare", () => {
   it("is nothing from foes that only mend and wait", () => {
     const idle = idleBosses(longer);
     const s = encounterState(idle, { caseId: boss as never, difficulty: "hard", soured: false, deck: idle.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 }, 1);
-    expect(bareTurn(idle, s)).toEqual({ health: 0, block: 0, cards: 0 });
+    expect(bareTurn(idle, s)).toEqual({ health: 0, block: 0, cards: 0, gold: 0 });
   });
 
   it("is booked on each foe turn of a fight a person or a player played", () => {
@@ -70,7 +70,7 @@ describe("what a foe turn would take bare", () => {
     book.finish(s);
     const t = book.fights("person")[0]!.fight.foe[0]!;
     expect(t.set).toEqual(["raised"]);
-    expect(t.took).toEqual({ health: 0, block: 0, cards: 0 });
+    expect(t.took).toEqual({ health: 0, block: 0, cards: 0, gold: 0 });
     expect(t.bare!.health).toBeGreaterThan(0);
   });
 });
