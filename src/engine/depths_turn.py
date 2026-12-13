@@ -616,8 +616,8 @@ class DepthsTurnManager(TurnManager):
         if game is None or self._turn_end_requested:
             return events
 
-        is_ai = self._is_ai_player(player_id)
         ai = self._ai_handler(game, player_id)
+        from_human = not (self._is_ai_player(player_id) and ai is not None)
         method_name = (
             "choose_maneuver_action" if phase_label == "maneuver"
             else "choose_regroup_action"
@@ -627,7 +627,6 @@ class DepthsTurnManager(TurnManager):
             if self._game_over(game):
                 break
 
-            from_human = not (is_ai and ai is not None)
             if not from_human:
                 action = await self._maybe_await(
                     self._call_ai(ai, method_name, self.state, player_id)
