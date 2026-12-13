@@ -253,7 +253,8 @@ play (`her-mark-5-look.md`) fixed at its cause with a regression test, or shown 
 ### First screen
 
 **No number moved. The reference now plays a boss's fight by C3, the check's stronger line, and every band holds on
-it; four rules and words were fixed to say what they do, and one engine fault and five screen faults are gone.**
+it. Rule 182's engine does what its words say, three cards' words say what fires, and six screen and log faults are
+gone.**
 
 - **The reference against the stronger line.** The check found the expert's one-turn leaf missed Mayor Hale's turn 2.
   The expert now plays a boss's fight by C3 (4 candidate plans, 6 rollouts, 4 turns on) and every other fight by T2.
