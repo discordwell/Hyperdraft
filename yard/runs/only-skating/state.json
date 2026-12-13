@@ -164,13 +164,13 @@
       "round": 3,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 128.4 s (120 s, scaled for load from outside the harness), with 5.5 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86))",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL fast tests (139.8 s): Test Files 1 failed | 395 passed (396); Tests 1 failed | 5935 passed | 2 expected fail | 23 skipped | 2 todo (5963) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T3.pnpm-game.log))",
       "work": [
         "several"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-13T23:12:35.185Z",
+      "progress": "2026-12-13T23:52:30.342Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
