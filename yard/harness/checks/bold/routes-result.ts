@@ -14,6 +14,11 @@ import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 /** Where a game's scaling measure is kept. */
 export const routesPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "routes.json");
+/**
+ * Where its reading at the tier a run reaches is kept (`--tier reached`; asks delve T3-routes-tier, A3-scaler-as-run-plays):
+ * read beside the starter's where it stands, so a scaler that counts raised cards is read in decks that hold them.
+ */
+export const routesTierPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "routes-tier.json");
 
 /** The command that writes it. */
 export const routesCommand = (ctx: Ctx): string => `pnpm discover:routes --game ${ctx.gameId}`;
@@ -21,8 +26,7 @@ export const routesCommand = (ctx: Ctx): string => `pnpm discover:routes --game 
 export type RoutesRead = { readonly measured: RoutesMeasured | null; readonly judged: RoutesJudged | null; readonly faults: Fault[]; readonly file: string };
 
 /** Reads and judges the result, or says why it cannot. `unread`: whether module cards no statement reached are a fault here. */
-export async function readRoutes(game: Game, ctx: Ctx, row: RowId, unread: boolean): Promise<RoutesRead> {
-  const file = routesPath(ctx);
+export async function readRoutes(game: Game, ctx: Ctx, row: RowId, unread: boolean, file = routesPath(ctx)): Promise<RoutesRead> {
   const faults: Fault[] = [];
   const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: file, message, row, fix });
   if (!existsSync(file)) {

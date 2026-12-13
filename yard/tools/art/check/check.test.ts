@@ -110,6 +110,31 @@ describe("the rules", () => {
     expect(r.line).toMatch(/^coverage: 8 keys \(2 enemies in 8 poses,/);
   });
 
+  // Regression (asks last-train T6-foe-ahead-facing, T6-car-coverage, 2026-12-13): every enemy was asked to face left,
+  // though a foe ahead on the line faces the train, screen-right, as its art table says; and nothing asked each card for
+  // its car, so a card with no car picture passed every check.
+  it("reads an enemy's facing from the game's art table or plan, and asks each card for the pieces its plan names", () => {
+    const game = { content: { enemies: { rail_wolf: { id: "rail_wolf", role: "ahead" }, eel: { id: "eel", role: "minion" } }, people: {}, cards: { stoker: {}, coal_shovel: {} }, relics: {}, cases: {} } } as never;
+    const plan = parsePosePlan({ painted: ["idle"], facing: { ahead: "right" }, pieces: { "*": ["char.car_{id}.idle"], stoker: ["char.car_{id}.attack"] } }, "poses.json");
+    const ws = wantedFromContent(game, plan);
+    expect(ws.filter((w) => w.need === "enemy").map((w) => [w.id, w.facing])).toEqual([["eel", "left"], ["rail_wolf", "right"]]);
+    expect(ws.filter((w) => w.need === "piece").map((w) => w.own[0])).toEqual(["char.car_coal_shovel.idle", "char.car_stoker.idle", "char.car_stoker.attack"]);
+    // The art table's facing by id stands over the plan's by role.
+    expect(wantedFromContent(game, { ...plan, facing: { ...plan.facing, rail_wolf: "left" } }).find((w) => w.id === "rail_wolf")?.facing).toBe("left");
+    // A card whose car is missing fails as a missing figure does; its card picture alone is drawn in code and listed.
+    const files = new Set(["char.eel.idle", "char.rail_wolf.idle", "char.car_coal_shovel.idle", "char.car_stoker.idle", "card.stoker"]);
+    const r = coverage(ws, files);
+    expect([r.state, r.faults.map((f) => f.path)]).toEqual(["fail", ["card/stoker/char.car_stoker.attack"]]);
+    expect(r.line).toMatch(/2 cards and 3 pieces of theirs/);
+    // The facing the check holds the manifest to is the table's: a foe ahead painted facing left fails.
+    const facing = new Map(ws.filter((w) => w.need === "enemy" && w.facing !== null).map((w) => [w.id, w.facing!] as const));
+    const fig = { file: "char.rail_wolf.idle", id: "rail_wolf", kind: "char" as const, size: [100, 200] as const, pieces: 1, stray: 0, cut: [] };
+    const manifest = { characters: { rail_wolf: { facing: "left", canvas: [100, 200] } }, people: {}, backgrounds: {} };
+    expect(consistency([fig], manifest, facing).faults.map((f) => f.path)).toEqual(["rail_wolf"]);
+    expect(() => parsePosePlan({ painted: ["idle"], facing: { eel: "up" } }, "p")).toThrow(/facing must map/);
+    expect(() => parsePosePlan({ painted: ["idle"], pieces: { "*": "char.car_{id}.idle" } }, "p")).toThrow(/pieces must map/);
+  });
+
   // Regression (HB): a second game's art stages run while its pool may still be the scaffold's, and coverage asked a
   // picture of each scaffold card, enemy and case, which no stage paints, so the art gate could not pass.
   it("asks no picture of the scaffold's stand-in keys", () => {

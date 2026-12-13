@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { acceptedFor, referencesFor } from "./check.ts";
 import { type GameArt, REPO, referencesAt, referencesPath, refsLine } from "./game.ts";
 import type { Band, Colour } from "./pixels.ts";
-import { BANDS, method } from "./pixels.ts";
+import { BANDS, PICTURE_CODE, isCurrent } from "./pixels.ts";
 import { recordFrom } from "./record.ts";
 import { ReferencesError, asReferences, mergeReferences, parseReferences, referencesText } from "./references.ts";
 import { batchVerdict, batchWhy, busyness, hueSpread, vibrancy } from "./rules.ts";
@@ -33,7 +33,7 @@ describe("the second game's references, recorded from its research", () => {
   it("are found by the game's id while its manifest names no references, measured by this measure.py", () => {
     expect(refs).not.toBeNull();
     expect(refs!.game).toBe("delve");
-    expect(refs!.method).toBe(method());
+    expect(isCurrent(refs!.method, PICTURE_CODE)).toBe(true);
     expect(refs!.summary.n).toBe(43);
     expect(refs!.covers.measures.length).toBeGreaterThanOrEqual(200);
     expect(refs!.covers.crop).toBeNull();

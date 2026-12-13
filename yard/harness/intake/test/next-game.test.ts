@@ -86,8 +86,9 @@ describe("an every-game remark filed for one game, in the next game's briefs", (
     expect(await intakeFor(c, remark(null, ["G2", "T7"]), "intake")).toBe(0);
     const row = newRow(c);
     expect(row.scope).toBe("every-game");
-    // The check it waits for is still named: the ledger keeps listing what is unbuilt.
-    expect(row.holder).toMatchObject({ kind: "pending", unit: "harness", then: "check:advisory:screen.owed-on-screen-census" });
+    // No measure reads it, so the seats of the stages it bears on hold it, and it is told to them (harness unit HW,
+    // HW-intake: such rows waited on a census check no unit wrote).
+    expect(row.holder).toEqual({ kind: "none", proxy: "a judge, no check: G2's lookers and T7's lookers read their stage's result against it, row by row", told: RULE });
     for (const stage of ["G2", "T7"]) {
       const briefs = betaBriefs(stage, c);
       expect(briefs.length).toBeGreaterThan(0);

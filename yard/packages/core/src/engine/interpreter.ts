@@ -243,12 +243,13 @@ export function selectUnits(es: EncSim, sel: Sel, ctx: EffectCtx): UnitRef[] {
   return selectEnemies(es, sel, ctx).map((uid) => ({ unit: "enemy", uid }));
 }
 
-/** The acting unit of an effect source: the player for cards, relics, Habits and the case; the enemy for its intent; null for the Scene. */
+/** The acting unit of an effect source: the player for cards, relics, Habits and the case; the enemy for its intent; null for the Scene and a module's own effect. */
 export function actorOf(ctx: EffectCtx): UnitRef | null {
   switch (ctx.source.src) {
     case "enemy":
       return { unit: "enemy", uid: ctx.source.enemy };
     case "scene":
+    case "module":
       return null;
     case "card":
     case "habit":

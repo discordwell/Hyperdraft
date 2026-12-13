@@ -160,17 +160,17 @@
       }
     },
     "T3": {
-      "status": "running",
-      "round": 1,
+      "status": "ready",
+      "round": 3,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 128.4 s (120 s, scaled for load from outside the harness), with 5.5 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86))",
       "work": [
         "several"
       ],
-      "run": "wf_6d824440-e89",
-      "started": "2026-12-13T16:49:31.811Z",
-      "progress": "2026-12-13T16:49:31.811Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-13T23:12:35.185Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -178,7 +178,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -187,7 +187,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T16:49:31.811Z",
         "cost": null
       },
       "listed": {
@@ -1277,7 +1277,9 @@
   "goLine": null,
   "steps": {},
   "halt": null,
-  "messages": [],
+  "messages": [
+    "halt|machine|T3|r2|2026-12-13T21:02:36.356Z"
+  ],
   "outbox": [],
   "sentBack": null,
   "finished": null

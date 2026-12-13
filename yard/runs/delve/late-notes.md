@@ -1404,3 +1404,104 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.
 - mark: instruction, kept
 - placed: A3
+
+## LN332
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.
+- quote: a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.
+- mark: complaint, kept
+- placed: T3
+
+## LN336
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight (from LN332).
+- placed: T3
+
+## LN337
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast (from LN332).
+- placed: T3
+
+## LN338
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world (from LN332).
+- placed: T3
+
+## LN333
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.
+- quote: how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.
+- mark: instruction, kept
+- placed: T5
+
+## LN334
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.
+- quote: The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, "Okay they can't count on a given card appearing."
+- mark: guideline, loose
+- placed: T3
+
+## LN335
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Block world's pool is widened until a player cannot count on a given card appearing in a run.
+- quote: That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.
+- mark: complaint, kept
+- placed: A3
+
+## LN339
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world: 'one of the worst sufferers' (from LN335).
+- placed: A3
+
+## LN340
+
+- at: 2026-12-13T20:13:43.311Z
+- by: owner
+- rule: What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.
+- quote: Relics too
+- mark: complaint, kept
+- placed: T3
+
+## LN341
+
+- at: 2026-12-13T20:13:43.311Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight: 'Mothlite also has variety issues' (from LN340).
+- placed: T3
+
+## LN355
+
+- at: 2026-12-13T22:11:16.173Z
+- by: maintainer
+- rule: The client draws the run's money with the shell's BarItem marked valueOf gold on every page of a run, which screen.money-always-shown gates (LN294) (harness HW-c f33c7e94d).
+- placed: G4
+
+## LN359
+
+- at: 2026-12-13T22:11:21.535Z
+- by: maintainer
+- rule: The quarry may state tuning.tickCredit "stacks", the seeds firstChoice.draw and the keepsakes leaveRelics "any"; cards may call core loseBlock, moveEnemy and keepsBlock; the Trader and the forge go on by themselves after a step that leaves one way, which the client draws (harness HW-b e116d0262, 34d565493, 95b9d7a5c, 606e24875, a31de7be7).
+- placed: A4
+
+## LN362
+
+- at: 2026-12-13T22:37:51.829Z
+- by: maintainer
+- rule: Measured for rows LN333 to LN335 (yard/notes/pool-seen/status.md): the lane's 96-card pool shows a given common, uncommon and rare in 42, 33 and 43 percent of runs, under the reference game's 92, 62 and 50, so the pool needs no more cards for width and its commons may even be too unsure to build on; what a run still shows every time is the opening's three named cards (Drive Home, Raise the Fold, Temper) and the Bench's (Cairn, Drystone Wall, Hone), in 96 to 100 percent of runs, so the opening and the Bench draw from a longer list; and the boss relics are 10 where 11 is the least at which one cannot be counted on (row LN340). This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3

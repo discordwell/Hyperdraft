@@ -323,3 +323,45 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN310 is corrected by rows LN311 and LN312: the game's title is Last Train (game.json's title, the title screen, the top bar, the wiki), and the title screen draws it as a logo in the look of a transit agency's wordmark, slanted heavy letters with one simple mark, in its own lettering and artwork that copy neither Caltrain's nor Caltrans's; CowTrain and CowTrans stay the world's names with their own cow-themed logos, and no identifier changes.
 - placed: T7
+
+## LN328
+
+- at: 2026-12-13T20:03:40.479Z
+- by: maintainer
+- rule: A volumetric Three.js stage for this game's fight (moving figures with ground contact) is being built by another session in the design checkout and plugs in as the stage table's renderer, a Theatre under client/skin as block world's is: keep the stage moved by the beats alone, keep the painted poses as the fallback for no WebGL2, leave client/skin and the renderer line to that work, and list in the report any beat or pose the 3D stage needs that the plan lacks.
+- placed: T7
+
+## LN330
+
+- at: 2026-12-13T20:05:14.185Z
+- by: maintainer
+- rule: For the 3D stage named in LN328, the slice's beats and scene carry what its Theatre reads: before an attack beat, a pose beat on the acting figure's id whose pose is the acting card's art slug (steam_hammer and the like); the scene's figures list the train left to right as art engine, then car_<slug> for each installed card's car and car_empty for an empty place, then car_caboose, each place keeping one stable id while the train stands; Daisy's figure has art player; and the report gives one real scene and one real beat list as JSON for that session to build against.
+- placed: T7
+
+## LN342
+
+- at: 2026-12-13T20:21:25.351Z
+- by: maintainer
+- rule: The 3D stage of this game exists as uncommitted files in another session's checkout (a Theatre for the stage table's renderer, checked there against a React fixture) and reaches this lane only as a commit that session names: until it does, build on the 2D stage, leave the renderer slot open and client/skin/theatre.tsx unwritten, and write in the report one real layout (the stage scene with its figures' boxes at 1440 by 900 and 1024 by 768) and the real beat lists of one whole turn, a multi-target action and a multi-hit action, as JSON.
+- placed: T7
+
+## LN357
+
+- at: 2026-12-13T22:11:16.917Z
+- by: maintainer
+- rule: The research's references/measure_refs.py and its test retire for yard/tools/research/refs.py (sources.json gains its families list), and the pose plan gives pieces for each card's car (harness HW-c 03e719fa6, 85bccf6b4).
+- placed: T7
+
+## LN360
+
+- at: 2026-12-13T22:11:23.684Z
+- by: maintainer
+- rule: A card lost for the run is core loseForRun, and a case's trouble mark is CaseDef.marks, carried on each map stop's view before it is chosen (harness HW-b 606e24875, f38a80776).
+- placed: A1
+
+## LN363
+
+- at: 2026-12-13T22:37:53.498Z
+- by: maintainer
+- rule: Measured for rows LN333 and LN334 (yard/notes/pool-seen/status.md): a run makes 50 card offers from a pool of 10 commons, 14 uncommons and 4 rares, so each of the 4 rares shows up in 98 percent of runs and an uncommon in 70, against the reference game's 50 and 62: the least pool that gets there at this number of offers is 16 uncommons and 13 rares, or else fewer rare offers (the two bosses' all-rare choices alone make 6 of the 9 a run); the 15 relics are enough by the half-of-runs measure (row LN340).
+- placed: A3

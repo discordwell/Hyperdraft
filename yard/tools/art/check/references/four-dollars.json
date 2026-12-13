@@ -1526,7 +1526,7 @@
   "redOrange": 0.2632,
   "screens": {
    "what": "the first game's picked style B's own kept composed screens: B cleared's three fights, the screens the owner accepted (\"that's fine\", 2026-12-03), each measured whole by screen.py",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "files": [
     {
      "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared.jpg",
@@ -1548,7 +1548,7 @@
   },
   "scenes": {
    "what": "the first game's picked style B's own kept scenes: its intro's and its acts' pictures (the 14 recorded as its accepted scenes), each measured whole by screen.py",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "files": [
     {
      "file": "art-runs/yard-noir/final/B/panel.intro.city.webp",
@@ -2146,7 +2146,7 @@
   "edgeBandMax": 0.0655,
   "screens": {
    "what": "the first game's accepted composed screens: B cleared's three fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md), each measured whole by screen.py, its figure band read at each width a game ships",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "widths": [
     1024,
     1280,
@@ -2215,7 +2215,7 @@
   },
   "scenes": {
    "what": "the first game's accepted scenes: its intro's and its acts' pictures as the kept style B finished them (art-runs/yard-noir/final/B/panel.intro.* and panel.a1-3.*; 14 of 20 read, the other 6 not pulled from the art store in the checkout they were read from), each measured whole by screen.py, its figure band read at each width a game ships",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "widths": [
     1024,
     1280,

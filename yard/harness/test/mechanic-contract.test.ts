@@ -298,6 +298,9 @@ describe("the mechanic contract's check, HG's holds", async () => {
     expect(await codes(withModules({ ...cairn, run: { ...cairn.run!, carried: "stones" as never } }, echo))).toEqual([["mechanic.type", null]]);
     expect(await codes(withModules(turns({ read: "stack" as never }), echo))).toEqual([["mechanic.type", null]]);
     expect(await codes(withModules(turns({ forecast: [] as never }), echo))).toEqual([["mechanic.type", null]]);
+    // Asks last-train T3-run-after-draw, T4-after-draw: the turn's draw hook, and the members this unit added.
+    expect(await codes(withModules({ ...cairn, hooks: { ...cairn.hooks, afterDraw: 3 as never } }, echo))).toEqual([["mechanic.type", null]]);
+    for (const k of ["keepsBlock", "amountNow", "relicWorth"] as const) expect(await codes(withModules({ ...cairn, [k]: "x" as never }, echo)), k).toEqual([["mechanic.type", null]]);
   });
 
   it("fails a run line that is no words, or that changes the run it reads", async () => {
@@ -341,7 +344,13 @@ describe("the mechanic contract's check, HG's holds", async () => {
   it("fails a forecast that is none for a turn the module takes, one with a fire off the game, and one that differs when read twice", async () => {
     const real = cairn.endTurn!.forecast!;
     expect(await codes(withModules(turns({ forecast: () => null }), echo))).toEqual([["mechanic.forecast", null]]);
-    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: 99 })) }), echo))).toEqual([["mechanic.forecast", null]]);
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: -1 })) }), echo))).toEqual([["mechanic.forecast", null]]);
+    // Ask delve A1-forecast-bounds: a tier past the game's top is a module's to make (delve's gained tier has no top), and
+    // a place of -1 is the module's where it says what -1 is, a fault where it does not.
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: 99 })) }), echo))).toEqual([]);
+    const beside = (es: Parameters<typeof real>[0], p: string) => (real(es, p) ?? []).map((f, i) => (i === 0 ? { ...f, at: -1 } : f));
+    expect(await codes(withModules(turns({ forecast: beside }), echo))).toEqual([["mechanic.forecast", null]]);
+    expect(await codes(withModules(turns({ forecast: beside, before: "a stone beside the cairn" }), echo))).toEqual([]);
     expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, card: 99999 as never })) }), echo))).toEqual([["mechanic.forecast", null]]);
     let n = 0;
     expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, times: 1 + (n++ % 2) })) }), echo))).toEqual([["mechanic.forecast", null]]);

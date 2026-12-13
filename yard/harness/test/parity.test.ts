@@ -10,6 +10,7 @@ import check from "../checks/parity/screen-list.check.ts";
 import type { ParityCtx } from "../checks/parity/screen-list.check.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import plant from "../plants/parity/unmarked-line.plant.ts";
+import emptyAffordances from "../plants/parity/empty-affordances.plant.ts";
 import { marksPath, parityTablesOf, readMarks } from "../reference/parity.ts";
 import { fixtureCopy, fixtureManifest } from "./fixtures/games.ts";
 
@@ -90,6 +91,26 @@ describe("the check that marks a screen list against them", () => {
       const v = await check.run(game, ctx);
       expect(v.state, m.id).toBe("fail");
       expect(v.faults?.map((f) => f.path), m.id).toEqual([m.id === "lamp" ? "docs/yard/lamp/research/parity.json: The lamp room" : "yard/harness/reference/parity.json: Title and character select"]);
+    }
+  });
+
+  // Regression (ask T1-parity-empty, 2026-12-13): a row whose affordances were an empty list, or held a blank, loaded,
+  // and its game's folder test passed it.
+  it("fails a game whose own table holds a row with no affordance or a blank one, and its plant", async () => {
+    const { game, ctx } = await emptyAffordances.make(NO_GAME, ctxOf({ manifest: lamp }) as Ctx);
+    const v = await check.run(game, ctx);
+    expect([v.state, v.faults?.map((f) => [f.code, f.path])]).toEqual(["fail", [["parity.table-unread", "docs/yard/planted/research/parity.json"]]]);
+    expect(v.faults![0]!.message).toMatch(/row 2 \(Map\) names no affordance, or a blank one/);
+    const copy = fixtureCopy();
+    const dir = copy.root;
+    const file = join(dir, "docs/yard/lamp/research/parity.json");
+    const t = JSON.parse(readFileSync(file, "utf8")) as { screens: { rows: { affordances: string[] }[] } };
+    t.screens.rows[0]!.affordances = ["  "];
+    writeFileSync(file, JSON.stringify(t));
+    try {
+      expect(() => parityTablesOf({ ...lamp, root: dir })).toThrow(/row 1 \(The lamp room\) names no affordance, or a blank one/);
+    } finally {
+      copy.remove();
     }
   });
 });

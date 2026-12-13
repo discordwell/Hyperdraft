@@ -36,6 +36,8 @@ const MOVE_SAID: Readonly<Record<CountMove, string>> = {
   guards: "saves the hero health or gives Block",
   costs: "costs the hero health",
   hurts: "takes a foe's health",
+  pays: "pays the run money",
+  charges: "takes the run's money",
   hand: "changes the hand",
   count: "moves another count",
   objective: "moves the fight's objective",

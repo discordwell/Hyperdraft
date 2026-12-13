@@ -36,7 +36,8 @@ export function readCarry(file = CARRY): Carry {
  */
 export function carriedAt(carry: Carry, r: LedgerRow, stage: StageId): boolean {
   const e = carry[r.id];
-  if (e === undefined) return lineOf(r) !== null && !(r.holder.kind === "pending" && r.holder.told !== undefined);
+  // A told line (a row that waits, or one a judge holds) is carried only where carry.json names; a brief line everywhere.
+  if (e === undefined) return lineOf(r) !== null && !((r.holder.kind === "pending" || r.holder.kind === "none") && r.holder.told !== undefined);
   return e === "every" || e.includes(stage);
 }
 
@@ -47,6 +48,7 @@ export function carriedAt(carry: Carry, r: LedgerRow, stage: StageId): boolean {
 export function lineOf(r: LedgerRow): string | null {
   const h = r.holder;
   if (h.kind === "brief") return h.line;
+  if (h.kind === "none") return h.told ?? null;
   if (h.kind !== "pending") return null;
   if (h.then.startsWith("brief:")) return h.then.replace(/^brief:/, "").replace(/ \| observation:.*$/, "");
   return h.told ?? null;

@@ -2,7 +2,7 @@
 // after the step that turned the day and before the board, and reprinted by `story`. The words are the story's own
 // (content-noir's `toldOf`); this file sets them as lines of text. The simulated players never call it.
 
-import type { Game } from "@yard/core";
+import type { Game, Observation } from "@yard/core";
 import { storyStartsWord, wordsOf } from "@yard/core";
 import type { Passage, Told } from "@yard/content-noir";
 
@@ -42,6 +42,17 @@ export function storyText(told: Told | null): string[] {
  * What `story` says before any passage: when the game's story first speaks, in its own words (core `Words.storyStarts`),
  * or only that there is none yet where the game does not say.
  */
+/**
+ * The scenes a map's row played as the run came to it (core MapView.scenes), as the story's lines: "The story:", then
+ * each spoken line with its speaker and each narrated line plain; none where the step played no scene. The story of a
+ * game told by its map's scenes (ask delve A1-story-command: `story` said "No story yet" after the first act's middle
+ * scene had played).
+ */
+export function sceneStory(after: Observation): string[] {
+  const lines = (after.run.map?.scenes ?? []).flatMap((x) => x.panels.flatMap((p) => p.lines.map((l) => (l.narrated === true || l.name === undefined || l.name === "" ? `  ${plain(l.says)}` : `  ${l.name}: ${plain(l.says)}`))));
+  return lines.length === 0 ? [] : ["The story:", ...lines];
+}
+
 export function noStoryYet(game: Pick<Game, "words">): string {
   const when = storyStartsWord(wordsOf(game));
   return when === null ? "No story yet." : `No story yet: it starts ${when}.`;

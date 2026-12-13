@@ -5324,9 +5324,8 @@
     "scope": "game:last-train",
     "alone": "Who builds this game.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.session-builds-it-census",
+      "kind": "none",
+      "proxy": "a judge, no check: the session at T0, T6's referee, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "This session builds the whole game, its pictures and screens included."
     },
     "proposed": []
@@ -5341,9 +5340,8 @@
     "scope": "game:last-train",
     "alone": "This game's theme and story.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.cow-plot-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee, T7's lookers, A4's fixer, G1's art lookers and W1's lookers read their stage's result against it, row by row",
       "told": "The hero is a cow who died in a slaughterhouse, went to Cow Hell, stole a train there and is escaping Cow Hell on it."
     },
     "proposed": []
@@ -5358,9 +5356,8 @@
     "scope": "game:last-train",
     "alone": "This game's voice.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.cow-puns-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T4's verifier, T7's lookers, A3's fixer, A4's fixer, F5's lookers and W1's lookers read their stage's result against it, row by row",
       "told": "The game's names and lines are full of cow puns."
     },
     "proposed": []
@@ -5491,9 +5488,8 @@
     "scope": "game:last-train",
     "alone": "This game's own content.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.enemies-on-the-train-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A4's fixer and G1's art lookers read their stage's result against it, row by row",
       "told": "Enemies act on the train itself: they board it, attack particular carriages, damage the track ahead or race alongside."
     },
     "proposed": []
@@ -5508,9 +5504,8 @@
     "scope": "game:last-train",
     "alone": "This game's own content.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.three-bosses-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer, F1's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The three bosses are a rival train that steals the rearmost carriage, a moving factory city that makes ever more dangerous enemies, and the Devil himself riding beside the train."
     },
     "proposed": []
@@ -5525,9 +5520,8 @@
     "scope": "game:last-train",
     "alone": "This game's look.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:screen.western-gothic-train-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
       "told": "The look is supernatural Western meeting industrial Gothic, with the whole train drawn side-on and moving through the underworld."
     },
     "proposed": []
@@ -5542,10 +5536,8 @@
     "scope": "game:last-train",
     "alone": "This game's screen.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.installed-card-seen",
-      "told": "Each installed card is seen on the drawn train, in its carriage."
+      "kind": "check",
+      "id": "screen.installed-card-seen"
     },
     "proposed": []
   },
@@ -5593,10 +5585,8 @@
     "scope": "game:last-train",
     "alone": "A verdict on this game's idea.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.pitch-rating",
-      "told": "The idea is rated 9.7 of 10 before anything is built."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -5739,9 +5729,8 @@
     "scope": "game:only-skating",
     "alone": "The task that starts this game.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.sixth-game-census",
+      "kind": "none",
+      "proxy": "a judge, no check: the session at T0 reads its stage's result against it",
       "told": "A sixth game is built."
     },
     "proposed": []
@@ -5756,9 +5745,8 @@
     "scope": "game:only-skating",
     "alone": "This game's theme and world.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.only-skating-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee and T3's referee read their stage's result against it, row by row",
       "told": "The game is set in the grim dark far future, and what the player does there is skate."
     },
     "proposed": []
@@ -5773,9 +5761,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.guard-wants-loot-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee and T3's referee read their stage's result against it, row by row",
       "told": "The Imperial Guard is after the skater, and what it wants is the skater's loot."
     },
     "proposed": []
@@ -5790,9 +5777,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.orks-want-to-eat-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee and T3's referee read their stage's result against it, row by row",
       "told": "The Orks are after the skater, and what they want is to eat the skater."
     },
     "proposed": []
@@ -5807,9 +5793,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.trazyn-off-his-lawn-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee and T3's referee read their stage's result against it, row by row",
       "told": "Trazyn is against the skater, and what he wants is the skater off ground he counts as his; it is not a literal lawn."
     },
     "proposed": []
@@ -5874,10 +5859,8 @@
     "scope": "game:only-skating",
     "alone": "His answer about this game's source.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.owner-accepts-the-risk",
-      "told": "The owner accepts that Games Workshop may object to this game; that risk is not a reason he gives weight to."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -5891,10 +5874,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source and the session's answer to it.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.likeness-allowed-declined-census",
-      "told": "The owner allows the game's figures and art to be plainly Warhammer 40,000's, which the session declined on 2026-12-13 (BRIEF 5.39), so the game takes none of Warhammer 40,000's names, characters, designs, art, text or look, under those names or others, and its figures and art are its own."
+      "kind": "check",
+      "id": "research.names-list"
     },
     "proposed": []
   },
@@ -5908,9 +5889,8 @@
     "scope": "game:only-skating",
     "alone": "This game's style.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.fan-film-finish-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The style's finish is that of the fan film Astartes: its weight, grit and cinematic light, on the game's own designs."
     },
     "proposed": []
@@ -5942,9 +5922,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast and look.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.tropes-at-a-glance-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The game's parties are the well-understood tropes of the grim dark far future (armoured knights of a fanatic empire, its conscript infantry, skeletal metal undead, green brutes and dark gods who sell power), each drawn so a player knows the trope at a glance, in a design that is the game's own."
     },
     "proposed": []
@@ -5959,10 +5938,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.never-names-trazyn-census",
-      "told": "The game never names Trazyn and never says a character is someone's copyright; the collector who wants the skater off his ground has a name and a design of his own."
+      "kind": "check",
+      "id": "research.names"
     },
     "proposed": []
   },
@@ -5976,9 +5953,8 @@
     "scope": "game:only-skating",
     "alone": "This game's style.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.eighties-style-allowed-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-gothic science-fiction illustration of 1980s Britain and its skate-zine ink, shown beside the fan-film finish at the style stage, with no Games Workshop picture or design copied."
     },
     "proposed": []
@@ -6010,9 +5986,8 @@
     "scope": "game:only-skating",
     "alone": "This game's cast.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.many-factions-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T3's referee, A3's fixer and A4's fixer read their stage's result against it, row by row",
       "told": "The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's own on a well-understood trope of the grim dark far future, with none of Warhammer 40,000's own factions taken."
     },
     "proposed": []
@@ -6027,8 +6002,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source and the session's answer to it.",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: the session, reading each stage's result and each stop page for a name, figure or picture that is Warhammer 40,000's"
+      "kind": "check",
+      "id": "research.names"
     },
     "proposed": []
   },
@@ -6041,10 +6016,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.money-always-shown",
-      "told": "The run's money is on screen at every point of a run."
+      "kind": "check",
+      "id": "screen.money-always-shown"
     },
     "proposed": []
   },
@@ -6124,9 +6097,8 @@
     "scope": "game:last-train",
     "alone": "This game's name.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.cowtrain-and-cowtrans-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T7's lookers, G1's art lookers, W1's lookers, F5's lookers and F7's seat read their stage's result against it, row by row",
       "told": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans."
     },
     "proposed": []
@@ -6141,9 +6113,8 @@
     "scope": "game:last-train",
     "alone": "This game's logo.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:screen.cow-themed-logo-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G1's art lookers, G3's art lookers, W1's lookers and F7's seat read their stage's result against it, row by row",
       "told": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced."
     },
     "proposed": []
@@ -6158,9 +6129,8 @@
     "scope": "game:delve",
     "alone": "A task on this game's two lines of work.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.join-codex-and-harness-census",
+      "kind": "none",
+      "proxy": "a judge, no check: A3's fixer, G4's lookers and J1's lookers read their stage's result against it, row by row",
       "told": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole."
     },
     "proposed": []
@@ -6175,9 +6145,8 @@
     "scope": "game:last-train",
     "alone": "This game's title and world.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.title-stays-references-in-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T7's lookers, G1's art lookers, W1's lookers, F5's lookers and F7's seat read their stage's result against it, row by row",
       "told": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans."
     },
     "proposed": []
@@ -6191,9 +6160,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.passing-name-is-no-title-census",
+      "kind": "none",
+      "proxy": "a judge, no check: the session at T0 and T2's referee read their stage's result against it, row by row",
       "told": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes."
     },
     "proposed": []
@@ -6208,9 +6176,8 @@
     "scope": "game:last-train",
     "alone": "This game's title.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.title-is-last-train-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T7's lookers, G1's art lookers, W1's lookers, F5's lookers and F7's seat read their stage's result against it, row by row",
       "told": "The game's official title, and the title it shows, is Last Train."
     },
     "proposed": []
@@ -6225,10 +6192,201 @@
     "scope": "game:last-train",
     "alone": "This game's title and its logo.",
     "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G1's art lookers, G3's art lookers, W1's lookers and F7's seat read their stage's result against it, row by row",
+      "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN317",
+    "date": "2026-12-13",
+    "quote": "You can pick multiple offers.",
+    "rule": "When the dark gods offer gifts, the player may take more than one of them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's offer.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players and A3's fixer read their stage's result against it, row by row",
+      "told": "When the dark gods offer gifts, the player may take more than one of them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN318",
+    "date": "2026-12-13",
+    "quote": "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.",
+    "rule": "The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN319",
+    "date": "2026-12-13",
+    "quote": "If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up",
+    "rule": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A4's fixer read their stage's result against it, row by row",
+      "told": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN321",
+    "date": "2026-12-13",
+    "quote": "Honestly having something where you can decide not to take it is a good game decision!",
+    "rule": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
       "kind": "pending",
       "unit": "harness",
-      "then": "check:advisory:screen.title-drawn-as-transit-logo-census",
-      "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
+      "then": "check:band:balance.refusable-offer-is-good",
+      "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN323",
+    "date": "2026-12-13",
+    "quote": "If your simulated players always take the Gods offer, this is not necessarily good.",
+    "rule": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-weigh-an-offer-census",
+      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN324",
+    "date": "2026-12-13",
+    "quote": "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    "rule": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.taking-everything-loses",
+      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN325",
+    "date": "2026-12-13",
+    "quote": "It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.",
+    "rule": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN332",
+    "date": "2026-12-13",
+    "quote": "a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.",
+    "rule": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.run-does-not-repeat-its-cards-census",
+      "told": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN333",
+    "date": "2026-12-13",
+    "quote": "how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.",
+    "rule": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.pool-seen-per-run-census",
+      "told": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN334",
+    "date": "2026-12-13",
+    "quote": "The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, \"Okay they can't count on a given card appearing.\"",
+    "rule": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cannot-count-on-a-card-census",
+      "told": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN335",
+    "date": "2026-12-13",
+    "quote": "That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.",
+    "rule": "Block world's pool is widened until a player cannot count on a given card appearing in a run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "He names this game as one of the worst; the other two named games have their own runs.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.block-world-pool-too-narrow-census",
+      "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN340",
+    "date": "2026-12-13",
+    "quote": "Relics too",
+    "rule": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.relics-vary-as-cards-do-census",
+      "told": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing."
     },
     "proposed": []
   }

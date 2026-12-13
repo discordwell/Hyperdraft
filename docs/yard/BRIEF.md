@@ -2280,6 +2280,73 @@ Rows LN304 to LN306. The maintainer's readings, which he may overrule:
   the other games too, since the shell is shared: it comes with it, and no
   release pin is moved by the join.
 
+### 5.42 The sixth game: the dark gods' gifts (2026-12-13)
+
+When told the mechanic stage had built the gods' offer as one gift or none:
+
+> You can pick multiple offers. Alternately the Dark Gods will simply give
+> you their gifts because that's a very chaos thing to do. If it's something
+> that you would always accept, then the game can simply force it upon you
+> and you need to, when it comes up
+
+The message stops there. Rows LN317 to LN320. The maintainer's readings,
+which he may overrule:
+
+- **Every game** (LN319): a thing a player would always accept is not put
+  as a choice. The game gives it, and what the player decides is how to
+  deal with it when its cost comes due. The cut-off end is read that way.
+- **Then, the same hour** (LN321, every game): "Honestly having something
+  where you can decide not to take it is a good game decision!" The offer
+  stays one the player may refuse; the unasked gift is kept only where a
+  measure shows it would always be taken.
+- **And what he meant by the first** (LN323 to LN325, every game): "If your
+  simulated players always take the Gods offer, this is not necessarily
+  good. I do think that taking everything as being the worst way to play is
+  like a player should use judgment. This is good game design. It's more
+  like, if there's something, usually the downside is that you have to fight
+  a hard enemy to get access to it. Or if it's relics that are largely
+  upside, you get the choice between a couple of options." The harness's
+  players weigh an offer they may leave; taking everything being the worst
+  play is right; a thing that is mostly upside sits behind a hard fight or
+  is one of a couple to pick between.
+- **This game** (LN317, LN318): several gifts may be taken at an offer; or
+  the gods give unasked. The mechanic stage measures the three shapes of
+  the offer on the same seeds and keeps what the measures say.
+
+### 5.43 Card variety: what a run shows of its pool (2026-12-13)
+
+> Okay give me a status on the number of cards because I feel that a
+> weakness of the games that are not her mark is that they simply don't
+> have enough card variety. Therefore we're seeing the same cards
+> throughout the course of a run.
+>
+> Look at, say, this fire: how many of your cards of each type are you
+> likely to see in the course of a given run? How many rares, how many of
+> the rares, how many of the uncommons, and how many of the commons?
+> Compare that proportionately to our games.
+>
+> The thing is you don't need a huge amount of variety. You just need
+> enough variety where people feel like, "Okay they can't count on a given
+> card appearing." That is very much not true for Mothlight, kind of not
+> true for the Beast, and I do think that one of the worst sufferers is the
+> Minecraft game.
+
+Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
+(the maintainer's reading).
+
+- **Every game** (LN332): a run does not show the same cards again and
+  again; the pool is wide enough for the number of cards a run offers.
+- **Every game** (LN333): the measure is how many cards of each rarity a
+  run shows and what share of that rarity's pool that is, held beside the
+  reference game's shares.
+- **Every game** (LN334): wide enough means a player cannot count on a
+  given card appearing in a run. A huge pool is not wanted.
+- **Block world** (LN335): one of the worst; Mothlight is the worst named
+  and the Beast is partly so.
+- **Then, on the first status** (LN340, every game): "Mothlite also has
+  variety issues. Relics too". What holds for cards holds for relics: the
+  same measure, and the same test of a relic that cannot be counted on.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
