@@ -6,13 +6,12 @@ live games met into the three builders' files. It builds nothing.
 
 ## What was read
 
-- The 110 open asks to the harness on the trunk's checkout (its local head `43a55279d`, past `origin/yard-trunk`):
-  delve 57, beast 53, listed with `pnpm yard ask --game <g> --list --runs <trunk>/yard/runs` and read whole from
-  `runs/<game>/asks.jsonl`, with the findings they cite where one line did not make them plain (delve's
-  `results/G5/r1/p0/solo.md` among them).
-- The 29 ledger rows pending on the harness (`pnpm yard ledger check`: "pending: 91 (harness 29, ...)"). 24 of them are
-  the same fault as an ask `LN<n>-holder`, and share its row here.
-- Both games' `STATUS.md`; BRIEF 5.30 to 5.35; `docs/yard/research/reference-mechanic-share.md` sections 2 and 8;
+- The 111 open asks to the harness on the trunk (`origin/yard-trunk` at `150fc8542`, brief 5.36): delve 57, beast 54,
+  listed with `pnpm yard ask --game <g> --list --runs <trunk>/yard/runs` and read whole from `runs/<game>/asks.jsonl`,
+  with the findings they cite where one line did not make them plain (delve's `results/G5/r1/p0/solo.md` among them).
+- The 30 ledger rows pending on the harness (`pnpm yard ledger check`). 25 of them are the same fault as an ask
+  `LN<n>-holder`, and share its row here.
+- Both games' `STATUS.md`; BRIEF 5.30 to 5.36; `docs/yard/research/reference-mechanic-share.md` sections 2 and 8;
   `harness-HU.md` "What is not built", `harness-HU-check.md` "Not held", and HU-a's and HU-b's lists.
 - The session's gap 2 (a play preview held a lane), which no ask names: the journals of 2026-12-12 and
   `harness/run/stage.ts processesUnder`.
@@ -109,7 +108,7 @@ owner's words of 5.33 ask for (rows LN172, LN174, LN177, LN180) and the soft loc
 | G5-shell-credits, B5.26-licence | both | The shell draws a credits page read from the game's client (each line what it is, by whom, its licence, the page that states it) and the wiki draws the same lines; `research.credits` holds each usable entry's credit in both. It lets beast's lanes close T1-credits (to graphics, for G1, whose end it blocks today), T2-credit-3125 and T2-credit-wiki: the shell gives a game's lane no page to draw credits on. | (`harness/checks/research` is no builder's) | 4 | beast G1, delve G4 |
 | T7-band-under-feet | every shell game | `art.screens` reads the figures' band in two parts (the rows where the figures stand, from the slice's recorded stage box, and the rows under their feet), and the style stage composes its screens on the shell's page in the style's tokens. Beast's 25 slice screens all failed on the page's furniture. | | 4 | beast T7 |
 | G5-shell-audio-shape | delve | The shell's audio table names a bed by the page and the run (its act, a boss's fight) and hands `sound` the cue's event beside its beat. | | 3 | delve J1 |
-| G5-shell-plays | delve | The shell plays each beat's sound as the replay lays it and each page's bed with a crossfade, with mute and volume in the settings. Nothing in `packages/shell` reads `client.audio` today. | | 3 | delve J1, delve's stop 2 |
+| G5-shell-plays, LN202 | every game | The shell plays each beat's sound as the replay lays it and each page's bed with a crossfade, with mute and volume in the settings, and `audio.report` holds LN202 for every game: no page a run reaches is left without a bed under it. Nothing in `packages/shell` reads `client.audio` today. | | 3 | delve J1, delve's stop 2, beast G5 |
 | A1-says-unclaimed | delve | `page.says-true` fails a scripted frame's control whose step changes a field the facts' truth gives when no claim on that page names that action. | | 3 | delve G4, J1 |
 | A1-map-module-pay | delve | On a map run, `screen.harder-way` counts what a module pays at a stop (`MapStopFacts.modules`, from `MapStopView.modules`) as the harder way's own pay. | A: HU-NH8 | 3 | delve G4 |
 | T5-status-count, T7-shaken-count | every game | A status can be on or off with no count: its row, chip, narration and intent clause show its name alone, and a hit bonus shows what it adds ("+4"). | B: the flag on `StatusDef` (`core/src/statuses.ts`) | 3 | beast T5, T7 |
@@ -188,9 +187,9 @@ beast's old pack.
 
 ## Counts
 
-110 asks (delve 57, beast 53) and 29 pending rows (24 of them the same fault as a holder ask) sorted into 99 rows:
-builder A 15 rows (9 asks, 2 pending rows), builder B 42 rows (53 asks, 19 pending rows), builder C 42 rows (41 asks,
-2 pending rows). 12 ids in those rows are not asks: the session's gap 2, ten of the HU check's "Not held" items, and
+111 asks (delve 57, beast 54) and 30 pending rows (25 of them the same fault as a holder ask) sorted into 99 rows:
+builder A 15 rows (9 asks, 2 pending rows), builder B 42 rows (53 asks, 19 pending rows), builder C 42 rows (42 asks,
+3 pending rows). 12 ids in those rows are not asks: the session's gap 2, ten of the HU check's "Not held" items, and
 one set-aside ask's general fault. Set aside: 7 asks (6 of them holder asks of pending rows), each naming the third
 game's old mechanic, and 2 items that are not asks (one mended, one the first game's). Mended in part on the trunk and
 kept for the rest: T4-money-words, T4-cage-words. By how bad: A 3 rows at 4, B 3, C 2.
