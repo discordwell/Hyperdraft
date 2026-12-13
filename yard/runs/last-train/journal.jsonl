@@ -98,3 +98,10 @@
 {"at":"2026-12-13T13:17:50.263Z","key":"ready|T3|r1|p0","event":"ready","stage":"T3","round":1,"part":0,"work":"several","role":"first"}
 {"at":"2026-12-13T13:18:21.924Z","key":"note|LN280","event":"note","row":"LN280","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-13T13:18:33.197Z","key":"started|T3|r1|p0|wf_fb33065d-e49","event":"started","stage":"T3","round":1,"part":0,"work":"several","run":"wf_fb33065d-e49"}
+{"at":"2026-12-13T15:23:28.723Z","key":"result|T3|r1|p0","event":"result","stage":"T3","round":1,"part":0,"work":"several","result":"results/T3/r1/p0.json"}
+{"at":"2026-12-13T15:23:28.723Z","key":"hours|T3|r1|p0","event":"agent-hours","stage":"T3","round":1,"hours":2.045386388888889,"from":"the workflow's wall time"}
+{"at":"2026-12-13T15:23:28.723Z","key":"model-runs|T3|r1|p0","event":"model-runs","stage":"T3","round":1,"runs":1}
+{"at":"2026-12-13T15:23:28.723Z","key":"trunk|T3|r1|gate","event":"trunk","stage":"T3","round":1,"when":"gate","from":"44962110e33c069d0264932cfbd27575af6363c3","to":"c61cad419325b7eec6d414d3ed8d74a28ba2228c"}
+{"at":"2026-12-13T15:23:28.723Z","key":"judge|T3|r1","event":"gate","stage":"T3","round":1,"waits":"the session's judgment","gate":"the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them"}
+{"at":"2026-12-13T15:23:28.723Z","key":"note-taken|LN277","event":"note","row":"LN277","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-13T15:23:28.723Z","key":"note-taken|LN280","event":"note","row":"LN280","state":"taken","by":["T3 r1 p0"]}
