@@ -188,3 +188,24 @@ def test_itll_quench_ya_counters_unless_its_controller_pays_2():
         answers = [] if pays is None else [[pays]]  # no choice when the mana is not there
         t.resolve(answers=answers)
         assert bear.zone == (ZoneType.GRAVEYARD if countered else ZoneType.BATTLEFIELD), (pays, lands)
+
+
+@card_test(TLA, "Abandon Attachments", text_sha="1b182ab4d6ea79ea08b7bbd67edecc1c34e7b8fe6ddcfe517f21407493504279")
+@covers("You may discard a card.", "If you do, draw two cards.")
+def test_abandon_attachments_trades_a_discard_for_two_cards():
+    t = Table()
+    for _ in range(3):
+        t.any_card("Island", ZoneType.LIBRARY)
+    spare = t.any_card("Mountain", ZoneType.HAND)
+    _burn(t, "Abandon Attachments", "Island")
+    with play(t.game):
+        t.resolve(answers=[[spare.id]])
+    assert spare.zone == ZoneType.GRAVEYARD
+    assert [c.name for c in t.hand()] == ["Island", "Island"]
+
+    t = Table()
+    t.any_card("Island", ZoneType.LIBRARY)
+    kept = t.any_card("Mountain", ZoneType.HAND)
+    _burn(t, "Abandon Attachments", "Island")
+    t.resolve(answers=[["none"]])
+    assert t.hand() == [kept] and len(t.library()) == 1

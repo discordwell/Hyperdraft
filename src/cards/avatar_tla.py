@@ -5167,6 +5167,41 @@ def _counter_unless_pays(name: str, cost_text: str):
     return resolve
 
 
+def _may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
+                      then: Callable[[GameState], list[Event]]) -> list[Event]:
+    """"You may discard a card. If you do, <then>": the player picks a card
+    from their hand or none (the bot discards a land when it has one)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
+                      source=source_id)] + then(st)
+
+    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=player_id, prompt=prompt,
+        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+    )
+
+
+def abandon_attachments_resolve(targets: list, state: GameState) -> list[Event]:
+    caster_id, spell_id = _tla_caster_and_id(state, "Abandon Attachments")
+    return _may_discard_then(
+        caster_id, state, spell_id, "Abandon Attachments: discard a card to draw two?",
+        lambda st: [Event(type=EventType.DRAW, payload={'player': caster_id, 'amount': 2}, source=spell_id)],
+    )
+
+
 def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
     """An optional additional mana cost ("Kicker {4}") asked as the spell is
     cast. The cast path offers no optional cost, so the card hears its own
@@ -7868,6 +7903,7 @@ ABANDON_ATTACHMENTS = make_instant(
     colors={Color.RED, Color.BLUE},
     text="You may discard a card. If you do, draw two cards.",
     subtypes={"Lesson"},
+    resolve=abandon_attachments_resolve,
 )
 
 AIR_NOMAD_LEGACY = make_enchantment(
