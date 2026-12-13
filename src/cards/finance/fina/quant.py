@@ -31,7 +31,7 @@ from src.engine.types import (
     ZoneType,
     new_id,
 )
-from src.cards.interceptor_helpers import make_etb_trigger, make_upkeep_trigger
+from src.cards.interceptor_helpers import make_etb_trigger
 from src.cards.finance.fina.factories import (
     make_asset,
     make_derivative,
