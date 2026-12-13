@@ -199,3 +199,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Each draft's simulation reports the same five readings over the same fights and seeds, on a searching player that is first shown to spend its energy and play its plain plays (the fourth game's referee found its drafts' player stopped playing from turn 3 and its drafter took by rarity, so several numbers measured the player), so the drafts are compared on measures: how often a run lands the trick that lets a debt go (rows LN263 and LN264) and in which act; the share of runs that take the dark gods' power and what they win against runs that never do (row LN262: the power is worth taking and the debt is worth fearing); what a debt costs when it lands against what the power gave; whether any route, once online, turns the rest of the run into a cruise (row LN296) or counts what a deck starts with (row LN297); and how many parties' fights (row LN273) differ in what they ask, not only in numbers.
 - placed: T3
+
+## LN316
+
+- at: 2026-12-13T18:39:25.639Z
+- by: maintainer
+- rule: The revision also answers the round 1 referee's findings of tuning that are the page's to answer (yard/runs/only-skating/results/T3/r1/p0/referee.md, T1, T2 and T4 to T6, T8): row LN296 is read on the decided rules and written on the page (a debt let go in Act 1 wins two runs in three and the rest of the run is a cruise, so letting a debt go is made rarer or worth less early, by a fork with both arms); a line almost never bails, so a debt lands at a boss and almost nowhere else (2 and 7 Bailiffs outside a boss against 318 and 329 at one), which leaves the power's cost with no fear in it between bosses; the gifts are offered two at a time as the page says, not in a fixed order; the party table, Owe It, the offer of two and the spot's switch are played in the simulation before they are decided; the story's cans and the stash's one wrapped gift get their place; and every foe's hits growing by 1 each time it acts is a count the screen shows with its sentence, or it goes. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
