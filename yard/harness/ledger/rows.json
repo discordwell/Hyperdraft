@@ -5010,10 +5010,8 @@
     "scope": "game:beast",
     "alone": "A verdict on this game's Hype.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.hype-understood",
-      "told": "Hype is understood as built."
+      "kind": "check",
+      "id": "content.counts-explained"
     },
     "proposed": []
   },
@@ -5599,6 +5597,135 @@
       "unit": "harness",
       "then": "check:band:balance.pitch-rating",
       "told": "The idea is rated 9.7 of 10 before anything is built."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN233",
+    "date": "2026-12-13",
+    "quote": "I do feel like a lot of the games, not so much Hermark but some of the other games, suffer from a limited card pool.",
+    "rule": "A game's card pool is broad enough that a player does not feel its limits within a few runs.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.pool-feels-limited-census",
+      "told": "A game's card pool is broad enough that a player does not feel its limits within a few runs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN234",
+    "date": "2026-12-13",
+    "quote": "Especially now, in the Miner game, the card pool is tight. You can definitely tell it's well balanced but you can tell that it's limited.",
+    "rule": "Block world's pool, as played, is well balanced and too small.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's build.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.miner-pool-tight",
+      "told": "Block world's pool, as played, is well balanced and too small."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN235",
+    "date": "2026-12-13",
+    "quote": "The same for the Moth game. The Moth game feels a lot more samey though.",
+    "rule": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.runs-feel-samey-census",
+      "told": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN236",
+    "date": "2026-12-13",
+    "quote": "Honestly we just need to have a lot more breadth",
+    "rule": "A game's pool has a lot more breadth than the builds so far: more cards, of more kinds.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN237",
+    "date": "2026-12-13",
+    "quote": "this is where you really need to use that game-playing harness because as you add more cards, the trick is to add cards that work with existing cards in synergistic ways.",
+    "rule": "A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.added-cards-work-together-census",
+      "told": "A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN238",
+    "date": "2026-12-13",
+    "quote": "Not everything has to be a super obvious synergy. Not everything has to be spelled out as a synergy.",
+    "rule": "Many of a pool's synergies are left for the player to find, with no keyword or card text that names them.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.unstated-synergies-census",
+      "told": "Many of a pool's synergies are left for the player to find, with no keyword or card text that names them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN239",
+    "date": "2026-12-13",
+    "quote": "For example the Matic and the Strike Twice: that's a strong synergy because you're playing a car that costs 2 spaces twice with a 1-space card. It's a good synergy because you're not explicit. There's no explicit mechanic that says, \"Hey this is a synergy. Come look at me.\"",
+    "rule": "The Mattock, which takes two spaces, fired twice by a card that takes one, is a strong synergy and a good one, as nothing on either card names it.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's own illustration, and a verdict on two of its cards.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN240",
+    "date": "2026-12-13",
+    "quote": "I want you to look at the three non-Hermark games and improve the card selection.",
+    "rule": "The card selection of block world, the Beast and the Moth game is looked at and improved now.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A task on three named games, of which this is one.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.improve-three-pools-census",
+      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
     },
     "proposed": []
   }

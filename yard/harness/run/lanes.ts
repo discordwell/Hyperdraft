@@ -64,11 +64,24 @@ export type GitRun = { readonly code: number; readonly out: string; readonly err
 
 export const GIT_ENV = (): NodeJS.ProcessEnv => ({ ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", SSH_ASKPASS: "", GIT_EDITOR: "true", GIT_MERGE_AUTOEDIT: "no" });
 
-/** A git command in `cwd`. Never throws for a git failure; read `code`. */
+/** Git's own words when another git process holds the index of this work tree. */
+export const indexBusy = (err: string): boolean => /index\.lock': File exists|Unable to create '[^']*index\.lock'/.test(err);
+/** How long a command waits for another git process to let go of the index, in all (ms), and between tries. Two games'
+ *  advances share the trunk's checkout: each one's commits name its own paths, so all they can collide on is the index. */
+export const INDEX_WAIT = { total: 90_000, step: 250 };
+const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** A git command in `cwd`. Never throws for a git failure; read `code`. A command refused because another git process
+ *  holds the index is tried again until `INDEX_WAIT.total` has passed; git changes nothing when it is refused so. */
 export function gitTry(cwd: string, args: readonly string[]): GitRun {
   refuseNever(args);
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV(), maxBuffer: 1 << 28 });
-  return { code: r.status ?? 1, out: r.stdout ?? "", err: `${r.stderr ?? ""}${r.error ? String(r.error) : ""}` };
+  const until = Date.now() + INDEX_WAIT.total;
+  for (;;) {
+    const r = spawnSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV(), maxBuffer: 1 << 28 });
+    const run = { code: r.status ?? 1, out: r.stdout ?? "", err: `${r.stderr ?? ""}${r.error ? String(r.error) : ""}` };
+    if (run.code === 0 || !indexBusy(run.err) || Date.now() >= until) return run;
+    pause(INDEX_WAIT.step);
+  }
 }
 
 /** A git command in `cwd`; its output, or an error that names the command. */
@@ -511,7 +524,6 @@ export const alive = (pid: number): boolean => {
   }
 };
 
-const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 // ---- a local lock as a file ---------------------------------------------------------------------------------------
 //
