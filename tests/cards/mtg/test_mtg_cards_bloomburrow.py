@@ -7,9 +7,11 @@ from mtg_card_kit import Table
 from src.engine import AttackDeclaration, Event, EventType
 from src.engine.queries import get_power, get_toughness
 from src.engine.types import ZoneType
+from src.wiki.testing import card_test, covers, play
 
 BLB = "src.cards.bloomburrow"
 FDN = "src.cards.foundations"
+TLA = "src.cards.avatar_tla"
 
 # A flyer whose Flying is printed only in its rules text, and a ground creature.
 FLYER = (FDN, "Leonin Skyhunter")
@@ -93,3 +95,64 @@ def test_seedpod_squire_pumps_a_creature_without_printed_flying():
     asyncio.run(t.game.combat_manager.run_combat())
     assert (get_power(bear, t.state), get_toughness(bear, t.state)) == (3, 3)
     assert get_power(squire, t.state) == squire.characteristics.power
+
+
+# --- Cards wired by MTG-6 ------------------------------------------------------
+
+def _offered(t, obj):
+    return [la.description for la in t.offered(obj)]
+
+
+@card_test(BLB, "Artist's Talent", text_sha="21148f4d309b39ab8c2d7baa1d3f9d1635835ab9ef3f299b4c08ec0c2aa38d7e")
+@covers("(Gain the next level as a sorcery to add its ability.)",
+        "Whenever you cast a noncreature spell, you may discard a card.", "If you do, draw a card.",
+        "{2}{R}: Level 2", "Noncreature spells you cast cost {1} less to cast.",
+        "{2}{R}: Level 3",
+        "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.")
+def test_artists_talent_loots_then_levels_to_cheaper_spells_and_bigger_burn():
+    t = Table()
+    talent = t.card(BLB, "Artist's Talent")
+    for _ in range(4):
+        t.any_card("Island", ZoneType.LIBRARY)
+    spare = t.any_card("Plains", ZoneType.HAND)
+    mountains = t.lands("Mountain", 6)
+
+    def untap(n):
+        for i, land in enumerate(mountains):
+            land.state.tapped = i >= n
+
+    assert _offered(t, talent) == ["Activate Artist's Talent: {2}{R}: Level 2"]  # not Level 3 yet
+
+    # Level 1: a noncreature spell loots.
+    t.cast(t.card(TLA, "Lightning Strike", ZoneType.HAND), [t.opp.id])
+    with play(t.game):
+        t.answer([spare.id])
+    assert spare.zone == ZoneType.GRAVEYARD and [c.name for c in t.hand()] == ["Island"]
+    t.resolve()
+    assert t.life(t.opp) == 17
+
+    # Level 2: noncreature spells cost {1} less, so Lightning Strike costs {R}.
+    untap(6)
+    t.activate(talent, "Level 2")
+    t.resolve()
+    assert _offered(t, talent) == ["Activate Artist's Talent: {2}{R}: Level 3"]
+    untap(1)
+    strike = t.card(TLA, "Lightning Strike", ZoneType.HAND)
+    t.cast(strike, [t.opp.id])
+    t.answer(["none"])
+    t.resolve()
+    assert t.life(t.opp) == 14
+
+    # Level 3: noncombat damage to an opponent or their permanent is +2; not to you.
+    untap(6)
+    t.activate(talent, "Level 3")
+    t.resolve()
+    t.cast(t.card(TLA, "Lightning Strike", ZoneType.HAND), [t.opp.id])
+    t.answer(["none"])
+    with play(t.game):
+        t.resolve()
+    assert t.life(t.opp) == 9
+    t.cast(t.card(TLA, "Lightning Strike", ZoneType.HAND), [t.you.id])
+    t.answer(["none"])
+    t.resolve()
+    assert t.life() == 17

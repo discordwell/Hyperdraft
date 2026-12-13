@@ -3041,8 +3041,79 @@ def wicks_patrol_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 # RED CARDS
 # -----------------------------------------------------------------------------
 
+# --- Class levels (MTG-6) ----------------------------------------------------
+# The engine has no Class: a Class card keeps its level on its own state and
+# registers one sorcery-speed "<cost>: Level N" ability per level, offered
+# only at the level below.
+
+def class_level(obj: GameObject) -> int:
+    return getattr(obj.state, 'class_level', 1)
+
+
+def _register_class_levels(obj: GameObject, level2_cost: str, level3_cost: str,
+                           on_level: Optional[Callable] = None) -> None:
+    """Register "<cost>: Level 2" and "<cost>: Level 3". ``on_level(obj,
+    state, level)`` returns the events of "When this Class becomes level N".
+    Two defs, not one in a loop: the engine merges registrations whose cost
+    text and effect code are the same."""
+    from src.engine.activated import register_activated_ability
+
+    def gain(o: GameObject, st: GameState, level: int) -> list[Event]:
+        if class_level(o) != level - 1 or o.zone != ZoneType.BATTLEFIELD:
+            return []
+        o.state.class_level = level
+        return list(on_level(o, st, level) or []) if on_level else []
+
+    def level_2(o: GameObject, st: GameState, targets) -> list[Event]:
+        return gain(o, st, 2)
+
+    def level_3(o: GameObject, st: GameState, targets) -> list[Event]:
+        return gain(o, st, 3)
+
+    for level, cost, effect in ((2, level2_cost, level_2), (3, level3_cost, level_3)):
+        register_activated_ability(
+            obj, cost=cost, effect_fn=effect, description=f"{cost}: Level {level}",
+            sorcery_speed=True,
+            precondition_fn=lambda o, st, level=level: class_level(o) == level - 1,
+        )
+
+
+def _may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
+                      then: Callable[[GameState], list[Event]]) -> list[Event]:
+    """"You may discard a card. If you do, <then>": the player picks a card
+    from their hand or none (the bot discards a land when it has one)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
+                      source=source_id)] + then(st)
+
+    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=player_id, prompt=prompt,
+        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+    )
+
+
+def _controller_of(source_id: Optional[str], state: GameState) -> Optional[str]:
+    source = state.objects.get(source_id) if source_id else None
+    return source.controller if source is not None else None
+
+
 def artists_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Class L1: cast noncreature spell -> may discard, then draw."""
+    """Level 1: a noncreature spell cast loots (may discard, then draw).
+    Level 2 ({2}{R}): your noncreature spells cost {1} less. Level 3 ({2}{R}):
+    your sources' noncombat damage to an opponent or their permanents is +2."""
     def noncreature_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type not in (EventType.CAST, EventType.SPELL_CAST):
             return False
@@ -3053,16 +3124,41 @@ def artists_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         return CardType.CREATURE not in types
 
     def loot_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.DISCARD,
-                  payload={'player': obj.controller, 'amount': 1, 'optional': True},
-                  source=obj.id),
-            Event(type=EventType.DRAW,
-                  payload={'player': obj.controller, 'amount': 1},
-                  source=obj.id),
-        ]
-    # engine gap: Class L2 (cost reduction) and L3 (damage replacement)
-    return [make_spell_cast_trigger(obj, loot_effect, filter_fn=noncreature_filter)]
+        return _may_discard_then(
+            obj.controller, state, obj.id, "Artist's Talent: discard a card to draw a card?",
+            lambda st: [Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id)],
+        )
+
+    def cheaper(card: GameObject, player_id: str, st: GameState) -> bool:
+        return (class_level(obj) >= 2 and player_id == obj.controller
+                and CardType.CREATURE not in card.characteristics.types)
+
+    def damage_filter(event: Event, st: GameState) -> bool:
+        if event.type != EventType.DAMAGE or class_level(obj) < 3 or obj.zone != ZoneType.BATTLEFIELD:
+            return False
+        if event.payload.get('is_combat'):
+            return False
+        if _controller_of(event.payload.get('source') or event.source, st) != obj.controller:
+            return False
+        target = event.payload.get('target')
+        if target in st.players:
+            return target != obj.controller
+        victim = st.objects.get(target)
+        return victim is not None and victim.zone == ZoneType.BATTLEFIELD and victim.controller != obj.controller
+
+    def plus_two(event: Event, st: GameState) -> InterceptorResult:
+        boosted = event.copy()
+        boosted.payload['amount'] = event.payload.get('amount', 0) + 2
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=boosted)
+
+    _register_class_levels(obj, "{2}{R}", "{2}{R}")
+    return [
+        make_spell_cast_trigger(obj, loot_effect, filter_fn=noncreature_filter),
+        make_cost_reduction(obj, applies_to=cheaper, amount=1),
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                    priority=InterceptorPriority.TRANSFORM, filter=damage_filter, handler=plus_two,
+                    duration='while_on_battlefield'),
+    ]
 
 
 def blacksmiths_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
