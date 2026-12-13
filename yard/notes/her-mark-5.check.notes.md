@@ -268,3 +268,46 @@ confirm[50..66); G (`restLow` 240, a stronger line to try) confirm[50..66). Thre
 - **Act 3's hits at the house (the Ushers and the Guests):** -2.27 [-5.02, +0.48], deaths 4 and 4. The house's threat
   is the glass.
 - Act 3's elites with all 50 boards: +4.52 HP [+2.55, +6.49] for the hits (9.2 against 4.6).
+- **Disproved: the expert's scry is the cause.** Keeping every Block card its scry would discard (`SCRY=block`) on the
+  22 Hale boards: +0.36 HP [-0.99, +1.71], deaths 3 -> 2. The scry is one face of it at most; what c3 finds is the turn
+  after next as a whole (what to hold for Hale's turn 2, whom to kill first), which a one-turn leaf cannot price.
+
+## 3. The rollout player, more boards (19:58)
+
+- **Hale, 31 boards of A** (the expert replayed on all 56; c3 on 31 so far): HP lost 23.0 -> 14.8, **-8.16 [-12.00,
+  -4.32]**; deaths 5 -> 1 (16.1% -> 3.2%), **-12.9 points [-24.9, -0.9]**. measured.
+- **The house, 11 boards:** -3.55 HP [-6.94, -0.15]; deaths 2 -> 1 (c3 wins 2000402 at 11 HP, the board I won by hand).
+- **Arm H, whole runs with c3 at every boss (18 of 24 seeds):** won -5.6 points [-24.8, +13.7] (A 10, H 9); Hale kills
+  3 -> 2 of 18, his fight -6.06 HP [-13.18, +1.07]; the house 2 of 12 -> 4 of 13, its fight -6.10 [-11.12, -1.08] but
+  met 7 HP lower [-15.1, +1.1]. On 24 seeds a run-level effect of the size the boards imply (a few points) is inside the
+  interval: the stronger line is measured at the fights, not resolved on whole runs.
+- **Act 3's health a fifth more (fdf47a13c), its own fight-level read** (50 Act 3 elite boards, the board's enemies and
+  later arrivals scaled back by type, `fp.ts HPREV=1`): +3.36 HP [+0.88, +5.84]. The row's missing interval, measured
+  here on confirm boards: it holds.
+
+## 1. The player's kept changes on whole runs (confirm[50..66), paired with A; 20:15)
+
+- **Arm H complete (24 seeds, c3 at every boss):** won -4.2 [-18.5, +10.2] (A 14, H 13); Hale kills 3 -> 2, his fight
+  -6.12 HP [-11.50, -0.75]; the house 4 of 18 -> 6 of 19, its fight -4.38 [-7.73, -1.02], met 4.2 HP lower. The fight
+  gain is measured; on 24 seeds it does not reach the run's result.
+- **C, the pricing undone (4db9f91c5's table weights back to 0), 16 seeds:** won **-31.2 [-54.7, -7.8]** (A 10, C 5),
+  reached Act 3 -31.2 [-60.8, -1.7]; Hale met 12.9 HP lower [-22.8, -3.0] and kills 5 of 14 against 2 of 16; Head Start
+  held at the end in 5 of 8 runs (A: 3 of 40). The wave read +18.0 [+6.7, +29.3] on dev before its hardening.
+  Reproduces: the priced player is the stronger on the final game too.
+- **D, the rest fix undone (`restLow` 0), 16 seeds:** won -18.8 [-38.5, +1.0], reached Act 3 -6.2 [-18.5, +6.0], HP at
+  Hale -1.56 [-4.62, +1.50]. The wave read reached Act 3 +15.3 [+7.6, +23.0] on 85 dev seeds (before the pricing). On
+  16 confirm seeds of the final game the direction holds and the interval holds zero: not reproduced at this size.
+
+## 1. Regular and the newcomer (confirm[50..66), 16 seeds, paired with A; 20:34)
+
+- **E, the expert on Regular:** won 68.8% [44.4, 85.8]; Regular - Hard on the same seeds **+6.2 points [-21.9, +34.4]**
+  (A 10, E 11); Hale met at 63.5 HP (Hard 48.2), +12.75 [+6.82, +18.68]. The report: +25.0 [+5.5, +44.5] on dev 20.
+  Not reproduced at 16 seeds (A won 10 of these 16 on Hard).
+- **F, the newcomer on Hard:** won 1 of 16 (6.2% [1.1, 28.3]); cleared Act 1 in 9 of 16 (56% [33, 77]); Act 1 deaths
+  spread (the Jungle's coffee 2, the Roofs 2, three others 1); Hale kills 4 of 5 it meets. The report: 0 of 20, Act 1
+  cleared in 4 of 20, most Act 1 deaths at Big Sal's office. A blind first run on Hard loses: holds. The Act 1 shape
+  differs (the rung is uncalibrated, the report says so).
+- C (pricing undone) and D (rest undone) ended at 16 seeds each; G (`restLow` 240) dropped for time once c3 gave the
+  stronger line.
+- **The house, 30 boards** (the expert replayed on all 40 house boards, c3 on 30): -2.30 HP [-4.06, -0.54], deaths 8
+  -> 6 (26.7% -> 20.0%). The house's threat holds against the rollout player; Hale's does not.
