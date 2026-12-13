@@ -30,7 +30,7 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawnSync } from "node:child_process";
 import type { Verdict } from "../checks/types.ts";
-import type { Lane } from "../graph.ts";
+import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
@@ -40,10 +40,10 @@ import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
-import { carryClientRed, clientAtEnd } from "./client-suite.ts";
+import { CLIENT_CHECK, carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, startedDir } from "./reap.ts";
 import { clientImports, copyCommand, hasClient, makeCopy, stopAfter } from "./play-copy.ts";
-import type { VerdictFile } from "./verdict.ts";
+import { type VerdictFile, verdictDir } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
 
@@ -422,7 +422,41 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   const file = leftFile(a, "gating");
   const stopped = await stopLeft(file, ["harness/bin/yard.ts check"], `the gate of ${a.stage}`);
   const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000);
-  return { code: r.hung || r.code === null ? 2 : r.code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}` };
+  const code = r.hung || r.code === null ? 2 : r.code;
+  const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.sha(a.repo, c.trunk));
+  return { code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}${client.map((l) => `\n${l}`).join("")}` };
+}
+
+/**
+ * A stage whose work the client follows (graph.ts `clientFollows`) runs the game's client typecheck and suite at its
+ * gate, as its end does, and the gate's verdict file holds it as a gate (`CLIENT_CHECK`): a round learns at its gate
+ * that the client does not know what its rules now hold, not only at its end. A suite past its time at the gate adds
+ * no verdict: the end runs it again under the machine's rules. Returns the lines it ran.
+ */
+export async function clientAtGate(a: StageArgs & { readonly runs: string }, wt: string, trunk: string | null): Promise<readonly string[]> {
+  if (L.isHarnessStage(a.stage) || stageOf(a.stage).clientFollows !== true || trunk === null) return [];
+  const vfile = join(verdictDir(a.runs, a.game), `${a.stage}.json`);
+  if (!existsSync(vfile)) return [];
+  const report = join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage}.gate.json`);
+  const cl = await clientAtEnd({ wt, game: a.game, trunk, gfx: false, writes: true, report, limitMs: LIMITS["loop.game"].value * 2 * 1000 });
+  if (cl.fault?.code === "client.over-budget") return [`${CLIENT_CHECK}: ${cl.fault.message}; not read at the gate, and the end runs it again`];
+  if (cl.fault === null && cl.lines.length === 0) return [];
+  const f = JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile;
+  writeFileSync(vfile, `${JSON.stringify(withClientSuite(f, cl), null, 2)}\n`);
+  return [`${CLIENT_CHECK}: ${cl.fault === null ? "pass" : "fail"}`, ...cl.lines];
+}
+
+/** A verdict file with the client's suite as a gate of its own: failing on the stage's own red, passing otherwise. */
+export function withClientSuite(file: VerdictFile, cl: { readonly fault: Fault | null; readonly lines: readonly string[] }): VerdictFile {
+  const v: Verdict = {
+    check: CLIENT_CHECK,
+    state: cl.fault === null ? "pass" : "fail",
+    examined: 1,
+    stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", ...file.machine },
+    faults: cl.fault === null ? [] : [{ code: cl.fault.code, path: cl.fault.path, message: cl.fault.message, row: null, fix: null }],
+    evidence: cl.fault === null ? cl.lines.join("; ") : cl.fault.message,
+  };
+  return { ...file, verdicts: [...file.verdicts.filter((x) => x.check !== CLIENT_CHECK), v], classes: { ...file.classes, [CLIENT_CHECK]: "gate" }, blocking: [...file.blocking.filter((x) => x !== CLIENT_CHECK), ...(cl.fault === null ? [] : [CLIENT_CHECK])] };
 }
 
 // ---- what a killed `advance` leaves in a lane ----------------------------------------------------------------------
@@ -759,7 +793,7 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     // opened a fix round with nothing to fix).
     const reading = await benchBefore(a, c, runs);
     const limit = L.scaledBudget(LIMITS["loop.game"].value, reading.scale);
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || stageOf(a.stage).clientFollows === true || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);

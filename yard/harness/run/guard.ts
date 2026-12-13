@@ -17,7 +17,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Lane } from "../graph.ts";
+import { type Lane, stageOf } from "../graph.ts";
 import { type GameLanes, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
 import { RECORD_STAGE, recordFaults, recordedPath } from "./references.ts";
@@ -109,7 +109,23 @@ export function lanesAtEnd(base: GameLanes, end: GameLanes, game: string): GameL
 export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[], end: GameLanes = {}): readonly string[] {
   const extra = lanesAtEnd(readGameLanes(repo, base, game), end, game);
   const checks = readCheckFiles(repo, base);
-  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : [])];
+  const client = !isHarnessStage(stage) && stageOf(stage).clientFollows === true && !lanes.includes("graphics") ? clientFolderOf(show(repo, base, `${gameDir(game)}/game.json`)) : null;
+  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : []), ...(client === null ? [] : [`${client}/**`])];
+}
+
+/**
+ * The folder of the client a manifest names when the shell draws it (a module: `yard/games/<id>/client/index.tsx`), from
+ * the repository root; null for none, or for a client that is an app of its own (the first game's). A stage whose work
+ * the client follows (graph.ts `clientFollows`) holds it.
+ */
+export function clientFolderOf(manifest: string | null): string | null {
+  if (manifest === null) return null;
+  try {
+    const client = (JSON.parse(manifest) as { client?: unknown }).client;
+    return typeof client === "string" && /\.tsx?$/.test(client) && client.includes("/") ? client.slice(0, client.lastIndexOf("/")) : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---- what changed ---------------------------------------------------------------------------------------------------

@@ -30,6 +30,10 @@ import * as L from "./lanes.ts";
 import { runTimed } from "./push.ts";
 import type { Fault } from "./guard.ts";
 
+/** The gate the runner adds for the client of a stage whose work the client follows (graph.ts `clientFollows`;
+ * stage.ts `withClientSuite`). */
+export const CLIENT_CHECK = "run.client-suite";
+
 /** A red line of the client's: a typecheck error as tsc prints it, or a failing test by its full name, with its first line of error. */
 export type Red = { readonly id: string; readonly line: string };
 
