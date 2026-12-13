@@ -2193,6 +2193,80 @@ KISHLA_TRAWLERS = make_creature(
     rarity="uncommon",
 )
 
+def _discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
+    """The player discards a card of their choice (the bot: a land if it has
+    one, else its costliest card)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id}, source=source_id)]
+
+    lands = [c for c in cards if CardType.LAND in c.characteristics.types]
+    pick = lands[0] if lands else max(cards, key=_mana_value)
+    return create_choice_and_resolve(
+        state, choice_type="discard", player_id=player_id, prompt=prompt,
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[pick.id],
+    )
+
+
+def marang_river_regent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: return up to two other nonland permanents to their owners' hands."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        options = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id
+                   and CardType.LAND not in o.characteristics.types]
+        if not options:
+            return []
+
+        def bounce(choice, selected, s2: GameState) -> list[Event]:
+            events = []
+            for oid in (selected or [])[:2]:
+                events += _return_to_owners_hand(oid, s2, obj.id)
+            return events
+
+        theirs = sorted((o for o in options if o.controller != obj.controller), key=_mana_value, reverse=True)
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Marang River Regent: return up to two other nonland permanents to their owners' hands",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in options],
+            source_id=obj.id, min_choices=0, max_choices=2, handler=bounce,
+            heuristic_pick=[o.id for o in theirs[:2]],
+        )
+
+    return [make_etb_trigger(obj, enters)]
+
+
+def marang_river_regent_in_hand(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Coil and Catch {3}{U}, an instant from the hand: draw three, discard
+    one, then the card is shuffled into its owner's library. The engine casts
+    an Adventure half as an activated ability of the card in hand."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.library_search import _shuffle_library
+
+    def coil_and_catch(o: GameObject, st: GameState, targets) -> list[Event]:
+        st._game.emit(Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 3}, source=o.id))
+        if o.zone == ZoneType.HAND:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                                payload={'object_id': o.id, 'from_zone_type': ZoneType.HAND,
+                                         'to_zone_type': ZoneType.LIBRARY}, source=o.id))
+            _shuffle_library(st, o.owner)
+        return _discard_a_card(o.controller, st, o.id, "Coil and Catch: discard a card")
+
+    register_activated_ability(obj, cost="{3}{U}", effect_fn=coil_and_catch,
+                               description="Coil and Catch {3}{U}: Draw three cards, then discard a card.")
+    return []
+
+
 MARANG_RIVER_REGENT = make_creature(
     name="Marang River Regent",
     power=6, toughness=7,
@@ -2201,7 +2275,9 @@ MARANG_RIVER_REGENT = make_creature(
     subtypes={"Dragon"},
     text="Flying\nWhen this creature enters, return up to two other target nonland permanents to their owners' hands.\n// Adventure — Coil and Catch {3}{U} (Instant)\nDraw three cards, then discard a card. (Then shuffle this card into its owner's library.)",
     rarity="rare",
+    setup_interceptors=marang_river_regent_setup,
 )
+MARANG_RIVER_REGENT.setup_in_hand = marang_river_regent_in_hand
 
 NAGA_FLESHCRAFTER = make_creature(
     name="Naga Fleshcrafter",

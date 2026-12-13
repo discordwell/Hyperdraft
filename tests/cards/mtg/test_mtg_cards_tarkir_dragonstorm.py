@@ -110,3 +110,30 @@ def test_mistrise_village_enters_tapped_without_mountain_or_forest_and_protects_
     t.cast(quench2, [bear2.id], player=t.opp)
     t.resolve()
     assert bear2.zone == ZoneType.GRAVEYARD
+
+
+@card_test(TKR, "Marang River Regent", text_sha="3ee643c7504df3f59da47d0c74aea8de63cd8bca0bb7a1e1a2a2cb776a060a76")
+@covers("When this creature enters, return up to two other target nonland permanents to their owners' hands.",
+        "// Adventure — Coil and Catch {3}{U} (Instant)",
+        "Draw three cards, then discard a card. (Then shuffle this card into its owner's library.)")
+def test_marang_river_regent_bounces_two_or_coils_and_catches():
+    t = Table()
+    bears = [t.card(*GROUND, owner=t.opp) for _ in range(3)]
+    regent = t.card(TKR, "Marang River Regent", ZoneType.HAND)
+    t.lands("Island", 6)
+    t.cast(regent)
+    with play(t.game):
+        t.resolve(answers=[[bears[0].id, bears[1].id]])
+    assert [b.zone for b in bears] == [ZoneType.HAND, ZoneType.HAND, ZoneType.BATTLEFIELD]
+
+    t = Table()
+    for _ in range(4):
+        t.any_card("Island", ZoneType.LIBRARY)
+    spare = t.any_card("Mountain", ZoneType.HAND)
+    regent = t.card(TKR, "Marang River Regent", ZoneType.HAND)
+    t.lands("Island", 4)
+    t.activate(regent, "Coil and Catch")
+    with play(t.game):
+        t.resolve(answers=[[spare.id]])
+    assert regent.zone == ZoneType.LIBRARY
+    assert [c.name for c in t.hand()] == ["Island"] * 3 and t.graveyard() == [spare]
