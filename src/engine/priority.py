@@ -26,7 +26,10 @@ from .types import (
     new_id,
 )
 from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events
-from .mana import ManaSystem, ManaCost, ManaType, summoning_sick
+from .mana import (
+    STATION_RE, ManaAbility, ManaCost, ManaSystem, ManaType, TextManaCost,
+    mana_abilities, summoning_sick, text_abilities,
+)
 from .pipeline import EventPipeline
 from .cost_query import get_effective_mana_cost
 from .cast_permission import (
@@ -105,179 +108,6 @@ _ESCAPE_RE = re.compile(
 _JUMP_START_RE = re.compile(r'\bjump-start\b', re.IGNORECASE)
 _RETRACE_RE = re.compile(r'\bretrace\b', re.IGNORECASE)
 _DELVE_RE = re.compile(r'\bdelve\b', re.IGNORECASE)
-
-# Rules text read by PrioritySystem._get_text_abilities. A text ability starts
-# with its cost and a colon - "{2}, {T}: ...", "Sacrifice a land: ...", a
-# loyalty cost "+1: ..." - after an optional ability word ("Firebend 1 — ")
-# or station threshold ("12+ | ").
-_STATION_RE = re.compile(r'^(\d+)\+ \| ')
-_ABILITY_START_RE = re.compile(
-    r'^(?:\d+\+ \| |[^:—]+ — )?'
-    r'(?:[+−-]?(?:\d+|X)'
-    r'|(?:\{|(?:sacrifice|pay|discard|exile|remove|tap|untap|put|return|reveal'
-    r'|blight|collect|forage|mill)\b)[^:]*)'
-    r':',
-    re.IGNORECASE,
-)
-_REMINDER_RE = re.compile(r'\s*\([^()]*\)')
-# A quoted ability granted to other objects: "have '{T}: Add {C}.'"
-_QUOTED_RE = re.compile(r'"[^"]*"|(?<!\w)\'[^\']*\'(?!\w)')
-# "Creatures you control have ...", "Each land and Ally you control has ..."
-_GRANT_RE = re.compile(r'^(?:each )?(.+?) you control (?:have|has)\b', re.IGNORECASE)
-# A sentence that begins another ability: triggered, or static ("As long as").
-_OTHER_ABILITY_RE = re.compile(r'^(?:when|whenever|at|as)\b', re.IGNORECASE)
-
-# "Activate only if <clause>." on a text ability, and the clause forms
-# PrioritySystem._activation_condition_holds can check. A noun phrase is type,
-# subtype and supertype words ("legendary creature", "Z-Fighter"), optionally
-# "with <keyword>", "with power N or greater" or "with a(n) <kind> counter".
-_ACTIVATE_ONLY_IF_RE = re.compile(r'\bactivate only if ([^.]+)', re.IGNORECASE)
-# "you control three or more untapped Elves"
-_CONTROL_COUNT_RE = re.compile(r'^you control (\w+) or more (untapped )?(.+)$', re.IGNORECASE)
-# "you control a Plains or an Island", "you control a SOLDIER or Knight"
-_CONTROL_ANY_RE = re.compile(r'^you control an? (.+)$', re.IGNORECASE)
-_OR_RE = re.compile(r'\s+or\s+(?!greater\b|more\b|less\b|fewer\b)(?:an?\s+)?', re.IGNORECASE)
-# "there is an Elf card in your graveyard"
-_GRAVEYARD_CARD_RE = re.compile(r'^there is an? (\S+) card in your graveyard$', re.IGNORECASE)
-_POWER_AT_LEAST_RE = re.compile(r'^power (\d+) or greater$', re.IGNORECASE)
-_COUNTER_RE = re.compile(r'^an? (\S+) counter(?: on it)?$', re.IGNORECASE)
-_NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7}
-
-# The ability word or station threshold before a text ability's cost.
-_ABILITY_PREFIX_RE = re.compile(r'^(?:\d+\+ \| |[^:—]+ — )')
-# "Remove a water counter": a cost that names no object takes the counter off
-# the permanent whose ability it is.
-_REMOVE_OWN_COUNTER_RE = re.compile(r'^remove (\w+) (\S+) counters?$', re.IGNORECASE)
-# "Exile this artifact", a permanent's cost (activated.parse_activation_cost
-# reads only "Exile this card", the cost of a card in hand or a graveyard).
-_EXILE_THIS_PERMANENT_RE = re.compile(r'^exile this (?:artifact|creature|enchantment|land|permanent)$', re.IGNORECASE)
-# The cost steps PrioritySystem._pay_text_mana_cost pays.
-_TEXT_MANA_STEPS = frozenset({'pay_life', 'tap', 'exile_from_graveyard'})
-
-
-@dataclass(frozen=True)
-class _TextManaCost:
-    """What a text mana ability costs besides tapping its source."""
-    mana: ManaCost
-    counter: Optional[tuple[str, int]]  # (kind, amount) taken off the source
-    sacrifice_self: bool
-    exile_self: bool
-    steps: CostPlan  # each of a kind in _TEXT_MANA_STEPS
-
-
-@functools.lru_cache(maxsize=None)
-def _read_text_mana_cost(cost_text: str, source_name: str) -> Optional[_TextManaCost]:
-    """The cost of a text mana ability, or None when a part of it is one the
-    mana ability path cannot pay.
-
-    ``activated.parse_activation_cost`` reads each comma-separated part and
-    drops a part it cannot read; here that part makes the cost unpayable, as
-    do a card's hand or graveyard costs (discard or exile this card) and a
-    cost step outside ``_TEXT_MANA_STEPS``.
-    """
-    from .activated import parse_activation_cost
-    read: list[str] = []
-    counter: Optional[tuple[str, int]] = None
-    exile_self = False
-    for part in (p.strip() for p in cost_text.split(',')):
-        if _EXILE_THIS_PERMANENT_RE.match(part) or part.lower() == f'exile {source_name.lower()}':
-            exile_self = True
-            continue
-        own_counter = _REMOVE_OWN_COUNTER_RE.match(part)
-        if own_counter:
-            count = own_counter.group(1).lower()
-            amount = 1 if count in ('a', 'an') else int(count) if count.isdigit() else _NUMBER_WORDS.get(count)
-            if amount is None:
-                return None
-            counter = (own_counter.group(2).lower(), amount)
-            continue
-        mana, tap, sacrifice, discard, exile, plan, part_counter = parse_activation_cost(part, source_name)
-        if not (tap or mana is not None or sacrifice or plan or part_counter) or discard or exile:
-            return None
-        read.append(part)
-    mana, _, sacrifice, _, _, plan, part_counter = parse_activation_cost(', '.join(read), source_name)
-    if any(step.kind not in _TEXT_MANA_STEPS for step in plan or ()):
-        return None
-    return _TextManaCost(
-        mana=mana or ManaCost(), counter=counter or part_counter,
-        sacrifice_self=sacrifice, exile_self=exile_self, steps=plan or (),
-    )
-
-
-# The mana a text mana ability adds when it is written as symbols: "Add {U}
-# or {B}", "Add {G}, {U}, or {R}", "Add {C}{C}". Each run of symbols is what
-# one activation adds.
-_MANA_RUN = r'(?:\{[WUBRGC]\})+'
-_ADD_SYMBOLS_RE = re.compile(rf'add ({_MANA_RUN}(?:(?:,? or |, ){_MANA_RUN})*)\s*$', re.IGNORECASE)
-
-
-@functools.lru_cache(maxsize=None)
-def _mana_choices(ability: str) -> tuple[tuple[str, str], ...]:
-    """What one activation of a text mana ability can add, one entry per
-    choice, as (its mana letters, the ability with that choice in place of
-    the choice): "{T}: Add {U} or {B}." gives ("U", "{T}: Add {U}.") and
-    ("B", "{T}: Add {B}."). Only the first sentence of the effect is mana.
-    Empty when the mana is not written as symbols ("one mana of any color").
-    """
-    head, _, effect = ability.partition(':')
-    sentence = effect.split('.', 1)[0]
-    found = _ADD_SYMBOLS_RE.match(sentence.strip())
-    if not found:
-        return ()
-    start = len(head) + 1 + (len(sentence) - len(sentence.lstrip())) + found.start(1)
-    end = start + len(found.group(1))
-    return tuple(
-        (''.join(re.findall(r'\{([WUBRGC])\}', run)), ability[:start] + run + ability[end:])
-        for run in re.findall(_MANA_RUN, found.group(1))
-    )
-
-
-@functools.lru_cache(maxsize=None)
-def _parse_text_abilities(text: str) -> tuple[tuple[str, Optional[str]], ...]:
-    """The activated abilities written in rules text, as (ability, grantees).
-
-    A line can hold several: "{T}: Add {C}. {2}, {T}: Draw a card. Activate
-    only if you control a Scientist." is two abilities, and the clause belongs
-    to the second. Each ability starts at its cost and keeps the sentences
-    after it ("Activate only if ...", "Spend this mana only ..."); its
-    grantees is None. A quoted ability that "<grantees> you control have"
-    comes with those grantees ("Creatures"). Reminder text and the triggered
-    and static sentences around the abilities are left out, except reminder
-    text that opens a line with an ability: a basic land type's
-    "({T}: Add {G}.)" (CR 305.6).
-    """
-    abilities: list[tuple[str, Optional[str]]] = []
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        lead = re.match(r'\(([^()]*)\)', line)
-        if lead and _ABILITY_START_RE.match(lead.group(1)):
-            line = lead.group(1) + line[lead.end():]
-        line = _REMINDER_RE.sub('', line).strip()
-        # Hide quoted text so its colons and periods split nothing.
-        masked = _QUOTED_RE.sub(lambda m: '\0' * len(m.group()), line)
-        current = None
-        for sentence in re.finditer(r'\S[^.]*(?:\.|$)', masked):
-            hidden = sentence.group().strip()
-            words = line[sentence.start():sentence.end()].strip()
-            if _ABILITY_START_RE.match(hidden):
-                if current:
-                    abilities.append((current, None))
-                current = words
-            elif current and ':' not in hidden and '\0' not in hidden \
-                    and not _OTHER_ABILITY_RE.match(hidden):
-                current += ' ' + words
-            else:
-                if current:
-                    abilities.append((current, None))
-                current = None
-                grant = _GRANT_RE.match(words)
-                for quoted in _QUOTED_RE.finditer(words) if grant else ():
-                    granted = quoted.group()[1:-1].strip()
-                    if _ABILITY_START_RE.match(granted):
-                        abilities.append((granted, grant.group(1)))
-        if current:
-            abilities.append((current, None))
-    return tuple(abilities)
 
 
 def _ability_identity(ability) -> tuple:
@@ -2565,7 +2395,7 @@ class PrioritySystem:
 
             # A station ability ("12+ | ...") works only while the permanent
             # has that many charge counters.
-            station = _STATION_RE.match(normalized)
+            station = STATION_RE.match(normalized)
             if station and obj.state.counters.get('charge', 0) < int(station.group(1)):
                 continue
 
@@ -2596,66 +2426,59 @@ class PrioritySystem:
                 ))
                 continue
 
-            if self._payable_text_mana_cost(obj, line, player_id) is not None:
-                choices = _mana_choices(line)
-                if len(choices) > 1:
-                    # "{T}: Add {U} or {B}.": one action per colour, each
-                    # named in its id ("mana:0:U") and its line.
-                    actions.extend(
-                        LegalAction(
-                            type=ActionType.ACTIVATE_ABILITY,
-                            ability_id=f"mana:{idx}:{letters}",
-                            source_id=obj.id,
-                            description=f"Activate {obj.name}: {chosen_line}",
-                        )
-                        for letters, chosen_line in choices
-                    )
-                else:
-                    actions.append(LegalAction(
+        for ability in mana_abilities(obj, player_id, self.state):
+            if not self._mana_ability_payable(obj, ability, player_id):
+                continue
+            choices = ability.choices() if ability.exact else ()
+            if len(choices) > 1:
+                # "{T}: Add {U} or {B}.": one action per colour, each named
+                # in its id ("mana:0:U") and its line ("{T}: Add {U}.").
+                actions.extend(
+                    LegalAction(
                         type=ActionType.ACTIVATE_ABILITY,
-                        ability_id=f"mana:{idx}",
+                        ability_id=f"mana:{ability.index}:{letters}",
                         source_id=obj.id,
-                        description=f"Activate {obj.name}: {line}"
-                    ))
+                        description=f"Activate {obj.name}: {chosen_line}",
+                    )
+                    for letters, chosen_line in choices
+                )
+            else:
+                actions.append(LegalAction(
+                    type=ActionType.ACTIVATE_ABILITY,
+                    ability_id=f"mana:{ability.index}",
+                    source_id=obj.id,
+                    description=f"Activate {obj.name}: {ability.text}"
+                ))
 
         return actions
 
-    def _payable_text_mana_cost(self, obj, ability: str, player_id: str) -> Optional[_TextManaCost]:
-        """The cost of ``ability`` when it is a text mana ability of ``obj``
-        that ``player_id`` can activate now; otherwise None.
+    def _mana_ability_payable(self, obj, ability: ManaAbility, player_id: str) -> bool:
+        """Whether ``player_id`` can activate ``obj``'s mana ability now.
 
-        A text mana ability (CR 605.1a) has {T} in its cost and an effect
-        that starts with "Add": "{1}, {T}: Create a token ... in addition
-        to ..." is not one. Its "Activate only if" clause must hold. Its {T}
-        is paid first, so the source must be untapped and free of summoning
-        sickness, and it pays none of the rest of the cost: no mana from it,
-        and it is not the creature a "Tap an untapped creature" cost taps.
+        Its {T} is paid first, so the source must be untapped and free of
+        summoning sickness, and it pays none of the rest of the cost: no mana
+        from it, and it is not the creature a "Tap an untapped creature" cost
+        taps.
         """
-        cost_text, _, effect_text = ability.partition(':')
-        if '{t}' not in cost_text.lower() or not effect_text.strip().lower().startswith('add'):
-            return None
-        cost = _read_text_mana_cost(_ABILITY_PREFIX_RE.sub('', cost_text.strip()), obj.name)
-        if cost is None or obj.state.tapped or summoning_sick(obj, self.state):
-            return None
+        cost = ability.cost
+        if obj.state.tapped or summoning_sick(obj, self.state):
+            return False
         if cost.counter and obj.state.counters.get(cost.counter[0], 0) < cost.counter[1]:
-            return None
-        if not self._activation_condition_holds(effect_text, player_id):
-            return None
+            return False
         obj.state.tapped = True
         try:
-            payable = self._can_pay_cost_plan(cost.steps, self._text_mana_cost_context(obj, player_id, cost))
+            return self._can_pay_cost_plan(cost.steps, self._text_mana_cost_context(obj, player_id, cost))
         finally:
             obj.state.tapped = False
-        return cost if payable else None
 
-    def _text_mana_cost_context(self, obj, player_id: str, cost: _TextManaCost) -> CastCostContext:
+    def _text_mana_cost_context(self, obj, player_id: str, cost: TextManaCost) -> CastCostContext:
         return CastCostContext(
             state=self.state, mana_system=self.mana_system, player_id=player_id,
             casting_card_id=obj.id, casting_card_name=obj.name, casting_zone=obj.zone,
             base_mana_cost=cost.mana,
         )
 
-    def _pay_text_mana_cost(self, source, cost: _TextManaCost, player_id: str) -> list[Event]:
+    def _pay_text_mana_cost(self, source, cost: TextManaCost, player_id: str) -> list[Event]:
         """Pay a text mana ability's cost, {T} first so the source pays none of the rest.
 
         Mana is paid from the pool and untapped lands; each other part is an
@@ -2734,105 +2557,9 @@ class PrioritySystem:
         return self._zone_abilities[key]
 
     def _get_text_abilities(self, obj) -> list[str]:
-        """The activated abilities in the card's rules text that the card has.
-
-        Those are its own (``_parse_text_abilities``) and the ones it grants
-        to a group it is in: Enduring Vitality is one of the "Creatures you
-        control" it gives "{T}: Add one mana of any color."; a card is never
-        one of the "Other permanents" it names. The other members of the
-        group get nothing here.
-        """
-        text = (obj.card_def.text if obj and obj.card_def else "") or ""
-        return [
-            ability for ability, grantees in _parse_text_abilities(text)
-            if grantees is None or (
-                not grantees.lower().startswith('other ')
-                and any(self._matches(obj, group, plural=True)
-                        for group in re.split(r'\s+and\s+', grantees))
-            )
-        ]
-
-    def _activation_condition_holds(self, ability_text: str, player_id: str) -> bool:
-        """Whether a text ability's "Activate only if ..." clause holds now.
-
-        Checks three forms: "you control a(n) X [or a(n) Y]", "you control N
-        or more [untapped] Xs" and "there is a(n) X card in your graveyard",
-        where X is a noun phrase such as "legendary creature" or "creature
-        with power 4 or greater" (see ``_matches``). Text without the clause
-        holds. A clause in any other form cannot be checked, so it does not
-        hold and the ability is not offered.
-        """
-        clause_match = _ACTIVATE_ONLY_IF_RE.search(ability_text)
-        if not clause_match:
-            return True
-        clause = clause_match.group(1).strip()
-
-        battlefield = self.state.zones.get('battlefield')
-        yours = [
-            obj for obj_id in (battlefield.objects if battlefield else [])
-            if (obj := self.state.objects.get(obj_id)) and obj.controller == player_id
-        ]
-
-        count_match = _CONTROL_COUNT_RE.match(clause)
-        if count_match:
-            number, untapped, phrase = count_match.groups()
-            needed = int(number) if number.isdigit() else _NUMBER_WORDS.get(number.lower())
-            if needed is None:
-                return False
-            count = sum(
-                1 for obj in yours
-                if not (untapped and obj.state.tapped) and self._matches(obj, phrase, plural=True)
-            )
-            return count >= needed
-
-        any_match = _CONTROL_ANY_RE.match(clause)
-        if any_match:
-            phrases = _OR_RE.split(any_match.group(1))
-            return any(self._matches(obj, phrase) for obj in yours for phrase in phrases)
-
-        graveyard_match = _GRAVEYARD_CARD_RE.match(clause)
-        if graveyard_match:
-            graveyard = self.state.zones.get(f'graveyard_{player_id}')
-            return any(
-                (obj := self.state.objects.get(obj_id)) and self._matches(obj, graveyard_match.group(1))
-                for obj_id in (graveyard.objects if graveyard else [])
-            )
-
-        return False
-
-    def _matches(self, obj, phrase: str, plural: bool = False) -> bool:
-        """Whether ``obj`` is what a noun phrase of an "Activate only if" clause names.
-
-        Every word before "with" is a type, subtype or supertype the object
-        has ("legendary creature", "Z-Fighter"); with ``plural`` the last one
-        is plural ("untapped Elves" -> Elf). After "with" comes a keyword
-        ("flying"), "power N or greater" or "a(n) <kind> counter [on it]".
-        """
-        from .queries import get_power, get_subtypes, get_supertypes, get_types, has_ability
-        names, _, quality = phrase.strip().partition(' with ')
-        words = names.split()
-        if not words:
-            return False
-        kinds = (
-            {t.name.lower() for t in get_types(obj, self.state)}
-            | {s.lower() for s in get_subtypes(obj, self.state)}
-            | {s.lower() for s in get_supertypes(obj, self.state)}
-        )
-        head = words[-1].lower()
-        head_forms = {head, head[:-1], head[:-2], head[:-3] + 'f'} if plural else {head}  # Elves -> Elf
-        if not all(word.lower() in kinds for word in words[:-1]) or not head_forms & kinds:
-            return False
-        if not quality:
-            return True
-        power = _POWER_AT_LEAST_RE.match(quality)
-        if power:
-            return get_power(obj, self.state) >= int(power.group(1))
-        counter = _COUNTER_RE.match(quality)
-        if counter:
-            return obj.state.counters.get(counter.group(1).lower(), 0) > 0
-        if ' ' not in quality:
-            return has_ability(obj, quality.lower(), self.state)
-        return False
+        """The activated abilities in the card's rules text that the card has
+        (``mana.text_abilities``), as written."""
+        return [ability.text for ability in text_abilities(obj, self.state)]
 
     def _get_current_loyalty(self, obj) -> int:
         """Get current loyalty for a planeswalker, with a text fallback."""
@@ -4504,23 +4231,27 @@ class PrioritySystem:
                 if len(parts) >= 2:
                     try:
                         line_idx = int(parts[1])
-                        lines = self._get_text_abilities(source)
-                        ability_line = lines[line_idx] if 0 <= line_idx < len(lines) else ""
-                        cost = self._payable_text_mana_cost(source, ability_line, action.player_id)
-                        if cost is None:
+                        ability = next(
+                            (ab for ab in mana_abilities(source, action.player_id, self.state)
+                             if ab.index == line_idx),
+                            None,
+                        )
+                        if ability is None or not self._mana_ability_payable(source, ability, action.player_id):
                             return []
-                        # "mana:N:<letters>" names one choice of a line
-                        # written as symbols; "mana:N" is the line's only one.
-                        choices = dict(_mana_choices(ability_line))
+                        ability_line = ability.text
+                        lines = self._get_text_abilities(source)
+                        # "mana:N:<letters>" names one choice of an ability
+                        # read exactly; "mana:N" is its only one.
                         named = parts[2] if len(parts) > 2 else None
-                        if choices:
+                        if ability.exact:
+                            choices = dict(ability.choices())
                             if named is None and len(choices) == 1:
                                 named = next(iter(choices))
                             if named not in choices:
                                 return []
                         elif named is not None:
                             return []
-                        events.extend(self._pay_text_mana_cost(source, cost, action.player_id))
+                        events.extend(self._pay_text_mana_cost(source, ability.cost, action.player_id))
 
                         # Detect "Spend this mana only to ..." spell-cast
                         # restrictions on this specific ability line. We
@@ -4544,7 +4275,7 @@ class PrioritySystem:
                         restriction_fn = restriction_info[0] if restriction_info else None
                         restriction_text = restriction_info[1] if restriction_info else ""
 
-                        mana_symbols = list(named) if named else self._parse_mana_symbols(ability_line)
+                        mana_symbols = list(named) if ability.exact else self._parse_mana_symbols(ability_line)
                         symbol_to_type = {
                             'W': ManaType.WHITE,
                             'U': ManaType.BLUE,

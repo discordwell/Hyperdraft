@@ -182,3 +182,48 @@ async def test_rhys_the_redeemed_makes_a_token_from_its_controllers_next_turn():
 
     assert entry_turn == []
     assert next_turn == ["activated:0"]
+
+
+# One reader of a permanent's mana abilities: it reads Bloom Tender's "for
+# each color" and Suspended Island's counter-held ability from rules text.
+
+BLOOM_TENDER = {"Lorwyn Eclipsed": dict(name="Bloom Tender"), "Fae but Mid": dict(name="Bloom Tender", domain="FBM")}
+VIVID = "Vivid — {T}: For each color among permanents you control, add one mana of that color."
+
+
+def _bloom_board(printing):
+    """Bloom Tender (green) beside a green and a blue permanent that make no mana."""
+    game, a, _ = _game()
+    tender = _card(game, a, **BLOOM_TENDER[printing])
+    _card(game, a, "Grizzly Bears")
+    _card(game, a, "Aquatic Alchemist")
+    return game, a, tender
+
+
+async def test_bloom_tender_taps_by_hand_for_each_colour_among_your_permanents():
+    for printing in BLOOM_TENDER:
+        game, a, tender = _bloom_board(printing)
+
+        assert _offers(game, a, tender) == [("mana:0", VIVID)], printing
+        added, pool = await _activate(game, a, tender, "mana:0")
+        assert sorted(added) == ["G", "U"] and pool == ["G", "U"], printing
+
+
+async def test_suspended_island_taps_for_two_blue_only_while_it_has_a_time_counter():
+    game, a, _ = _game()
+    island = _card(game, a, "Suspended Island", domain="TMH")
+
+    assert _offers(game, a, island) == []
+
+    island.state.counters["time"] = 1
+    assert _offers(game, a, island) == [("mana:0", "{T}: Add {U}{U}.")]
+    assert await _activate(game, a, island, "mana:0") == (["U", "U"], ["U", "U"])
+
+
+async def test_a_basic_land_type_taps_for_its_colour_when_the_text_does_not_say_so():
+    game, a, _ = _game()
+    forest = _card(game, a, "Forest", domain="OPC")
+    assert (forest.card_def.text or "") == ""
+
+    assert _offers(game, a, forest) == [("mana:0", "{T}: Add {G}.")]
+    assert await _activate(game, a, forest, "mana:0") == (["G"], ["G"])
