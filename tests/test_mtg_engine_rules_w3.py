@@ -230,6 +230,7 @@ async def test_cavern_of_souls_pays_for_a_creature_spell_of_its_chosen_type():
 
 
 def test_cavern_of_souls_with_no_chosen_type_pays_for_no_coloured_spell():
+    """Guard: with no choice recorded, its restricted mana admits no spell."""
     game, a, _, spells = _cavern_board(None)
 
     assert [kind for kind, card in spells.items() if _castable(game, a, card)] == []
@@ -252,6 +253,7 @@ def test_starting_town_pays_a_green_spell_and_its_controller_pays_a_life():
 
 
 def test_starting_town_pays_generic_mana_with_its_colourless_for_no_life():
+    """Guard: the free {C} ability is tried before the coloured one for a life."""
     game, a, _ = _game()
     town = _card(game, a, "Starting Town")
 
@@ -337,8 +339,9 @@ def test_rockface_villages_red_pays_for_a_creature_and_its_colourless_for_an_ins
 
 
 def test_restricted_mana_pays_no_cost_of_a_permanent_on_the_battlefield():
-    """A restriction to casting spells admits no permanent: a creature's own
-    ability cost is not a spell's, though the creature is a creature."""
+    """Guard: a restriction to casting spells admits no permanent, so a
+    creature's own ability cost is not paid with it, though the creature is a
+    creature (the base never counted a restricted source at all)."""
     from src.engine.types import CardType
     game, a, _ = _game()
     _card(game, a, "Rockface Village")
@@ -444,6 +447,7 @@ def test_a_land_animated_the_turn_it_entered_is_summoning_sick():
 
 
 def test_a_land_animated_after_the_turn_it_entered_is_not_summoning_sick():
+    """Guard."""
     game, a, forest, mana = _animated_forest(entered_this_turn=False)
 
     assert not mana.summoning_sick(forest, game.state)
