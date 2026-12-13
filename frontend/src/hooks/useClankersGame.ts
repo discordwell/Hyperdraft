@@ -230,8 +230,9 @@ function buildWireRequest(
  * Project the server's game state into ClankersState for the viewer
  * `viewerId`. Returns null when the state carries no Clankers payload.
  *
- * The Clankers payload (session.py `_serialize_clankers_state`) holds the
- * board; whether the game is over and who won live on the top-level state.
+ * The Clankers payload (`ClankersModeAdapter.client_fields` in
+ * src/server/modes/clankers.py) holds the board; whether the game is over and
+ * who won live on the top-level state.
  */
 export function projectClankersState(
   gameState: Pick<GameState, 'clankers' | 'is_game_over' | 'winner'>,

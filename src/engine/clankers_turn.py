@@ -2,60 +2,46 @@
 Clankers Turn Manager
 =====================
 
-Drives the six-phase Clankers turn loop. Clankers is asymmetric per turn
-(only the active player executes most phases; the opponent gets interrupt
-windows via REACT-priority interceptors on combat / attach events).
+Drives the six-phase Clankers turn loop for the bot: each ``run_turn``
+plays one seat's whole turn. The server mode drives a person's turn itself
+and calls ``run_turn`` for the bot's (``src/server/modes/clankers.py``); the
+tournament (``scripts/play/clankers_tournament.py``) and the ``/llm-match``
+harness call ``setup_game`` and ``run_turn`` with no ``Game``.
 
-Phase order (mirrors ``docs/games/clankers.md`` § 2):
+Phase order:
 
-    1. BOOT        — Untap active player's exhausted parts. Refresh compute:
-                     ``compute = min(compute_cap, COMPUTE_POOL_BASE +
-                     turn_number)``. Emit CLANKERS_TURN_START. Upkeep
-                     triggers fire (via interceptor flow).
-    2. ALLOCATE    — Once-per-turn hand refill. Emit CLANKERS_HAND_REFILL_QUERY.
-                     The AI's ``choose_refill`` returns True/False (refusing
-                     the refill is sometimes correct to slow deck-out). Then
-                     check if the death-clock should activate (both libraries
-                     empty).
-    3. ASSEMBLE    — Active player loops: ask AI for an action, dispatch via
-                     ``clankers.play_card_from_hand`` (or ``attach_part`` for
-                     a floor-to-chassis attach). Capped at 100 actions/phase.
-    4. COMBAT      — Delegate to ``ClankersCombatManager.resolve_combat_phase``.
-                     SKIPPED on player 1's turn 1 (one-sided combat opening
-                     is too lopsided under always-7 economy).
-    5. REASSEMBLE  — A second Assemble window (post-combat main).
-    6. CLEANUP     — End-of-turn triggers. ``clankers_refill_used`` cleared.
-                     **Damage on chassis persists** (Clankers rule — override
-                     the base TurnManager's MTG cleanup). Emit
-                     CLANKERS_TURN_END. Swap active player.
+    1. BOOT        — Bump the turn number (once per seat's turn), untap the
+                     active player's floor, refresh compute to
+                     ``min(compute_cap, COMPUTE_POOL_BASE + turn_number)``,
+                     emit CLANKERS_TURN_START and TURN_START.
+    2. ALLOCATE    — The once-per-turn hand refill: the handler's
+                     ``choose_refill`` decides, ``emit_refill_query`` draws
+                     to 7. Then ``activate_deathclock_if_needed``: the
+                     deathclock starts (no damage yet) once either library
+                     holds 5 cards or fewer; each later Allocate deals 2,
+                     then 4, 8, ... to both workshops.
+    3. ASSEMBLE    — Loop: ask the handler's ``choose_assemble_action``,
+                     dispatch to ``play_card_from_hand``, ``attach_part`` or
+                     ``activate_ability``. Capped at 100 actions per phase.
+    4. COMBAT      — ``ClankersCombatManager.resolve_combat_phase``, which
+                     asks the attacker's ``choose_attackers`` and the
+                     defender's ``choose_blockers``. Skipped on the first
+                     player's first turn.
+    5. REASSEMBLE  — A second Assemble window.
+    6. CLEANUP     — ``clankers_refill_used`` cleared, end-of-turn
+                     interceptors removed, CLANKERS_TURN_END and TURN_END
+                     emitted, active player swapped. **Damage on chassis
+                     persists.**
 
 After each phase the turn manager calls ``clankers.check_workshop_breached``
-as a catch-all for non-combat sources of damage (Transients, structures,
-death-clock ticks). The combat manager owns the inline check during combat.
+as a catch-all for non-combat damage (Transients, structures, deathclock
+ticks). The combat manager owns the inline check during combat.
 
-This file lives behind the same TurnManager protocol as
-``minecraft_turn.py``, ``hearthstone_turn.py``, ``depths_turn.py``, and
-``cats_turn.py``. Peer-module imports (``src.engine.clankers``,
-``src.engine.clankers_combat``) are deferred so this file can be imported
-while Agents 1 and 2 are still in flight.
-
-CONTRACT (see ``docs/games/clankers_contract.md``):
-- Class name ``ClankersTurnManager`` extends ``TurnManager``.
-- ``run_turn(player_id)`` returns ``list[Event]``.
-- Phase helpers are private (``_phase_*``) and each returns ``list[Event]``.
-- Constructor takes ``state`` — matches the mode-adapter factory convention
-  used by every peer engine (cats / depths / minecraft / hearthstone).
-  The Game reference is reachable via ``state._game`` after
-  ``Game._connect_subsystems`` runs.
-
-AI handler contract (Agent 4 implements ``ClankersAIAdapter``):
-
-    handler.choose_refill(state, player_id) -> bool
-    handler.choose_assemble_action(state, player_id) -> Optional[dict]
-    handler.choose_attackers(state, player_id) -> list[str]
-    handler.choose_blockers(state, player_id, attackers) -> dict[str, str]
-    handler.choose_target(state, source_id, candidates, requirement) -> Optional[str]
-    handler.mulligan_decision(state, player_id, num_kept) -> bool
+A handler is any object with ``choose_refill(state, player_id) -> bool``,
+``choose_assemble_action(state, player_id) -> Optional[dict]``,
+``choose_attackers(state, player_id) -> list[str]`` and
+``choose_blockers(state, player_id, attackers) -> dict[str, str]``
+(``src/ai/clankers_adapter.py``'s ``ClankersAIAdapter``).
 """
 
 from __future__ import annotations
@@ -63,12 +49,12 @@ from __future__ import annotations
 import random
 from typing import Any, Optional, TYPE_CHECKING
 
+from . import clankers as _clankers_module
 from .turn import TurnManager
 from .types import (
     CardDefinition,
     Event,
     EventType,
-    GameObject,
     GameState,
     Zone,
     ZoneType,
@@ -79,43 +65,10 @@ if TYPE_CHECKING:  # pragma: no cover - type-only imports
     from .game import Game
 
 
-# =============================================================================
-# Defaults — used until Agent 1's clankers module lands
-# =============================================================================
-
-# Fallback constants in case Agent 1's clankers module isn't importable yet.
-# At runtime we re-read these from ``src.engine.clankers`` so any tuning
-# changes there take precedence.
-_DEFAULT_HAND_FLOOR = 7
-_DEFAULT_COMPUTE_POOL_BASE = 3
-_DEFAULT_COMPUTE_CAP = 10
-_DEFAULT_SCRAP_CAP = 10
-_DEFAULT_WORKSHOP_INTEGRITY = 25
-_DEFAULT_MAX_STRUCTURES = 3
-_DEFAULT_DEATHCLOCK_BASE = 2
-
 # Safety cap on the inner Assemble / Reassemble action loop. Far above any
 # legitimate turn (a typical turn plays 3-5 actions), but guards against a
 # misbehaving AI that never returns ``pass``.
 _ASSEMBLE_ACTION_CAP = 100
-
-
-# =============================================================================
-# Peer-module imports
-# =============================================================================
-
-from . import clankers as _clankers_module  # noqa: E402  (after top-of-file types)
-
-
-def _import_clankers_module():
-    """Return the clankers engine module — unconditional now that all
-    Stage-1 modules exist."""
-    return _clankers_module
-
-
-def _get_constant(name: str, default: Any) -> Any:
-    """Look up a constant on the clankers engine module with a typed fallback."""
-    return getattr(_clankers_module, name, default)
 
 
 # =============================================================================
@@ -130,11 +83,7 @@ class ClankersTurnManager(TurnManager):
         BOOT -> ALLOCATE -> ASSEMBLE -> COMBAT -> REASSEMBLE -> CLEANUP
 
     Calls into ``ClankersCombatManager`` for combat resolution and the
-    per-player ``ClankersAIAdapter`` instances for in-turn decisions.
-
-    Public surface mirrors the other engine turn managers
-    (``HearthstoneTurnManager``, ``MinecraftTurnManager``,
-    ``DepthsTurnManager``, ``CatsTurnManager``).
+    per-player handlers (``ClankersAIAdapter``) for in-turn decisions.
     """
 
     PHASES: list[str] = [
@@ -213,7 +162,7 @@ class ClankersTurnManager(TurnManager):
     def _ai_handler_for(self, player_id: str) -> Any:
         """Resolve the AI handler for ``player_id``.
 
-        Preference order (matches contract §6):
+        Preference order:
           1. Per-player override registered via
              ``set_ai_handler(h, player_id)`` on this turn manager.
           2. Per-player entry on ``game.clankers_ai_handlers[player_id]``.
@@ -268,10 +217,10 @@ class ClankersTurnManager(TurnManager):
         decks = {p1_id: list(deck_a), p2_id: list(deck_b)}
         cores = {p1_id: core_a, p2_id: core_b}
 
-        # Instantiate the combat manager. Per contract §2, ClankersCombatManager
-        # takes a ``game``; if no Game is wired we pass ``self`` (the turn
-        # manager) — it exposes ``.state`` and the AI-handler dicts the
-        # combat manager needs.
+        # Instantiate the combat manager. ClankersCombatManager takes a
+        # ``game``; if no Game is wired we pass ``self`` (the turn manager) —
+        # it exposes ``.state`` and the AI-handler dicts the combat manager
+        # needs.
         if self.combat_manager is None:
             from .clankers_combat import ClankersCombatManager
             game_or_tm = getattr(self.state, "_game", None) or self
@@ -279,40 +228,22 @@ class ClankersTurnManager(TurnManager):
 
         # Initialise state.clankers_* fields. Done before per-player setup
         # so card setup_interceptors can read live dicts.
-        hand_floor = int(_get_constant("CLANKERS_HAND_FLOOR", _DEFAULT_HAND_FLOOR))
-        compute_pool_base = int(_get_constant(
-            "CLANKERS_COMPUTE_POOL_BASE", _DEFAULT_COMPUTE_POOL_BASE
-        ))
-        compute_cap = int(_get_constant(
-            "CLANKERS_COMPUTE_CAP", _DEFAULT_COMPUTE_CAP
-        ))
-        workshop_integrity = int(_get_constant(
-            "CLANKERS_STARTING_WORKSHOP_INTEGRITY", _DEFAULT_WORKSHOP_INTEGRITY
-        ))
-
         self._init_clankers_state(
             player_ids,
-            compute_pool_base=compute_pool_base,
-            compute_cap=compute_cap,
-            workshop_integrity=workshop_integrity,
+            compute_pool_base=int(_clankers_module.CLANKERS_COMPUTE_POOL_BASE),
+            compute_cap=int(_clankers_module.CLANKERS_COMPUTE_CAP),
+            workshop_integrity=int(_clankers_module.CLANKERS_STARTING_WORKSHOP_INTEGRITY),
         )
 
         # Per-player setup via the engine module.
         for pid in player_ids:
-            try:
-                out = _clankers_module.setup_clankers_player(
-                    self.state, pid, decks[pid], cores[pid]
-                )
-                if isinstance(out, list):
-                    for ev in out:
-                        self._emit(ev)
-                        events.append(ev)
-            except Exception:
-                # If the engine helper crashes, fall back inline so we still
-                # have a runnable state for the smoke test.
-                events.extend(self._inline_setup_player(
-                    pid, decks[pid], cores[pid], hand_floor=hand_floor,
-                ))
+            out = _clankers_module.setup_clankers_player(
+                self.state, pid, decks[pid], cores[pid]
+            )
+            if isinstance(out, list):
+                for ev in out:
+                    self._emit(ev)
+                    events.append(ev)
 
         # Decide first player. Deterministic when ``state.rng_seed`` is set.
         rng = self._get_rng()
@@ -323,7 +254,7 @@ class ClankersTurnManager(TurnManager):
             first_id = p1_id if rng.random() < 0.5 else p2_id
         second_id = p2_id if first_id == p1_id else p1_id
 
-        # Per contract §4: combat is skipped on the first player's first turn
+        # Combat is skipped on the first player's first turn
         # only. clankers_first_turn alone isn't enough — after the active
         # player swaps mid-turn we'd need to know whether THIS player is the
         # one whose combat is being skipped. clankers_first_player tracks
@@ -361,10 +292,10 @@ class ClankersTurnManager(TurnManager):
         compute_cap: int,
         workshop_integrity: int,
     ) -> None:
-        """Initialise every ``state.clankers_*`` field declared in contract §4.
+        """Initialise every ``state.clankers_*`` field (listed in
+        ``src/engine/clankers.py``'s module docstring).
 
-        Uses ``setattr`` so the GameState dataclass stays unchanged (cats
-        / scp / depths pattern).
+        Uses ``setattr`` so the GameState dataclass stays unchanged.
         """
         s = self.state
         s.clankers_workshop_integrity = {pid: workshop_integrity for pid in player_ids}  # type: ignore[attr-defined]
@@ -372,203 +303,13 @@ class ClankersTurnManager(TurnManager):
         s.clankers_compute_cap = {pid: compute_cap for pid in player_ids}  # type: ignore[attr-defined]
         s.clankers_scrap_pool = {pid: 0 for pid in player_ids}  # type: ignore[attr-defined]
         s.clankers_refill_used = {pid: False for pid in player_ids}  # type: ignore[attr-defined]
-        s.clankers_cores = {}  # type: ignore[attr-defined]  # populated by _inline_setup_player / Agent 1
+        s.clankers_cores = {}  # type: ignore[attr-defined]  # filled by setup_clankers_player
         s.clankers_containment_failure = False  # type: ignore[attr-defined]
         s.clankers_containment_turn = 0  # type: ignore[attr-defined]
         s.clankers_structures = {pid: [] for pid in player_ids}  # type: ignore[attr-defined]
         s.clankers_assemblies = {pid: [] for pid in player_ids}  # type: ignore[attr-defined]
         s.clankers_loser: Optional[str] = None  # type: ignore[attr-defined]
         # _first_player is set by setup_game itself.
-
-    def _inline_setup_player(
-        self,
-        player_id: str,
-        deck: list[CardDefinition],
-        core_card_def: CardDefinition,
-        *,
-        hand_floor: int,
-    ) -> list[Event]:
-        """Inline fallback for ``clankers.setup_clankers_player``.
-
-        Used when Agent 1's module hasn't shipped yet (or its helper crashed).
-        Creates GameObjects for every deck card in LIBRARY, shuffles, deals
-        the opening hand, creates the Core in COMMAND, and registers the
-        Core passive if defined.
-        """
-        events: list[Event] = []
-        s = self.state
-        if s is None:
-            return events
-        game = getattr(s, "_game", None)
-
-        # Ensure per-player zones exist. All Clankers zones are per-player
-        # (per setup_clankers_player in clankers.py); none use the
-        # MTG-style shared layout.
-        self._ensure_zone(f"library_{player_id}", ZoneType.LIBRARY, owner=player_id)
-        self._ensure_zone(f"hand_{player_id}", ZoneType.HAND, owner=player_id)
-        self._ensure_zone(
-            f"clankers_scrap_heap_{player_id}",
-            ZoneType.CLANKERS_SCRAP_HEAP,
-            owner=player_id,
-        )
-        self._ensure_zone(
-            f"clankers_assembly_floor_{player_id}",
-            ZoneType.CLANKERS_ASSEMBLY_FLOOR,
-            owner=player_id,
-        )
-        self._ensure_zone(f"command_{player_id}", ZoneType.COMMAND, owner=player_id)
-
-        # Build deck GameObjects in LIBRARY.
-        for card_def in deck:
-            self._create_card_object(card_def, player_id, ZoneType.LIBRARY)
-
-        # Shuffle.
-        rng = self._get_rng()
-        lib = self.state.zones.get(f"library_{player_id}")
-        if lib is not None and lib.objects:
-            rng.shuffle(lib.objects)
-
-        # Draw opening hand.
-        draws = self._move_top_n_to_hand(player_id, hand_floor)
-        if draws > 0:
-            draw_event = Event(
-                type=EventType.DRAW,
-                payload={"player": player_id, "count": draws, "reason": "opening_hand"},
-            )
-            self._emit(draw_event)
-            events.append(draw_event)
-
-        # Create the Core in COMMAND zone.
-        core_obj = self._create_card_object(core_card_def, player_id, ZoneType.COMMAND)
-        if core_obj is not None:
-            self.state.clankers_cores[player_id] = core_obj.id  # type: ignore[attr-defined]
-            # Register the Core's passive if defined.
-            passive_setup = getattr(core_card_def, "clankers_core_passive_setup", None)
-            if callable(passive_setup):
-                try:
-                    interceptors = passive_setup(core_obj, self.state) or []
-                    for interceptor in interceptors:
-                        self._register_interceptor(interceptor, core_obj)
-                except Exception:
-                    # If a Core passive crashes setup, leave it un-registered.
-                    pass
-
-        return events
-
-    def _ensure_zone(self, key: str, zone_type: ZoneType, owner: Optional[str]) -> None:
-        """Create a zone if it doesn't exist."""
-        if key not in self.state.zones:
-            self.state.zones[key] = Zone(type=zone_type, owner=owner)
-
-    def _create_card_object(
-        self,
-        card_def: CardDefinition,
-        owner_id: str,
-        zone_type: ZoneType,
-    ) -> Optional[GameObject]:
-        """Create a GameObject from a CardDefinition.
-
-        Prefers ``game.create_object`` (which handles setup_interceptors,
-        timestamps, and the zone-key lookup table). Falls back to a
-        manual GameObject build if Game isn't available.
-        """
-        game = getattr(self.state, "_game", None)
-        if game is not None and hasattr(game, "create_object"):
-            import copy
-            return game.create_object(
-                name=card_def.name,
-                owner_id=owner_id,
-                zone=zone_type,
-                characteristics=copy.deepcopy(card_def.characteristics),
-                card_def=card_def,
-            )
-
-        # Fallback: build the GameObject inline. This won't run
-        # setup_interceptors but at least the smoke harness can construct
-        # state.
-        import copy
-        from .types import new_id, ObjectState, Characteristics
-        obj_id = new_id()
-        obj = GameObject(
-            id=obj_id,
-            name=card_def.name,
-            owner=owner_id,
-            controller=owner_id,
-            zone=zone_type,
-            characteristics=copy.deepcopy(card_def.characteristics or Characteristics()),
-            state=ObjectState(),
-            card_def=card_def,
-            created_at=self.state.next_timestamp(),
-            entered_zone_at=self.state.timestamp,
-            _state_ref=self.state,
-        )
-        self.state.objects[obj_id] = obj
-
-        zone_key = self._resolve_zone_key(zone_type, owner_id)
-        if zone_key and zone_key in self.state.zones:
-            self.state.zones[zone_key].objects.append(obj_id)
-        return obj
-
-    @staticmethod
-    def _resolve_zone_key(zone_type: ZoneType, owner_id: str) -> Optional[str]:
-        """Build the zone-key for a (zone_type, owner) pair.
-
-        Clankers uses per-player zones for everything (LIBRARY, HAND, COMMAND,
-        CLANKERS_SCRAP_HEAP, CLANKERS_ASSEMBLY_FLOOR) — see
-        ``setup_clankers_player`` in clankers.py. The legacy MTG-shared zones
-        (BATTLEFIELD/STACK/EXILE) are not used.
-        """
-        per_player = {
-            ZoneType.LIBRARY,
-            ZoneType.HAND,
-            ZoneType.GRAVEYARD,
-            ZoneType.COMMAND,
-        }
-        scrap = getattr(ZoneType, "CLANKERS_SCRAP_HEAP", None)
-        if scrap is not None:
-            per_player.add(scrap)
-        floor = getattr(ZoneType, "CLANKERS_ASSEMBLY_FLOOR", None)
-        if floor is not None:
-            per_player.add(floor)
-        if zone_type in per_player:
-            return f"{zone_type.name.lower()}_{owner_id}"
-        # MTG-shared zones (rarely used by clankers) keep the canonical key.
-        return zone_type.name.lower()
-
-    def _register_interceptor(self, interceptor, source_obj: GameObject) -> None:
-        """Register an interceptor — prefers game.register_interceptor."""
-        game = getattr(self.state, "_game", None)
-        if game is not None and hasattr(game, "register_interceptor"):
-            game.register_interceptor(interceptor, source_obj)
-            return
-        # Fallback: stash on state.interceptors directly.
-        interceptor.timestamp = self.state.next_timestamp()
-        self.state.interceptors[interceptor.id] = interceptor
-        source_obj.interceptor_ids.append(interceptor.id)
-
-    def _move_top_n_to_hand(self, player_id: str, n: int) -> int:
-        """Move up to ``n`` cards from library top to hand. Returns the
-        actual count moved (clamped by library size).
-
-        Convention: ``library.objects[0]`` is the top of the deck (popped
-        first), matching ``clankers._draw_one``.
-        """
-        library = self._zone_lookup(ZoneType.LIBRARY, player_id)
-        hand = self._zone_lookup(ZoneType.HAND, player_id)
-        if library is None or hand is None:
-            return 0
-        moved = 0
-        for _ in range(n):
-            if not library.objects:
-                break
-            obj_id = library.objects.pop(0)
-            hand.objects.append(obj_id)
-            obj = self.state.objects.get(obj_id)
-            if obj is not None:
-                obj.zone = ZoneType.HAND
-                obj.entered_zone_at = self.state.timestamp
-            moved += 1
-        return moved
 
     # ---------------------------------------------------------------------
     # Turn driver — one full TURN.
@@ -672,27 +413,12 @@ class ClankersTurnManager(TurnManager):
         non-combat sources.
         """
         events: list[Event] = []
-        clankers = _import_clankers_module()
-        loser: Optional[str] = None
-
-        if clankers is not None and hasattr(clankers, "check_workshop_breached"):
-            try:
-                loser = clankers.check_workshop_breached(self.state)
-            except Exception:
-                loser = None
-        if loser is None:
-            # Fallback: read the workshop_integrity dict ourselves.
-            integrity = getattr(self.state, "clankers_workshop_integrity", {}) or {}
-            for pid, hp in integrity.items():
-                if hp <= 0:
-                    loser = pid
-                    break
-
+        loser = _clankers_module.check_workshop_breached(self.state)
         if loser is None:
             return events
 
         # Mark loser and emit canonical death markers. Also flips
-        # ``state.game_over = True`` (cats pattern).
+        # ``state.game_over = True``.
         self.state.clankers_loser = loser  # type: ignore[attr-defined]
         self.state.game_over = True  # type: ignore[attr-defined]
 
@@ -765,8 +491,8 @@ class ClankersTurnManager(TurnManager):
         """Return every obj_id on the Assembly Floor controlled by ``player_id``.
 
         Reads ``state.zones[f"clankers_assembly_floor_{player_id}"]`` (the
-        canonical per-player lowercase key). Agent 1's
-        ``setup_clankers_player`` is responsible for pre-creating the zone.
+        canonical per-player lowercase key). ``setup_clankers_player``
+        pre-creates the zone.
         """
         s = self.state
         if s is None:
@@ -811,8 +537,6 @@ class ClankersTurnManager(TurnManager):
         events.append(self._emit_phase_event("boot", "start", player_id))
 
         # Untap all of the active player's tapped objects on the Assembly Floor.
-        # Works under both Agent 1's per-player uppercase zone convention and
-        # the legacy shared-battlefield convention.
         #
         # Containment Lance (ETHOS) and any other "skip ready next Boot" effect
         # sets ``state.clankers_clan_ethos_skip_ready_next_boot[player_id]`` to
@@ -838,14 +562,12 @@ class ClankersTurnManager(TurnManager):
                     events.append(untap_event)
 
         # Refresh compute pool.
-        compute_pool_base = int(_get_constant(
-            "CLANKERS_COMPUTE_POOL_BASE", _DEFAULT_COMPUTE_POOL_BASE
-        ))
+        compute_pool_base = int(_clankers_module.CLANKERS_COMPUTE_POOL_BASE)
         pool_dict = getattr(self.state, "clankers_compute_pool", None)
         cap_dict = getattr(self.state, "clankers_compute_cap", None)
         if pool_dict is not None and cap_dict is not None:
             turn_num = self.turn_state.turn_number if self.turn_state else 1
-            cap = cap_dict.get(player_id, _DEFAULT_COMPUTE_CAP)
+            cap = cap_dict.get(player_id, _clankers_module.CLANKERS_COMPUTE_CAP)
             pool_dict[player_id] = min(cap, compute_pool_base + turn_num)
             gain_event = Event(
                 type=EventType.CLANKERS_COMPUTE_GAIN,
@@ -908,162 +630,25 @@ class ClankersTurnManager(TurnManager):
                 except Exception:
                     take = True
 
-        # Emit the refill query — Agent 1 handles the actual draw resolution
-        # through ``emit_refill_query`` interceptors (REPLACE / REACT priority).
-        clankers = _import_clankers_module()
-        if clankers is not None and hasattr(clankers, "emit_refill_query"):
-            try:
-                # Some implementations accept ``take``; older ones do not.
-                # Try the keyword form first, fall back to positional / no-arg.
-                try:
-                    refill_events = clankers.emit_refill_query(
-                        self.state, player_id, take=take
-                    ) or []
-                except TypeError:
-                    refill_events = clankers.emit_refill_query(
-                        self.state, player_id
-                    ) or []
-                for ev in refill_events:
-                    self._emit(ev)
-                    events.append(ev)
-            except Exception:
-                # Fall back to inline refill.
-                events.extend(self._inline_refill(player_id, take=take))
-        else:
-            events.extend(self._inline_refill(player_id, take=take))
+        # The refill draws to 7 (or is declined) inside ``emit_refill_query``.
+        for ev in _clankers_module.emit_refill_query(self.state, player_id, take=take) or []:
+            self._emit(ev)
+            events.append(ev)
 
         # Mark refill_used regardless of take/decline so the gate enforces
-        # once-per-turn semantics. Agent 1's helper may already do this,
+        # once-per-turn semantics. ``emit_refill_query`` may already do this,
         # but setting again is idempotent.
         refill_used = getattr(self.state, "clankers_refill_used", None)
         if isinstance(refill_used, dict):
             refill_used[player_id] = True
 
-        # Activate the death-clock if both libraries are empty.
-        if clankers is not None and hasattr(clankers, "activate_deathclock_if_needed"):
-            try:
-                deathclock_events = clankers.activate_deathclock_if_needed(self.state) or []
-                for ev in deathclock_events:
-                    self._emit(ev)
-                    events.append(ev)
-            except Exception:
-                # Fallback inline deathclock tick.
-                events.extend(self._inline_deathclock())
-        else:
-            events.extend(self._inline_deathclock())
+        # Start or tick the deathclock (either library at 5 cards or fewer).
+        for ev in _clankers_module.activate_deathclock_if_needed(self.state) or []:
+            self._emit(ev)
+            events.append(ev)
 
         events.extend(self._check_workshop_breached())
         events.append(self._emit_phase_event("allocate", "end", player_id))
-        return events
-
-    def _inline_refill(self, player_id: str, *, take: bool) -> list[Event]:
-        """Fallback hand refill when Agent 1's helper isn't available.
-
-        Emits CLANKERS_HAND_REFILL_QUERY then either CLANKERS_REFILL_TAKEN
-        + a DRAW for the missing cards, or CLANKERS_REFILL_DECLINED.
-        """
-        events: list[Event] = []
-        hand_floor = int(_get_constant("CLANKERS_HAND_FLOOR", _DEFAULT_HAND_FLOOR))
-        hand = self._zone_lookup(ZoneType.HAND, player_id)
-        current = len(hand.objects) if hand is not None else 0
-        target = hand_floor
-
-        query = Event(
-            type=EventType.CLANKERS_HAND_REFILL_QUERY,
-            payload={
-                "player_id": player_id,
-                "current_hand_size": current,
-                "target_hand_size": target,
-                "may": True,
-            },
-        )
-        self._emit(query)
-        events.append(query)
-
-        if not take:
-            decline = Event(
-                type=EventType.CLANKERS_REFILL_DECLINED,
-                payload={"player_id": player_id, "current_hand_size": current},
-            )
-            self._emit(decline)
-            events.append(decline)
-            return events
-
-        # Take the refill — pull from library top to hand.
-        needed = max(0, target - current)
-        drawn = self._move_top_n_to_hand(player_id, needed) if needed else 0
-        if drawn > 0:
-            draw = Event(
-                type=EventType.DRAW,
-                payload={
-                    "player": player_id,
-                    "count": drawn,
-                    "reason": "clankers_refill",
-                },
-            )
-            self._emit(draw)
-            events.append(draw)
-        taken = Event(
-            type=EventType.CLANKERS_REFILL_TAKEN,
-            payload={
-                "player_id": player_id,
-                "drawn": drawn,
-                "current_hand_size": current + drawn,
-            },
-        )
-        self._emit(taken)
-        events.append(taken)
-        return events
-
-    def _inline_deathclock(self) -> list[Event]:
-        """Fallback deathclock tick when Agent 1's helper isn't available."""
-        events: list[Event] = []
-
-        # Are both libraries empty?
-        empty = True
-        for pid in self.state.players:
-            lib = self._zone_lookup(ZoneType.LIBRARY, pid)
-            if lib is not None and lib.objects:
-                empty = False
-                break
-        if not empty:
-            return events
-
-        # Either start or tick the deathclock.
-        if not getattr(self.state, "clankers_containment_failure", False):
-            self.state.clankers_containment_failure = True  # type: ignore[attr-defined]
-            self.state.clankers_containment_turn = 0  # type: ignore[attr-defined]
-        else:
-            self.state.clankers_containment_turn = int(  # type: ignore[attr-defined]
-                getattr(self.state, "clankers_containment_turn", 0)
-            ) + 1
-
-        base = int(_get_constant("CLANKERS_DEATHCLOCK_BASE", _DEFAULT_DEATHCLOCK_BASE))
-        turn = int(getattr(self.state, "clankers_containment_turn", 0))
-        damage = base * (2 ** turn)
-
-        tick = Event(
-            type=EventType.CLANKERS_CONTAINMENT_FAILURE_TICK,
-            payload={"turn": turn, "damage": damage},
-        )
-        self._emit(tick)
-        events.append(tick)
-
-        # Apply self-damage to each player's workshop integrity.
-        integrity = getattr(self.state, "clankers_workshop_integrity", None)
-        if isinstance(integrity, dict):
-            for pid in self.state.players:
-                integrity[pid] = integrity.get(pid, 0) - damage
-                wd = Event(
-                    type=EventType.CLANKERS_WORKSHOP_DAMAGE,
-                    payload={
-                        "player_id": pid,
-                        "amount": damage,
-                        "reason": "containment_failure",
-                    },
-                )
-                self._emit(wd)
-                events.append(wd)
         return events
 
     # ---------------------------------------------------------------------
@@ -1089,7 +674,7 @@ class ClankersTurnManager(TurnManager):
         events.append(self._emit_phase_event(phase_label, "start", player_id))
 
         handler = self._ai_handler_for(player_id)
-        clankers = _import_clankers_module()
+        clankers = _clankers_module
 
         for action_count in range(_ASSEMBLE_ACTION_CAP):
             action = None
@@ -1172,10 +757,8 @@ class ClankersTurnManager(TurnManager):
         action: dict,
     ) -> list[Event]:
         """Route a play_<cardtype> action to clankers.play_card_from_hand."""
-        if clankers is None or not hasattr(clankers, "play_card_from_hand"):
-            return []
         # Pass action through as kwargs. play_card_from_hand routes by
-        # CardType internally per contract §4.
+        # CardType internally.
         card_obj_id = action.get("card_obj_id")
         if not isinstance(card_obj_id, str):
             return []
@@ -1186,13 +769,6 @@ class ClankersTurnManager(TurnManager):
                 self.state, player_id, card_obj_id, **kwargs,
             )
             return list(out) if out else []
-        except TypeError:
-            # If the signature differs (no **kwargs), fall back to a basic call.
-            try:
-                out = clankers.play_card_from_hand(self.state, player_id, card_obj_id)
-                return list(out) if out else []
-            except Exception:
-                return []
         except Exception:
             return []
 
@@ -1202,8 +778,6 @@ class ClankersTurnManager(TurnManager):
         action: dict,
     ) -> list[Event]:
         """Route an attach_floor_part action to clankers.attach_part."""
-        if clankers is None or not hasattr(clankers, "attach_part"):
-            return []
         part_id = action.get("part_obj_id")
         chassis_id = action.get("target_chassis_id")
         if not isinstance(part_id, str) or not isinstance(chassis_id, str):
@@ -1222,7 +796,7 @@ class ClankersTurnManager(TurnManager):
     ) -> list[Event]:
         """Route an activate_ability action to ``clankers.activate_ability``.
 
-        Contract §1 shape:
+        Action shape:
             {"action": "activate_ability", "source_obj_id": str,
              "ability_index": int, "targets": list[str]}
 
@@ -1237,8 +811,6 @@ class ClankersTurnManager(TurnManager):
         ability_index = action.get("ability_index", 0)
         targets = action.get("targets", []) or []
         if not isinstance(source_id, str):
-            return []
-        if clankers is None:
             return []
         try:
             out = clankers.activate_ability(
@@ -1275,7 +847,7 @@ class ClankersTurnManager(TurnManager):
                     )
                     self._emit(warn)
                     events.append(warn)
-        # No combat manager → silently skip; the smoke test tolerates this.
+        # No combat manager → combat is skipped.
 
         events.extend(self._check_workshop_breached())
         events.append(self._emit_phase_event("combat", "end", player_id))
@@ -1302,8 +874,8 @@ class ClankersTurnManager(TurnManager):
         if isinstance(refill_used, dict):
             refill_used[player_id] = False
 
-        # CONTRACT NOTE: We intentionally DO NOT clear damage_marked here.
-        # The Clankers rule (doc § 2 phase 6, doc § 5 combat math) is that
+        # We intentionally DO NOT clear damage_marked here.
+        # The Clankers rule (docs/games/clankers.md §2 and §5) is that
         # damage on chassis persists across turns. Base TurnManager.cleanup
         # would clear it; this engine never invokes that path because we
         # don't go through _run_ending_phase.
@@ -1381,22 +953,3 @@ class ClankersTurnManager(TurnManager):
                 self.current_player_index = self.turn_order.index(next_player)
 
         return events
-
-    # ---------------------------------------------------------------------
-    # MTG-compat no-op overrides
-    # ---------------------------------------------------------------------
-    # The base ``TurnManager`` exposes async MTG phase helpers. Clankers
-    # never calls them but some replay tools may invoke them by reflection.
-    # Override to no-op for safety, matching cats_turn / hearthstone_turn.
-    # ---------------------------------------------------------------------
-    async def _run_beginning_phase(self) -> list[Event]:
-        return []
-
-    async def _run_main_phase(self, *_args, **_kwargs) -> list[Event]:
-        return []
-
-    async def _run_combat_phase(self) -> list[Event]:
-        return []
-
-    async def _run_ending_phase(self) -> list[Event]:
-        return []

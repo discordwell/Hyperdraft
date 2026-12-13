@@ -1,25 +1,26 @@
 """
 Clankers AI Adapter.
 
-Heuristic AI for the Clankers multi-part robot assembly battler. Three
-difficulty tiers — easy, medium, hard — implementing the behaviors
-spelled out in `docs/games/clankers.md` §8 (AI Difficulty Model).
+Heuristic AI for the Clankers multi-part robot assembly battler, in three
+tiers (easy, medium, hard; `docs/games/clankers.md` §8).
 
-Design contract (matches `docs/games/clankers_contract.md` §1):
+Who calls what:
 
-    choose_assemble_action(state, player_id) -> Optional[dict]
-    choose_attackers(state, player_id) -> list[str]
-    choose_blockers(state, player_id, attackers) -> dict[str, str]
-    choose_refill(state, player_id) -> bool
-    mulligan_decision(state, player_id, num_kept: int) -> bool
-    choose_target(state, source_id, candidates, requirement) -> Optional[str]
+    choose_refill(state, player_id) -> bool                     ClankersTurnManager, Allocate
+    choose_assemble_action(state, player_id) -> Optional[dict]  ClankersTurnManager, Assemble and Reassemble
+    choose_attackers(state, player_id) -> list[str]             ClankersCombatManager
+    choose_blockers(state, player_id, attackers) -> dict        ClankersCombatManager
+    choose_target(state, source_id, candidates, requirement)    no engine path; the /llm-match
+                                                                harness falls back to it
 
-Action dicts use the exact keys defined in contract §1. The adapter is
-defensive against missing state fields: every method has a sane fallback
-when an upstream agent (engine / combat / turn) hasn't shipped yet — we
-return "pass" / [] / None rather than raising. This is the same defensive
-pattern used by `cats_adapter.py`, and it keeps Stage 1.5 smoke tests
-green while sibling agents land their PRs.
+An Assemble action is a dict that ``ClankersTurnManager._run_action_loop``
+dispatches: ``play_chassis``, ``play_weapon``, ``play_add_on``,
+``play_transient`` or ``play_structure`` (with ``card_obj_id`` and, for a
+part, ``target_chassis_id``), ``attach_floor_part``, ``activate_ability``,
+or ``{"action": "pass"}``. Each public method catches ``AttributeError``,
+``KeyError`` and ``TypeError`` from its tier and answers with a safe default
+(the easy tier's action or a pass, no attackers, no blocks, take the refill,
+the first candidate).
 
 Hard tier is allowed up to ``HARD_ASSEMBLE_ACTION_LIMIT`` actions per
 Assemble phase before returning ``{"action": "pass"}``. This guards
@@ -96,7 +97,7 @@ class ClankersAIAdapter:
     def choose_assemble_action(self, state, player_id) -> Optional[dict]:
         """Pick the next Assemble-phase action for player_id.
 
-        Returns one of the action dicts in contract §1, or
+        Returns one of the action dicts in the module docstring, or
         ``{"action": "pass"}`` to end the Assemble phase.
         """
         try:
@@ -150,22 +151,6 @@ class ClankersAIAdapter:
             return self._hard_choose_refill(state, player_id)
         except (AttributeError, KeyError, TypeError):
             return True
-
-    def mulligan_decision(self, state, player_id, num_kept: int) -> bool:
-        """Whether to mulligan the opening hand (True = mulligan, False = keep).
-
-        Vancouver-style: ``num_kept`` is the number of cards we'd keep on
-        the next mulligan iteration. Easy never mulligans; medium mulligans
-        if the hand has zero chassis (no way to assemble).
-        """
-        try:
-            if self.difficulty == "easy":
-                return False
-            if self.difficulty == "medium":
-                return self._medium_mulligan(state, player_id, num_kept)
-            return self._hard_mulligan(state, player_id, num_kept)
-        except (AttributeError, KeyError, TypeError):
-            return False
 
     def choose_target(
         self,
@@ -509,14 +494,6 @@ class ClankersAIAdapter:
             return False
         return True
 
-    def _damage_marked(self, obj) -> int:
-        if obj is None:
-            return 0
-        state_obj = getattr(obj, "state", None)
-        if state_obj is None:
-            return 0
-        return int(getattr(state_obj, "damage_marked", 0) or 0)
-
     def _armor_buffer(self, state, chassis_id: str) -> int:
         """Sum of unexhausted armor_value across add-ons attached to chassis_id.
 
@@ -793,7 +770,7 @@ class ClankersAIAdapter:
           - Lethal-finish heuristic for activated abilities: if a damage
             ability could close the game, fire it before considering hand
             plays. Otherwise medium skips activations (saves compute for
-            tempo plays — see gap #1 in engine_gaps_clan.md).
+            tempo plays).
           - Build-tall: when attaching, pick the chassis with the most
             matching open slots (so we stack onto the biggest robot).
         """
@@ -1205,17 +1182,6 @@ class ClankersAIAdapter:
         hand_size = self._hand_size(state, player_id)
         if lib_size < hand_size:
             return False
-        return True
-
-    def _medium_mulligan(self, state, player_id, num_kept: int) -> bool:
-        """Mulligan if hand has 0 chassis."""
-        hand = self._hand_card_ids(state, player_id)
-        for cid in hand:
-            obj = self._get_obj(state, cid)
-            if obj is None:
-                continue
-            if self._is_card_type(obj, "CLANKERS_CHASSIS"):
-                return False
         return True
 
     def _medium_choose_target(
@@ -1824,26 +1790,6 @@ class ClankersAIAdapter:
             return False
         return True
 
-    def _hard_mulligan(self, state, player_id, num_kept: int) -> bool:
-        """Mulligan if hand has no chassis OR no early-game compute spend."""
-        hand = self._hand_card_ids(state, player_id)
-        chassis_count = 0
-        cheap_play_count = 0
-        for cid in hand:
-            obj = self._get_obj(state, cid)
-            if obj is None:
-                continue
-            if self._is_card_type(obj, "CLANKERS_CHASSIS"):
-                chassis_count += 1
-            cost = self._compute_cost(self._card_def(obj))
-            if cost <= 3:
-                cheap_play_count += 1
-        if chassis_count == 0:
-            return True
-        if cheap_play_count < 2:
-            return True
-        return False
-
     def _hard_choose_target(
         self,
         state,
@@ -1883,7 +1829,7 @@ class ClankersAIAdapter:
     def _legal_actions_for(self, state, player_id: str) -> list[dict]:
         """Enumerate every legal Assemble action for `player_id` right now.
 
-        Returns a list of action dicts (per contract §1). Exposed for
+        Returns a list of action dicts (see the module docstring). Exposed for
         tests, balance scripts, and the optional Stage-2 "show me what
         the AI is considering" UI.
         """
@@ -1975,18 +1921,3 @@ class ClankersAIAdapter:
                 })
         actions.append({"action": "pass"})
         return actions
-
-    def _attack_will_kill(
-        self,
-        state,
-        attacker_id: str,
-        blocker_id: str,
-    ) -> bool:
-        """Hard-tier kill predictor: does attacker_id's eff_power kill blocker_id?
-
-        Accounts for unexhausted armor on the blocker side.
-        """
-        eff_pow = self._effective_power(state, attacker_id)
-        eff_int = self._effective_integrity(state, blocker_id)
-        eff_int += self._armor_buffer(state, blocker_id)
-        return eff_pow >= eff_int
