@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { LIMITS } from "../../targets.ts";
-import { plainOf, PLAIN } from "../first.ts";
+import { ASKED_BELOW, idsIn, plainOf, plainQuestion, PLAIN } from "../first.ts";
 import { firstScreenWords } from "../page.ts";
 import { writeStopPage } from "../write.ts";
 import { readState, writeState } from "../../run/state.ts";
@@ -163,5 +163,26 @@ describe("the pictures a play copy carries", () => {
       { frame: "run", file: "shots/run.png", caption: "The way on" },
       { frame: "hall", file: "shots/hall.png", caption: "Later in the run" },
     ]);
+  });
+});
+
+// The HU check's "Not held" 3 (2026-12-11): the third game's licence question reached the first screen with
+// "licence.md section 4" and "(forks F1, F2)" in it. A question is never dropped from the screen: it is said in its
+// writer's plain words when given, else by the rule, its clauses that name an id left to the fold where it stands whole.
+describe("a question to the owner, on the first screen", () => {
+  const NOTICE = "The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements; licence.md section 4 says what a notice must cover and where it could go (beast's folders, a root notice, the Credits drawer and the wiki), and section 2 why 3.0 or 4.0 (forks F1, F2). The choice is the owner's: carry it to stop 1.";
+
+  it("is said with no id by the rule when its writer gave no plain words", () => {
+    const said = plainQuestion(NOTICE);
+    expect(said).toBe("The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements. The choice is the owner's: carry it to stop 1.");
+    expect(idsIn(said)).toEqual([]);
+    expect(idsIn(NOTICE)).toContain("a check's or a file's dotted name (screen.harder-way, play.spec)");
+  });
+
+  it("is said in its writer's plain words, unless they name an id", () => {
+    const plain = "Which licence do you offer this game's SCP text and pictures under, CC BY-SA 3.0 or 4.0?";
+    expect(plainQuestion(NOTICE, plain)).toBe(plain);
+    expect(plainQuestion(NOTICE, "Pick F1 or F2 in licence.md")).toBe(plainQuestion(NOTICE));
+    expect(plainQuestion("Settle LN170 in docs/yard/beast/x.md (T3).")).toBe(ASKED_BELOW);
   });
 });
