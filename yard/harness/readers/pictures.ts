@@ -82,7 +82,7 @@ async function openGame(browser: Browser, root: string, gameId: string): Promise
   if (!existsSync(join(dist, "index.html"))) throw new Error(`${gameId} has no build at ${dist}: run pnpm gfx --game ${gameId}`);
   const version = client.kind === "app" ? 1 : 2;
   const port = await freePort();
-  const server = version === 1 ? await serveClient(port, undefined, dist) : await serveShell(port, dist);
+  const server = version === 1 ? await serveClient(port, dist) : await serveShell(port, dist);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.goto(`${server.url}index.html?hooks=1&frozen=1`);

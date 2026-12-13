@@ -438,7 +438,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     // The first game's screens by name, opened from its recorded frames: its own client's module, loaded only for it.
     all = (await import("../packages/client/gfx/resize.ts")).SCREENS;
   } else all = [];
-  const server = app ? await serveClient(PORT, undefined, dist) : await serveShell(PORT, dist);
+  const server = app ? await serveClient(PORT, dist) : await serveShell(PORT, dist);
   const browser = await launch();
   if (!app) all = await shellScreens(browser, server.url).catch(async (e: unknown) => {
     await browser.close();
