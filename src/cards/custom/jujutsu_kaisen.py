@@ -3171,10 +3171,6 @@ SIMPLE_DOMAIN_MASTER = make_creature(
 
 # --- Legendary Creatures ---
 
-def ryomen_sukuna_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """King of Curses - Binding Vow for power boost"""
-    return make_binding_vow(obj, 3, 4, 0)
-
 RYOMEN_SUKUNA = _make_creature_with_keywords(
     name="Ryomen Sukuna, King of Curses",
     power=7, toughness=6,
