@@ -31,7 +31,7 @@ from src.cards.interceptor_helpers import (
     other_creatures_you_control, other_creatures_with_subtype,
     creatures_you_control, creatures_with_subtype, create_target_choice,
     make_activated_ability, becomes_creature, make_ward,
-    make_activated_ability, becomes_creature, make_cost_reduction,
+    make_cost_reduction,
     make_cycling_setup,
     make_modal_resolve,
     ModeSpec,
@@ -40,7 +40,7 @@ from src.cards.interceptor_helpers import (
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
-    target_creature, target_any, target_player, target_spell,
+    target_creature, target_any, target_spell,
     permanent_filter, creature_filter, card_in_graveyard_filter,
 )
 
