@@ -43,10 +43,18 @@ export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partia
 const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
 /**
- * The client's own row event (engine.tsx `rowBlock`, a card laid or lifted) has no cue of the engine's, and `soundOf`
- * reads only the engine's: the lay and the lift are heard by their beats (`beatSound`, a card to or from a block).
+ * The client's own row event (engine.tsx `rowBlock`) has no cue of the engine's, and `soundOf` reads only the engine's
+ * (it throws on this one). A card laid from the hand on a block, or lifted back, is heard by its row event, as the
+ * beat of that move would say it (`beatSound`); the row emptied by a Work or another step says nothing. Regression (the
+ * join of block world's two lines, 2026-12-13): answered null, a lay's sound came from its beat alone, and the shell's
+ * audio spec (gfx/input/audio.spec.ts) found no step of a fight's first action whose sound an event named.
  */
-const eventSound = (e: DelveEvent): DelveSound | null => (e.e === "row" ? null : soundOf(e as GameEvent));
+export function eventSound(e: DelveEvent): DelveSound | null {
+  if (e.e !== "row") return soundOf(e as GameEvent);
+  if (e.from === "hand" && e.to?.startsWith("block:") === true) return "row.lay";
+  if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
+  return null;
+}
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);

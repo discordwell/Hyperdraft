@@ -10,7 +10,7 @@ import { renderPatch } from "../../../../packages/client/tools/audio/render-sfx.
 import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, busOf } from "../../audio/cues.ts";
 import { PATCHES } from "../../audio/patches.ts";
-import { audioOf, bedsOf } from "../audio.ts";
+import { audioOf, bedsOf, eventSound } from "../audio.ts";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -71,6 +71,14 @@ describe("block world's sound", () => {
     }
     expect(seen.has("row")).toBe(true);
     expect(seen.size).toBeGreaterThan(5);
+  });
+
+  // The shell plays the sound an event names, and a cue's beats only where it names none: a lay and a lift are the
+  // client's own row events, and are heard by them.
+  it("hears a card laid on a block and lifted back by its row event, and the row a Work empties by none", () => {
+    expect(eventSound({ e: "row", row: [], card: 3, from: "hand", to: "block:1" })).toBe("row.lay");
+    expect(eventSound({ e: "row", row: [], card: 3, from: "block:1", to: "hand" })).toBe("row.lift");
+    expect(eventSound({ e: "row", row: [], card: null, from: null, to: null })).toBeNull();
   });
 
   it("names a page's bed only where it is built, by the page, the act and a boss's fight", () => {
