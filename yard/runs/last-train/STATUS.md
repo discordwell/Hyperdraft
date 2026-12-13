@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 6.7 of 250 agent-hours planned; 116 model runs (not planned); most: T1 2.9 of 8.9, T6 2.3 of 8.9, T2 1.5 of 8.9, T0 0 of 8.9
+Bill: 8.8 of 250 agent-hours planned; 117 model runs (not planned); most: T1 2.9 of 8.9, T6 2.3 of 8.9, T3 2 of 8.9, T2 1.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 23 rows; 17 taken, 6 placed, 0 open, 0 red.
+Late notes: 23 rows; 19 taken, 4 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  | - Filed ask T1-sources-address (harness). Report written: results/T1/r1/p0/verifier.md. Late notes a |
 | T2 | done, passed | 1 | first |  |  | - Late notes read before finishing: LN209 to LN225, 17 rows, unchanged. |
 | T6 | done, passed | 1 | first |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
-| T3 | running | 1 | first |  |  |  |
+| T3 | gating | 1 | first | 2.1 h | the session's judgment of its gate (no check is registered) | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 35 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+## Open asks: 38 to the harness, 0 a stage must close, 1 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN209-holder (to harness, about yard/harness/ledger/rows.json): Row LN209 ("This session builds the whole game, its pictures and screens included.") waits on advisory check content.session-builds-it-c
@@ -82,3 +82,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T6-foe-ahead-facing (to harness, about yard/tools/art/check/game.ts): The art check's coverage gives every enemy of content the facing left (tools/art/check/game.ts wantedFromContent), and consistency
 - T6-car-coverage (to harness, about yard/tools/art/check/game.ts): Nothing asks each card of last-train for its car: the art check's coverage wants a card's picture (card.<id>) only, and LN222's own ch
 - T6-stale-anchors (to harness, about yard/tools/art/check/references/four-dollars.json): The first game's accepted screens and scenes in yard/tools/art/check/references/four-dollars.json were measured 
+- T3-run-after-draw (to harness, about yard/packages/core/src/engine/turn.ts): A defining-module member called after rule 13's energy and the turn's draw (a turn point between the draw and the first pla
+- T3-drawn-this-turn (to harness, about yard/packages/core/src/mechanic.ts): A member called as a card is drawn (cardDrawn, left out of A.2), with the count of cards drawn this turn after its opening dr
+- T3-lose-for-run (to harness, about yard/packages/core/src/run/fence.ts): A verb a module calls in a fight that takes one deck card out of the run's deck (logged as cardRemoved), beside the shop's remo
+
+To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
+- T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga

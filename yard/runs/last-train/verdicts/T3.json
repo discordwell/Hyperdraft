@@ -1,0 +1,31 @@
+{
+  "game": "last-train",
+  "ran": {
+    "stage": "T3"
+  },
+  "at": "2026-12-13T15:23:31.144Z",
+  "machine": {
+    "mechanicsHash": "d29beaa6f7b0f7c5",
+    "contentHash": "97bc02c9bd7812d7",
+    "commit": "c61cad419325",
+    "load": 9.14
+  },
+  "plan": {
+    "source": "counts derived from the content (games/last-train/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 5,
+      "people": 0,
+      "leads": 5,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {},
+  "verdicts": [],
+  "refused": [],
+  "blocking": []
+}
