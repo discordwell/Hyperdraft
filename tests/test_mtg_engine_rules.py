@@ -461,3 +461,37 @@ async def test_ral_registered_loyalty_abilities_move_loyalty_exactly(ability_id,
     for event in game.priority_system.stack.resolve_top() or []:
         game.emit(event)
     assert ral.state.counters["loyalty"] == after_resolving
+
+
+# --- Cost parts the engine cannot read ---------------------------------------
+
+def test_remove_a_counter_with_no_from_comes_off_the_abilitys_own_permanent():
+    from src.engine.activated import parse_activation_cost
+
+    mana, requires_tap, sac_self, discard_self, exile_self, plan, counter = parse_activation_cost(
+        '{T}, Remove a water counter'
+    )
+
+    assert requires_tap is True
+    assert counter == ('water', 1)
+    assert (mana, sac_self, discard_self, exile_self, plan) == (None, False, False, False, None)
+
+
+def test_cost_part_the_engine_cannot_read_is_kept_in_the_plan():
+    from src.engine.activated import parse_activation_cost
+
+    *_, plan, counter = parse_activation_cost('{1}, Sacrifice another creature')
+
+    assert [(step.kind, step.text) for step in plan] == [('unreadable', 'Sacrifice another creature')]
+    assert counter is None
+
+
+async def test_ability_with_a_cost_part_the_engine_cannot_read_is_not_offered():
+    from src.engine.activated import register_activated_ability
+
+    game, a, _ = _game()
+    host = _creature(game, a.id, "Host", 2, 2)
+    _creature(game, a.id, "Fodder", 1, 1)
+    register_activated_ability(host, "{T}, Sacrifice another creature", lambda o, s, t: [])
+
+    assert _offered(game, a, host) == []

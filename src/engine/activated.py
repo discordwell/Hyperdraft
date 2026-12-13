@@ -12,7 +12,11 @@ Costs supported:
 - ``Sacrifice this`` / ``Sacrifice this <type>``
 - ``Discard a card``
 - ``Pay N life``
-- ``Remove an X counter from this``
+- ``Remove an X counter from this`` / ``Remove two X counters``
+- the phrases ``casting_costs.parse_cost_expression`` reads
+
+A cost part none of these reads is kept as an ``UnreadableCostStep``, and
+``can_pay_activation`` refuses the ability: it is not offered free.
 
 Restrictions supported:
 - ``Activate only as a sorcery`` (main phase, empty stack, own turn)
@@ -29,7 +33,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from .casting_costs import CostPlan, CostStep, parse_cost_expression
+from .casting_costs import CostPlan, CostStep, _parse_int, parse_cost_expression
 from .mana import ManaCost
 from .types import (
     CardType,
@@ -142,10 +146,25 @@ _MANA_SEQUENCE_RE = re.compile(
 _COUNTER_REMOVE_RE = re.compile(
     # Counter-type token allows '/' and '+' so '-1/-1' and '+1/+1' parse (not
     # just word-counters like 'charge'/'time'); the engine stores these counter
-    # keys verbatim (obj.state.counters['-1/-1']).
-    r"remove (?:an?|(\d+))\s+([\w\-/+]+)\s+counters?\s+from\s+(?:this|\w[\w\s]*)",
+    # keys verbatim (obj.state.counters['-1/-1']). With no "from", the counter
+    # comes off the ability's own permanent ("Remove a water counter"), as the
+    # text mana path in priority.py reads it.
+    r"^remove\s+(an?|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+([\w\-/+]+)\s+counters?"
+    r"(?:\s+from\s+(?:this|\w[\w\s]*))?$",
     re.IGNORECASE,
 )
+# A bracketed tag such as planeswalker.py's "[loyalty:+1:<id>]" keeps two
+# loyalty abilities from deduping together; it is not a cost.
+_DEDUPE_TAG_RE = re.compile(r"^\[[^\]]*\]$")
+
+
+@dataclass(frozen=True)
+class UnreadableCostStep(CostStep):
+    """A cost part the engine cannot read, kept so the ability is refused
+    rather than offered without it (``can_pay_activation``)."""
+
+    kind: str = "unreadable"
+    text: str = ""
 
 
 def _is_mana_symbol(part: str) -> bool:
@@ -172,7 +191,9 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
     """Parse a cost expression like ``{2}, {T}, Sacrifice this``.
 
     Returns ``(mana_cost, requires_tap, sac_self, discard_self, exile_self,
-    additional_cost_plan, counter_removal)``.
+    additional_cost_plan, counter_removal)``. A part that neither the
+    self-cost rules nor ``parse_cost_expression`` reads is an
+    ``UnreadableCostStep`` in ``additional_cost_plan``.
     """
     parts = [p.strip() for p in cost_text.split(",") if p.strip()]
     mana_parts: list[str] = []
@@ -180,7 +201,7 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
     sac_self = False
     discard_self = False
     exile_self = False
-    additional_phrases: list[str] = []
+    plan_steps: list[CostStep] = []
     counter_removal: Optional[tuple[str, int]] = None
 
     sname_lower = (source_name or "").lower()
@@ -224,22 +245,19 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
             sac_self = True
             continue
         # Counter removal from self
-        m = _COUNTER_REMOVE_RE.search(part)
+        m = _COUNTER_REMOVE_RE.match(part)
         if m:
-            n = int(m.group(1)) if m.group(1) else 1
-            ctype = m.group(2).lower()
-            counter_removal = (ctype, n)
+            counter_removal = (m.group(2).lower(), _parse_int(m.group(1)))
             continue
-        additional_phrases.append(part)
+        if _DEDUPE_TAG_RE.match(part):
+            continue
+        plan_steps.extend(parse_cost_expression(part) or (UnreadableCostStep(text=part),))
 
     mana_cost = None
     if mana_parts:
         mana_cost = ManaCost.parse("".join(mana_parts))
 
-    add_plan: Optional[CostPlan] = None
-    if additional_phrases:
-        joined = " and ".join(additional_phrases)
-        add_plan = parse_cost_expression(joined)
+    add_plan: Optional[CostPlan] = tuple(plan_steps) or None
 
     return mana_cost, has_tap, sac_self, discard_self, exile_self, add_plan, counter_removal
 
@@ -420,6 +438,9 @@ def can_pay_activation(
     ``cost_query.get_effective_activation_cost``); the printed cost is used
     otherwise.
     """
+    # A cost part the engine cannot read cannot be paid.
+    if any(step.kind == "unreadable" for step in ability.additional_cost_plan or ()):
+        return False
     # State-time precondition (e.g. "Activate only if Vader was destroyed
     # this turn"). Distinct from cost/timing — guards legality entirely.
     if ability.precondition_fn is not None:
