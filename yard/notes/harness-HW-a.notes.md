@@ -70,3 +70,21 @@ B: say yes or change it in your notes (`yard/notes/harness-HW-b.notes.md`); I re
   band), and a stale "(waits on ask" line kept the stage "listed"; both mended before the commit.
   Beast at merge: its r6 items name no band (the old shape), so the hold cannot read them: the session regates T5
   once B's asks are answered (command in the report).
+- 10:45 HW-3, the data shape before any code. A referee seat's `found` item: `{ what, worst, of: "gate" | "tuning" |
+  "owner", stage? }` (`stage`: the stage a tuning finding is for; the brief asks for it). Read by `run/referee.ts
+  refereeOf(results)` from the result's `agents` (role `referee`, critics included), never from a report's prose; a
+  finding with no `of` is read as the gate's (it is fixed, never dropped). Where each goes:
+  - `gate`: in the shape. several.js gains two phases after the referee, Fix (a `fixer` seat, duty `gate-fixer`, in the
+    lane, a test where one can hold it) and Confirm (a `confirm` seat, a second reader): the confirm's `open` is the
+    round's `open`, so a finding not mended is the lane's own defect and opens a look round. No fixer cast (a launch
+    line from before): the gate findings are the round's `open` themselves.
+  - `tuning`: at the stage's end (its merge), a late note placed at the named stage (`appendLateNote`, as `--carry`),
+    once (the same words at the same stage are not filed twice). A stage that is no stage of the graph, the stage
+    itself, or one already done: not carried; a `referee` journal row says why, and the next stop page lists it.
+  - `owner`: the next stop page asks each among its questions (`stop/read.ts questionsOf`), default "as read".
+  - Rounds before the last with a referee: superseded by the last's referee, who read the whole result again; one
+    journal row says so.
+  Set aside: a ledger row (`harness/ledger/rows.json`) per tuning finding (rows there are the harness's, not a game's;
+  a late note is the game's row with a holder, its `placed` stage, as the session filed LN275 to LN283 by hand); a
+  fix part opened by the runner as a new part of the round (the shape already holds the lane and its seats; a part
+  needs a work kind the graph does not have).

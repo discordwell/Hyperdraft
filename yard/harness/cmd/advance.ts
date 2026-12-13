@@ -105,6 +105,7 @@ import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "..
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
+import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
 import { packOf, plant } from "../run/blind.ts";
@@ -123,7 +124,7 @@ const YARD = resolve(HARNESS, "..");
 /** The roles of each shape (P 2.1). N3's shapes read them from the launch line's arguments. */
 const ROLES: Readonly<Record<Shape, readonly string[]>> = {
   solo: ["solo"],
-  several: ["draft", "judge", "synthesis", "referee"],
+  several: ["draft", "judge", "synthesis", "referee", "fixer", "confirm"],
   build: ["architect", "unit", "integrator", "verifier"],
   author: ["author", "integrator"],
   "look-fix": ["looker", "fixer"],
@@ -345,43 +346,19 @@ function withJudgment(file: VerdictFile, j: Judged, evidence: string): VerdictFi
   return { ...file, classes: { ...file.classes, [JUDGED_CHECK]: "gate" }, verdicts: [v], blocking: j.verdict === "fail" ? [JUDGED_CHECK] : [] };
 }
 
-/** A finding as a line: its words, or its `what`. */
-const findingLine = (x: unknown): string | null => (typeof x === "string" ? x : typeof x === "object" && x !== null && typeof (x as { what?: unknown }).what === "string" ? (x as { what: string }).what : null);
-
-const LIST = (xs: unknown): string[] => (Array.isArray(xs) ? xs.map(findingLine).filter((l): l is string => l !== null && l.trim() !== "") : []);
-
 /**
- * The referee's findings in a round's result, in the two lists it writes apart where it does: those of the gate's own
- * words, and those of tuning, carried forward as data. Read from the referee seat's own result (role `referee`) under
- * `gate` and `tuning` (or `gate_findings` and `tuning_findings`), or from its `found` items marked `of: "gate" | "tuning"`
- * (or `kind`, `against`); a referee that did not write them apart gives its findings as one list.
+ * The referee's findings in a round's result, in its three lists (run/referee.ts): those of the gate's own words (mended
+ * in the round by its fixer and second reader), those of tuning with the stage each is for (filed there as late notes at
+ * the stage's end), and its readings for the owner (asked on the next stop page).
  */
-export function refereeLists(results: readonly unknown[]): { readonly gate: readonly string[]; readonly tuning: readonly string[] } | { readonly all: readonly string[] } | null {
-  const refs = results.flatMap((r) => (typeof r === "object" && r !== null && Array.isArray((r as { agents?: unknown }).agents) ? ((r as { agents: unknown[] }).agents as Record<string, unknown>[]) : [])).filter((a) => a?.["role"] === "referee");
-  if (refs.length === 0) return null;
-  const gate: string[] = [];
-  const tuning: string[] = [];
-  const all: string[] = [];
-  let apart = false;
-  for (const a of refs) {
-    for (const [g, t] of [["gate", "tuning"], ["gate_findings", "tuning_findings"]] as const)
-      if (Array.isArray(a[g]) || Array.isArray(a[t])) {
-        apart = true;
-        gate.push(...LIST(a[g]));
-        tuning.push(...LIST(a[t]));
-      }
-    for (const f of Array.isArray(a["found"]) ? (a["found"] as unknown[]) : []) {
-      const o = typeof f === "object" && f !== null ? (f as Record<string, unknown>) : {};
-      const of = o["of"] ?? o["kind"] ?? o["against"];
-      const line = findingLine(f);
-      if (line === null) continue;
-      if (of === "gate" || of === "tuning") {
-        apart = true;
-        (of === "gate" ? gate : tuning).push(line);
-      } else all.push(line);
-    }
-  }
-  return apart ? { gate: [...gate, ...all], tuning } : { all };
+export function refereeLists(results: readonly unknown[]): { readonly gate: readonly string[]; readonly tuning: readonly string[]; readonly owner: readonly string[] } | null {
+  const found = refereeOf(results);
+  if (found === null) return null;
+  return {
+    gate: found.filter((f) => f.of === "gate").map((f) => f.what),
+    tuning: found.filter((f) => f.of === "tuning").map((f) => `${f.stage === null ? "(no stage named) " : `${f.stage}: `}${f.what}`),
+    owner: found.filter((f) => f.of === "owner").map((f) => f.what),
+  };
 }
 
 function judgeLine(game: string, dir: string, id: StageId, round: number): string {
@@ -403,9 +380,7 @@ function judgeLine(game: string, dir: string, id: StageId, round: number): strin
   const referee =
     ref === null
       ? "  No referee seat in this round's result."
-      : "all" in ref
-        ? `  The referee did not write its findings apart; read each against the gate's words:${listed(ref.all)}`
-        : `  The referee's findings of the gate's own words:${listed(ref.gate)}\n  The referee's findings of tuning, data for a later stage (carry each with --carry):${listed(ref.tuning)}`;
+      : `  The referee's findings of the gate's own words (its fixer and second reader took them in the round; what is not mended is the round's open item):${listed(ref.gate)}\n  The referee's findings of tuning, each filed as a late note at its stage when this stage ends:${listed(ref.tuning)}\n  The referee's readings for the owner, asked on the next stop page:${listed(ref.owner)}`;
   return [
     `judge ${id} r${round}: no check is registered for its gate. Read its result (yard/runs/${game}/results/${id}/r${round}/) against the gate's own words:`,
     ...parts.map((p, i) => `  (${i + 1}) ${p}`),
@@ -1292,14 +1267,7 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
   }
   t.log("load", `load|${id}|r${st.round}`, { stage: id, round: st.round, load: Math.round(loadavg()[0]! * 100) / 100 });
-  const results: StageResult[] = st.work.map((_, p) => {
-    const f = resultFile(dir, id, st.round, p);
-    try {
-      return parseResult(JSON.parse(readFileSync(f, "utf8")));
-    } catch {
-      return parseResult({}); // a page has no result file
-    }
-  });
+  const results: StageResult[] = st.work.map((_, p) => gatedResult(dir, id, st.round, p));
   let flat: Promise<Verdict | null> | null = null;
   const flatGame = (): Promise<Verdict | null> =>
     (flat ??= (async () => {
@@ -1332,7 +1300,11 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   if (file === null || ended.status !== "done") return afterGate(s, t, input(file, "")).then(() => true);
   const e: EndOut = ended.outcome === "dropped" ? dropped(a) : await endInLane({ ...a, runs: o.runs });
   writeFileSync(join(roundDir, "stage-end.log"), `${scrub([...e.lines, ...e.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
-  if (e.state === "merged") return afterGate(s, t, input(file, e.merged ?? "")).then(() => true);
+  if (e.state === "merged") {
+    await afterGate(s, t, input(file, e.merged ?? ""));
+    carryReferee(dir, o.game, s, t, id, st.round);
+    return true;
+  }
   // Refused by the machine alone (stage.ts MACHINE_FAULTS): no fix round, for the work was not at fault. The run halts
   // with the reason and the one command that reads this gate again, and the stage waits at its gate.
   if (machineOnly(e)) {
@@ -1387,6 +1359,23 @@ async function answeredAsks(o: AdvanceOptions, dir: string, run: RunConfig, s: R
   return true;
 }
 
+/**
+ * A part's result as its gate reads it: a several round's referee findings of the gate's own words that no fixer of the
+ * round took (a result from before the shape mended them) are its open items too (run/referee.ts `unmendedGate`). A page
+ * has no result file.
+ */
+function gatedResult(dir: string, id: StageId, round: number, part: number): StageResult {
+  let raw: unknown = {};
+  try {
+    raw = JSON.parse(readFileSync(resultFile(dir, id, round, part), "utf8"));
+  } catch {
+    return parseResult({});
+  }
+  const res = parseResult(raw);
+  const own = new Set(res.open.map((d) => d.what));
+  return { ...res, open: [...res.open, ...unmendedGate(raw).filter((d) => !own.has(d.what)).map((d) => ({ ...d, asks: [...d.asks] }))] };
+}
+
 /** Holds a stage at its gate for faults the session states in a line, and records them with the lane's head. */
 function holdStated(o: AdvanceOptions, dir: string, st: RunState["stages"][string], t: Tx, id: StageId, e: EndOut): boolean {
   const scrub = scrubber(o);
@@ -1433,16 +1422,11 @@ async function statedEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunS
   t.log("gate", `stated-read|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, end: e.state, faults: e.faults.map((f) => f.code) });
   if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
   st.hold = null;
-  const results: StageResult[] = st.work.map((_, p) => {
-    try {
-      return parseResult(JSON.parse(readFileSync(resultFile(dir, id, st.round, p), "utf8")));
-    } catch {
-      return parseResult({});
-    }
-  });
+  const results: StageResult[] = st.work.map((_, p) => gatedResult(dir, id, st.round, p));
   const ended = e.state === "merged" ? file : withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) });
   if (ended !== file && ended !== null) writeFileSync(vfile, `${JSON.stringify(ended, null, 2)}\n`);
   await afterGate(s, t, { run, id, gateWordsRun: 0, file: ended, gateError: null, results, asks: openAsks(dir, id, stageOf(id).lanes), filed: readAsks(dir).map((x) => ({ id: x.id, status: x.status, to: x.to })), notes: readLateNotes(dir).map((n) => n.id), lineOf, flatGame: async () => null, evidence: relative(dir, vfile), commit: e.merged ?? "" });
+  if (e.state === "merged" && s.stages[id]!.status === "done") carryReferee(dir, o.game, s, t, id, st.round);
   return true;
 }
 

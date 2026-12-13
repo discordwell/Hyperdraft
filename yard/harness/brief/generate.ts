@@ -327,6 +327,9 @@ function asksToClose(input: BriefInput): string[] {
   ];
 }
 
+/** The seats that take a several round's referee findings of the gate: their duty is their whole task. */
+const GATE_SEATS: ReadonlySet<string> = new Set(["gate-fixer", "confirm"]);
+
 function task(input: BriefInput, seat: Seat): string[] {
   const harness = input.harness ?? HARNESS;
   const names = [`${input.id}.${seat.name}`, ...(seat.text ? [`${input.id}.${seat.text}`] : []), `${input.id}.${seat.duty}`, `${input.id}.${seat.role}`, input.id];
@@ -335,7 +338,9 @@ function task(input: BriefInput, seat: Seat): string[] {
   return [
     ...(found
       ? [readFileSync(found, "utf8").trim(), ""]
-      : [
+      : GATE_SEATS.has(seat.duty)
+        ? [`Stage ${code(input.id)}'s task (${stageOf(input.id).title}) is the drafts', the synthesis' and the referee's; yours is the referee's findings, in the way below.`, ""]
+        : [
           `No stage text exists yet for this seat (${code(`yard/harness/stages/${input.id}.${seat.name}.md`)}): the acceptance run writes the stage texts. Until it does, the task is stage ${code(input.id)}'s row in the stage graph of ${code("docs/yard/harness/DESIGN.md")} (${stageOf(input.id).title}), done in the way below.`,
           "",
         ]),
@@ -352,7 +357,7 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
     "- `report`: that path.",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
-      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words, "tuning" when it is data for a later stage' : ""}.`
+      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
       : "- `found`: an empty list; you hand nothing to a fixer.",
     "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered, or a band that fails only on a fault of the harness's own reading, every ask to the harness (the stage then waits for the harness with no round spent).",
     "- `left`: what is not done, a line each.",

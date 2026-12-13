@@ -7,6 +7,8 @@ export const meta = {
     { title: 'Judges', detail: 'one lens each, over every draft' },
     { title: 'Synthesis', detail: 'one result, saying what it took from each draft and what it dropped' },
     { title: 'Referee', detail: 'the result against every owner row of the stage' },
+    { title: 'Fix', detail: "the referee's findings of the gate's own words, mended in the lane" },
+    { title: 'Confirm', detail: 'a second reader: each such finding mended, or left open' },
   ],
 }
 // ---- Standard workflow prefix: outage-safe and revivable (2026-11-21) ----
@@ -97,12 +99,13 @@ const STRS = { type: 'array', items: STR }
 // An item left open says what else it waits on by two fields, never by its words: `ask`, the ids of filed asks only
 // another lane or the harness can answer; `band`, the id of a band check whose own fault it is. Both empty: the lane's
 // own. Both are required in `open`, so a fixer cannot leave them to be read from the words (harness/run/state.ts).
-// A referee marks each finding `of`: "gate" when it fails the gate's own words, "tuning" when it is data for a later
-// stage (the judge line prints the two lists apart: harness/cmd/advance.ts refereeLists).
+// A referee marks each finding `of`: "gate" when it fails the gate's own words (several.js mends it in the round, a
+// fixer then a second reader), "tuning" when it is data for a later stage, named in `stage` (a late note placed there at
+// the stage's end), "owner" when it is a reading of an owner row he should see (the next stop page asks it): run/referee.ts.
 // `worst`: higher is worse; its top value is a defect a player cannot go on past, which the runner reads as a gate at
 // the look rounds' ceiling (harness/run/state.ts BLOCKS_PLAY, the same number).
 const WORST = { type: 'number', minimum: 1, maximum: 4, description: '1 to 3, higher is worse; 4 only for a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on)' }
-const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, of: { type: 'string', enum: ['gate', 'tuning'] } }
+const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }
 const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }
 const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask', 'band'], properties: ITEM } }
 const RESULT = {
@@ -209,4 +212,22 @@ if (STOPPED.length) return result()
 await side(cast('synthesis'), 'Synthesis')
 if (STOPPED.length) return result()
 await side(cast('referee'), 'Referee')
-return result()
+if (STOPPED.length) return result()
+
+// The referee's findings of the gate's own words are mended in this round (run/referee.ts): a fixer in the lane, then a
+// second reader who says of each whether it is mended. What is not mended is the round's open item, the lane's own, so
+// the runner opens a look round for it; nothing the referee found of the gate is dropped. Its findings of tuning and its
+// readings for the owner are the runner's to carry at the stage's end.
+const ofGate = (f) => f && f.of !== 'tuning' && f.of !== 'owner'
+const asOpen = (f) => ({ what: f.what, worst: f.worst, ask: [], band: '' })
+// `gateTaken` tells the runner the shape took them: a result without it (a round launched before) has its referee's
+// findings of the gate read as open items by the runner instead.
+const gateFound = GOT.filter(({ agent }) => agent.role === 'referee').flatMap(({ value }) => (value.found || []).filter(ofGate))
+if (!gateFound.length) return result({ gateTaken: true })
+if (!cast('fixer').length) return result({ gateTaken: true, open: byWorst(gateFound.map(asOpen)) })
+await side(cast('fixer'), 'Fix')
+if (STOPPED.length) return result()
+if (!cast('confirm').length) return result({ gateTaken: true, open: byWorst(gateFound.map(asOpen)) })
+const confirmed = await side(cast('confirm'), 'Confirm')
+if (STOPPED.length) return result()
+return result({ gateTaken: true, open: byWorst(openOf(confirmed)) })

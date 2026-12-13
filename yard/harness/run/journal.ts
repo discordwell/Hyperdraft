@@ -40,7 +40,8 @@ export type JournalEvent =
   | "halt"
   | "resume"
   | "finished"
-  | "ask"; // an ask across lanes given the stage that must close it, answered or declined (`yard ask`)
+  | "ask" // an ask across lanes given the stage that must close it, answered or declined (`yard ask`)
+  | "referee"; // a several stage's referee finding carried to a later stage, or not carried and why (run/referee.ts)
 
 export type JournalRow = {
   readonly at: string;
