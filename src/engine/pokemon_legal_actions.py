@@ -159,15 +159,6 @@ def _action(
     }
 
 
-def _is_first_player_first_turn(game, player_id: str) -> bool:
-    turn_state = getattr(game.turn_manager, "pkm_turn_state", None)
-    return bool(
-        turn_state
-        and turn_state.game_turn_count == 1
-        and turn_state.first_player_id == player_id
-    )
-
-
 def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
     """Return the current legal Pokemon action packet for ``player_id``."""
     actions: list[dict[str, Any]] = []
@@ -305,7 +296,7 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
             elif CardType.SUPPORTER in types:
                 if (
                     not getattr(player, "supporter_played_this_turn", False)
-                    and not _is_first_player_first_turn(game, player_id)
+                    and not turn_mgr.pkm_turn_state.is_first_players_first_turn(player_id)
                 ):
                     add(
                         "PKM_PLAY_SUPPORTER",
@@ -348,7 +339,7 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
                 )
 
         active = _active_pokemon(game, player_id)
-        if active and not _is_first_player_first_turn(game, player_id):
+        if active and not turn_mgr.pkm_turn_state.is_first_players_first_turn(player_id):
             combat = PokemonCombatManager(game.state)
             for attack in combat.get_available_attacks(active.id):
                 tags = ["attack"]

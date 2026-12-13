@@ -326,7 +326,7 @@ def _rare_candy_effect(event, state):
     game = getattr(state, '_game', None)
     turn_mgr = getattr(game, 'turn_manager', None)
     pkm_turn_state = getattr(turn_mgr, 'pkm_turn_state', None)
-    if pkm_turn_state and pkm_turn_state.game_turn_count <= 2:
+    if pkm_turn_state and pkm_turn_state.in_opening_turns():
         return []
 
     hand_key = f"hand_{player_id}"

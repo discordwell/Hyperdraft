@@ -42,6 +42,14 @@ class PokemonTurnState:
     # Extra turns
     extra_turns: list[str] = field(default_factory=list)
 
+    def is_first_players_first_turn(self, player_id: Optional[str]) -> bool:
+        """The player going first skips the draw and may not attack or play a Supporter."""
+        return self.game_turn_count == 1 and player_id == self.first_player_id
+
+    def in_opening_turns(self) -> bool:
+        """No Pokemon evolves and Rare Candy cannot be played."""
+        return self.game_turn_count <= 2
+
 
 class PokemonTurnManager(TurnManager):
     """
@@ -191,9 +199,7 @@ class PokemonTurnManager(TurnManager):
         if not player:
             return events
 
-        # First turn of the game: going-first player doesn't draw
-        if (self.pkm_turn_state.game_turn_count == 1 and
-                active_pid == self.pkm_turn_state.first_player_id):
+        if self.pkm_turn_state.is_first_players_first_turn(active_pid):
             return events
 
         library_key = f"library_{active_pid}"
@@ -296,9 +302,7 @@ class PokemonTurnManager(TurnManager):
         """Execute an attack with the active Pokemon."""
         events = []
 
-        # First-turn restriction: going-first player can't attack turn 1
-        if (self.pkm_turn_state.game_turn_count == 1 and
-                player_id == self.pkm_turn_state.first_player_id):
+        if self.pkm_turn_state.is_first_players_first_turn(player_id):
             return events
 
         # Get active Pokemon
@@ -383,8 +387,7 @@ class PokemonTurnManager(TurnManager):
         if pokemon.state.evolved_this_turn:
             return False, "Pokemon already evolved this turn"
 
-        # First turn of the game: no evolving
-        if self.pkm_turn_state.game_turn_count <= 2:  # Neither player's first turn
+        if self.pkm_turn_state.in_opening_turns():
             return False, "Cannot evolve on the first turn"
 
         return True, ""
@@ -479,9 +482,7 @@ class PokemonTurnManager(TurnManager):
         if trainer_type == 'supporter':
             if player.supporter_played_this_turn:
                 return []
-            # First turn going first: no supporters
-            if (self.pkm_turn_state.game_turn_count == 1 and
-                    player_id == self.pkm_turn_state.first_player_id):
+            if self.pkm_turn_state.is_first_players_first_turn(player_id):
                 return []
             player.supporter_played_this_turn = True
 

@@ -194,10 +194,7 @@ def begin_turn_if_needed(referee: CodexPokemonRefereeState) -> None:
         "player": active,
         "turn_number": game.state.turn_number,
     })
-    if not (
-        turn_mgr.pkm_turn_state.game_turn_count == 1
-        and active == turn_mgr.pkm_turn_state.first_player_id
-    ):
+    if not turn_mgr.pkm_turn_state.is_first_players_first_turn(active):
         game.draw_cards(active, 1)
     turn_mgr.pkm_turn_state.phase = PokemonPhase.MAIN
     referee.phase = "action"
