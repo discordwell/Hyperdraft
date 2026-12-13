@@ -2,8 +2,7 @@
 Clankers Combat Manager.
 
 The combat phase resolver for the Clankers game engine. See
-``docs/games/clankers.md`` §5 for the combat math design and
-``docs/games/clankers_contract.md`` §2 for the interface contract.
+``docs/games/clankers.md`` §5 for the combat math design.
 
 Pipeline (per combat phase)::
 
@@ -28,11 +27,10 @@ Notes on damage routing:
       that emit ``CLANKERS_WORKSHOP_DAMAGE`` (Transients, abilities) must
       route through the same helper or duplicate the routing.
 
-Ownership:
-    Owns ONLY this file. Helpers — ``compute_effective_power``,
-    ``compute_effective_integrity``, ``death_cascade``, plus the engine
-    constants ``CLANKERS_SOLO_PART_POWER`` / ``CLANKERS_SOLO_PART_INTEGRITY``
-    — come from ``src.engine.clankers``.
+A unit's power and integrity, for a chassis and a solo part alike, are the
+engine's ``compute_effective_power`` and ``compute_effective_integrity``:
+the numbers the server shows and the bot reads. Type tests use the engine's
+card-definition predicates.
 """
 
 from __future__ import annotations
@@ -40,7 +38,6 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from .types import (
-    CardType,
     Event,
     EventType,
     GameObject,
@@ -48,8 +45,9 @@ from .types import (
     ZoneType,
 )
 from .clankers import (
-    CLANKERS_SOLO_PART_POWER,
-    CLANKERS_SOLO_PART_INTEGRITY,
+    _is_add_on as _def_is_add_on,
+    _is_chassis as _def_is_chassis,
+    _is_weapon as _def_is_weapon,
     compute_effective_power as _clankers_compute_effective_power,
     compute_effective_integrity as _clankers_compute_effective_integrity,
     death_cascade as _clankers_death_cascade,
@@ -61,30 +59,15 @@ from .clankers import (
 # ---------------------------------------------------------------------------
 
 def _is_chassis(obj: Optional[GameObject]) -> bool:
-    if obj is None:
-        return False
-    try:
-        return CardType.CLANKERS_CHASSIS in obj.characteristics.types
-    except AttributeError:
-        return False
+    return obj is not None and _def_is_chassis(obj.card_def)
 
 
 def _is_weapon(obj: Optional[GameObject]) -> bool:
-    if obj is None:
-        return False
-    try:
-        return CardType.CLANKERS_WEAPON in obj.characteristics.types
-    except AttributeError:
-        return False
+    return obj is not None and _def_is_weapon(obj.card_def)
 
 
 def _is_add_on(obj: Optional[GameObject]) -> bool:
-    if obj is None:
-        return False
-    try:
-        return CardType.CLANKERS_ADD_ON in obj.characteristics.types
-    except AttributeError:
-        return False
+    return obj is not None and _def_is_add_on(obj.card_def)
 
 
 def _is_solo_part(obj: Optional[GameObject]) -> bool:
@@ -117,77 +100,18 @@ def _on_assembly_floor(obj: Optional[GameObject], state: GameState) -> bool:
     return False
 
 
-def _has_clankers_keyword(obj: Optional[GameObject], keyword: str) -> bool:
-    """Read ``clankers_keywords`` off the card_def (preferred) or the
-    object's state mirror.
-    """
-    if obj is None:
-        return False
-    card_def = getattr(obj, "card_def", None)
-    if card_def is not None:
-        kws = getattr(card_def, "clankers_keywords", None) or []
-        if keyword in kws:
-            return True
-    kws = getattr(obj.state, "clankers_keywords", None) or []
-    return keyword in kws
-
-
-# ---------------------------------------------------------------------------
-# Solo-part stat helpers
-# ---------------------------------------------------------------------------
-
-def _solo_part_effective_power(obj: GameObject) -> int:
-    """A solo part hits for ``CLANKERS_SOLO_PART_POWER`` (== 1) by default.
-    The card's printed ``power_bonus`` only applies when attached — UNLESS
-    the card has the ``self_mobile`` clankers_keyword, in which case the
-    bonus is granted while solo as well.
-    """
-    base = int(CLANKERS_SOLO_PART_POWER)
-    if _has_clankers_keyword(obj, "self_mobile"):
-        card_def = getattr(obj, "card_def", None)
-        bonus = int(getattr(card_def, "power_bonus", 0) or 0) if card_def else 0
-        base += bonus
-    return base
-
-
-def _solo_part_effective_integrity(obj: GameObject) -> int:
-    """A solo part has ``CLANKERS_SOLO_PART_INTEGRITY`` (== 1) integrity by
-    default. ``self_mobile`` grants the printed ``integrity_bonus`` as well.
-    """
-    base = int(CLANKERS_SOLO_PART_INTEGRITY)
-    if _has_clankers_keyword(obj, "self_mobile"):
-        card_def = getattr(obj, "card_def", None)
-        bonus = int(getattr(card_def, "integrity_bonus", 0) or 0) if card_def else 0
-        base += bonus
-    return base
-
-
-def _effective_power(state: GameState, obj: GameObject) -> int:
-    """Dispatch to the right power computation depending on chassis vs solo
-    part. Chassis go through Agent 1's pipeline-aware
-    :func:`compute_effective_power` (which honours static effects). Solo
-    parts use the flat baseline + self_mobile rule.
-    """
+def _effective_power(state: GameState, obj: Optional[GameObject]) -> int:
+    """A chassis's or solo part's power, as the engine computes it."""
     if obj is None:
         return 0
-    if _is_chassis(obj):
-        return int(_clankers_compute_effective_power(state, obj.id))
-    if _is_solo_part(obj):
-        return _solo_part_effective_power(obj)
-    # Unknown object type — assume printed power.
-    card_def = getattr(obj, "card_def", None)
-    return int(getattr(card_def, "power", 0) or 0) if card_def else 0
+    return int(_clankers_compute_effective_power(state, obj.id))
 
 
-def _effective_integrity(state: GameState, obj: GameObject) -> int:
+def _effective_integrity(state: GameState, obj: Optional[GameObject]) -> int:
+    """A chassis's or solo part's integrity, as the engine computes it."""
     if obj is None:
         return 0
-    if _is_chassis(obj):
-        return int(_clankers_compute_effective_integrity(state, obj.id))
-    if _is_solo_part(obj):
-        return _solo_part_effective_integrity(obj)
-    card_def = getattr(obj, "card_def", None)
-    return int(getattr(card_def, "integrity", 0) or 0) if card_def else 0
+    return int(_clankers_compute_effective_integrity(state, obj.id))
 
 
 # ---------------------------------------------------------------------------
@@ -197,13 +121,13 @@ def _effective_integrity(state: GameState, obj: GameObject) -> int:
 class ClankersCombatManager:
     """Resolves the Combat phase for a Clankers game.
 
-    Constructed once per game by the turn manager (Agent 3). Call
+    Constructed once per game by the turn manager. Call
     :meth:`resolve_combat_phase` exactly once per Combat phase. The manager
     is stateless across phases — all bookkeeping lives on ``state``.
     """
 
     def __init__(self, game_or_state: Any) -> None:
-        """Accept either a ``Game`` (per contract §2) or a ``GameState``.
+        """Accept either a ``Game`` or a ``GameState``.
 
         The mode_adapter factory passes ``state``, but a Game is also
         accepted for direct construction. Either way we resolve both
@@ -238,10 +162,9 @@ class ClankersCombatManager:
         return self.state
 
     def _emit(self, event: Event) -> Event:
-        """Best-effort pipeline emit. Mirrors depths_combat / cats_combat:
-        when a Game with ``emit`` is present we go through it (so card
-        interceptors fire); otherwise we append to ``state.event_log`` for
-        observability.
+        """Best-effort pipeline emit: when a Game with ``emit`` is present we
+        go through it (so card interceptors fire); otherwise we append to
+        ``state.event_log`` for observability.
         """
         try:
             if self.game is not None and hasattr(self.game, "emit"):
@@ -262,8 +185,8 @@ class ClankersCombatManager:
     def _get_ai(self, player_id: str) -> Any:
         """Look up the AI adapter for ``player_id``.
 
-        Per contract §6, the canonical lookup is ``game.clankers_ai_handlers``
-        (plural, namespaced — mirrors the depths pattern). We also consult
+        The canonical lookup is ``game.clankers_ai_handlers`` (plural,
+        namespaced). We also consult
         the turn-manager-resident dict so callers that registered via
         ``turn_manager.set_ai_handler`` are honoured.
 
@@ -426,7 +349,7 @@ class ClankersCombatManager:
             return emitted
 
         # Apply damage to the workshop integrity. Defensive default of
-        # 0 if Agent 1's setup hasn't populated the dict yet — in that
+        # 0 if setup hasn't populated the dict yet — in that
         # case the game would have been initialized incorrectly, but we
         # still avoid a KeyError to keep tests informative.
         wsi = getattr(state, "clankers_workshop_integrity", None)
@@ -639,7 +562,7 @@ class ClankersCombatManager:
         interceptors queued onto the pipeline — only what this module
         directly authored.
 
-        Single public entry point per the Stage-1 contract.
+        The single public entry point.
         """
         state = self._get_state()
         emitted: list[Event] = []
