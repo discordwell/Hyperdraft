@@ -417,3 +417,10 @@ def test_the_server_answers_every_game_from_src_wiki():
     assert (client.get("/api/wiki/nope").status_code, client.get("/api/wiki/nope").json()) == (
         404, {"detail": "Unknown game."}
     )
+
+
+def test_a_verb_and_its_object_sit_in_one_clause():
+    assert [v.name for v, _ in checks.verbs_in("At the beginning of your draw step, exile target card.")] == ["exile"]
+    assert [v.name for v, _ in checks.verbs_in("It deals combat damage to a player, then you draw a card.")] == [
+        "deal N damage", "draw N"
+    ]

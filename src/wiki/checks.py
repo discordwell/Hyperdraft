@@ -146,6 +146,8 @@ class Snapshot:
 Play = tuple[Snapshot, Snapshot]
 
 _NUM = r"(?P<n>\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|x)\b"
+# A verb and its object sit in one clause: "draw step, exile target card" holds no draw.
+_GAP = r"[^.;,]*?"
 _WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
           "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 # Words just before a verb that make it no effect: "can't be destroyed", "would deal damage".
@@ -256,10 +258,10 @@ def _verb(name: str, pattern: str, expects: str, seen) -> Verb:
 
 
 VERBS: tuple[Verb, ...] = (
-    _verb("deal N damage", rf"\bdeals?\b(?:\s+{_NUM})?[^.;]*?\bdamage\b",
+    _verb("deal N damage", rf"\bdeals?\b(?:\s+{_NUM})?{_GAP}\bdamage\b",
           "a player losing {n} life, an object taking {n} damage, or a creature with {n} or less toughness left "
           "destroyed", _dealt),
-    _verb("draw N", rf"\bdraws?\b(?:\s+{_NUM})?[^.;]*?\bcards?\b",
+    _verb("draw N", rf"\bdraws?\b(?:\s+{_NUM})?{_GAP}\bcards?\b",
           "{n} cards going from a library to its owner's hand, or a hand growing by {n}", _drew),
     _verb("gain N life", rf"\bgains?\s+(?:{_NUM}\s+)?life\b", "a player gaining {n} life", _gained),
     _verb("lose N life", rf"\bloses?\s+(?:{_NUM}\s+)?life\b", "a player losing {n} life", _lost),
@@ -267,18 +269,18 @@ VERBS: tuple[Verb, ...] = (
           _moved(lambda b, a: b and b.zone == "battlefield" and (a is None or a.zone == "graveyard"))),
     _verb("exile", r"\bexiles?\b", "an object going to exile",
           _moved(lambda b, a: b and a and a.zone == "exile")),
-    _verb("return to hand", r"\breturns?\b[^.;]*?\bto\s+[^.;]*?\bhands?\b",
+    _verb("return to hand", rf"\breturns?\b{_GAP}\bto\s+{_GAP}\bhands?\b",
           "an object going to a hand from somewhere other than a library",
           _moved(lambda b, a: b and a and a.zone == "hand" and b.zone != "library")),
-    _verb("create a token", rf"\bcreates?\b(?:\s+{_NUM})?[^.;]*?\btokens?\b",
+    _verb("create a token", rf"\bcreates?\b(?:\s+{_NUM})?{_GAP}\btokens?\b",
           "{n} new objects on the battlefield", _created),
     # "Add" counts only with a number after it, so "Add {G} for each creature with a counter" is mana, not this.
     _verb("add a counter", rf"\b(?:puts?|places?|adds?(?=\s+(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine"
-          rf"|ten)\b))\b(?:\s+{_NUM})?[^.;]*?\bcounters?\b",
+          rf"|ten)\b))\b(?:\s+{_NUM})?{_GAP}\bcounters?\b",
           "an object's counters of one kind rising by {n}", _countered),
     _verb("discard", rf"\bdiscards?\b(?:\s+{_NUM})?",
           "{n} cards going from a hand to its owner's graveyard", _discarded),
-    _verb("search", r"\bsearch(?:es)?\b[^.;]*?\blibrar(?:y|ies)\b",
+    _verb("search", rf"\bsearch(?:es)?\b{_GAP}\blibrar(?:y|ies)\b",
           "a card going from a library to a hand or the battlefield",
           _moved(lambda b, a: b and a and b.zone == "library" and a.zone in ("hand", "battlefield"))),
 )
