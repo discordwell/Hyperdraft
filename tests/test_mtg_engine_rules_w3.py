@@ -538,3 +538,80 @@ async def test_rals_registered_minus_three_takes_four_loyalty_to_one():
     ))
 
     assert ral.state.counters["loyalty"] == 1
+
+
+# Step 7. A cast permission and a copied keyword apply from where their card
+# is (``queries.interceptor_is_live``), with fixture interceptors as
+# tests/test_zone_gating.py builds them.
+
+def _query_interceptor(game, source, event_type, handler, duration=None, object_id=None):
+    from src.engine.types import Interceptor, InterceptorPriority, new_id
+    interceptor = Interceptor(
+        id=new_id(), source=source.id, controller=source.controller, priority=InterceptorPriority.QUERY,
+        filter=lambda event, state: event.type == event_type and (
+            object_id is None or event.payload.get("object_id") == object_id),
+        handler=handler, duration=duration,
+    )
+    game.register_interceptor(interceptor, source)
+    return interceptor
+
+
+def _allow_cast(event, state):
+    from src.engine.types import InterceptorAction, InterceptorResult
+    allowed = event.copy()
+    allowed.payload["allowed"] = True
+    return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=allowed)
+
+
+def _grant_flying(event, state):
+    from src.engine.types import InterceptorAction, InterceptorResult
+    granted = event.copy()
+    granted.payload["granted"] = list(granted.payload.get("granted") or []) + ["flying"]
+    return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=granted)
+
+
+def _castable_from_graveyard(granter_zone, *, own=False):
+    from src.engine.cast_permission import is_castable_from_zone
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    target = _spell(game, a, "Grave Card", {CardType.CREATURE}, zone=ZoneType.GRAVEYARD)
+    granter = target if own else _spell(game, a, "Granter", {CardType.CREATURE}, zone=granter_zone)
+    _query_interceptor(game, granter, EventType.QUERY_CAST_LEGALITY, _allow_cast)
+    return is_castable_from_zone(target.id, ZoneType.GRAVEYARD, game.state)
+
+
+def test_a_cast_permission_from_a_card_in_the_library_lets_no_other_card_be_cast():
+    assert not _castable_from_graveyard(ZoneType.LIBRARY)
+
+
+def test_a_cast_permission_from_a_card_on_the_battlefield_lets_another_card_be_cast():
+    """Guard."""
+    assert _castable_from_graveyard(ZoneType.BATTLEFIELD)
+
+
+def test_a_cards_permission_for_itself_holds_in_the_graveyard():
+    """Guard: the card being cast is the subject of its own permission."""
+    assert _castable_from_graveyard(None, own=True)
+
+
+def _copy_with_keyword_granted_from(grantor_zone):
+    from src.cards.interceptor_helpers import becomes_copy_of
+    from src.engine.queries import has_ability
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    source = _creature(game, a, "Source", 2, 2)
+    grantor = _spell(game, a, "Grantor", {CardType.CREATURE}, zone=grantor_zone)
+    _query_interceptor(game, grantor, EventType.QUERY_ABILITIES, _grant_flying,
+                       duration="while_on_battlefield", object_id=source.id)
+    copy = _creature(game, a, "Copy", 1, 1)
+    becomes_copy_of(copy, source, game.state)
+    return has_ability(copy, "flying", game.state)
+
+
+def test_a_copy_does_not_take_a_keyword_granted_by_a_card_in_the_library():
+    assert not _copy_with_keyword_granted_from(ZoneType.LIBRARY)
+
+
+def test_a_copy_takes_a_keyword_granted_from_the_battlefield():
+    """Guard."""
+    assert _copy_with_keyword_granted_from(ZoneType.BATTLEFIELD)
