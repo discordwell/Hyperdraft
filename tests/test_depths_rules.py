@@ -37,14 +37,18 @@ def _card(name: str):
     return SUBS_CARDS[name]
 
 
-def _two_seat_game(deck=()):
-    """Both seats set up with ``deck`` and a Flagship at PERISCOPE."""
-    from src.cards.depths.submarine_fleet.decks import make_subs_flagship
+def _two_seat_game():
+    """Both seats set up with the Wolfpack deck (5 cards drawn) and a Flagship at PERISCOPE.
+
+    A real deck, because drawing the opening hand from an empty one loses the game.
+    """
+    from src.cards.depths.submarine_fleet.decks import make_subs_flagship, make_subs_wolfpack_deck
 
     game = Game(mode="depths")
     seats = [game.add_player("A"), game.add_player("B")]
     for player in seats:
-        setup_depths_player(game, player, list(deck), make_subs_flagship(f"{player.name} Flagship"))
+        setup_depths_player(game, player, make_subs_wolfpack_deck(), make_subs_flagship(f"{player.name} Flagship"))
+    assert not any(player.has_lost for player in seats)
     return game, seats[0], seats[1]
 
 
@@ -96,9 +100,7 @@ def test_silent_running_costs_one_more_to_detect():
 
 def _only_a_flagship_left():
     """Player A's hand and library emptied into the graveyard, as ``probe_scuttle`` does."""
-    from src.cards.depths.submarine_fleet.decks import make_subs_wolfpack_deck
-
-    game, player, _ = _two_seat_game(make_subs_wolfpack_deck())
+    game, player, _ = _two_seat_game()
     for key in (f"library_{player.id}", f"hand_{player.id}"):
         zone = game.state.zones[key]
         for oid in list(zone.objects):
