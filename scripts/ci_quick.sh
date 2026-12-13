@@ -178,15 +178,32 @@ else
 fi
 
 # ---------- 5. Frontend (only if frontend changed) ----------
+# Vite and vitest keep their cache in a temporary folder, not in
+# frontend/node_modules/.vite: in a worktree whose node_modules links to
+# another checkout's packages, that is the other checkout's cache. Both take
+# cacheDir from their config only, so two configs written into the folder
+# import the real ones and move it. A folder in the checkout would be an
+# untracked path under frontend/ and turn this step on for every later run.
+# vitest 2.1.9 refuses --maxWorkers without --minWorkers.
 if [[ $FRONTEND -eq 1 ]]; then
     echo "==> Frontend changed — running vitest and the build..."
-    log=$(mktemp "${TMPDIR:-/tmp}/ci_quick_fe.XXXXXX")
-    (cd frontend && npm test && npm run build) > "$log" 2>&1 || {
+    fe_tmp=$(mktemp -d "${TMPDIR:-/tmp}/ci_quick_fe.XXXXXX")
+    trap 'rm -rf "$fe_tmp"' EXIT
+    js_str() { node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "$1"; }
+    for tool in vitest vite; do
+        printf 'import base from %s;\nexport default { ...base, root: %s, cacheDir: %s };\n' \
+            "$(js_str "$PWD/frontend/$tool.config.ts")" "$(js_str "$PWD/frontend")" "$(js_str "$fe_tmp/vite")" \
+            > "$fe_tmp/$tool.ci.config.mts"
+    done
+    log="$fe_tmp/log"
+    (cd frontend \
+        && npm test -- --config "$fe_tmp/vitest.ci.config.mts" --minWorkers=1 --maxWorkers=4 \
+        && npm run build -- --config "$fe_tmp/vite.ci.config.mts") > "$log" 2>&1 || {
         echo "Frontend tests or build failed:"
         cat "$log"
         exit 1
     }
-    rm -f "$log"
+    grep -E '^[[:space:]]*(Test Files|Tests)[[:space:]]+[0-9]' "$log" | sed -E 's/^[[:space:]]*/    /' || true
     echo "    OK"
 else
     echo "==> Frontend unchanged — skipping vitest and the build."
