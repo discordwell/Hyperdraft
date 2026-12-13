@@ -27,7 +27,6 @@ Secondary pattern: DepthsTurnManager (depths_turn.py).
 from __future__ import annotations
 
 import inspect
-import random
 import re
 from dataclasses import dataclass, field
 from enum import Enum, auto
@@ -40,6 +39,7 @@ from .types import (
     Event,
     EventType,
     GameState,
+    PendingChoice,
     ZoneType,
 )
 
@@ -78,6 +78,23 @@ _NOT_NOW = {
     ACTION_PASS_RESPONSE: "Nothing to respond to",
     "FIN_ACTIVATE_ABILITY": "Abilities cannot be activated yet",
 }
+
+
+_TYPE_NAMES = {
+    CardType.FIN_TRADER: "Trader",
+    CardType.FIN_ORDER: "Order",
+    CardType.FIN_STRATEGY: "Strategy",
+    CardType.FIN_ASSET: "Asset",
+    CardType.FIN_STRUCTURE: "Structure",
+    CardType.FIN_DERIVATIVE: "Derivative",
+}
+
+
+def _cost_and_type(obj) -> str:
+    """A hand card's printed cost and type, for a choice option: "3 Liquidity · Trader"."""
+    cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
+    kind = next((name for t, name in _TYPE_NAMES.items() if t in obj.characteristics.types), "Card")
+    return f"{cost} Liquidity · {kind}"
 
 
 def _declared_attackers(action: dict) -> list[str]:
@@ -539,8 +556,17 @@ class FinanceTurnManager(TurnManager):
         # your Market Close" interceptors registered by cards in finance.py.
         events.extend(self._emit_phase("market_close", "start", player_id))
 
-        # Discard to hand limit.
+        # Discard to hand limit. A person chooses; what they leave short
+        # (a timeout) goes from the end of the hand, as a bot's fallback does.
         hand = self._get_hand(player_id)
+        if (
+            len(hand) > _DEFAULT_HAND_LIMIT
+            and not self._is_ai_player(player_id)
+            and self.human_choice_handler is not None
+        ):
+            for card_id in await self._person_discards(player_id, hand):
+                events.extend(await self._discard_card(player_id, card_id))
+            hand = self._get_hand(player_id)
         while len(hand) > _DEFAULT_HAND_LIMIT:
             discard_id = self._choose_discard(player_id, hand)
             if discard_id is None:
@@ -1693,7 +1719,7 @@ class FinanceTurnManager(TurnManager):
     # ------------------------------------------------------------------
 
     def _choose_discard(self, player_id: str, hand: list[str]) -> Optional[str]:
-        """Pick a card to discard. AI: lowest-cost card. Human: prompt."""
+        """Pick a card to discard: a bot's own pick, else the last card in hand."""
         if not hand:
             return None
 
@@ -1703,16 +1729,42 @@ class FinanceTurnManager(TurnManager):
                 result = ai.choose_discard(self.state, player_id, hand)
                 if result is not None:
                     return result if isinstance(result, str) else None
-            # Fallback: discard last card in hand (least recent draw).
-            return hand[-1]
-
-        # Human: for now fall back to last card; the session layer will
-        # override this with a proper prompt when human_action_handler is set.
-        if self.human_action_handler is not None:
-            # Cannot await here; session code should pre-drain discards before
-            # calling run_turn. Fallback to random.
-            return random.choice(hand)
         return hand[-1]
+
+    async def _person_discards(self, player_id: str, hand: list[str]) -> list[str]:
+        """Ask a person which cards to discard down to the hand limit.
+
+        One ``discard`` choice of exactly the excess, over the hand's cards.
+        Returns the chosen ids still in hand; an unanswered or short choice
+        returns fewer.
+        """
+        count = len(hand) - _DEFAULT_HAND_LIMIT
+        chosen: list[str] = []
+
+        def record(choice, selected, state):
+            chosen[:] = [s.get("id") if isinstance(s, dict) else s for s in selected]
+            return []
+
+        choice = PendingChoice(
+            choice_type="discard",
+            player=player_id,
+            prompt=f"Discard {count} down to {_DEFAULT_HAND_LIMIT}",
+            options=[
+                {"id": cid, "label": self.state.objects[cid].name,
+                 "description": _cost_and_type(self.state.objects[cid])}
+                for cid in hand
+            ],
+            source_id=player_id,
+            min_choices=count,
+            max_choices=count,
+            callback_data={"handler": record, "heuristic_pick": hand[-count:]},
+        )
+        self.state.pending_choice = choice
+        await self._await_human_choices()
+        if self.state.pending_choice is choice:
+            self.state.pending_choice = None
+        in_hand = set(self._get_hand(player_id))
+        return [cid for cid in dict.fromkeys(chosen) if cid in in_hand][:count]
 
     # ------------------------------------------------------------------
     # Turn-start / turn-end events

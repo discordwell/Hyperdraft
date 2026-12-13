@@ -553,3 +553,58 @@ def _engine_game_copy(game, card_id, player_id):
     copy = fork(game)
     asyncio.run(copy.turn_manager._play_card_action(player_id, card_id, []))
     return copy, copy.state
+
+
+# === Step 6: the person chooses the discards ===============================
+
+
+def test_the_human_chooses_the_discards_at_market_close():
+    board: dict = {}
+
+    def setup(session, human, bot):
+        board["bot"] = Scripted()
+        session.game.turn_manager.set_ai_handler(bot, board["bot"])
+
+    async def body(session, human, bot, loop_task):
+        state = session.game.state
+        tm = session.game.turn_manager
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        ok, message = await _act(session, human, "FIN_END_TURN")
+        assert ok, message
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's Settlement")
+        hand_zone = state.zones[f"hand_{human}"]
+        library = state.zones[f"library_{human}"]
+        while len(hand_zone.objects) > 9:
+            spare = hand_zone.objects.pop()
+            state.objects[spare].zone = ZoneType.LIBRARY
+            library.objects.append(spare)
+        for i in range(9 - len(hand_zone.objects)):
+            _put(session, human, _trader(f"Spare {i}", 1, 1, cost="{9}"), ZoneType.HAND)
+        hand = list(hand_zone.objects)
+        assert len(hand) == 9
+
+        started = time.monotonic()
+        ok, message = await _act(session, human, "FIN_END_TURN")
+        elapsed = time.monotonic() - started
+        assert ok, message
+        assert elapsed < BOUND_S, f"FIN_END_TURN took {elapsed:.2f}s"
+
+        choice = session.get_client_state(human).pending_choice
+        assert choice is not None and choice.choice_type == "discard", "no discard was asked"
+        assert (choice.min_choices, choice.max_choices) == (2, 2)
+        assert [o["id"] for o in choice.options] == hand
+        assert tm.fin_turn_state.active_player_id == human
+        assert board["bot"].calls == []
+        assert _choosing(session, human)
+
+        gone = [hand[1], hand[4]]
+        ok, message, _ = await session.handle_choice(choice.id, human, gone)
+        assert ok, message
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's next turn")
+        graveyard = state.zones[f"graveyard_{human}"].objects
+        assert all(cid in graveyard for cid in gone)
+        kept = [cid for cid in hand if cid not in gone]
+        assert all(cid in hand_zone.objects for cid in kept)
+        assert len(hand_zone.objects) == 8  # the 7 kept and this turn's draw
+
+    _play(setup, body)
