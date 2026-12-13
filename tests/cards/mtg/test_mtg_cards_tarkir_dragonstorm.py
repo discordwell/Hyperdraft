@@ -254,3 +254,65 @@ def test_craterhoof_behemoth_pumps_your_team_by_its_size_and_gives_trample():
     assert all(has_ability(o, "trample", t.state) for o in bears + [hoof])
     assert get_power(theirs, t.state) == 2 and not has_ability(theirs, "trample", t.state)
     assert t.game.combat_manager._can_attack(hoof.id, t.you.id)  # haste
+
+
+def _registered(t, obj, starts):
+    return [la for la in t.offered(obj) if (la.ability_id or "").startswith("activated:") and starts in la.description]
+
+
+@card_test(TKR, "Ugin, Eye of the Storms", text_sha="ed1e85cc7585d6ab4e1a7677029476ac309f88bca6b87d09f065952230574d1e")
+@covers("[Loyalty: 7] When you cast this spell, exile up to one target permanent that's one or more colors.",
+        "Whenever you cast a colorless spell, exile up to one target permanent that's one or more colors.",
+        "+2: You gain 3 life and draw a card.", "0: Add {C}{C}{C}.",
+        "−11: Search your library for any number of colorless nonland cards, exile them, then shuffle.",
+        "Until end of turn, you may cast those cards without paying their mana costs.")
+def test_ugin_exiles_on_casts_and_runs_its_registered_loyalty_abilities():
+    from src.engine import PlayerAction
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    t.any_card("Island", ZoneType.LIBRARY)
+    ugin = t.card(TKR, "Ugin, Eye of the Storms", ZoneType.HAND)
+    t.lands("Wastes", 7)
+    t.cast(ugin)
+    with play(t.game):
+        t.answer([bear.id])  # as it is cast
+    assert bear.zone == ZoneType.EXILE
+    t.resolve()
+    assert ugin.zone == ZoneType.BATTLEFIELD and ugin.state.counters.get("loyalty") == 7
+
+    # +2 through the registered ability (not the text path): 7 -> 9, 3 life, a card.
+    plus = _registered(t, ugin, "+2")
+    assert plus, [la.description for la in t.offered(ugin)]
+    with play(t.game):
+        t.activate(ugin, "+2: You gain 3 life")
+        t.resolve()
+    assert (ugin.state.counters.get("loyalty"), t.life(), len(t.hand())) == (9, 23, 1)
+
+    # A colourless spell exiles a coloured permanent; the 0 adds {C}{C}{C}.
+    t.state.turn_number += 1
+    other = t.card(*GROUND, owner=t.opp)
+    lantern = t.card(FDN, "Soul-Guide Lantern", ZoneType.HAND)
+    t.lands("Wastes", 1)
+    t.cast(lantern)
+    with play(t.game):
+        t.answer([other.id])
+    assert other.zone == ZoneType.EXILE
+    t.resolve()
+    t.activate(ugin, "0: Add")
+    t.resolve()
+    assert ugin.state.counters.get("loyalty") == 9
+    assert t.game.priority_system.mana_system.get_pool(t.you.id).can_pay(
+        __import__("src.engine.mana", fromlist=["ManaCost"]).ManaCost.parse("{3}"))
+
+    # −11: colourless nonland cards from the library to exile, then cast free this turn.
+    t.state.turn_number += 1
+    ugin.state.counters["loyalty"] = 11
+    relic = t.card(FDN, "Soul-Guide Lantern", ZoneType.LIBRARY)
+    t.any_card("Island", ZoneType.LIBRARY)
+    with play(t.game):
+        t.activate(ugin, "−11")
+        t.resolve(answers=[[relic.id]])
+    assert relic.zone == ZoneType.EXILE and ugin.zone != ZoneType.BATTLEFIELD
+    for land in t.battlefield(t.you):
+        land.state.tapped = True
+    assert any(la.card_id == relic.id for la in t.legal())  # free: no mana open

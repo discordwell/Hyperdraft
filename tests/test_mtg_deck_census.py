@@ -370,7 +370,6 @@ def computed_gaps() -> set:
 KNOWN_GAPS = {
     # unwired: 21
     ('MTG::Tersa Lightshatter', 'partial'): ('engine', 'src/engine/priority.py offers a land play only from the hand or, with a permission, the graveyard, so a land Tersa exiles cannot be played; a spell can. Kept (2 copies): MTG-11\'s Lynx-waits position casts the hasty Tersa, raised with the coordinator; missing: "You may play that card this turn."'),
-    ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
     # partial: 17 (listed by hand; read from each card's code, not run)
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
     ('MTG::Sunspine Lynx', 'partial'): ('engine', 'src/engine/pipeline/core.py runs every PREVENT interceptor on a DAMAGE event and no card code can stop another\'s; kept (4 copies) because Mono-Red Aggro\'s anti-nonbasic plan has no replacement, raised with the coordinator; missing: "Damage can\'t be prevented."'),
