@@ -3,7 +3,7 @@
 // wick words read as written. Each test plays the cards through `step` and reads the state.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardUid, GameState } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardUid, GameState, Op } from "../../../packages/core/src/index.ts";
 import { cardTextAt, observe, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { arrange, choose, enc, endTurn, fight, handKeys, pileKeys, play, view } from "./helpers/fight.ts";
@@ -55,6 +55,20 @@ describe("every card does something when played", () => {
     }
     expect(enc(state).pending).toBeNull();
     expect(print(state, uid, 0)).not.toBe(before);
+  });
+});
+
+describe("the players can plan every card", () => {
+  // A draw that waits on a choice is not seen as a draw by the search's closing line (packages/sim turn-search.ts
+  // `closingLine` asks for hidden cards before the choice is answered): it plans with the cards one sample drew, and
+  // c3 then threw "card 19 is not in the hand" replaying that plan on another sample (dev seed 11, Hard, the plan's
+  // Kindling, which burned before it drew). So no card here draws after a choice.
+  const PAUSES = new Set(["topdeck", "exhaustFromHand", "scry"]);
+  const flat = (effect: readonly Op[]): Op[] => effect.flatMap(op => (op.op === "if" ? [op, ...flat(op.then), ...flat(op.else)] : [op]));
+  it.each(playable.flatMap(c => [[c.name, c.base.effect], [`${c.name}+`, c.upgraded.effect]] as const))("%s draws nothing after a choice", (_, effect) => {
+    const ops = flat(effect).map(op => op.op);
+    const choice = ops.findIndex(op => PAUSES.has(op));
+    expect(choice < 0 ? [] : ops.slice(choice + 1).filter(op => op === "draw")).toEqual([]);
   });
 });
 

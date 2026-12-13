@@ -80,7 +80,9 @@ export const cards: CardDef[] = [
   card("singe", "Singe", "common", 0, up => [scorch(4 - up), oil(2)], { type: "skill" }),
   card("tern", "Tern", "common", 1, up => [hit(7 + 2 * up, 2)]),
   card("wingbeat", "Wingbeat", "common", 0, up => [hit(3 + up, 2)], spent),
-  card("kindling", "Kindling", "common", 0, up => [burn(2), draw(2 + up)], spent),
+  // Draws before it burns (2026-12-13, the builder; the plan's face burns first): a draw after a pause is planned as
+  // seen by the sim's closing line (packages/sim/src/turn-search.ts closingLine), and c3 crashed on the plan's face.
+  card("kindling", "Kindling", "common", 0, up => [draw(2 + up), burn(2)], spent),
   card("rocket", "Signal Rocket", "common", 1, up => [sweep(12 + 4 * up)], spent),
   card("ashflurry", "Ash Flurry", "common", 1, up => [hit(3 + up, ash(0, 1))]),
   card("hook", "Fish Hook", "common", 0, up => [status("bleeding", 2 + up)], spent),
