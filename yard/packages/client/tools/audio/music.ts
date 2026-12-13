@@ -15,7 +15,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { BedId } from "../../src/audio/beds.ts";
 import { BED_IDS } from "../../src/audio/beds.ts";
 import type { AudioFile } from "../../src/audio/files.ts";
@@ -32,13 +32,13 @@ const CODEC_HEADROOM = 1.5;
 /** Leading and trailing samples under this are cut from a track. */
 const SILENCE_DB = -60;
 
-type Source =
+export type Source =
   /** An OpenGameArt page and the exact file link it lists; `member` picks a file out of a zip. */
   | { readonly site: "oga"; readonly page: string; readonly file: string; readonly member?: string }
   /** A Freesound page; its HQ preview is what anyone can download without an account. */
   | { readonly site: "freesound"; readonly page: string };
 
-type Cut =
+export type Cut =
   /** Leading and trailing silence cut; plays as it is, looping at its end. */
   | { readonly kind: "track" }
   /** `seconds` taken from the steadiest stretch, its tail crossfaded over its head so it loops without a seam. */
@@ -111,6 +111,11 @@ async function fetchPage(url: string): Promise<string> {
   return r.text();
 }
 
+/** Reads a bed's own page, where its licence is stated: an OpenGameArt page's licence field, a Freesound page's deeds. */
+export async function readPage(source: Source): Promise<PageFacts> {
+  return source.site === "oga" ? readOga(await fetchPage(source.page), source.file) : readFreesound(await fetchPage(source.page));
+}
+
 // ---------------------------------------------------------------------------
 // The download: whole, and the file we pinned
 
@@ -127,7 +132,7 @@ async function download(url: string, dest: string): Promise<Buffer> {
   const body = Buffer.from(await r.arrayBuffer());
   const declared = r.headers.get("content-length");
   if (declared !== null && Number(declared) !== body.length) throw new Error(`${url}: got ${body.length} bytes, the server declared ${declared}`);
-  mkdirSync(CACHE_DIR, { recursive: true });
+  mkdirSync(dirname(dest), { recursive: true });
   const tmp = `${dest}.part${process.pid}`;
   writeFileSync(tmp, body);
   renameSync(tmp, dest);
@@ -268,15 +273,86 @@ function eburPcm(raw: Buffer, ch: number): string {
   return runFfmpeg(["-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], raw);
 }
 
+/**
+ * The download, whole and the file pinned: the copy at `dest` when it has the pinned sha256, else a fresh download
+ * there. Throws when the page's declared byte count or the pinned sha256 disagrees with what came. Every game's beds are
+ * fetched here (a game's own bed list, games/<id>/audio).
+ */
+export async function fetchPinned(url: string, dest: string, pinned: string, declaredBytes: number | null, label: string): Promise<Buffer> {
+  const have: Buffer | null = existsSync(dest) ? readFileSync(dest) : null;
+  const body: Buffer = have === null || (pinned !== "" && sha256(have) !== pinned) ? await download(url, dest) : have;
+  if (declaredBytes !== null && body.length !== declaredBytes) throw new Error(`${label}: ${body.length} bytes, the page declares ${declaredBytes}`);
+  const hash = sha256(body);
+  if (pinned !== "" && hash !== pinned) throw new Error(`${label}: sha256 ${hash}, pinned ${pinned}`);
+  return body;
+}
+
+/**
+ * Masters a downloaded file for its bus: a decode with no errors, the cut (silence trimmed, or a seamless loop from its
+ * steadiest stretch), a gain to `lufs` integrated, and a look-ahead limiter under `truePeak` less the codec's headroom.
+ * Returns the interleaved PCM at 48 kHz and what was done to it, in words.
+ */
+export function masterBed(audioPath: string, ch: 1 | 2, cut: Cut, lufs: number, truePeak: number, declaredSeconds: number | null, label: string): { readonly pcm: Float32Array; readonly trim: string } {
+  decodeClean(audioPath);
+  let x = pcm(audioPath, ch);
+  const total = x.length / ch / RATE;
+  if (declaredSeconds !== null && Math.abs(total - declaredSeconds) > 0.5) throw new Error(`${label}: decodes to ${total.toFixed(2)} s, the page says ${declaredSeconds}`);
+  let trim: string;
+  if (cut.kind === "track") {
+    const r = trimSilence(x, ch);
+    x = r.pcm;
+    trim = r.leadS < 0.01 && r.tailS < 0.01 ? "as published" : `silence cut: ${r.leadS.toFixed(2)} s lead, ${r.tailS.toFixed(2)} s tail`;
+  } else {
+    const len = Math.round(cut.seconds * RATE);
+    const xf = Math.round(cut.xfade * RATE);
+    const start = steadiest(x.subarray(0, x.length - xf * ch), ch, len);
+    x = bakeLoop(x, ch, start, len, xf);
+    trim = `${cut.seconds} s loop from ${(start / RATE).toFixed(0)} s of ${total.toFixed(0)} s, ${cut.xfade} s crossfade`;
+  }
+  // Loudness: a linear gain to the target, then a look-ahead limiter at -1 dBTP less the codec's
+  // headroom for the few peaks that would pass it; twice, since limiting takes a little loudness.
+  const ceiling = truePeak - CODEC_HEADROOM;
+  const src = x;
+  let limited = 0;
+  let gainDb = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    const m = parseSummary(eburPcm(Buffer.from(x.buffer, x.byteOffset, x.byteLength), ch));
+    if (pass === 1 && Math.abs(m.integrated - lufs) < 0.1) break;
+    gainDb += lufs - m.integrated;
+    const g = 10 ** (gainDb / 20);
+    x = src.map((v) => v * g);
+    limited = limit(x, ch, ceiling);
+  }
+  if (limited > 0.05) trim += `; peaks limited by up to ${limited.toFixed(1)} dB`;
+  return { pcm: x, trim };
+}
+
+/**
+ * Encodes mastered PCM as `<base>.webm` (Opus) and `<base>.m4a` (AAC), with no metadata, and measures the WebM: its
+ * integrated loudness and true peak to a tenth, and its length to the sample (a container rounds it up to its frames).
+ */
+export function encodeBed(x: Float32Array, ch: 1 | 2, bus: "music" | "ambience", base: string, label: string): { readonly lufs: number; readonly truePeak: number; readonly seconds: number } {
+  mkdirSync(dirname(base), { recursive: true });
+  const raw = Buffer.from(x.buffer, x.byteOffset, x.byteLength);
+  const input = ["-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-"];
+  const webm = `${base}.webm`;
+  const m4a = `${base}.m4a`;
+  runFfmpeg([...input, "-c:a", "libopus", "-b:a", bus === "music" ? "96k" : "64k", "-vbr", "on", "-map_metadata", "-1", `${webm}.part.webm`], raw);
+  runFfmpeg([...input, "-c:a", "aac", "-b:a", bus === "music" ? "128k" : "96k", "-movflags", "+faststart", "-map_metadata", "-1", `${m4a}.part.m4a`], raw);
+  renameSync(`${webm}.part.webm`, webm);
+  renameSync(`${m4a}.part.m4a`, m4a);
+  const after = ebur128(webm);
+  const secs = x.length / ch / RATE;
+  if (Math.abs(probeSeconds(webm) - secs) > 0.05) throw new Error(`${label}: the WebM is ${probeSeconds(webm)} s, the PCM ${secs} s`);
+  return { lufs: round1(after.integrated), truePeak: round1(after.truePeak), seconds: Math.round(secs * 1e6) / 1e6 };
+}
+
 async function build(id: BedId, t: Track, facts: PageFacts, today: string): Promise<Built> {
   mkdirSync(CACHE_DIR, { recursive: true });
   mkdirSync(MUSIC_DIR, { recursive: true });
   const cached = cachePath(id, facts.url);
-  const have: Buffer | null = existsSync(cached) ? readFileSync(cached) : null;
-  const body: Buffer = have === null || (t.sha256 !== "" && sha256(have) !== t.sha256) ? await download(facts.url, cached) : have;
-  if (facts.declaredBytes !== null && body.length !== facts.declaredBytes) throw new Error(`${id}: ${body.length} bytes, the page declares ${facts.declaredBytes}`);
+  const body = await fetchPinned(facts.url, cached, t.sha256, facts.declaredBytes, id);
   const hash = sha256(body);
-  if (t.sha256 !== "" && hash !== t.sha256) throw new Error(`${id}: sha256 ${hash}, pinned ${t.sha256}`);
 
   // A zip is opened in its own fresh folder and only the named member is read.
   let audioPath = cached;
@@ -290,51 +366,9 @@ async function build(id: BedId, t: Track, facts: PageFacts, today: string): Prom
     writeFileSync(audioPath, execFileSync("unzip", ["-p", cached, member], { maxBuffer: 1 << 30 }));
   }
   try {
-    decodeClean(audioPath);
-    const ch = t.channels;
-    let x = pcm(audioPath, ch);
-    const total = x.length / ch / RATE;
-    if (facts.declaredSeconds !== null && Math.abs(total - facts.declaredSeconds) > 0.5) throw new Error(`${id}: decodes to ${total.toFixed(2)} s, the page says ${facts.declaredSeconds}`);
-    let trim: string;
-    if (t.cut.kind === "track") {
-      const r = trimSilence(x, ch);
-      x = r.pcm;
-      trim = r.leadS < 0.01 && r.tailS < 0.01 ? "as published" : `silence cut: ${r.leadS.toFixed(2)} s lead, ${r.tailS.toFixed(2)} s tail`;
-    } else {
-      const len = Math.round(t.cut.seconds * RATE);
-      const xf = Math.round(t.cut.xfade * RATE);
-      const start = steadiest(x.subarray(0, x.length - xf * ch), ch, len);
-      x = bakeLoop(x, ch, start, len, xf);
-      trim = `${t.cut.seconds} s loop from ${(start / RATE).toFixed(0)} s of ${total.toFixed(0)} s, ${t.cut.xfade} s crossfade`;
-    }
-    // Loudness: a linear gain to the target, then a look-ahead limiter at -1 dBTP less the codec's
-    // headroom for the few peaks that would pass it; twice, since limiting takes a little loudness.
     const target = t.bus === "music" ? skin.audio.musicLufs : skin.audio.ambienceLufs;
-    const ceiling = skin.audio.truePeak - CODEC_HEADROOM;
-    const src = x;
-    let limited = 0;
-    let gainDb = 0;
-    for (let pass = 0; pass < 2; pass++) {
-      const m = parseSummary(eburPcm(Buffer.from(x.buffer, x.byteOffset, x.byteLength), ch));
-      if (pass === 1 && Math.abs(m.integrated - target) < 0.1) break;
-      gainDb += target - m.integrated;
-      const g = 10 ** (gainDb / 20);
-      x = src.map((v) => v * g);
-      limited = limit(x, ch, ceiling);
-    }
-    if (limited > 0.05) trim += `; peaks limited by up to ${limited.toFixed(1)} dB`;
-    const raw = Buffer.from(x.buffer, x.byteOffset, x.byteLength);
-    const input = ["-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-"];
-    const webm = join(MUSIC_DIR, `${id}.webm`);
-    const m4a = join(MUSIC_DIR, `${id}.m4a`);
-    runFfmpeg([...input, "-c:a", "libopus", "-b:a", t.bus === "music" ? "96k" : "64k", "-vbr", "on", "-map_metadata", "-1", `${webm}.part.webm`], raw);
-    runFfmpeg([...input, "-c:a", "aac", "-b:a", t.bus === "music" ? "128k" : "96k", "-movflags", "+faststart", "-map_metadata", "-1", `${m4a}.part.m4a`], raw);
-    renameSync(`${webm}.part.webm`, webm);
-    renameSync(`${m4a}.part.m4a`, m4a);
-    const after = ebur128(webm);
-    // The length of the PCM encoded, to the sample; a container rounds it up to its frames. A buffer loop ends here.
-    const secs = x.length / ch / RATE;
-    if (Math.abs(probeSeconds(webm) - secs) > 0.05) throw new Error(`${id}: the WebM is ${probeSeconds(webm)} s, the PCM ${secs} s`);
+    const { pcm: x, trim } = masterBed(audioPath, t.channels, t.cut, target, skin.audio.truePeak, facts.declaredSeconds, id);
+    const m = encodeBed(x, t.channels, t.bus, join(MUSIC_DIR, id), id);
     const file: AudioFile = {
       id,
       file: id,
@@ -345,11 +379,11 @@ async function build(id: BedId, t: Track, facts: PageFacts, today: string): Prom
       source: facts.url,
       checked: today,
       bus: t.bus,
-      play: secs < BUFFER_MAX_S ? "buffer" : "element",
+      play: m.seconds < BUFFER_MAX_S ? "buffer" : "element",
       trim,
-      lufs: round1(after.integrated),
-      truePeak: round1(after.truePeak),
-      seconds: Math.round(secs * 1e6) / 1e6,
+      lufs: m.lufs,
+      truePeak: m.truePeak,
+      seconds: m.seconds,
       sha256: hash,
     };
     mkdirSync(STAMPS, { recursive: true });
@@ -445,8 +479,7 @@ async function main(): Promise<void> {
       if (offline) {
         facts = { licence: "CC0", title: prior.title, author: prior.author, url: prior.source, declaredBytes: null, declaredSeconds: null };
       } else {
-        const html = await fetchPage(t.source.page);
-        facts = t.source.site === "oga" ? readOga(html, t.source.file) : readFreesound(html);
+        facts = await readPage(t.source);
       }
       if (facts.licence !== "CC0") throw new Error(`${id}: the page's licence is ${facts.licence}, not CC0`);
       const { file } = await build(id, t, facts, offline ? prior!.checked : today);
