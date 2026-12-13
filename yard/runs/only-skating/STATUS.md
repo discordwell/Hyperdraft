@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -12,7 +12,7 @@ Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness n
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | ready | 1 | first |  |  |  |
+| T1 | running | 1 | first |  |  |  |
 | T2 | pending | 1 | first |  | needs T1 |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
