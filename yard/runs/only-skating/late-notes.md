@@ -185,3 +185,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T2's referee (yard/runs/only-skating/results/T2/r1/p0/referee.md, findings 1 and 2) found two faults a player would see in Acts 2 and 3 of bible/story.ts: the scene a2-home breaks the hero's own board on every run and nothing gives her another, though her board is what the run is drawn on, and Act 3 drops her into the pool at row 10, rests her at row 11, fights on the pool's floor at row 12 and drops her in again as the ending's first picture, while the document's one-page summary tells a third order.
 - placed: A4
+
+## LN314
+
+- at: 2026-12-13T16:48:29.447Z
+- by: maintainer
+- rule: T6's referee (yard/runs/only-skating/results/T6/r1/p0/referee.md) left seven findings unfixed when the style's drafts closed, and no picture of the slice is painted before two things are settled: the answer to ask T6-finish-pick, which of the three looks on the style's page is kept by row L57 (the pale ink of screens 1 to 5, the dense ink of screen 6, the film finish of screen 7; the session put it on 2026-12-13 and recommended the film finish for the world and figures with the zine ink kept for cards and controls), and the referee's finding 1, that the kept fights read as a bright cartoon (lightness 70.8 to 77.6 where the references average 38.7) against a story of black marble and a dark trench floor, mended as it measured (a dark ground with a rim of bare paper round each figure); then findings 3 to 5: the run page draws each stop's shape and the cathedral city with no words crossing, the metal dead read as silver and not as bone, and the home at 1024 by 768 comes under the busy line.
+- placed: T7

@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 6.1 of 250 agent-hours planned; 91 model runs (not planned); most: T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 21 rows; 19 taken, 2 placed, 0 open, 0 red.
+Late notes: 22 rows; 19 taken, 3 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -14,7 +14,7 @@ Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
-| T6 | ready | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
+| T6 | running | 1 | first | 2.7 h |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | pending | 1 | first |  | needs T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
