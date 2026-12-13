@@ -161,3 +161,12 @@ its claim shown; seldom met (6 of 24), so listed. Theory was "Cornered shows cos
 tier-99 case now passes and a tier of -1 fails). FoeTurn.gold and the boss reading's money taken
 (`harness/test/boss-loot.test.ts`). `packages/sim/test/harness-books.test.ts` R27 times out at 13 s alone, on the base
 code as on mine (load 9 to 24): not a fault of this branch.
+
+### 11:12 asks A1-fence-one-choice, G2-fence-one-way, G2-fence-buy, G2-after-raise (T7-rest-seen's core half)
+
+A buy or a removal at the Fence that leaves nothing to pay for leaves it as leaving does, and a module's act on the
+board that leaves one way goes on: on a map always (as `startDay` already does on arriving), on the lead board where
+`oneWay` is "on". The first game is on the lead board with `oneWay` unstated, so its records cannot move. Test
+`packages/core/test/run/one-way-steps.test.ts`, red on the old fence and days. The step's log says what was bought,
+taken out or raised; drawing it on the page the step comes to is C's (T7-rest-seen's page, the map's move first).
+games/stub-map plan.test times out at 7 s alone at load 13, on the old fence and days too.

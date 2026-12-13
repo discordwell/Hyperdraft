@@ -119,6 +119,22 @@ function goStraightOn(sim: Sim): void {
 }
 
 /**
+ * A board a step between fights leaves with one way on and nothing else (asks delve G2-after-raise; WORDS.md rule 8): a
+ * module's act taken there (a forge raise) that leaves no other act. On a map the run travels on, as `startDay` does on
+ * arriving at such a stop; on the lead board it goes straight on where the content says so (`oneWay`). The step's log
+ * says what the act did, for the page it comes to.
+ */
+function goOnFromBoard(sim: Sim): void {
+  const { game, state } = sim;
+  if (state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
+  if (!onMap(game)) return goStraightOn(sim);
+  if (choosingAt(game, state.run) !== null) return;
+  const ways = travelActions(game, state);
+  const way = ways.length === 1 ? ways[0]! : null;
+  if (way !== null && way.t === "travel") travel(sim, way.stop);
+}
+
+/**
  * Ends the day's one action (rule 106): the next day, or after day 12 the next
  * act. Rule 109: unused off-duty actions are lost. Rule 145: act-long cards
  * leave once the boss case has closed. Leads still open go cold (rule 158),
@@ -272,7 +288,8 @@ export function boardAction(sim: Sim, action: Action): void {
     case "walkBeat":
       return walkBeat(sim);
     case "mech":
-      return applyHub(sim, action.id, action.payload);
+      applyHub(sim, action.id, action.payload);
+      return goOnFromBoard(sim);
     case "travel":
       return travel(sim, action.stop);
     default:
