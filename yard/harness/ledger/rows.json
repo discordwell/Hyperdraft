@@ -5244,8 +5244,7 @@
     "rule": "Every game is heard when played, with an ambient soundtrack under its pages.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "game:beast",
-    "alone": "Every game.",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "harness",
