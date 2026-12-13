@@ -17,6 +17,9 @@ from . import minecraft as mc
 class MinecraftTurnManager(TurnManager):
     def __init__(self, state: GameState):
         super().__init__(state)
+        # Damage on Minecraft mobs and structures never heals, so the
+        # end-of-turn cleanup must leave it in place.
+        state.clear_damage_on_cleanup = False
         self.ai_players: set[str] = set()
         self.minecraft_ai_handler = None
         self.human_action_handler = None
@@ -86,6 +89,11 @@ class MinecraftTurnManager(TurnManager):
         if self.pipeline:
             self.pipeline.emit(end)
         events.append(end)
+
+        # "Until end of turn" P/T changes, abilities and interceptors end here.
+        self.turn_state.phase = Phase.ENDING
+        self.turn_state.step = Step.CLEANUP
+        events.extend(await self._do_cleanup_step())
 
         turn_end = Event(type=EventType.TURN_END, payload={"player": active, "turn_number": self.turn_state.turn_number})
         if self.pipeline:

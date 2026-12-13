@@ -7,7 +7,8 @@ Card model:
     - Actions resolve from hand to graveyard.
 
 Available card hooks (all optional, attached via _attach):
-    mc_keywords          set of: aerial, climb, siege, ranged, haste
+    mc_keywords          printed set of: aerial, climb, siege, ranged, reach, infect
+                         (grants go on the object; read with mc.mc_keywords_of)
     mc_on_play(obj, state, target_id)            -> list[Event]
     mc_on_attack(obj, state, target_id)          -> list[Event]
     mc_on_block(obj, state, attacker_id)         -> list[Event]
@@ -18,7 +19,8 @@ Available card hooks (all optional, attached via _attach):
     mc_turn_draw   = int                         applied on turn start
     mc_mining_bonus = dict | str                 extra mining yield
     mc_tool_slot    = "weapon" | "armor" | "tool"
-    mc_attack       = int    (Avatar damage when this weapon is equipped)
+    mc_attack       = int    (printed avatar damage with this weapon; the weapon
+                              object's power modifiers add to it)
     mc_armor        = int    (description-only for now)
 """
 
@@ -354,17 +356,34 @@ def _eyes_of_ender(obj, state, target_id=None):
 
 
 def _enchant_weapon(obj, state, target_id=None):
-    """Enchanting Table on play: permanently +1 attack to your weapon."""
+    """Enchanting Table on play: your equipped weapon gets +1 attack for as
+    long as it stays equipped. The +1 is a modifier on that weapon object;
+    the card definition, shared by every game, keeps its printed attack."""
     player = state.players.get(obj.controller)
     if not player:
         return []
     weapon_id = (player.mc_avatar_gear or {}).get("weapon")
-    weapon = state.objects.get(weapon_id) if weapon_id else None
-    if not weapon or not weapon.card_def:
+    if not weapon_id or weapon_id not in state.objects:
         return []
-    current = int(getattr(weapon.card_def, "mc_attack", 0) or 0)
-    setattr(weapon.card_def, "mc_attack", current + 1)
-    return []
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={"object_id": weapon_id, "power_mod": 1, "toughness_mod": 0, "duration": "permanent"},
+        source=obj.id,
+    )]
+
+
+def _grant_keyword(keyword: str):
+    """Give the target object a Minecraft keyword for good. The grant goes on
+    that object's abilities, never on the card definition."""
+    def effect(obj, state, target_id=None):
+        if not target_id or target_id not in state.objects:
+            return []
+        return [Event(
+            type=EventType.GRANT_KEYWORD,
+            payload={"object_id": target_id, "keyword": keyword, "duration": "permanent"},
+            source=obj.id,
+        )]
+    return effect
 
 
 # ---------- Build-around payoff hooks ----------

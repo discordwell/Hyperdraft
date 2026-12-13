@@ -479,10 +479,12 @@ def avatar_attack(
         return False, "No opponent", []
     weapon_id = player.mc_avatar_gear.get("weapon")
     weapon = state.objects.get(weapon_id) if weapon_id else None
-    amount = int(getattr(weapon.card_def, "mc_attack", 1) or 1) if weapon and weapon.card_def else 1
-    weapon_keywords: set[str] = set()
+    amount = 1
     if weapon and weapon.card_def:
-        weapon_keywords = {str(k).lower() for k in (getattr(weapon.card_def, "mc_keywords", None) or ())}
+        # Printed attack plus this weapon object's own power changes
+        # (Enchanting Table puts a permanent +1 on the equipped weapon).
+        amount = int(getattr(weapon.card_def, "mc_attack", 1) or 1) + get_power(weapon, state)
+    weapon_keywords = mc_keywords_of(weapon)
     # Resolve final target
     resolved = target_id
     if isinstance(target_column, int) and 0 <= target_column < GRID_SIZE:
@@ -608,10 +610,15 @@ def object_cell(state: GameState, object_id: str) -> Optional[tuple[str, int, in
 
 
 def mc_keywords_of(obj: Optional[GameObject]) -> set[str]:
-    if not obj or not obj.card_def:
+    """The card's printed keywords plus the ones this object was granted.
+
+    Grants (Fog Roll, Bloodmoon Ritual, Inkmoth Surge, Skinwalker) live on
+    the object's own abilities, never on the shared card definition.
+    """
+    if not obj:
         return set()
-    raw = getattr(obj.card_def, "mc_keywords", None) or ()
-    return {str(k).lower() for k in raw}
+    printed = (getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else ()
+    return {str(k).lower() for k in printed} | obj.characteristics.keywords
 
 
 def column_target(
