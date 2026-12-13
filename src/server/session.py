@@ -2255,10 +2255,6 @@ class GameSession:
             requires_mana=action.requires_mana
         )
 
-    def _serialize_scp_state(self, game_state, viewer_id: Optional[str]) -> dict:
-        """The ``scp`` payload. Tests read it here; it is built by ``SCPModeAdapter.client_fields``."""
-        return get_server_mode_adapter("scp").client_fields(self, game_state, viewer_id)["scp"]
-
     def _serialize_cats_state(self, game_state, viewer_id: Optional[str]) -> dict:
         """The ``cats`` payload. Tests read it here; it is built by ``CatsModeAdapter.client_fields``."""
         return get_server_mode_adapter("cats").client_fields(self, game_state, viewer_id)["cats"]
