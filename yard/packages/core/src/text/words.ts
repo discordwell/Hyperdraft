@@ -150,6 +150,12 @@ export type Words = {
    * health every time, as a person would ("The Great Tor 1 hits for 16: 13 into Guard, and you take 3.").
    */
   readonly hits?: "taken" | "reached";
+  /**
+   * Under `hits: "reached"`, a hit nothing stopped is said once, as the "taken" form says it ("Starving Wolf 1 takes 5.";
+   * ask delve A1-foe-hit-words: "is hit for 5 and it takes 5" on every card laid into a foe). Absent: the whole hit and
+   * what reached health, as before.
+   */
+  readonly hitOnce?: true;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**

@@ -56,8 +56,9 @@ describe("a hit told by what reached health (asks delve T5-take-partial, beast T
   it("says one form every time: what Block and a module took, and what you take off your health", () => {
     const w = { hits: "reached", block: "Guard", takenAfterBlock: "taken by your walls" } as const;
     // Each rat of the fixture's two acts once a turn.
-    // A hit nothing stopped is said once (ask delve A1-foe-hit-words).
-    expect(lines(w, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits you for 6."]);
+    expect(lines(w, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits for 6 and you take 6."]);
+    // A hit nothing stopped is said once where the game says so (ask delve A1-foe-hit-words).
+    expect(lines({ ...w, hitOnce: true }, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits you for 6."]);
     expect(lines(w, hit(3, 3), hit(6, 5))).toEqual(["Sewer Rat 1 hits for 3: 3 into Guard, and you take nothing.", "Sewer Rat 2 hits for 6: 5 into Guard, and you take 1."]);
   });
 
@@ -179,9 +180,10 @@ describe("a day with one way on, gone straight on (builder B's line, harness uni
 });
 
 describe("the narration's words a game states (asks beast T7-relic-word, T7-health-forms, T5-close-speaker; delve A1-foe-hit-words)", () => {
-  it("says a hit on a foe that nothing stopped once, in the reached form", () => {
+  it("says a hit on a foe that nothing stopped once, in the reached form, where the game says so", () => {
     const onFoe = { e: "hit", source: { src: "player" }, target: rat(1), amount: 5, absorbed: 0, attack: true };
-    expect(told([onFoe], fight({ hits: "reached" }))).toEqual(["Sewer Rat 1 takes 5."]);
+    expect(told([onFoe], fight({ hits: "reached", hitOnce: true }))).toEqual(["Sewer Rat 1 takes 5."]);
+    expect(told([onFoe], fight({ hits: "reached" }))).toEqual(["Sewer Rat 1 is hit for 5 and it takes 5."]);
   });
 
   it("names a relic by the game's word for one", () => {

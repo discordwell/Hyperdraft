@@ -317,9 +317,10 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   const block = e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : [];
   const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? `taken before ${bw}`}`] : [];
   const shares = w.takenAfterBlock === undefined ? [...module, ...block] : [...block, ...module];
-  // A hit nothing stopped is said once, as the "taken" form says it (ask delve A1-foe-hit-words: "Starving Wolf 1 is hit
-  // for 5 and it takes 5."); only a hit something stopped in part leads with the whole hit and says what reached health.
-  if (shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} hits you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} takes ${e.amount}${kind}.`;
+  // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
+  // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
+  // whole hit and says what reached health.
+  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} hits you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} takes ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
   const head = you ? (actor !== "" ? `${actor} hits for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} is hit for ${e.amount}`;
   const reached = hp === 0 ? `${you ? "you take" : "it takes"} nothing` : `${you ? "you take" : "it takes"} ${hp}`;
