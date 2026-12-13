@@ -13818,11 +13818,58 @@ SORCEROUS_SPYGLASS = make_artifact(
     setup_interceptors=sorcerous_spyglass_setup,
 )
 
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell)."""
+    return []
+
+
+def soulguide_lantern_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: exile a card from a graveyard. {T}, sacrifice: exile each
+    opponent's graveyard. {1}, {T}, sacrifice: draw a card."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def exile(oid: str, source_id: str) -> Event:
+        return Event(type=EventType.ZONE_CHANGE,
+                     payload={'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE},
+                     source=source_id)
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        cards = [o for o in st.objects.values() if o.zone == ZoneType.GRAVEYARD]
+        if not cards:
+            return []
+        theirs = [o for o in cards if o.owner != obj.controller]
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Soul-Guide Lantern: exile a card from a graveyard",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in cards],
+            source_id=obj.id, handler=lambda c, sel, s2: [exile(sel[0], obj.id)] if sel else [],
+            heuristic_pick=[(theirs or cards)[0].id],
+        )
+
+    def exile_their_graveyards(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [exile(oid, o.id) for pid in st.players if pid != o.controller
+                for oid in list(st.zones[f"graveyard_{pid}"].objects)]
+
+    def draw(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 1}, source=o.id)]
+
+    register_activated_ability(obj, cost="{T}, Sacrifice this artifact", effect_fn=exile_their_graveyards,
+                               description="{T}, Sacrifice this artifact: Exile each opponent's graveyard.")
+    register_activated_ability(obj, cost="{1}, {T}, Sacrifice this artifact", effect_fn=draw,
+                               description="{1}, {T}, Sacrifice this artifact: Draw a card.")
+    return [make_etb_trigger(obj, enters)]
+
+
 SOULGUIDE_LANTERN = make_artifact(
     name="Soul-Guide Lantern",
     mana_cost="{1}",
     text="When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+    setup_interceptors=soulguide_lantern_setup,
 )
+SOULGUIDE_LANTERN.resolve = _permanent_spell_resolves_by_entering
 
 STEEL_HELLKITE = make_artifact_creature(
     name="Steel Hellkite",
