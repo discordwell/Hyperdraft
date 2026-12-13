@@ -397,3 +397,67 @@ def test_mirror_image_tokens_still_have_taunt():
     ]
     assert len(images) == 2
     assert all(has_ability(image, 'taunt', game.state) for image in images)
+
+
+# --- Counter costs -----------------------------------------------------------
+
+async def _activate(game, player, obj, ability_id=None):
+    """Activate ``obj``'s offered ability (the first, or ``ability_id``)."""
+    from src.engine import PlayerAction
+
+    action = next(
+        la for la in game.priority_system.get_legal_actions(player.id)
+        if la.source_id == obj.id and (ability_id is None or la.ability_id == ability_id)
+    )
+    await game.priority_system._execute_action(PlayerAction(
+        type=action.type, player_id=player.id, source_id=obj.id, ability_id=action.ability_id,
+    ))
+
+
+async def test_remove_a_charge_counter_cost_removes_one():
+    from src.engine import make_artifact
+    from src.engine.activated import register_activated_ability
+
+    game, a, _ = _game()
+    card = make_artifact(name="Battery", text="{T}, Remove a charge counter from this: You gain 1 life.")
+    battery = game.create_object(
+        name=card.name, owner_id=a.id, zone=ZoneType.BATTLEFIELD,
+        characteristics=card.characteristics, card_def=card,
+    )
+    register_activated_ability(battery, "{T}, Remove a charge counter from this", lambda o, s, t: [])
+    battery.state.counters["charge"] = 3
+
+    await _activate(game, a, battery)
+
+    assert battery.state.counters["charge"] == 2
+    removed = [
+        e.payload['amount'] for e in game.state.event_log
+        if e.type == EventType.COUNTER_REMOVED and e.payload['object_id'] == battery.id
+    ]
+    assert removed == [1]
+
+
+@pytest.mark.parametrize("ability_id, after_paying, after_resolving", [
+    ("activated:0", 4, 5),  # +1
+    ("activated:1", 1, 1),  # -3
+])
+async def test_ral_registered_loyalty_abilities_move_loyalty_exactly(ability_id, after_paying, after_resolving):
+    from src.engine.turn import Phase, Step
+
+    game, a, _ = _game()
+    turn = game.turn_manager.turn_state
+    turn.phase, turn.step = Phase.PRECOMBAT_MAIN, Step.MAIN
+    card = ALL_CARDS["Ral, Crackling Wit"]
+    ral = game.create_object(
+        name=card.name, owner_id=a.id, zone=ZoneType.BATTLEFIELD,
+        characteristics=card.characteristics, card_def=card,
+    )
+    ral.state.counters["loyalty"] = 4
+    ral.entered_zone_at = -1
+
+    await _activate(game, a, ral, ability_id)
+    assert ral.state.counters["loyalty"] == after_paying
+
+    for event in game.priority_system.stack.resolve_top() or []:
+        game.emit(event)
+    assert ral.state.counters["loyalty"] == after_resolving

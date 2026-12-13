@@ -622,7 +622,9 @@ def pay_activation_cost(
                 controller=player_id,
             ))
 
-    # Counter removal from self
+    # Counter removal from self. The count drops here, at payment; the event
+    # is marked paid so its handler does not take the counters off again,
+    # and REACT interceptors still see it with its amount.
     if ability.counter_removal:
         ctype, n = ability.counter_removal
         events.append(Event(
@@ -631,6 +633,7 @@ def pay_activation_cost(
                 "object_id": obj.id,
                 "counter_type": ctype,
                 "amount": n,
+                "paid_as_cost": True,
             },
             source=obj.id,
             controller=player_id,
