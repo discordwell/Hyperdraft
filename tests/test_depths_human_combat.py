@@ -15,6 +15,9 @@ Regressions:
   Vessel intercepts which, and the context describes the open prompt.
 - A person over the hand limit at Surface lost their newest cards with no
   prompt (DEP-3). They now pick the cards that go.
+- The server sent a Vessel's printed toughness, whatever changed its hull,
+  and charge caps of 10 on every turn (SRV-2). It now sends the current hull
+  and this turn's cap.
 """
 
 from __future__ import annotations
@@ -606,3 +609,35 @@ def test_a_game_that_ends_during_the_discard_leaves_the_wait_quietly():
 
     assert (error, waiting, pending) == (None, None, None)
     assert len(discarded) == 2
+
+
+# ---------------------------------------------------------------------------
+# Step 6: true numbers in the client state
+# ---------------------------------------------------------------------------
+
+async def _numbers_through_the_session():
+    from src.engine.types import Event, EventType
+
+    async with _running() as (session, human, bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        first_turn = session.game.turn_manager.turn_number
+        await session.handle_action(_end(human))
+        assert await _prompt(session, human, loop_task)
+        game = session.game
+        raider = _vessel(game, human, "Coastal Raider")
+        game.emit(Event(type=EventType.PT_MODIFICATION, payload={
+            "object_id": raider.id, "power_mod": 0, "toughness_mod": 1, "duration": "end_of_turn",
+        }))
+        sent = session.get_client_state(human)
+        card = next(c for c in sent.battlefield if c.id == raider.id)
+        caps = {pid: (sent.players[pid].tc_max, sent.players[pid].sc_max) for pid in (human, bot)}
+        return first_turn, sent.turn_number, card.toughness, raider.characteristics.toughness, caps
+
+
+def test_the_client_state_sends_current_hull_and_this_turns_caps():
+    first_turn, turn, toughness, printed, caps = _run(_numbers_through_the_session())
+
+    print(f"turn {turn}: toughness {toughness} (printed {printed}), caps {caps}")
+    assert turn == first_turn + 2 and turn in (3, 4)
+    assert (printed, toughness) == (1, 2)
+    assert set(caps.values()) == {(turn, turn)}

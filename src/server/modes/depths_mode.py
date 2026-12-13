@@ -246,7 +246,11 @@ class DepthsModeAdapter(ModeAdapter):
         return log_entry(session, text, atype.lower(), request.player_id)
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """The turn phase and the combat context."""
+        """The turn phase, the combat context, each seat's charge cap for this
+        turn and the board with each Vessel's current hull."""
+        from src.engine import depths
+        from src.engine.queries import get_toughness
+
         depths_phase = None
         ts = getattr(session.game.turn_manager, "turn_state", None)
         if ts is not None:
@@ -259,4 +263,24 @@ class DepthsModeAdapter(ModeAdapter):
         if isinstance(raw_combat, dict):
             depths_combat = dict(raw_combat)
 
-        return {"depths_phase": depths_phase, "depths_combat": depths_combat}
+        # Dive refills each pool up to this turn's cap; a card's gain may pass it.
+        cap = depths.DepthsChargeSystem.cap_for_turn(game_state.turn_number)
+        player_fields = {pid: {"tc_max": cap, "sc_max": cap} for pid in game_state.players}
+
+        # The shared serializer sends printed toughness for anything that is
+        # not a creature; a Vessel's hull can change.
+        battlefield = []
+        for obj in session.game.get_battlefield():
+            if session.game.mode_adapter.excludes_from_battlefield_serialization(obj):
+                continue
+            card = session._serialize_permanent(obj)
+            if depths.is_vessel(obj):
+                card.toughness = get_toughness(obj, game_state)
+            battlefield.append(card)
+
+        return {
+            "depths_phase": depths_phase,
+            "depths_combat": depths_combat,
+            "player_fields": player_fields,
+            "battlefield": battlefield,
+        }
