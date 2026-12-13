@@ -488,7 +488,7 @@ async function probe(game: Game): Promise<Fault[]> {
   /**
    * Ask beast T4-probe-held on a game whose beaten things stay: holdThenLet plays every card, so everything is in the
    * module's hold when it lets go, and on the third game the turn that let go shut the door on all of it and won the
-   * fight, 23 times of 23: a progress that falls as the state is let go was never read inside a fight. This walk plays
+   * fight, 24 times of 24: a progress that falls as the state is let go was never read inside a fight. This walk plays
    * cards only until the turn's end lists a payload other than the empty one (something is held to be let go), so the
    * foes not yet held stand apart, ends turns on the empty payload, and once two have ended so in a row, ends the first
    * turn after on that other payload where the fight goes on after it (a progress is read inside a fight), and again.
