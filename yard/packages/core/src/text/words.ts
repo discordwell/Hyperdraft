@@ -217,7 +217,19 @@ export type Words = {
    * are (ask beast T5-close-speaker). Absent: the line plain, the telling's own.
    */
   readonly toldBy?: "hero";
+  /**
+   * How a status's count is said, by the status's id (asks beast T5-status-count, T7-shaken-count): "none", a state on
+   * or off, said and drawn by its name alone ("Hall Moth 1 is Shaken.", not "has 1 Shaken"); "adds", a hit's bonus, said
+   * and drawn by what it adds ("Riled +4"). Absent: its count, as the chassis says it.
+   */
+  readonly statusCounts?: Readonly<Record<string, "none" | "adds">>;
 };
+
+/** A status with its count as the game says it (Words.statusCounts): "Shaken", "Riled +4", or "4 Riled". */
+export function statusSaid(w: Pick<Words, "statusCounts">, id: string, name: string, n: number): string {
+  const how = w.statusCounts?.[id];
+  return how === "none" ? name : how === "adds" ? `${name} +${n}` : `${n} ${name}`;
+}
 
 /** The noun a thing loses in the narration's sentences (Words.healthLost), the hero's or a foe's. */
 export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => w.healthLost ?? (hero ? (w.heroHealth ?? w.health ?? "HP") : (w.health ?? "HP"));

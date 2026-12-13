@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -476,9 +476,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           const lead = w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor ? "" : by;
           // A status that ends, said as a person says a state that is over, where the game says so (Words.statusEnds).
           if (e.after === 0 && w.statusEnds === "ends") lines.push(`${lead}${e.unit.unit === "player" ? (lead === "" ? "Your" : "your") : `${n.unit(e.unit)}'s`} ${statusNameIn(statuses, e.status)} ends.`);
-          else {
+          else if (e.after > 0 && w.statusCounts?.[e.status] === "none") {
+            // A state on or off is said by its name alone (ask beast T5-status-count: "Hall Moth 1 has 1 Shaken.").
+            const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} are` : `${n.unit(e.unit)} is`;
+            lines.push(`${lead}${who} ${statusNameIn(statuses, e.status)}.`);
+          } else {
             const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
-            lines.push(`${lead}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
+            lines.push(`${lead}${who} ${e.after === 0 ? `no ${statusNameIn(statuses, e.status)}` : statusSaid(w, e.status, statusNameIn(statuses, e.status), e.after)}.`);
           }
         }
         break;

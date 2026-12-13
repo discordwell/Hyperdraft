@@ -152,8 +152,13 @@ function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
 }
 
 /** Rule 47: the statuses a hit counts that differ from the screen's ("its Grit 2", "your Exposed 0"). */
-function byThen(i: IntentView, table: StatusTable): string[] {
-  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${statusNameIn(table, b.status)} ${b.stacks}`) : []));
+function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"> = {}): string[] {
+  // A state on or off by its name alone, a hit's bonus by what it adds (Words.statusCounts; ask beast T5-status-count).
+  const said = (id: string, n: number): string => {
+    const how = w.statusCounts?.[id];
+    return how === "none" ? statusNameIn(table, id as never) : how === "adds" ? `${statusNameIn(table, id as never)} +${n}` : `${statusNameIn(table, id as never)} ${n}`;
+  };
+  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : []));
 }
 
 /**
@@ -172,7 +177,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): strin
   if (i.heldBy !== undefined) return `${i.name} does nothing now: ${i.heldBy}${ruleCited(names.words, "rule 155")}`;
   if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
-  const counts = byThen(i, names.statuses);
+  const counts = byThen(i, names.statuses, names.words);
   return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}`;
 }
 

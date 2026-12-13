@@ -108,10 +108,12 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip });
-  // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes.").
+  // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes."). A state on or off draws
+  // its glyph alone, a hit's bonus what it adds (StatusChip.shown).
+  const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);
   return (
-    <ChipFace glyph={c.glyph} u={props.u} label={`${title} ${c.n}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph }}>
-      <span>{c.n}</span>
+    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph }}>
+      {count !== null && <span>{count}</span>}
     </ChipFace>
   );
 }

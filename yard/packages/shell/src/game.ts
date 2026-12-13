@@ -641,7 +641,12 @@ export type Intent = {
   readonly unread: boolean;
 };
 
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string };
+/**
+ * A status under a figure: its glyph, its count and its tooltip. `shown`: how its count is drawn, "none" for a state on
+ * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
+ * its count.
+ */
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds" };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {

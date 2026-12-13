@@ -229,3 +229,12 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
     expect(plain).not.toContain("(harder)");
   });
 });
+
+describe("a status's count as the game says it (asks beast T5-status-count, T7-shaken-count)", () => {
+  it("says a state on or off by its name, a hit's bonus by what it adds, and a count as before where the game says nothing", () => {
+    const on = { e: "status", unit: rat(1), status: shaken, delta: 1, after: 1 };
+    expect(told([on], fight({ statusCounts: { shaken: "none" } }))).toEqual(["Sewer Rat 1 is Shaken."]);
+    expect(told([on], fight({ statusCounts: { shaken: "adds" } }))).toEqual(["Sewer Rat 1 has Shaken +1."]);
+    expect(told([on], fight())).toEqual(["Sewer Rat 1 has 1 Shaken."]);
+  });
+});
