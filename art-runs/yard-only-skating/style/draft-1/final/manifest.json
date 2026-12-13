@@ -1,0 +1,107 @@
+{
+ "note": "style draft-1's finals, made by compose/finish.py; one stage unit is the background's height",
+ "spritePxPerUnit": 1882,
+ "characters": {
+  "player": {
+   "height": 0.27,
+   "canvas": [
+    358,
+    524
+   ],
+   "baseline": 516,
+   "anchor": 153,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "villain": {
+   "height": 0.4,
+   "canvas": [
+    338,
+    769
+   ],
+   "baseline": 761,
+   "anchor": 158,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "unbending": {
+   "height": 0.47,
+   "canvas": [
+    857,
+    901
+   ],
+   "baseline": 893,
+   "anchor": 503,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "levy": {
+   "height": 0.33,
+   "canvas": [
+    352,
+    637
+   ],
+   "baseline": 629,
+   "anchor": 126,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "brute": {
+   "height": 0.46,
+   "canvas": [
+    932,
+    882
+   ],
+   "baseline": 874,
+   "anchor": 375,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "attendant": {
+   "height": 0.42,
+   "canvas": [
+    559,
+    806
+   ],
+   "baseline": 798,
+   "anchor": 269,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "wheels": {
+   "height": 0.25,
+   "canvas": [
+    192,
+    486
+   ],
+   "baseline": 478,
+   "anchor": 84,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {}
+}

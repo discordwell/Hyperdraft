@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/card.manual.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nKeep the same face, build, clothes and equipment as the supplied reference. A manual along a pale concrete plinth with front wheels raised just clear and back wheels planted, hips centered above rear truck. Landscape card painting. A giant museum dome under evenly lit painted azure noon. Sun-bleached grey concrete on plinths; pool coping, brass labels and dusty burgundy velvet ropes. No hard shadows. Dark cracks are black-purple with a local ultraviolet fringe, never a glow on the room. Keep the sky to the top of the image.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "a2f638d8d2da2363b4cee3cb444b638c242cfb07c1be3606d1949896435124e3",
+ "generation_id": "f5106504-336d-49b4-bf78-ffaeba10de4c",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-28-04-01a26fcd-c0bd-7132-9c3f-998f5083302c.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fcd-c0bd-7132-9c3f-998f5083302c/exec-e7882be8-7e81-4356-a744-0da3f1637951.png",
+ "wall_seconds": 69.1,
+ "tool_seconds": 50.2
+}

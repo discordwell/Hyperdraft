@@ -1,0 +1,149 @@
+{
+ "style": "hot-rose",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.3,
+  "feet": 0.62,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.6,
+   0.84
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "attendant": {
+   "height": 0.432,
+   "canvas": [
+    626,
+    821
+   ],
+   "baseline": 817,
+   "anchor": 263,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "brute": {
+   "height": 0.448,
+   "canvas": [
+    1167,
+    851
+   ],
+   "baseline": 847,
+   "anchor": 363,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "mentor": {
+   "height": 0.304,
+   "canvas": [
+    443,
+    580
+   ],
+   "baseline": 576,
+   "anchor": 200,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "player": {
+   "height": 0.32,
+   "canvas": [
+    462,
+    610
+   ],
+   "baseline": 606,
+   "anchor": 179,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "trooper": {
+   "height": 0.3584,
+   "canvas": [
+    771,
+    689
+   ],
+   "baseline": 685,
+   "anchor": 419,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "unbending": {
+   "height": 0.464,
+   "canvas": [
+    551,
+    881
+   ],
+   "baseline": 877,
+   "anchor": 222,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "villain": {
+   "height": 0.416,
+   "canvas": [
+    525,
+    791
+   ],
+   "baseline": 779,
+   "anchor": 262,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "sit"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "bg/case/scaffold_first": {
+   "raining": false
+  },
+  "bg/case/scaffold_last": {
+   "raining": false
+  },
+  "bg/case/scaffold_pair": {
+   "raining": false
+  },
+  "bg/case/scaffold_second": {
+   "raining": false
+  },
+  "bg/case/scaffold_third": {
+   "raining": false
+  },
+  "bg/city/stair": {
+   "raining": false
+  },
+  "bg/front/trench": {
+   "raining": false
+  },
+  "bg/dome/plinth": {
+   "raining": false
+  },
+  "bg/city/rail": {
+   "raining": false
+  }
+ },
+ "casts": {}
+}

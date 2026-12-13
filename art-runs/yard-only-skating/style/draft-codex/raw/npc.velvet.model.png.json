@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/npc.velvet.model.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Velvet, very tall and thin, clean-shaven, with a young long face, old grey eyes, straight nose, dark centre-parted hair tucked behind his ears and an unhurried gaze. He wears a long plain black velvet coat worn shiny at both elbows, a dove-grey shirt, straight trousers and thin black shoes. His dark ashwood board is old and immaculately kept, with small off-white wheels, and it floats a finger's width above the ground. The wheel gap is visible. He leaves no tracks.\n\nLandscape character reference sheet on smooth medium grey with a large full rider view facing left, a smaller rear rider view, each on his own board, and a head close-up that makes his young face and old eyes clear. Edge sheen leaves the dark coat readable. Generous margins and separate views. No captions.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "b6d3ff7742df17e3ca5faf09f4f6a60eb51ccf8c3ff925529886405eacc9e27c",
+ "generation_id": "30514d81-c654-44d9-923e-3ad493f19c32",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-19-25-01a26fc5-d2c6-77d3-9f5b-a7b45a3ed272.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fc5-d2c6-77d3-9f5b-a7b45a3ed272/exec-62454b5e-949a-4156-9312-84dc115e42bc.png",
+ "wall_seconds": 48.3,
+ "tool_seconds": 31.4
+}

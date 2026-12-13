@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/panel.the-dome-v2.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nA wide low angle at the edge of an old highway with pale concrete and white overcast. Scuff, a small girl, rides her board. The reference is only for this teenage girl. Next to her stands Nibs, a young green brute already twice her standing height, with giant square shoulders, big box jaw, pale cook's bib, round ears, cropped dark hair and huge green fingers. He carries a whole narrow door flat under his arm like a surfboard, its underside visible to camera with four wheeled axles fixed under the board's long plane. The door is a makeshift longboard, not standing upright. Nibs is facing the dome where a huge crater hangs on a chain. The dome interior opening shows a cloudless painted azure sky. The Cook and camp are very far behind. Space between the characters, two different silhouettes, pale cool stone. No painted lettering or logos.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "ec72c2b520903ccbc30dc6961906f947ea1a4b7792221d27799bd06f33dda0a0",
+ "generation_id": "466982cb-3d21-4b3d-9297-91d3f1e59968",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-43-53-01a26fdc-3b79-7bc3-8e30-b0280a38ebb9.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fdc-3b79-7bc3-8e30-b0280a38ebb9/exec-b59665b2-a3e5-44d4-beba-02e8ff01cc97.png",
+ "wall_seconds": 93.3,
+ "tool_seconds": 73.0
+}
