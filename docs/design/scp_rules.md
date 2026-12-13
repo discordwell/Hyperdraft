@@ -327,8 +327,8 @@ test):
   stacked tags into a flatline; the FoundationAI fires it on the threat (`exposed ≥ 2`). Burnout is
   a live *minority* win in self-play (it shapes Insurgency hand-management more than it wins games).
 
-**Re-balance.** Once the mechanics went live, breach-rush ran ~72–76% of its matchups. A runtime
-probe (`scripts/play/scp_breach_probe.py`) attributed the edge to the breach *threshold*, not the
+**Re-balance.** Once the mechanics went live, breach-rush ran ~72–76% of its matchups. A one-off
+runtime probe (since removed) attributed the edge to the breach *threshold*, not the
 free→breach double-dip (cutting `BREACH_FREE_MULTIPLIER` 1.0→0.5 only moved it 76→65%, and we kept
 the clean 1.0 rule). Raising **Total Breach catastrophe 14→16** restored a ~45–50% / 50–55%
 faction split with breach-rush a strong-but-fair ~62%. The *Black Queen Cell* steal deck — soft to
