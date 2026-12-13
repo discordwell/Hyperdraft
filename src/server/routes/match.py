@@ -18,6 +18,7 @@ from ..models import (
     ReplayResponse,
 )
 from .. import replay_archive, ultra_telemetry
+from ..modes.base import broadcast_state
 
 # Card imports
 from src.cards import ALL_CARDS
@@ -1349,7 +1350,8 @@ async def concede_match(
     """
     Concede a match.
 
-    The conceding player loses immediately.
+    The conceding player loses immediately: the game loop stops, and every
+    seat is sent the final state.
     """
     session = session_manager.get_session(match_id)
     if not session:
@@ -1365,8 +1367,13 @@ async def concede_match(
             opponent_id = pid
             break
 
-    session.is_finished = True
+    # finish_match releases every wait on a move and cancels the prompt the
+    # game loop waits on; it sets the winner from the engine, which has none
+    # on a concede. No await between the two lines, so the cancelled loop
+    # (and the replay archive it writes) cannot run before the winner is set.
+    session.finish_match()
     session.winner_id = opponent_id
+    await broadcast_state(session)
 
     return {
         "status": "conceded",
