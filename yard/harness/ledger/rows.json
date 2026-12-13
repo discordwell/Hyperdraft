@@ -5225,5 +5225,101 @@
       "example": "the asked step and one beyond, both served"
     },
     "proposed": []
+  },
+  {
+    "id": "LN202",
+    "date": "2026-12-13",
+    "quote": "we should have audio for all the games, by the way: ambient soundtracks.",
+    "rule": "Every game is heard when played, with an ambient soundtrack under its pages.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.every-game-ambient-soundtrack-census",
+      "told": "Every game is heard when played, with an ambient soundtrack under its pages."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN203",
+    "date": "2026-12-13",
+    "quote": "On the floor in occasional Beast rooms, you can see fallen D-class personnel, scientists, soldiers, mostly just at the beginning but occasionally later on.",
+    "rule": "Some of the third game's rooms show fallen D-class personnel, scientists and soldiers on the floor, mostly in the run's first rooms and now and then later.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's rooms.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN204",
+    "date": "2026-12-13",
+    "quote": "The facility should look a little bit battle-damaged because these monsters have been murdering their way through everyone.",
+    "rule": "The third game's Site looks a little battle-damaged, as a place the loose things have killed their way through.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's look.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN205",
+    "date": "2026-12-13",
+    "quote": "Every time you hover over a body, it will tell you their status, their viewer status: how many of your videos they liked and whether they were a subscriber or not.",
+    "rule": "Hovering a fallen person in the third game shows that person's viewer status: how many of the Beast's videos they liked and whether they were a subscriber.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's fallen staff.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN206",
+    "date": "2026-12-13",
+    "quote": "This serves no gameplay purpose. It's simply an extra.",
+    "rule": "The third game's fallen staff and their viewer status change nothing in play: they are an extra that builds out the lore.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's fallen staff.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN207",
+    "date": "2026-12-13",
+    "quote": "Don't fucking say it serves no gameplay purpose",
+    "rule": "No text a player reads says that the fallen staff or their viewer status serve no purpose in play.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's fallen staff.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
   }
 ]

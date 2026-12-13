@@ -1542,3 +1542,10 @@
 {"at":"2026-12-12T23:58:33.653Z","key":"ready|G5|r1|p0","event":"ready","stage":"G5","round":1,"part":0,"work":"solo","role":"first"}
 {"at":"2026-12-13T00:15:38.565Z","key":"ask|G2-fit-rest|closed","event":"ask","ask":"G2-fit-rest","to":"harness","status":"closed","by":"harness","how":"fitText sets the window's gap beside its height for each step and puts both back (Card.tsx windowGap, 2026-12-12); test/card-fit.test.ts holds that every need gives one answer from every step a face could be drawn at."}
 {"at":"2026-12-13T00:15:53.236Z","key":"started|G5|r1|p0|wf_b3ccb26b-f5b","event":"started","stage":"G5","round":1,"part":0,"work":"solo","run":"wf_b3ccb26b-f5b"}
+{"at":"2026-12-13T00:59:26.485Z","key":"result|G5|r1|p0","event":"result","stage":"G5","round":1,"part":0,"work":"solo","result":"results/G5/r1/p0.json"}
+{"at":"2026-12-13T00:59:26.485Z","key":"hours|G5|r1|p0","event":"agent-hours","stage":"G5","round":1,"hours":0.7263722222222222,"from":"the workflow's wall time"}
+{"at":"2026-12-13T00:59:26.485Z","key":"trunk|G5|r1|gate","event":"trunk","stage":"G5","round":1,"when":"gate","from":"8a63b3fb3c58ebf8919ad9392735ec4384960048","to":"3e9808f68da834fe9f5b81a66efac0674d0284aa"}
+{"at":"2026-12-13T00:59:26.485Z","key":"load|G5|r1","event":"load","stage":"G5","round":1,"load":24.5}
+{"at":"2026-12-13T00:59:26.485Z","key":"cell|G5|r1|audio.report","event":"cell","stage":"G5","round":1,"check":"audio.report","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T00:59:26.485Z","key":"gate|G5|r1","event":"gate","stage":"G5","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/G5.json"}
+{"at":"2026-12-13T00:59:26.485Z","key":"merge|G5|r1","event":"merge","stage":"G5","round":1,"commit":"3e9808f68da834fe9f5b81a66efac0674d0284aa","outcome":"passed"}
