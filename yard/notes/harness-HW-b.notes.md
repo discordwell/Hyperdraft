@@ -132,3 +132,11 @@ fight (everything was in the cage), so no fall was read inside one (T4-probe-hel
 until something is held, ends turns on the empty payload, and after two in a row lets go where the fight goes on, on
 three runs from the starter and three from the risk deck; on the copy it catches the plant ("fell from 0.5 to 0 ...
 after endTurn:hold") and passes beast itself; the dare with a cleared say passes (it failed on the old check).
+
+### 12:20 asks T5-loss-read-as-lock and T5-lock-healthy
+
+Core `CountDef.empties: "turn-end"` says the module empties a count at every turn's end by rule; the reading of fights
+that cannot end does not record such a count as the player's work. `healthyAt` reads the hero against his most health.
+Test `packages/sim/test/lost-not-locked.test.ts` (a heap the module empties: work-undone without the field, none with
+it, red with the filter off; 13 of 70 is not healthy). Beast's next stage: its cage's push and bars state
+`empties: "turn-end"`.

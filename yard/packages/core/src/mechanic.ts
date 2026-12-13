@@ -372,6 +372,13 @@ export type CountDef<S extends Json = Json> = {
   readonly says: string;
   readonly claims: CountClaims;
   readonly mechanic?: string;
+  /**
+   * "turn-end": the module empties it at every turn's end by rule (the third game's cage: the door shuts or the cage
+   * bursts, and a shut door takes every bar), so it is back where it began each turn whatever the player did; the
+   * reading of fights that cannot end does not read that as his work undone (ask beast T5-loss-read-as-lock). Absent:
+   * nothing empties it by rule.
+   */
+  readonly empties?: "turn-end";
 };
 
 /** A game's modules: one defining, at most one risk. */
