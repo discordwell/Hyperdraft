@@ -324,10 +324,10 @@ class Game:
         if zone_key and zone_key in self.state.zones:
             self.state.zones[zone_key].objects.append(obj_id)
 
-        # Run setup_interceptors on creation for all zones.
-        # Runtime interceptor gating in the pipeline keeps "while_on_battlefield"
-        # effects inactive until the object is actually on the battlefield, while
-        # allowing CDAs/query effects that apply in hidden zones.
+        # Register the card's interceptors now, in every zone; queries.interceptor_is_live
+        # gates them when read. One with no duration or "while_on_battlefield" acts while
+        # its card is on the battlefield, and on reads about that card itself; one with
+        # any other duration acts wherever its card is.
         if card_def and card_def.setup_interceptors:
             interceptors = card_def.setup_interceptors(obj, self.state)
             for interceptor in (interceptors or []):
@@ -1360,10 +1360,6 @@ class Game:
         """Pay a mana cost from a player's pool."""
         cost = ManaCost.parse(cost_string)
         return self.mana_system.pay_cost(player_id, cost)
-
-    def empty_mana_pools(self) -> None:
-        """Empty all players' mana pools."""
-        self.mana_system.empty_pools()
 
     # =========================================================================
     # Spell Casting
