@@ -410,7 +410,23 @@ playing (it differs from the old only at a boss):
 - **The build:** `art-runs/yard-noir/review/play-build-her-mark-tuned`, built from 40476797f with the frozen art
   (`B-frozen-words3`'s 773 keys from the shared LFS cache, since `yard-wb` is gone); its `BUILT-FROM.txt` names five
   changes a player would notice.
-- **`pnpm full`:** <!-- FULL -->
+- **`pnpm full`:** run once at the end (`YARD_ART_OUT` the frozen art, port 4921; 11 min 52 s at load 14 to 21): red. Its
+  steps: (1) the client's slow tier, 6 files, 11 tests: green. (2) `pnpm client:e2e`: the build, then 22 passed, 5
+  failed, 1 skipped, 3 did not run. Each red, its output and whose it is:
+  - `acceptance.spec.ts:652`, the acceptance list written out: 264 pass, 20 fail, 46 to look at; 22 lines outside its
+    known gaps, among them S1's tiles ("ASK WHO SENT THEM" where the list says WHO SENT YOU), S4's six rats (4 since
+    tune-summons) and Augie's -12 (-8 now), S10's `[data-band] [data-reward]` matching 2 elements (the optional step's
+    two pays, a story wave's), S13's board fixture (0 calendar cells, 0 of 5 leads), S2, S3 and S12's numbers and S21's
+    tutorial words. The base's and the story waves': none reads anything this step changed.
+  - `act1.spec.ts:158`, a won Act 1 run every action clicked (greedy's run, which this step's boss search does not
+    play): `locator.click` timed out on Duck's spend band at its left edge, under the next card's frame in a crowded hand.
+    The base's layout; rule 182's first return may have changed which hand the run met. Its three later tests did not run.
+  - `audio.spec.ts:48`: CREDITS could not be pressed, the settings drawer's outside layer still over the page after
+    Escape. The base's.
+  - `run-screens.spec.ts:14`: a lost run's observation carries `ending: []`, which the spec does not expect; the field is
+    from 0af778252 (2026-12-05). The base's.
+  - `screens.spec.ts:10`: Room 9's "Again, from what you signed." is not on the page (the words build). The base's.
+  None is this step's, so it was not run again.
 
 ### Open, worst first
 
