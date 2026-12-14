@@ -186,11 +186,11 @@ export function walkStep(game: Game, before: GameState, log: readonly Entry[], n
         if (x.block === "endTurn") endsTurn = true;
         if (x.block === "enemyTurn") {
           const t = { n: 0 };
-          walk(x.children, src, t, x.block === "play" ? null : shares);
+          walk(x.children, src, t, shares);
           foeTurns.push(t.n);
           continue;
         }
-        walk(x.children, src, foeTurn, x.block === "play" ? null : shares);
+        walk(x.children, src, foeTurn, shares);
         continue;
       }
       if (x.e === "triggered") {
