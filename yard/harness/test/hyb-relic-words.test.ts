@@ -6,7 +6,7 @@ import type { Ctx, Game } from "../checks/types.ts";
 import check from "../checks/engine/text-from-data.check.ts";
 import stale from "../plants/engine/relic-words-stale.plant.ts";
 import { KEEPSAKE, withKeepsake } from "../plants/engine/relic-words-stale.plant.ts";
-import { moduleRelicText } from "../../packages/core/src/index.ts";
+import { moduleRelicText, relicText } from "../../packages/core/src/index.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const game = scaffold as unknown as Game;
@@ -29,6 +29,15 @@ describe("a relic's words from its data", () => {
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => f.code)).toEqual(["engine.relic-words-stale"]);
     expect(v.faults![0]!.message).toContain('("A rest mends 4 more.") are not the words its module renders from its data ("A rest mends 6 more.")');
+  });
+
+  // The check's fix is to delete the written words; before the HY check, every screen (the observation's relic line,
+  // the wiki) then rendered the keepsake from its passives, which say nothing, so the module's words reached no screen.
+  it("a keepsake with no written words is shown in its module's words on the screens", () => {
+    const g = withKeepsake(game, undefined);
+    const relic = g.content.relics[KEEPSAKE]!;
+    expect(relicText({ game: g, combat: null }, relic)).toBe("A rest mends 6 more.");
+    expect(relicText({ game: withKeepsake(game, "Written."), combat: null }, { ...relic, says: "Written." })).toBe("Written.");
   });
 
   it("a relic whose words the pack writes and no module renders is listed, not failed", async () => {
