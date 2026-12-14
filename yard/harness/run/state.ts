@@ -74,6 +74,12 @@ export type LoopState = {
   since: string | null;
   /** At twice its plan in agent-hours the stage's next round is a premise attack (2.5). */
   cost: "due" | "taken" | null;
+  /**
+   * A measured gate's first reading in this loop (LN377): the round it was read at. A later round of the loop is its fix
+   * round's, after which a band or advisory still failing is carried, not sent round again. Absent in a state written
+   * before it existed: read from the loop's counts (`firstRead`).
+   */
+  read?: number | null;
 };
 
 export type Listed = { bands: string[]; defects: string[]; pictures: string[]; advisories: string[] };
@@ -110,7 +116,43 @@ export type StageState = {
   waitsOn?: AsksWait | null;
   loop: LoopState;
   listed: Listed;
+  /** What its gate's measuring made and carried, for a stage whose gate reads a job's measures (`Measured`). */
+  measured?: Measured | null;
 };
+
+/**
+ * A measured gate's record on its stage's row (LN377, LN378; harness unit HZ): the round whose gate job made the full
+ * measures, each later gate job and what its measures said they made again, and what the stage's end carried. Kept across
+ * steps back: once measured in full, a stage's measures are asked as changed only, and a measure that finds the engine or
+ * its players changed makes everything again and says why.
+ */
+export type Measured = {
+  full: number | null;
+  reads: MeasuredRead[];
+  carried: CarriedCheck[];
+};
+
+/** One gate job's reading: asked in full or as changed only, and what each measure said back (`making`, builder B's). */
+export type MeasuredRead = { readonly round: number; readonly asked: "full" | "changed"; readonly told: readonly MeasureTold[] };
+
+/** A measure's own account of what it made: `unsaid` for a result made before measures said so. */
+export type MeasureTold = { readonly lab: string; readonly mode: "full" | "changed" | "unsaid"; readonly made: number; readonly stood: number; readonly why: string | null };
+
+/** A band or advisory check still failing after a measured gate's fix round, carried to the tuning stage that owns it. */
+export type CarriedCheck = { readonly check: string; readonly cls: "band" | "advisory"; readonly round: number; readonly what: string; readonly to: StageId | null; note: string | null };
+
+export const freshMeasured = (): Measured => ({ full: null, reads: [], carried: [] });
+
+/**
+ * The tuning stage that owns a check carried from `from` (LN377): the first tuning stage after it in the graph, not yet
+ * done, whose gate reads the check; else the first such stage not yet done; null when every one is done (the check is
+ * then open tuning on the page alone).
+ */
+export function tuningOwner(from: StageId, check: string, checksAt: (stage: StageId) => readonly string[], done: (stage: StageId) => boolean): StageId | null {
+  const i = STAGES.findIndex((g) => g.id === from);
+  const later = STAGES.slice(i + 1).filter((g) => g.loop === "tuning" && !done(g.id));
+  return (later.find((g) => checksAt(g.id).includes(check)) ?? later[0])?.id ?? null;
+}
 
 /** A stage held at its gate for asks to the harness (`StageState.waitsOn`). */
 export type AsksWait = { readonly round: number; readonly bands: readonly string[]; readonly asks: readonly string[]; readonly since: string };
@@ -166,7 +208,17 @@ export type RunState = {
 /** A stage the owner's send-back moved, while the send-back is not finished (`RunState.sentBack`). */
 export type LiveStage = BackStage & { readonly keys: readonly string[] };
 
-const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null });
+const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null, read: null });
+
+/**
+ * The round a measured gate was first read at in this loop (`LoopState.read`). A loop written before the field existed
+ * and that has spent a round of any kind is past its first reading (0): the third game's probes at round 8 and the
+ * fourth's at round 2 when this landed (LN377: "a stage already past its first full measure is treated as past it").
+ */
+export function firstRead(L: LoopState): number | null {
+  if (L.read !== undefined) return L.read;
+  return L.fix + L.look + L.band + L.redo + L.good > 0 || L.premise ? 0 : null;
+}
 const freshListed = (): Listed => ({ bands: [], defects: [], pictures: [], advisories: [] });
 
 export function initState(run: RunConfig, now: string): RunState {
@@ -1049,6 +1101,11 @@ export type GateInput = {
    * the gate's words.
    */
   readonly gateWordsRun?: number;
+  /**
+   * For a stage whose gate reads measures made by a job (LN377): the tuning stage that owns each check, for what is
+   * carried once the stage's fix round is spent. Absent for a stage whose gate reads none: its rounds go as before.
+   */
+  readonly measured?: { readonly ownerOf: (check: string) => StageId | null };
 };
 
 /**
@@ -1075,6 +1132,10 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   const r = st.round;
   const L = st.loop;
   const reading = readVerdicts(input.file, input.gateError, input.asks, input.lineOf);
+  // A measured gate (LN377): its first reading opens one fix round; a reading after it carries what is still open.
+  const read = input.measured === undefined ? null : (firstRead(L) ?? r);
+  if (input.measured !== undefined) L.read = read;
+  const past = read !== null && r > read && g.loop !== "tuning";
   for (const c of reading.cells) tx.log("cell", `cell|${id}|r${r}|${c.check}`, { stage: id, round: r, check: c.check, cls: c.cls, state: c.state, then: c.then });
   tx.log("gate", `gate|${id}|r${r}`, { stage: id, round: r, blocking: reading.blocking.map((b) => b.check), ...(reading.unexamined.length > 0 ? { unexamined: reading.unexamined.map((u) => u.check) } : {}), bands: reading.bands.map((b) => b.check), frozen: reading.frozen, verdicts: input.evidence });
   L.since ??= st.started ?? tx.at;
@@ -1155,11 +1216,11 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waits.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")}${d.band !== null && onHarness.includes(d) ? `, band ${d.band}` : ""})`)];
   if (waits.length > 0) tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waits.map((d) => ({ what: d.what, asks: d.asks, ...(onHarness.includes(d) ? { band: d.band } : {}) })) });
   if (defects.length > 0) {
-    if (L.look < LOOK_ROUNDS) {
+    if (L.look < LOOK_ROUNDS && !past) {
       L.look += 1;
       return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
-    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: past ? "Its measured gate's fix round is spent (LN377): open defects go to the page, worst first. A defect that blocks play is a gate." : "Open defects go to the page, worst first. A defect that blocks play is a gate." });
     const blocks = defects.filter((d) => d.worst >= BLOCKS_PLAY);
     if (blocks.length > 0) return fixLoop(s, tx, input, `${blocks.length === 1 ? "a defect blocks" : `${blocks.length} defects block`} play past the look rounds, so the gate fails: ${blocks.map((d) => d.what).join("; ")}`);
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
@@ -1193,6 +1254,9 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   const own = reading.bands.filter((b) => !held.bands.includes(b.check));
   if (held.bands.length > 0) tx.log("listed", `on-harness|${id}|r${r}`, { stage: id, round: r, bands: held.bands, asks: held.asks, why: "every open fault of these bands waits on asks to the harness" });
   if (held.unnamed.length > 0) tx.log("listed", `unnamed-faults|${id}|r${r}`, { stage: id, round: r, bands: held.unnamed.map((u) => ({ band: u.band, faults: u.faults.map((f) => `${f.code}${f.path ? ` ${f.path}` : ""}`) })), why: "a fault of a band no item that waits on the harness names is the band round's work" });
+  // Past a measured gate's fix round (LN377): every band or advisory still failing is carried to the tuning stage that
+  // owns it, and the stage passes. A gate check still failing held it above.
+  if (past && input.measured !== undefined && (reading.bands.length > 0 || reading.frozen.length > 0 || failedAdvisories(input.file).length > 0)) return endCarried(s, tx, input, reading, placed.banded, input.measured.ownerOf);
   if (held.bands.length > 0 && own.length === 0 && (g.loop === "tuning" || L.band < g.fix.length)) return holdOnAsks(s, tx, id, held);
   const opens: Reading = { ...reading, bands: own };
   if (opens.bands.length > 0) {
@@ -1246,6 +1310,34 @@ function endListed(s: RunState, tx: Tx, input: GateInput, reading: Reading, band
   const ranked = [...reading.bands].sort((a, b) => inIntervals(b) - inIntervals(a)).map((b) => `${b.check}: ${Math.round(b.size * 100) / 100} out${b.half > 0 ? ` (${Math.round(inIntervals(b) * 10) / 10} intervals)` : ""}${fixersOn(b.check, banded)}`);
   st.listed.bands = [...ranked, ...reading.frozen.map((c) => `${c}: no change may be made from its reading`)];
   tx.log("listed", `listed|bands|${input.id}|r${st.round}`, { stage: input.id, round: st.round, bands: st.listed.bands });
+  endStage(s, tx, input.run, input.id, "listed", input.commit);
+}
+
+/** The advisory checks of a verdict file that did not pass, with what each said. */
+const failedAdvisories = (file: VerdictFile | null): readonly { readonly check: string; readonly what: string }[] =>
+  (file?.verdicts ?? []).filter((v) => file?.classes[v.check] === "advisory" && v.state !== "pass").map((v) => ({ check: v.check, what: v.faults?.[0]?.message ?? v.evidence }));
+
+/**
+ * A measured gate past its fix round (LN377): each band and advisory check still failing is carried, a late note at the
+ * tuning stage that owns it (`ownerOf`; cmd/advance.ts files the notes once the stage merges), listed on the stage's
+ * row as open tuning, and the stage ends.
+ */
+function endCarried(s: RunState, tx: Tx, input: GateInput, reading: Reading, banded: readonly OpenItem[], ownerOf: (check: string) => StageId | null): void {
+  const st = s.stages[input.id]!;
+  const verdict = (c: string) => input.file?.verdicts.find((v) => v.check === c);
+  const said = (c: string) => verdict(c)?.faults?.[0]?.message ?? verdict(c)?.evidence ?? "";
+  const bands = [...reading.bands.map((b) => b.check), ...reading.frozen].filter((c, i, all) => all.indexOf(c) === i);
+  const checks: CarriedCheck[] = [
+    ...bands.map((c): CarriedCheck => ({ check: c, cls: "band", round: st.round, what: `${said(c)}${fixersOn(c, banded)}`, to: ownerOf(c), note: null })),
+    ...failedAdvisories(input.file).map((a): CarriedCheck => ({ check: a.check, cls: "advisory", round: st.round, what: a.what, to: ownerOf(a.check), note: null })),
+  ];
+  const m = (st.measured ??= freshMeasured());
+  m.carried = [...m.carried.filter((c) => c.round !== st.round), ...checks];
+  tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: checks.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why: "its measured gate's fix round is spent (LN377): what is still open is the tuning stages' work, and the stage passes" });
+  if (reading.bands.length > 0 || reading.frozen.length > 0) {
+    const ranked = [...reading.bands].sort((a, b) => inIntervals(b) - inIntervals(a)).map((b) => `${b.check}: ${Math.round(b.size * 100) / 100} out${b.half > 0 ? ` (${Math.round(inIntervals(b) * 10) / 10} intervals)` : ""}, carried to ${ownerOf(b.check) ?? "the page"}`);
+    st.listed.bands = [...ranked, ...reading.frozen.map((c) => `${c}: no change may be made from its reading, carried to ${ownerOf(c) ?? "the page"}`)];
+  }
   endStage(s, tx, input.run, input.id, "listed", input.commit);
 }
 
