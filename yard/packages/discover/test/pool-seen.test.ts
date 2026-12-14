@@ -52,3 +52,16 @@ describe("whole runs of the fixture", () => {
     expect(again).toEqual(runs[0]);
   }, 600_000);
 });
+
+describe("the source of an offer", () => {
+  it("is the fight's tier where the run steps onto a stop and starts its fight in one step (a boss's stop is no fight kind)", async () => {
+    const game = await loadGame(gameRefOf("stub-map"));
+    const bot = makeBot(game, parseFlags(["--bot", "greedy"]).spec);
+    const r = playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_001);
+    const tiers = new Set(Object.values(game.content.cases).map((c) => c.tier as string));
+    const boss = r.cards.filter((o) => o.ids.every((id) => game.content.cards[id as never]?.rarity === "rare") && o.ids.length > 1);
+    expect(boss.length).toBeGreaterThan(0);
+    for (const o of boss) expect(tiers.has(o.s) || o.s === "shop" || o.s === "elite", o.s).toBe(true);
+    expect(r.cards.some((o) => o.s.startsWith("stop:") && boss.includes(o))).toBe(false);
+  }, 300_000);
+});

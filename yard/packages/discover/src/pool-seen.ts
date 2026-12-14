@@ -108,8 +108,8 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         (sim.state.screen as { enc: { outcome: string } }).enc.outcome = "victory";
         finishEndedEncounters(sim);
         state = sim.state;
-        for (const e of flat(sim.log.take())) if (e.e === "encounterStarted") from = tierOf(e.case);
         seeMap();
+        for (const e of flat(sim.log.take())) if (e.e === "encounterStarted") from = tierOf(e.case);
         continue;
       }
       if (job.floor > 0) {
@@ -150,8 +150,10 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
       const res = step(game, state, action, { events: true });
       if (!res.ok) throw new Error(`legal action ${d.key} was rejected`);
       state = res.state;
-      for (const e of flat(res.events)) if (e.e === "encounterStarted") from = tierOf(e.case);
+      // The stop first, then the fight it starts: a boss's stop is no fight kind on the map, and its fight starts in the
+      // same step the run moves onto it.
       seeMap();
+      for (const e of flat(res.events)) if (e.e === "encounterStarted") from = tierOf(e.case);
     }
   } catch (err) {
     result = `error: ${err instanceof Error ? err.message : String(err)}`;
