@@ -40,3 +40,18 @@ def test_pikachu_thunder_shock_paralysis_stops_the_next_attack():
 
     assert table.refusal(table.them, action_type="PKM_ATTACK", attack_index=0) == "Lapras is Paralyzed."
 
+
+def test_raichu_thunderbolt_discards_all_energy_from_itself():
+    """Thunderbolt: "Discard all Energy from this Pokemon." """
+    table = Table()
+    raichu = table.card("Raichu", ZoneType.ACTIVE_SPOT)
+    table.power(raichu, 0)
+    table.attach(raichu, "Lightning Energy")  # one more than the cost
+    target = table.card("Gardevoir ex", ZoneType.ACTIVE_SPOT, owner=table.them)
+
+    table.attack(0)
+
+    assert target.state.damage_counters == 14
+    assert raichu.state.attached_energy == []
+    assert table.names("graveyard") == ["Lightning Energy"] * 4
+    assert len(table.logged(EventType.PKM_DISCARD_ENERGY, pokemon_id=raichu.id)) == 4

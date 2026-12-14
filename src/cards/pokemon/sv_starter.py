@@ -11,6 +11,7 @@ from src.engine.game import (
     make_trainer_stadium, make_pokemon_tool, make_basic_energy,
 )
 from src.engine.pokemon_choices import PokemonChoice, open_choice
+from src.engine.pokemon_energy import PokemonEnergySystem
 from src.engine.pokemon_stack import put_on_top
 from src.engine.pokemon_status import apply_status
 from src.engine.turn_state import _get_rng
@@ -660,6 +661,11 @@ def _thunder_shock_flip(attacker, defender_id, state) -> list[Event]:
     return events
 
 
+def _thunderbolt_discard(attacker, defender_id, state) -> list[Event]:
+    """Discard all Energy from this Pokemon."""
+    return PokemonEnergySystem(state).discard_energy(attacker.id, list(attacker.state.attached_energy))
+
+
 def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
     """Heal 30 damage from this Pokemon."""
     return _potion_resolve(attacker.id, state)
@@ -885,7 +891,7 @@ RAICHU = make_pokemon(
     evolves_from="Pikachu",
     attacks=[
         {"name": "Thunderbolt", "cost": [{"type": "L", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 140, "text": "Discard all Energy from this Pokemon."},
+         "damage": 140, "text": "Discard all Energy from this Pokemon.", "after_damage": _thunderbolt_discard},
     ],
     weakness_type=PokemonType.FIGHTING.value,
     retreat_cost=1,
