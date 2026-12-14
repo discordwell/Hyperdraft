@@ -153,10 +153,6 @@ def _go(cur: dict, seg: str) -> None:
     cur["seg"] = seg
 
 
-def _seats(game: Any) -> list[str]:
-    return list(game.state.players)
-
-
 def _other(game: Any, seat: str) -> str:
     return next(pid for pid in game.state.players if pid != seat)
 
@@ -839,6 +835,19 @@ def player_action(game: Any, seat: str, action_id: str, legal: list) -> PlayerAc
     if offer.crew_with:
         action.data = {**action.data, "crew_with": list(offer.crew_with)}
     return action
+
+
+def encode(action: Optional[PlayerAction]) -> str:
+    """The id of an engine ``PlayerAction`` (a legacy bot's answer, its own targets included)."""
+    if action is None or action.type == ActionType.PASS:
+        return "pass"
+    prefix = _PREFIX[action.type]
+    by_source = prefix in _BY_SOURCE
+    main = action.source_id if by_source else action.card_id
+    other = ("c", action.card_id) if by_source else ("s", action.source_id)
+    groups = [[getattr(t, "id", t) for t in group] for group in action.targets or []]
+    return _encode(prefix, main, [other, ("ab", action.ability_id), ("x", action.x_value or None),
+                                  ("t", _groups_text(groups))])
 
 
 def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:

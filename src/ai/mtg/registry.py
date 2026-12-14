@@ -49,9 +49,8 @@ from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, Meter, Played, Rando
 from src.ai.core.fork import game_ids, renumber
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
-from src.ai.mtg.port import PORT
+from src.ai.mtg.port import PORT, encode
 from src.engine.game import Game
-from src.engine.priority import ActionType
 from src.engine.types import CardType, EventType, ZoneType
 
 GAME = "mtg"
@@ -106,7 +105,7 @@ class _Legacy:
         if decision.kind in ("main", "respond"):
             legal = game.priority_system.get_legal_actions(seat)
             answer = self.engine.get_action(seat, state, legal)
-            return Action(_action_id(game, seat, answer), "", "priority")
+            return Action(encode(answer), "", "priority")
         if decision.kind == "attack":
             legal = game.combat_manager._get_legal_attackers(seat)
             decls = self.engine.get_attack_declarations(seat, state, legal) or []
@@ -128,21 +127,6 @@ class _Legacy:
 def _cursor_taken(game: Game) -> int:
     cur = getattr(game.state, "_mtg_port", None) or {}
     return (cur.get("mull") or {}).get("taken", 0)
-
-
-def _action_id(game: Game, seat: str, action: Any) -> str:
-    """The port's id for a ``PlayerAction`` the legacy bot chose, its own targets included."""
-    if action is None or action.type == ActionType.PASS:
-        return "pass"
-    from src.ai.mtg.port import _BY_SOURCE, _PREFIX, _encode, _groups_text
-
-    prefix = _PREFIX[action.type]
-    by_source = prefix in _BY_SOURCE
-    main = action.source_id if by_source else action.card_id
-    other = ("c", action.card_id) if by_source else ("s", action.source_id)
-    groups = [[getattr(t, "id", t) for t in group] for group in action.targets or []]
-    fields = [other, ("ab", action.ability_id), ("x", action.x_value or None), ("t", _groups_text(groups))]
-    return _encode(prefix, main, fields)
 
 
 def _legacy(tier: str):
