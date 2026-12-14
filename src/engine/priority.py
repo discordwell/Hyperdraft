@@ -2241,18 +2241,11 @@ class PrioritySystem:
         return not (self.stack and not self.stack.is_empty())
 
     def _has_flash(self, card) -> bool:
-        """Flash as a printed keyword line, a keyword ability or a granted keyword.
-
-        Most cards carry their keywords only in rules text: "Flash" on its own
-        line, in a list such as "Flash, flying", or as "Flash. When ...".
-        """
-        text = (card.card_def.text if card.card_def else "") or ""
-        for line in text.splitlines():
-            keywords = re.split(r'[,;.]', re.sub(r'\(.*?\)', '', line))
-            if any(keyword.strip().lower() == 'flash' for keyword in keywords):
-                return True
-        from .queries import has_ability
-        return has_ability(card, 'flash', self.state)
+        """Flash printed as a keyword (``queries.printed_keywords``, the one
+        reading of a card's keyword lines), a keyword ability or a grant."""
+        from .queries import has_ability, printed_keywords
+        text = card.card_def.text if card.card_def else None
+        return 'flash' in printed_keywords(text) or has_ability(card, 'flash', self.state)
 
     def _required_targets_exist(self, card, player_id: str) -> bool:
         """CR 601.2c: a spell is cast only if each required target can be chosen.
@@ -4375,7 +4368,6 @@ class PrioritySystem:
                         if ability is None or not self._mana_ability_payable(source, ability, action.player_id):
                             return []
                         ability_line = ability.text
-                        lines = self._get_text_abilities(source)
                         # "mana:N:<letters>" names one choice of an ability
                         # read exactly; "mana:N" is its only one.
                         named = parts[2] if len(parts) > 2 else None
@@ -4389,27 +4381,11 @@ class PrioritySystem:
                             return []
                         events.extend(self._pay_text_mana_cost(source, ability.cost, action.player_id))
 
-                        # Detect "Spend this mana only to ..." spell-cast
-                        # restrictions on this specific ability line. We
-                        # also fall back to the full card text if the line
-                        # doesn't contain the clause directly (some printings
-                        # put the restriction in a separate sentence).
-                        from .mana import parse_spend_restriction
-                        restriction_info = parse_spend_restriction(ability_line)
-                        if restriction_info is None:
-                            full_text = (source.card_def.text if getattr(source, "card_def", None) else "") or ""
-                            # Only apply card-text-level restriction if the
-                            # card has exactly one mana ability — otherwise
-                            # we can't tell which ability it pertains to.
-                            mana_lines = [
-                                ln for ln in lines
-                                if re.search(r'\{T\}\s*:\s*Add\b', ln, re.IGNORECASE)
-                                or re.search(r':\s*Add\b', ln, re.IGNORECASE)
-                            ]
-                            if len(mana_lines) == 1:
-                                restriction_info = parse_spend_restriction(full_text)
-                        restriction_fn = restriction_info[0] if restriction_info else None
-                        restriction_text = restriction_info[1] if restriction_info else ""
+                        # "Spend this mana only to ...": the ability's own
+                        # restriction, read with this permanent as its source
+                        # (so a chosen type is the one this permanent chose).
+                        restriction_fn = ability.restriction
+                        restriction_text = ability.restriction_text
 
                         mana_symbols = list(named) if ability.exact else self._parse_mana_symbols(ability_line)
                         symbol_to_type = {
