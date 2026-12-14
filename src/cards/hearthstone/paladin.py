@@ -3,13 +3,13 @@ from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
-    get_enemy_targets, get_enemy_minions, get_friendly_minions, get_enemy_hero_id,
+    get_enemy_targets, get_friendly_minions, get_enemy_hero_id,
     other_friendly_minions, make_static_pt_boost
 )
 
 # Re-import from classic.py
 from src.cards.hearthstone.classic import CONSECRATION, TRUESILVER_CHAMPION
-from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, heal_event, target_in_play
 
 
 # ============================================================================
@@ -17,121 +17,49 @@ from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare
 # ============================================================================
 
 def blessing_of_might_effect(obj, state, targets):
-    """Give a random friendly minion +3 Attack"""
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if friendly:
-        target = _get_rng(state).choice(friendly)
-        return [Event(type=EventType.PT_MODIFICATION,
-                      payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 0, 'duration': 'permanent'},
-                      source=obj.id)]
-    return []
+    """Give the minion the move names +3 Attack."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [Event(type=EventType.PT_MODIFICATION,
+                  payload={'object_id': target.id, 'power_mod': 3, 'toughness_mod': 0, 'duration': 'permanent'},
+                  source=obj.id)]
 
-BLESSING_OF_MIGHT = make_spell(
+BLESSING_OF_MIGHT = declare(make_spell(
     name="Blessing of Might",
     mana_cost="{1}",
     text="Give a minion +3 Attack.",
     spell_effect=blessing_of_might_effect
-)
-
-
-def _hand_of_protection_resolve(obj, state, target_id, friendly_set):
-    """Apply Divine Shield to the chosen friendly minion."""
-    if not target_id or target_id not in friendly_set:
-        return []
-    return [Event(
-        type=EventType.KEYWORD_GRANT,
-        payload={'object_id': target_id, 'keyword': 'divine_shield', 'duration': 'permanent'},
-        source=obj.id
-    )]
+), PlaySpec(target=TargetSpec()))
 
 
 def hand_of_protection_effect(obj, state, targets):
-    """Give a friendly minion Divine Shield.
-
-    PendingChoice: caster picks which friendly minion gets the shield. AI
-    preserves the highest-attack pick via ``heuristic_pick`` (the biggest
-    threat is the one most worth saving).
-    """
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    friendly_set = set(friendly)
-    if not friendly:
+    """Give the minion the move names Divine Shield."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
+    return [Event(
+        type=EventType.KEYWORD_GRANT,
+        payload={'object_id': target.id, 'keyword': 'divine_shield', 'duration': 'permanent'},
+        source=obj.id
+    )]
 
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in friendly_set:
-            return _hand_of_protection_resolve(obj, state, explicit, friendly_set)
-
-    friendly_objs = [state.objects[fid] for fid in friendly if fid in state.objects]
-    if not friendly_objs:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(friendly_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in friendly_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _hand_of_protection_resolve(obj, st, tid, friendly_set)
-
-    # Arc B — pass target_metadata so the frontend overlay pill renders
-    # "Friendly minion / your minion / Pick 1 of 1" (vs. the generic
-    # fallback). Any HS / non-MTG card emitting a target choice should
-    # follow this pattern; the metadata is a pure addition and never
-    # changes engine behavior.
-    from src.engine.types import TargetGroupMetadata
-    metadata = TargetGroupMetadata(
-        label='Friendly minion',
-        predicate_description='your minion',
-        min=1,
-        max=1,
-    )
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a friendly minion to shield with Divine Shield.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-        target_metadata=metadata,
-        interaction_mode='overlay',
-    )
-
-HAND_OF_PROTECTION = make_spell(
+HAND_OF_PROTECTION = declare(make_spell(
     name="Hand of Protection",
     mana_cost="{1}",
     text="Give a minion Divine Shield.",
     spell_effect=hand_of_protection_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def humility_effect(obj, state, targets):
-    """Change a minion's Attack to 1."""
-    enemies = get_enemy_minions(obj, state)
-    if not enemies:
-        return []
-    target = targets[0] if targets else _get_rng(state).choice(enemies)
-    if target not in enemies:
+    """Change the Attack of the minion the move names to 1."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.TRANSFORM,
-        payload={'object_id': target, 'power': 1},
+        payload={'object_id': target.id, 'power': 1},
         source=obj.id
     )]
 
@@ -158,21 +86,20 @@ HOLY_LIGHT = make_spell(
 
 
 def blessing_of_kings_effect(obj, state, targets):
-    """Give a random friendly minion +4/+4"""
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if friendly:
-        target = _get_rng(state).choice(friendly)
-        return [Event(type=EventType.PT_MODIFICATION,
-                      payload={'object_id': target, 'power_mod': 4, 'toughness_mod': 4, 'duration': 'permanent'},
-                      source=obj.id)]
-    return []
+    """Give the minion the move names +4/+4."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [Event(type=EventType.PT_MODIFICATION,
+                  payload={'object_id': target.id, 'power_mod': 4, 'toughness_mod': 4, 'duration': 'permanent'},
+                  source=obj.id)]
 
-BLESSING_OF_KINGS = make_spell(
+BLESSING_OF_KINGS = declare(make_spell(
     name="Blessing of Kings",
     mana_cost="{4}",
     text="Give a minion +4/+4.",
     spell_effect=blessing_of_kings_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def hammer_of_wrath_effect(obj, state, targets):
@@ -213,10 +140,12 @@ GUARDIAN_OF_KINGS = make_minion(
 )
 
 
-def _blessing_of_wisdom_resolve(obj, state, target_id):
-    """Wire the attack->draw interceptor onto the chosen friendly minion."""
-    if not target_id or target_id not in state.objects:
+def blessing_of_wisdom_effect(obj, state, targets):
+    """Whenever the minion the move names attacks, draw a card."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
+    target_id = target.id
     caster_controller = obj.controller
 
     def attack_filter(event, s):
@@ -232,74 +161,23 @@ def _blessing_of_wisdom_resolve(obj, state, target_id):
             }, source=target_id)]
         )
 
+    # The blessing goes with the minion: live while it is on the battlefield,
+    # cleaned up when it leaves.
     interceptor = Interceptor(
-        id=new_id(), source=obj.id, controller=caster_controller,
+        id=new_id(), source=target_id, controller=caster_controller,
         priority=InterceptorPriority.REACT, filter=attack_filter,
         handler=draw_card, duration='while_on_battlefield'
     )
     state.interceptors[interceptor.id] = interceptor
+    target.interceptor_ids.append(interceptor.id)
     return []
 
-
-def blessing_of_wisdom_effect(obj, state, targets):
-    """Choose a minion. Whenever it attacks, draw a card.
-
-    PendingChoice: caster picks the friendly minion that funnels card draw.
-    AI keeps the highest-attack pick via ``heuristic_pick`` (most attacks
-    correlate with most draws).
-    """
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if not friendly:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in friendly:
-            return _blessing_of_wisdom_resolve(obj, state, explicit)
-
-    friendly_objs = [state.objects[fid] for fid in friendly if fid in state.objects]
-    if not friendly_objs:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(friendly_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in friendly_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _blessing_of_wisdom_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a friendly minion to bless — it will draw you a card whenever it attacks.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-BLESSING_OF_WISDOM = make_spell(
+BLESSING_OF_WISDOM = declare(make_spell(
     name="Blessing of Wisdom",
     mana_cost="{1}",
     text="Choose a minion. Whenever it attacks, draw a card.",
     spell_effect=blessing_of_wisdom_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 # ============================================================================
@@ -491,25 +369,24 @@ EQUALITY = make_spell(
 
 
 def aldor_peacekeeper_battlecry(obj, state):
-    """Change an enemy minion's Attack to 1."""
-    enemies = get_enemy_minions(obj, state)
-    if enemies:
-        target = _get_rng(state).choice(enemies)
-        return [Event(
-            type=EventType.TRANSFORM,
-            payload={'object_id': target, 'power': 1},
-            source=obj.id
-        )]
-    return []
+    """Change the Attack of the enemy minion the move names to 1."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.TRANSFORM,
+        payload={'object_id': target.id, 'power': 1},
+        source=obj.id
+    )]
 
-ALDOR_PEACEKEEPER = make_minion(
+ALDOR_PEACEKEEPER = declare(make_minion(
     name="Aldor Peacekeeper",
     attack=3,
     health=3,
     mana_cost="{3}",
     text="Battlecry: Change an enemy minion's Attack to 1.",
     battlecry=aldor_peacekeeper_battlecry
-)
+), PlaySpec(target=TargetSpec(side="enemy")))
 
 
 def divine_favor_effect(obj, state, targets):
@@ -656,22 +533,23 @@ AVENGING_WRATH = make_spell(
 
 
 def lay_on_hands_effect(obj, state, targets):
-    """Restore 8 Health. Draw 3 cards."""
+    """Restore 8 Health to the character the move names. Draw 3 cards."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
     return [
-        Event(type=EventType.LIFE_CHANGE,
-              payload={'player': obj.controller, 'amount': 8},
-              source=obj.id),
+        heal_event(target, 8, obj.id),
         Event(type=EventType.DRAW,
               payload={'player': obj.controller, 'count': 3},
               source=obj.id)
     ]
 
-LAY_ON_HANDS = make_spell(
+LAY_ON_HANDS = declare(make_spell(
     name="Lay on Hands",
     mana_cost="{8}",
     text="Restore 8 Health. Draw 3 cards.",
     spell_effect=lay_on_hands_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 def tirion_deathrattle(obj, state):
