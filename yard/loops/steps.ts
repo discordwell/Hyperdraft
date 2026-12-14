@@ -271,7 +271,17 @@ export async function rerunUnderLoad(done: readonly Done[], changed: ReadonlySet
     // A worker killed again while a file it named ran alone is that file's: a test that brings its worker down each time
     // it runs is no machine's, and read as one it held its stage at the gate for ever with no round to mend it (the HX
     // check). A worker that died before any file, or was killed for want of memory (SIGKILL), stays the machine's.
-    const own = whole ? [] : killedAgain.filter((k) => k.signal !== "SIGKILL").flatMap((k) => k.files.map((f) => ({ signal: k.signal, file: f.startsWith(YARD) ? relative(YARD, f) : f })));
+    // A shared worker names every file it held, so where it names several each runs alone to find whose it is.
+    let own = whole ? [] : killedAgain.filter((k) => k.signal !== "SIGKILL").flatMap((k) => k.files.map((f) => ({ signal: k.signal, file: f.startsWith(YARD) ? relative(YARD, f) : f })));
+    if (own.length > 1) {
+      const kept: typeof own = [];
+      for (const k of own) {
+        noteAlone("+");
+        const one = await run({ ...d.step, name: `${d.step.name}: ${k.file} alone`, args: aloneArgs(d.step.args, [k.file]), slots: { hold: 1 } }).finally(() => noteAlone("-"));
+        if (!one.ok) kept.push(k);
+      }
+      if (kept.length > 0) own = kept;
+    }
     const named = own.map((k) => ` FAIL  ${k.file} > its test worker was killed by ${k.signal} each time it ran, alone too\n`).join("");
     const machine = own.length === 0 && killedAgain.length > 0 && failLines(again.output).length === 0 ? `a test worker killed by ${killedAgain[0]!.signal} twice, with no failing test` : undefined;
     out.push({ ...d, output: `${d.output}\n${again.step.name}: failed again\n${again.output}${named}`, ...(machine === undefined ? {} : { machine }) });

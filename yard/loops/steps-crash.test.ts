@@ -26,6 +26,16 @@ describe("a worker killed each time a file runs", () => {
     expect(finish("pnpm game", 0, [d!])).toBe(1);
   });
 
+  it("is only the file whose worker dies when it runs by itself, where a shared worker named several", async () => {
+    const other = "loops/fine.test.ts";
+    const both = crashed("SIGABRT", `${abs}, ${join(YARD, other)}`);
+    const ran: string[][] = [];
+    const run = async (s: Step) => (ran.push(s.args), { step: s, ok: s.args.at(-1) === other, seconds: 1, output: s.args.at(-1) === other ? "" : both });
+    const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 200, output: both }], new Set(), run, () => true);
+    expect(ran.map((a) => a.slice(4))).toEqual([[abs, join(YARD, other)], [games], [other]]);
+    expect([d!.machine, failLines(d!.output)]).toEqual([undefined, [games]]);
+  });
+
   it("is still the machine's when the worker died before any file, or was killed for want of memory", async () => {
     const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 200, output: crashed("SIGILL", null) }], new Set(), async (s) => ({ step: s, ok: false, seconds: 1, output: crashed("SIGILL", null) }), () => true);
     expect(d!.machine).toBe("a test worker killed by SIGILL twice, with no failing test");
