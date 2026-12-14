@@ -249,3 +249,27 @@ def test_a_bot_caster_pays_ward_when_it_can():
     t.resolve()
     assert all(land.state.tapped for land in lands)
     assert bear.zone == ZoneType.GRAVEYARD
+
+
+# --- "Counter target spell unless its controller pays", through the helper --
+
+def _their_bear_on_the_stack(t: Table, open_lands: int):
+    """The opponent, active, casts Bear Cub ({1}{G}) and keeps `open_lands`
+    Forests untapped; you have priority with Islands."""
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    t.state.active_player = t.opp.id
+    lands = t.lands("Forest", 2 + open_lands, owner=t.opp)
+    bear = t.card(FDN, "Bear Cub", ZoneType.HAND, owner=t.opp)
+    t.cast(bear, player=t.opp)
+    return bear, lands
+
+
+def test_confounding_riddle_counters_only_an_unpaid_spell():
+    """Confounding Riddle's counter mode countered with no chance to pay {4}."""
+    t = Table()
+    bear, lands = _their_bear_on_the_stack(t, open_lands=4)
+    t.lands("Island", 3)
+    t.cast(t.card("src.cards.lost_caverns_ixalan", "Confounding Riddle", ZoneType.HAND))
+    t.resolve(answers=[[1], [bear.id], ["pay"]])
+    assert bear.zone == ZoneType.BATTLEFIELD
+    assert all(land.state.tapped for land in lands)

@@ -37,6 +37,8 @@ from src.cards.interceptor_helpers import (
     ModeSpec,
     normalize_target,
     make_equipment_setup,
+    # Card helpers shared by the real sets
+    counter_unless_paid,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -5533,14 +5535,11 @@ def _confounding_riddle_mode_dig(state: GameState, caster_id: str, spell_id: str
 
 def _confounding_riddle_mode_counter(state: GameState, caster_id: str, spell_id: str, targets=None) -> list[Event]:
     """Counter target spell unless its controller pays {4}."""
-    if not targets:
+    target = state.objects.get(targets[0].id) if targets and targets[0] is not None else None
+    if target is None or target.zone != ZoneType.STACK:
         return []
-    tid = targets[0].id
-    return [Event(
-        type=EventType.COUNTER_SPELL_UNLESS_PAY,
-        payload={'target': tid, 'cost': '{4}'},
-        source=spell_id, controller=caster_id,
-    )]
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell_id,
+                               mana_cost="{4}")
 
 
 CONFOUNDING_RIDDLE = make_instant(
