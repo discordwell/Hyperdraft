@@ -19,7 +19,6 @@ import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import type { Speed } from "../timeline/durations.ts";
-import type { SkinId } from "../theme/skin.ts";
 
 /**
  * What every key this client keeps in the browser starts with (the save, the settings, the run log box's: runlog.ts).
@@ -193,8 +192,6 @@ export type Settings = {
   readonly volumes: Volumes;
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
-  /** The skin the page draws with from its next load (theme/skin.ts chooses it at start-up; `?skin=` overrides it). */
-  readonly skin: SkinId;
   /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
   readonly labels: boolean;
   /**
@@ -210,7 +207,6 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: "system",
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
   playWhenMuted: false,
-  skin: "B",
   labels: false,
   record: true,
 };

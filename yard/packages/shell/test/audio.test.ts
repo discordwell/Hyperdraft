@@ -4,7 +4,7 @@
 // run stands, obeys the sound settings, starts nothing before the first press, and plays nothing for a game with no
 // table it can play.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AudioSound, AudioTable, GameAudio, GameClient } from "../src/game.ts";
 import { DEFAULT_SETTINGS } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
@@ -99,6 +99,40 @@ describe("the shell's sound", () => {
     await flush();
     expect(p.player.probe().wants).toBe("hard");
     expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
+  });
+
+  it("counts no fault when a bed's start is cut short by the bed that takes its place", async () => {
+    vi.useFakeTimers();
+    try {
+      // A browser's media element: play() waits for the file, and a pause() before it plays rejects the play.
+      class Interrupting extends RecordingWorld {
+        override element(files: readonly string[]): HTMLMediaElement | null {
+          const el = super.element(files);
+          if (el === null) return null;
+          let reject: ((e: Error) => void) | null = null;
+          return Object.assign(el, {
+            play: () => new Promise<void>((_, no) => void (reject = no)),
+            pause: () => reject?.(new Error("AbortError: The play() request was interrupted by a call to pause().")),
+          });
+        }
+      }
+      const world = new Interrupting();
+      const { store } = testStore({ game: heard });
+      let press: (() => void) | null = null;
+      const player = installAudio(store, world, (fn) => ((press = fn), () => undefined))!;
+      store.newRun("regular");
+      press!();
+      await flush();
+      expect(player.probe().wants).toBe("fight");
+      store.toTitle();
+      await flush();
+      vi.advanceTimersByTime(2000);
+      await flush();
+      expect(player.probe().wants).toBe("home");
+      expect(player.probe().errors).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("waits for the first press to lay the page's bed", async () => {

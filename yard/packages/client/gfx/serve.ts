@@ -29,12 +29,8 @@ const TYPES: Readonly<Record<string, string>> = {
   ".map": "application/json",
 };
 
-/**
- * Serves dist/ on `port`. `skin` (YARD_E2E_SKIN) sends a page opened without `?skin=` to the same address with it, so
- * every page draws that skin and a spec's own `?skin=` still wins (README "Skins"). `dir` serves another build (the
- * resize capture's before and after, gfx/resize-capture.ts).
- */
-export function serve(port: number, skin = process.env["YARD_E2E_SKIN"], dir?: string): Promise<{ readonly url: string; close(): void }> {
+/** Serves dist/ on `port`. `dir` serves another build (the resize capture's before and after, gfx/resize-capture.ts). */
+export function serve(port: number, dir?: string): Promise<{ readonly url: string; close(): void }> {
   const root = dir === undefined ? dist : resolve(dir);
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
@@ -56,11 +52,6 @@ export function serve(port: number, skin = process.env["YARD_E2E_SKIN"], dir?: s
       return;
     }
     const rel = decodeURIComponent(url.pathname.slice(SUBPATH.length)) || "index.html";
-    if (skin !== undefined && rel === "index.html" && !url.searchParams.has("skin")) {
-      url.searchParams.set("skin", skin);
-      res.writeHead(302, { location: `${url.pathname}${url.search}` }).end();
-      return;
-    }
     const file = normalize(join(root, rel));
     if (!file.startsWith(root)) {
       res.writeHead(403).end();

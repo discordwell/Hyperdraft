@@ -717,106 +717,6 @@ export function cutFace(place: Place, block: number): Drawn {
   };
 }
 
-// ---- a scene with no final: its place, and who its lines name, from the cast's own finals (G2 r1 p1) ---------------
-
-/**
- * The finals a scene's stand-in is made of, each inlined as data: a stand-in is an SVG drawn as an image, which loads
- * nothing of its own. The places' plates and the house, and the idle of each figure a scene sets in its place.
- */
-const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(
-    import.meta.glob<string>(
-      [
-        "../../../../art-runs/yard-delve/final/voxel/char.{player,surveyor,smith,trader,delve_stone,delve_tor,delve_maren,delve_stowe,delve_household}.idle.webp",
-        "../../../../art-runs/yard-delve/final/voxel/bg.{meadow.night,caves.stair,oldcountry.hall,home.day}.webp",
-      ],
-      { eager: true, query: "?inline", import: "default" },
-    ),
-  ).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
-);
-
-/** A scene's place (its backdrop's final) and who stands in it, the player's side first, then what they face. */
-export type SceneCast = { readonly ground: string; readonly place: Place | null; readonly friends: readonly string[]; readonly foes: readonly string[]; readonly thing?: "lamp" | "door" };
-
-/**
- * Each scene of the story with no final of its own (`scene/<id>`, content/map.ts and acts.ts), by its picture's id: the
- * place it happens in and the people and things its lines name (bible/story.ts), each drawn from the cast stage's own
- * figure (G1). Regression (G2 r1 p1, looker-first-timer F3): every scene drew one empty meadow by day with a lamp post,
- * and the old man the lines named, the rocks round him, Marl speaking and Wren were in none of them.
- */
-export const SCENE_CAST: Readonly<Record<string, SceneCast>> = {
-  // An old tunnel: an old man with a lamp, and the rocks have him cornered; then Marl speaks.
-  "a1.mid": { ground: "bg.meadow.night", place: "fell", friends: ["player", "surveyor"], foes: ["delve_stone", "delve_stone"] },
-  // The bottom of the hole: rocks in a ring round something much bigger.
-  "a1.late": { ground: "bg.meadow.night", place: "fell", friends: ["player"], foes: ["delve_stone", "delve_tor", "delve_stone"] },
-  // After the fight in the old tunnel: the rocks are down, and Marl speaks (G2 r2, looker-rules 4: the scene after the
-  // fight drew the before scene's picture, the rocks still cornering him; drawn once content/map.ts gives it this id,
-  // ask G2-after-scene).
-  "a1.mid.after": { ground: "bg.meadow.night", place: "fell", friends: ["player", "surveyor"], foes: [] },
-  // The caves, and the stair: Marl says what is coming up.
-  "a2.open": { ground: "bg.caves.stair", place: "salt", friends: ["player", "surveyor"], foes: [] },
-  // Far down the stair, the Mason sets one stone on another.
-  "a2.call": { ground: "bg.caves.stair", place: "salt", friends: ["player", "surveyor"], foes: ["delve_maren"] },
-  // Marl's lamp on the stair, and Marl gone; the door in the floor at the stair's foot.
-  "a2.mid": { ground: "bg.caves.stair", place: "salt", friends: ["player"], foes: [], thing: "lamp" },
-  // After it: Marl's chalk on the step, and Wren alone on the stair.
-  "a2.mid.after": { ground: "bg.caves.stair", place: "salt", friends: ["player"], foes: [] },
-  "a2.late": { ground: "bg.caves.stair", place: "salt", friends: ["player"], foes: [], thing: "door" },
-  // No roof: Keld held the cellar.
-  "a3.open": { ground: "bg.home.day", place: null, friends: ["player", "smith"], foes: [] },
-  // The King in his hall with his keepers round him.
-  "a3.call": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player", "surveyor"], foes: ["delve_household", "delve_stowe", "delve_household"] },
-  // Marl finds the keystone, and the King's folk come for it.
-  "a3.mid": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player", "surveyor"], foes: ["delve_household", "delve_household"] },
-  // After it: the folk are beaten, and Wren carries the keystone on.
-  "a3.mid.after": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player", "surveyor"], foes: [] },
-  // His folk in rows before his hall, and the King behind them.
-  "a3.late": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player"], foes: ["delve_household", "delve_stowe", "delve_household"] },
-};
-
-/** How tall a figure stands in a scene, as a share of the picture's height: a person, and the big ones. */
-const SCENE_TALL: Readonly<Record<string, number>> = { surveyor: 0.44, smith: 0.46, trader: 0.46, delve_tor: 0.66, delve_stowe: 0.62, delve_maren: 0.6, delve_stone: 0.4 };
-
-/** A figure set in a scene: its idle final where the cast stage built it, else its stand-in's cubes. */
-function sceneFigure(id: string, x: number, foot: number, h: number, flip: boolean): string {
-  const url = INLINE[`char.${id}.idle`];
-  const aspect = FINAL_ASPECT[id] ?? familyAspect(lookOf(id === "player" ? "hero" : `enemy/${id}`).family);
-  const w = h * aspect;
-  const at = `x="${n(x - w / 2)}" y="${n(foot - h)}" width="${n(w)}" height="${n(h)}"`;
-  const turn = flip ? ` transform="translate(${n(2 * x)} 0) scale(-1 1)"` : "";
-  if (url !== undefined) return `<g data-figure="${id}"${turn}><image href="${url}" ${at} preserveAspectRatio="xMidYMax meet"/></g>`;
-  const key = id === "player" ? "hero" : `enemy/${id}`;
-  const { cols, rows } = cellsOf(lookOf(key));
-  const k = h / (rows + 2 * PAD);
-  return `<g data-figure="${id}"${turn}><g transform="translate(${n(x - ((cols + 2 * PAD) * k) / 2 + PAD * k)} ${n(foot - h + PAD * k)}) scale(${n(k)})">${silhouetteBody(key)}</g></g>`;
-}
-
-/**
- * A scene with no final, made of the cast's finals: its place's plate behind, the player's side standing at the left
- * facing right, what they face at the right facing left, their feet near one line.
- */
-function sceneStandIn(cast: SceneCast): Drawn {
-  return (size) => {
-    const { w, h } = size;
-    const ground = INLINE[cast.ground];
-    let body = ground !== undefined ? `<image href="${ground}" x="0" y="0" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMid slice"/>` : cast.place !== null ? "" : rect(0, 0, w, h, RUN.sky);
-    if (ground === undefined && cast.place !== null) body += `<image href="data:image/svg+xml;utf8,${encodeURIComponent(plateStandIn(cast.place)(size))}" x="0" y="0" width="${n(w)}" height="${n(h)}"/>`;
-    const foot = h * 0.94;
-    const person = h * 0.52;
-    const tall = (id: string): number => h * (SCENE_TALL[id] ?? person / h);
-    const step = w * 0.13;
-    // The stage draws every figure as built: Wren facing right, a foe facing left; the people the cast stage built face
-    // left too, so on Wren's side they are turned to face what she faces.
-    cast.friends.forEach((id, i) => (body += sceneFigure(id, w * 0.2 + i * step, foot - i * h * 0.02, tall(id), id !== "player")));
-    cast.foes.forEach((id, i) => (body += sceneFigure(id, w * 0.8 - (cast.foes.length - 1 - i) * step, foot - i * h * 0.02, tall(id), false)));
-    // A thing the lines name where no one stands: Marl's lamp left lit on the stair, the door set flat in the floor.
-    const s = h / 10;
-    if (cast.thing === "lamp") body += `<g data-thing="lamp">${cube(w * 0.68, foot - s * 1.4, s * 0.9, s * 0.9, INK.lamp, { key: true })}${rect(w * 0.68 + s * 0.3, foot - s * 0.5, s * 0.3, s * 0.5, INK.slateDeep)}</g>`;
-    if (cast.thing === "door") body += `<g data-thing="door">${cube(w * 0.6, foot - s * 0.7, s * 3.2, s * 0.7, INK.hair, { key: true })}${rect(w * 0.6 + s * 1.45, foot - s * 0.55, s * 0.3, s * 0.3, INK.lamp)}</g>`;
-    return svg(size, body, `0 0 ${n(w)} ${n(h)}`, "xMidYMid slice");
-  };
-}
-
 // ---- the tables -----------------------------------------------------------------------------------------------------
 
 export const art: ArtTable = {
@@ -829,11 +729,6 @@ export const art: ArtTable = {
     if (place !== null) return plateStandIn(place);
     if (finalOfKey(key) === ALIAS[RUN_ART]) return runStandIn;
     if (finalOfKey(key) === ALIAS[HOUSE_ART]) return houseStandIn;
-    // A row's scene and an act's opening (`scene/<id>`, content/map.ts and acts.ts) are panels too: the art run's (LN47).
-    if (key.startsWith("scene/")) {
-      const cast = SCENE_CAST[key.slice("scene/".length)];
-      return cast === undefined ? panelStandIn(key) : sceneStandIn(cast);
-    }
     if (key.startsWith("panel/")) return panelStandIn(key);
     if (key.startsWith("relic/")) return relicStandIn(key);
     if (key.startsWith("card/")) return cardStandIn(key);
@@ -853,7 +748,10 @@ const POSES = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const
 /** How each kin goes down once it is in its defeat pose: a stone thing back to stone, everything else fades. */
 const DEFEAT: { readonly [K in Kin]: DefeatLook } = { stone: "stone", person: "fade", beast: "fade" };
 
+import { Theatre } from "./skin/theatre.tsx";
+
 export const stage: StageTable = {
+  renderer: Theatre,
   // Every pose the style built for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
   poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => figureUrl(key, p) !== null)),
   // A struck figure flashes toward the skin's pale rime, never red (packet section 7).

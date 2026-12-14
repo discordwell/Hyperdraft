@@ -202,11 +202,17 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       now2.stop = (at) => {
         setTimeout(() => el.pause(), Math.max(0, (at - ctx.currentTime) * 1000) + 50);
       };
+      // A start cut short because the next bed took its place (the browser rejects a play() its pause() interrupted) is
+      // no fault: the bed it gave way to is the page's. Regression (the join of block world's two lines, 2026-12-13): NEW
+      // RUN, then START within the crossfade, logged "bed home: AbortError: The play() request was interrupted by a call
+      // to pause()".
       el.play().then(
         () => {
           if (this.bed === now2) fadeIn();
         },
-        (e: unknown) => fail(String(e)),
+        (e: unknown) => {
+          if (this.bed === now2) fail(String(e));
+        },
       );
       return;
     }

@@ -198,17 +198,17 @@
       }
     },
     "T4": {
-      "status": "running",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 128.4 s (120 s, scaled for load from outside the harness), with 5.4 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86))",
       "work": [
         "build"
       ],
-      "run": "wf_69d65497-fd0",
-      "started": "2026-12-14T00:00:07.569Z",
-      "progress": "2026-12-14T00:00:07.569Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-14T03:15:37.947Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -216,7 +216,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -225,7 +225,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-14T00:00:07.569Z",
         "cost": null
       },
       "listed": {

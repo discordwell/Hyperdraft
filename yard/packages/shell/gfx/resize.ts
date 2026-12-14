@@ -92,8 +92,12 @@ export function installRecorder(): void {
     let c: (Box & { bw: number; bh: number; dw: number; dh: number; blank: boolean }) | null = null;
     if (canvas !== null) {
       const r = canvas.getBoundingClientRect();
-      const cssW = parseFloat(canvas.style.width) || r.width;
-      const cssH = parseFloat(canvas.style.height) || r.height;
+      // The canvas's own size in the design box, before the box's scale: its style's pixels, or, for a canvas sized by
+      // a share of its stage ("100%", the 3D stage, cinema/stage.tsx), its laid-out size. Regression (the join of block
+      // world's two lines, 2026-12-13): "100%" read as 100 pixels asked a 1420-wide stage for a 250 by 250 buffer.
+      const px = (v: string, laid: number): number => (v.endsWith("px") ? parseFloat(v) : laid) || laid;
+      const cssW = px(canvas.style.width, canvas.clientWidth || r.width);
+      const cssH = px(canvas.style.height, canvas.clientHeight || r.height);
       c = { ...box(r), bw: canvas.width, bh: canvas.height, dw: cssW, dh: cssH, blank: blank.get(canvas) === true };
       const probe = w.__yard?.stage?.() ?? null;
       if (probe !== null) for (const f of probe.figures) if (f.alpha > 0) figures[f.id] = [r.x + (f.x * r.width) / cssW, r.y + (f.y * r.height) / cssH];

@@ -7,7 +7,7 @@
 // `wordsProblems`: "Drag a card from your hand onto a block." failed it on its first drawing). Each goes when the player
 // has done what it says: `lay` once a card is laid, `work` once a Work is pressed, `dig` once a card digs the seam's face
 // (read off each step, `hintsAfter`). They show only in the run's first fight, the first dig being that fight's seam.
-// The slice keeps what is done (`Local.hintsDone`) over a reload; across runs it waits on the shell (ask
+// The slice keeps what is done (`Local.hintsDone`) on the device, across runs and reloads (`Slice.device`; ask
 // G2-device-flags).
 //
 // Where a hint stands (the G2 fight unit, 2026-12-12): on the ground right of Work, on the course's row, the one room of
