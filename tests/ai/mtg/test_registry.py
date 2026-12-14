@@ -83,3 +83,30 @@ def test_a_random_pair_replays_under_two_hash_seeds():
     assert first[2:] == ["", ""]
     assert first == second
     assert first[0] != first[1]
+
+
+def test_a_legacy_answer_the_engine_refuses_is_asked_again_as_the_priority_loop_does():
+    """The ladder's random-against-legacy run met "Bitter Triumph: nothing happened" from the
+    legacy seat and stopped the game with an error; run_turn's loop refuses such an answer and asks
+    the seat again. Here the legacy bot's first priority answer names a card it cannot cast."""
+    from src.ai import AIEngine
+    from src.ai.strategies import MidrangeStrategy
+    from src.engine.priority import ActionType, PlayerAction
+
+    class Stubborn(AIEngine):
+        refused = 0
+
+        def get_action(self, player_id, state, legal):
+            if not self.refused:
+                self.refused = 1
+                library = state.zones[f"library_{player_id}"].objects
+                return PlayerAction(type=ActionType.CAST_SPELL, player_id=player_id, card_id=library[0])
+            return super().get_action(player_id, state, legal)
+
+    seed = 5
+    x, y = R.pairings()[3]
+    legacy = Stubborn(MidrangeStrategy(), "hard")
+    match = R.build_match(seed, x, y, R.BOTS["random"](seed, x), legacy)
+    played = R.play(match, Caps(turns=10, decisions=R.CAPS.decisions), Meter(["random", "legacy"],
+                                                                                 collections.defaultdict(list)))
+    assert legacy.refused == 1 and played.calls[1] > 1

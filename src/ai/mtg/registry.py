@@ -20,12 +20,14 @@ Play.
   ``ai_players`` and the ``AIEngine`` handlers wired as the conftest wires them, each handler
   call metered. Its mulligan is the engine's default rule (``Game._default_mulligan_decision``),
   not the server's land-count rule.
-- A game with a port bot starts with ``PORT.start`` and is played a decision at a time
-  (``bench.play_port``'s loop). A legacy seat is in ``ai_players``, so the engine answers its
-  pending choices; at its priority, attack, block and mulligan decisions a thin ``_Legacy`` hands
-  ``AIEngine`` the engine's own legal list and applies its answer by the port's action id (an
-  answer the port does not list, such as a cast with the bot's own targets, is applied by its id
-  all the same).
+- A game with a port bot starts with ``PORT.start`` and is played a decision at a time with
+  ``bench.play_port``'s loop and caps. A legacy seat is in ``ai_players``, so the engine answers
+  its pending choices; at its priority, attack, block and mulligan decisions a thin ``_Legacy``
+  hands ``AIEngine`` the engine's own legal list and applies its answer by the port's action id
+  (an answer the port does not list, such as a cast with the bot's own targets, is applied by its
+  id all the same). A legacy answer the engine refuses ("Bitter Triumph: nothing happened") is
+  asked again, as ``run_priority_loop`` asks again; the loop's eight-in-a-row rule then passes
+  for it. A port bot's refused action is an error, as in ``play_port``.
 
 Caps (``CAPS``), measured 2026-12-14 on this registry (MTG-9's report, "The registry"): legacy
 against legacy on all 36 pairings with two seeds each, to a cap of 60 turns (``turn_number``, each
@@ -45,7 +47,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, Meter, Played, RandomLegal, RefusedAction, play_port
+from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, Meter, Played, RandomLegal, RefusedAction
 from src.ai.core.fork import game_ids, renumber
 from src.ai.core.port import Action, Decision
 from src.ai.core.seeds import bot_rng
@@ -215,10 +217,26 @@ def _ended(game: Game, seats: list[str], calls: list[int]) -> Played:
 
 
 def _play_port(match: Match, caps: Caps, meter: Meter) -> Played:
+    """``bench.play_port``'s loop, but a legacy seat's refused answer is asked again."""
     game = match.game
     PORT.start(game)
+    seats = list(match.bots)
     bots = {seat: bot if _is_port(bot) else _Legacy(bot) for seat, bot in match.bots.items()}
-    return play_port(game, PORT, bots, caps, meter)
+    calls = [0] * len(seats)
+    while (decision := PORT.decision(game)) is not None:
+        if game.state.turn_number > caps.turns:
+            return Played(None, TURN_CAP, caps.turns, tuple(calls))
+        if sum(calls) >= caps.decisions:
+            return Played(None, DECISION_CAP, game.state.turn_number, tuple(calls))
+        k = seats.index(decision.seat)
+        bot = bots[decision.seat]
+        with meter.call(k):
+            action = bot.decide(game, decision, PORT)
+        calls[k] += 1
+        result = PORT.apply(game, action)
+        if not result.ok and not isinstance(bot, _Legacy):
+            raise RefusedAction(f"{decision.seat} chose {action.id} ({action.label}); refused: {result.reason}")
+    return _ended(game, seats, calls)
 
 
 def casts(match: Match) -> list[dict[str, int]]:
