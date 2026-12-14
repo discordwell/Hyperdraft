@@ -51,3 +51,18 @@ pack (14 reward cards) with one player and 40 runs an arm in blocks of 10, the c
 dead, 14 cards) of 4 chunks, 64 chunks, and the second wave reads each failing card grown; the second census after the
 three-card change reads 0 chunks from its cache and plays them all, though 13 of 16 first-wave arms (all but the three
 cards') could not have changed. Fixture: packages/discover/test/fixtures/round.ts (YARD_HZ_ROUND=three).
+
+Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strongest player, 40 runs an arm, blocks of 10,
+2 workers: 76 chunks (64 first wave, 12 grown) in 229 s. After the three-card change on the same cache: 76 chunks,
+0 cached, 229 s. The first content again: 76 of 76 from the cache. Theory right.
+
+## Step 2: changed-only arms (built: src/standing.ts, src/arm-standing.ts; census and growth bins)
+
+- c?: standing.test.ts 6 of 6 on the box (38 s, greedy player): three cards make three first-wave arms again, each
+  kept arm the very runs a fresh census plays; one card one arm; starter and foe changes run the paired sample; a
+  rename every run meets moves nothing and the arms stand, the page naming the content they were read on; asked in
+  full nothing stands on it; an engine change makes all and says why.
+- Theory for the bin on the probe pack after the three-card change, changed only: the three cards' arms (12 chunks),
+  the replay (2 one-block arms), and the grown arms (they draft the whole pool by the census's table, so any pool
+  change makes them again: grown:dead and each failing card's, about 12 chunks): about 26 of 76 chunks, a third of
+  the time, about 80 s against 229.
