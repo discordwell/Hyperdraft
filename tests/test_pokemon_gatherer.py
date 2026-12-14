@@ -45,7 +45,7 @@ def test_set_detail_svs_breakdown():
     body = r.json()
     assert body["code"] == "SVS"
     assert body["card_count"] == 40
-    # SVS has 20 Pokemon, 12 Trainers, 8 Energy (Pidgeot ex was dropped, PKM-5).
+    # SVS has 20 Pokemon, 12 Trainers, 8 Energy (PKM-5 dropped a Stage 2 whose Stage 1 no pool held).
     assert body["supertype_breakdown"]["Pokemon"] == 20
     assert body["supertype_breakdown"]["Trainer"] == 12
     assert body["supertype_breakdown"]["Energy"] == 8
