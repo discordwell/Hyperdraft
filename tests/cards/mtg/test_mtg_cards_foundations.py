@@ -156,3 +156,34 @@ def test_vivien_reid_digs_for_a_creature_destroys_a_flyer_and_makes_her_emblem()
     assert vivien.zone == ZoneType.GRAVEYARD  # 0 loyalty
     assert _pt(mine, t) == (4, 4) and _pt(bear, t) == (2, 2)
     assert all(has_ability(mine, k, t.state) for k in ("vigilance", "trample", "indestructible"))
+
+
+@card_test(FDN, "Burst Lightning", text_sha="17dac5bb4f99555906182912ad5a200bbe1a0d2f3cd6523564c4871f88e2a54a")
+@covers("Kicker {4} (You may pay an additional {4} as you cast this spell.)",
+        "Burst Lightning deals 2 damage to any target.",
+        "If this spell was kicked, it deals 4 damage instead.")
+def test_burst_lightning_deals_2_or_4_when_kicked():
+    """The kicker is asked as it is cast (its own CAST, optional_cost_on_cast);
+    the cast path's own offer of it is MTG-20's."""
+    from src.engine.targeting import Target
+    for kick, dealt, tapped in ((True, 4, 5), (False, 2, 1)):
+        t = Table()
+        burst = t.card(FDN, "Burst Lightning", ZoneType.HAND)
+        t.lands("Mountain", 5)
+        t.cast(burst)
+        asked = []
+        t.answer([t.opp.id], lambda c: asked.append(c.prompt) or [kick])  # the target, then the kicker
+        assert asked and "kicker {4}" in asked[0]
+        with play(t.game):
+            t.resolve()
+        assert t.life(t.opp) == 20 - dealt, kick
+        assert sum(land.state.tapped for land in t.battlefield(t.you)) == tapped
+
+    # A bot with five lands kicks.
+    t = Table()
+    burst = t.card(FDN, "Burst Lightning", ZoneType.HAND)
+    t.lands("Mountain", 5)
+    t.game.priority_system.ai_players.add(t.you.id)
+    t.cast(burst, [Target(id=t.opp.id, is_player=True)])
+    t.resolve()
+    assert t.life(t.opp) == 16

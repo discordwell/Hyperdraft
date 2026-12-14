@@ -69,7 +69,7 @@ from src.cards.interceptor_helpers import (
     # Replacement effects (general "if X would happen, Y instead")
     make_replacement_effect,
     # Card helpers shared by the real sets
-    topmost_spell,
+    optional_cost_on_cast, topmost_spell,
 )
 
 from src.engine.spell_resolve import (
@@ -10883,6 +10883,8 @@ BURST_LIGHTNING = make_instant(
     mana_cost="{R}",
     colors={Color.RED},
     text="Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
+    setup_interceptors=lambda obj, state: [optional_cost_on_cast(
+        obj, "{4}", "Burst Lightning: pay kicker {4} to deal 4 damage instead of 2?", "kicked")],
     resolve=burst_lightning_resolve,
     target_requirements=[target_any(count=1)],
 )
