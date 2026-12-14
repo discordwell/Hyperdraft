@@ -60,7 +60,7 @@ the base's and the card's numbers are not); a per-reading paired sample (one sam
 - The sample on the planted rounds (`packages/discover/test/fixtures/sample-read.ts`, box, 40 runs an arm, greedy
   player). Theory first: the starter round re-deals nearly every run, so moved; the foe round (the boss's foe +10
   health) moved too, less surely; the rename 0. Read: the starter moved (the bare starter against the dead card by
-  0.757, noise 0.254; Heavy Block by 1.660, noise 0.404), all 9 arms made again; the foe did not (the most, -0.051
+  0.757, noise 0.254; card k03 by 1.660, noise 0.404), all 9 arms made again; the foe did not (the most, -0.051
   against 0.498), all 9 kept and marked as read on the earlier content; the rename 0.000, kept. Wrong on the foe: the
   greedy player's runs seldom reach the boss, so few runs change. On 30 runs a reading's shift spreads about twice as
   wide as the measure's own interval, so a change that re-deals most runs reads as moved: the sample keeps readings
