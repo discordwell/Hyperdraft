@@ -12,7 +12,7 @@ commands `yard/notes/harness-HY-a.commands.sh`.
 | Item | What | Commits |
 |---|---|---|
 | T5-away-runs-live | `harness/test/machine/away-runs.test.ts` names the fixture games `stub` and `stub-map`; `live-games.test.ts` was red on its five lines, green after. | `4b50999f3` |
-| HY-1a | A gate's measures job that ends with no result on each of its starts (2; 6 when each ran past its wall budget, or could not start) holds the stage at its gate (`MEASURES_FAILED_HOLD`, at-gate) and halts the run for the machine, naming the job's log (from the repository's root) and its last three lines, with the one command: `pnpm yard advance --game <g> --regate <S> --why "<what mended the measure>"`. No check reads anything and no round is opened. A regate starts the job again with its starts counted afresh. Every gate check run by `advance` runs with `YARD_NO_INLINE_MEASURE=1` (`run/verdict.ts NO_INLINE_MEASURE`, `inlineMeasureBarred`); builder B's readers then make nothing and read `verdict.harness-unread` (B's `ce1ea69d6`). No measure stays in line: a short one fails twice the same way, and the flag is one rule. | `54154e8c1` |
+| HY-1a | A gate's measures job that ends with no result on each of its starts (2; 6 when each ran past its wall budget, or could not start) holds the stage at its gate (`MEASURES_FAILED_HOLD`, at-gate) and halts the run for the machine, naming the job's log (from the repository's root) and its last three lines, with the one command: `pnpm yard advance --game <g> --regate <S> --why "<what mended the measure>"`. No check reads anything and no round is opened. A regate starts the job again with its starts counted afresh. A lane whose `harness/jobs/gate.ts` throws holds the same way, naming what it printed (`a8a3409d4`). Every gate check run by `advance` runs with `YARD_NO_INLINE_MEASURE=1` (`run/verdict.ts NO_INLINE_MEASURE`, `inlineMeasureBarred`); builder B's readers then make nothing and read `verdict.harness-unread` (B's `ce1ea69d6`). No measure stays in line: a short one fails twice the same way, and the flag is one rule. | `54154e8c1`, `a8a3409d4` |
 | HY-1b | `harness/jobs/estimate.ts`: each chunk priced in this machine's thread-seconds from B's `lastTiming` (the tool's timing file, else a done progress file's quartiles) for a lab tool's chunk (`JobChunk.lab`), else from its own chunk file in an earlier job of the game (`ChunkFile.machine` now says where it ran), else the spec's flat figure, said so; a time made elsewhere scaled by the two machines' speeds. The wall budget of a start is twice the estimate where the job runs, at least 0.5 h, once any chunk is priced from a run; else the spec's own. | `6fbcadb0b` (B's `6f6b82ad8` cherry-picked as `fbc7bb959`) |
 | HY-1c, HX-NH2 | The machines file gains `here: { jobs, speed }`, each machine's `jobs` and `speed: { seconds, measured, by }`, and `measures` may list several. `pnpm yard machines --measure` plays the sim's step bench on the stub game on one worker here and on each machine under its rules and writes the speeds; `pnpm yard machines` lists them with the jobs running at each (`run/jobs-at.ts`: each `yard job` records itself at its place for its life, outside the repository). Each place is priced by its speed a worker and the even share of its workers beside the jobs running there; the job prints `where: here about … h (…); box about … h (…): box would finish first` before its first chunk and runs there, or here when that machine runs its most jobs already, said. The ladder's chunks (A5, F2) and A2's pilot chunks are `measure` now, so they go too; `away.ts` passes `YARD_MACHINE` so a tool's timing names where it ran. | `6fbcadb0b` |
 | HY-2 | `run/record-path.ts`: a record's path is from the repository's root, `lane:` (a lane's root), `scratch:` (the lanes' folder), `~`, or `<a session's scratchpad>`; `recordText` writes every path of this machine under a known root (every checkout and lane git lists, the lanes' folder, the home folder, an old checkout's path by the repository's own folders) and nothing else; `readRecordPath` and `treePath` read every form and the old absolute one. Writers: `advance` writes a workflow's result in the form (each seat's `report` from the repository's root); the commit of a run's folder (`run-folder.ts`) writes the form into its changed files, never into a signed result or a job's plan, and refuses an absolute folder, this machine's host name, a machine file's ssh alias or an address by `file:line (kind)`; the brief tells seats to name files from the lane's root or `run/`. Readers: `parseResult`'s shrinks read every form; job plans already read their own. `pnpm yard records --relative [--game] [--runs]` rewrites the committed records. Plant: `harness/plants/records/machine-names.txt` (seven lines and this machine's own name, each refused). | `1a37cc8f9`, `042534b0c` |
@@ -43,8 +43,12 @@ commands `yard/notes/harness-HY-a.commands.sh`.
 
 - B's `6f6b82ad8` is in this branch as `fbc7bb959` (the estimate reads `lastTiming`); the merge sees it twice.
 - B's lines in A's files are done here (`GATE_MEASURES`, `walkStep`).
-- HX-NH1: C has not built the stage contract's registry check; T7.md keeps "the input loop holds both". When C lands
-  it, T7.md's 3D paragraph says the gate checks the contract (the page is at 499 words: trade a word).
+- C's T7 line is taken with the tool's own folder (the run folder), not `--out <report folder>`: the handoff reads the
+  one it replaces from there, so a fix round's change list is against the last round's; the report names it.
+- HX-NH1 is built by neither A nor C: it needs a record kind `stage` in `harness/run/records.ts` and `loops/client.ts`
+  (A's folders) whose plan runs the stage contract's browser spec at the gate, which C's report designs. T7.md keeps
+  "the input loop holds both"; once built, its 3D paragraph says the gate checks the contract (the page is at 499
+  words: trade a word).
 - HY-3: the lines to write the handoff again in `A1.md`, `A3.*.md` and `A4.md` are B's.
 - HY-2, B's part: a check that reads a path out of a run record (`checks/content/lab-result.ts`, a fixer's items)
   reads it with `readRecordPath` or `treePath` (`harness/run/record-path.ts`).
@@ -58,12 +62,12 @@ trace and text digest cannot move from A's changes.
 
 ## Not built
 
+- HX-NH1's record at the gate (above): the stage contract still runs only in the input loop.
+
 - A job's own fence over its chunks (HX-NH3's A part): a chunk past its estimate is not named stuck; the tools'
   fences still name theirs.
 - A stage job's plan (`results/<S>/r<n>/p<k>.job.json`) keeps its lane folder as a path from the plan's own folder
   (`../../…/<the lanes' folder>/…/yard`): no account and no host, but not a `lane:` form.
-- A gate whose `harness/jobs/gate.ts` throws in the lane goes on with no job; B's readers then hold it as
-  harness-unread rather than naming the throw.
 
 ## Each live game at the merge
 
