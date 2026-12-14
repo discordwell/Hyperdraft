@@ -415,10 +415,45 @@ function LiquidityPips({ current, max }: { current: number; max: number }) {
   );
 }
 
+/**
+ * The Derivatives attached to a Trader, as badges on its tile: one per
+ * Derivative name, an icon with a count for more than one copy. Hover names
+ * it; right-click opens its card box, not the Trader's.
+ */
+function DerivativeBadges({
+  derivatives,
+  onShowDetail,
+}: {
+  derivatives: CardData[];
+  onShowDetail?: (card: CardData) => void;
+}) {
+  const byName = new Map<string, CardData[]>();
+  for (const d of derivatives) byName.set(d.name, [...(byName.get(d.name) ?? []), d]);
+  return (
+    <>
+      {[...byName.entries()].map(([name, copies]) => (
+        <span
+          key={name}
+          title={name}
+          onContextMenu={onShowDetail ? (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onShowDetail(copies[0]);
+          } : undefined}
+          className="inline-flex items-center border border-teal-500/70 bg-black/80 px-1 font-mono text-[10px] font-bold text-teal-300"
+        >
+          ◆{copies.length > 1 ? copies.length : ''}
+        </span>
+      ))}
+    </>
+  );
+}
+
 /** Trader tile on the Trading Floor. */
 function TraderTile({
   card,
   isMe,
+  derivatives = [],
   selected = false,
   selectable = false,
   isAttacker = false,
@@ -427,6 +462,8 @@ function TraderTile({
 }: {
   card: CardData;
   isMe: boolean;
+  /** The Derivatives attached to this Trader. */
+  derivatives?: CardData[];
   selected?: boolean;
   selectable?: boolean;
   isAttacker?: boolean;
@@ -487,8 +524,11 @@ function TraderTile({
             />
           </div>
         )}
-        {/* Pushdown so the type/status row sits in the lower vignette */}
-        <div className="h-8" />
+        {/* Pushdown so the type/status row sits in the lower vignette; the
+            attached Derivatives' badges sit at its foot */}
+        <div className="flex h-8 items-end gap-1">
+          <DerivativeBadges derivatives={derivatives} onShowDetail={onShowDetail} />
+        </div>
         <div className="flex items-center justify-between text-[9px] uppercase tracking-wider">
           <span className="text-sky-300/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">TRADER</span>
           {sick && <span className="text-slate-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">FRESH</span>}
@@ -871,6 +911,7 @@ function TradingFloorRow({
   assets,
   structures,
   isMe,
+  derivativesByHost,
   attackerIds,
   selectableIds,
   onClickTrader,
@@ -883,6 +924,8 @@ function TradingFloorRow({
   assets: CardData[];
   structures: CardData[];
   isMe: boolean;
+  /** The attached Derivatives, by host id. */
+  derivativesByHost: Map<string, CardData[]>;
   /** Traders marked ATK; a marked Trader stays clickable so it can be taken back. */
   attackerIds: string[];
   selectableIds: Set<string>;
@@ -951,6 +994,7 @@ function TradingFloorRow({
                 key={c.id}
                 card={c}
                 isMe={isMe}
+                derivatives={derivativesByHost.get(c.id)}
                 selected={marked}
                 selectable={selectableIds.has(c.id)}
                 isAttacker={marked}
@@ -1075,6 +1119,18 @@ export function FinanceGameBoard({
     for (const c of gameState.battlefield) m.set(c.id, c);
     return m;
   }, [gameState.battlefield]);
+
+  // The attached Derivatives, by host: mode_state maps each Derivative's id
+  // to its host's while any is attached.
+  const attachments = gameState.mode_state?.finance_attachments as Record<string, string> | undefined;
+  const derivativesByHost = useMemo(() => {
+    const m = new Map<string, CardData[]>();
+    for (const [derivId, hostId] of Object.entries(attachments ?? {})) {
+      const deriv = cardsById.get(derivId);
+      if (deriv) m.set(hostId, [...(m.get(hostId) ?? []), deriv]);
+    }
+    return m;
+  }, [attachments, cardsById]);
 
   const selectableMyTraders = useMemo(
     () => new Set(isMyTurn && !isCombatBlockStep && inTradingSession ? myTraders.filter(canAttack).map((c) => c.id) : []),
@@ -1332,6 +1388,7 @@ export function FinanceGameBoard({
                 (c) => c.controller === opponentId && c.types.some((t) => t === 'FIN_STRUCTURE'),
               )}
               isMe={false}
+              derivativesByHost={derivativesByHost}
               attackerIds={[]}
               selectableIds={NO_TRADERS}
               onShowDetail={setDetailCard}
@@ -1352,6 +1409,7 @@ export function FinanceGameBoard({
               assets={myAssets}
               structures={myStructures}
               isMe
+              derivativesByHost={derivativesByHost}
               attackerIds={attackerIds}
               selectableIds={selectableMyTraders}
               onClickTrader={handleMyTraderClick}

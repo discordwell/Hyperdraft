@@ -543,6 +543,47 @@ describe('The attack controls come first', () => {
   });
 });
 
+describe('A Derivative attached to a Trader', () => {
+  const amp = card('dv', 'Speed Amplifier', 'p1', { types: ['FIN_DERIVATIVE'], power: null, toughness: null });
+  const tape = card('dt', 'Ticker Tape Derivative', 'p1', { types: ['FIN_DERIVATIVE'], power: null, toughness: null });
+  const hedge = card('dh', 'Delta Hedge', 'p2', { types: ['FIN_DERIVATIVE'], power: null, toughness: null });
+
+  it('shows on its host as a badge named on hover, whose right-click opens its card box', () => {
+    render(<FinanceGameBoard {...props({
+      gameState: {
+        ...gameState(),
+        battlefield: [traderA, traderB, enemy, amp, tape, hedge],
+        mode_state: { finance_attachments: { dv: 'a', dt: 'a', dh: 'e' } },
+      },
+    })} />);
+
+    const onAlpha = within(faceOf('Alpha Desk'));
+    expect(onAlpha.getByTitle('Speed Amplifier')).toBeInTheDocument();
+    expect(onAlpha.getByTitle('Ticker Tape Derivative')).toBeInTheDocument();
+    expect(within(faceOf('Rival Desk')).getByTitle('Delta Hedge')).toBeInTheDocument();
+    expect(within(faceOf('Beta Desk')).queryByTitle(/Amplifier|Tape|Hedge/)).toBeNull();
+
+    fireEvent.contextMenu(onAlpha.getByTitle('Speed Amplifier'));
+    expect(cardBox()).toHaveTextContent('Speed Amplifier');
+    expect(cardBox()).not.toHaveTextContent('Alpha Desk');
+  });
+
+  it('counts copies of one Derivative on one badge', () => {
+    const amp2 = { ...amp, id: 'dv2' };
+    render(<FinanceGameBoard {...props({
+      gameState: {
+        ...gameState(),
+        battlefield: [traderA, traderB, enemy, amp, amp2],
+        mode_state: { finance_attachments: { dv: 'a', dv2: 'a' } },
+      },
+    })} />);
+
+    const badge = within(faceOf('Alpha Desk')).getByTitle(/Speed Amplifier/);
+    expect(badge).toHaveTextContent('2');
+    expect(within(faceOf('Alpha Desk')).getAllByTitle(/Speed Amplifier/)).toHaveLength(1);
+  });
+});
+
 // ---- The board at rest, mid-game: the word count may not rise ------------
 
 const REST_HAND_TEXT = [
