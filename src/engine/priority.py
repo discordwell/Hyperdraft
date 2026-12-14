@@ -12,6 +12,7 @@ Rules:
 - When all players pass with stack items, top item resolves
 """
 
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING, Any
 from enum import Enum, auto
@@ -72,8 +73,11 @@ from .spree import (
     is_spree_card as _spree_is_card,
     get_spree_modes as _spree_get_modes,
     get_spree_minmax as _spree_get_minmax,
-    get_chosen_spree_modes as _spree_get_chosen,
     open_spree_choice as _spree_open_prompt,
+    record_spree_choice as _spree_record_modes,
+    record_spree_targets as _spree_record_targets,
+    spree_is_castable as _spree_is_castable,
+    spree_mode_targets as _spree_mode_targets,
     total_spree_extra_cost as _spree_total_extra_cost,
 )
 # === Conspire (W29) ===
@@ -561,7 +565,6 @@ class PrioritySystem:
         the first pick's controller, "same mana value" pin the second
         filter's MV to the first pick's MV).
         """
-        import dataclasses
         from .pending_choice_helpers import create_choice_and_resolve
         from .targeting import Target, resolve_target_requirement_spec
 
@@ -602,43 +605,7 @@ class PrioritySystem:
                 )
             return []
 
-        # Build options for the modal. Players get a display label; objects
-        # use their name.
-        options: list[dict] = []
-        for tid in legal_ids:
-            obj = self.state.objects.get(tid)
-            if obj is not None:
-                label = getattr(obj, "name", None) or tid
-                # divide_allocation renderer reads ``name``/``type``/``life``
-                # to render +/- target chips. Emit them on every option so a
-                # divide-damage req gets a useful UI.
-                option = {"id": tid, "label": label, "name": label}
-                if hasattr(obj, "characteristics"):
-                    chs = obj.characteristics
-                    if chs.toughness is not None:
-                        option["life"] = (chs.toughness or 0) - int(
-                            getattr(obj.state, "damage", 0) or 0
-                        )
-                    option["type"] = (
-                        "creature"
-                        if any(
-                            t.name == "CREATURE"
-                            for t in getattr(chs, "types", set()) or set()
-                        )
-                        else "permanent"
-                    )
-            else:
-                player = self.state.players.get(tid)
-                label = getattr(player, "name", None) or f"Player {tid[:8]}"
-                option = {
-                    "id": tid,
-                    "label": label,
-                    "name": label,
-                    "type": "player",
-                }
-                if player is not None:
-                    option["life"] = getattr(player, "life", 0)
-            options.append(option)
+        options = self._target_options(legal_ids)
 
         priority_sys = self
         # Snapshot for the handler closure.
@@ -846,7 +813,6 @@ class PrioritySystem:
             - ``None`` no choice emitted (no requirements, no legal targets
               for a non-optional req).
         """
-        import dataclasses
         from .pending_choice_helpers import create_choice_and_resolve
         from .targeting import Target, resolve_target_requirement_spec
 
@@ -1188,7 +1154,6 @@ class PrioritySystem:
         the activation with the picks. A step with exactly as many candidates
         as it needs is paid without asking. A bot seat is answered at once
         (``create_choice_and_resolve`` with ``heuristic_pick``)."""
-        import dataclasses
         from .activated import cost_candidates
         from .pending_choice_helpers import create_choice_and_resolve
 
@@ -1670,11 +1635,13 @@ class PrioritySystem:
             ))
         # === end W7 ===
 
-        # A spell whose required targets cannot be chosen is not offered.
+        # A spell whose required targets cannot be chosen, or a Spree spell
+        # with too few modes the caster can choose, is not offered.
         actions = [
             a for a in actions
             if a.type != ActionType.CAST_SPELL
-            or self._required_targets_exist(self.state.objects[a.card_id], player_id)
+            or (self._required_targets_exist(self.state.objects[a.card_id], player_id)
+                and self._spree_castable(self.state.objects[a.card_id], player_id, a.mana_cost))
         ]
 
         # Check if player can play lands
@@ -2298,6 +2265,14 @@ class PrioritySystem:
             )
             return choosable >= min_modes
         return True
+
+    def _spree_castable(self, card, player_id: str, cost: Optional[ManaCost]) -> bool:
+        """A Spree spell needs ``min_modes`` modes the caster can choose now,
+        their costs added to ``cost`` (``spree.spree_is_castable``)."""
+        if not _spree_is_card(card):
+            return True
+        base = cost if cost is not None else ManaCost.parse(card.characteristics.mana_cost or "")
+        return _spree_is_castable(card, self.state, player_id, base)
 
     def _targets_can_be_chosen(self, reqs: list, card, player_id: str) -> bool:
         """Whether each of ``reqs`` can be met now, walked the way the cast
@@ -3092,37 +3067,29 @@ class PrioritySystem:
         delve_exile_count = self._delve_discount(card, action.player_id, paid_cost)
         paid_cost = self._reduce_generic_cost(paid_cost, delve_exile_count)
 
-        # === Spree cost-per-mode (W12) ===
-        # OTJ Spree: "Choose one or more additional costs" — each chosen mode
-        # adds its own mana cost AND its effect to the spell. We must prompt
-        # the caster BEFORE the standard cost plan is built, then add the
-        # chosen modes' total surcharge to ``extra_mana`` so it gets paid as
-        # part of the cast. The chosen-mode list is stashed on
-        # ``state.turn_data`` so the spell's resolve callable can dispatch
-        # the right effects when it resolves.
+        # === Spree (OTJ) ===
+        # The modes are chosen, then each chosen mode's targets (CR 601.2c),
+        # before any cost is paid; each answer re-enters this method with the
+        # choice on the action (``spree_modes``, ``spree_targets``). The
+        # chosen modes' costs are added to the spell's.
         spree_extra_mana = ManaCost()
         if _spree_is_card(card):
             spree_modes = _spree_get_modes(card)
-            cap_min, cap_max = _spree_get_minmax(card)
-            recorded = _spree_get_chosen(self.state, card.id)
-            if recorded is None:
-                # First pass: open the mode prompt. The choice handler will
-                # record the selection and re-invoke this method for a second
-                # pass; while the prompt is open we return [].
+            picked = action.data.get('spree_modes')
+            if picked is None:
                 if self.state.pending_choice is not None:
                     return []
-                self_action = action  # captured for closure
-                paid_cost_capt = paid_cost  # capture pre-spree base for prompt affordability
+                cap_min, cap_max = _spree_get_minmax(card)
 
                 def _on_spree_chosen(indices: list, _state: GameState) -> list[Event]:
-                    # Re-enter the cast pipeline now that modes are recorded.
-                    return self._handle_cast_spell_sync(self_action)
+                    return self._handle_cast_spell_sync(
+                        dataclasses.replace(action, data={**action.data, 'spree_modes': list(indices)}))
 
                 events = _spree_open_prompt(
                     obj=card,
                     state=self.state,
                     caster=action.player_id,
-                    base_cost=paid_cost_capt,
+                    base_cost=paid_cost,
                     modes=spree_modes,
                     min_modes=cap_min,
                     max_modes=cap_max,
@@ -3130,13 +3097,18 @@ class PrioritySystem:
                 )
                 if events:
                     self._emit_cost_events(events)
-                # If no prompt was opened (no affordable mode), the spell is
-                # uncastable; otherwise the prompt is now pending.
+                # With too few modes to choose no prompt opens, and the cast
+                # changes nothing.
                 return []
-            else:
-                # Second pass: chosen modes are recorded; compute the
-                # combined mode cost and roll into extra_mana.
-                spree_extra_mana = _spree_total_extra_cost(spree_modes, recorded)
+            chosen_targets = dict(action.data.get('spree_targets') or {})
+            for idx in picked:
+                mode = spree_modes[idx]
+                if mode.targets_required > 0 and idx not in chosen_targets:
+                    return self._ask_spree_targets(action, card, idx, mode, chosen_targets)
+            if not action.targets:
+                action = dataclasses.replace(action, targets=[
+                    list(chosen_targets[idx]) for idx in picked if idx in chosen_targets])
+            spree_extra_mana = _spree_total_extra_cost(spree_modes, picked)
         # === end Spree ===
 
         # Build additional cost plan(s).
@@ -3191,6 +3163,58 @@ class PrioritySystem:
             exile_on_leave_stack=exile_on_leave_stack,
             delve_exile_count=delve_exile_count,
         )
+
+    def _ask_spree_targets(self, action: PlayerAction, card, idx: int, mode, chosen: dict) -> list[Event]:
+        """Ask the targets of the chosen Spree mode ``idx`` and re-enter the
+        cast with them. With fewer legal targets than the mode takes, the cast
+        changes nothing. A bot seat takes the first legal targets."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        legal = _spree_mode_targets(card, self.state, mode)
+        needed = mode.targets_required
+        if len(legal) < needed:
+            return []
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            picked = self._coerce_selected_ids(selected)[:needed]
+            return self._handle_cast_spell_sync(dataclasses.replace(
+                action, data={**action.data, 'spree_targets': {**chosen, idx: picked}}))
+
+        return create_choice_and_resolve(
+            self.state,
+            choice_type="target",
+            player_id=action.player_id,
+            prompt=f"{card.name}: {mode.description or mode.name}",
+            options=self._target_options(legal),
+            source_id=card.id,
+            min_choices=needed,
+            max_choices=needed,
+            handler=handler,
+            heuristic_pick=legal[:needed],
+        )
+
+    def _target_options(self, target_ids: list[str]) -> list[dict]:
+        """A target prompt's options: each object by name, each player by
+        name, with the type and life the client's target chips read."""
+        options: list[dict] = []
+        for tid in target_ids:
+            obj = self.state.objects.get(tid)
+            if obj is not None:
+                label = getattr(obj, "name", None) or tid
+                option = {"id": tid, "label": label, "name": label}
+                chs = obj.characteristics
+                if chs.toughness is not None:
+                    option["life"] = (chs.toughness or 0) - int(getattr(obj.state, "damage", 0) or 0)
+                option["type"] = "creature" if CardType.CREATURE in (chs.types or set()) else "permanent"
+            else:
+                player = self.state.players.get(tid)
+                label = getattr(player, "name", None) or f"Player {tid[:8]}"
+                option = {"id": tid, "label": label, "name": label, "type": "player"}
+                if player is not None:
+                    option["life"] = getattr(player, "life", 0)
+            options.append(option)
+        return options
 
     def _emit_cost_events(self, events: list[Event]) -> None:
         """Emit cost-payment events immediately so later cost steps see updated state."""
@@ -3340,6 +3364,11 @@ class PrioritySystem:
                     and not getattr(card.state, 'plot_cast_used', False)):
                 card.state.plot_cast_used = True
                 card.state.plotted_turn = None
+
+            # Spree: the modes and targets chosen, for the resolve to read.
+            if action.data.get('spree_modes') is not None:
+                _spree_record_modes(self.state, card.id, action.data['spree_modes'])
+                _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:

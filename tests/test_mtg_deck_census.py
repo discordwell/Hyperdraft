@@ -6,10 +6,9 @@ real sets, so a name alone is not a definition).
 
 The census computes each served card's gaps from its definition and checks
 them against `KNOWN_GAPS`, the committed table of what the engine does not
-carry out, each with its owner. A real-set card's is "engine" when only an
-engine change can carry it (the reason names the engine file) or "MTG-6b"
-(Spree, wave 4); a custom card's is "ask 4" (the owner's question about the
-fan-made sets, PLAN §6). MTG-6 wired or cut every other served card. A gap
+carry out, each with its owner. A real-set card's is "engine": only an
+engine change can carry it (the reason names the engine file); a custom
+card's is "ask 4" (the owner's question about the fan-made sets, PLAN §6). MTG-6 wired or cut every other served card. A gap
 not in the table fails, and so does an entry whose gap is gone: the unit that
 wires a card deletes its entry in the same commit.
 
@@ -59,7 +58,10 @@ The gaps:
   cast check offers it only when `min_modes` of its modes can have their
   targets (src/engine/priority.py, `_required_targets_exist`). So it has no
   gap when each mode whose bullet says "target" declares that mode's
-  `target_requirement`.
+  `target_requirement`. A Spree spell (`make_spree_resolve`,
+  src/engine/spree.py) asks each chosen mode's targets as it is cast; it has
+  no gap when each mode whose text says "target" takes a target
+  (`targets_required`).
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -299,7 +301,7 @@ def card_gaps(key: str, card_def) -> dict:
         if card_def.resolve is None:
             gaps["text_fallback"] = "no resolve: the stack's text resolver runs its text"
         if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements \
-                and not modal_declares_its_targets(card_def):
+                and not modal_declares_its_targets(card_def) and not spree_declares_its_targets(card_def):
             gaps["untargeted"] = 'says "target" and declares no target_requirements'
     elif not has_live_code(card_def):
         unread = [words for words, kind in units if kind in ("activated", "other")]
@@ -345,6 +347,20 @@ def modal_declares_its_targets(card_def) -> bool:
                for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
 
 
+def spree_declares_its_targets(card_def) -> bool:
+    """Whether a Spree spell takes a target in each mode whose text says
+    "target" (`SpreeMode.targets_required` > 0). Its modes are read from the
+    `make_spree_resolve` resolve's closure (`mode_list`)."""
+    try:
+        modes = inspect.getclosurevars(card_def.resolve).nonlocals.get("mode_list") if card_def.resolve else None
+    except TypeError:
+        return False
+    if not modes or not all(hasattr(mode, "targets_required") for mode in modes):
+        return False
+    return all(mode.targets_required > 0 for mode in modes
+               if re.search(r"\btarget\b", mode.description or mode.name, re.IGNORECASE))
+
+
 # Served OTJ cards whose KNOWN_FAILURES entry in tests/test_otj_interceptors.py
 # is that check's own limit, each proved instead by a card behavior test that
 # covers every sentence of its text (checked below): card name -> test id.
@@ -373,12 +389,10 @@ def computed_gaps() -> set:
 # ---------------------------------------------------------------------------
 
 KNOWN_GAPS = {
-    # Only an engine change carries these (each raised with the coordinator), and Spree (MTG-6b).
+    # Only an engine change carries these (each raised with the coordinator).
     ('MTG::Tersa Lightshatter', 'partial'): ('engine', 'src/engine/priority.py offers a land play only from the hand or, with a permission, the graveyard, so a land Tersa exiles cannot be played; a spell can. Kept (2 copies): MTG-11\'s Lynx-waits position casts the hasty Tersa, raised with the coordinator; missing: "You may play that card this turn."'),
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
     ('MTG::Sunspine Lynx', 'partial'): ('engine', 'src/engine/pipeline/core.py runs every PREVENT interceptor on a DAMAGE event and no card code can stop another\'s; kept (4 copies) because Mono-Red Aggro\'s anti-nonbasic plan has no replacement, raised with the coordinator; missing: "Damage can\'t be prevented."'),
-    ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make the {2} mode need a player to target too; MTG-6b (W4) owns Spree'),
-    ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
 }
 
 GAP_KINDS = {
@@ -590,6 +604,24 @@ def test_a_modal_spell_that_declares_each_modes_targets_has_no_target_gap(set_co
     assert "untargeted" not in card_gaps(f"MTG::{name}", card_def)
 
 
+@pytest.mark.parametrize("name", ["Three Steps Ahead", "Insatiable Avarice"])
+def test_a_spree_spell_whose_targeted_modes_take_targets_has_no_target_gap(name):
+    assert "untargeted" not in card_gaps(f"MTG::{name}", dict(SET_REGISTRIES)["OTJ"][name])
+
+
+def test_a_spree_spell_whose_targeted_mode_takes_no_target_is_untargeted():
+    from src.cards.card_factories import make_sorcery
+    from src.engine.spree import SpreeMode, make_spree_resolve
+    modes = [SpreeMode(name="Draw", extra_cost="{1}", effect_fn=lambda spell, st, targets: [],
+                       description="Draw a card."),
+             SpreeMode(name="Destroy", extra_cost="{2}", effect_fn=lambda spell, st, targets: [],
+                       description="Destroy target artifact.")]
+    card_def = make_sorcery(name="Test Spree", mana_cost="{R}", colors=set(),
+                            text="Spree\n+ {1} — Draw a card.\n+ {2} — Destroy target artifact.",
+                            resolve=make_spree_resolve(modes))
+    assert "untargeted" in card_gaps("MTG::Test Spree", card_def)
+
+
 def test_a_modal_spell_whose_targeted_mode_declares_no_target_is_untargeted():
     from src.cards.card_factories import make_instant
     from src.cards.interceptor_helpers import ModeSpec, make_modal_resolve
@@ -609,10 +641,10 @@ def test_a_modal_spell_whose_targeted_mode_declares_no_target_is_untargeted():
 # 5. Every gap is named
 # ---------------------------------------------------------------------------
 
-# Owners a real-set gap may have once MTG-6 has wired what card code can carry:
-# "engine" (only an engine change carries the card; its reason names the
-# engine file) and "MTG-6b" (Spree, wave 4).
-REAL_SET_OWNERS = {"engine", "MTG-6b"}
+# The owner a real-set gap may have once MTG-6 has wired what card code can
+# carry: "engine" (only an engine change carries the card; its reason names
+# the engine file).
+REAL_SET_OWNERS = {"engine"}
 
 
 def test_each_otj_proof_is_a_card_test_covering_the_whole_text():

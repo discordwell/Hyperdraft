@@ -101,3 +101,216 @@ def test_a_modal_spell_with_an_untargeted_mode_is_offered_with_nothing_to_target
     each creature your opponents control" needs no target."""
     t, spell = _modal_table(TLA, "Iroh's Demonstration")
     assert [la.description for la in _casts(t, spell)] == ["Cast Iroh's Demonstration"]
+
+
+# ---------------------------------------------------------------------------
+# Step 4: Spree as printed
+# ---------------------------------------------------------------------------
+
+OTJ = "src.cards.outlaws_thunder_junction"
+
+
+def _test_spree(*, with_player_mode: bool = False):
+    """A Spree sorcery for these tests, {R}: "+ {1} — Draw a card." and
+    "+ {1} — Test Spree deals 2 damage to target creature." (and, with
+    ``with_player_mode``, "+ {1} — Target player loses 1 life.")."""
+    from src.cards.card_factories import make_sorcery
+    from src.engine import Event, EventType
+    from src.engine.spree import SpreeMode, make_spree_resolve, make_spree_setup
+
+    def draw(spell, st, targets):
+        return [Event(type=EventType.DRAW, payload={"player": spell.controller, "amount": 1}, source=spell.id)]
+
+    def damage(spell, st, targets):
+        return [Event(type=EventType.DAMAGE, payload={"target": tid, "amount": 2, "source": spell.id,
+                                                      "is_combat": False}, source=spell.id) for tid in targets]
+
+    def lose(spell, st, targets):
+        return [Event(type=EventType.LIFE_CHANGE, payload={"player": tid, "amount": -1}, source=spell.id)
+                for tid in targets]
+
+    modes = [
+        SpreeMode(name="Draw", extra_cost="{1}", effect_fn=draw, description="Draw a card."),
+        SpreeMode(name="Damage", extra_cost="{1}", effect_fn=damage, targets_required=1, target_kind="creature",
+                  description="Test Spree deals 2 damage to target creature."),
+    ]
+    if with_player_mode:
+        modes.append(SpreeMode(name="Lose", extra_cost="{1}", effect_fn=lose, targets_required=1,
+                               target_kind="player", description="Target player loses 1 life."))
+    return make_sorcery(
+        name="Test Spree", mana_cost="{R}", colors=set(),
+        text="Spree\n" + "\n".join(f"+ {{1}} — {m.description}" for m in modes),
+        setup_interceptors=lambda obj, state: make_spree_setup(obj, base_modes=modes),
+        resolve=make_spree_resolve(modes),
+    )
+
+
+def _spree_table(card_def, mountains: int):
+    t = Table()
+    for _ in range(5):
+        t.any_card("Mountain", ZoneType.LIBRARY)
+    spell = t.game.create_object(name=card_def.name, owner_id=t.you.id, zone=ZoneType.HAND,
+                                 characteristics=card_def.characteristics, card_def=card_def)
+    return t, spell, t.lands("Mountain", mountains)
+
+
+def _ids(choice) -> list:
+    return [o["id"] for o in choice.options]
+
+
+def test_a_spree_spells_modes_carry_ids_and_labels_and_a_mode_with_no_target_is_not_offered():
+    t, spell, _ = _spree_table(_test_spree(), 3)
+    t.cast(spell)
+    choice = t.state.pending_choice
+    assert choice.choice_type == "spree"
+    assert choice.options == [{"id": "0", "index": 0, "label": "+ {1} — Draw a card.", "mode_cost": "{1}"}]
+
+
+def test_a_spree_modes_target_is_asked_before_mana_is_paid_and_takes_the_effect():
+    t, spell, mountains = _spree_table(_test_spree(), 3)
+    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    t.cast(spell)
+    assert _ids(t.state.pending_choice) == ["0", "1"]
+    t.answer(["1"])
+    choice = t.state.pending_choice
+    assert choice.choice_type == "target" and _ids(choice) == [bear.id]
+    assert not any(m.state.tapped for m in mountains), "no mana is paid before the target is chosen"
+    t.answer([bear.id])
+    assert spell.zone == ZoneType.STACK
+    assert sum(m.state.tapped for m in mountains) == 2
+    t.resolve()
+    assert bear.state.damage == 2
+    assert spell.zone == ZoneType.GRAVEYARD
+
+
+def test_a_spree_spell_whose_only_target_left_does_nothing():
+    """CR 608.2b: every target illegal, the spell does not resolve, so its
+    draw mode does not happen either."""
+    t, spell, _ = _spree_table(_test_spree(), 3)
+    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    hand = len(t.hand())
+    t.cast(spell)
+    t.answer(["0", "1"], [bear.id])
+    t.game.emit(_destroy(bear))
+    t.resolve()
+    assert bear.zone == ZoneType.GRAVEYARD
+    assert len(t.hand()) == hand - 1  # the spell left; nothing was drawn
+    assert spell.zone == ZoneType.GRAVEYARD
+
+
+def test_a_spree_target_that_left_takes_nothing_while_the_other_modes_happen():
+    t, spell, _ = _spree_table(_test_spree(with_player_mode=True), 4)
+    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    hand = len(t.hand())
+    t.cast(spell)
+    t.answer(["0", "1", "2"], [bear.id], [t.opp.id])
+    t.game.emit(_destroy(bear))
+    t.resolve()
+    assert len(t.hand()) == hand  # the spell left and a card was drawn
+    assert t.life(t.opp) == 19
+    assert bear.state.damage == 0
+
+
+def _destroy(obj):
+    from src.engine import Event, EventType
+    return Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": obj.id, "from_zone_type": ZoneType.BATTLEFIELD, "to_zone_type": ZoneType.GRAVEYARD})
+
+
+def _avarice_table(swamps: int):
+    t = Table()
+    library = [t.any_card(name, ZoneType.LIBRARY) for name in ("Island", "Plains", "Forest", "Mountain", "Swamp")]
+    avarice = t.card(OTJ, "Insatiable Avarice", ZoneType.HAND)
+    t.lands("Swamp", swamps)
+    return t, avarice, library
+
+
+def _cast_avarice_search(t, avarice, wanted):
+    t.cast(avarice)
+    assert _ids(t.state.pending_choice) == ["0", "1"]
+    t.answer(["0"])
+    assert avarice.zone == ZoneType.STACK, "the search mode takes no target"
+    t.resolve(answers=[[wanted.id]])
+
+
+def test_insatiable_avarice_search_mode_needs_no_target_and_searches_the_library():
+    t, avarice, library = _avarice_table(4)
+    _cast_avarice_search(t, avarice, library[1])
+    search = t.asked[-1]
+    assert sorted(o["id"] if isinstance(o, dict) else o for o in search.options) == sorted(c.id for c in library)
+    assert library[1].zone == ZoneType.LIBRARY
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "src/engine/library_search.py (_execute_library_search) puts the card on top and then shuffles the "
+    "library, so the card is lost; it should shuffle first. No wave-4 unit owns the file (reported)."))
+def test_insatiable_avarice_search_mode_puts_the_card_searched_on_top():
+    from src.engine import Event, EventType
+    t, avarice, library = _avarice_table(4)
+    _cast_avarice_search(t, avarice, library[1])
+    t.game.emit(Event(type=EventType.DRAW, payload={"player": t.you.id, "amount": 1}))
+    assert library[1] in t.hand()
+
+
+def test_insatiable_avarice_draw_mode_asks_a_target_player_who_draws_three_and_loses_3():
+    t, avarice, _ = _avarice_table(4)
+    for _ in range(3):
+        t.any_card("Island", ZoneType.LIBRARY, owner=t.opp)
+    t.cast(avarice)
+    t.answer(["1"])
+    choice = t.state.pending_choice
+    assert choice.choice_type == "target" and set(_ids(choice)) == {t.you.id, t.opp.id}
+    t.answer([t.opp.id])
+    t.resolve()
+    assert len(t.hand(t.opp)) == 3
+    assert t.life(t.opp) == 17
+
+
+def test_insatiable_avarice_is_not_offered_when_no_mode_is_affordable():
+    t, avarice, _ = _avarice_table(1)
+    assert _casts(t, avarice) == []
+
+
+def test_three_steps_ahead_casts_a_mode_that_needs_no_target_and_resolves_it(monkeypatch):
+    """Mode-agnostic: MTG-18 corrects the card's modes this wave. Every
+    option is labelled, and a mode that needs no target reaches the stack
+    and runs its own effect."""
+    from src.engine.spree import get_spree_modes
+    t = Table()
+    for _ in range(5):
+        t.any_card("Island", ZoneType.LIBRARY)
+    tsa = t.card(OTJ, "Three Steps Ahead", ZoneType.HAND)
+    t.lands("Island", 7)
+    modes = get_spree_modes(tsa)
+    t.cast(tsa)
+    options = t.state.pending_choice.options
+    assert options and all(o["label"].startswith("+ {") and o["id"] == str(o["index"]) for o in options)
+    untargeted = next(o for o in options if modes[o["index"]].targets_required == 0)
+    mode = modes[untargeted["index"]]
+    ran = []
+    original = mode.effect_fn
+    monkeypatch.setattr(mode, "effect_fn", lambda spell, st, targets: ran.append(list(targets)) or original(spell, st, targets))
+    t.answer([untargeted["id"]])
+    assert tsa.zone == ZoneType.STACK
+    _resolve_answering_any_choice(t)
+    assert ran == [[]]
+
+
+def _resolve_answering_any_choice(t: Table) -> None:
+    """Both players pass until the stack is empty; a choice the mode asks
+    (what it asks is the card's) takes its first options."""
+    def first(choice):
+        return [o["id"] if isinstance(o, dict) else o for o in choice.options][:max(choice.min_choices, 0)]
+
+    async def act(player_id, legal):
+        choice = t.state.pending_choice
+        if choice is not None:
+            t.game.submit_choice(choice.id, choice.player, first(choice))
+        return PlayerAction(type=ActionType.PASS, player_id=player_id)
+
+    t.game.priority_system.get_human_action = act
+    t._run(t.game.priority_system.run_priority_loop())
+    while t.state.pending_choice is not None:
+        choice = t.state.pending_choice
+        t.game.submit_choice(choice.id, choice.player, first(choice))
+        t._run(t.game.priority_system.run_priority_loop())
