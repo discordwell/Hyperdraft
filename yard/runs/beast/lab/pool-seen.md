@@ -9,14 +9,14 @@ The reference game's number is in brackets: Slay the Spire, middle case, four ch
 | common | 18 (18 to 20) | 16.75 | 11.23 | **62%** (92% to 94%) | 61% | 58% to 66% | 62% (58% to 62%) | 32% (63% to 66%) | 100% | 45% (86% to 90%) | - / 7 |
 | uncommon | 22 (33 to 36) | 9.75 | 8.01 | **36%** (62% to 65%) | 36% | 32% to 41% | 36% (28% to 30%) | 17% (35% to 38%) | 80% | 22% (45% to 49%) | 10 / 10 |
 | rare | 9 (16 to 19) | 1.5 | 1.41 | **16%** (44% to 50%) | 15% | 14% to 19% | 16% (22% to 26%) | 4% (20% to 23%) | 9% | 12% (29% to 34%) | 2 / 3 |
-| relic | 14 (106 to 108) | 3.98 | 3.66 | **26%** (15%) | 25% | 22% to 32% | 26% | 7% (0%) | 28% | 16% | 5 / 25 |
+| relic | 14 (106 to 108) | 4.29 | 3.9 | **28%** (15%) | 27% | 23% to 34% | 28% | 8% (0%) | 33% | 17% | 5 / 27 |
 
 Offers a run by source:
 
 - common: elite 0.71, normal 12.22, shop 3.82
 - uncommon: elite 0.74, normal 6.76, shop 2.26
 - rare: elite 0.23, normal 0.98, shop 0.29
-- relics: eliteRelic 1.12, prizeRelic 0.31, shop 2.55
+- relics: eliteRelic 1.12, prizeRelic 0.62, shop 2.55
 
 The played chance is within three points of an even draw's in every group.
 

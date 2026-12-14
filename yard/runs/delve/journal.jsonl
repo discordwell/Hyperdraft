@@ -1662,3 +1662,4 @@
 {"at":"2026-12-14T11:16:44.735Z","key":"note-taken|LN167","event":"note","row":"LN167","state":"taken","by":["A3 r1 p1"]}
 {"at":"2026-12-14T11:16:44.735Z","key":"note-taken|LN190","event":"note","row":"LN190","state":"taken","by":["A3 r1 p1"]}
 {"at":"2026-12-14T11:58:38.350Z","key":"measures|A3|r1|bd0aa14626be|2","event":"gate","stage":"A3","round":1,"pid":13367,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"then":"its checks run once the job's process is gone"}
+{"at":"2026-12-14T17:59:09.407Z","key":"measures|A3|r1|bd0aa14626be|3","event":"gate","stage":"A3","round":1,"pid":72567,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"then":"its checks run once the job's process is gone"}
