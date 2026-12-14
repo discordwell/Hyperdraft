@@ -47,6 +47,7 @@ from __future__ import annotations
 import hashlib
 import random
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -214,21 +215,33 @@ def _dealt(state: C.CatsState, me: int, rng: Optional[random.Random]) -> C.CatsS
 
 _INDEX_LIMIT = 4096
 _index: dict[tuple[int, int], tuple] = {}
+_ranks: dict[tuple[tuple[str, ...], int], dict[str, int]] = {}
+
+
+@lru_cache(maxsize=None)
+def _ids(seat: int, size: int) -> tuple[str, ...]:
+    return tuple(C.card_id(seat, i) for i in range(size))
 
 
 def deck_index(deck: tuple, seat: int) -> tuple[dict[str, int], dict[str, C.CardSpec], tuple[str, ...]]:
     """For one seat's deck: each card id's place in (name, id) order, each id's spec, and the names in deck order.
 
-    Cached by the deck object, which every state of one game (and of one fork) shares.
+    Cached by the deck object, which every state of one game (and of one fork) shares. Each game builds its
+    own deck objects, so the (name, id) order, which the names alone fix, is also cached by the names.
     """
     hit = _index.get((id(deck), seat))
     if hit is not None and hit[0] is deck:
         return hit[1]
     if len(_index) > _INDEX_LIMIT:
         _index.clear()
-    ids = [C.card_id(seat, i) for i in range(len(deck))]
-    order = sorted(range(len(deck)), key=lambda i: (deck[i].name, ids[i]))
-    value = ({ids[i]: r for r, i in enumerate(order)}, dict(zip(ids, deck)), tuple(c.name for c in deck))
+    names, ids = tuple(c.name for c in deck), _ids(seat, len(deck))
+    rank = _ranks.get((names, seat))
+    if rank is None:
+        if len(_ranks) > _INDEX_LIMIT:
+            _ranks.clear()
+        order = sorted(range(len(deck)), key=lambda i: (names[i], ids[i]))
+        rank = _ranks[(names, seat)] = {ids[i]: r for r, i in enumerate(order)}
+    value = (rank, dict(zip(ids, deck)), names)
     _index[(id(deck), seat)] = (deck, value)
     return value
 

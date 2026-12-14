@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import random
+from itertools import combinations
 
 import pytest
 
+from src.ai.cats import plans
 from src.ai.cats.bot import Bot
 from src.ai.cats.port import PORT, SEATS, CatsGame
 from src.ai.core.bench import RandomLegal
@@ -106,6 +108,52 @@ def test_counter_ties_under_sleek_with_the_matching_value():
     g = at("Couch Empire", "Couch Empire", round=1, pounce="Mister Whiskers",
            seats=({"hand": ["The Brigadier", "Mister Whiskers", "Tabitha"]}, {"hand": ["Biscuit"]}))
     assert choice(g) == "Mister Whiskers"
+
+
+def test_a_counter_keeps_the_low_scrappy_card_for_its_next_pounce():
+    # The hand plan: the lead Counters now and Pounces next round. Under Scrappy (The Yowling Stranger 8)
+    # Gary Junior 1, Tabitha 2 and Crumpet 4 all win; Gary Junior is the hand's best Pounce (line 33), so a
+    # cheaper winner is spent.
+    g = at("Shadow Cats", "Couch Empire", round=1, pounce="The Yowling Stranger",
+           seats=({"hand": ["Gary Junior", "Crumpet", "Tabitha", "Mister Whiskers", "Lord Tufts"]}, {"hand": ["Biscuit"]}))
+    assert choice(g) == "Tabitha"
+
+
+def test_the_plan_of_a_hand_is_its_best_assignment_to_the_rounds_left():
+    # plans.plan and plans.rest_plans against every assignment of cards to Pounce and Counter rounds.
+    def every(cards, pounces, counters):
+        best, idx = 0.0, range(len(cards))
+        for chosen in combinations(idx, pounces):
+            rest = [i for i in idx if i not in chosen]
+            for kept in combinations(rest, min(counters, len(rest))):
+                best = max(best, sum(cards[i][0] for i in chosen) + sum(cards[i][1] for i in kept))
+        return best
+
+    rng = random.Random(7)
+    for _ in range(3000):
+        n = rng.randint(1, 7)
+        cards = [(rng.choice([0.0, 0.4, rng.random()]), rng.choice([0.0, 0.4, rng.random()])) for _ in range(n)]
+        rounds = rng.randint(0, n)
+        pounces = rng.randint(0, rounds)
+        assert plans.plan(cards, pounces, rounds - pounces) == pytest.approx(every(cards, pounces, rounds - pounces))
+        rounds = rng.randint(0, n - 1)
+        pounces = rng.randint(0, rounds)
+        rest = plans.rest_plans(cards, pounces, rounds - pounces)
+        for i in range(n):
+            others = cards[:i] + cards[i + 1:]
+            assert rest[i] == pytest.approx(every(others, pounces, rounds - pounces))
+
+
+def test_packed_counts_give_the_plain_count_of_the_cards_a_row_marks():
+    state = game(3).state
+    pair = plans._pair(state, 0, (False, False))
+    rng = random.Random(3)
+    for _ in range(300):
+        cards = rng.sample(sorted(pair.bit), rng.randint(0, len(pair.bit)))
+        key = rng.choice(sorted(pair.packed))
+        packed = sum(pair.bit[cid] for cid in cards)
+        for row, plain in zip(pair.packed[key], (pair.beats_pounce[key], pair.counters[key])):
+            assert pair.dot(packed, row) == sum(plain[pair.slot[cid]] for cid in cards)
 
 
 def test_a_lost_trick_throws_the_cheapest_card_and_one_that_draws_on_its_loss_among_equals():

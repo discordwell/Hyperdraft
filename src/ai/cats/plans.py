@@ -5,8 +5,8 @@ Honest by construction. The policy's one input is the canonical world
 in (name, id) order with no shuffle, the other hand's known cards first, and the
 core's `seed` and `rng` set to 0. It is equal for every true state the seat
 cannot tell apart, so nothing here can read the other hand or a library's order.
-Where the policy needs the other seat's possible cards it counts the hidden pool
-by name (`beaten_by`), never reading the canonical hand as a hand.
+Where the policy needs the other seat's possible cards it counts them by name
+(`_values`), never reading the canonical hand as a hand.
 
 Every rule question goes to the core: who wins a trick (`decide_trick`, with the
 numbers the trick would see), where a won trick's claim would be forced
@@ -15,77 +15,88 @@ whether a seat plays Sneaky cards at printed Value (`port.printed`). No rule is
 written again here; Moods as Counter, Sneaky values, Gary and Trinket forfeits
 all come from the core. Line numbers below are `cats.md`'s.
 
-**Counter** (`respond`; the Pounce is on the table):
+**The hand plan.** A hand refills only once it is empty (the core's rule 7), so
+the cards in hand are the cards the seat plays over the next rounds, one a
+round: a Pounce in each round it does not lead, a Counter in each it leads.
+Each hand card has two values, both read from `decide_trick` against the other
+seat's cards by copies, at the trick's own order of pile cards and hand sizes:
 
-- The cards that win the trick are the candidates; play the one whose loss costs
-  least, its keep value (lines 26-29). Under Sleek that is a card that ties, since
-  a tie goes to the Counter.
-- A win that the core would force into a pile where it loses points counts as a
-  loss (line 43: the seat's own Snack at 4). A win whose forced claim scores
-  nothing (the own Snack full, so Attention) comes after every win that scores,
-  and before giving the trick away.
-- If no card wins, throw the card of least keep value; among equals, one that
-  draws when it loses (line 30). A win into lost points is thrown last.
+- as a Pounce, the share of the other seat's unseen copies it beats (lines
+  33-37). Unseen: the other seat's hand cards this seat does not know, and its
+  library. A card that a known card of the other hand beats is worth 0;
+- as a Counter, the share of the other seat's cards in hand or library whose
+  Pounce it beats (lines 26-29).
 
-**Pounce** (`main`):
+A Trinket forfeits, but the other seat then claims one card instead of two and
+the Trinket attaches: it is worth `TRINKET` of a win in either role.
 
-- For each hand card, the copies of the other seat's unseen cards that would beat
-  it as the Counter. Unseen: the other seat's list minus every card of it this
-  seat has seen (in a pile, attached, discarded, played or known in its hand). A
-  card that a known hand card beats is beaten by all. Play the card beaten by the
-  fewest (lines 33-37; low Scrappy cards and Sneaky bluffs win this count on their
-  own); ties go to the lower keep value. Which of their cards beat which of mine
-  is read from `decide_trick` once per pair of lists and per order of the two
-  seats' pile cards and hand sizes (`_Pair`): the function compares those numbers
-  only with each other, so the orders are all it reads of them.
-- A Trinket Pounce forfeits, so every card beats it. A card whose win the core
-  would force into lost points counts as beaten by all (line 43; play note
-  line 160).
-- When every card is beaten by more than `THROWAWAY` of the unseen copies, the
-  round is a throwaway: play the card of least keep value, as a Counter throws.
+The plan of a set of cards is the most trick wins they bring over the rounds
+they cover, each card in one round at the value of that round's role; when the
+cards outnumber the rounds left, the best of them. What a card is worth holding
+is what the plan of the hand loses without it.
 
-**Keep value**: how much a card is worth holding for a later Counter: the share
-of the other seat's list, by copies, that it beats when that seat Pounces, read at
-`KEEP_PILES` pile cards and `KEEP_HANDS` hand sizes. Computed once per pair of
-lists (and the seats' Sneaky reading) and cached.
+**Counter** (`respond`; the Pounce is on the table): each hand card scores its
+trick now plus the plan of the rest of the hand, and the highest is played. Its
+trick now is 1 for a win; `ZERO_WIN` for a win whose forced claim scores 0;
+-1 for a win the core would force into lost points (line 43: the own Snack at
+4); `TRINKET` for a Trinket; 0 for a loss; plus `DRAW` when the card draws on
+that win or loss. So the card that wins is the one whose absence costs the plan
+least (lines 26-29; under Sleek a tie is the Counter's), and with no win the
+card thrown is the one the plan needs least, one that draws first among equals
+(line 30).
+
+**Pounce** (`main`): each hand card scores its Pounce value now (-1 for a card
+whose win the core would force into lost points: line 43, play note line 160)
+plus the plan of the rest; the highest is played. Low Scrappy cards and Sneaky
+bluffs win the count on their own (lines 33-37), and a round the hand cannot win
+is thrown with the card the plan needs least.
+
+Only the winner's own Snack forces its claim (rule 4), and a forced claim only
+lowers a trick's worth, so an own Snack's forced claim is priced only once the
+Snack would be played, and the choice is then made again (`_pick`).
+
+Ties go to the card worth least now, then to the first in hand order: a strong
+card held keeps its value for what the plan cannot see coming (a card drawn, a
+card of the other seat's seen).
 
 **Claim** (`choice`, offered only with two or more legal piles): each legal pile
 scores the points the claim adds now (the core's total after it, minus before),
 plus `DRAW_VALUE` per card in the seat's hand once the round has ended (so a
 draw counts, and a draw that stops an empty hand's refill costs), plus
-`FORCED_RISK` times the points the seat's hand cards would lose if each later
-won a trick the core forces into a pile (line 43: filling the own Snack to 4
-while holding own Snacks), plus the expected best points of the claims still to
-come. Their number is binomial over
-the rounds left with p = `LATER_CLAIM_CHANCE`. Each later claim adds 2 cards and
-takes the exact marginal pile values under this seat's caps (`cap`) and pile
-scoring (`score`, its per-pile points with plain cards), the best allocation for
-each number of claims (lines 39-43). So a sure +6 now beats a possible +4 later.
+`FORCED_RISK` times the points the own Snacks in hand would lose if each won a
+trick the core forces into Snack (line 43), counting only those the hand has too
+few other cards to keep out of a trick before it is spent. Last, the expected
+best points of the claims still to come. Their number is binomial over the
+rounds left with p = `LATER_CLAIM_CHANCE`. Each later claim adds 2 cards and takes the exact marginal
+pile values under this seat's caps (`cap`) and pile scoring (`score`, its
+per-pile points with plain cards), the best allocation for each number of claims
+(lines 39-43). So a sure +6 now beats a possible +4 later.
 
 Constants:
 
-- `THROWAWAY = 0.5`: the share of unseen copies above which a Pounce is thrown.
+- `TRINKET = 0.4`: a Trinket played, in trick wins (the other seat's claim halved, a Trinket attached).
+- `ZERO_WIN = 0.5`: a win whose claim scores 0, in trick wins (it still denies the other seat its claim).
+- `DRAW = 0.02`: a card drawn on a Counter's win or loss, in trick wins; it breaks ties (line 30).
 - `DRAW_VALUE = 1.0`: points per card in hand after a claim's round, while rounds remain.
 - `LATER_CLAIM_CHANCE = 0.5`: the chance the seat wins any later round.
-- `FORCED_RISK = 0.5`: the weight of a hand card's later forced loss in a claim's value.
-- `KEEP_PILES = (0, 0)` and `KEEP_HANDS = (4, 4)`: the numbers keep values are read at.
+- `FORCED_RISK = 0.5`: the weight of a held own Snack's later forced loss in a claim's value.
 """
 from __future__ import annotations
 
-from dataclasses import replace
 from functools import lru_cache
-from itertools import compress, product
+from itertools import product
 from math import comb
+from typing import Callable
 
 from src.ai.cats.port import deck_index, printed
 from src.engine import cats_core as C
 
-THROWAWAY = 0.5
+TRINKET = 0.4
+ZERO_WIN = 0.5
+DRAW = 0.02
 DRAW_VALUE = 1.0
 LATER_CLAIM_CHANCE = 0.5
 FORCED_RISK = 0.5
-KEEP_PILES = (0, 0)
-KEEP_HANDS = (4, 4)
 
 _PLAIN = C.CardSpec("(a later claim's card)", C.CAT)  # stands for a later claim's cards when pricing piles
 _CACHE_LIMIT = 4096
@@ -105,16 +116,16 @@ def choose(world: C.CatsState, me: int) -> tuple[str, str]:
 # ── Reading the world ────────────────────────────────────────────────────────
 
 
-def _distinct(world: C.CatsState, me: int) -> list[tuple[str, C.CardSpec]]:
-    """(card id, spec) for the first hand card of each name."""
+def _hand(world: C.CatsState, me: int) -> tuple[list[tuple[str, C.CardSpec]], list[str]]:
+    """(card id, spec) for the first hand card of each name, in hand order; and every hand card's name."""
     specs = deck_index(world.seats[me].deck, me)[1]
-    seen, out = set(), []
+    names, out = [], []
     for cid in world.seats[me].hand:
         spec = specs[cid]
-        if spec.name not in seen:
-            seen.add(spec.name)
+        if spec.name not in names:
             out.append((cid, spec))
-    return out
+        names.append(spec.name)
+    return out, names
 
 
 def _order(a: int, b: int) -> int:
@@ -128,12 +139,21 @@ def _numbers(order: int, me: int) -> tuple[int, int]:
     return tuple(pair)
 
 
+_BITS = 6  # a field of a packed count: more than the 30 cards of a deck
+_FIELD = (1 << _BITS) - 1
+
+
 class _Pair:
-    """What one pair of lists gives, computed once: keep values, and which of their cards beat each of mine.
+    """What one pair of lists gives, computed once: which of their cards beat each of mine, either way round.
 
     `decide_trick` compares each seat's pile cards and hand size only with the other seat's (its contract),
-    so the cards that beat my Pounce depend on those numbers only through the two orders. For each of my
-    names and each of the nine order pairs, one row from `decide_trick` says which of their names beat it.
+    so a trick's winner depends on those numbers only through the two orders. For each of my names and each
+    of the nine order pairs, two rows from `decide_trick` over their names: which of their Counters beat my
+    Pounce (`beats_pounce`), and which of their Pounces my Counter beats (`counters`).
+
+    Counts of their cards by name are packed into one integer, `_BITS` bits a name (`bit` is a card's
+    one); each row is packed the other way round, so that `_dot` reads a count's dot product with a row
+    from a single multiplication.
     """
 
     def __init__(self, me: int, mine: tuple, theirs: tuple, sneaky: tuple[bool, bool]):
@@ -141,16 +161,29 @@ class _Pair:
         self.theirs = list({c.name: c for c in theirs}.values())
         slot = {c.name: i for i, c in enumerate(self.theirs)}
         self.slot = {C.card_id(1 - me, i): slot[c.name] for i, c in enumerate(theirs)}  # their card id -> its name's slot
+        self.bit = {cid: 1 << (_BITS * i) for cid, i in self.slot.items()}
+        self.shift = _BITS * (len(self.theirs) - 1)
         distinct = {c.name: c for c in mine}.values()
-        self.keep = {spec.name: sum(decide(p, spec, lead=me, piles=KEEP_PILES, hands=KEEP_HANDS, printed=sneaky)[4] == me
-                                    for p in theirs) / len(theirs)
-                     for spec in distinct}
-        self.rows: dict[tuple[str, int, int], tuple[int, ...]] = {}
+        self.draws = {(spec.name, when): _draws(spec, when) for spec in distinct for when in (C.WIN, C.LOSE)}
+        self.beats_pounce: dict[tuple[str, int, int], tuple[int, ...]] = {}
+        self.counters: dict[tuple[str, int, int], tuple[int, ...]] = {}
+        self.packed: dict[tuple[str, int, int], tuple[int, int]] = {}
         for piles, hands in product((-1, 0, 1), repeat=2):
             p, h = _numbers(piles, me), _numbers(hands, me)
             for spec in distinct:
-                self.rows[spec.name, piles, hands] = tuple(
+                key = (spec.name, piles, hands)
+                beats = self.beats_pounce[key] = tuple(
                     int(decide(spec, y, lead=1 - me, piles=p, hands=h, printed=sneaky)[4] != me) for y in self.theirs)
+                counters = self.counters[key] = tuple(
+                    int(decide(y, spec, lead=me, piles=p, hands=h, printed=sneaky)[4] == me) for y in self.theirs)
+                self.packed[key] = self._reversed(beats), self._reversed(counters)
+
+    def _reversed(self, row: tuple[int, ...]) -> int:
+        return sum(b << (self.shift - _BITS * i) for i, b in enumerate(row))
+
+    def dot(self, counts: int, row: int) -> int:
+        """The sum over their names of a packed count times a packed row's entry."""
+        return (counts * row >> self.shift) & _FIELD
 
 
 def _pair(world: C.CatsState, me: int, sneaky: tuple[bool, bool]) -> _Pair:
@@ -164,28 +197,22 @@ def _pair(world: C.CatsState, me: int, sneaky: tuple[bool, bool]) -> _Pair:
     return pair
 
 
-def _draws_on_lose(spec: C.CardSpec) -> bool:
-    return any(type(e) is C.Triggered and e.when == C.LOSE and e.do == C.DRAW for e in spec.effects)
+def _draws(spec: C.CardSpec, when: str) -> bool:
+    return any(type(e) is C.Triggered and e.when == when and e.do == C.DRAW for e in spec.effects)
 
 
 def _forced_gain(world: C.CatsState, me: int, cid: str) -> int | None:
     """The points a trick won with `cid` adds when the core forces its claim into one pile; None when it is free."""
-    won = C.CatsState(world.round, C.CLAIM, world.seats, C.Trick(cid, cid, None, me, (cid, cid)), 0, 0)
-    piles, forced = C.claim_piles(won)
+    seats = world.seats
+    piles, forced = C.claim_piles(C.CatsState(world.round, C.CLAIM, seats, C.Trick(cid, cid, None, me, (cid, cid)), 0, 0))
     if forced is None:
         return None
-    seat = world.seats[me]
+    s = seats[me]
     i = C.PILES.index(piles[0])
-    grown = seat.piles[:i] + (seat.piles[i] + (cid, cid),) + seat.piles[i + 1:]
-    seats = list(world.seats)
-    seats[me] = replace(seat, piles=grown)
-    return C.score(replace(world, seats=tuple(seats)), me).total - C.score(world, me).total
-
-
-def _forced_loss(world: C.CatsState, me: int, cid: str) -> bool:
-    """Whether winning a trick with `cid` makes the core force the claim into a pile where it loses points."""
-    gain = _forced_gain(world, me, cid)
-    return gain is not None and gain < 0
+    grown = C.SeatState(s.commander, s.deck, s.hand, s.library, s.discard,
+                        s.piles[:i] + (s.piles[i] + (cid, cid),) + s.piles[i + 1:], s.attached, s.marks, s.bonus, s.known)
+    after = C.CatsState(world.round, world.phase, (grown, seats[1]) if me == 0 else (seats[0], grown), world.trick, 0, 0)
+    return C.score(after, me).total - C.score(world, me).total
 
 
 def _hands_after_both_play(world: C.CatsState) -> tuple[int, int]:
@@ -200,73 +227,147 @@ def _piles(world: C.CatsState) -> tuple[int, int]:
     return C.pile_cards(world, 0), C.pile_cards(world, 1)
 
 
-# ── Counter ──────────────────────────────────────────────────────────────────
+# ── The hand plan ────────────────────────────────────────────────────────────
 
 
-def _throw(world: C.CatsState, me: int, cards: list[tuple[str, C.CardSpec]], keep: dict[str, float]) -> str:
-    """The card of least keep value, one that draws when it loses first among equals; a win into lost points last."""
-    ranked = sorted(cards, key=lambda c: (keep[c[1].name], not _draws_on_lose(c[1])))
-    for cid, _ in ranked:
-        if not _forced_loss(world, me, cid):
+def _values(world: C.CatsState, me: int, pair: _Pair, orders: tuple[int, int], hand: list[tuple[str, C.CardSpec]]):
+    """Each hand card's name -> its Pounce value and its Counter value."""
+    other, known, bit, dot = world.seats[1 - me], world.seats[me].known, pair.bit, pair.dot
+    hidden = [cid for cid in other.hand if cid not in known] + list(other.library)
+    unseen = sum(map(bit.__getitem__, hidden))  # packed counts by name
+    held = unseen + sum(bit[cid] for cid in other.hand if cid in known)  # every card it may Pounce
+    n_unseen, n_held = len(hidden) or 1, len(other.hand) + len(other.library) or 1
+    known_slots = [pair.slot[k] for k in known]
+    p, c = {}, {}
+    for cid, spec in hand:
+        name = spec.name
+        if spec.kind == C.TRINKET:
+            p[name] = c[name] = TRINKET
+            continue
+        key = (name, *orders)
+        beats, counters = pair.packed[key]
+        if any(pair.beats_pounce[key][k] for k in known_slots):
+            pv = 0.0
+        else:
+            pv = 1 - dot(unseen, beats) / n_unseen
+        p[name], c[name] = pv, dot(held, counters) / n_held
+    return p, c
+
+
+@lru_cache(maxsize=None)
+def _roles(rnd: int, me: int, n: int) -> tuple[int, int]:
+    """How many Pounces and Counters `me` plays in the `n` rounds after `rnd`, up to the last round."""
+    rounds = range(rnd + 1, min(C.ROUNDS, rnd + n) + 1)
+    pounces = sum(1 for t in rounds if (0 if t % 2 else 1) != me)  # seat 0 leads the odd rounds
+    return pounces, len(rounds) - pounces
+
+
+def plan(cards: list[tuple[float, float]], pounces: int, counters: int) -> float:
+    """The most trick wins `cards` (Pounce value, Counter value) bring over `pounces` and `counters` rounds,
+    each card in at most one round.
+
+    Some best plan Pounces only cards whose gap (Pounce value less Counter value) is at least every Counter
+    card's: swapping a Pounce card and a Counter card of larger gap gains the difference. So with the cards
+    in gap order, the Pounces are the best by Pounce value before some split, the Counters the best by
+    Counter value after it.
+    """
+    return _split_best(sorted(cards, key=_gap, reverse=True), pounces, counters)
+
+
+def _gap(card: tuple[float, float]) -> float:
+    return card[0] - card[1]
+
+
+def _split_best(by_gap: list[tuple[float, float]], pounces: int, counters: int) -> float:
+    pv, cv = [p for p, _ in by_gap], [c for _, c in by_gap]
+    best = 0.0
+    for split in range(pounces, len(by_gap) - counters + 1):
+        value = sum(sorted(pv[:split], reverse=True)[:pounces]) + sum(sorted(cv[split:], reverse=True)[:counters])
+        if value > best:
+            best = value
+    return best
+
+
+def rest_plans(cards: list[tuple[float, float]], pounces: int, counters: int) -> list[float]:
+    """For each card, the `plan` of the other cards: what holding it is worth is the plan of all less this."""
+    if len(cards) - 1 != pounces + counters:
+        if not pounces + counters:
+            return [0.0] * len(cards)
+        if pounces + counters == 1:  # one round left: the best other card in its role
+            values = [card[0 if pounces else 1] for card in cards]
+            first, second = sorted(values, reverse=True)[:2]
+            return [second if v == first else first for v in values]
+        order = sorted(range(len(cards)), key=lambda i: _gap(cards[i]), reverse=True)
+        return [_split_best([cards[j] for j in order if j != i], pounces, counters) for i in range(len(cards))]
+    # Every other card is played: their Counter values, plus the `pounces` largest gaps of a Pounce over a
+    # Counter. Leaving out a card whose gap is among the largest brings the next gap in.
+    total = sum(cv for _, cv in cards)
+    gaps = sorted((pv - cv for pv, cv in cards), reverse=True)
+    top = sum(gaps[:pounces])
+    if not pounces:
+        return [total - cv for _, cv in cards]
+    cut, next_gap = gaps[pounces - 1], gaps[pounces]
+    return [total - cv + (top + next_gap - (pv - cv) if pv - cv >= cut else top) for pv, cv in cards]
+
+
+def _pick(world: C.CatsState, me: int, hand: list[tuple[str, C.CardSpec]], names: list[str], now: dict[str, float],
+          p: dict[str, float], c: dict[str, float], forced: Callable[[str, C.CardSpec, float], float]) -> str:
+    """The card whose trick now plus the plan of the rest of the hand is worth most; ties to the one worth least now.
+
+    Only the winner's own Snack forces its claim (rule 4), and a forced claim only ever lowers a trick's
+    worth. So `forced` re-prices an own Snack's trick now only once it would be played, and the pick is made
+    again; it gives what the eager pricing of every Snack would.
+    """
+    rest = rest_plans([(p[n], c[n]) for n in names], *_roles(world.round, me, len(names) - 1))
+    priced = set()
+    while True:
+        best, pick = None, None
+        for cid, spec in hand:
+            value = (round(now[spec.name] + rest[names.index(spec.name)], 9), -now[spec.name])  # equal sums tie
+            if best is None or value > best:
+                best, pick = value, (cid, spec)
+        cid, spec = pick
+        if spec.kind != C.SNACK_CARD or cid in priced:
             return cid
-    return ranked[0][0]
+        priced.add(cid)
+        now[spec.name] = forced(cid, spec, now[spec.name])
+
+
+def _orders(world: C.CatsState, me: int) -> tuple[int, int]:
+    """The orders `decide_trick` reads for this round's trick: pile cards, and hand sizes once both cards are out."""
+    piles, hands = _piles(world), _hands_after_both_play(world)
+    return _order(piles[me], piles[1 - me]), _order(hands[me], hands[1 - me])
 
 
 def counter(world: C.CatsState, me: int) -> str:
-    pounce_spec = world.spec(world.trick.pounce)
-    hand = _distinct(world, me)
-    sneaky = printed(world)
-    keep = _pair(world, me, sneaky).keep
-    piles, hands, decide = _piles(world), _hands_after_both_play(world), C.decide_trick
-    wins = [c for c in hand if decide(pounce_spec, c[1], lead=me, piles=piles, hands=hands, printed=sneaky)[4] == me]
-    empty = None  # the cheapest win whose forced claim scores nothing: still better than giving the trick away
-    for cid, _ in sorted(wins, key=lambda c: keep[c[1].name]):
-        gain = _forced_gain(world, me, cid)
-        if gain is None or gain > 0:
-            return cid
-        if gain == 0 and empty is None:
-            empty = cid
-    return empty or _throw(world, me, hand, keep)
-
-
-# ── Pounce ───────────────────────────────────────────────────────────────────
-
-
-def beaten_by(world: C.CatsState, me: int, sneaky: tuple[bool, bool]) -> tuple[dict[str, int], int]:
-    """Each hand card id -> the other seat's unseen copies that beat it as the Counter, and all its unseen copies.
-
-    A card that a hand card this seat knows of beats is beaten by all of them.
-    """
-    pair = _pair(world, me, sneaky)
-    other, known = world.seats[1 - me], world.seats[me].known
-    counts = [0] * len(pair.theirs)
-    for cid in (*(c for c in other.hand if c not in known), *other.library):
-        counts[pair.slot[cid]] += 1
-    total = sum(counts)
-    piles, hands = _piles(world), _hands_after_both_play(world)
-    orders = _order(piles[me], piles[1 - me]), _order(hands[me], hands[1 - me])
-    known_specs = [world.spec(c) for c in known]
-    out = {}
-    for cid, spec in _distinct(world, me):
-        if any(C.decide_trick(spec, k, lead=1 - me, piles=piles, hands=hands, printed=sneaky)[4] != me
-               for k in known_specs):
-            out[cid] = total
+    hand, names = _hand(world, me)
+    pair, orders = _pair(world, me, printed(world)), _orders(world, me)
+    p, c = _values(world, me, pair, orders, hand)
+    theirs = pair.slot[world.trick.pounce]
+    now, wins = {}, set()
+    for cid, spec in hand:
+        name = spec.name
+        if pair.counters[(name, *orders)][theirs]:  # this card wins the trick on the table
+            wins.add(name)
+            now[name] = 1.0 + (DRAW if pair.draws[name, C.WIN] else 0.0)
         else:
-            out[cid] = sum(compress(counts, pair.rows[(spec.name, *orders)]))
-    return out, total
+            now[name] = (TRINKET if spec.kind == C.TRINKET else 0.0) + (DRAW if pair.draws[name, C.LOSE] else 0.0)
+
+    def forced(cid: str, spec: C.CardSpec, value: float) -> float:
+        gain = _forced_gain(world, me, cid) if spec.name in wins else None
+        if gain is None or gain > 0:
+            return value
+        return (ZERO_WIN if gain == 0 else -1.0) + (DRAW if pair.draws[spec.name, C.WIN] else 0.0)
+
+    return _pick(world, me, hand, names, now, p, c, forced)
 
 
 def pounce(world: C.CatsState, me: int) -> str:
-    sneaky = printed(world)
-    keep = _pair(world, me, sneaky).keep
-    specs = deck_index(world.seats[me].deck, me)[1]
-    beaten, total = beaten_by(world, me, sneaky)
-    for cid in sorted(beaten, key=lambda c: (beaten[c], keep[specs[c].name])):
-        if beaten[cid] > THROWAWAY * total:
-            break
-        if not _forced_loss(world, me, cid):
-            return cid
-    return _throw(world, me, [(cid, specs[cid]) for cid in beaten], keep)
+    hand, names = _hand(world, me)
+    p, c = _values(world, me, _pair(world, me, printed(world)), _orders(world, me), hand)
+    now = {spec.name: p[spec.name] for _, spec in hand}
+    return _pick(world, me, hand, names, now, p, c, lambda cid, spec, value: -1.0 if _forced_gain(world, me, cid) < 0
+                 else value)
 
 
 # ── Claim ────────────────────────────────────────────────────────────────────
@@ -320,6 +421,20 @@ def expected_later(rows: list[tuple[int, ...]], rounds: int) -> float:
     return sum(w * best[min(k, most)] for k, w in enumerate(_binomial(rounds)))
 
 
+def _snack_risk(world: C.CatsState, after: C.CatsState, me: int, rounds: int) -> float:
+    """What the own Snacks in hand may lose once the claim that gives `after` is made (line 43).
+
+    A held Snack counts when the hand has too few other cards to keep it out of a trick before it is spent.
+    """
+    hand, spec = world.seats[me].hand, world.spec
+    snacks = [cid for cid in hand if spec(cid).kind == C.SNACK_CARD]
+    if not snacks:
+        return 0.0
+    loss = _forced_gain(after, me, snacks[0])
+    must_play = max(0, min(rounds, len(hand)) - (len(hand) - len(snacks)))
+    return FORCED_RISK * min(0, loss) * must_play
+
+
 def claim_values(world: C.CatsState, me: int) -> dict[str, float]:
     """Each legal pile -> what claiming into it is worth: the points now, the hand it leaves, the claims to come.
 
@@ -336,8 +451,7 @@ def claim_values(world: C.CatsState, me: int) -> dict[str, float]:
         after = C.apply(world, C.Action(C.CLAIM_PILE, me, pile=pile)).state
         value = C.score(after, me).total - before
         if rounds:
-            value += DRAW_VALUE * len(after.seats[me].hand)
-            value += FORCED_RISK * sum(min(0, _forced_gain(after, me, cid) or 0) for cid in world.seats[me].hand)
+            value += DRAW_VALUE * len(after.seats[me].hand) + _snack_risk(world, after, me, rounds)
             if two:
                 i = C.SCORING_PILES.index(pile)
                 later = [row[1:] if j == i else row for j, row in enumerate(rows)]
