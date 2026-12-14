@@ -176,6 +176,10 @@ class GameSession:
     _pending_choice_future: Optional[asyncio.Future] = None
     _pending_choice_player_id: Optional[str] = None
     _pending_choice_id: Optional[str] = None
+    # Set when the Magic loop next asks a seat (an action or a choice) or
+    # ends; a /choice answer waits for it, so it is never older than the
+    # state the ask pushes (handle_choice).
+    _seat_asked: Optional[asyncio.Event] = None
     # Pending Minecraft mulligan decisions, keyed by player_id. Multiple players
     # are processed sequentially in setup_starting_hands, but the dict is the
     # right shape if we ever parallelise.
@@ -208,8 +212,6 @@ class GameSession:
     # /start populates these when the request provides a deck_id; modes that
     # don't expose decks (e.g. early Cats variant) leave this empty.
     deck_id_by_player: dict[str, str] = field(default_factory=dict)
-    # YGO AI strategy hints (set in match.py, applied when adapter is created)
-    ygo_ai_strategy: Optional[dict] = None
 
     # Replay/spectator controls (primarily for /bot-game).
     record_actions_for_replay: bool = False
@@ -443,6 +445,8 @@ class GameSession:
             # Also how the loop stops when finish_match cancels the prompt it
             # was waiting on.
             pass
+        finally:
+            self._mark_seat_asked()
 
     def finish_match(self) -> None:
         """Mark the match over and release everything that waits on a move.
@@ -457,6 +461,7 @@ class GameSession:
         self.winner_id = self.game.get_winner()
         if self._action_processed_event:
             self._action_processed_event.set()
+        self._mark_seat_asked()
         for future in (self._pending_action_future, self._pending_choice_future):
             if future is not None and not future.done():
                 future.cancel()
@@ -591,7 +596,8 @@ class GameSession:
         legal_actions = []
         if player_id == self.game.get_priority_player():
             for action in self.game.priority_system.get_legal_actions(player_id):
-                legal_actions.append(self._serialize_legal_action(action))
+                if not self._auto_paid_mana_action(game_state, action):
+                    legal_actions.append(self._serialize_legal_action(action))
 
         # MTG's combat. Other games' combat managers (Depths) keep no
         # combat_state; their combat goes out in the mode's own fields.
@@ -662,7 +668,7 @@ class GameSession:
                     choice_type=pending_choice.choice_type,
                     player=pending_choice.player,
                     prompt=pending_choice.prompt,
-                    options=pending_choice.options,
+                    options=self._labelled_options(game_state, pending_choice),
                     source_id=pending_choice.source_id,
                     min_choices=pending_choice.min_choices,
                     max_choices=pending_choice.max_choices,
@@ -1010,6 +1016,7 @@ class GameSession:
             if self.on_state_change:
                 state = self.get_client_state(player_id)
                 await self.on_state_change(player_id, state.model_dump())
+            self._mark_seat_asked()
 
             try:
                 await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
@@ -1042,6 +1049,7 @@ class GameSession:
         if self.on_state_change:
             state = self.get_client_state(player_id)
             await self.on_state_change(player_id, state.model_dump())
+        self._mark_seat_asked()
 
         # Wait for the action
         try:
@@ -1067,12 +1075,14 @@ class GameSession:
 
         if success:
             # Unblock a waiting human choice request, if any.
+            asked = None
             if (
                 self._pending_choice_future
                 and not self._pending_choice_future.done()
                 and self._pending_choice_player_id == player_id
                 and (self._pending_choice_id is None or self._pending_choice_id == choice_id)
             ):
+                asked = self._expect_seat_asked()
                 self._pending_choice_future.set_result(True)
 
             self._pending_choice_future = None
@@ -1087,7 +1097,38 @@ class GameSession:
                 "selected": selected,
             })
 
+            if asked is not None:
+                await self._wait_for_seat_asked(asked)
+
         return success, message, events
+
+    # --- The next ask after a Magic /choice ----------------------------------
+    # The /choice route answers with the state right after this returns. The
+    # released loop has not run yet then, so in a Magic game that state was
+    # older than the one the loop pushes when it next asks a seat (after an
+    # attack choice: no priority, no action, the attacker untapped), and a
+    # client applying the answer after the push showed it and waited on
+    # nothing (mtg.play.md break 4). The answer now waits for that ask, at
+    # most 5 s, as /action waits for its action to be processed. Other games
+    # answer at once, as before.
+
+    def _expect_seat_asked(self) -> Optional[asyncio.Event]:
+        if self.game.state.game_mode != "mtg":
+            return None
+        self._seat_asked = asyncio.Event()
+        return self._seat_asked
+
+    @staticmethod
+    async def _wait_for_seat_asked(asked: asyncio.Event) -> None:
+        try:
+            await asyncio.wait_for(asked.wait(), timeout=5.0)
+        except asyncio.TimeoutError:
+            pass
+
+    def _mark_seat_asked(self) -> None:
+        if self._seat_asked is not None:
+            self._seat_asked.set()
+            self._seat_asked = None
 
     async def _get_ai_action(
         self,
@@ -2056,6 +2097,7 @@ class GameSession:
         if self.on_state_change:
             client_state = self.get_client_state(player_id)
             await self.on_state_change(player_id, client_state.model_dump())
+        self._mark_seat_asked()
 
         try:
             await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
@@ -2379,6 +2421,68 @@ class GameSession:
             source_name=source_name,
             description=trig.description or '',
         )
+
+    def _labelled_options(self, game_state: GameState, choice: Any) -> list[Any]:
+        """A choice's options as its chooser is sent them.
+
+        In a Magic game every option gets a ``label`` the board can print: a
+        card id gets the card's name (the chooser may see it: it is offered to
+        them; a face-down card of another seat stays "a face-down card"), a
+        player id the seat's name, a dict with ``text`` and no ``label`` that
+        text, and a dict with neither the name of the object its ``id`` names.
+        A True/False option is "Yes"/"No". A dict with an ``index`` and no
+        ``id`` gets the index as its ``id``, the value the choice's handler
+        reads. Only this copy changes: ``/choice`` sends back the same ids, and
+        every handler reads them as before. Other games' options go as they are.
+        """
+        if game_state.game_mode != "mtg":
+            return choice.options
+        return [self._labelled_option(game_state, choice.player, option) for option in choice.options]
+
+    def _labelled_option(self, game_state: GameState, chooser: str, option: Any) -> Any:
+        if isinstance(option, bool):
+            return {"id": option, "label": "Yes" if option else "No"}
+        if isinstance(option, str):
+            label = self._label_of(game_state, chooser, option)
+            return {"id": option, "label": label} if label else option
+        if not isinstance(option, dict):
+            return option
+        labelled = dict(option)
+        if "id" not in labelled and "index" in labelled:
+            labelled["id"] = labelled["index"]
+        if not labelled.get("label"):
+            label = labelled.get("text") or self._label_of(game_state, chooser, labelled.get("id"))
+            if label:
+                labelled["label"] = label
+        return labelled
+
+    def _label_of(self, game_state: GameState, chooser: str, some_id: Any) -> Optional[str]:
+        """The name a chooser sees for an object or player id, or None."""
+        from src.engine.face_down import is_face_down
+
+        if not isinstance(some_id, str):
+            return None
+        if some_id in game_state.players:
+            return self.player_names.get(some_id)
+        obj = game_state.objects.get(some_id)
+        if obj is None:
+            return None
+        if is_face_down(obj) and obj.controller != chooser:
+            return "a face-down card"
+        return obj.name
+
+    def _auto_paid_mana_action(self, game_state: GameState, action: LegalAction) -> bool:
+        """A Magic mana ability whose source auto-pay can tap for a cost.
+
+        The client's list leaves it out: auto-pay taps the source when a cost
+        needs it, so a land is not a button and "pass when I have no actions"
+        works. The engine's list keeps it, and ``/action`` still takes it. A
+        mana ability auto-pay never uses (one that sacrifices its source, such
+        as a Treasure's) stays on the list."""
+        if game_state.game_mode != "mtg" or not (action.ability_id or "").startswith("mana:"):
+            return False
+        source = game_state.objects.get(action.source_id or action.card_id or "")
+        return source is not None and self.game.mana_system.taps_when_paying(source)
 
     def _serialize_legal_action(self, action: LegalAction) -> LegalActionData:
         """Serialize a legal action for the client."""
