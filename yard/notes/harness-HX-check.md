@@ -168,4 +168,19 @@ the left-over lines): typecheck 45 clean; ledger ok; `harness/brief/test` 89; `h
 pointers, no Python picture library or numpy, the box's root writes any folder, timeouts under load: `bind.test.ts`'s
 hook, `runs.test.ts`, `runlog-read.test.ts`) and for defect 2's printed lines.
 
-At the head: SUITES-AT-HEAD
+At `50ff766a5` (every fix but the last two, and the trunk): `harness/test` red only in `research.test.ts`;
+`harness/brief/test` 89; `harness/checks/story/test` 53; intake red only in `story.test.ts`; `harness/test/stage` 80
+of 81, the loaded-machine budget test, which passes alone (52 of 52 in its file at the head) while this seat's pool
+census held three of the box's threads; `harness/test/machine` 55; `harness/test/lanes-run` 54 (with
+`hxck-machine.test.ts`); `harness/test/dryrun` 43 of 43; the screen checks 264; the shell 410 (72 files, with
+`hxck-stage.test.ts`); the client template 20; `cruise.soak.test.ts` green. `pnpm game --game four-dollars --workers 3`:
+33 of 38 steps; the red ones the box's alone (pictures, Python's picture library and numpy, root, hook timeouts under
+load: `page-checks.test.ts` and `runs.test.ts` pass alone, 36 of 36), no printed crash any more, and my own readonly
+slip in `tsc loops` (mended at `84f64cd60`).
+
+At the final code head `a09016301`: `pnpm typecheck` 45 projects clean; `pnpm yard ledger check` ok;
+`harness/test/machine` 55 of 55; the pool, gate, job and cruise tests and the loop's step tests (13 files, 67 tests)
+green. Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, the stop page's
+composed screens); the two picture-bound harness files pass alone on the Mac (`research.test.ts` 19, `story.test.ts`
+8). The first game's trace gate was not run again: B read it at `e3e25bd0c`, 101 items, 0 differ; no file it reads
+changed after.
