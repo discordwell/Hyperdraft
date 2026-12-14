@@ -72,9 +72,22 @@ function namesInOrder(story: Story, runs: number): { readonly found: Finding[]; 
         found.push({ code: "story.never-introduced", path: s.key, message: `${s.title} names ${n.replace(":", " ")}, which no scene introduces` });
       }
   const late = new Map<string, { scene: Scene; name: Name; n: number; seed: number }>();
+  // Who is away, and from which scene (Person.away): a span opens after its scene and closes at the one that brings them back.
+  const spans = story.cast.flatMap((p) => (p.away ?? []).map((a) => ({ person: p, from: a.from ?? null, back: a.back ?? null })));
+  const awayWhile = new Map<string, { scene: Scene; person: string; from: string; back: string; n: number; seed: number }>();
   for (const run of sampleRuns(story, runs)) {
     const known = new Set<Name>();
+    const away = new Map<string, (typeof spans)[number]>(spans.filter((x) => x.from === null).map((x) => [x.person.id, x]));
     for (const s of run.scenes) {
+      for (const x of spans) if (x.back === s.key) away.delete(x.person.id);
+      for (const by of new Set(linesOf(s).map((l) => l.by))) {
+        const x = away.get(by);
+        if (x === undefined) continue;
+        const k = `${s.key}|${by}`;
+        const e = awayWhile.get(k);
+        awayWhile.set(k, e === undefined ? { scene: s, person: x.person.name, from: x.from ?? "the start", back: x.back ?? "the end", n: 1, seed: run.seed } : { ...e, n: e.n + 1 });
+      }
+      for (const x of spans) if (x.from === s.key) away.set(x.person.id, x);
       for (const n of introduces(s)) known.add(n);
       for (const n of leansOn(s)) {
         if (known.has(n) || !somewhere.has(n)) continue;
@@ -84,6 +97,8 @@ function namesInOrder(story: Story, runs: number): { readonly found: Finding[]; 
       }
     }
   }
+  for (const { scene, person, from, back, n, seed } of awayWhile.values())
+    found.push({ code: "story.away-speaks", path: scene.key, message: `${person} speaks in ${scene.title} while away (from ${from} until ${back}), in ${n} of ${runs} sampled runs (the first at seed ${seed}); move the piece to where they are alongside, or give it to someone who is` });
   for (const { scene, name, n, seed } of late.values())
     found.push({ code: "story.named-before-introduced", path: scene.key, message: `${scene.title} names ${name.replace(":", " ")} before any scene of the run introduces it, in ${n} of ${runs} sampled runs (the first at seed ${seed}); introduce it on the spine or in the scene itself` });
   return { found, examined: story.scenes.length };
@@ -94,7 +109,7 @@ export const pieces: StoryRule = {
   rule: "1",
   kind: "any-story",
   needs: ["openings"],
-  what: "Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names, and every case has a way in and a way out.",
+  what: "Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names or has someone speak while away, and every case has a way in and a way out.",
   read(story: Story): Reading {
     return guarded(this, story, () => {
       const o = openings(story);

@@ -108,6 +108,7 @@ describe("on Her Mark's bible", () => {
 /** The check that names a plant, the plant's finding it must show, and the source its red is on. */
 const PLANTED: readonly (readonly [string, string, RegExp])[] = [
   ["story.pieces-read-as-intended", "story.unintroduced-person", /a1\.shakedown.*person nell before any scene of the run introduces it/],
+  ["story.pieces-read-as-intended", "story.away-speaks", /Ida Pruitt speaks in .* while away \(from a1\.call until a1\.close\)/],
   ["story.spine-must", "story.reason-off-spine", /hale-floods.*not stated by a scene every run sees; only a2\.rosa states it: shown in its picture or said/],
   ["story.one-face-one-person", "story.painting-two-names", /person\.chairman carries two names: Matt Gorski and the old miner/],
   ["story.no-text-says-no-effect", "story.says-no-effect", /a1\.jungle\/line \d+.*has no effect/],

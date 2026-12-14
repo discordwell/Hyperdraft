@@ -79,6 +79,18 @@ function writePlan(file: string, plan: JobPlan): void {
   renameSync(`${file}.tmp`, file);
 }
 
+/**
+ * A plan an older runner wrote with whole paths, written again in its own form (each folder from the plan file's own
+ * folder), its process and all else kept; true when it changed. Run twice, the second changes nothing.
+ */
+export function writePlanForm(file: string): boolean {
+  const plan = readJobPlan(file);
+  if (plan === null) return false;
+  const before = readFileSync(file, "utf8");
+  writePlan(file, plan);
+  return readFileSync(file, "utf8") !== before;
+}
+
 /** Whether the plan's process still runs: its id is alive and its command names the plan's result file (an id the
  * system gave out again does not). */
 export function jobAlive(plan: JobPlan): boolean {

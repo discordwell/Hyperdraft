@@ -10,7 +10,7 @@ import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
 import { awayArgv, hereText, placesOn } from "../../jobs/away.ts";
-import { type Machine, measuresAt, parseMachine } from "../../run/machines.ts";
+import { type Machine, machinesOf, parseMachine } from "../../run/machines.ts";
 import { alive, scratch, until } from "./scratch.ts";
 
 const s = scratch("away");
@@ -98,14 +98,14 @@ const specOf = (n: number, ms: number) =>
 describe("the machines file", () => {
   it("is read outside the repository, runs every measure here with none, and refuses a machine that states no rules", () => {
     process.env["YARD_MACHINES"] = join(s.root, "none.json");
-    expect(measuresAt(s.root)).toEqual({ at: "here", refused: null });
+    expect(machinesOf(s.root)).toEqual({ here: { jobs: null, speed: null }, away: [], refused: [] });
     const file = s.write("machines.json", JSON.stringify({ measures: "box", machines: [{ name: "box", ssh: "thebox", root: "/opt/x", workers: 3 }] }));
     process.env["YARD_MACHINES"] = file;
-    expect(measuresAt(s.root)).toEqual({ at: "here", refused: expect.stringMatching(/machine box: no rules stated: 'priority' is the command every job there starts under/) });
+    expect(machinesOf(s.root)).toEqual({ here: { jobs: null, speed: null }, away: [], refused: [expect.stringMatching(/machine box: no rules stated: 'priority' is the command every job there starts under/)] });
     expect(parseMachine({ name: "box", ssh: "thebox", root: "relative", workers: 3, priority: ["nice"] })).toMatch(/no rules stated: 'root'/);
     expect(parseMachine({ name: "box", ssh: "thebox", root: "/opt/x", workers: 0, priority: ["nice"] })).toMatch(/no rules stated: 'workers'/);
     writeFileSync(file, JSON.stringify({ measures: "box", machines: [{ name: "box", ssh: "thebox", root: "/opt/x", workers: 3, priority: ["nice", "-n", "19"], path: "/opt/x/node/bin" }] }));
-    expect(measuresAt(s.root)).toMatchObject({ at: "away", machine: { name: "box", root: "/opt/x", workers: 3, path: "/opt/x/node/bin" } });
+    expect(machinesOf(s.root)).toMatchObject({ away: [{ name: "box", root: "/opt/x", workers: 3, path: "/opt/x/node/bin", jobs: null, speed: null }], refused: [] });
     delete process.env["YARD_MACHINES"];
   });
 

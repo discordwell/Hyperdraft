@@ -17,6 +17,7 @@ import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
 import { type JournalEvent, type JournalRow, readJournal } from "./journal.ts";
 import { HARNESS_UNREAD, NOTHING_EXAMINED, UNREAD, type VerdictFile } from "./verdict.ts";
+import { treePath } from "./record-path.ts";
 
 // ---- run.json ---------------------------------------------------------------------------------------------------
 
@@ -486,7 +487,8 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
     stepBack: typeof sb["to"] === "string" ? { to: sb["to"], why: String(sb["why"] ?? "") } : null,
     halt: typeof h["reason"] === "string" && h["reason"] in HALTS ? { reason: h["reason"] as HaltReason, message: String(h["message"] ?? "") } : null,
     decisions,
-    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: x["path"].replace(/^\.\//, ""), why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
+    // A path in any of a record's forms, the old absolute one included, read as the tree names it (record-path.ts).
+    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: treePath(x["path"]) ?? x["path"], why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
   };
 }
 

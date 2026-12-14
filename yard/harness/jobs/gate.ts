@@ -38,6 +38,9 @@ export const GATE_MEASURES: Readonly<Record<string, readonly MeasureId[]>> = {
   "balance.pool-seen": ["pool-seen"],
   "content.pool-seen-census": ["pool-seen"],
   "balance.no-cruise": ["player-cause", "census"],
+  // Builder B's offer arms of the census (HY, LN323 and LN324): the census's player taking every offer and leaving each.
+  "content.players-weigh-an-offer-census": ["census"],
+  "balance.taking-everything-loses": ["census"],
 };
 
 /** The measures a gate of these checks reads, in the order they run. */

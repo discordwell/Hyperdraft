@@ -75,7 +75,10 @@ export function dealRun(story: Story, seed: number): Run {
       if (members.some((m) => m.follows !== undefined)) later.push(members);
       else { const s = pick(members); show(s, when(s)); }
     }
-    const taken = new Set(here.filter((s) => isSpine(s.slot) && TAKES_A_DAY.has(s.slot)).map((s) => Math.floor(s.day)));
+    // A scene with no fight on its day (a row's scene, which plays before that row's stop) leaves the day's stop to deal
+    // after it (ask last-train T2-away-span: Buck, lifted away in the row-10 scene, spoke in pieces dealt after it, and
+    // no sampled run dealt one there).
+    const taken = new Set(here.filter((s) => isSpine(s.slot) && TAKES_A_DAY.has(s.slot) && s.fight !== false).map((s) => Math.floor(s.day)));
     const pool = here.filter((s) => !isSpine(s.slot));
     for (let day = 2; day < LAST_DAY; day++) {
       if (taken.has(day) || r() >= CASE_DAY) continue;
