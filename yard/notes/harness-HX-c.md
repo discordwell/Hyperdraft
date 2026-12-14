@@ -113,8 +113,8 @@ scaffold its client starts from, the text game's words and the screen checks. Br
 
 - Second machine: `pnpm typecheck` 45 projects clean; the shell 71 files, 408 tests; the client template 10 files, 20
   tests; the screen checks 30 files, 264 tests; `packages/protocol`, `packages/core/test/text` and `packages/wiki` 67
-  files, 465 tests with 4 property tests timing out at 5 s under three workers, all 112 of `protocol/test/truth`
-  passing alone; harness/test 83 files, 591 tests, 7 failing in `research.test.ts`, which measures pictures the box
+  files, 465 tests with 4 property tests timing out at 5 s under three workers (and at the head under one, the box
+  loaded), all 112 of `protocol/test/truth` passing alone on the box earlier and both files passing alone on the Mac; harness/test 83 files, 591 tests, 7 failing in `research.test.ts`, which measures pictures the box
   does not hold (19 of 19 alone on the Mac); `harness/test/stage` 80 of 81, the one a loaded-machine budget test
   (builder A's); intake 140 of 141, the one reading the art run's pictures (8 of 8 alone on the Mac); `pnpm yard ledger
   check` ok. No package `lint` test folder exists.
