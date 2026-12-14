@@ -6413,5 +6413,95 @@
       "told": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys."
     },
     "proposed": []
+  },
+  {
+    "id": "LN377",
+    "date": "2026-12-14",
+    "quote": "This is a gate that you don't need to run repeatedly. This is not the kind of gate that you run through and then it's like, \"Okay one thing failed so you run through the gate again.\"",
+    "rule": "A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN378",
+    "date": "2026-12-14",
+    "quote": "Can you measure the changed content only when you've done a fix round?",
+    "rule": "After a fix round a measure is made again only for the content the round changed (the cards, fittings, foes and fights whose rules or numbers moved, and what reads them); a reading of unchanged content stands.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "After a fix round a measure is made again only for the content the round changed (the cards, fittings, foes and fights whose rules or numbers moved, and what reads them); a reading of unchanged content stands."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN379",
+    "date": "2026-12-14",
+    "quote": "One way on is fine. Look at the Slay the Spire maps. Often you make a choice and that locks you in for a little bit.",
+    "rule": "On a run's map or board a stretch with one way on is fine, since a choice may lock the player in for a while, and only a page that draws a single option as if it were a choice is a fault.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN380",
+    "date": "2026-12-14",
+    "quote": "Cruise, yeah. No one card should be run-winning by itself but you definitely can't have cards that are more powerful.",
+    "rule": "No single card wins a run by itself; a card that is far more powerful than the others is allowed and is not a fault by that alone.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN381",
+    "date": "2026-12-14",
+    "quote": "Generally you want the rules, you want the mechanics before the art. If you are changing a core mechanic, like in the Beast, you would have to change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for those cards. You don't need to change the art overall.",
+    "rule": "The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, T5's players and G1's art lookers read their stage's result against it, row by row",
+      "told": "The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"Generally\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN382",
+    "date": "2026-12-14",
+    "quote": "I do like the premise of getting to a playable game quickly and then continuing to iterate on and run fix rounds on that.",
+    "rule": "A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.playable-first-then-iterate",
+      "told": "A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back."
+    },
+    "proposed": []
   }
 ]
