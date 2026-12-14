@@ -1526,3 +1526,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Block world has no story pages since the join (Codex's 6664a59af, kept by LN306): intro, row scenes, act-seam and ending cutscenes are out, so screen.intro-read, screen.intro-pictured, content.act-seams and screen.scene-shown do not describe this game until a row says whether that holds; do not put the pages back to pass them.
 - placed: G4
+
+## LN376
+
+- at: 2026-12-14T11:11:51.868Z
+- by: maintainer
+- rule: The lane now holds the trunk (merge cbe23ad53): typecheck is red in packages/shell/test/bench and games/stub-frame/client because packages/sim/src/coverage.ts imports node:fs, so move censusT2 into a Node-only sim module and keep the census's reach; the trunk's stand-in keepsakes fixture is retired once the pool's 47 hold its frames; the pool's 14 new course events get a sound each; the glossary's lit line says foes in the dark get past Guard.
+- placed: A3

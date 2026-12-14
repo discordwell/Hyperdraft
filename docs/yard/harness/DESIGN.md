@@ -1098,8 +1098,9 @@ A run halts, with one message to the owner, for these and nothing else: a gate
 red past its ceiling and its step back; a step-back bound reached; the disk
 floor; more than 20%† of image requests failing in a batch (art pauses, and
 the game goes on with drawn stand-ins for cards and relics only); the
-harness's own process tree holding the machine above its slots for 20
-minutes†; an API that does not come back after the prefix's probes; a deploy
+harness's own process tree holding the machine more than one core above its
+slots for 20 minutes† (a lock whose every slot is busy reads a little over its
+slots, since the runners that hold none work too); an API that does not come back after the prefix's probes; a deploy
 or other confirmed action; or a gate whose checks examined nothing for records
 it could not make (2.6). That opens no fix round, since the work was not at
 fault: the stage waits at its gate, and the halt names the one command that

@@ -1477,12 +1477,26 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   const planFile = gateJobPlanFile(dir, id, st.round);
   const plan = readJobPlan(planFile);
   const mine = plan !== null && plan.out === out;
-  if (mine && existsSync(out)) return "go";
+  // A job the machine halted (its slots, its disk) leaves a result that says so and holds no measure. Read as the
+  // job's end, it sent the checks to make every measure it lacked in line, inside this command: the fourth game's T5
+  // gate stood hours so on 2026-12-14, with no job to watch. Such a job starts again, and counts the chunks it kept.
+  const halted = mine && existsSync(out) ? jobHaltOf(out) : null;
+  if (mine && existsSync(out) && halted === null) return "go";
   if (mine && jobAlive(plan)) {
     st.hold = MEASURES_HOLD;
     return "waiting";
   }
-  if (mine && plan.pid !== undefined) {
+  if (halted !== null) {
+    const rows = readJournal(dir);
+    const since = rows.findLastIndex((r) => String(r.key).startsWith(`by-hand|regate|${id}|r${st.round}|`));
+    const starts = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
+    if (halted.reason === "disk-floor" || starts >= HALTED_STARTS) {
+      st.hold = STUCK_HOLD;
+      t.log("gate", `measures-halted|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, halt: halted });
+      haltRun(s, t, "machine", id, `Its gate's measures were halted by the machine${starts > 1 ? `, ${starts} starts in all` : ""}, so no check reads them: ${halted.message}. No fix round is opened, since the work was not at fault.`, false, `Once the machine has room, the session reads the gate again: \`${regateLine(o.game, id, "what made room")}\`.`);
+      return "stuck";
+    }
+  } else if (mine && plan.pid !== undefined) {
     // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more.
     const stuck = stuckLines(join(folder, key));
     if (stuck.length > 0) {
@@ -1512,6 +1526,20 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), then: "its checks run once the job's process is gone" });
   st.hold = MEASURES_HOLD;
   return "started";
+}
+
+/** How many times a gate's measures job the machine halted is started before the run halts for the machine. */
+export const HALTED_STARTS = 6;
+
+/** What halted a job whose result says it is not complete; null for a finished job's result, or one that cannot be read. */
+export function jobHaltOf(out: string): { readonly reason: string; readonly message: string } | null {
+  try {
+    const r = JSON.parse(readFileSync(out, "utf8")) as { job?: { complete?: boolean }; halt?: { reason?: unknown; message?: unknown } };
+    if (r.job?.complete !== false) return null;
+    return { reason: typeof r.halt?.reason === "string" ? r.halt.reason : "halted", message: typeof r.halt?.message === "string" ? r.halt.message : "its result says it did not finish" };
+  } catch {
+    return null;
+  }
 }
 
 /** The lines of a gate measures job's tools that stopped on a stuck chunk: its own progress file names their files. */
