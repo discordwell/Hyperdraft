@@ -41,6 +41,7 @@ class PokemonChoice(str, Enum):
     SUPER_ROD = "super_rod"
     TOOL_HOLDER = "tool_holder"
     AURA_SPHERE = "aura_sphere"
+    REFINEMENT = "refinement"
 
 
 def open_choice(

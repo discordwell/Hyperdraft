@@ -631,15 +631,17 @@ class PokemonTurnManager(TurnManager):
         )])
 
     def _use_ability(self, player_id: str, pokemon_id: str) -> list[Event]:
-        """Use a Pokemon's Ability, once a turn."""
+        """Use a Pokemon's Ability: once a turn unless its ``once_per_turn`` is
+        False ("as often as you like"). Its ``condition`` is the legality rule's."""
         pokemon = self.state.objects.get(pokemon_id)
         if not pokemon or not pokemon.card_def or not pokemon.card_def.ability:
             return []
+        ability = pokemon.card_def.ability
+        once_per_turn = ability.get('once_per_turn', True)
         # ObjectState gains the flag at the first _reset_turn_flags.
-        if getattr(pokemon.state, 'ability_used_this_turn', False):
+        if once_per_turn and getattr(pokemon.state, 'ability_used_this_turn', False):
             return []
 
-        ability = pokemon.card_def.ability
         effect_fn = ability.get('effect_fn')
         if not effect_fn:
             return []
@@ -659,7 +661,8 @@ class PokemonTurnManager(TurnManager):
         events.append(ability_event)
 
         effect_events = effect_fn(pokemon, self.state)
-        pokemon.state.ability_used_this_turn = True
+        if once_per_turn:
+            pokemon.state.ability_used_this_turn = True
         for ev in (effect_events or []):
             if self.pipeline:
                 self.pipeline.emit(ev)

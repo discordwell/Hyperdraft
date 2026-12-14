@@ -137,21 +137,13 @@ def _nest_ball_resolve(player_id: str, ids: list[str], state) -> list[Event]:
     )]
 
 
-def _ultra_ball_effect(event, state):
-    """Discard 2 cards from your hand. Search your deck for a Pokemon and put it into your hand.
+def discard_order(state, player_id, held) -> list:
+    """``held``, cards of ``player_id``'s hand, most discardable first: the order
+    a card's own discard pick takes them (Ultra Ball, Refinement).
 
-    The player chooses the two discards from the rest of the hand, then one
-    Pokemon from the deck, listed once per name, or none. The card's own
-    picks, a bot's fallback, keep Energy and an assembled Rare Candy line, and
-    fetch the biggest Pokemon (a Basic while the Bench is empty).
+    Keeps Energy, and an assembled Rare Candy line; a copy of a Pokemon
+    already in play goes first, then Trainers, then Pokemon by HP.
     """
-    player_id = event.payload.get('player')
-    if not player_id:
-        return []
-    hand = state.zones.get(f"hand_{player_id}")
-    if not hand or len(hand.objects) < 2:
-        return []
-    held = [state.objects[card_id] for card_id in hand.objects if card_id in state.objects]
     has_rare_candy_stage2 = any(obj.name == "Rare Candy" for obj in held) and any(
         obj.card_def and obj.card_def.evolution_stage == "Stage 2" for obj in held)
     pokemon_names_on_board = {
@@ -176,7 +168,25 @@ def _ultra_ball_effect(event, state):
             score += 90
         return score
 
-    default = [obj.id for obj in sorted(held, key=keep_score)[:2]]
+    return sorted(held, key=keep_score)
+
+
+def _ultra_ball_effect(event, state):
+    """Discard 2 cards from your hand. Search your deck for a Pokemon and put it into your hand.
+
+    The player chooses the two discards from the rest of the hand, then one
+    Pokemon from the deck, listed once per name, or none. The card's own
+    picks, a bot's fallback, keep Energy and an assembled Rare Candy line, and
+    fetch the biggest Pokemon (a Basic while the Bench is empty).
+    """
+    player_id = event.payload.get('player')
+    if not player_id:
+        return []
+    hand = state.zones.get(f"hand_{player_id}")
+    if not hand or len(hand.objects) < 2:
+        return []
+    held = [state.objects[card_id] for card_id in hand.objects if card_id in state.objects]
+    default = [obj.id for obj in discard_order(state, player_id, held)[:2]]
     return open_choice(
         state, PokemonChoice.ULTRA_BALL_DISCARD, player_id, "Discard 2 cards.",
         [(obj.id, obj.name) for obj in held], pick=(2, 2), default=default,
@@ -692,6 +702,34 @@ def _aura_sphere_bench(attacker, defender_id, state) -> list[Event]:
     )
 
 
+def _refinement_condition(pokemon, state):
+    hand = state.zones.get(f"hand_{pokemon.controller}")
+    return None if hand and hand.objects else "You have no card in your hand to discard."
+
+
+def _refinement_effect(pokemon, state) -> list[Event]:
+    """Discard a card from your hand. If you do, draw 2 cards.
+
+    Using the Ability is the "may"; the player then chooses the card. The
+    card's own pick, a bot's answer, is the card Ultra Ball's own pick would
+    discard first.
+    """
+    player_id = pokemon.controller
+    held = _with_card(state, state.zones[f"hand_{player_id}"].objects)
+    return open_choice(
+        state, PokemonChoice.REFINEMENT, player_id, "Choose a card to discard.",
+        [(obj.id, obj.name) for obj in held], pick=(1, 1), default=[discard_order(state, player_id, held)[0].id],
+        resolve=lambda ids, st: _refinement_resolve(player_id, ids[0], st), source="Refinement",
+    )
+
+
+def _refinement_resolve(player_id: str, card_id: str, state) -> list[Event]:
+    state.zones[f"hand_{player_id}"].objects.remove(card_id)
+    state.zones[f"graveyard_{player_id}"].objects.append(card_id)
+    state.objects[card_id].zone = ZoneType.GRAVEYARD
+    return [Event(type=EventType.DRAW, payload={'player': player_id, 'count': 2})]
+
+
 def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
     """Heal 30 damage from this Pokemon."""
     return _potion_resolve(attacker.id, state)
@@ -951,7 +989,8 @@ KIRLIA = make_pokemon(
     attacks=[
         {"name": "Psychic Shot", "cost": [{"type": "P", "count": 1}, {"type": "C", "count": 1}], "damage": 30, "text": ""},
     ],
-    ability={"name": "Refinement", "text": "Once during your turn, you may discard a card from your hand. If you do, draw 2 cards.", "ability_type": "Ability"},
+    ability={"name": "Refinement", "text": "Once during your turn, you may discard a card from your hand. If you do, draw 2 cards.", "ability_type": "Ability",
+             "effect_fn": _refinement_effect, "condition": _refinement_condition},
     weakness_type=PokemonType.DARKNESS.value,
     resistance_type=PokemonType.FIGHTING.value,
     retreat_cost=1,

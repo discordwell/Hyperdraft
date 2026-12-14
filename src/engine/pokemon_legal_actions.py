@@ -269,9 +269,10 @@ def _ability_refusal(game, player_id: str, action: dict) -> str | None:
     name = ability.get("name", "Ability")
     if not ability.get("effect_fn"):
         return f"{pokemon.name}'s {name} can't be used."
-    if getattr(pokemon.state, "ability_used_this_turn", False):
+    if ability.get("once_per_turn", True) and getattr(pokemon.state, "ability_used_this_turn", False):
         return f"{pokemon.name} already used {name} this turn."
-    return None
+    condition = ability.get("condition")
+    return condition(pokemon, game.state) if condition else None
 
 
 def _evolve_refusal(game, player_id: str, action: dict) -> str | None:
