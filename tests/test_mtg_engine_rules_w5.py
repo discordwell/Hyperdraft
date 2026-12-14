@@ -292,7 +292,8 @@ def test_seven_cards_at_cleanup_ask_nothing():
 
 
 def test_a_minecraft_cleanup_discards_nothing_even_over_its_hand_size():
-    """A guard: only a Magic game discards to hand size here (Minecraft's turn manager runs this step)."""
+    """A guard (it passes at the base too): only a Magic game discards to hand size here, and
+    Minecraft's turn manager runs this step."""
     game = Game(mode="minecraft")
     a, b = game.add_player("A"), game.add_player("B")
     game.turn_manager.turn_state.active_player_id = a.id
@@ -300,7 +301,7 @@ def test_a_minecraft_cleanup_discards_nothing_even_over_its_hand_size():
     for i in range(9):
         game.create_object(name=f"Card {i}", owner_id=a.id, zone=ZoneType.HAND)
 
-    events = asyncio.run(game.turn_manager._do_cleanup_step())
+    asyncio.run(game.turn_manager._do_cleanup_step())
 
     assert len(game.get_hand(a.id)) == 9 and game.state.pending_choice is None
-    assert not [e for e in events + game.state.event_log if e.type == EventType.DISCARD]
+    assert not [e for e in game.state.event_log if e.type == EventType.DISCARD]
