@@ -51,6 +51,8 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve,
     ModeSpec,
     normalize_target,
+    # Card helpers shared by the real sets
+    optional_evidence_on_cast,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -4010,20 +4012,19 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
 
 def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     """
-    Analyze the Pollen: Search your library for a basic land card; reveal,
-    put into hand, then shuffle.
-    (Collect-evidence rider that swaps the search filter to creature-or-land
-    is engine-gap; we always run the basic-land mode.)
+    Analyze the Pollen: search your library for a basic land card, or, if
+    evidence was collected as it was cast (optional_evidence_on_cast), a
+    creature or land card; reveal it, put it into your hand, then shuffle.
     """
     spell_id, caster_id = _get_spell_and_caster(state, "Analyze the Pollen")
+    spell = state.objects.get(spell_id)
+    if spell is not None and getattr(spell.state, 'evidence_collected', False):
+        search = {'filter': 'creature_or_land'}
+    else:
+        search = {'card_type': CardType.LAND, 'basic_only': True}
     return [Event(
         type=EventType.SEARCH_LIBRARY,
-        payload={
-            'player': caster_id,
-            'card_type': CardType.LAND,
-            'basic_only': True,
-            'destination': 'hand',
-        },
+        payload={'player': caster_id, 'destination': 'hand', 'reveal': True, **search},
         source=spell_id,
     )]
 
@@ -7888,6 +7889,8 @@ ANALYZE_THE_POLLEN = make_sorcery(
     mana_cost="{G}",
     colors={Color.GREEN},
     text="As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)\nSearch your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.",
+    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
+        obj, 8, "Analyze the Pollen: collect evidence 8? (exile graveyard cards with total mana value 8 or more)")],
     resolve=analyze_the_pollen_resolve,
 )
 

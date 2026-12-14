@@ -11506,6 +11506,50 @@ def collect_evidence(player_id: str, n: int, state: GameState,
     ]
 
 
+def optional_evidence_on_cast(obj: GameObject, n: int, prompt: str, mark: str = "evidence_collected") -> Interceptor:
+    """"As an additional cost to cast this spell, you may collect evidence N",
+    asked as the spell is cast: a sibling of ``optional_cost_on_cast`` for a
+    cost paid in graveyard cards. The card hears its own CAST; ``obj.state.<mark>``
+    is set False first. When the caster's graveyard holds mana value N or
+    more, they pick cards whose mana values total N or more, or none; picked,
+    those cards are exiled and the mark is True for the spell's resolve. A bot
+    seat takes ``collect_evidence``'s greedy pick (it collects when it can)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        setattr(obj.state, mark, False)
+        caster = event.payload.get('caster') or obj.controller
+        grave = st.zones.get(f"graveyard_{caster}")
+        cards = [st.objects[oid] for oid in (grave.objects if grave else []) if oid in st.objects]
+        if sum(mana_value(c) for c in cards) < n:
+            return InterceptorResult(action=InterceptorAction.REACT)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            picked = [oid for oid in dict.fromkeys(selected or []) if oid in {c.id for c in cards}
+                      and s2.objects[oid].zone == ZoneType.GRAVEYARD]
+            if sum(mana_value(s2.objects[oid]) for oid in picked) < n:
+                return []
+            setattr(obj.state, mark, True)
+            return [Event(type=EventType.EXILE, payload={'object_id': oid}, source=obj.id, controller=caster)
+                    for oid in picked]
+
+        greedy = collect_evidence(caster, n, st, obj.id) or []
+        events = create_choice_and_resolve(
+            st, choice_type="target", player_id=caster, prompt=prompt,
+            options=[{"id": c.id, "label": f"{c.name} ({mana_value(c)})", "name": c.name} for c in cards],
+            source_id=obj.id, min_choices=0, max_choices=len(cards), handler=chosen,
+            heuristic_pick=[e.payload['object_id'] for e in greedy],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                       duration='forever')
+
+
 def _approx_mana_value(mana_cost: str) -> int:
     """Approximate the mana value of a cost string. Treats X as 0."""
     if not mana_cost:
