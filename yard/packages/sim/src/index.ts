@@ -50,6 +50,7 @@ export * from "./behaviour-digest.ts";
 export * from "./deferrer.ts";
 export * from "./every-elite.ts";
 export * from "./route-gain.ts";
+export * from "./offers.ts";
 export * from "./player-cause.ts";
 export * from "./drafter.ts";
 export * from "./grow-order.ts";

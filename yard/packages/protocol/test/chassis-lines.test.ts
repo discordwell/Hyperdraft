@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameEvent, MapView, Observation, StatusId, Words } from "@yard/core";
-import { UNKNOWN_STOP } from "@yard/core";
+import { UNKNOWN_STOP, cardLabel } from "@yard/core";
 import { mapLines, narrate, renderObservation } from "../src/index.ts";
 import { copy, encounterObservation, euid, uid } from "./fixtures.ts";
 
@@ -65,6 +65,15 @@ describe("a hit told by what reached health (asks delve T5-take-partial, beast T
   it("reads as the first game's where the game states none", () => {
     expect(lines({}, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1: you take 16: 13 taken before Block, 0 into Block, 3 off your HP.", "Sewer Rat 2: you take 6."]);
   });
+
+  // Ask last-train T5-car-took-words: a car takes what passes Block, and the line read "16: 11 taken before Block, 5 into
+  // Block", which a player took for damage to the hero ahead of her Block. The game's words say whose the share is and
+  // put it after Block (Words.takenAfterBlock), never "taken before Block".
+  it("says whose a module's share is, after Block, where the game names it", () => {
+    const told = lines({ hits: "reached", takenAfterBlock: "into the car it hit" }, hit(16, 5, 11), hit(6, 2, 4));
+    expect(told).toEqual(["Sewer Rat 1 hits for 16: 5 into Block, 11 into the car it hit, and you take nothing.", "Sewer Rat 2 hits for 6: 2 into Block, 4 into the car it hit, and you take nothing."]);
+    expect(told.join(" ")).not.toContain("before Block");
+  });
 });
 
 describe("health a module takes (ask beast T4-fright-say)", () => {
@@ -97,6 +106,36 @@ describe("a move the coming blow stops (ask beast T4-cage-words)", () => {
     };
     expect(falling({ outFirst: "it is shut in first" })).toContain("“Bite 2” does nothing now: it is shut in first");
     expect(falling({})).toContain("“Bite 2” does nothing now: it will not live to act");
+  });
+});
+
+// Ask last-train T5-nothing-now-lay: a move read as changing nothing ("Hook the Back Car") was read against the train as
+// it stands, and the lay riding the turn's end gave it a car to hook; a first-timer read the note as "a lay is safe".
+describe("a forecast where the turn can end more than one way", () => {
+  /** The fixture's fight with its first rat's move changing nothing, and the turn's end offered `ends` ways. */
+  const screen = (words: Partial<Words>, ends: number) => {
+    const o = fight(words) as Observation & { screen: EncounterView };
+    const e = o.screen.enemies[0]!;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...e, intent: { ...e.intent!, text: "Hook the Back Car: hooks your rear car", nothing: "noEffect" } }, o.screen.enemies[1]!];
+    const end = o.legal.find((l) => l.action.t === "endTurn")!;
+    const others = o.legal.filter((l) => l.action.t !== "endTurn");
+    const more = Array.from({ length: ends - 1 }, (_, i) => ({ ...end, key: `endTurn:lay${i}`, action: { t: "endTurn", payload: `lay${i}` } }));
+    return renderObservation({ ...o, legal: [...others, end, ...more] } as Observation).split("\n");
+  };
+  const rat1 = (lines: readonly string[]) => lines.find((l) => l.startsWith("  Sewer Rat 1"))!;
+  const incoming = (lines: readonly string[]) => lines.find((l) => l.startsWith("Incoming:"))!;
+
+  it("says the move does nothing only on the plain end, and Incoming holds for it, in the game's words", () => {
+    const said = screen({ plainEnd: "if you lay nothing" }, 3);
+    expect(rat1(said)).toContain("“Hook the Back Car: hooks your rear car” does nothing now if you lay nothing: it would change nothing");
+    expect(incoming(said)).toMatch(/^Incoming: \d+, \d+ after Block if you lay nothing/);
+  });
+
+  it("says nothing more with one way to end the turn, or where the game states no words, as the first game reads", () => {
+    for (const lines of [screen({ plainEnd: "if you lay nothing" }, 1), screen({}, 3)]) {
+      expect(rat1(lines)).toContain("“Hook the Back Car: hooks your rear car” does nothing now: it would change nothing");
+      expect(incoming(lines)).not.toContain("lay");
+    }
   });
 });
 
@@ -296,5 +335,31 @@ describe("a status's count as the game says it (asks beast T5-status-count, T7-s
     expect(told([on], fight({ statusCounts: { shaken: "none" } }))).toEqual(["Sewer Rat 1 is Shaken."]);
     expect(told([on], fight({ statusCounts: { shaken: "adds" } }))).toEqual(["Sewer Rat 1 has Shaken +1."]);
     expect(told([on], fight())).toEqual(["Sewer Rat 1 has 1 Shaken."]);
+  });
+});
+
+// Asks last-train T5-lead-id and T5-cinder-name: the narration named only what a screen before or after the step showed,
+// so a lead the day went straight to read "New lead: lead_a1_heelers", and a Cinder made and gone within one step read
+// "Card #20 goes on top of your draw pile".
+describe("what the step's own events name", () => {
+  it("names a lead the day goes straight to by its title", () => {
+    const events = [
+      { e: "leadArrived", lead: "lead_a1_heelers", lastDay: 5, soured: false },
+      { e: "leadGone", lead: "lead_a1_heelers", title: "Heelers", why: "followed", straightOn: "one" },
+    ];
+    expect(told(events, fight())).toEqual(["New lead: Heelers, open until day 5.", "“Heelers” is the one way on today: you go straight to it."]);
+  });
+
+  it("names a card made and gone within the step by its kind: a copy a screen shows, else its kind in words", () => {
+    const o = fight();
+    const shown = o.run.deck[0]!;
+    const made = (card: number, def: string) => [
+      { e: "cardGained", card, def, tier: 0, lifetime: "fight" },
+      { e: "cardMoved", card, from: "deck", to: "unseen", index: 0 },
+    ];
+    const lines = told([...made(20, "cinder"), ...made(21, shown.card)], o);
+    expect(lines.join("\n")).not.toMatch(/card #2[01]/i);
+    expect(lines.join("\n")).toContain("Cinder");
+    expect(lines.join("\n")).toContain(cardLabel(shown));
   });
 });

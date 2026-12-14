@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid } from "@yard/core";
+import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -171,14 +171,15 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
  * pilot 1, wording 3); a Scene without a pattern, or Quiet, does nothing;
  * under V34f an enemy's intent is hidden.
  */
-function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): string {
+function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainEnd: string | null = null): string {
   if (hidden) return "intent hidden";
   if (i === null) return "does nothing";
   // A move lost, in the game's words for it (Words.hesitates, HG): "loses its next move".
   if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;
   // Ask delve T5-chassis-words-r6: a move a held piece stops is named, with what stops it, never quoted whole.
   if (i.heldBy !== undefined) return `${i.name} does nothing now: ${i.heldBy}${ruleCited(names.words, "rule 155")}`;
-  if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
+  // Where the turn can end more than one way, a move that changes nothing on the plain end says so (Words.plainEnd).
+  if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
   return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}`;
@@ -274,8 +275,10 @@ export function movesLine(m: MovesView): string {
   return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
 }
 
-function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined, names: Vocabulary): string[] {
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined, names: Vocabulary, ends = 1): string[] {
   const w = names.words;
+  // The forecast is read for the turn's plain end; where it can end more than one way, the game's words say so.
+  const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
   // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
@@ -314,7 +317,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const who = foeName(e, [...v.enemies, ...(v.caged ?? [])], w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
-    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
+    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
     lines.push(`  ${who}: ${healthWord(w)} ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
@@ -324,7 +327,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
-  if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
+  if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names, plainEnd)}${tell}`);
   else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn ${midSentence(v.scene.tell.text)}${rule(w, 179)}.`);
   lines.push(...stageLines(v, w));
   for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
@@ -342,7 +345,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
-  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
+  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
@@ -361,11 +364,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
-  // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart.
+  // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
+  // word for it (Words.standingPile; ask last-train T5-standing-word).
   const standing = v.standing?.length ?? 0;
   // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
   // the chassis's "Exhaust", the game's own as it gives it ("Used up").
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -596,7 +600,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l));
   switch (s.view) {
     case "encounter":
-      lines.push(...encounter(s, r.flagMeanings, opts.known, names));
+      lines.push(...encounter(s, r.flagMeanings, opts.known, names, obs.legal.filter((l) => l.action.t === "endTurn").length));
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
@@ -612,7 +616,8 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "study":
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
-      lines.push(`${w.dayOffName.study}: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. ${w.dayOffName.study} ends by itself after the last one, or now with "${w.finishUpgrades}". Upgraded, they read:`);
+      // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
+      lines.push(`${w.dayOffName.study}: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. Upgraded, they read:`);
       for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
       break;
     case "over":

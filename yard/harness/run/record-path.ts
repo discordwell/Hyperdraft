@@ -152,11 +152,12 @@ export function treePath(p: string, repo: string | null = null): string | null {
 
 /**
  * The folders an absolute path of one machine starts with (an account's, a temp folder, a mount, a drive letter). The
- * system's own folders (`/usr/bin/env` in a script's first line) name no machine.
+ * system's own folders (`/usr/bin/env` in a script's first line) name no machine. A file link's path is one too
+ * (`file:///Users/...`, as a browser check prints a page it opened).
  */
-const ABSOLUTE = /(?<![\w.~:/-])(?:\/(?:Users|home|private|tmp|var|opt|Volumes|mnt|root|srv)\/[^\s"'`<>|()[\]{},;]*|[A-Z]:\\[^\s"'`<>|]*)/g;
-/** An IPv4 address: no octet written with a leading zero, so a clock time (16.11.00.50) is not one. */
-const IPV4 = /(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\w.])/g;
+const ABSOLUTE = /(?:(?<=file:\/\/)|(?<![\w.~:/-]))(?:\/(?:Users|home|private|tmp|var|opt|Volumes|mnt|root|srv)\/[^\s"'`<>|()[\]{},;]*|[A-Z]:\\[^\s"'`<>|]*)/g;
+/** An IPv4 address: no octet written with a leading zero, so a clock time (16.11.00.50) is not one; one that ends a sentence is. */
+const IPV4 = /(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?!\w|\.\d)/g;
 const IPV6 = /(?<![\w:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![\w:])/g;
 /** Local addresses that name no machine. */
 const LOCAL = new Set(["127.0.0.1", "0.0.0.0", "::1", "::"]);

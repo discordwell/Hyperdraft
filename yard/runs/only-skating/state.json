@@ -236,27 +236,27 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "17 defects still open: Finding 4 (LN348): the weighed offer does not beat refusing every gift (163 against 170 of 200, drafted, letoff-when owes); taking everything is worst (6). Nerve is 122 of 170 gifts taken. Theory: Speed, Air and Grip pay only on a ride (9% of turn ends), and at 82% runs won eight runs of difference is near the ceiling.; The drafted reference player wins 82% of Hard runs (163 to 170 of 200) and a p4 player with the lift drafter wins 68 of 100, above hard.band's advisory 50%. The census gate's bare starter (18 of 200) pulls the other way; A3 and A6 set the game's numbers.; Finding 3 (LN347): no payoff that multiplies for the Long Line, the Quick Line or the Bargain. Non-720 runs now win (66 of 91) because the late acts are easier, not because those routes scale.; Finding 12 (LN350): she rides on 9.0% of turn ends after the Hold mend (was 8.6%), and a line bails 0.01 times a run; few drafted decks hold a grab.; LN352: two parties of fifteen (knights, troupe) change how she ends her turn on a fifth or more of turns.; Finding 17: the ride row never says a ride would bail (\"Incoming: 7, 2 after Block\" over Block 5 lost the line).; Finding 15, second half: the gods' line (\"Take the wrapped one...\") plays at home on row 1, after the stash's gift is shown.; Finding 17: intents add \"(counts its Ridden +2 by then)\" before she chooses, and only the first foe's intent counts it.; Finding 17: Guard intents do not say each hit is 1 more for each trooper standing.; Finding 17: \"Penance\" reads as two moves, and \"Take a Bite\" does not say who it mends (it read \"mends 0\" at full health).; Finding 17: a landing's breakdown leaves out Air's quarter, Rattled's half and Patchwork Deck's quarter.; Finding 17: taking a gift prints nothing, and no screen names the gifts held or owed.; Finding 17: Sign Here gives the Oathless Dues +3 at once, and the card does not say so.; Finding 17: small text faults: \"he takes its gift with him\" said for a bare debt, loot printed before its hit, overkill shown as the hit, foes numbered from 2, a grabbed line still shows \"Rides on with\".; Finding 18: Frontside 180 does what Kick Turn does at the same cost and rarity, without Kick Turn's Block. A retune (+6) broke the mechanic page's worked example, so it was undone.; Finding 18: the last row before each boss is two or three identical Rests. A single through-Rest broke content.map-made on 1 map in 1,500, so it was undone.; Finding 18: Hook Bearings and Bailiff's Receipt, which pay nothing without a debt, were the Walking Cathedral's whole part choice; the pool has two rares (LN332, LN340 at A3).",
+      "why": "7 defects still open: A ride never risks a bail (looker-rules 1, LN350, LN352): every hit is shown before her turn ends and a spent Hold holds the whole turn, so a ride bails exactly when the shown hits pass her Block; the strongest player rides 9.7% of turn ends and bails 0.01 times a run. The mend changes the plan's promises 3, 8 or 9; variants: the Forewarned's hiding for every party after a turn ridden, or a bail that keeps a share of the line; The gods' offer: weighing ties refusing (161 to 166 against 166 to 174 of 200), Nerve 95 of 147 gifts, refusals over 90% for every player (LN348, LN351, LN322); The stash's scene (the gods' 'Take the wrapped one') plays on the row after the stash; the gift now names its giver, but placing the story's voices is A1's; The last row before each boss is two to four Rests that look alike; one Rest through the row made 1 of 4,500 maps meet the Oathless twice (Act 3 holds one hard fight for up to three hard stops); Penance's first hit shows no number of its own on the intent (its words now name two hits); Smaller words: the map's Ahead line names no boss part; a seized trick counts as 'Exhausted'; a riding line lists cards back in the hand; A hard fight's part can be two dead picks for a deck with no gift and no spin (Cracked Deck, Brass Kicktail)",
       "work": [
         "look-fix"
       ],
-      "run": "wf_74574546-5b5",
-      "started": "2026-12-14T14:53:18.186Z",
-      "progress": "2026-12-14T16:13:41.469Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-14T19:00:25.071Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 1,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -269,12 +269,8 @@
       "listed": {
         "bands": [],
         "defects": [
-          "Finding 14(a): the census adds Ask Them and Borrowed Air to a starter that can never turn a 720, so it reads them as duds. (waits on ask T5-census-partners, band content.dud-census)",
-          "pnpm game fails at the lane's base and at this head: harness/test/live-games.test.ts reads harness/test/machine/away-runs.test.ts as naming live games. (waits on ask T5-away-runs-live)",
-          "Scout the Spot takes by rarity and never shows the three (players model-a, model-c, first-timer-a). (waits on ask T4-pick-shown)",
-          "The session driver applies a typed end of the turn whose number or foe is not the screen's. (waits on ask T5-land-match)",
-          "At a Rest, opening the fix list and leaving it leaves the Rest with neither a fix nor the rest. (waits on ask T5-fix-back)",
-          "The strength measure's starter-work table credits no card, since a landing names none. (waits on ask T5-strength-credit, band bold.far-stronger)"
+          "Ask Them and Borrowed Air read as duds: the play is mended (a Bailiff priced by the turns he stands), but the census adds each to a starter that cannot turn a 720 (waits on ask T5-census-partners, band content.dud-census)",
+          "bold.far-stronger cannot name the card behind a landing (waits on ask T5-strength-credit, band bold.far-stronger)"
         ],
         "pictures": [],
         "advisories": []

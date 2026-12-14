@@ -350,8 +350,17 @@ function task(input: BriefInput, seat: Seat): string[] {
         ]),
     duty.does,
     ...(seat.lens ? ["", `Your lens: ${seat.lens}.`] : []),
+    ...(HANDOFF_AGAIN.has(input.id) && !READS.has(seat.duty) && !TESTS.has(seat.duty)
+      ? ["", `When your change adds, renames or drops a card, a relic, a foe or a place, write the art handoff again (${code(`pnpm art:handoff --game ${input.game}`)}, from the ${code("yard/")} folder) and name its change list in your report: the model painting the game reads that list.`]
+      : []),
   ];
 }
+
+/**
+ * Stages after the slice that may change a content key (gap 3 of harness unit HY): T7 writes the art handoff first, its
+ * own text says so; each of these writes it again, so a fix's changes reach the model painting the game as a short list.
+ */
+const HANDOFF_AGAIN: ReadonlySet<string> = new Set(["A1", "A2", "A3", "A4"]);
 
 function resultPart(input: BriefInput, seat: Seat): string[] {
   const duty = dutyOf(seat.duty);

@@ -71,7 +71,29 @@ function standingOf(before: Observation, after: Observation): readonly { readonl
 /** The words the step is told in: the later screen's, else the earlier's. */
 const wordsAt = (before: Observation, after: Observation): Words => vocabularyOf(after.words === undefined ? before : after).words;
 
-function namesOf(before: Observation, after: Observation): Names {
+/**
+ * The names the step's own events give what neither screen shows (asks last-train T5-lead-id, T5-cinder-name): a lead the
+ * day went straight to (its `leadGone` carries its title, where its arrival carries only its id), and a card made and gone
+ * within the step (a Cinder a highball threw, drawn, and gone as the fight ended), by a copy of its kind either screen
+ * shows, else its kind's id in words. Both read "lead_a1_heelers" and "card #20" before.
+ */
+function learned(events: readonly GameEvent[], before: Observation, after: Observation): { readonly leads: ReadonlyMap<string, string>; readonly cards: ReadonlyMap<number, string> } {
+  const faces = new Map<string, Observation["run"]["deck"][number]>();
+  for (const obs of [before, after]) for (const c of obs.run.deck) if (!faces.has(c.card)) faces.set(c.card, c);
+  const leads = new Map<string, string>();
+  const cards = new Map<number, string>();
+  for (const e of events) {
+    if (e.e === "leadGone") leads.set(e.lead, e.title);
+    else if (e.e === "cardGained") {
+      const face = faces.get(e.def);
+      const words = e.def.replace(/_/g, " ");
+      cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : face.tier === e.tier ? cardLabel(face) : face.name);
+    }
+  }
+  return { leads, cards };
+}
+
+function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = []): Names {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
   const cards = new Map<number, string>();
@@ -107,6 +129,9 @@ function namesOf(before: Observation, after: Observation): Names {
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
+  const told = learned(events, before, after);
+  for (const [uid, name] of told.cards) if (!cards.has(uid)) cards.set(uid, name);
+  for (const [id, title] of told.leads) if (!leads.has(id)) leads.set(id, title);
   // A game that numbers only twins names no foe by its number alone: one no screen shows is "an enemy".
   const twins = w.foeNumbers === "twins";
   const enemy = (uid: number) => enemies.get(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
@@ -356,7 +381,9 @@ export type NarrateOpts = {
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
   const numbered = opts.turns !== "rule";
-  const n = namesOf(before, after);
+  const log = playerEvents(events, before, after);
+  const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name"));
+  const n = namesOf(before, after, flat.map((x) => x.e));
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
@@ -392,8 +419,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   // Enemies that came in during this step: their first intent is not a change.
   const arrivedNow = new Set<number>();
-  const log = playerEvents(events, before, after);
-  const flat = flatten(log, "", [], [], actingNames(log, before, after, w.actorLead === "name"));
   for (const { e } of flat) {
     if (e.e === "turnStarted") semis.push(false);
     else if (e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen") && n.card(e.card).includes(",")) semis[semis.length - 1] = true;

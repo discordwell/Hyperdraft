@@ -4,7 +4,7 @@
 // that read nothing has not passed.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { verdictsHome } from "../../run/scratch.ts";
 import type { Ctx, Fault, RowId } from "../types.ts";
 
@@ -44,7 +44,16 @@ export function madeRuns(ctx: Ctx): string {
   return home === own ? runs : join(dirname(home), "runs");
 }
 
-/** The latest result of `stage`'s job for the game: the highest round, then part, whose file holds a `job` record. */
+/**
+ * A run record's path as a verdict names it: from the yard folder (`runs/<game>/...`), never the machine's absolute
+ * folder (harness unit HY, gap 2: the repository is public, and 544 committed records named the account's home).
+ */
+export const recordShown = (runs: string, abs: string): string => {
+  const rel = relative(runs, abs);
+  return rel.startsWith("..") || isAbsolute(rel) ? abs.split(/[/\\]/).slice(-4).join("/") : join("runs", rel);
+};
+
+/** The latest result of `stage`'s job for the game: the highest round, then part, whose file holds a `job` record; `file` named from the yard folder. */
 export function latestJobResult(runs: string, game: string, stage: string): { readonly file: string; readonly result: JobResult } | null {
   const dir = join(runs, game, "results", stage);
   if (!existsSync(dir)) return null;
@@ -59,7 +68,7 @@ export function latestJobResult(runs: string, game: string, stage: string): { re
       } catch {
         continue;
       }
-      if (typeof raw === "object" && raw !== null && "job" in raw) return { file, result: raw as JobResult };
+      if (typeof raw === "object" && raw !== null && "job" in raw) return { file: recordShown(runs, file), result: raw as JobResult };
     }
   }
   return null;
@@ -76,7 +85,7 @@ export function resultFaults(got: ReturnType<typeof latestJobResult>, at: { read
   const fault = (code: string, path: string, message: string, fix: string | null): void => void faults.push({ code, path, message, row: at.row, fix });
   const line = `pnpm yard job ${at.stage} --game ${at.game} --round <n> --out <file> (advance prints it)`;
   if (got === null) {
-    fault("players.no-result", join(at.runs, at.game, "results", at.stage), `no result of the ${at.stage} job for ${at.game}`, `run the job: ${line}`);
+    fault("players.no-result", join("runs", at.game, "results", at.stage), `no result of the ${at.stage} job for ${at.game}`, `run the job: ${line}`);
     return { faults, listed };
   }
   const { file, result: r } = got;
