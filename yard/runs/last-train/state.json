@@ -238,7 +238,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -247,9 +247,9 @@
         "job",
         "play"
       ],
-      "run": null,
+      "run": "wf_68be8205-c54",
       "started": "2026-12-13T17:52:05.115Z",
-      "progress": "2026-12-14T05:53:22.656Z",
+      "progress": "2026-12-14T05:53:57.790Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
