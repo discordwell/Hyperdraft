@@ -159,10 +159,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const held = presentedHand(m)!;
   const act = (key: ActionKey) => send({ kind: "act", key });
+  // A card is played by a deliberate drop (on its target, or on the stage) or by Enter once focused, never by a press or
+  // a touch alone (the shell's hand, gfx/input/hand.spec.ts): a press picks a card with more than one target.
   const pick = (uid: number) => {
     const plays = playsOf(m.legal, uid);
-    if (plays.length === 1) act(plays[0]!.key);
-    else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -173,7 +174,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       blocked: () => m.shell.replayKind === "other",
       onDrop: (card, target) => {
         const plays = playsOf(m.legal, card);
-        const key = target === null ? null : (plays.find((x) => (x.target === null ? target === "stage" : enemyId(x.target) === target))?.key ?? null);
+        // A card with no target is played wherever on the stage it is dropped, a foe's place included.
+        const key = target === null ? null : (plays.find((x) => (x.target === null ? true : enemyId(x.target) === target))?.key ?? null);
         if (key === null) return "none";
         act(key);
         return "taken";
@@ -256,7 +258,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {face}
                 </ActionButton>
               ) : plays.length === 1 ? (
-                <ActionButton actionKey={plays[0]!.key} style={style} attrs={fan}>
+                <ActionButton keyboardOnly actionKey={plays[0]!.key} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
               ) : (
@@ -265,7 +267,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 </AimButton>
               );
             // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a
-            // finger sees the card before a second touch plays it.
+            // finger sees the card; no touch plays it (a drop does, or Enter once focused).
             return (
               <div
                 key={h.uid}
@@ -276,7 +278,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (!r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });

@@ -4,9 +4,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { shares } from "../src/shares.ts";
-import type { Claim } from "../src/shares.ts";
+import type { Claim, ClaimKind } from "../src/shares.ts";
 
-const claim = (id: string, want: number, min: number, since: number, held = 0): Claim => ({ id, want, min, held, since });
+const claim = (id: string, want: number, min: number, since: number, held = 0, kind?: ClaimKind): Claim => ({ id, want, min, held, since, ...(kind === undefined ? {} : { kind }) });
 const targets = (cs: readonly Claim[], slots: number): Record<string, number> => Object.fromEntries([...shares(cs, slots)].map(([id, s]) => [id, s.target]));
 
 describe("shares", () => {
@@ -27,6 +27,21 @@ describe("shares", () => {
 
   it("gives a job nothing while the older jobs' least fills the machine", () => {
     expect(targets([claim("a", 4, 4, 1), claim("b", 4, 4, 2), claim("c", 2, 1, 3)], 8)).toEqual({ a: 4, b: 4, c: 0 });
+  });
+
+  // Harness unit HX, gap 1: the sixth game's T3 and T4 ends (2026-12-13) asked for seven workers and started on one,
+  // behind three games' measuring jobs that had asked first.
+  it("hands a stage end its least before any older claim's, so measuring pools above their share give it back", () => {
+    const cs = [claim("census", 4, 4, 1, 4, "measure"), claim("growth", 2, 2, 2, 2, "measure"), claim("other", 1, 1, 3, 1), claim("end", 7, 7, 9, 0, "stage-end")];
+    expect(targets(cs, 8)).toEqual({ end: 7, census: 1, growth: 0, other: 0 });
+    expect(shares(cs, 8).get("end")).toEqual({ target: 7, first: 7 });
+    // Without the kind (a lock that knew none), the end got the one slot the older leasts left.
+    const plain = cs.map(({ kind: _k, ...c }) => c);
+    expect(shares(plain, 8).get("end")).toEqual({ target: 1, first: 1 });
+  });
+
+  it("serves two stage ends in the order they asked, before any measure", () => {
+    expect(targets([claim("m", 8, 1, 1, 8, "measure"), claim("e2", 4, 4, 5, 0, "stage-end"), claim("e1", 4, 4, 4, 0, "stage-end")], 6)).toEqual({ e1: 4, e2: 2, m: 0 });
   });
 
   it("clamps a job that asks for more than the machine", () => {

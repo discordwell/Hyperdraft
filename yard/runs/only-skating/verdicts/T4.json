@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T4"
   },
-  "at": "2026-12-14T03:15:42.918Z",
+  "at": "2026-12-14T05:54:09.382Z",
   "machine": {
     "mechanicsHash": "5e29885c0617ac50",
     "contentHash": "28fea46ef8bab301",
-    "commit": "e53618d2e077",
-    "load": 11.45
+    "commit": "bab52ee031f8",
+    "load": 10.33
   },
   "plan": {
     "source": "yard/games/only-skating/bible/plan.ts",
@@ -100,8 +100,7 @@
     "mechanic.scales-said": "gate",
     "page.look-alike": "advisory",
     "research.entries-list": "advisory",
-    "research.names-list": "advisory",
-    "run.stage-end": "gate"
+    "research.names-list": "advisory"
   },
   "verdicts": [
     {
@@ -115,8 +114,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 781 boards: 0 with one way and nothing else; 52 offer a harder way beside a plain one (83 offer one)"
@@ -133,8 +132,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "faults": [],
       "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 27 words; 0 over 40"
@@ -151,8 +150,8 @@
         "seeds": "1-500",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "faults": [],
       "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of first 100%, fight 100%, again 100%, hard 100%, stash 100%, rest 100%, shop 100% of runs (line 50%)"
@@ -166,8 +165,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "state": "pass",
       "examined": 30,
@@ -183,8 +182,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "state": "pass",
       "examined": 6,
@@ -199,8 +198,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "state": "pass",
       "examined": 30,
@@ -215,8 +214,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "state": "pass",
       "examined": 30,
@@ -233,8 +232,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "entries": [],
       "evidence": "33 card kinds read from the engine's words, 28 played by the chassis's own play; the drawn page not read: only-skating has no client yet: yard/games/only-skating/game.json names none, so no page of it is drawn; no look-alike pair"
@@ -250,8 +249,8 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -266,39 +265,12 @@
         "seeds": "none",
         "mechanicsHash": "5e29885c0617ac50",
         "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
+        "commit": "bab52ee031f8",
+        "load": 10.33
       },
       "evidence": "2644 runs of words from yard/games/only-skating/bible, yard/games/only-skating/content, held to 540 rows of docs/yard/only-skating/research: no hit"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "5e29885c0617ac50",
-        "contentHash": "28fea46ef8bab301",
-        "commit": "e53618d2e077",
-        "load": 11.45
-      },
-      "faults": [
-        {
-          "code": "loop.over-budget",
-          "path": "pnpm game",
-          "message": "pnpm game ran past its budget of 128.4 s (120 s, scaled for load from outside the harness), with 5.4 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86)",
-          "row": "L86",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

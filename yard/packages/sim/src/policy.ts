@@ -366,6 +366,10 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
   if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
+  // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind), weighed as
+  // a relic's worth is.
+  const worth = def.type === "junk" ? 0 : modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def.id, upgraded) ?? 0), 0);
+  if (worth !== 0) add(x, "misc", worth);
   return x;
 }
 

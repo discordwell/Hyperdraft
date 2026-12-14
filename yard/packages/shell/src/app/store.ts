@@ -401,6 +401,15 @@ export class Store<G extends GameShape> {
     }, INERT_MS + 10);
   }
 
+  /**
+   * Publishes the page's state again once the still moment after a replay has lapsed on the page's clock. A held clock
+   * moves by the test's steps, not by the timer `holdInert` sets, so the timer may fire before the held time has passed
+   * and nothing would say the page is still again (the test hooks' `clock.advance`).
+   */
+  lapse(): void {
+    if (this.inertUntil !== 0 && !this.isInert() && this.getSnapshot().shell.inert) this.emit();
+  }
+
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();

@@ -100,7 +100,7 @@ describe("a gate whose checks read a long measure", () => {
   // The fourth game's T5 gate, 2026-12-14: its measures' job was named by the lane's head, the advance that started it
   // had merged the trunk into the lane first, so the next advance read another head, found no job of that name, and
   // started 3.6 hours of measures again from nothing, though the trunk had moved in the brief alone.
-  it("keeps its measures when the lane takes a trunk that moved in nothing they rest on, and takes no trunk under the running job", async () => {
+  it("names its measures' job by what they rest on, takes no trunk under the running job, and reads its gate on the tree it measured", async () => {
     const run = new DryRun({ name: "a gate's measures across a merge", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
     made.push(run);
     const prog = plantMeasures(run, "held", "0123456789ab");
@@ -120,13 +120,18 @@ describe("a gate whose checks read a long measure", () => {
     await until(() => measuresOf(run.dir).join("\n").includes("3 of 4 chunks"));
     const lane = whereStage({ repo: run.lanes.repo, game: "probe", stage: "T1" });
     const head = git(lane, ["rev-parse", "HEAD"]);
+    // This move is one the measures rest on (the stand-in's stamp changes on the trunk), as when another game's stage
+    // merges rules: the fourth game's T5 gate took such a trunk after each finished job, read its measures as stale
+    // and measured four times, its gate read none (2026-12-14).
+    const gate = join(run.lanes.repo, "yard", "harness", "jobs", "gate.ts");
+    writeFileSync(gate, readFileSync(gate, "utf8").replace("0123456789ab", "ba9876543210"));
     moveTrunk(run, "under-the-job");
     await run.advance();
     expect(git(lane, ["rev-parse", "HEAD"])).toBe(head);
     expect(merges().length).toBe(1);
     expect(run.state().stages["T1"]!.hold).toBe(MEASURES_HOLD);
-    // The job ends; the measures stand under their stamp, though the lane's head is no longer the one the job began
-    // at, and the gate reads them: no second job.
+    // The job ends; the gate is read on the tree the measures were made for, the lane taking no trunk first, so the
+    // trunk's new rules send nothing stale: no second job. The stage's end takes the trunk.
     writeFileSync(`${prog}.go`, "");
     const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
     await until(() => !jobAlive(plan));

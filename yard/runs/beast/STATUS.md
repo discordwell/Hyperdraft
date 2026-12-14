@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 7 | look-fix | 5.9 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
+| T5 | gating | 7 | look-fix | 8.9 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -46,12 +46,12 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- T5's gate's measures (round 7) (process 34930, since 2026-12-14T05:39:33.860Z; its log jobs/T5/r7/gate/41e691f9ec3d.log)
+- T5's gate's measures (round 7) (process 39385, since 2026-12-14T08:41:39.347Z; its log jobs/T5/r7/gate/f5ecd96df6dd.log)
   no progress file yet
-- discover:census: 202 of 2040 chunks done; oldest running census 202 (strongest:card:beast_hold_still, seeds 1000143 to 1000206) for 26 s (lab/census.progress.json)
-    a chunk is stuck past 41 s (the fence over 202 finished chunks, Q3 14 s), and stopped past 5 min
+- discover:census: 233 of 2040 chunks done; oldest running census 233 (strongest:card:beast_selfie, seeds 1000913 to 1000976) for 108 s; STOPPED WITHOUT A WORD: process 40684 is gone, last heard 94 s ago (lab/census.progress.json)
+    a chunk is stuck past 41 s (the fence over 233 finished chunks, Q3 14 s), and stopped past 5 min
 
-## Open asks: 28 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
+## Open asks: 20 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -63,7 +63,6 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-offer-gloss (to harness, about yard/packages/protocol/src/text.ts): A card offered as a reward names a count no screen has shown yet: Raise the Stakes 'Double the pot.', You Haven't Heard the Prize
 - LN152-holder (to harness, about yard/harness/ledger/rows.json): Row LN152 ("A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again f
 - LN153-holder (to harness, about yard/harness/ledger/rows.json): Row LN153 ("The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on
-- T7-rest-seen (to harness, about yard/packages/core/src/run/days.ts): A Rest happens off screen: core's map goes straight on from a stop with one way on (core run/days.ts startDay, WORDS.md rule 8), so
 - T7-pen-source (to harness, about yard/packages/core/src/state.ts): The pen's own Fright has no source to name: the scarecrow lowers a thing's nerve through core loseHp with no EffectSource (core state
 - T7-step-clump (to harness, about yard/packages/shell/src/stage/director.ts): At lively motion, things that hit in turn walk out to strike at one spot by the hero and overlap there: in beast's boiler r
 - LN170-holder (to harness, about yard/harness/ledger/rows.json): Row LN170 ("The third game's mechanics, as its preview builds play, feel janky to the owner.") waits on band check balance.beast-mechani
@@ -75,16 +74,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T3-refill-line (to harness, about yard/harness/targets.ts): routes.line was set on controls read with every enemy's health times routes.stress (targets.ts routes.line, its fail and pass rows). For a g
 - T4-nan-order (to harness, about yard/packages/core/src/run/rewards.ts): Core offers the run's first choice at 'firstFight' among the first fight's own rewards (packages/core/src/run/rewards.ts closeCa
 - T4-incoming-hold (to harness, about yard/packages/protocol/src/text.ts): While the end-turn control offers a second payload, the fight's forecast reads the default payload alone: on beast's pack with 
-- T5-text-intro (to harness, about yard/packages/players/bin/session.ts): The text game never plays a game's introduction: beast's intro and call (bible/story.ts a1-intro, a1-call: the Beast's cell and 
 - T5-target-slot (to harness, about yard/packages/protocol/src/names.ts): A target is named two ways in one fight's text (beast T5 r5, player-model-d run3 line 36 and run1): the action list names it by 
-- T5-end-turn-full-hand (to harness, about yard/packages/sim/src/turn-search.ts): The measuring player (sim:cause, --bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --prob
 - T5-kept-page (to harness, about yard/packages/shell): The shop's page names the cards whose last copy Nan never takes, with the game's why (beast promise 14, 'her page says why'; T5 r5 finding F11). C
-- T5-fence-from-cache (to harness): The stuck-chunk fence is drawn over finished chunks that came from the cache in 0 s. Seen at the third game's T5 gate job (round 6, 2026-12-13): 'a chunk is stuck pas
-- T5-run-blind (to harness, about yard/packages/sim/src/policy.ts): The run policy gives no feature to a mech operation (packages/sim/src/policy.ts effectFeatures has no case for it), and firedByModule 
 - T5-boss-map-pay (to harness, about yard/packages/protocol/src/text.ts): The map's 'Ahead:' line says 'Boss, a card' on the last act's boss, whose door ends the run with 'The run is won.' and no reward
-- T5-used-up-pile (to harness, about yard/packages/protocol/src/text.ts): The text game's pile line prints a fixed 'Exhausted: 1' (beast T5 r7, looker-first-timer, run 2 [26]) where the game's cards say
-- T5-shop-remove-ends (to harness, about yard/packages/core/src/run/fence.ts): Taking a card out at the shop ends the shop visit with no warning: no buy after it, and no line says so (beast T5 r7, looke
-- T5-wait-boss-tier (to harness, about yard/harness/checks/fights/safe-wait.check.ts): fights.safe-wait leaves beast's boss tier unread: its plain player (greedy G1, the expert's draft) won 1 boss fight
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi

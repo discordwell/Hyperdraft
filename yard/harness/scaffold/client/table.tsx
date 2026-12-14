@@ -1,6 +1,7 @@
-// What the views and the stage read off the model: the fight's figures by id ("hero", "e<uid>"), where each stands in
-// the design box, its plate (health, Block, statuses) and its intent as chips, and a card's face. One layout for the
-// stage and the table, so a plate always stands under its figure.
+// What the views and the stage read off the model: the fight's figures by id ("player", "e<uid>": one id for each place,
+// the same all fight, as a stage of the game's own reads them; game.ts `Theatre`), where each stands in the design box,
+// its plate (health, Block, statuses) and its intent as chips, and a card's face. One layout for the stage and the
+// table, so a plate always stands under its figure.
 
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
@@ -9,7 +10,7 @@ import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 
-export const HERO: FigureId = "hero";
+export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
 
 /** The figures' feet, height and the plates' places, in the design box. */

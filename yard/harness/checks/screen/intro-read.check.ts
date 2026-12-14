@@ -72,7 +72,7 @@ const check: Check = {
         state: "fail",
         examined: 1,
         stamp: ctx.stamp,
-        faults: [{ code: "screen.intro-scaffold", path: page.at, message: "the intro is the client template's stand-in, not the game's own", row: "L109", fix: "write the game's intro in its client's intro.ts, from its story's opening" }],
+        faults: [{ code: "screen.intro-scaffold", path: page.at, message: "the intro is the client template's stand-in, not the game's own", row: "L109", fix: "write the game's intro in its pack's content (`intro`, which the client's intro.ts reads), from its story's opening" }],
         evidence: `the intro page ${page.at} declares the template's intro`,
       };
     // An intro of screens, read whole: a page of every screen, each drawing its lines over its own picture.

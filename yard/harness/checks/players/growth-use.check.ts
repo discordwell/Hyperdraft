@@ -3,7 +3,9 @@
 // today's player). Read from `runs/<game>/lab/growth-use.json`, written by `pnpm sim:growth --game <game> --hard --out
 // ...` with the measuring player: its runs beside a person's recorded runs of the same build alone (the content hash
 // it was read on), how often each wins and how many acts of the run's growth each takes. A reading of other content is
-// set aside. Advisory: it lists the player a person out-grows, for the stage to read its measures by.
+// set aside. Advisory: it lists the player a person out-grows, for the stage to read its measures by. With no reading of
+// this build, or one that read no person's run, it is untrusted, never a pass (ask beast T5-run-blind: it passed with no
+// reading while the measuring player never took two of the game's four kinds of growth).
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,13 +31,16 @@ const check: Check = {
     const shown = join("runs", ctx.gameId, "lab", "growth-use.json");
     const cmd = `pnpm sim:growth --game ${ctx.gameId} --hard --out ${shown} (with the measuring player's flags)`;
     const base = { check: check.id, state: "pass" as const, stamp: labStamp(ctx, null) };
-    if (!existsSync(file)) return { ...base, examined: 0, evidence: `no reading at ${shown}: ${cmd}` };
+    const unread = { ...base, state: "untrusted" as const, examined: 0 };
+    if (!existsSync(file)) return { ...unread, evidence: `untrusted: no reading at ${shown}: ${cmd}` };
     const r = JSON.parse(readFileSync(file, "utf8")) as GrowthUse;
     const now = contentHash(game.content);
-    if (r.tool !== "growth-use" || r.build !== now) return { ...base, examined: 0, evidence: `${shown} was read on ${r.build === undefined ? "no named build" : `content ${r.build}`}, and the game's is ${now}: set aside; ${cmd}` };
+    if (r.tool !== "growth-use" || r.build !== now) return { ...unread, evidence: `untrusted: ${shown} was read on ${r.build === undefined ? "no named build" : `content ${r.build}`}, and the game's is ${now}: set aside; ${cmd}` };
     const others = r.otherBuilds ?? 0;
+    const blind = r.verdict === "blind" || (r.people?.runs ?? 0) === 0;
     return {
       ...base,
+      state: r.verdict === "player" ? "fail" : blind ? "untrusted" : "pass",
       examined: (r.player?.runs ?? 0) + (r.people?.runs ?? 0),
       entries: r.verdict === "player" ? [{ path: shown }] : [],
       evidence: [

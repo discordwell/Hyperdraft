@@ -12,12 +12,14 @@ import { onPlant, testRoot } from "./ctx.ts";
 const HARNESS = fileURLToPath(new URL("../../../", import.meta.url));
 
 let registry: Registry;
-let t: TestRoot;
+// Made before the slow part of the setup, and removed only if made: a setup that times out under load is read as a
+// timeout, and run again alone, with no error of the teardown's over it (ask HX-registry-afterall-hides-timeout).
+let t: TestRoot | undefined;
 beforeAll(async () => {
-  registry = (await openHarness(HARNESS)).registry;
   t = testRoot();
+  registry = (await openHarness(HARNESS)).registry;
 });
-afterAll(() => t.remove());
+afterAll(() => t?.remove());
 
 // Every check file of the group, by the id its name gives: a new check is held here as it lands, with no list to edit.
 const SCREEN = readdirSync(fileURLToPath(new URL("..", import.meta.url)))
@@ -38,7 +40,7 @@ describe("the screen checks in the registry", () => {
       for (const p of check.plants) {
         const plant = registry.plants.get(p);
         expect(plant, `${id} names ${p}`).toBeDefined();
-        const v = await onPlant(check, plant!, t.ctx);
+        const v = await onPlant(check, plant!, t!.ctx);
         expect(v.state, `${id} on ${p}: ${v.evidence}`).not.toBe("pass");
         expect(["fail"], `${id} on ${p}`).toContain(v.state);
       }

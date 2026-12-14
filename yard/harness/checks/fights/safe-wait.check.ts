@@ -39,7 +39,10 @@ const check: Check = {
     const turns = LIMITS["wait.turns"].value;
     const [runs, least] = LIMITS["wait.runs"].value as readonly [number, number];
     const margin = TARGETS["wait.cost"].value;
-    const r = readWait(game, () => makeBot(game, { bot: "greedy" }), "greedy (G1), the expert's draft; the waiter searches its turns (T2)", { seeds: seedsOf("dev", runs), difficulty: "hard", turns, cap: 60, contentHash: contentHash(game.content) });
+    // Where the plain player's runs reach fewer boss fights than a tier is read on, each act's boss is fought from that
+    // act's start, as the lab reads elites (ask beast T5-wait-boss-tier: 1 boss fight won of 8 in 20 runs left the one
+    // tier where the claim is made unread).
+    const r = readWait(game, () => makeBot(game, { bot: "greedy" }), "greedy (G1), the expert's draft; the waiter searches its turns (T2); a boss the runs reach too seldom fought from each act's start", { seeds: seedsOf("dev", runs), difficulty: "hard", turns, cap: 60, contentHash: contentHash(game.content), bosses: least });
     const need = margin * turns;
     const faults: Fault[] = [];
     const lines: string[] = [];

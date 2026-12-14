@@ -1,6 +1,6 @@
 # The dud census: beast
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed; content 468775aebf4087b8, engine 040da00ab0967105, players 6c280e0285e807d0. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
+hard, 200 runs an arm on dev seeds from 0, paired by seed; content 468775aebf4087b8, engine f8ea11d32894d3d4, players db1de08cd8486143. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
 
 ## The players and the price of a place
 

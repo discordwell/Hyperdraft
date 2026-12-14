@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { stageResolution } from "../stage/resolution.ts";
+import { unavailable } from "./available.ts";
 
 export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
@@ -224,7 +225,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }};
 }
 
-export const unavailable = () => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl") || typeof WebGL2RenderingContext === "undefined";
+export { unavailable };
 
 export function makeTitle(style:Cinema) {
   return function CinemaTitle({ still }: {still:boolean}) {
