@@ -21,14 +21,14 @@
  *     pill counters in distinct red and cyan.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CardData, GameState, PlayerData } from '../types';
 import type { GameModule } from './types';
 import type { DeckStats } from '../types/deckbuilder';
 import { defaultFormatType } from './types';
 import { StackedBar } from './StackedBar';
 import { getDepthsArtPaths } from '../utils/cardArt';
-import { useCardInspector } from '../hooks/useCardInspector';
+import { useCardInspector, type InspectableCard } from '../hooks/useCardInspector';
 import { useHandCard } from '../hooks/useHandCard';
 import { useCardZone } from '../hooks/useCardZone';
 import { usePendingChoice } from '../hooks/usePendingChoice';
@@ -85,6 +85,116 @@ function isMine(c: CardData) {
 function bandOf(c: CardData): DepthBand {
   const raw = (c.depth_band || 'PERISCOPE').toString().toUpperCase();
   return (DEPTH_BANDS as string[]).includes(raw) ? (raw as DepthBand) : 'PERISCOPE';
+}
+
+function isVesselCard(c: CardData) {
+  return c.types.includes('DEPTHS_VESSEL');
+}
+
+function isFlagshipCard(c: CardData) {
+  return !!c.is_flagship || c.subtypes.includes('Flagship');
+}
+
+function isDoctrine(c: CardData) {
+  return c.types.some((t) => t === 'ENCHANTMENT' || t === 'DEPTHS_DOCTRINE');
+}
+
+// -- What the server says each card costs and can do ----------------------
+// `depths_cost` and `mode_state.depths_cards` carry keys game.ts does not
+// type, so they are read through these.
+
+/** Torpedo, Sonar, a part either pool pays, and the pool an X draws on. */
+export interface DepthsCost {
+  tc?: number;
+  sc?: number;
+  either?: number;
+  x?: string;
+}
+
+/** Whose Vessel a card may target, whether a Flagship may be one, and how many. */
+interface DepthsTarget {
+  side: 'own' | 'opp' | 'any';
+  flagship: boolean;
+  count: number;
+}
+
+interface DepthsAbility {
+  index: number;
+  cost: DepthsCost;
+  text: string;
+  targets: number;
+  used: boolean;
+}
+
+type DepthsPlay = 'deploy' | 'mine' | 'cast' | 'attach';
+
+interface DepthsCardInfo {
+  play?: DepthsPlay | null;
+  default_band?: DepthBand | null;
+  target?: DepthsTarget | null;
+  attached_to?: string;
+  charges?: number | null;
+  abilities?: DepthsAbility[];
+}
+
+function readDepthsCards(state: GameState): Record<string, DepthsCardInfo> {
+  const modeState = (state.mode_state ?? {}) as { depths_cards?: Record<string, DepthsCardInfo> };
+  return modeState.depths_cards ?? {};
+}
+
+export function costOf(card: CardData): DepthsCost {
+  return (card.depths_cost ?? {}) as DepthsCost;
+}
+
+/** A cost as its chips read: "2T", "1S", "1T/S", "XT". */
+function costParts(cost: DepthsCost): string[] {
+  const parts: string[] = [];
+  if (cost.tc) parts.push(`${cost.tc}T`);
+  if (cost.sc) parts.push(`${cost.sc}S`);
+  if (cost.either) parts.push(`${cost.either}T/S`);
+  if (cost.x) parts.push(cost.x === 'either' ? 'XT/S' : `X${cost.x}`);
+  return parts;
+}
+
+function formatDepthsCost(cost: DepthsCost): string {
+  return costParts(cost).join(' ') || '0';
+}
+
+/**
+ * Why `cost` cannot be paid from `tc` and `sc`, in the engine's words
+ * ("Needs 2T, you have 1T"), or null when it can. An either part draws on
+ * what the two pools have left; an X counts as 0, since no one chooses X yet.
+ */
+export function chargeShortfall(cost: DepthsCost, tc: number, sc: number): string | null {
+  const t = cost.tc ?? 0;
+  const s = cost.sc ?? 0;
+  const either = cost.either ?? 0;
+  if (tc >= t && sc >= s && tc - t + sc - s >= either) return null;
+  const needs = [t ? `${t}T` : '', s ? `${s}S` : '', either ? `${either} T or S` : ''].filter(Boolean);
+  const pools = t && !s && !either ? `${tc}T` : s && !t && !either ? `${sc}S` : `${tc}T ${sc}S`;
+  return `Needs ${needs.join(' ')}, you have ${pools}`;
+}
+
+/** An ability's text without the cost it starts with ("{2T}: gain 1 SC" → "gain 1 SC"). */
+function abilityText(text: string): string {
+  return text.replace(/^\{[^}]*\}:\s*/, '');
+}
+
+function typeLine(card: CardData): string {
+  const types = card.types
+    .map((t) => {
+      if (t === 'INSTANT') return 'Action';
+      if (t === 'ENCHANTMENT' || t === 'DEPTHS_DOCTRINE') return 'Doctrine';
+      if (t.startsWith('DEPTHS_')) {
+        const tail = t.slice('DEPTHS_'.length);
+        return tail.charAt(0) + tail.slice(1).toLowerCase();
+      }
+      return t.charAt(0) + t.slice(1).toLowerCase();
+    })
+    .join(' · ');
+  const subtypes = card.subtypes.length ? card.subtypes.join(' · ') : '';
+  const band = card.depth_band ? `Band: ${card.depth_band}` : '';
+  return [types, subtypes, band].filter(Boolean).join(' — ');
 }
 
 // -- Card art ------------------------------------------------------------
@@ -237,42 +347,57 @@ function HullBar({ damage, hull, compact = false }: { damage: number; hull: numb
   );
 }
 
-function Cost({ cost }: { cost?: { tc?: number; sc?: number } }) {
-  const tc = cost?.tc ?? 0;
-  const sc = cost?.sc ?? 0;
-  if (!tc && !sc) return <span className="text-emerald-200">Free</span>;
+function costChipClass(part: string): string {
+  if (part.endsWith('T/S')) return 'border-amber-500/60 bg-amber-950/60 text-amber-200';
+  if (part.endsWith('T')) return 'border-red-500/60 bg-red-950/60 text-red-200';
+  return 'border-cyan-500/60 bg-cyan-950/60 text-cyan-200';
+}
+
+function Cost({ cost }: { cost: DepthsCost }) {
+  const parts = costParts(cost);
+  if (parts.length === 0) return <span className="text-slate-400">0</span>;
   return (
     <span className="flex flex-wrap gap-1">
-      {tc > 0 && (
-        <span className="rounded-sm border border-red-500/60 bg-red-950/60 px-1.5 py-0.5 text-red-200">
-          {tc}T
+      {parts.map((part) => (
+        <span key={part} className={`rounded-sm border px-1.5 py-0.5 ${costChipClass(part)}`}>
+          {part}
         </span>
-      )}
-      {sc > 0 && (
-        <span className="rounded-sm border border-cyan-500/60 bg-cyan-950/60 px-1.5 py-0.5 text-cyan-200">
-          {sc}S
-        </span>
-      )}
+      ))}
     </span>
   );
 }
 
 // -- Vessel / Mine tile ---------------------------------------------------
 
+// A right-click opens the inspector instead of the browser's menu.
+function inspectOnRightClick(onInspect?: () => void) {
+  return onInspect
+    ? (e: React.MouseEvent) => {
+        e.preventDefault();
+        onInspect();
+      }
+    : undefined;
+}
+
 function VesselTile({
   card,
   ownerIsMe,
   selected = false,
   selectable = false,
+  aimed = false,
   isFlagship = false,
   onClick,
+  onInspect,
 }: {
   card: CardData;
   ownerIsMe: boolean;
   selected?: boolean;
   selectable?: boolean;
+  // A legal pick for the card or ability being aimed.
+  aimed?: boolean;
   isFlagship?: boolean;
   onClick?: () => void;
+  onInspect?: () => void;
 }) {
   const detected = !!card.detected;
   const tapped = card.tapped || card.mc_exhausted;
@@ -297,12 +422,17 @@ function VesselTile({
   const damage = card.damage ?? 0;
 
   const Tag = onClick ? 'button' : 'div';
+  // Not `disabled`: a disabled button takes no right-click, and every tile inspects.
+  const aimedFrame = aimed ? 'border-amber-300 shadow-[0_0_0_2px_rgba(252,211,77,0.45)]' : '';
 
   return (
     <Tag
-      onClick={onClick}
-      disabled={onClick ? !selectable : undefined}
-      className={`group relative w-full text-left border-2 bg-slate-950/90 px-1.5 py-1 transition shadow-[inset_0_0_18px_rgba(8,47,73,0.6)] ${baseBorder} ${selectedFrame} ${flagshipFrame} ${opacity} ${selectable ? 'hover:border-cyan-200 cursor-pointer' : ''}`}
+      type={onClick ? 'button' : undefined}
+      onClick={onClick && selectable ? onClick : undefined}
+      onContextMenu={inspectOnRightClick(onInspect)}
+      aria-disabled={onClick ? !selectable : undefined}
+      data-aimed={aimed || undefined}
+      className={`group relative w-full text-left border-2 bg-slate-950/90 px-1.5 py-1 transition shadow-[inset_0_0_18px_rgba(8,47,73,0.6)] ${baseBorder} ${flagshipFrame} ${aimedFrame} ${selectedFrame} ${opacity} ${selectable ? 'hover:border-cyan-200 cursor-pointer' : ''}`}
       title={`${card.name} — ${bandOf(card)}${detected ? ' · detected' : ''}`}
     >
       <div className="flex items-start justify-between gap-1">
@@ -341,9 +471,10 @@ function VesselTile({
   );
 }
 
-function MineTile({ card, ownerIsMe }: { card: CardData; ownerIsMe: boolean }) {
+function MineTile({ card, ownerIsMe, onInspect }: { card: CardData; ownerIsMe: boolean; onInspect?: () => void }) {
   return (
     <div
+      onContextMenu={inspectOnRightClick(onInspect)}
       className={`flex h-7 items-center gap-1 border px-1 text-[10px] font-bold uppercase tracking-wide ${
         ownerIsMe
           ? 'border-amber-700/70 bg-amber-950/40 text-amber-200'
@@ -372,11 +503,8 @@ function DepthRow({
   oppMines,
   myFlagship,
   oppFlagship,
-  selectedAttackerId,
-  selectedTargetId,
-  onClickOppVessel,
-  onClickOppFlagship,
-  onClickMyVessel,
+  renderVessel,
+  onInspect,
   onDropCard,
 }: {
   band: DepthBand;
@@ -386,11 +514,9 @@ function DepthRow({
   oppMines: CardData[];
   myFlagship: CardData | null;
   oppFlagship: CardData | null;
-  selectedAttackerId: string | null;
-  selectedTargetId: string | null;
-  onClickOppVessel: (card: CardData) => void;
-  onClickOppFlagship: () => void;
-  onClickMyVessel: (card: CardData) => void;
+  // A Vessel's tile and what hangs under it; the board decides what a click does.
+  renderVessel: (card: CardData, ownerIsMe: boolean, isFlagship: boolean) => ReactNode;
+  onInspect: (card: CardData) => void;
   onDropCard?: (cardId: string, band: DepthBand) => void;
 }) {
   const accent = BAND_ACCENT[band];
@@ -440,36 +566,23 @@ function DepthRow({
           <div className="flex flex-wrap gap-1.5">
             {showOppFlagship && (
               <div className="min-w-[120px] max-w-[160px]">
-                <VesselTile
-                  card={oppFlagship!}
-                  ownerIsMe={false}
-                  isFlagship
-                  selectable={!!selectedAttackerId}
-                  selected={selectedTargetId === oppFlagship!.id}
-                  onClick={onClickOppFlagship}
-                />
+                {renderVessel(oppFlagship!, false, true)}
               </div>
             )}
             {oppVessels.map((v) => (
               <div key={v.id} className="min-w-[112px] max-w-[140px]">
-                <VesselTile
-                  card={v}
-                  ownerIsMe={false}
-                  selectable={!!selectedAttackerId}
-                  selected={selectedTargetId === v.id}
-                  onClick={() => onClickOppVessel(v)}
-                />
+                {renderVessel(v, false, false)}
               </div>
             ))}
             {!showOppFlagship && oppVessels.length === 0 && (
               <div className="text-[10px] uppercase tracking-wider text-slate-600">
-                {' '}empty
+                {' '}empty
               </div>
             )}
           </div>
           {oppMines.length > 0 && (
             <div className="flex flex-col items-end gap-0.5">
-              {oppMines.map((m) => <MineTile key={m.id} card={m} ownerIsMe={false} />)}
+              {oppMines.map((m) => <MineTile key={m.id} card={m} ownerIsMe={false} onInspect={() => onInspect(m)} />)}
             </div>
           )}
         </div>
@@ -480,34 +593,23 @@ function DepthRow({
           <div className="flex flex-wrap gap-1.5">
             {showMyFlagship && (
               <div className="min-w-[120px] max-w-[160px]">
-                <VesselTile
-                  card={myFlagship!}
-                  ownerIsMe
-                  isFlagship
-                  selected={selectedAttackerId === myFlagship!.id}
-                />
+                {renderVessel(myFlagship!, true, true)}
               </div>
             )}
             {myVessels.map((v) => (
               <div key={v.id} className="min-w-[112px] max-w-[140px]">
-                <VesselTile
-                  card={v}
-                  ownerIsMe
-                  selectable={!v.tapped && !v.summoning_sickness}
-                  selected={selectedAttackerId === v.id}
-                  onClick={() => onClickMyVessel(v)}
-                />
+                {renderVessel(v, true, false)}
               </div>
             ))}
             {!showMyFlagship && myVessels.length === 0 && (
               <div className="text-[10px] uppercase tracking-wider text-slate-600">
-                {' '}empty
+                {' '}empty
               </div>
             )}
           </div>
           {myMines.length > 0 && (
             <div className="flex flex-col items-end gap-0.5">
-              {myMines.map((m) => <MineTile key={m.id} card={m} ownerIsMe />)}
+              {myMines.map((m) => <MineTile key={m.id} card={m} ownerIsMe onInspect={() => onInspect(m)} />)}
             </div>
           )}
         </div>
@@ -572,8 +674,11 @@ export interface DepthsGameBoardProps {
   isMyTurn: boolean;
   canPlayCard: (card: CardData) => boolean;
   canUseVessel: (card: CardData) => boolean;
-  canIntercept: (card: CardData) => boolean;
-  onPlayCard: (cardId: string, depthBand?: DepthBand) => void;
+  // Unread: the defence prompts list the interceptors. ReplayView and
+  // SpectatorGameBody still pass it.
+  canIntercept?: (card: CardData) => boolean;
+  // `targets` rows hold one id each: an Action's targets or a Crew's or Weapon's Vessel.
+  onPlayCard: (cardId: string, depthBand?: DepthBand, targets?: string[][]) => void;
   onDive: (vesselId: string) => void;
   onSurface: (vesselId: string) => void;
   onLayMine: (cardId: string, depthBand: DepthBand) => void;
@@ -584,8 +689,20 @@ export interface DepthsGameBoardProps {
   onDeclareInterceptors: (
     interceptors: { attacker_id: string; interceptor_id: string }[],
   ) => void;
-  onActivateAbility: (sourceId: string, abilityId?: string) => void;
+  onActivateAbility: (sourceId: string, abilityIndex?: number, targets?: string[][]) => void;
   onEndTurn: () => void;
+}
+
+// A card or ability waiting for its targets: the tiles `legal` accepts are
+// highlighted, and a click on one picks it. The `count`th pick sends.
+interface Aim {
+  name: string;
+  // The hand card being played, if a card and not an ability.
+  cardId?: string;
+  legal: (card: CardData) => boolean;
+  count: number;
+  picked: string[];
+  send: (targets: string[][]) => void;
 }
 
 export function DepthsGameBoard({
@@ -609,10 +726,12 @@ export function DepthsGameBoard({
   onDeclareAttackers,
   onDetect,
   onDeclareInterceptors,
+  onActivateAbility,
   onEndTurn,
 }: DepthsGameBoardProps) {
   const [selectedAttackerId, setSelectedAttackerId] = useState<string | null>(null);
   const [pendingMineCardId, setPendingMineCardId] = useState<string | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
   const [volley, setVolley] = useState<StagedAttack[]>([]);
   const [pendingDetections, setPendingDetections] = useState<string[]>([]);
   const [interceptorAssignments, setInterceptorAssignments] = useState<Record<string, string>>({});
@@ -628,6 +747,20 @@ export function DepthsGameBoard({
   useEffect(() => {
     setVolley([]);
   }, [inManeuver, gameState.turn_number]);
+
+  // An aim outlives neither your turn nor a phase.
+  useEffect(() => {
+    setAim(null);
+  }, [isMyTurn, gameState.depths_phase, gameState.turn_number]);
+
+  useEffect(() => {
+    if (!aim) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAim(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [aim]);
 
   // The defence prompts: the server sets the combat context while one is open.
   const combatPrompt = (gameState.depths_combat || {}) as DepthsCombatPrompt;
@@ -653,80 +786,187 @@ export function DepthsGameBoard({
     return map;
   }, [gameState.battlefield]);
 
-  // Hand interactions --------------------------------------------------------
-  // Resolve the actual play once the user confirms in the inspector. Mines
-  // still drive their band-picker via the Depth Ladder header — we just
-  // stage the pending mine id and let the existing band buttons commit.
-  const resolveHandPlay = (card: CardData) => {
-    if (isMine(card)) {
-      setPendingMineCardId(pendingMineCardId === card.id ? null : card.id);
-      setSelectedAttackerId(null);
-      return;
+  const cardsInfo = useMemo(() => readDepthsCards(gameState), [gameState]);
+
+  // Each host's attachments, from the server's `attached_to`.
+  const attachmentsByHost = useMemo(() => {
+    const map = new Map<string, CardData[]>();
+    for (const c of gameState.battlefield) {
+      const host = cardsInfo[c.id]?.attached_to;
+      if (host) map.set(host, [...(map.get(host) ?? []), c]);
     }
-    onPlayCard(card.id);
+    return map;
+  }, [gameState.battlefield, cardsInfo]);
+
+  // Doctrines in play, yours first.
+  const doctrines = useMemo(
+    () => gameState.battlefield
+      .filter(isDoctrine)
+      .sort((a, b) => Number(b.controller === playerId) - Number(a.controller === playerId)),
+    [gameState.battlefield, playerId],
+  );
+
+  const tc = myPlayer?.tc ?? 0;
+  const sc = myPlayer?.sc ?? 0;
+
+  // The inspector: name, cost, type line, current numbers and rules text.
+  const describeCard = (card: CardData, onBoard: boolean): InspectableCard => {
+    const info = cardsInfo[card.id];
+    const hull = card.hull ?? card.toughness;
+    const meta: { label: string; value: string }[] = [];
+    if (onBoard && (card.damage ?? 0) > 0) meta.push({ label: 'Damage', value: String(card.damage) });
+    const host = info?.attached_to ? cardsLookup.get(info.attached_to) : undefined;
+    if (host) meta.push({ label: 'On', value: host.name });
+    if (info?.charges != null) meta.push({ label: 'Charges', value: String(info.charges) });
+    return {
+      id: card.id,
+      name: card.name,
+      text: card.text,
+      cost: formatDepthsCost(costOf(card)),
+      stats: card.power != null || hull != null ? `${card.power ?? 0} / ${hull ?? 0}` : undefined,
+      subtitle: typeLine(card),
+      engine: 'depths',
+      meta: meta.length > 0 ? meta : undefined,
+    };
   };
 
-  // Format the Depths Torpedo/Sonar charge cost as a compact "3T 2S" string.
-  const formatDepthsCost = (cost?: { tc?: number; sc?: number }): string | undefined => {
-    const t = cost?.tc ?? 0;
-    const s = cost?.sc ?? 0;
-    if (!t && !s) return 'Free';
-    const parts: string[] = [];
-    if (t > 0) parts.push(`${t}T`);
-    if (s > 0) parts.push(`${s}S`);
-    return parts.join(' ');
+  const inspectTile = (card: CardData) => inspector.open(describeCard(card, true), []);
+
+  // Aiming ------------------------------------------------------------------
+  const startAim = (next: Omit<Aim, 'picked'>) => {
+    setPendingMineCardId(null);
+    setAim({ ...next, picked: [] });
+  };
+
+  const sendAim = (current: Aim, picked: string[]) => {
+    current.send(picked.map((id) => [id]));
+    setAim(null);
+  };
+
+  const pickAim = (card: CardData) => {
+    if (!aim || !aim.legal(card)) return;
+    const picked = aim.picked.includes(card.id)
+      ? aim.picked.filter((id) => id !== card.id)
+      : [...aim.picked, card.id];
+    if (picked.length >= aim.count) sendAim(aim, picked);
+    else setAim({ ...aim, picked });
+  };
+
+  // Hand interactions --------------------------------------------------------
+  const playOf = (card: CardData): DepthsPlay =>
+    cardsInfo[card.id]?.play ?? (isMine(card) ? 'mine' : 'deploy');
+
+  // Play, once the person confirms it in the inspector, by how the server says the card plays.
+  const resolveHandPlay = (card: CardData) => {
+    const info = cardsInfo[card.id];
+    setSelectedAttackerId(null);
+    switch (playOf(card)) {
+      case 'mine':
+        // The band buttons in the Depth Ladder header commit it.
+        setAim(null);
+        setPendingMineCardId(pendingMineCardId === card.id ? null : card.id);
+        return;
+      case 'cast': {
+        const target = info?.target;
+        if (!target) {
+          onPlayCard(card.id);
+          return;
+        }
+        startAim({
+          name: card.name,
+          cardId: card.id,
+          legal: (c) => isVesselCard(c)
+            && (target.side === 'any' || (target.side === 'own') === (c.controller === playerId))
+            && (target.flagship || !isFlagshipCard(c)),
+          count: Math.max(1, target.count),
+          send: (targets) => onPlayCard(card.id, undefined, targets),
+        });
+        return;
+      }
+      case 'attach':
+        startAim({
+          name: card.name,
+          cardId: card.id,
+          legal: (c) => isVesselCard(c) && c.controller === playerId && !isFlagshipCard(c),
+          count: 1,
+          send: (targets) => onPlayCard(card.id, undefined, targets),
+        });
+        return;
+      default:
+        // A Vessel deploys at its own band; a drag onto a band picks another.
+        onPlayCard(card.id);
+    }
   };
 
   const handleHandClick = (card: CardData) => {
     const playable = canPlayCard(card);
-    const stats =
-      card.power !== null || card.toughness !== null || card.hull != null
-        ? `${card.power ?? 0} / ${card.hull ?? card.toughness ?? 0}`
-        : undefined;
-    const types = card.types
-      .map((t) => {
-        if (t === 'INSTANT') return 'Action';
-        if (t === 'ENCHANTMENT' || t === 'DEPTHS_DOCTRINE') return 'Doctrine';
-        if (t.startsWith('DEPTHS_')) {
-          const tail = t.slice('DEPTHS_'.length);
-          return tail.charAt(0) + tail.slice(1).toLowerCase();
-        }
-        return t.charAt(0) + t.slice(1).toLowerCase();
-      })
-      .join(' · ');
-    const subtypes = card.subtypes.length ? card.subtypes.join(' · ') : '';
-    const band = card.depth_band ? `Band: ${card.depth_band}` : '';
-    const subtitle = [types, subtypes, band].filter(Boolean).join(' — ');
-    const mine = isMine(card);
-    inspector.open(
+    const reason = !isMyTurn ? 'Not your turn' : chargeShortfall(costOf(card), tc, sc);
+    inspector.open(describeCard(card, false), [
       {
-        id: card.id,
-        name: card.name,
-        text: card.text,
-        cost: formatDepthsCost(card.depths_cost),
-        stats,
-        subtitle,
-        engine: 'depths',
-      },
-      [
-        {
-          label: mine ? 'Play (pick band)' : 'Play',
-          variant: 'primary',
-          disabled: !playable,
-          disabledReason: !playable
-            ? 'Cannot play this card right now'
-            : undefined,
-          onClick: () => {
-            resolveHandPlay(card);
-          },
+        label: playOf(card) === 'mine' ? 'Play (pick band)' : 'Play',
+        variant: 'primary',
+        disabled: !playable,
+        disabledReason: !playable ? reason ?? undefined : undefined,
+        onClick: () => {
+          resolveHandPlay(card);
         },
-      ],
+      },
+    ]);
+  };
+
+  // Abilities ----------------------------------------------------------------
+  const abilityReason = (ability: DepthsAbility): string | null => {
+    if (!isMyTurn) return 'Not your turn';
+    if (ability.used) return 'Already used';
+    return chargeShortfall(ability.cost, tc, sc);
+  };
+
+  const activate = (source: CardData, ability: DepthsAbility) => {
+    if (ability.targets > 0) {
+      startAim({
+        name: source.name,
+        legal: isVesselCard,
+        count: ability.targets,
+        send: (targets) => onActivateAbility(source.id, ability.index, targets),
+      });
+      return;
+    }
+    onActivateAbility(source.id, ability.index);
+  };
+
+  const renderAbilities = (source: CardData) => {
+    const abilities = cardsInfo[source.id]?.abilities ?? [];
+    if (abilities.length === 0) return null;
+    return (
+      <div className="flex flex-wrap gap-1">
+        {abilities.map((ability) => {
+          const reason = abilityReason(ability);
+          return (
+            <span key={ability.index} title={reason ?? undefined}>
+              <button
+                type="button"
+                onClick={() => activate(source, ability)}
+                disabled={!!reason}
+                title={reason ?? undefined}
+                className="flex items-center gap-1 border border-violet-700 bg-violet-950/60 px-2 py-1 text-[11px] font-bold text-violet-100 hover:border-violet-300 disabled:opacity-40"
+              >
+                <Cost cost={ability.cost} />
+                <span>{abilityText(ability.text)}</span>
+              </button>
+            </span>
+          );
+        })}
+      </div>
     );
   };
 
   // Combat interactions -----------------------------------------------------
+  // Any of your Vessels can be selected on your turn, to dive, surface or
+  // use an ability; only one that can fire stages an attack.
+  const canSelect = (card: CardData) => isMyTurn && card.controller === playerId && !isFlagshipCard(card);
+
   const handleClickMyVessel = (card: CardData) => {
-    if (!canUseVessel(card) && selectedAttackerId !== card.id) return;
+    if (!canSelect(card) && selectedAttackerId !== card.id) return;
     if (selectedAttackerId === card.id) {
       setSelectedAttackerId(null);
       return;
@@ -738,7 +978,7 @@ export function DepthsGameBoard({
   const stageAttack = (target: CardData) => {
     if (!inManeuver || !selectedAttackerId) return;
     const vessel = cardsLookup.get(selectedAttackerId);
-    if (!vessel) return;
+    if (!vessel || !canUseVessel(vessel)) return;
     const staged: StagedAttack = {
       attacker_id: vessel.id,
       target_id: target.id,
@@ -748,10 +988,60 @@ export function DepthsGameBoard({
     setSelectedAttackerId(null);
   };
 
-  const handleClickOppVessel = (card: CardData) => stageAttack(card);
+  const renderAttachments = (host: CardData) => {
+    const attachments = attachmentsByHost.get(host.id) ?? [];
+    if (attachments.length === 0) return null;
+    return (
+      <div className="mt-0.5 flex flex-wrap gap-0.5">
+        {attachments.map((a) => {
+          const charges = cardsInfo[a.id]?.charges;
+          return (
+            <span
+              key={a.id}
+              onContextMenu={inspectOnRightClick(() => inspectTile(a))}
+              title={a.name}
+              className="flex max-w-full items-center gap-1 border border-slate-700 bg-slate-900/80 px-1 text-[9px] text-slate-200"
+            >
+              <span className="truncate">{a.name}</span>
+              {charges != null && <span className="font-bold text-amber-200">{charges}</span>}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
 
-  const handleClickOppFlagship = () => {
-    if (opponentFlagship) stageAttack(opponentFlagship);
+  // A Vessel's tile: while aiming, a click picks a legal target; otherwise it
+  // selects your Vessel or stages the selected one's attack on theirs.
+  const renderVessel = (card: CardData, ownerIsMe: boolean, isFlagship: boolean) => {
+    const aimed = !!aim && aim.legal(card);
+    let onClick: (() => void) | undefined;
+    let selectable = false;
+    if (aim) {
+      onClick = () => pickAim(card);
+      selectable = aimed;
+    } else if (!ownerIsMe) {
+      onClick = () => stageAttack(card);
+      selectable = !!selectedAttackerId;
+    } else if (!isFlagship) {
+      onClick = () => handleClickMyVessel(card);
+      selectable = canSelect(card);
+    }
+    return (
+      <>
+        <VesselTile
+          card={card}
+          ownerIsMe={ownerIsMe}
+          isFlagship={isFlagship}
+          aimed={aimed}
+          selectable={selectable}
+          selected={selectedAttackerId === card.id || !!aim?.picked.includes(card.id)}
+          onClick={onClick}
+          onInspect={() => inspectTile(card)}
+        />
+        {renderAttachments(card)}
+      </>
+    );
   };
 
   const setVolleyBand = (attackerId: string, band: DepthBand) => {
@@ -795,8 +1085,6 @@ export function DepthsGameBoard({
     setPendingMineCardId(null);
   };
 
-  const tc = myPlayer?.tc ?? 0;
-  const sc = myPlayer?.sc ?? 0;
   const oppTc = opponentPlayer?.tc ?? 0;
   const oppSc = opponentPlayer?.sc ?? 0;
 
@@ -940,6 +1228,7 @@ export function DepthsGameBoard({
                           {'↑'} Surface
                         </button>
                       </div>
+                      {v.controller === playerId && renderAbilities(v)}
                       <div className="text-[10px] uppercase tracking-wide text-slate-500">
                         Click an enemy Vessel or the enemy Flagship to fire.
                       </div>
@@ -953,12 +1242,25 @@ export function DepthsGameBoard({
               )}
             </section>
 
-            {/* TODO: Stage 4 — replace this stub with a real CardDetailPanel
-                once depths cards land with full text/keyword rules data. */}
-            <section className="border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Doctrine</div>
-              <div className="text-slate-300">No active Doctrines.</div>
-            </section>
+            {doctrines.length > 0 && (
+              <section aria-label="Doctrines" className="border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">
+                <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Doctrine</div>
+                <div className="space-y-2">
+                  {doctrines.map((d) => (
+                    <div key={d.id} className="space-y-1">
+                      <div
+                        onContextMenu={inspectOnRightClick(() => inspectTile(d))}
+                        title={d.text}
+                        className={`font-bold ${d.controller === playerId ? 'text-emerald-200' : 'text-rose-200'}`}
+                      >
+                        {d.name}
+                      </div>
+                      {d.controller === playerId && renderAbilities(d)}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
 
           {/* Center: depth ladder */}
@@ -1086,6 +1388,26 @@ export function DepthsGameBoard({
                 <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-300">
                   Depth Ladder
                 </div>
+                {aim && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wide text-amber-300">{aim.name}</span>
+                    {aim.count > 1 && (
+                      <button
+                        onClick={() => sendAim(aim, aim.picked)}
+                        disabled={aim.picked.length === 0}
+                        className="border border-amber-700 bg-amber-950/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200 hover:border-amber-300 disabled:opacity-40"
+                      >
+                        Confirm ({aim.picked.length})
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setAim(null)}
+                      className="ml-1 border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] uppercase text-slate-400"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
                 {pendingMineCardId && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] uppercase tracking-wide text-amber-300">Lay Mine</span>
@@ -1118,19 +1440,14 @@ export function DepthsGameBoard({
                     oppMines={oppMinesByBand[band] || []}
                     myFlagship={myFlagship}
                     oppFlagship={opponentFlagship}
-                    selectedAttackerId={selectedAttackerId}
-                    selectedTargetId={null}
-                    onClickMyVessel={handleClickMyVessel}
-                    onClickOppVessel={handleClickOppVessel}
-                    onClickOppFlagship={handleClickOppFlagship}
+                    renderVessel={renderVessel}
+                    onInspect={inspectTile}
                     onDropCard={(cardId, targetBand) => {
                       const card = gameState.hand.find((c) => c.id === cardId);
                       if (!card) return;
-                      if (isMine(card)) {
-                        onLayMine(card.id, targetBand);
-                      } else {
-                        onPlayCard(card.id, targetBand);
-                      }
+                      const play = playOf(card);
+                      if (play === 'mine') onLayMine(card.id, targetBand);
+                      else if (play === 'deploy') onPlayCard(card.id, targetBand);
                     }}
                   />
                 ))}
@@ -1195,7 +1512,8 @@ export function DepthsGameBoard({
                 key={card.id}
                 card={card}
                 playable={canPlayCard(card)}
-                pending={pendingMineCardId === card.id}
+                dropsOnBand={playOf(card) === 'deploy' || playOf(card) === 'mine'}
+                pending={pendingMineCardId === card.id || aim?.cardId === card.id}
                 onInspect={() => handleHandClick(card)}
               />
             ))}
@@ -1228,23 +1546,25 @@ export function DepthsGameBoard({
  * Click on the tile itself opens the inspector — both flows are independent
  * (matches Cats / Clankers).
  *
- * `validZones`: when the card is playable, all five friendly band zones are
- * legal. The engine resolves which one is actually legal per card; for the
- * MVP we accept the broad set and let the play action sort it out.
+ * `validZones`: a playable Vessel or Mine may go to any of the five friendly
+ * band zones (the engine prices and checks the band); other cards are played
+ * from the inspector, so no band takes them.
  */
 function DepthsHandCard({
   card,
   playable,
+  dropsOnBand,
   pending,
   onInspect,
 }: {
   card: CardData;
   playable: boolean;
+  dropsOnBand: boolean;
   pending: boolean;
   onInspect: () => void;
 }) {
   const isMineCard = isMine(card);
-  const validZones = playable
+  const validZones = playable && dropsOnBand
     ? DEPTH_BANDS.map((b) => DEPTHS_BAND_ZONE(b, 'me'))
     : [];
   const handCard = useHandCard({
@@ -1296,7 +1616,7 @@ function DepthsHandCard({
       />
       <div className="mt-1 line-clamp-2 text-[10px] text-slate-400 leading-snug">{card.text}</div>
       <div className="mt-1 flex items-center justify-between text-[10px]">
-        <Cost cost={card.depths_cost} />
+        <Cost cost={costOf(card)} />
         {isMineCard && (
           <span className="text-amber-300 uppercase tracking-wider">Mine</span>
         )}

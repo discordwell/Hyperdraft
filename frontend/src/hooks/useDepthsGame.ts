@@ -12,6 +12,7 @@ import { useCallback, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
+import { chargeShortfall, costOf } from '../games/depths';
 import type { ActionType, CardData, PlayerData } from '../types';
 
 export type DepthBand = 'SURFACE' | 'PERISCOPE' | 'MID' | 'DEEP' | 'CRUSH';
@@ -49,7 +50,7 @@ export function useDepthsGame() {
       attackers?: { attacker_id: string; target_id?: string; firing_band?: string }[];
       interceptors?: { attacker_id: string; interceptor_id: string }[];
       detectTargets?: string[];
-      abilityId?: string;
+      abilityIndex?: number;
     } = {},
   ) => {
     if (!playerId || !matchId) return;
@@ -64,12 +65,16 @@ export function useDepthsGame() {
       attackers: opts.attackers || [],
       interceptors: opts.interceptors || [],
       detect_targets: opts.detectTargets || [],
-      ability_id: opts.abilityId,
+      ability_index: opts.abilityIndex,
     };
     try {
       const result = await matchAPI.submitAction(matchId, request);
-      if (result.success && result.new_state) setGameState(result.new_state);
-      else if (!result.success) setError(result.message);
+      // A refusal shows the engine's reason until the next move is taken.
+      if (!result.success) setError(result.message);
+      else {
+        setError(null);
+        if (result.new_state) setGameState(result.new_state);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Action failed');
     }
@@ -137,15 +142,9 @@ export function useDepthsGame() {
     return opponentVessels.find((c) => c.is_flagship || c.subtypes.includes('Flagship')) || null;
   }, [gameState?.battlefield, opponentPlayer, opponentVessels]);
 
-  const canPayCost = useCallback((cost: { tc?: number; sc?: number }) => {
-    const tc = myPlayer?.tc ?? 0;
-    const sc = myPlayer?.sc ?? 0;
-    return (cost.tc ?? 0) <= tc && (cost.sc ?? 0) <= sc;
-  }, [myPlayer]);
-
   const canPlayCard = useCallback((card: CardData) => (
-    isMyTurn() && canPayCost(card.depths_cost || {})
-  ), [isMyTurn, canPayCost]);
+    isMyTurn() && chargeShortfall(costOf(card), myPlayer?.tc ?? 0, myPlayer?.sc ?? 0) === null
+  ), [isMyTurn, myPlayer]);
 
   const canUseVessel = useCallback((card: CardData) => (
     isMyTurn()
@@ -155,16 +154,12 @@ export function useDepthsGame() {
     && !card.summoning_sickness
   ), [isMyTurn, playerId]);
 
-  const canIntercept = useCallback((card: CardData) => (
-    card.controller === playerId
-    && isVessel(card)
-    && !card.tapped
-  ), [playerId]);
-
   // Action callbacks ---------------------------------------------------------
 
-  const playCard = useCallback((cardId: string, depthBand?: DepthBand) => {
-    sendDepthsAction('DEPTHS_PLAY_CARD', { cardId, depthBand });
+  // The server plays the card by its type; `targets` name an Action's targets
+  // or the Vessel a Crew or Weapon goes on.
+  const playCard = useCallback((cardId: string, depthBand?: DepthBand, targets?: string[][]) => {
+    sendDepthsAction('DEPTHS_PLAY_CARD', { cardId, depthBand, targets });
   }, [sendDepthsAction]);
 
   const dive = useCallback((vesselId: string) => {
@@ -195,8 +190,8 @@ export function useDepthsGame() {
     sendDepthsAction('DEPTHS_DECLARE_INTERCEPTORS', { interceptors });
   }, [sendDepthsAction]);
 
-  const activateAbility = useCallback((sourceId: string, abilityId?: string) => {
-    sendDepthsAction('DEPTHS_ACTIVATE_ABILITY', { sourceId, abilityId });
+  const activateAbility = useCallback((sourceId: string, abilityIndex?: number, targets?: string[][]) => {
+    sendDepthsAction('DEPTHS_ACTIVATE_ABILITY', { sourceId, abilityIndex, targets });
   }, [sendDepthsAction]);
 
   const endTurn = useCallback(
@@ -221,7 +216,6 @@ export function useDepthsGame() {
     isMyTurn,
     canPlayCard,
     canUseVessel,
-    canIntercept,
     playCard,
     dive,
     surface,
