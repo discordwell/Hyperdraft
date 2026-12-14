@@ -20,6 +20,28 @@ if TYPE_CHECKING:
     from src.server.models import PlayerActionRequest
 
 
+_ANSWER_ID_FIELDS = ("attacker_id", "target_id", "interceptor_id")
+
+
+def _answer_shape_problem(request: "PlayerActionRequest") -> Optional[str]:
+    """Why an ``attackers`` or ``interceptors`` row cannot reach the engine, or None.
+
+    The request model leaves the rows' values untyped, and the turn manager
+    uses the ids as dictionary keys, so a list there would raise inside the
+    game loop. A missing key is the engine's to refuse.
+    """
+    for name, rows in (("attackers", request.attackers), ("interceptors", request.interceptors)):
+        for row in rows or []:
+            if not isinstance(row, dict):
+                return f"Each of {name} must be an object"
+            for field in _ANSWER_ID_FIELDS:
+                if row.get(field) is not None and not isinstance(row[field], str):
+                    return f"{field} must be an object id"
+            if row.get("firing_band") is not None and not isinstance(row["firing_band"], str):
+                return "firing_band must be a band name"
+    return None
+
+
 class DepthsModeAdapter(ModeAdapter):
     """Depths: Submarine Fleet server adapter."""
 
@@ -121,6 +143,10 @@ class DepthsModeAdapter(ModeAdapter):
         request: "PlayerActionRequest",
     ) -> tuple[bool, str]:
         """Dispatch a Depths player action to the pending turn-manager future."""
+        shape_problem = _answer_shape_problem(request)
+        if shape_problem:
+            return False, shape_problem
+
         active_player = session.game.get_active_player()
 
         # Detection and interceptor responses can come from the non-active player.
