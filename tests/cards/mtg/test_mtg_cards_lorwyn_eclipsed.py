@@ -116,7 +116,7 @@ def test_hexing_squelcher_cannot_be_countered_and_wards_your_creatures_for_2_lif
         target = squelcher if warded == "squelcher" else bear
         strike = _their_turn_cast(t, TLA, "Lightning Strike", [target.id])
         with play(t.game):
-            t.answer([pays])
+            t.answer(["pay" if pays else "decline"])
             t.resolve()
         assert target.zone == (ZoneType.GRAVEYARD if pays else ZoneType.BATTLEFIELD), (warded, pays)
         assert t.life(t.opp) == (18 if pays else 20)

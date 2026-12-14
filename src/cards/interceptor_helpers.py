@@ -906,34 +906,86 @@ def make_cost_reduction(
 
 
 # =============================================================================
-# WARD (CR 702.21 / CR 603)
+# COUNTER UNLESS PAID, AND WARD (CR 702.21 / CR 603)
 # =============================================================================
 #
-# Ward {N} (or "ward—pay X life", "ward—sacrifice a creature", etc.) is a
-# triggered ability that fires whenever an opponent's spell or ability targets
-# the warded permanent. The triggered ability counters that spell unless the
-# opponent pays the ward cost.
+# "Counter target spell unless its controller pays {N}" and Ward share one
+# helper, ``counter_unless_paid``: the payer is asked when the cost can be
+# paid, and only an unpaid spell or ability is countered (a COUNTER_SPELL
+# event, which the counterspell glue in src/engine/game.py carries out).
 #
-# Implementation:
+# Ward {N} (or "Ward—Pay N life") is a triggered ability that fires whenever
+# an opponent's spell or ability targets the warded permanent:
 #   * ``make_ward`` is a REACT-priority interceptor with
 #     ``is_triggered_ability=True``. The pipeline queues a TriggeredStackItem
 #     onto ``state.pending_triggers`` instead of firing the effect inline.
 #   * Targets are committed to a stack item; priority emits one
 #     ``EventType.TARGET_CHOSEN`` per chosen target. Ward triggers off those.
-#   * On resolution the Ward trigger emits ``COUNTER_SPELL_UNLESS_PAY``;
-#     the system counterspell glue counters the matching stack item.
+#   * As the trigger resolves, ``counter_unless_paid`` asks the targeting
+#     player to pay the ward cost.
 #   * In auto-resolve mode (default for tests) the trigger drains inline
-#     after the REACT phase, preserving the previous "ward fires
-#     immediately" semantics.
+#     after the REACT phase.
 #   * Under the priority loop, the Ward trigger goes on top of the stack
 #     and resolves *before* the spell that targeted the warded creature
 #     (LIFO), per CR 603.
-#
-# v1 simplifications still in effect:
-#   * The existing system interceptor for COUNTER_SPELL_UNLESS_PAY treats
-#     it as an unconditional counter — it does not yet prompt the
-#     opponent to pay.
+# A ward cost other than mana or life (``custom_cost``, "Ward—Discard a
+# card") is not offered, so it counters outright.
 # =============================================================================
+
+def counter_unless_paid(
+    state: GameState,
+    *,
+    spell_id: str,
+    payer: str,
+    source_id: str,
+    mana_cost: Optional[str] = None,
+    life_cost: Optional[int] = None,
+    reason: str = "countered",
+) -> list[Event]:
+    """Counter the spell or ability ``spell_id`` unless ``payer`` pays.
+
+    When ``payer`` can pay ``mana_cost`` (the mana system's ``can_cast``) and
+    ``life_cost`` (a life total at least that high), they are asked: pay or
+    decline. Paid, the mana is spent through the mana system and the life
+    leaves by a LIFE_CHANGE; declined, or unpayable, the spell is countered by
+    a COUNTER_SPELL event. A bot seat answers through ``heuristic_pick``: it
+    pays when it can, unless the life would leave it at 0 or less.
+    """
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    source = state.objects.get(source_id)
+    counter = [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+                     source=source_id, controller=source.controller if source else None)]
+    game = getattr(state, '_game', None)
+    player = state.players.get(payer)
+    cost = ManaCost.parse(mana_cost) if mana_cost else None
+    life = int(life_cost or 0)
+    if game is None or player is None:
+        return counter
+    if (cost is not None and not game.mana_system.can_cast(payer, cost)) or player.life < life:
+        return counter
+
+    def answered(choice, selected, st: GameState) -> list[Event]:
+        pick = selected[0] if selected else None
+        if (pick.get('id') if isinstance(pick, dict) else pick) != "pay":
+            return counter
+        if cost is not None and not st._game.mana_system.pay_cost(payer, cost):
+            return counter
+        if life:
+            return [Event(type=EventType.LIFE_CHANGE, payload={'player': payer, 'amount': -life}, source=source_id)]
+        return []
+
+    price = " and ".join(part for part in (mana_cost or "", f"{life} life" if life else "") if part)
+    target = state.objects.get(spell_id)
+    return create_choice_and_resolve(
+        state, choice_type="counter_unless_paid", player_id=payer,
+        prompt=f"Pay {price}, or {target.name if target else 'your spell'} is countered?",
+        options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
+        source_id=source_id, handler=answered,
+        heuristic_pick=["pay" if player.life > life or not life else "decline"],
+    )
+
 
 def make_ward(
     source_obj: GameObject,
@@ -946,66 +998,62 @@ def make_ward(
 
     Ward is a triggered ability: when a creature with Ward becomes the target
     of a spell or ability an opponent controls, that spell/ability is
-    countered unless its controller pays the ward cost. Per CR 603 the
-    trigger goes onto the stack (via ``TriggeredStackItem``) and resolves
-    in the next priority window — *before* the spell that targeted the
-    warded creature, since both sit on the stack in LIFO order.
+    countered unless its controller pays the ward cost (``counter_unless_paid``).
+    Per CR 603 the trigger goes onto the stack (via ``TriggeredStackItem``)
+    and resolves in the next priority window — *before* the spell that
+    targeted the warded creature, since both sit on the stack in LIFO order.
 
     In auto-resolve mode (``state.options.auto_resolve_triggers=True``,
     default for tests) the trigger drains inline immediately after the
-    REACT phase, preserving "ward fires immediately" semantics that
-    existing tests rely on.
+    REACT phase.
     """
-    source_id = source_obj.id
-    controller_id = source_obj.controller
+    return make_granted_ward(
+        source_obj, lambda target, state: target.id == source_obj.id,
+        mana_cost=mana_cost, life_cost=life_cost, custom_cost=custom_cost,
+    )
 
-    cost_payload: dict[str, Any] = {}
-    if mana_cost:
-        cost_payload['mana_cost'] = mana_cost
-    if life_cost is not None:
-        cost_payload['life_cost'] = int(life_cost)
-    if custom_cost:
-        cost_payload['custom_cost'] = custom_cost
+
+def make_granted_ward(
+    source_obj: GameObject,
+    protects: Callable[[GameObject, GameState], bool],
+    *,
+    mana_cost: Optional[str] = None,
+    life_cost: Optional[int] = None,
+    custom_cost: Optional[str] = None,
+) -> Interceptor:
+    """Ward on each permanent ``protects`` names, while ``source_obj`` is on
+    the battlefield ("Other creatures you control have 'Ward—Pay 2 life'").
+    ``make_ward`` is this with ``protects`` naming the source itself."""
+    source_id = source_obj.id
 
     def ward_filter(event: Event, state: GameState) -> bool:
         if event.type != EventType.TARGET_CHOSEN:
             return False
-        if event.payload.get('target_id') != source_id:
+        target = state.objects.get(event.payload.get('target_id'))
+        if target is None or target.zone != ZoneType.BATTLEFIELD or not protects(target, state):
             return False
-        source = state.objects.get(source_id)
-        cur_controller = source.controller if source else controller_id
         spell_controller = event.payload.get('controller')
-        if not spell_controller or spell_controller == cur_controller:
-            return False
-        return True
+        return bool(spell_controller) and spell_controller != target.controller
 
     def ward_effect(event: Event, state: GameState) -> list[Event]:
-        """Resolve the Ward trigger by emitting COUNTER_SPELL_UNLESS_PAY.
-
-        The synthetic event is consumed by the system counterspell glue,
-        which counters the matching stack item unless the spell's
-        controller pays the ward cost.
-        """
+        """Resolve the Ward trigger: the targeting player pays, or the spell
+        or ability is countered."""
         spell_id = event.payload.get('spell_id')
         if not spell_id:
             return []
-        return [Event(
-            type=EventType.COUNTER_SPELL_UNLESS_PAY,
-            payload={
-                'spell_id': spell_id,
-                'target_id': source_id,
-                'reason': 'ward',
-                **cost_payload,
-            },
-            source=source_id,
-            controller=controller_id,
-        )]
+        if custom_cost and not (mana_cost or life_cost):
+            return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': 'ward'},
+                          source=source_id, controller=source_obj.controller)]
+        return counter_unless_paid(
+            state, spell_id=spell_id, payer=event.payload.get('controller'), source_id=source_id,
+            mana_cost=mana_cost, life_cost=life_cost, reason='ward',
+        )
 
     def ward_handler(event: Event, state: GameState) -> InterceptorResult:
         # Legacy/fallback handler — only used if a caller flips
         # ``is_triggered_ability=False`` (e.g. tests forcing inline mode).
         new_events = ward_effect(event, state)
-        if not new_events:
+        if not new_events and state.pending_choice is None:
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
@@ -1015,7 +1063,7 @@ def make_ward(
     interceptor = Interceptor(
         id=new_id(),
         source=source_id,
-        controller=controller_id,
+        controller=source_obj.controller,
         priority=InterceptorPriority.REACT,
         filter=ward_filter,
         handler=ward_handler,
@@ -1979,19 +2027,21 @@ def make_additional_land_play(
     count: int = 1
 ) -> Interceptor:
     """
-    Create a static ability that grants additional land plays.
+    A static ability that grants additional land plays: "You may play an
+    additional land on each of your turns" (Exploration).
 
-    Used for cards like Exploration ("You may play an additional land on each of your turns").
-
-    This interceptor fires at the beginning of each of the controller's turns to
-    increase their lands_allowed_this_turn count.
+    The extra play is added at the start of each of the controller's turns
+    while the permanent is on the battlefield, and on the turn it enters when
+    that is its controller's turn. If it leaves during a turn it added a play
+    in, the play is taken back (never below the base allowance).
 
     Args:
         source_obj: The permanent granting additional land plays
         count: Number of additional lands allowed (default 1)
 
-    Event: TURN_START for controller
-    Priority: REACT
+    Events: TURN_START for the controller; the permanent's own entering and
+    leaving. Priority: REACT. Duration 'until_leaves', so it hears its own
+    leaving and is removed after it.
 
     Example usage:
         EXPLORATION = make_enchantment(
@@ -2002,19 +2052,30 @@ def make_additional_land_play(
             setup_interceptors=lambda obj, state: [make_additional_land_play(obj, 1)]
         )
     """
+    def enters(event: Event) -> bool:
+        return (event.type == EventType.ZONE_CHANGE and event.payload.get('object_id') == source_obj.id
+                and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD)
+
     def trigger_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.TURN_START:
-            return False
-        # Only on controller's turn
-        return event.payload.get('player') == source_obj.controller
+        if event.type == EventType.TURN_START:
+            return (event.payload.get('player') == source_obj.controller
+                    and source_obj.zone == ZoneType.BATTLEFIELD)
+        if enters(event):
+            return state.active_player == source_obj.controller
+        return (left_battlefield(event, state, source_obj)
+                and getattr(source_obj.state, '_extra_land_play_turn', None) == state.turn_number)
 
     def trigger_handler(event: Event, state: GameState) -> InterceptorResult:
-        # Directly modify the GameState land allowance
-        # This is safe because interceptors run during event processing
-        state.lands_allowed_this_turn += count
-        return InterceptorResult(
-            action=InterceptorAction.PASS  # No new events, just modified state
-        )
+        # The allowance is state the land-play check reads; changing it here
+        # is safe because interceptors run during event processing.
+        if event.type == EventType.TURN_START or enters(event):
+            state.lands_allowed_this_turn += count
+            source_obj.state._extra_land_play_turn = state.turn_number
+        else:
+            base = getattr(state, "base_lands_allowed_per_turn", 1) or 1
+            state.lands_allowed_this_turn = max(base, state.lands_allowed_this_turn - count)
+            source_obj.state._extra_land_play_turn = None
+        return InterceptorResult(action=InterceptorAction.PASS)
 
     return Interceptor(
         id=new_id(),
@@ -2023,7 +2084,7 @@ def make_additional_land_play(
         priority=InterceptorPriority.REACT,
         filter=trigger_filter,
         handler=trigger_handler,
-        duration='while_on_battlefield'
+        duration='until_leaves'
     )
 
 
@@ -6070,6 +6131,203 @@ from src.engine.turn_state import (  # noqa: E402  (re-exports)
 
 
 # =============================================================================
+# === CARD HELPERS SHARED BY THE REAL SETS ===
+# =============================================================================
+# Written once for the real-set card files (each set file imports them).
+
+def topmost_spell(state: GameState) -> Optional[GameObject]:
+    """The topmost spell on the stack: the resolving one, while a spell resolves."""
+    stack_zone = state.zones.get('stack') if state and state.zones else None
+    if stack_zone is None:
+        return None
+    for obj_id in reversed(list(stack_zone.objects or [])):
+        obj = state.objects.get(obj_id)
+        if obj is not None:
+            return obj
+    return None
+
+
+def resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def mana_value(obj: GameObject) -> int:
+    """The mana value of ``obj``'s printed mana cost ({X} counts 0)."""
+    import re
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def target_ids(targets) -> list[str]:
+    """The ids chosen for a spell's targets (one list per requirement) or an
+    activated ability's (already one flat list), in order, as one flat list."""
+    flat = []
+    for entry in targets or []:
+        flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
+    return [getattr(t, 'id', t) for t in flat if t is not None]
+
+
+def target_id_groups(targets) -> list[list[str]]:
+    """The ids chosen for a spell's targets, one list per target requirement."""
+    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
+
+
+def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
+    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
+    it, or a destroy or sacrifice (which move the card with no zone change)."""
+    if event.payload.get('object_id') != obj.id:
+        return False
+    if event.type == EventType.ZONE_CHANGE:
+        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
+
+
+def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
+                            *, optional: bool) -> list[Interceptor]:
+    """"When this enters, exile [up to one] target <requirement> until this
+    leaves the battlefield": the enters trigger asks for a target the
+    targeting rules allow (hexproof and shroud included) and exiles it; the
+    leaves trigger returns it under its owner's control. ``requirement`` is a
+    ``TargetRequirement``. The bot exiles the opponent's costliest legal
+    permanent, else none when the exile is optional."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.targeting import TargetingSystem
+
+    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
+        target = st.objects.get(selected[0]) if selected else None
+        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
+            return []
+        obj.state.exiled_with_source = [target.id]
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                               'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        legal = [st.objects[oid] for oid in TargetingSystem(st).get_legal_targets(requirement, obj, obj.controller)
+                 if oid in st.objects]
+        if not legal:
+            return []
+        theirs = [o for o in legal if o.controller != obj.controller]
+        best = max(theirs, key=mana_value) if theirs else None
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller, prompt=prompt,
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
+            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
+            handler=exile_chosen, heuristic_pick=[best.id] if best else ([] if optional else [legal[0].id]),
+        )
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
+        events = []
+        for oid in held:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                card.controller = card.owner
+                events.append(Event(type=EventType.ZONE_CHANGE,
+                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
+                                             'to_zone_type': ZoneType.BATTLEFIELD},
+                                    source=obj.id))
+        return events
+
+    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
+
+
+def discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
+    """The player discards a card of their choice (the bot: a land if it has
+    one, else its costliest card)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id}, source=source_id)]
+
+    lands = [c for c in cards if CardType.LAND in c.characteristics.types]
+    pick = lands[0] if lands else max(cards, key=mana_value)
+    return create_choice_and_resolve(
+        state, choice_type="discard", player_id=player_id, prompt=prompt,
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[pick.id],
+    )
+
+
+def may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
+                     then: Callable[[GameState], list[Event]]) -> list[Event]:
+    """"You may discard a card. If you do, <then>": the player picks a card
+    from their hand or none (the bot discards a land when it has one)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
+                      source=source_id)] + then(st)
+
+    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=player_id, prompt=prompt,
+        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+    )
+
+
+def optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
+    """An optional additional mana cost ("Kicker {4}") asked as the spell is
+    cast. The cast path offers no optional cost, so the card hears its own
+    CAST, before any player has priority, and asks its caster to pay
+    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    cost = ManaCost.parse(cost_text)
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def paid(choice, selected, st: GameState) -> list[Event]:
+        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
+            setattr(obj.state, mark, True)
+        return []
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        setattr(obj.state, mark, False)
+        caster = event.payload.get('caster') or obj.controller
+        if not st._game.mana_system.can_cast(caster, cost, for_card=obj):
+            return InterceptorResult(action=InterceptorAction.REACT)
+        events = create_choice_and_resolve(
+            st, choice_type="shockland", player_id=caster, prompt=prompt,
+            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                       duration='forever')
+
+
+# =============================================================================
 # === EOE Station + Void ===
 # =============================================================================
 # Edge of Eternities Station + Void mechanics.
@@ -8172,17 +8430,10 @@ def _make_attached_ward_interceptor(
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.COUNTER_SPELL_UNLESS_PAY,
-                payload={
-                    'spell_id': spell_id,
-                    'target_id': event.payload.get('target_id'),
-                    'reason': 'ward',
-                    'mana_cost': ward_cost,
-                },
-                source=source_id,
-                controller=controller_id,
-            )],
+            new_events=counter_unless_paid(
+                state, spell_id=spell_id, payer=event.payload.get('controller'), source_id=source_id,
+                mana_cost=ward_cost, reason='ward',
+            ),
         )
 
     return Interceptor(
@@ -11255,6 +11506,50 @@ def collect_evidence(player_id: str, n: int, state: GameState,
     ]
 
 
+def optional_evidence_on_cast(obj: GameObject, n: int, prompt: str, mark: str = "evidence_collected") -> Interceptor:
+    """"As an additional cost to cast this spell, you may collect evidence N",
+    asked as the spell is cast: a sibling of ``optional_cost_on_cast`` for a
+    cost paid in graveyard cards. The card hears its own CAST; ``obj.state.<mark>``
+    is set False first. When the caster's graveyard holds mana value N or
+    more, they pick cards whose mana values total N or more, or none; picked,
+    those cards are exiled and the mark is True for the spell's resolve. A bot
+    seat takes ``collect_evidence``'s greedy pick (it collects when it can)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        setattr(obj.state, mark, False)
+        caster = event.payload.get('caster') or obj.controller
+        grave = st.zones.get(f"graveyard_{caster}")
+        cards = [st.objects[oid] for oid in (grave.objects if grave else []) if oid in st.objects]
+        if sum(mana_value(c) for c in cards) < n:
+            return InterceptorResult(action=InterceptorAction.REACT)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            picked = [oid for oid in dict.fromkeys(selected or []) if oid in {c.id for c in cards}
+                      and s2.objects[oid].zone == ZoneType.GRAVEYARD]
+            if sum(mana_value(s2.objects[oid]) for oid in picked) < n:
+                return []
+            setattr(obj.state, mark, True)
+            return [Event(type=EventType.EXILE, payload={'object_id': oid}, source=obj.id, controller=caster)
+                    for oid in picked]
+
+        greedy = collect_evidence(caster, n, st, obj.id) or []
+        events = create_choice_and_resolve(
+            st, choice_type="target", player_id=caster, prompt=prompt,
+            options=[{"id": c.id, "label": f"{c.name} ({mana_value(c)})", "name": c.name} for c in cards],
+            source_id=obj.id, min_choices=0, max_choices=len(cards), handler=chosen,
+            heuristic_pick=[e.payload['object_id'] for e in greedy],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                       duration='forever')
+
+
 def _approx_mana_value(mana_cost: str) -> int:
     """Approximate the mana value of a cost string. Treats X as 0."""
     if not mana_cost:
@@ -11398,8 +11693,9 @@ class ModeSpec:
             ``target_requirement`` is ``None``: ``(state, caster_id, spell_id)
             -> list[Event]``. When ``target_requirement`` is set (single or
             list): ``(state, caster_id, spell_id, targets=list[Target]) ->
-            list[Event]``. With multiple requirements, ``targets`` is the
-            flat list of one ``Target`` per requirement (in declaration order).
+            list[Event]``. ``targets`` is one flat list: every pick of each
+            requirement, in declaration order, and ``None`` for a
+            requirement left with no pick (an optional one).
         target_requirement: Optional cast-resolution target spec. May be a
             single ``TargetRequirement`` or a list of them. If set, after
             mode selection the resolver chains one target choice per
@@ -11519,15 +11815,16 @@ def make_modal_resolve(
                 reqs = _mode_reqs(ms)
                 try:
                     if reqs:
-                        picked = per_mode_targets.get(idx, [])
+                        groups = per_mode_targets.get(idx, [])
                         # If any required-target slot is empty, the mode does
                         # nothing (MTG: illegally chosen mode).
                         if any(
-                            (not picked[i] if i < len(picked) else True)
+                            (not groups[i] if i < len(groups) else True)
                             and reqs[i].min_targets() >= 1
                             for i in range(len(reqs))
                         ):
                             continue
+                        picked = [t for group in groups for t in (group or [None])]
                         new_evs = ms.effect_fn(
                             st, caster_id, spell_id,
                             targets=picked,
@@ -11616,20 +11913,10 @@ def make_modal_resolve(
                 picked_ids = [
                     s.get("id") if isinstance(s, dict) else s for s in (selected or [])
                 ]
-                picks: list = []
-                for tid in picked_ids:
-                    is_player = tid in st2.players
-                    picks.append(Target(id=str(tid), is_player=is_player))
-                # Append to the per-mode bucket. The bucket is a flat list of
-                # the resolved targets across all the mode's requirements.
-                bucket = per_mode_targets.setdefault(mode_idx, [])
-                # Single-target requirements: take the first pick (most common).
-                # Multi-target (count > 1 or up_to N): bucket gets a Target per pick.
-                # We store one Target per pick (the dispatcher reads them in order).
-                if picks:
-                    bucket.append(picks[0])
-                else:
-                    bucket.append(None)
+                picks = [Target(id=str(tid), is_player=tid in st2.players) for tid in picked_ids]
+                # The mode's bucket holds one list per requirement: every pick
+                # of a requirement that takes two or more is kept, in order.
+                per_mode_targets.setdefault(mode_idx, []).append(picks)
                 return _chain_target_picks(
                     st2, chosen_with_targets, chosen_idx_list,
                     mode_cursor, req_cursor + 1, per_mode_targets,

@@ -51,6 +51,8 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve,
     ModeSpec,
     normalize_target,
+    # Card helpers shared by the real sets
+    optional_evidence_on_cast,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -3991,11 +3993,16 @@ def extract_a_confession_resolve(targets: list, state: GameState) -> list[Event]
 
 def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     """
-    Deadly Cover-Up: Destroy all creatures.
-    (Collect-evidence rider — exile-then-search-three-zones — is engine-gap.)
+    Deadly Cover-Up: destroy all creatures. If evidence was collected as it
+    was cast (optional_evidence_on_cast), its caster then exiles a card from
+    an opponent's graveyard, and every card with that name in its owner's
+    graveyard, hand and library ("any number": all of them); that player
+    shuffles, then draws a card for each card exiled from their hand.
     """
-    spell_id, _caster_id = _get_spell_and_caster(state, "Deadly Cover-Up")
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.turn_state import _get_rng
 
+    spell_id, caster_id = _get_spell_and_caster(state, "Deadly Cover-Up")
     events: list[Event] = []
     for oid, obj in state.objects.items():
         if (obj.zone == ZoneType.BATTLEFIELD
@@ -4005,25 +4012,65 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
                 payload={'object_id': oid},
                 source=spell_id,
             ))
-    return events
+    spell = state.objects.get(spell_id)
+    if spell is None or not getattr(spell.state, 'evidence_collected', False):
+        return events
+    for event in events:  # the creatures die first; then the exile
+        state._game.emit(event)
+
+    theirs = [state.objects[oid] for pid in state.players if pid != caster_id
+              for oid in state.zones[f"graveyard_{pid}"].objects if oid in state.objects]
+    if not theirs:
+        return []
+
+    def exile_by_name(choice, selected, st: GameState) -> list[Event]:
+        first = st.objects.get(selected[0]) if selected else None
+        if first is None or first.zone != ZoneType.GRAVEYARD:
+            return []
+        owner = first.owner
+        named = [first.id] + [oid for zone in ("graveyard", "hand", "library")
+                              for oid in st.zones[f"{zone}_{owner}"].objects
+                              if oid != first.id and st.objects[oid].name == first.name]
+        from_hand = sum(1 for oid in named if st.objects[oid].zone == ZoneType.HAND)
+        out = [Event(type=EventType.ZONE_CHANGE,
+                     payload={'object_id': oid, 'from_zone_type': st.objects[oid].zone,
+                              'to_zone_type': ZoneType.EXILE},
+                     source=spell_id) for oid in named]
+        for event in out:
+            st._game.emit(event)
+        library = st.zones[f"library_{owner}"].objects
+        _get_rng(st).shuffle(library)
+        if from_hand:
+            return [Event(type=EventType.DRAW, payload={'player': owner, 'amount': from_hand}, source=spell_id)]
+        return []
+
+    def copies(card) -> int:
+        return sum(1 for oid in state.zones[f"hand_{card.owner}"].objects + state.zones[f"library_{card.owner}"].objects
+                   if state.objects[oid].name == card.name)
+    best = max(theirs, key=copies)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster_id,
+        prompt="Deadly Cover-Up: exile a card from an opponent's graveyard, and every card with its name",
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in theirs],
+        source_id=spell_id, handler=exile_by_name, heuristic_pick=[best.id],
+    )
 
 
 def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     """
-    Analyze the Pollen: Search your library for a basic land card; reveal,
-    put into hand, then shuffle.
-    (Collect-evidence rider that swaps the search filter to creature-or-land
-    is engine-gap; we always run the basic-land mode.)
+    Analyze the Pollen: search your library for a basic land card, or, if
+    evidence was collected as it was cast (optional_evidence_on_cast), a
+    creature or land card; reveal it, put it into your hand, then shuffle.
     """
     spell_id, caster_id = _get_spell_and_caster(state, "Analyze the Pollen")
+    spell = state.objects.get(spell_id)
+    if spell is not None and getattr(spell.state, 'evidence_collected', False):
+        search = {'filter': 'creature_or_land'}
+    else:
+        search = {'card_type': CardType.LAND, 'basic_only': True}
     return [Event(
         type=EventType.SEARCH_LIBRARY,
-        payload={
-            'player': caster_id,
-            'card_type': CardType.LAND,
-            'basic_only': True,
-            'destination': 'hand',
-        },
+        payload={'player': caster_id, 'destination': 'hand', 'reveal': True, **search},
         source=spell_id,
     )]
 
@@ -7197,6 +7244,8 @@ DEADLY_COVERUP = make_sorcery(
     mana_cost="{3}{B}{B}",
     colors={Color.BLACK},
     text="As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
+    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
+        obj, 6, "Deadly Cover-Up: collect evidence 6? (exile graveyard cards with total mana value 6 or more)")],
     resolve=deadly_coverup_resolve,
 )
 
@@ -7888,6 +7937,8 @@ ANALYZE_THE_POLLEN = make_sorcery(
     mana_cost="{G}",
     colors={Color.GREEN},
     text="As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)\nSearch your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.",
+    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
+        obj, 8, "Analyze the Pollen: collect evidence 8? (exile graveyard cards with total mana value 8 or more)")],
     resolve=analyze_the_pollen_resolve,
 )
 
