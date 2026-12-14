@@ -177,6 +177,8 @@ function liquidityCost(card: CardData): number {
  * universally legible Finance signifier and stays within the established
  * flat-shaded luxury geometry (no gradients, hard edges).
  */
+const POSITIONED = /(^|\s)(static|fixed|absolute|relative|sticky)(\s|$)/;
+
 function CardArt({
   card,
   className,
@@ -216,10 +218,14 @@ function CardArt({
   );
   const stickColor = isBearish ? '#ef4444' : '#00ff88';
   const wickColor = isBearish ? '#7a1a1a' : '#0d4a30';
+  // The caller places the art: a tile passes `absolute inset-0` to lay it
+  // under the name and numbers. Adding `relative` beside it would win in
+  // Tailwind's output and push the tile's text below its clipped edge.
+  const position = POSITIONED.test(className ?? '') ? '' : 'relative';
 
   return (
     <div
-      className={`relative overflow-hidden ${rounded ? 'rounded-sm' : ''} ${className ?? ''}`}
+      className={`${position} overflow-hidden ${rounded ? 'rounded-sm' : ''} ${className ?? ''}`}
       style={{
         background: '#020810',
         border: '1px solid #0a1f30',

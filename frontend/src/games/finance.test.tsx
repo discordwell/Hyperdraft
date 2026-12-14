@@ -21,6 +21,8 @@ vi.mock('../hooks/useFinanceSounds', async (importOriginal) => {
 });
 
 import { FinanceGameBoard } from './finance';
+import type { FinanceGameBoardProps } from './finance';
+import { countWords } from '../test/wordsAtRest';
 import { SettingsPopover } from './finance/SettingsPopover';
 
 // happy-dom's window.localStorage has no methods; the board's response-window
@@ -302,4 +304,166 @@ describe('Finance board where the browser blocks storage', () => {
       }
     });
   }
+});
+
+// ---- FIN-5: what is in play, in one set of numbers ----------------------
+
+function card(id: string, name: string, controller: string, fields: Partial<CardData> = {}): CardData {
+  return { ...makeTrader(id, name, controller), ...fields };
+}
+
+function props(overrides: Partial<FinanceGameBoardProps> = {}): FinanceGameBoardProps {
+  const noop = () => {};
+  return {
+    gameState: gameState(),
+    playerId: 'p1',
+    opponentId: 'p2',
+    myPlayer: makePlayer('p1', 'You'),
+    opponentPlayer: makePlayer('p2', 'Bot'),
+    myTraders: [traderA, traderB],
+    myAssets: [],
+    myStructures: [],
+    myHand: [],
+    myDerivDesk: [],
+    oppTraders: [enemy],
+    oppAssets: [],
+    currentPhase: 'TRADING_SESSION',
+    myLiquidity: 3,
+    myLiquidityMax: 3,
+    darkPoolActive: false,
+    isMyTurn: true,
+    canPlayCard: () => false,
+    canAttack: (c) => c.controller === 'p1' && !c.tapped && !c.summoning_sickness,
+    canBlock: () => false,
+    onPlayCard: noop,
+    onDeclareAttackers: noop,
+    onDeclareBlockers: noop,
+    onActivateAbility: noop,
+    onEndTurn: noop,
+    ...overrides,
+  };
+}
+
+/** The element a card's name sits in that answers a right-click: its tile or hand card. */
+const faceOf = (name: string): HTMLElement =>
+  screen.getAllByText(name).map((el) => el.closest('[title]')).find((el) => el !== null) as HTMLElement;
+
+/** The tiles of one Trading Floor row, found from the row's label. */
+const rowTiles = (label: string): HTMLElement[] =>
+  Array.from(screen.getByText(label).parentElement!.lastElementChild!.children) as HTMLElement[];
+
+
+describe('Finance board tiles', () => {
+  it('lay the art under the name and numbers, and a hand card keeps its art strip', () => {
+    const asset = card('s', 'Seed Fund', 'p1', { types: ['FIN_ASSET'], power: null, toughness: null });
+    const inHand = card('k', 'Hand Desk', 'p1');
+    render(<FinanceGameBoard {...props({
+      gameState: { ...gameState(), battlefield: [traderA, traderB, enemy, asset], hand: [inHand] },
+      myAssets: [asset],
+      myHand: [inHand],
+    })} />);
+
+    const artRoot = (face: HTMLElement) =>
+      Array.from(face.children).find((el) => el.getAttribute('aria-hidden') === 'true') as HTMLElement;
+    for (const name of ['Alpha Desk', 'Seed Fund']) {
+      const art = artRoot(faceOf(name)).className.split(/\s+/);
+      expect(art).toContain('absolute');
+      expect(art).not.toContain('relative');
+    }
+    expect(artRoot(faceOf('Hand Desk')).className.split(/\s+/)).toContain('relative');
+  });
+});
+
+// ---- The board at rest, mid-game: the word count may not rise ------------
+
+const REST_HAND_TEXT = [
+  'Alpha Strike. When this attacks alone, draw a card.',
+  'Deal 2 damage to target Trader.',
+  'Each of your Traders gets +1/+0 until end of turn.',
+];
+
+function restFixture(): FinanceGameBoardProps {
+  const mine = [
+    card('m1', 'Retail Flow Chaser', 'p1', { power: 3, toughness: 2, text: 'Alpha Strike.' }),
+    card('m2', 'Spoofing Algo', 'p1', { power: 4, toughness: 1, text: 'Alpha Strike.', tapped: true }),
+    card('m3', 'Market Maker', 'p1', { power: 2, toughness: 4, damage: 2 }),
+    card('m4', 'Latency Arbitrageur', 'p1', { power: 2, toughness: 2, summoning_sickness: true }),
+  ];
+  const theirs = [
+    card('o1', 'Statistical Arb Clerk', 'p2', { power: 1, toughness: 4 }),
+    card('o2', 'Risk Manager', 'p2', { power: 1, toughness: 4 }),
+    card('o3', 'Correlation Trader', 'p2', { power: 2, toughness: 4 }),
+    card('o4', 'Factor Model Analyst', 'p2', { power: 1, toughness: 4, tapped: true }),
+  ];
+  const deriv = card('x1', 'Ticker Tape Derivative', 'p1', { types: ['FIN_DERIVATIVE'], power: null, toughness: null, mana_cost: '{2}' });
+  const hand = [
+    card('h1', 'Front-Running Algo', 'p1', { mana_cost: '{2}', power: 2, toughness: 2, text: REST_HAND_TEXT[0] }),
+    card('h2', 'Bandwidth Predator', 'p1', { mana_cost: '{3}', power: 3, toughness: 2, text: 'Alpha Strike.' }),
+    card('h3', 'Flash Crash Bot', 'p1', { mana_cost: '{4}', power: 4, toughness: 1, text: 'Alpha Strike.' }),
+    card('h4', 'Fill-or-Kill Executor', 'p1', { mana_cost: '{1}', power: 1, toughness: 1, text: '' }),
+    card('h5', 'Quote Stuffing Burst', 'p1', { mana_cost: '{1}', types: ['FIN_ORDER'], power: null, toughness: null, text: REST_HAND_TEXT[1] }),
+    card('h6', 'Momentum Ignition', 'p1', { mana_cost: '{2}', types: ['FIN_STRATEGY'], power: null, toughness: null, text: REST_HAND_TEXT[2] }),
+    card('h7', 'Speed Amplifier', 'p1', { mana_cost: '{2}', types: ['FIN_DERIVATIVE'], power: null, toughness: null, text: 'Attach to a Trader. It gets +2/+0.' }),
+  ];
+  const state: GameState = {
+    ...gameState(),
+    turn_number: 9,
+    battlefield: [...mine, ...theirs, deriv],
+    hand,
+    game_log: [
+      { turn: 8, text: 'Bot played Risk Manager.', event_type: 'play_card' },
+      { turn: 8, text: 'Bot ended the turn.', event_type: 'fin_end_turn' },
+      { turn: 9, text: 'You played Market Maker.', event_type: 'fin_play_card' },
+    ],
+    mode_state: { finance_attachments: { x1: 'm1' } },
+  } as GameState;
+  return props({
+    gameState: state,
+    myTraders: mine,
+    oppTraders: theirs,
+    myHand: hand,
+    myLiquidity: 3,
+    myLiquidityMax: 5,
+    canPlayCard: (c) => parseInt((c.mana_cost ?? '0').replace(/\D/g, '') || '0', 10) <= 3,
+  });
+}
+
+/** The fixture's counts at the base commit, 360f486bf (step 0 of FIN-5's brief). */
+const REST_AT_BASE = {
+  total: 209,
+  outside: 209,
+  tiles: {
+    'Retail Flow Chaser': 4,
+    'Spoofing Algo': 4,
+    'Market Maker': 3,
+    'Latency Arbitrageur': 4,
+    'Statistical Arb Clerk': 4,
+    'Risk Manager': 3,
+    'Correlation Trader': 3,
+    'Factor Model Analyst': 5,
+  } as Record<string, number>,
+};
+
+describe('Finance board at rest', () => {
+  it('holds no more words than at the base, on the screen, outside the faces or on any tile', () => {
+    const { container } = render(<FinanceGameBoard {...restFixture()} />);
+    const count = countWords(container);
+    const names = restFixture().gameState.battlefield.map((c) => c.name);
+    const tiles: Record<string, number> = {};
+    const tileWords: Record<string, string[]> = {};
+    for (const tile of [...rowTiles('YOUR TRADING FLOOR'), ...rowTiles("Bot's TRADING FLOOR")]) {
+      const name = names.find((n) => tile.textContent?.startsWith(n)) ?? tile.textContent ?? '';
+      const words = countWords(tile);
+      tiles[name] = words.total;
+      tileWords[name] = [...words.faces.flatMap((f) => f.words), ...words.outside];
+    }
+    console.log(`FIN-5 rest count: ${JSON.stringify({ total: count.total, outside: count.outside.length, tiles })}`);
+    console.log(`FIN-5 rest words outside: ${count.outside.join(' ')}`);
+    console.log(`FIN-5 rest tile words: ${JSON.stringify(tileWords)}`);
+    expect(count.total).toBeLessThanOrEqual(REST_AT_BASE.total);
+    expect(count.outside.length).toBeLessThanOrEqual(REST_AT_BASE.outside);
+    for (const [name, words] of Object.entries(REST_AT_BASE.tiles)) {
+      expect(tiles[name], name).toBeLessThanOrEqual(words);
+    }
+  });
 });
