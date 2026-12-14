@@ -12,7 +12,7 @@ does now that it did not this morning:
   stage passes.
 - A measure after a fix round makes only what the round changed. Each census, growth and strength reading is kept by
   what it rests on (its own cards, what every run meets, the engine, the players). A change every run meets is decided
-  by a small paired sample. A kept reading says which content it was read on. An engine or players change makes all
+  by a small paired sample, on each reading's pay and its runs won; moved, the measure is made whole. A kept reading says which content it was read on. An engine or players change makes all
   again and says why.
 - One way on is fine. A day or a stretch of a map with one way on fails nothing; a harder fight never offered beside a
   plain one still fails; a page that draws a single option as if it were a choice still fails the screen check. A map
@@ -22,7 +22,7 @@ does now that it did not this morning:
 - STATUS.md says on its first line whether the game can be played now and how. A stage end that changes the game's
   files builds the newest play copy again where its lane can.
 
-Still not held: the whole-content measures (the player's reading, fight ends, the boss, pool-seen) are made whole on
+Still not held: when the sample moves, the whole census is made again; the whole-content measures (the player's reading, fight ends, the boss, pool-seen) are made whole on
 any content change (delve's player reading took about two hours); a board with no way on at all is read by the
 engine's own invariant in every simulated run, not by `content.board-ways`; a trophy that wins a run by itself is read
 by no check (beast's open ask T5-trophy-strength); the slice's contract is read only at T4's end.
@@ -32,15 +32,17 @@ by no check (beast's open ask T5-trophy-strength); the slice's contract is read 
 - Builder A (`yard-hz-a`, `harness-HZ-a.md`): the stage graph, the gate's rounds and the carry, the contract stamp, the
   play copy and STATUS.md's first line.
 - Builder B (`yard-hz-b`, `harness-HZ-b.md`): changed-only measures, one way on, the far stronger card as a reading.
-- The check (`harness-HZ-check.md`): the merge, the lines each builder left for the other's files, one defect (the map
-  page read as a page with one choice), the plants, the commands file mended for the trunk as it stands.
+- The check (`harness-HZ-check.md`): the merge, the lines each builder left for the other's files, two defects (a map
+  page's one stop ahead read as a page with one choice; the paired sample weighing pay alone, so a foe change kept a
+  card's runs won at +50 where the new content reads +5), the plants, the commands file mended for the trunk as it
+  stands.
 
 ## What the session runs at the merge
 
 `bash yard/notes/harness-HZ.commands.sh` from the trunk's `yard/`: four row bindings, a note for last-train's slice,
 one advance a game. Each live game goes on without a measure started again:
 - delve: A3's running job is its full measure; one fix round, then carry.
-- beast: T5 round 9 is at work, past its full measure; T7 round 10 launches now.
+- beast: T5 round 9 launches (held for this unit), past its full measure; T7 round 10 launches beside it.
 - last-train: T5 round 1's finished job is read as its full measure; T7 round 1 launches now, starting from the early
   slice branch by the note.
-- only-skating: T5 round 3 is at work, past its full measure; T7 round 1 launches now.
+- only-skating: T5 round 3 launches (held for this unit), past its full measure; T7 round 1 launches beside it.
