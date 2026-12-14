@@ -51,3 +51,6 @@ Each theory before its run. Scratch: yard-hx-scratch/hy-a/check/.
   mended in the test only. b48c6a116 out: gate-measures "machine halted" red (one start, not two). 5f2a584fa out:
   job.test "full lock's own load" red. ab4cdf0ea out: gate-measures past budget and hyck-measures red (2 starts, not
   3). HY-1a out (measuresFailed -> go): A's "failed twice" and hyck-measures red (cells read in line).
+- Final at 64ad3fead/356bc2971 on the box: quick suites all green but research.test.ts and story.test.ts (pictures);
+  pnpm game four-dollars 33 of 38, the red steps the box's (pictures, root, load), text digest green. Harness and
+  intake run again with names: only research.test.ts and stop/test/story.test.ts red.

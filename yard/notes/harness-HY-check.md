@@ -161,7 +161,14 @@ On the second machine, two workers at most, one call at a time, the box shared w
   the census's route tests 5.
 - At `64ad3fead` (the final code; later commits are notes): typecheck 45 clean; ledger ok; `hyck-measures` 1;
   `harness/test` 92 of 93 (research.test.ts alone); brief 8; story 2; intake 18 of 19 (story.test.ts alone); stage 8;
-  machine 10; lanes-run 15; dryrun 5. GAME_LINE
+  machine 10; lanes-run 15; dryrun 5. `pnpm game --game four-dollars --workers 2` (2,110 s): 33 of 38 steps, every
+  tsc step, the ledger, the wiki check (375 pages), the screen checks (264) and the briefs green. Red, each the box's
+  alone: the art check and intake steps (pictures as pointers there); the harness step (research.test.ts, the Python
+  picture library, and one more file under the loop's load: run again, research.test.ts alone); the fast tests, 6,439
+  of 6,441 (`lock.test.ts` "fails a new job with a clear error", the box's root writes any folder, and
+  `runlog-read.test.ts`'s 60 s test at 115 s under load, both red for B and the HX check there too); the story and
+  art tool steps timed out under load and passed when the loop ran them again alone. The first game's text digest
+  (`packages/sim/test/text-digest.test.ts`) passed in the fast tests.
 - On this machine, one file and one worker under the worker lock: `tools/art/handoff.test.ts` 10 and my
   `hyck-handoff.test.ts` 1 (the art tests need the picture library the box lacks); my protocol, players, brief and
   relic tests, each red before its mend.
