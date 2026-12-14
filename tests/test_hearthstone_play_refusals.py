@@ -15,7 +15,7 @@ from src.cards.hearthstone import classic
 from src.cards.hearthstone.hero_powers import HERO_POWERS
 from src.cards.hearthstone.heroes import HEROES
 from src.engine.game import Game
-from src.engine.hearthstone_play import play_card, use_hero_power
+from src.engine.hearthstone_play import attack, play_card, use_hero_power
 from src.engine.types import (
     CardType, EventType, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType, new_id,
 )
@@ -111,6 +111,73 @@ def _summon_onto_a_full_board(game, a, b):
     return lambda: use_hero_power(game, a.id)
 
 
+def _ready(game, card_def, owner):
+    minion = _make(game, card_def, owner, ZoneType.BATTLEFIELD)
+    minion.state.summoning_sickness = False
+    return minion
+
+
+def _attack_case(change=None, card_def=classic.CHILLWIND_YETI, target="hero", player="a"):
+    """An attack by A's ready ``card_def`` at B's hero (or ``target`` of
+    "minion", "own minion", "hand"), after ``change(game, attacker, a, b)``."""
+    def setup(game, a, b):
+        attacker = _ready(game, card_def, a.id)
+        if target == "hero":
+            target_id = b.hero_id
+        elif target == "minion":
+            target_id = _ready(game, classic.CHILLWIND_YETI, b.id).id
+        elif target == "own minion":
+            target_id = _ready(game, classic.CHILLWIND_YETI, a.id).id
+        else:
+            target_id = _make(game, classic.CHILLWIND_YETI, b.id, ZoneType.HAND).id
+        if change:
+            target_id = change(game, attacker, a, b) or target_id
+        who = a.id if player == "a" else b.id
+        return lambda: attack(game, who, attacker.id, target_id)
+    return setup
+
+
+def _move_to_hand(game, attacker, a, b):
+    game.state.zones["battlefield"].objects.remove(attacker.id)
+    game.state.zones[f"hand_{a.id}"].objects.append(attacker.id)
+    attacker.zone = ZoneType.HAND
+
+
+def _not_your_turn(game, attacker, a, b):
+    game.state.active_player = b.id
+
+
+def _frozen(game, attacker, a, b):
+    attacker.state.frozen = True
+
+
+def _attacked(game, attacker, a, b):
+    attacker.state.attacks_this_turn = 1
+
+
+def _sick(game, attacker, a, b):
+    attacker.state.summoning_sickness = True
+
+
+def _stealthed_target(game, attacker, a, b):
+    hidden = _ready(game, classic.CHILLWIND_YETI, b.id)
+    hidden.state.stealth = True
+    return hidden.id
+
+
+def _taunt_in_the_way(game, attacker, a, b):
+    _ready(game, classic.SEN_JIN_SHIELDMASTA, b.id)
+
+
+def _rush_at_the_hero(game, attacker, a, b):
+    attacker.state.summoning_sickness = True
+    attacker.characteristics.abilities.append({"keyword": "rush"})
+
+
+def _hero_as_attacker(game, a, b):
+    return lambda: attack(game, a.id, a.hero_id, b.hero_id)
+
+
 REFUSALS = {
     "a card not in the hand": (_not_in_hand, "That card is not in your hand", ("Mage", "Warrior")),
     "a card that costs more than the mana": (_too_dear, "Needs 4 mana", ("Mage", "Warrior")),
@@ -124,6 +191,20 @@ REFUSALS = {
     "a Hero Power that costs more than the mana": (_hero_power_too_dear, "Needs 2 mana", ("Mage", "Warrior")),
     "a summoning Hero Power onto a full board": (_summon_onto_a_full_board, "Your board is full",
                                                  ("Paladin", "Warrior")),
+    "an enemy attacker": (_attack_case(player="b"), "That attacker is not yours", ("Mage", "Warrior")),
+    "an attacker not in play": (_attack_case(_move_to_hand), "That attacker is not in play", ("Mage", "Warrior")),
+    "an attack off turn": (_attack_case(_not_your_turn), "Not your turn", ("Mage", "Warrior")),
+    "a Frozen attacker": (_attack_case(_frozen), "It is Frozen", ("Mage", "Warrior")),
+    "a second attack": (_attack_case(_attacked), "It already attacked this turn", ("Mage", "Warrior")),
+    "a 0-Attack attacker": (_attack_case(card_def=classic.SHIELDBEARER), "It has no Attack", ("Mage", "Warrior")),
+    "a minion played this turn": (_attack_case(_sick), "It cannot attack the turn it is played", ("Mage", "Warrior")),
+    "a hero with no weapon": (_hero_as_attacker, "Your hero has no weapon", ("Mage", "Warrior")),
+    "a friendly target": (_attack_case(target="own minion"), "Attack an enemy minion or hero", ("Mage", "Warrior")),
+    "a target in the hand": (_attack_case(target="hand"), "Attack an enemy minion or hero", ("Mage", "Warrior")),
+    "a Stealthed target": (_attack_case(_stealthed_target), "Stealthed minions cannot be attacked",
+                           ("Mage", "Warrior")),
+    "Rush at the hero": (_attack_case(_rush_at_the_hero), "Rush attacks only minions this turn", ("Mage", "Warrior")),
+    "past a Taunt": (_attack_case(_taunt_in_the_way), "Attack a Taunt minion first", ("Mage", "Warrior")),
 }
 
 

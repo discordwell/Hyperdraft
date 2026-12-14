@@ -186,3 +186,21 @@ def use_hero_power(game, player_id: str, target_id: str | None = None) -> PlayRe
     spend_modifiers(player, priced)
     _finish(game)
     return PlayResult(True, "", events)
+
+
+# --- Attacking -------------------------------------------------------------------------
+
+def attack(game, player_id: str, attacker_id: str | None, target_id: str | None) -> PlayResult:
+    """``player_id``'s minion or hero ``attacker_id`` attacks ``target_id``.
+
+    The combat manager holds the attack rules (``attack_refusal``) and
+    resolves the attack.
+    """
+    attacker = game.state.objects.get(attacker_id) if attacker_id else None
+    if attacker is not None and attacker.controller != player_id:
+        return _refused("That attacker is not yours")
+    ok, reason, events = game.combat_manager.attack(attacker_id, target_id)
+    if not ok:
+        return _refused(reason)
+    _finish(game)
+    return PlayResult(True, "", events)
