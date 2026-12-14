@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 7 | look-fix | 13.7 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
+| T5 | ready | 8 | look-fix |  |  | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -43,13 +43,6 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
-
-## Measures running
-
-- T5's gate's measures (round 7) (process 34322, since 2026-12-14T13:26:15.481Z; its log jobs/T5/r7/gate/f5ecd96df6dd.log)
-  job:T5: 3 of 8 chunks done; FAILED: the harness's own processes held 8.1 cores against 8 slots for 20 minutes
-    discover:census: 1472 of 2040 chunks done; oldest running census 1472 (expert:card:beast_behind, seeds 1000843 to 1000906) for 56 s
-      a chunk is stuck past 110 s (the fence over 1472 finished chunks, Q3 37 s), and stopped past 12 min
 
 ## Open asks: 20 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
 

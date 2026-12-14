@@ -1,6 +1,6 @@
 # The dud census: beast
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed; content 468775aebf4087b8, engine f8ea11d32894d3d4, players db1de08cd8486143. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
+hard, 200 runs an arm on dev seeds from 0, paired by seed; content 468775aebf4087b8, engine 3275b8368262ca28, players fecf52c2d63d5dd2. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
 
 ## The players and the price of a place
 
@@ -13,55 +13,55 @@ The starter's engine as the modules state it: none.
 
 | Card | Pay | Runs won | Verdict | Why |
 |---|---|---|---|---|
-| Double Dare | -0.01 [-0.13, +0.11] | +4.0 [-1.7, +9.7] | dud | it is in the first hand in 38% of fights, about what an even deal gives (42%); it adds +0.5 damage a turn up to turn 2 and +0.7 after, and half the fights are over by turn 2 |
+| Double Dare | -0.01 [-0.13, +0.11] | +4.5 [-1.3, +10.3] | dud | it is in the first hand in 38% of fights, about what an even deal gives (42%); it adds +0.5 damage a turn up to turn 2 and +0.7 after, and half the fights are over by turn 2 |
 | The Big Reveal | -0.01 [-0.05, +0.04] | +1.5 [-1.8, +4.8] | grown | it is in the first hand in 37% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 2 and -0.1 after, and half the fights are over by turn 2 |
-| Cool Down | +0.00 [-0.04, +0.05] | +2.0 [-1.4, +5.4] | grown | it is in the first hand in 37% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.0 after, and half the fights are over by turn 2 |
-| Reaction Shot | +0.08 [+0.01, +0.14] | -0.5 [-4.0, +3.0] | grown | it is in the first hand in 37% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and -0.1 after, and half the fights are over by turn 2; its extra lost runs fall in act 1 (1 more than with the dead card) |
-| Rattle the Bars | +0.08 [-0.04, +0.20] | +9.5 [+3.7, +15.3] | pays |  |
-| Peer Pressure | +0.10 [+0.01, +0.20] | +5.5 [+0.9, +10.1] | pays |  |
-| Never Seen Anything Like It | +0.23 [+0.13, +0.33] | +9.5 [+4.0, +15.0] | pays |  |
-| Megaphone | +0.24 [+0.14, +0.34] | +9.0 [+3.4, +14.6] | pays |  |
+| Cool Down | +0.00 [-0.04, +0.05] | +2.0 [-1.4, +5.4] | grown | it is in the first hand in 37% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and -0.0 after, and half the fights are over by turn 2 |
+| Rattle the Bars | +0.06 [-0.05, +0.17] | +9.5 [+3.7, +15.3] | pays |  |
+| Reaction Shot | +0.07 [+0.01, +0.13] | -0.5 [-4.0, +3.0] | grown | it is in the first hand in 37% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.1 after, and half the fights are over by turn 2; its extra lost runs fall in act 1 (1 more than with the dead card) |
+| Peer Pressure | +0.10 [+0.00, +0.19] | +5.5 [+0.9, +10.1] | pays |  |
+| Never Seen Anything Like It | +0.23 [+0.12, +0.33] | +10.0 [+4.4, +15.6] | pays |  |
+| Megaphone | +0.24 [+0.13, +0.34] | +9.0 [+3.4, +14.6] | pays |  |
 | Read Me the Rules | +0.29 [+0.13, +0.45] | +17.0 [+10.5, +23.5] | pays |  |
 | Bump in the Night | +0.34 [+0.22, +0.46] | +10.5 [+4.2, +16.8] | pays |  |
-| Double Up | +0.37 [+0.28, +0.46] | +14.5 [+9.4, +19.6] | pays |  |
-| The Crowd Goes Wild | +0.37 [+0.26, +0.47] | +16.5 [+10.8, +22.2] | pays |  |
-| Head Count | +0.37 [+0.24, +0.49] | +11.0 [+5.8, +16.2] | pays |  |
-| Air Horn | +0.37 [+0.20, +0.55] | +18.5 [+11.4, +25.6] | pays |  |
-| Make Some Noise! | +0.37 [+0.23, +0.52] | +20.5 [+14.4, +26.6] | pays |  |
+| Double Up | +0.36 [+0.27, +0.44] | +14.5 [+9.4, +19.6] | pays |  |
+| The Crowd Goes Wild | +0.36 [+0.26, +0.46] | +16.5 [+10.8, +22.2] | pays |  |
+| Make Some Noise! | +0.36 [+0.22, +0.50] | +21.0 [+14.9, +27.1] | pays |  |
+| Head Count | +0.37 [+0.25, +0.50] | +11.5 [+6.3, +16.7] | pays |  |
+| Air Horn | +0.38 [+0.20, +0.56] | +19.0 [+11.9, +26.1] | pays |  |
 | Everybody Back In | +0.38 [+0.27, +0.49] | +15.0 [+9.5, +20.5] | pays |  |
-| Go Viral | +0.39 [+0.29, +0.49] | +16.5 [+11.2, +21.8] | pays |  |
+| Go Viral | +0.38 [+0.28, +0.49] | +16.5 [+11.2, +21.8] | pays |  |
 | Lights Out | +0.41 [+0.28, +0.54] | +20.5 [+13.7, +27.3] | pays |  |
-| Hype Man | +0.42 [+0.31, +0.54] | +15.5 [+9.6, +21.4] | pays |  |
-| I Bet I Can | +0.45 [+0.31, +0.59] | +14.0 [+7.8, +20.2] | pays |  |
-| Slam the Door | +0.45 [+0.34, +0.57] | +16.0 [+10.0, +22.0] | pays |  |
-| The Unboxing | +0.47 [+0.35, +0.60] | +23.0 [+16.1, +29.9] | pays |  |
-| Creepy Mask | +0.48 [+0.36, +0.60] | +23.5 [+16.8, +30.2] | pays |  |
-| Check the Locks | +0.49 [+0.38, +0.61] | +21.0 [+15.2, +26.8] | pays |  |
-| Louder! | +0.49 [+0.36, +0.63] | +21.0 [+14.7, +27.3] | pays |  |
-| Mixed Company | +0.51 [+0.41, +0.62] | +19.5 [+14.0, +25.0] | pays |  |
-| Hold Still | +0.51 [+0.41, +0.62] | +18.0 [+12.5, +23.5] | pays |  |
-| Last to Leave | +0.54 [+0.42, +0.66] | +20.5 [+14.1, +26.9] | pays |  |
-| Found You! | +0.55 [+0.42, +0.68] | +23.5 [+16.8, +30.2] | pays |  |
-| Wait For It | +0.57 [+0.45, +0.69] | +21.0 [+14.5, +27.5] | pays |  |
-| Previously On | +0.58 [+0.45, +0.71] | +23.5 [+17.1, +29.9] | pays |  |
-| Jump Scare | +0.58 [+0.43, +0.73] | +28.5 [+21.6, +35.4] | pays |  |
-| Selfie | +0.62 [+0.50, +0.74] | +28.5 [+21.6, +35.4] | pays |  |
-| Wall of Sound | +0.65 [+0.53, +0.77] | +26.0 [+19.7, +32.3] | pays |  |
-| Squeeze In | +0.65 [+0.53, +0.77] | +25.5 [+19.4, +31.6] | pays |  |
-| Behind the Bars | +0.65 [+0.54, +0.77] | +26.0 [+19.9, +32.1] | pays |  |
-| Last One In | +0.67 [+0.55, +0.80] | +29.0 [+22.3, +35.7] | pays |  |
-| Double Take | +0.69 [+0.55, +0.83] | +33.5 [+26.2, +40.8] | pays |  |
-| Turn It Up | +0.70 [+0.56, +0.84] | +29.0 [+22.5, +35.5] | pays |  |
-| Steel Bars | +0.72 [+0.59, +0.84] | +28.5 [+22.2, +34.8] | pays |  |
-| Scaffolding | +0.72 [+0.61, +0.84] | +29.0 [+22.5, +35.5] | pays |  |
-| A Hundred Days | +0.74 [+0.63, +0.86] | +29.0 [+22.5, +35.5] | pays (act 1: raises +0.07 [+0.04, +0.11]) |  |
-| Crowd Barrier | +0.82 [+0.68, +0.95] | +32.0 [+25.5, +38.5] | pays |  |
-| Encore | +0.87 [+0.71, +1.03] | +35.0 [+28.2, +41.8] | pays |  |
-| You Won a House! | +0.91 [+0.77, +1.05] | +35.0 [+27.9, +42.1] | pays |  |
-| A Prize Nobody Asked For | +1.01 [+0.87, +1.14] | +37.5 [+30.8, +44.2] | pays |  |
-| Take Cover | +1.06 [+0.92, +1.21] | +38.5 [+31.6, +45.4] | pays |  |
-| Lean In Hard | +1.09 [+0.94, +1.23] | +40.0 [+33.1, +46.9] | pays |  |
-| Lean on It | +1.15 [+1.00, +1.29] | +40.0 [+33.2, +46.8] | pays |  |
+| Hype Man | +0.42 [+0.30, +0.53] | +15.5 [+9.6, +21.4] | pays |  |
+| I Bet I Can | +0.44 [+0.31, +0.58] | +13.5 [+7.3, +19.7] | pays |  |
+| Slam the Door | +0.45 [+0.33, +0.56] | +16.0 [+10.0, +22.0] | pays |  |
+| The Unboxing | +0.46 [+0.34, +0.59] | +22.5 [+15.6, +29.4] | pays |  |
+| Creepy Mask | +0.48 [+0.36, +0.59] | +23.5 [+16.8, +30.2] | pays |  |
+| Check the Locks | +0.48 [+0.36, +0.60] | +21.5 [+15.6, +27.4] | pays |  |
+| Mixed Company | +0.49 [+0.38, +0.59] | +17.0 [+11.6, +22.4] | pays |  |
+| Louder! | +0.50 [+0.37, +0.63] | +21.0 [+14.7, +27.3] | pays |  |
+| Hold Still | +0.50 [+0.40, +0.61] | +17.0 [+11.6, +22.4] | pays |  |
+| Last to Leave | +0.54 [+0.42, +0.65] | +20.5 [+14.1, +26.9] | pays |  |
+| Found You! | +0.55 [+0.42, +0.68] | +24.0 [+17.3, +30.7] | pays |  |
+| Wait For It | +0.56 [+0.44, +0.69] | +21.0 [+14.5, +27.5] | pays |  |
+| Jump Scare | +0.57 [+0.42, +0.72] | +28.5 [+21.8, +35.2] | pays |  |
+| Previously On | +0.57 [+0.44, +0.70] | +24.0 [+17.6, +30.4] | pays |  |
+| Selfie | +0.62 [+0.50, +0.74] | +29.0 [+22.1, +35.9] | pays |  |
+| Behind the Bars | +0.64 [+0.53, +0.75] | +25.0 [+19.0, +31.0] | pays |  |
+| Squeeze In | +0.64 [+0.53, +0.75] | +24.0 [+17.9, +30.1] | pays |  |
+| Wall of Sound | +0.65 [+0.53, +0.76] | +26.0 [+19.7, +32.3] | pays |  |
+| Last One In | +0.65 [+0.53, +0.78] | +28.0 [+21.2, +34.8] | pays |  |
+| Turn It Up | +0.69 [+0.55, +0.83] | +29.0 [+22.5, +35.5] | pays |  |
+| Double Take | +0.70 [+0.56, +0.84] | +33.5 [+26.2, +40.8] | pays |  |
+| Steel Bars | +0.72 [+0.59, +0.84] | +28.0 [+21.8, +34.2] | pays |  |
+| Scaffolding | +0.72 [+0.60, +0.84] | +29.0 [+22.5, +35.5] | pays |  |
+| A Hundred Days | +0.73 [+0.62, +0.84] | +29.0 [+22.5, +35.5] | pays (act 1: raises +0.07 [+0.04, +0.11]) |  |
+| Crowd Barrier | +0.81 [+0.68, +0.94] | +32.0 [+25.5, +38.5] | pays |  |
+| Encore | +0.87 [+0.70, +1.03] | +35.0 [+28.1, +41.9] | pays |  |
+| You Won a House! | +0.90 [+0.75, +1.04] | +34.5 [+27.5, +41.5] | pays |  |
+| A Prize Nobody Asked For | +0.99 [+0.86, +1.13] | +37.5 [+30.8, +44.2] | pays |  |
+| Take Cover | +1.07 [+0.92, +1.21] | +38.5 [+31.6, +45.4] | pays |  |
+| Lean In Hard | +1.08 [+0.94, +1.23] | +40.0 [+33.1, +46.9] | pays |  |
+| Lean on It | +1.14 [+1.00, +1.28] | +40.0 [+33.2, +46.8] | pays |  |
 
 ## expert
 
