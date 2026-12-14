@@ -229,6 +229,38 @@ def test_hired_claw_pings_on_a_lizard_attack_and_grows_once_after_a_life_loss():
     assert [la for la in t.offered(claw) if la.type.name == "ACTIVATE_ABILITY"] == []  # once each turn
 
 
+def _claw_grows(t, claw) -> list:
+    return [la.description for la in t.offered(claw) if la.type.name == "ACTIVATE_ABILITY"]
+
+
+def test_hired_claw_grows_after_combat_damage_or_a_life_loss_this_turn_even_one_before_it_entered():
+    """It reads the engine's life-lost tally (turn_state.life_lost_this_turn),
+    which counts damage dealt to a player: a loss before Hired Claw entered
+    counts. At the base the card kept its own count, which began only when
+    it entered."""
+    # Combat damage from a creature that is no Lizard (no trigger).
+    t = Table()
+    claw = t.card(BLB, "Hired Claw")
+    elf = t.any_card("Llanowar Elves")  # a 1/1
+    t.lands("Mountain", 2)
+    assert _claw_grows(t, claw) == []
+    t.game.set_attack_handler(lambda pid, legal: [AttackDeclaration(elf.id, t.opp.id)])
+    t.game.set_block_handler(lambda pid, attacks, legal: [])
+    asyncio.run(t.game.combat_manager.run_combat())
+    assert t.life(t.opp) == 19
+    assert _claw_grows(t, claw) == ["Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature."]
+
+    # A life loss before it entered; yours does not count.
+    t = Table()
+    t.lands("Mountain", 2)
+    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.you.id, "amount": -2}))
+    claw = t.card(BLB, "Hired Claw")
+    assert _claw_grows(t, claw) == []
+    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": -1}))
+    other = t.card(BLB, "Hired Claw")  # enters after the loss
+    assert _claw_grows(t, claw) and _claw_grows(t, other)
+
+
 def _otters(t):
     return [o for o in t.battlefield(t.you) if "Otter" in o.characteristics.subtypes]
 

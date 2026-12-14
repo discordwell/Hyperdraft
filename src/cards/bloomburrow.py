@@ -92,6 +92,7 @@ from src.engine.spell_resolve import (
     _flatten_targets,
     _first_target,
 )
+from src.engine.turn_state import life_lost_this_turn
 
 # Phase 5b: declare ``target_requirements`` on spells so the priority system
 # emits a PendingChoice at cast time when the action lacks pre-supplied
@@ -3419,22 +3420,8 @@ def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                               source=obj.id)]
         return []
 
-    def opponent_loses(event: Event, st: GameState) -> bool:
-        if event.type == EventType.DAMAGE:
-            who, lost = event.payload.get('target'), event.payload.get('amount', 0) > 0
-        elif event.type == EventType.LIFE_CHANGE:
-            who, lost = event.payload.get('player'), event.payload.get('amount', 0) < 0
-        else:
-            return False
-        return lost and who in st.players and who != obj.controller
-
-    def remember(event: Event, st: GameState) -> InterceptorResult:
-        # Damage to a player is not counted by turn_state's life-lost tally.
-        st.turn_data[f"opponent_lost_life:{obj.controller}"] = st.turn_number
-        return InterceptorResult(action=InterceptorAction.REACT)
-
     def an_opponent_lost_life(o: GameObject, st: GameState) -> bool:
-        return st.turn_data.get(f"opponent_lost_life:{o.controller}") == st.turn_number
+        return any(life_lost_this_turn(pid, st) > 0 for pid in st.players if pid != o.controller)
 
     def grow(o: GameObject, st: GameState, targets) -> list[Event]:
         return [Event(type=EventType.COUNTER_ADDED,
@@ -3444,12 +3431,7 @@ def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         obj, cost="{1}{R}", effect_fn=grow, once_per_turn=True, precondition_fn=an_opponent_lost_life,
         description="{1}{R}: Put a +1/+1 counter on this creature.",
     )
-    return [
-        make_attack_trigger(obj, damage_effect, lizard_attack_filter),
-        # Heard from every zone, so a loss before Hired Claw entered counts.
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                    filter=opponent_loses, handler=remember, duration='forever'),
-    ]
+    return [make_attack_trigger(obj, damage_effect, lizard_attack_filter)]
 
 
 def hoarders_overflow_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

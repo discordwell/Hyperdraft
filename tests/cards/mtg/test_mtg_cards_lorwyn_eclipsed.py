@@ -156,6 +156,21 @@ def test_sapling_nursery_costs_less_per_forest_makes_treefolk_and_hardens_them()
     assert not has_ability(bear, "indestructible", t.state)
 
 
+def test_sapling_nursery_is_exiled_to_pay_its_printed_cost():
+    """A guard (it passes at the base too): its ability is registered with the
+    printed cost "{1}{G}, Exile this enchantment", which the cost parser reads
+    since MTG-19, in place of "Exile this card"."""
+    t = Table()
+    nursery = t.card(ECL, "Sapling Nursery")
+    t.lands("Forest", 2)
+    offers = [la for la in t.offered(nursery) if la.type.name == "ACTIVATE_ABILITY"]
+    assert [la.description for la in offers] == [
+        "Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain "
+        "indestructible until end of turn."]
+    t.activate(nursery, "Exile this enchantment")
+    assert nursery.zone == ZoneType.EXILE and all(land.state.tapped for land in t.battlefield(t.you))
+
+
 @card_test(ECL, "Sear", text_sha="77dbe1bd7f48f593cd0161b8a17e89386814fb5c956092e577550e198977d4ee")
 @covers("Sear deals 4 damage to target creature or planeswalker.")
 def test_sear_deals_4_to_a_creature_and_is_not_offered_without_one():

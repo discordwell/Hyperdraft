@@ -2635,8 +2635,7 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
 
     from src.engine.activated import register_activated_ability
     register_activated_ability(
-        # The cost parser reads "Exile this card", not "Exile this enchantment".
-        obj, cost="{1}{G}, Exile this card", effect_fn=harden,
+        obj, cost="{1}{G}, Exile this enchantment", effect_fn=harden,
         description="{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.",
     )
     def forests(card: GameObject, st: GameState) -> int:
