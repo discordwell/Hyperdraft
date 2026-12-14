@@ -171,3 +171,24 @@ def test_with_no_match_seed_the_global_seed_alone_replays(game_mode):
 
     first, second = asyncio.run(run())
     assert first == second
+
+
+@pytest.mark.parametrize("game_mode", ("mtg", "hearthstone", "pokemon", "yugioh", "minecraft", "finance",
+                                       "depths", "cats", "clankers", "scp"))
+def test_a_match_with_a_person_still_deals_both_seats(game_mode):
+    """A guard: a human-against-bot match is made as before, a deck to each seat."""
+    async def run():
+        random.seed(3)
+        response = await create_match(
+            request=CreateMatchRequest(mode="human_vs_bot", game_mode=game_mode, player_name="Human"),
+            background_tasks=BackgroundTasks(),
+        )
+        session = session_manager.get_session(response.match_id)
+        try:
+            assert session.player_ids == [response.player_id, response.opponent_id]
+            decks = {pid: _deck(session, pid) for pid in session.player_ids}
+            assert all(decks.values()), f"a seat has no deck: {decks}"
+        finally:
+            await session_manager.remove_session(session.id)
+
+    asyncio.run(run())

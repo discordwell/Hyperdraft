@@ -380,6 +380,7 @@ async def create_match(
         else:
             ai_name = "AI Opponent"
         ai_id = session.add_player(ai_name, is_ai=True)
+        ai2_id = None
         session.ai_profiles_by_player[ai_id] = {
             "brain": "external" if ai_difficulty == "ultra" else "heuristic",
             "difficulty": ai_difficulty,
