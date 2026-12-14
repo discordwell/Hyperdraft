@@ -110,12 +110,13 @@ export function causeChunk(game: string, runs: string | null, flags: readonly st
 }
 
 /**
- * The dud census, the growth measure and the boss reading (harness unit HS-B; content.dud-census, balance.growth-pays,
- * content.boss-threatens), written where the gate reads them, as the strength measure is. The census goes first: the
- * growth measure's table drafter reads it beside its own result.
+ * The dud census, the growth measure, the boss reading and what a run shows of its pool (harness unit HS-B; HX-b;
+ * content.dud-census, balance.growth-pays, content.boss-threatens, content.pool-seen-census), written where the gate
+ * reads them, as the strength measure is. The census goes first: the growth measure's table drafter reads it beside its
+ * own result.
  */
 export function labChunks(game: string, runs: string | null): readonly ToolChunk[] {
-  return (["census", "growth", "boss"] as const).map((tool) => ({
+  return (["census", "growth", "boss", "pool-seen"] as const).map((tool) => ({
     id: tool,
     cmd: [process.execPath, `packages/discover/bin/${tool}.ts`, "--game", game, "--workers", "{workers}", ...(runs === null ? [] : ["--out", join(runs, game, "lab", `${tool}.json`)]), "--summary", "{out}"],
     slots: "tool",
