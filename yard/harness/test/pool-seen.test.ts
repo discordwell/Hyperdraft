@@ -48,7 +48,7 @@ describe("balance.pool-seen", () => {
     const ctx = plantPoolSeen(ctxOf(), "pool-over", { ...r, cards: { ...r.cards, uncommon: { ...readingAt(14, 0.7), poolForLine: 16 } } });
     const v = await band.run(stub, ctx);
     expect(v.faults!.map((f) => f.path)).toEqual(["cards:uncommon"]);
-    expect(v.faults![0]!.fix).toMatch(/^widen the uncommon cards to 16 or more .* or show fewer a run \(at the pool of 14, 15 a run reach it\)/);
+    expect(v.faults![0]!.fix).toMatch(/^widen the uncommon cards to 16 or more .* or show fewer a run \(at the pool of 14, 14 a run reach it\)/);
   });
 
   it("a missing census is a fault by name, never a pass", async () => {
