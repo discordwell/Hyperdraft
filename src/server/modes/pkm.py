@@ -45,8 +45,9 @@ def _seat_difficulty(session: "GameSession", seat: str, default: str) -> str:
 class PokemonSeatBots:
     """The turn manager's ``pokemon_ai_handler``: one bot per seat.
 
-    The engine and the cards call these methods on the handler, each with the
-    seat it is for, and each call goes to that seat's bot. A seat with no bot
+    The turn manager asks the handler for a bot seat's turn, and every choice
+    put to a bot seat (``src/engine/pokemon_choices.py``) reaches it through
+    ``make_choice``; each call goes to that seat's bot. A seat with no bot
     raises: every caller asks only for a seat in ``turn_manager.ai_players``.
     """
 
@@ -55,21 +56,6 @@ class PokemonSeatBots:
 
     async def take_turn(self, player_id, state, game):
         return await self.bots[player_id].take_turn(player_id, state, game)
-
-    def choose_setup_active(self, player_id, state, basic_ids):
-        return self.bots[player_id].choose_setup_active(player_id, state, basic_ids)
-
-    def choose_promote(self, player_id, state):
-        return self.bots[player_id].choose_promote(player_id, state)
-
-    def choose_boss_target(self, player_id, state, candidates):
-        return self.bots[player_id].choose_boss_target(player_id, state, candidates)
-
-    def choose_potion_target(self, player_id, state, candidates):
-        return self.bots[player_id].choose_potion_target(player_id, state, candidates)
-
-    def choose_nest_ball_target(self, player_id, state, candidates):
-        return self.bots[player_id].choose_nest_ball_target(player_id, state, candidates)
 
     def make_choice(self, player_id, choice, state):
         return self.bots[player_id].make_choice(player_id, choice, state)
@@ -106,7 +92,12 @@ class PokemonModeAdapter(ModeAdapter):
                 lambda pid, gs: self.get_human_choice(session, pid)
             )
 
-        # Setup game (shuffle, draw 7, mulligans, prizes, coin flip)
+        # A person chooses their opening Active and Bench. An Ultra seat opens
+        # as before (first Basic Active, the rest benched), as Depths asks
+        # only people to defend: it is not asked while it is not its turn.
+        turn_manager.opening_choice_seats = set(session.human_players)
+
+        # Setup game (shuffle, draw 7, mulligans, opening, prizes, coin flip)
         await session.game.turn_manager.setup_game()
 
     async def get_human_choice(self, session: "GameSession", player_id: str) -> None:

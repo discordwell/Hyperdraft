@@ -45,7 +45,7 @@ from src.cards.pokemon.sv_starter import (
 )
 from src.engine.game import Game
 from src.engine.pokemon_legal_actions import apply_pokemon_action
-from src.engine.types import ZoneType
+from src.engine.types import EventType, ZoneType
 
 
 class Table:
@@ -138,6 +138,33 @@ def _in_play(game, pid) -> list[str]:
     return [game.state.objects[i].name for key in (f"active_spot_{pid}", f"bench_{pid}") for i in zones[key].objects]
 
 
+def test_the_person_chooses_the_opening_active_then_the_bench():
+    game, p1, p2 = _new_game(seed=2)
+    turns = game.turn_manager
+    turns.opening_choice_seats = {p1}
+    asked = []
+
+    async def handler(pid, state):
+        choice = state.pending_choice
+        asked.append((pid, kind(choice), labels(choice), _in_play(game, p1) + _in_play(game, p2)))
+        pick = [ids(choice)[1]] if kind(choice) == "opening_active" else []
+        ok, reason, _events = game.submit_choice(choice.id, pid, pick)
+        assert (ok, reason) == (True, "")
+
+    turns.human_choice_handler = handler
+    asyncio.run(turns.setup_game())
+
+    names = lambda key: [game.state.objects[i].name for i in game.state.zones[f"{key}_{p1}"].objects]  # noqa: E731
+    assert names("active_spot") == ["Pidgey"]
+    assert names("bench") == []
+    assert "Growlithe" in names("hand")
+    assert asked == [
+        (p1, "opening_active", ["Growlithe", "Pidgey"], []),
+        (p1, "opening_bench", ["Growlithe"], []),
+    ]
+    assert game.state.pending_choice is None
+
+
 def test_a_seat_with_no_handler_opens_as_before():
     """Passes at the base too: a seat that is neither a bot nor asked (the
     Codex referee's, a test's) takes the first Basic and benches the rest."""
@@ -154,6 +181,94 @@ def test_a_seat_with_no_handler_opens_as_before():
 # ---------------------------------------------------------------------------
 # The promotion
 # ---------------------------------------------------------------------------
+
+
+def test_the_person_promotes_after_a_knockout():
+    table = Table()
+    lethal(table, SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    lapras = table.card(LAPRAS, ZoneType.BENCH)
+    pidgey = table.card(PIDGEY, ZoneType.BENCH)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+
+    table.game.combat_manager.check_knockouts()
+
+    assert table.zone("active_spot") == []
+    assert table.zone("bench") == [lapras.id, pidgey.id]
+    choice = table.game.state.pending_choice
+    assert (choice.player, kind(choice), ids(choice)) == (table.me, "promote", [lapras.id, pidgey.id])
+
+    events = table.answer(table.me, [pidgey.id])
+
+    assert table.zone("active_spot") == [pidgey.id]
+    assert table.zone("bench") == [lapras.id]
+    promoted = [e.payload.get("pokemon_id") for e in events if e.type == EventType.PKM_PROMOTE_ACTIVE]
+    assert promoted == [pidgey.id]
+    assert table.game.state.pending_choice is None
+
+
+def test_a_bots_promotion_is_answered_before_the_persons_opens():
+    table = Table()
+    lethal(table, SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    lapras = table.card(LAPRAS, ZoneType.BENCH)
+    pidgey = table.card(PIDGEY, ZoneType.BENCH)
+    lethal(table, CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    their_lapras = table.card(LAPRAS, ZoneType.BENCH, owner=table.them)
+    their_pidgey = table.card(PIDGEY, ZoneType.BENCH, owner=table.them)
+    bot = table.bot(table.them)
+    seen = []
+    real_make_choice = bot.make_choice
+
+    def make_choice(pid, choice, state):
+        seen.append(("make_choice", pid, kind(choice)))
+        return real_make_choice(pid, choice, state)
+
+    def choose_promote(pid, state):
+        seen.append(("choose_promote", pid, None))
+        return their_pidgey.id
+
+    bot.make_choice = make_choice
+    bot.choose_promote = choose_promote
+
+    table.game.combat_manager.check_knockouts()
+
+    assert table.zone("active_spot", table.them) == [their_pidgey.id]
+    assert table.zone("bench", table.them) == [their_lapras.id]
+    assert table.zone("active_spot") == []
+    assert table.zone("bench") == [lapras.id, pidgey.id]
+    assert ("make_choice", table.them, "promote") in seen
+    assert ("choose_promote", table.them, None) in seen
+    choice = table.game.state.pending_choice
+    assert (choice.player, kind(choice), ids(choice)) == (table.me, "promote", [lapras.id, pidgey.id])
+
+
+def test_two_people_promote_one_after_the_other():
+    """Two seats that are not bots (two Ultra agents) lose their Actives to one
+    check: each is asked in turn, and neither choice is lost."""
+    table = Table()
+    lethal(table, SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    lapras = table.card(LAPRAS, ZoneType.BENCH)
+    pidgey = table.card(PIDGEY, ZoneType.BENCH)
+    lethal(table, CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    their_lapras = table.card(LAPRAS, ZoneType.BENCH, owner=table.them)
+    their_pidgey = table.card(PIDGEY, ZoneType.BENCH, owner=table.them)
+
+    table.game.combat_manager.check_knockouts()
+
+    assert table.zone("active_spot") == [] and table.zone("active_spot", table.them) == []
+    first = table.game.state.pending_choice
+    assert kind(first) == "promote"
+    picks = {table.me: pidgey.id, table.them: their_pidgey.id}
+    table.answer(first.player, [picks[first.player]])
+
+    second = table.game.state.pending_choice
+    assert kind(second) == "promote"
+    assert {first.player, second.player} == {table.me, table.them}
+    table.answer(second.player, [picks[second.player]])
+
+    assert table.zone("active_spot") == [pidgey.id]
+    assert table.zone("active_spot", table.them) == [their_pidgey.id]
+    assert table.zone("bench") == [lapras.id] and table.zone("bench", table.them) == [their_lapras.id]
+    assert table.game.state.pending_choice is None
 
 
 # ---------------------------------------------------------------------------
@@ -378,7 +493,7 @@ def _bot_position(case):
 
 
 @pytest.mark.parametrize("answers", ["its_pick", "none"])
-@pytest.mark.parametrize("case", ["boss_orders", "potion", "nest_ball", "switch"])
+@pytest.mark.parametrize("case", ["boss_orders", "potion", "nest_ball", "switch", "promote", "opening"])
 def test_the_bot_answers_each_choice_through_its_chooser(case, answers):
     """The cards and the engine used to call the bot's choosers themselves.
     Switch, Boss's Orders and Potion already opened a choice the bot answered

@@ -18,7 +18,7 @@ from enum import Enum, auto
 from .types import (
     GameState, Event, EventType, ZoneType, CardType
 )
-from .pokemon_choices import PokemonChoice, open_choice
+from .pokemon_choices import PokemonChoice, choice_kind, open_choice
 from .pokemon_legal_actions import apply_pokemon_action
 from .turn import TurnManager, Phase, Step
 from .turn_state import _get_rng
@@ -113,9 +113,15 @@ class PokemonTurnManager(TurnManager):
             await self._draw_opening_hand(pid)
             events.extend(await self._check_mulligan(pid))
 
-        # Auto-setup: place first Basic as Active, rest optional on Bench
+        # Every seat chooses its Active and Bench before any Basic moves (in
+        # the card game both seats place face down), then all are placed.
+        openings: dict[str, tuple[str, list[str]]] = {}
         for pid in player_ids:
-            events.extend(self._auto_place_basics(pid))
+            await self._choose_opening(pid, openings)
+        if choice_kind(self.state.pending_choice) in (PokemonChoice.OPENING_ACTIVE, PokemonChoice.OPENING_BENCH):
+            self.state.pending_choice = None  # left unanswered: the match was closed meanwhile
+        for pid in player_ids:
+            self._place_opening(pid, openings.get(pid))
 
         # Set 6 prize cards
         for pid in player_ids:
@@ -274,19 +280,26 @@ class PokemonTurnManager(TurnManager):
         """Wait while a seat that is not a bot owes ``state.pending_choice``.
 
         Awaits ``human_choice_handler`` for each such choice, the next one
-        included (Ultra Ball's search follows its discard). Stops when no
+        included (Ultra Ball's search follows its discard, a promotion owed
+        while another choice was open follows that choice). Stops when no
         handler is set, the game is over, or the same choice is still open
         after the handler returns (it was not answered).
         """
-        if self.human_choice_handler is None:
-            return
         for _ in range(_CHOICE_ROUNDS_CAP):
+            if self.state.pending_choice is None:
+                self._open_owed_promotion()
             choice = self.state.pending_choice
-            if choice is None or self._is_ai_player(choice.player) or self._is_game_over():
+            if (choice is None or self.human_choice_handler is None
+                    or self._is_ai_player(choice.player) or self._is_game_over()):
                 return
             await self.human_choice_handler(choice.player, self.state)
             if self.state.pending_choice is choice:
                 return
+
+    def _open_owed_promotion(self) -> list[Event]:
+        game = getattr(self.state, '_game', None)
+        combat = getattr(game, 'combat_manager', None)
+        return combat.open_owed_promotion() if combat is not None else []
 
     def _play_basic(self, player_id: str, card_id: str) -> list[Event]:
         """Play a Basic Pokemon from hand to bench."""
@@ -836,59 +849,69 @@ class PokemonTurnManager(TurnManager):
 
         return events
 
-    def _auto_place_basics(self, player_id: str) -> list[Event]:
-        """Auto-place Basic Pokemon from hand to Active/Bench during setup."""
-        events = []
-        hand_key = f"hand_{player_id}"
-        hand = self.state.zones.get(hand_key)
-        active_key = f"active_spot_{player_id}"
-        active_zone = self.state.zones.get(active_key)
-        bench_key = f"bench_{player_id}"
-        bench = self.state.zones.get(bench_key)
+    def _basics_in_hand(self, player_id: str) -> list[str]:
+        hand = self.state.zones.get(f"hand_{player_id}")
+        return [
+            obj_id for obj_id in (hand.objects if hand else [])
+            if (obj := self.state.objects.get(obj_id))
+            and CardType.POKEMON in obj.characteristics.types
+            and obj.card_def and obj.card_def.evolution_stage == "Basic"
+        ]
 
-        if not hand or not active_zone or not bench:
-            return events
+    async def _choose_opening(self, player_id: str, openings: dict) -> None:
+        """Record ``player_id``'s opening Active and Bench in ``openings``.
 
-        basics_in_hand = []
-        for obj_id in list(hand.objects):
-            obj = self.state.objects.get(obj_id)
-            if (obj and CardType.POKEMON in obj.characteristics.types
-                    and obj.card_def and obj.card_def.evolution_stage == "Basic"):
-                basics_in_hand.append(obj_id)
+        A bot answers through its ``make_choice``; a seat in
+        ``opening_choice_seats`` is asked when a choice handler is set; any
+        other seat takes the default: the first Basic in hand order Active
+        and the next five on the Bench.
+        """
+        basics = self._basics_in_hand(player_id)
+        if not basics:
+            return
+        if not (self._is_ai_player(player_id)
+                or (player_id in self.opening_choice_seats and self.human_choice_handler)):
+            openings[player_id] = (basics[0], basics[1:6])
+            return
+        names = {obj_id: self.state.objects[obj_id].name for obj_id in basics}
 
-        if not basics_in_hand:
-            return events
+        def choose_bench(ids, state):
+            rest = [obj_id for obj_id in basics if obj_id != ids[0]]
 
-        # First basic goes to Active Spot. Stronger AI profiles may choose a
-        # deliberate opener; existing/default play keeps hand order.
-        first_basic = basics_in_hand[0]
-        if self._is_ai_player(player_id) and self.pokemon_ai_handler:
-            chooser = getattr(self.pokemon_ai_handler, 'choose_setup_active', None)
-            if chooser:
-                chosen = chooser(player_id, self.state, list(basics_in_hand))
-                if chosen in basics_in_hand:
-                    first_basic = chosen
-        hand.objects.remove(first_basic)
-        active_zone.objects.append(first_basic)
-        obj = self.state.objects.get(first_basic)
-        if obj:
-            obj.zone = ZoneType.ACTIVE_SPOT
+            def record(bench_ids, _state):
+                openings[player_id] = (ids[0], list(bench_ids))
+                return []
+
+            return open_choice(
+                state, PokemonChoice.OPENING_BENCH, player_id, "Choose Pokémon for your Bench.",
+                [(obj_id, names[obj_id]) for obj_id in rest], pick=(0, min(5, len(rest))),
+                default=rest[:5], resolve=record,
+            )
+
+        open_choice(
+            self.state, PokemonChoice.OPENING_ACTIVE, player_id, "Choose your Active Pokémon.",
+            [(obj_id, names[obj_id]) for obj_id in basics], pick=(1, 1), default=[basics[0]],
+            resolve=choose_bench,
+        )
+        await self._await_human_choices()
+
+    def _place_opening(self, player_id: str, opening: Optional[tuple[str, list[str]]]) -> None:
+        """Move the opening Active and Bench from the hand into play."""
+        if opening is None:
+            basics = self._basics_in_hand(player_id)
+            if not basics:
+                return
+            opening = (basics[0], basics[1:6])
+        active, benched = opening
+        hand = self.state.zones[f"hand_{player_id}"]
+        for obj_id, key, zone in ([(active, "active_spot", ZoneType.ACTIVE_SPOT)]
+                                  + [(obj_id, "bench", ZoneType.BENCH) for obj_id in benched]):
+            hand.objects.remove(obj_id)
+            self.state.zones[f"{key}_{player_id}"].objects.append(obj_id)
+            obj = self.state.objects[obj_id]
+            obj.zone = zone
             obj.entered_zone_at = self.state.timestamp
             obj.state.turns_in_play = 0
-
-        # Remaining basics go to bench (up to 5)
-        bench_candidates = [basic_id for basic_id in basics_in_hand
-                            if basic_id != first_basic]
-        for basic_id in bench_candidates[:5]:  # Max 5 on bench
-            hand.objects.remove(basic_id)
-            bench.objects.append(basic_id)
-            obj = self.state.objects.get(basic_id)
-            if obj:
-                obj.zone = ZoneType.BENCH
-                obj.entered_zone_at = self.state.timestamp
-                obj.state.turns_in_play = 0
-
-        return events
 
     def _set_prize_cards(self, player_id: str) -> list[Event]:
         """Set 6 prize cards from top of deck."""

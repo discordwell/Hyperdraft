@@ -21,6 +21,8 @@ import time
 
 import pytest
 
+import tests.server.test_mode_loop as mode_loop
+from src.ai.pokemon.adapter import PokemonAIAdapter
 from src.cards.pokemon.sv_starter import (
     BLASTOISE_EX,
     BOSS_ORDERS,
@@ -40,9 +42,10 @@ from src.cards.pokemon.sv_starter import (
     WARTORTLE,
     WATER_ENERGY,
 )
+from src.engine.pokemon_legal_actions import apply_pokemon_action
 from src.engine.types import ZoneType
 from src.server.models import PlayerActionRequest, SubmitChoiceRequest
-from src.server.routes.match import submit_choice
+from src.server.routes.match import get_match_state, submit_choice
 from src.server.session import session_manager
 from tests.server.test_mode_loop import new_match, wait_for_human_turn
 
@@ -143,6 +146,58 @@ async def _human_turn() -> Board:
 # ---------------------------------------------------------------------------
 
 
+def test_the_person_chooses_the_opening_active(monkeypatch):
+    monkeypatch.setattr(mode_loop, "SEED", OPENING_SEED)
+
+    async def run():
+        session, human, bot = await new_match("pokemon")
+        task = asyncio.ensure_future(_play(session))
+        try:
+            asked = await _until(lambda: _waits_on_choice(session, human) or _asked_for_move(session, human), 10.0)
+            assert asked
+            assert _waits_on_choice(session, human)
+            choice = session.get_client_state(human).pending_choice
+            assert _labels(choice) == ["Squirtle", "Squirtle", "Lapras"]
+            assert session.get_client_state(bot).waiting_for_choice is not None
+            lapras = _option_ids(choice)[2]
+
+            response = await _answer(session, human, [lapras])
+
+            assert response.success
+            assert await _until(lambda: _waits_on_choice(session, human) or _asked_for_move(session, human))
+            bench = session.game.state.pending_choice
+            if bench is not None and bench.player == human:
+                assert (await _answer(session, human, [])).success
+            assert await _until(lambda: _asked_for_move(session, human), 30.0)
+            assert session.game.state.zones[f"active_spot_{human}"].objects == [lapras]
+        finally:
+            task.cancel()
+            session_manager.sessions.pop(session.id, None)
+
+    asyncio.run(run())
+
+
+def test_a_client_that_loads_late_sees_the_opening_choice(monkeypatch):
+    monkeypatch.setattr(mode_loop, "SEED", OPENING_SEED)
+
+    async def run():
+        session, human, _bot = await new_match("pokemon")
+        task = asyncio.ensure_future(_play(session))
+        try:
+            await _until(lambda: _waits_on_choice(session, human) or _asked_for_move(session, human), 10.0)
+
+            state = await get_match_state(session.id, human)
+
+            assert state.pending_choice is not None
+            assert state.pending_choice.player == human
+            assert _labels(state.pending_choice) == ["Squirtle", "Squirtle", "Lapras"]
+        finally:
+            task.cancel()
+            session_manager.sessions.pop(session.id, None)
+
+    asyncio.run(run())
+
+
 # ---------------------------------------------------------------------------
 # A card's choice, one test per card
 # ---------------------------------------------------------------------------
@@ -236,7 +291,7 @@ CARDS = {
 }
 
 
-@pytest.mark.parametrize("card", ["nest_ball", "ultra_ball", "rare_candy", "super_rod", "switch", "boss_orders", "potion", "tool"])
+@pytest.mark.parametrize("card", list(CARDS))
 def test_the_person_answers_the_cards_choice_and_plays_on(card):
     async def run():
         b = await _human_turn()
@@ -290,3 +345,83 @@ def test_an_index_answers_a_choice():
 # ---------------------------------------------------------------------------
 # The promotion
 # ---------------------------------------------------------------------------
+
+
+def test_the_person_promotes_when_the_bots_attack_knocks_out_their_active(monkeypatch):
+    async def attack(self, player_id, state, game):
+        return apply_pokemon_action(game, player_id, {"action_type": "PKM_ATTACK", "attack_index": 0, "targets": []})[2]
+
+    monkeypatch.setattr(PokemonAIAdapter, "take_turn", attack)
+
+    async def run():
+        b = await _human_turn()
+        try:
+            session, human = b.session, b.human
+            b.clear(human, "active_spot", "bench")
+            b.put(human, SQUIRTLE, ZoneType.ACTIVE_SPOT, damage=6)
+            lapras = b.put(human, LAPRAS, ZoneType.BENCH)
+            pidgey = b.put(human, PIDGEY, ZoneType.BENCH)
+            b.clear(b.bot, "active_spot")
+            b.put(b.bot, LAPRAS, ZoneType.ACTIVE_SPOT, water=1)
+            turn = session.game.turn_manager.turn_number
+
+            started = time.monotonic()
+            answer = await session.handle_action(PlayerActionRequest(action_type="PKM_END_TURN", player_id=human))
+            took = time.monotonic() - started
+
+            assert b.zone(human, "active_spot") == []
+            assert answer == (True, "")
+            assert took < BOUND_S
+            choice = session.get_client_state(human).pending_choice
+            assert choice is not None and choice.player == human
+            assert _option_ids(choice) == [lapras.id, pidgey.id]
+            assert await _until(lambda: _waits_on_choice(session, human))
+
+            response = await _answer(session, human, [pidgey.id])
+
+            assert response.success, response.message
+            assert await _until(lambda: _asked_for_move(session, human, turn + 2), 5.0)
+            assert b.zone(human, "active_spot") == [pidgey.id]
+        finally:
+            b.close()
+
+    asyncio.run(run())
+
+
+def test_the_bots_own_promotion_reaches_no_person(monkeypatch):
+    """Passes at the base too: the bot chose its promotion there as well."""
+    async def no_turn(self, player_id, state, game):
+        return []
+
+    picked = []
+
+    def choose_promote(self, player_id, state):
+        pidgey = next(i for i in state.zones[f"bench_{player_id}"].objects if state.objects[i].name == "Pidgey")
+        picked.append(pidgey)
+        return pidgey
+
+    monkeypatch.setattr(PokemonAIAdapter, "take_turn", no_turn)
+    monkeypatch.setattr(PokemonAIAdapter, "choose_promote", choose_promote)
+
+    async def run():
+        b = await _human_turn()
+        try:
+            session, human = b.session, b.human
+            b.clear(human, "active_spot")
+            b.put(human, LAPRAS, ZoneType.ACTIVE_SPOT, water=1)
+            b.clear(b.bot, "active_spot", "bench")
+            b.put(b.bot, CHARMANDER, ZoneType.ACTIVE_SPOT, damage=6)
+            b.put(b.bot, LAPRAS, ZoneType.BENCH)  # the engine's own pick: the most HP
+            b.put(b.bot, PIDGEY, ZoneType.BENCH)
+
+            answer = await session.handle_action(
+                PlayerActionRequest(action_type="PKM_ATTACK", player_id=human, targets=[["0"]]))
+
+            assert answer == (True, "")
+            assert picked and b.zone(b.bot, "active_spot") == [picked[0]]
+            assert await _until(lambda: _asked_for_move(session, human), 5.0)
+            assert session.game.state.pending_choice is None
+        finally:
+            b.close()
+
+    asyncio.run(run())
