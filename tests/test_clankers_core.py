@@ -604,7 +604,8 @@ RENDERED = [
 ]
 
 
-@pytest.mark.parametrize("effect, text", RENDERED, ids=[f"{e.when}-{e.do}" for e, _ in RENDERED])
+@pytest.mark.parametrize("effect, text", RENDERED,  # "-if" keeps CLK-3's ids as they were
+                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED])
 def test_an_effect_renders_as_its_rules_text(effect, text):
     assert core.effect_text(effect) == text
 
