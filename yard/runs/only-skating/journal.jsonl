@@ -351,3 +351,6 @@
 {"at":"2026-12-14T14:52:09.300Z","key":"ready|T5|r2|p0","event":"ready","stage":"T5","round":2,"part":0,"work":"look-fix","role":"look-fix"}
 {"at":"2026-12-14T14:52:09.300Z","key":"trunk|T5|r2|p0|launch","event":"trunk","stage":"T5","round":2,"part":0,"when":"launch","from":"e0c6bf9c99507ec34f278b030319a1e4fe206939","to":"78c6c7500b5be17d99545fe8eca1e02671a02889"}
 {"at":"2026-12-14T14:53:18.186Z","key":"started|T5|r2|p0|wf_74574546-5b5","event":"started","stage":"T5","round":2,"part":0,"work":"look-fix","run":"wf_74574546-5b5"}
+{"at":"2026-12-14T16:13:41.469Z","key":"result|T5|r2|p0","event":"result","stage":"T5","round":2,"part":0,"work":"look-fix","result":"results/T5/r2/p0.json"}
+{"at":"2026-12-14T16:13:41.469Z","key":"hours|T5|r2|p0","event":"agent-hours","stage":"T5","round":2,"hours":1.3387144444444445,"from":"the workflow's wall time"}
+{"at":"2026-12-14T16:13:41.469Z","key":"measures|T5|r2|cb4804badf7a|1","event":"gate","stage":"T5","round":2,"pid":24491,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"then":"its checks run once the job's process is gone"}

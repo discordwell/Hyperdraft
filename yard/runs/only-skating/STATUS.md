@@ -3,7 +3,7 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 16 of 250 agent-hours planned; 96 model runs (not planned); most: T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9, T5 2.5 of 8.9, T1 2 of 8.9
+Bill: 17.4 of 250 agent-hours planned; 96 model runs (not planned); most: T3 4.2 of 8.9, T5 3.9 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9, T1 2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 53 rows; 46 taken, 7 placed, 0 open, 0 red.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | running | 2 | look-fix |  |  | - Done. Open: findings 1-18 for the fixer; letoff-when; census route cards (T5-census-partners); Sco |
+| T5 | gating | 2 | look-fix | 1.3 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r2/p0/looker-screen.md (13 findings S1..S13). Lane clean at 78c6c75 |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,12 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 19 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
+## Measures running
+
+- T5's gate's measures (round 2) (process 24491, since 2026-12-14T16:13:41.469Z; its log jobs/T5/r2/gate/cb4804badf7a.log)
+  no progress file yet
+
+## Open asks: 20 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -70,6 +75,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-strength-credit (to harness, about yard/packages/discover/src/strength.ts): The strength measure's starter-work table credits no card on only-skating. lab/strength.md: '100% of the health was taken
 - T5-census-partners (to harness, about yard/packages/discover/src/census.ts): The dud census adds each offered card to the bare starter (packages/discover census), and only-skating's starter holds no s
 - T5-away-runs-live (to harness, about yard/harness/test/machine/away-runs.test.ts): pnpm game fails at the lane's base (d7d0b6e8b, the trunk at 881897eb1): harness/test/live-games.test.ts 'name no live
+- T5-boss-elites (to harness, about yard/packages/sim/src/case-bench.ts): The boss reading never harvests a map game's hard fight. harvestBoards (packages/sim/src/case-bench.ts) keeps a case's board onl
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
