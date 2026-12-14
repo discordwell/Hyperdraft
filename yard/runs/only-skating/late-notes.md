@@ -402,3 +402,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: A case's party and spot marks are CaseDef.marks, carried on each map stop's view before it is chosen, and a boss that takes the skater's loot reads as a threat (harness HW-b f38a80776, 5411bc53f).
 - placed: A1
+
+## LN369
+
+- at: 2026-12-14T02:22:35.743Z
+- by: maintainer
+- rule: The shell's 3D stage route is on the trunk since the join (packages/shell/src/cinema/{scene,stage}.tsx, three 0.180.0, StageTable.renderer, 2D fallback without WebGL2 or with ?nowebgl); Codex commits the volumetric Theatre on a branch cut from the trunk, named in /tmp/yard-claude-stage.md: merge it, set renderer: Theatre in client/art.tsx, and keep the 2D stage as the fallback the screen checks read.
+- placed: T7
