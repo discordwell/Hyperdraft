@@ -403,7 +403,7 @@ function scratchPart(input: BriefInput, seat: Seat): string[] {
  */
 function screenPart(input: BriefInput): string[] {
   const g = stageOf(input.id);
-  if (!g.lanes.includes("gameplay") || g.clientFollows === true || !needsOf(input.id).has("T4")) return [];
+  if (!g.lanes.includes("gameplay") || g.lanes.includes("graphics") || g.clientFollows === true || !needsOf(input.id).has("T4")) return [];
   return [
     "## What the screen takes from this stage",
     "",
