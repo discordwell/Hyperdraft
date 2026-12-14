@@ -22,7 +22,10 @@ Branch `hd-w5/FIN-7`, base `876b2401914e0e6478f44cd9dac55ba9a194e253` (wave 5's 
 | `ebf9f47dc` feat(finance): Finance on the ladder; the fork test | 6 |
 | `6ec34749f` test(finance): the 66-game property run checks as the 22-game run does | 7 (the property test's cost) |
 | `bb3567a76` test(finance): record the fork's cost without gating it | 6 (after the suite box measured 18 ms) |
-| this report | — |
+| `9a0426d0d` docs(draft-door): FIN-7's report | — |
+| `98bee7c16` test(finance): state the fork's turn-8 bound as a strict expected failure | round 2, finding 1 |
+| `617de732b` test(finance): the slow property run applies every enabled action to a fork | round 2, finding 2 |
+| this report's round 2 | — |
 
 ## Files changed (`git diff --numstat 876b24019..bb3567a76`)
 
@@ -141,8 +144,8 @@ Deleted: `_action_loop`, `_run_priority_loop`, `_poll_response`, `_person_blocks
 ### `legal_actions`
 
 - main: one `play` per hand card (hand order), enabled when `_play_cost` accepts it; one `activate` per (permanent, ability, target) of the seat's (sources by printed name, then battlefield position; targets: the opponent first, then Traders by name and position), or one disabled `activate` with the reason when the ability is refused whatever its target; then `end` ("Go to combat" / "End the turn").
-- attack: every subset of `get_legal_attackers`, the empty one first, then by size, Traders by printed name then battlefield position. No cap. The most met: 512 (9 ready Traders) in the property runs, never more.
-- block: no blocks, then every assignment of one blocker to one attacker in `attacking_now`, each blocker once, by size. No cap; the most met: 1,045 actions (66-game run).
+- attack: every subset of `get_legal_attackers`, the empty one first, then by size, Traders by printed name then battlefield position. No cap. The most met: 512 (9 ready Traders) in round 1's property runs, and 2,048 (11 ready Traders) in round 2's all-forks run (game 35 of `tests/test_finance_actions.py`'s pairings, `FINA_quant` against `FINM_risk_hedge`, turn 30, Risk Hedge attacking; `r2/big_lists.txt`).
+- block: no blocks, then every assignment of one blocker to one attacker in `attacking_now`, each blocker once, by size. No cap; the most met: 1,045 actions (round 1's 66-game run), and 4,051 in round 2's all-forks run (game 46, `FINA_quant` against `FINM_risk_hedge`, turn 20, Quant blocking).
 - respond: one `respond` per Order in hand, enabled when `_response_cost` accepts it (a counter names the stack's top as its target, as the legacy bot sends it); then `pass`.
 - choice: the heuristic pick first, then every selection by size in option order (a divide allocation: every split of its total over the options, each at least 1), at most `CHOICE_CAP` = 64. The 66-game run met the cap once.
 - Never ordered by raw id. A played card's target is not a field of its play: its resolution asks it as a `choice` of the same seat, and a target sent with the play is still taken (`_answer_sent_target`); the module docstring says so for FIN-9.
@@ -207,7 +210,7 @@ Each step's output against the previous one (`cmp`, then `game_diff.py`): step 1
 
 ## Proofs
 
-All commands from the worktree root with `PYTHONPATH=.`; outputs are in the run's scratch folder, `hd/w5/FIN-7/`.
+These are round 1's runs. Round 2 reran every proof at its own head; the results are under "Round 2". All commands from the worktree root with `PYTHONPATH=.`; outputs are in the run's scratch folder, `hd/w5/FIN-7/`.
 
 **1. Each regression test fails at the base and passes at the head.** With everything committed (`git status --short` empty), `git diff 876b2401914e0e6478f44cd9dac55ba9a194e253..HEAD -- src/engine/finance_turn.py src/engine/finance_combat.py src/engine/finance_actions.py src/ai/finance src/cards/finance | git apply -R`, then `python3 -m pytest -p no:cacheprovider -q -rfE --continue-on-collection-errors -m "not slow" tests/test_finance_leverage_counters.py tests/test_finance_person_choices.py tests/test_finance_activation.py tests/test_finance_actions.py tests/ai/finance/test_replay.py tests/ai/finance/test_fork.py tests/ai/finance/test_registry.py tests/test_finance_block_regression.py tests/test_finance_stack.py`, then `git checkout -- src/engine/finance_turn.py src/engine/finance_combat.py src/cards/finance && git checkout HEAD -- src/engine/finance_actions.py src/ai/finance`; `git status --short` empty before and after.
 
@@ -299,11 +302,11 @@ Added (45 ids, all passing at the head):
 - `tests/test_finance_actions.py` (7): `test_a_started_game_waits_on_the_first_seats_main_step`, `test_an_action_for_a_seat_that_owes_nothing_changes_nothing`, `test_ending_the_steps_runs_the_turn_into_the_next_seats_main_step`, `test_apply_runs_inside_a_running_event_loop`, `test_two_positions_that_differ_in_one_fact_digest_apart`, `test_legal_actions_and_apply_agree_over_22_random_games`, `test_legal_actions_and_apply_agree_over_66_random_games` (slow).
 - `tests/test_finance_person_choices.py` (10): `test_the_person_pays_two_for_the_enforcer_and_the_order_resolves`, `test_the_person_declines_and_the_order_is_countered`, `test_a_bot_pays_two_for_the_enforcer_as_it_always_has` (guard), `test_a_person_with_less_than_two_liquidity_is_not_asked` (guard), `test_an_unpaid_enforcer_counters_its_target`, `test_dark_pool_architect_asks_which_order_or_none`, `test_dark_pool_architect_stages_the_order_picked`, `test_dark_flow_aggregator_stages_its_only_order_without_asking` (guard), `test_dark_flow_aggregator_asks_which_of_two_orders`, `test_the_black_scholes_model_asks_at_pre_market_and_none_spends_nothing`.
 - `tests/test_finance_activation.py` (8): `test_a_persons_capital_skimmer_hits_the_opponent_once_a_turn`, `test_order_matching_engine_gives_a_trader_two_until_market_close`, `test_greeks_dashboard_needs_two_liquidity_and_places_one_counter`, `test_high_speed_network_grants_alpha_strike_this_turn`, `test_backtesting_engine_keeps_one_of_five_and_bottoms_the_rest`, `test_each_refusal_has_its_reason_and_changes_nothing`, `test_legal_actions_list_capital_skimmers_ability_once_per_target`, `test_a_random_legal_seats_activation_goes_through_apply`.
-- `tests/ai/finance/test_fork.py` (5): `test_closures_point_only_into_the_fork`, `test_stepping_a_fork_two_turns_leaves_the_original`, `test_the_round_trip_is_recorded_at_turns_4_8_12`, `test_a_fork_taken_mid_turn_plays_on`, `test_a_fork_of_a_live_session_at_the_persons_main_decision_holds_no_session`.
+- `tests/ai/finance/test_fork.py` (5, and a sixth in round 2): `test_closures_point_only_into_the_fork`, `test_stepping_a_fork_two_turns_leaves_the_original`, `test_the_round_trip_is_recorded_at_turns_4_8_12`, `test_a_fork_taken_mid_turn_plays_on`, `test_a_fork_of_a_live_session_at_the_persons_main_decision_holds_no_session`; round 2: `test_the_fork_is_cheap_at_turn_8` (xfailed, strict).
 - `tests/ai/finance/test_registry.py` (5): `test_the_registry_is_finances`, `test_one_seed_gives_one_result`, `test_every_rung_plays_a_pair_against_legacy`, `test_a_mixed_game_asks_the_legacy_seat_by_legacy_answer`, `test_the_decision_loop_plays_a_legacy_game_as_run_turn_does`.
 - `tests/ai/finance/test_replay.py` (2): `test_a_random_legal_game_replays_under_two_hash_seeds`, `test_a_legacy_game_replays_under_two_hash_seeds`.
 
-Deleted: none. Changed, still passing: `tests/test_finance_block_regression.py::test_ai_defender_blocks_with_its_wall[easy|medium|hard]` (the attack is now a person's declaration played through `run_turn`; `_run_combat` is gone) and `tests/test_finance_stack.py::test_pay_to_save_consumes_liquidity` (the payer is asked; it answers "Pay 2" through a `human_choice_handler`). Outcome changes in the suite: none (suite_diff lists only the 45 new ids, all passed).
+Deleted: none. Changed, still passing: `tests/test_finance_block_regression.py::test_ai_defender_blocks_with_its_wall[easy|medium|hard]` (the attack is now a person's declaration played through `run_turn`; `_run_combat` is gone) and `tests/test_finance_stack.py::test_pay_to_save_consumes_liquidity` (the payer is asked; it answers "Pay 2" through a `human_choice_handler`). Outcome changes in the suite: none (suite_diff lists only the 45 new ids, all passed). Round 2 added `tests/ai/finance/test_fork.py::test_the_fork_is_cheap_at_turn_8`, a strict xfail, and changed what `test_legal_actions_and_apply_agree_over_66_random_games` checks (every enabled action of every decision on a fork; still passing).
 
 ## Design calls
 
@@ -316,13 +319,12 @@ Deleted: none. Changed, still passing: `tests/test_finance_block_regression.py::
 - **`action_log_handler` for an activation is called for a bot only**, as for a play: a person's activation already gets the server's "activated an ability" line, and the handler's line for it would read "<name> acted."
 - **Order Matching Engine's target kind is `fin_trader`**: it prints "target Trader you control".
 - **`FinAction.blocks` and `.attackers` keep the order given** (the brief suggested sorted blocks): `declare_blockers` and `declare_attackers` emit in that order, and a legacy game is byte-identical only so. The `id` sorts the blocks, so the same blocks give one id.
-- **The fork test records the fork's cost and gates nothing** (`bb3567a76`): the brief's `assert_fork_is_cheap` does not hold. Its deep-copy half fails on both machines, and PLAN §5's 15 ms of CPU holds here (8.3 to 11.8 ms) but fails on the suite box (18.0 ms), so an asserting test gives two verdicts on two machines (T4's rule). The test's docstring and this report give the numbers; by PLAN §1.3, Finance gets its own fork before FIN-9's bot.
-- **The property test checks every enabled action through `apply`'s own check and applies a sample to forks** (every 4th decision, up to 6 actions): forking every enabled action of every decision over 66 games took 616 s here (33,482 forks, all accepted). The 22-game run is the fast test (about 50 s); the 66-game run carries the slow mark (about 145 s).
+- **The fork test records the fork's cost, and asserts the brief's bound as a strict expected failure** (round 2, `98bee7c16`; `bb3567a76` had dropped the assertion): `assert_fork_is_cheap` at turn 8 fails on both machines today (the deep-copy half on this Mac, the 15 ms CPU half on the suite box), so `test_the_fork_is_cheap_at_turn_8` is an `xfail(strict=True)` that names the cause. When the fork is cheap the test passes, the strict mark makes that a failure, and removing the mark restores the gate. See "Round 2".
+- **The property test checks every enabled action through `apply`'s own check at every decision.** The fast 22-game test applies a sample to forks (every 4th decision, up to 6 actions). The slow 66-game test applies every enabled action of every decision to a fork (round 2; it had sampled as the fast test does). See "Round 2" for its time.
 
 ## Not done
 
-- **Step 6.2's `assert_fork_is_cheap` at turn 8 does not hold, so I count proof 4's fork test as not passed as the brief wrote it.** Its deep-copy half fails on both machines (fork 1.2 to 1.5 times a deep copy early in a game), and PLAN §5's 15 ms of CPU fails on the Linux suite box (18.0 ms; 8.3 to 11.8 ms here). The cause is outside my files: `game.create_object` registers every card's interceptors in every zone (about 166 at turn 8, about 120 of library and hand cards), and `fork.py` pickles their closures by value. The test now records the cost and gates nothing (`bb3567a76`), so the suite gives one verdict on both machines; by PLAN §1.3 Finance gets its own fork before FIN-9's bot.
-- **"Every enabled action, applied to a fork"**: every enabled action passes `apply`'s own check at every decision, and a sample is applied to forks (every 4th decision, up to 6 actions), because forking them all took 616 s for 66 games. The all-forks run did pass once (33,482 forks, `step3_slow66.txt`).
+- **Step 6.2's `assert_fork_is_cheap` at turn 8 does not hold, so proof 4's fork test is not passed as the brief wrote it.** Its deep-copy half fails on this Mac (9.63 ms against a 7.69 ms deep copy at round 2), and PLAN §5's 15 ms of CPU fails on the Linux suite box (17.97 ms). The cause is outside this unit's files: `Game.create_object` registers every card's interceptors in every zone (166 at turn 8, 126 of them of library and hand cards), and `fork.py`'s pickler copies their closures by value. Without those 126 the fork holds (3.32 ms against 6.41 ms). The test asserts the bound under a strict `xfail` (round 2). Which of the verifier's two routes to take is the coordinator's call: a core unit for the pickler (PLAN §4.13 leaves it out of wave 5), or an exception recorded for this proof. See "Round 2".
 - **"A seat with neither takes a choice's heuristic pick, as today"**: today it leaves the choice and goes on; I kept that (design calls).
 - **`FinAction.blocks` "sorted"**: kept in the order given, the id sorted (design calls).
 - **Step 7's late-game fork of a `fork_world`-sized game**: measured as plain forks of a long game at turns 20 to 50; `fork_world` needs `fork_for_seat`, which needs a port's `redeal`, which the minimal port does not have (FIN-9's).
@@ -332,7 +334,8 @@ Deleted: none. Changed, still passing: `tests/test_finance_block_regression.py::
 
 - **SRV-3 / the next owner of `src/engine/finance.py` or `src/server/modes/finance.py` (FIN-8):** the engine calls `action_log_handler` where it did (plays, casts, resolutions, counters) plus a bot's activation; once FIN-8 stops wiring it, its calls in `finance_turn.py` (`_play_paid`, `_cast_to_stack`, `_cast_response_paid`, `_resolve_stack_item`, `_activate`) can go with the next owner of `finance_turn.py`.
 - **FIN-10 (if it matters to the bar's time):** a legacy bot that repeats a refused play spends up to 200 calls a main step; medium does it with a Dark Pool consumer and nothing staged (823 calls in one 14-turn game of the step-7 ladder run, which hit the decision cap).
-- **FIN-9 (and the owner of `game.py` / `src/ai/core/fork.py`):** Finance's fork at turn 8 costs 18.0 ms of CPU on the suite box (8.3 to 11.8 ms here), over PLAN §5's 15 ms, and 1.2 to 1.5 times a deep copy early in a game, because every card's interceptors are registered in every zone (`game.create_object`, MTG-9's file this wave) and the fork pickles their closures by value (`fork.py`, SCP-7's). By PLAN §1.3 Finance gets its own fork (or the core shares card closures) before FIN-9's bot. `legal_actions` lists up to 512 attacks and 1,045 blocks on big boards, uncapped; a search wants a generator. FIN-9's port replaces the registry's minimal `_Port`.
+- **FIN-9 (and the owner of `game.py` / `src/ai/core/fork.py`):** Finance's fork at turn 8 costs 18.0 ms of CPU on the suite box (8.3 to 11.8 ms here), over PLAN §5's 15 ms, and 1.2 to 1.5 times a deep copy early in a game, because every card's interceptors are registered in every zone (`game.create_object`, MTG-9's file this wave) and the fork pickles their closures by value (`fork.py`, SCP-7's). By PLAN §1.3 Finance gets its own fork (or the core shares card closures) before FIN-9's bot. **Whoever makes it cheap** will see `tests/ai/finance/test_fork.py::test_the_fork_is_cheap_at_turn_8` fail as a strict XPASS; deleting its `xfail` mark is the whole change there. `legal_actions` lists up to 2,048 attacks and 4,051 blocks on big boards (round 2's all-forks run, positions under "Round 2"), uncapped; a search wants a generator. FIN-9's port replaces the registry's minimal `_Port`.
+- **Everyone who runs the whole suite or `ci_quick finance`:** neither skips the `slow` mark, and the 66-game property test now forks every enabled action (round 2). It takes 538 s on this Mac and 937 s on the suite box; before round 2 it took 145 s and 188 s. The box's whole suite went from 18 min 39 s to 31 min 31 s. `ci_quick finance` went from 180 to 200 s to 591 s here. If that is too dear, the remedy is a `-m "not slow"` in the suite or in `ci_quick`, not a smaller property.
 - **FIN-9 / PUZ-fin (`tests/ai/finance/puzzle_setup.py`):** its docstring says "No activation is legal: the activation path has never activated anything"; activations now work, but no position holds an activated card, so no position moved and the loader still offers none. Its comment at `:456` names the deleted `_run_combat`.
 - **SRV-3 (the recorder) and the owner of `tests/server/test_client_state_fixes.py`:** prose names deleted methods: `snapshot_recorder.py:741` (`_await_human_choices`) and `test_client_state_fixes.py:74` (`_poll_response`). No code calls them.
 - **No line ordered by a raw id** (§5): the replay test gives one digest for a random-legal and a legacy game under PYTHONHASHSEED 1, 2 and 3 with `uuid4` as shipped, and the ladder run gives the same JSON under PYTHONHASHSEED 4242.
@@ -340,3 +343,62 @@ Deleted: none. Changed, still passing: `tests/test_finance_block_regression.py::
 - **The recorder** needs nothing for step 4's choices: they did not reach the recorded game, and its choice answer (the first `min_choices` options) answers them if they do ("Pay 2", the first Order, the first Trader).
 - **FIN-11 (the wiki's card behaviour tests):** Backtesting Engine now does what it prints; High-Speed Network, Order Matching Engine and Greeks Dashboard tap as they print.
 - **§4.12 item 76 / §4.9 item 107:** kept: `takeable_attackers` and `declare_attackers` take each named Trader once.
+
+## Round 2
+
+The round-1 verifier (`hd/w5/FIN-7/verify-r1.md` in the run's scratch folder) found one blocking fault, one should-fix and three notes. Round 2's scripts and outputs are in `hd/w5/FIN-7/r2/`.
+
+### Finding 1 (blocks): `assert_fork_is_cheap` at turn 8 does not hold
+
+- **Reproduced.** `r2/counterfactual.py` plays the fork test's game (seed 8) to turn 8 and times it with `fork_cost` (best of 15): fork 9.63 ms, deep copy 7.69 ms, fork CPU 9.63 ms. `assert_fork_is_cheap` fails on its deep-copy half, as the verifier found (8.96 / 7.53). The suite box measured 17.97 ms of CPU in round 1, over the 15 ms limit.
+- **The cause, measured.** The same script deletes, on a fork of that position, the 126 interceptors whose cards are in a library or a hand. 40 are left: 3 of battlefield cards and 37 of the engine's `SYSTEM`. That fork takes 3.32 ms against a 6.41 ms deep copy, and the assertion holds. `r2/prof_fork.py`: a fork pickles 415 functions by value, and 256 KB of the 267 KB pickle is `state.interceptors`. `r2/census.py` lists the interceptors by zone, card and handler.
+- **Not fixed in this unit, because no file of the unit holds the cause.**
+  - `Game.create_object` registers every card's interceptors in every zone on purpose: `queries.interceptor_is_live` gates them when read, so a card's rules about itself hold in a hand. `src/engine/game.py` is MTG-9's this wave.
+  - The fork's pickler (`src/ai/core/fork.py`) is out of wave 5 by the checker's decision. SCP-7's brief: "The fork's pickler is not in this wave. Measure it and report it; the coordinator assigns a core unit with every wave-5 port's fork costs" (PLAN §4.13, SCP-7's row).
+  - A Finance deal that skipped those interceptors would build a different game from the one the server deals.
+- **Changed.** `tests/ai/finance/test_fork.py` asserts the brief's bound again, in `test_the_fork_is_cheap_at_turn_8`, under `pytest.mark.xfail(strict=True)`, with the cause in its reason (`98bee7c16`). It fails as expected on both machines today. When the fork becomes cheap, it passes, the strict mark turns the pass into a failure, and deleting the mark restores the brief's gate. The round-trip test still prints the costs at turns 4, 8 and 12.
+- **Left for the coordinator.** Choose between the verifier's two routes: a core unit for the pickler, which then deletes the `xfail` mark, or an exception recorded for this proof in PLAN §4.13. Until then, proof 4's fork half stays not done.
+
+### Finding 2 (should-fix): the slow property test applied a sample to forks
+
+- **Reproduced.** At `9a0426d0d`, both property tests forked `rng.sample(enabled, ≤6)` at every 4th decision. `r2/fault_probe.py` injects a fault into `finance_actions._take` that fires on forks only, so the played game never meets it: a block of two or more pairs raises. Over games 0 to 7, the sampled setting caught it in 4 of 8 games, and every-action caught it in 8 of 8 (`r2/fault_probe.txt`).
+- **Fixed** (`617de732b`). `test_legal_actions_and_apply_agree_over_66_random_games` (slow) applies every enabled action of every decision to a fork (`fork_every=1, fork_cap=None`). A fork is one dump and one load. Their costs are about equal: over games 0 to 3, 4.4 s of dumps once per decision and 22.4 s of loads, one per action (`r2/allforks_split.py`). So the test dumps each decision's game once and loads it once per action (`_forks`), and each copy is what `fork` would return. The fast 22-game test still samples, and it plays the same games as before: 2,994 decisions and 2,110 forked applies, as in round 1.
+- **Its time.** "66 games, 64 ended, 9531 decisions, 59465 forked applies; most actions listed: main 12, attack 2048, respond 5, block 4051, choice 36", `1 passed in 538.52s` (`r2/slow66.txt`, this Mac, one-minute load average 33 at the start and 11 at the end). Two games stopped at a cap (60 turns or 2,000 decisions), as the property allows. Lists over 512: 2 attack and 4 block decisions, in games 35, 46, 57 and 59 (`r2/big_lists.py` replays the run's games without forks: the played game's path depends only on `rng.choice`). On the suite box: 936.9 s (`after.xml`), where it took 187.7 s in round 1. The whole suite there took 1890.74 s against round 1's 1118.57 s. This cost goes to everyone who runs the whole suite or `ci_quick finance`, because neither skips `slow` (see "Breaks for other units").
+
+### Findings 3 to 5 (notes)
+
+The verifier asked for no change, and none was made:
+- A person's activation calls no `action_log_handler`, because the server writes its own line.
+- `FinAction.blocks` keeps the given order, and the action's id sorts the blocks.
+- The activation tests fail at the base only on the import of `finance_actions`. `repro_base2.txt` shows the base's refusal "Abilities cannot be activated yet".
+
+### Proofs, rerun at the round-2 head
+
+These were run at `617de732b`, with this report the only uncommitted file. The outputs are in `r2/`.
+
+1. **Regression tests at the base and at the head.** `r2/proof1_2.sh` runs round 1's reversal and test command (`-rfEx`). At the base: `16 failed, 12 passed, 4 errors in 32.84s`. These are the same failing ids as round 1, and the 4 ERROR files fail on the import of `finance_actions` (`r2/proof1_base.txt`). At the head: `52 passed, 1 deselected, 1 xfailed in 33.83s` (`r2/proof1_head.txt`). The xfail is `test_the_fork_is_cheap_at_turn_8`. `git status --short` showed only this report before and after.
+2. **Legacy games.** In the same script, `record_fin.py` at the base twice. Run 1 equals run 2 and equals round 1's `base_run1.json` (`cmp`). At the head, it equals `step1.json` (`cmp`).
+3. **Step 0's command** at the head, with the slow test deselected because it ran on its own (finding 2): `813 passed, 1 deselected, 1 xfailed in 82.60s` (`r2/proof3.txt`). The Finance recording passes unchanged. The slow test: `1 passed in 538.52s` (`r2/slow66.txt`).
+4. **Property, replay, fork and registry** (`r2/proof4_5.txt`):
+   - fast property: `1 passed in 26.53s`;
+   - slow property: as in 3;
+   - replay: `2 passed in 1.91s`;
+   - fork: `5 passed, 1 xfailed in 2.29s`;
+   - `tests/ai/core/test_bench.py` and the registry: `27 passed in 20.16s`.
+5. **Puzzles:** `167 passed in 4.98s`.
+6. **Ladder replays** (`r2/proof6.txt`): `run1==run2 True run1==run3(PYTHONHASHSEED=4242) True`. Run 1 also equals round 1's `a1.json` without `timing`.
+7. **Deletions** (`r2/proof7.txt`): the same hits as round 1. The grep now also lists the Pokémon and Depths turn managers' own `_await_human_choices` and `_maybe_await`, which are other engines' methods. `Abilities cannot be activated yet`: nothing.
+8. **Lint** (`r2/proof8.txt`): "All checks passed!" on 17 of the 18 edited or created .py files. The 18th, `tests/test_finance_stack.py`, has 3 F401, and its base copy has the same 3.
+9. **`ci_quick`** (`r2/proof9_ci_quick.txt`): `781 passed, 1 xfailed in 591.25s`, "ci_quick: finance passed.", exit 0. The slow test takes most of the time.
+10. **Server import:** exit 0 (`r2/proof10.txt`).
+11. **suite_diff.** The run's command (`remote_suite.sh` on the Linux suite box) ran at `617de732bb63cf0ddd82ef0da9f0e3be89ee63eb` (`after.head`). Round 1's files are kept in `r1_after/`. Output (`suite_diff.txt`):
+    ```
+    pytest, head:  249 failed, 16738 passed, 216 skipped, 159 xfailed, 50 warnings in 1890.74s (0:31:30)
+    NEW      tests.ai.finance.test_fork::test_the_fork_is_cheap_at_turn_8: skipped
+    ...      (round 1's 45 new ids, each "NEW ...: passed")
+    17316 base ids, 17362 after, 46 differences
+    ```
+    - The 46 differences are round 1's 45 new ids, all passed, and round 2's `test_the_fork_is_cheap_at_turn_8`. junit writes that one as `skipped` with `type="pytest.xfail"`, and it is pytest's 159th xfail. `suite_diff.py` exits 1 because it counts every new id as a difference, and round 1's 45 counted too.
+    - No existing id changed outcome, so nothing needed a rerun at the base.
+    - The 17 direct-run files gave the base's exit codes.
+    - The Finance recording passes on the box, unchanged.
