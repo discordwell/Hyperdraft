@@ -9,21 +9,27 @@ An ``Action`` is its ``SCPAction`` field by field: ``id``, ``label``, ``kind`` a
 ``disabled_reason`` as given, ``source`` the card's object id, and ``placement`` the place
 joined by "/" as the id writes it (``"new"``, ``"cell/2"``, ``"central/hq"``), or None.
 
-``redeal`` deals what the Foundation cannot see: the order of its own library, and the
-Insurgency's hand with its library. The Insurgency's seat is SCP-7's: it would also have to
-deal the Foundation's face-down installs, so it raises here.
+``redeal`` deals what a seat cannot see from its deck belief (``src.ai.scp.belief``): SCP's deck
+lists are not public, so a world first draws which served list the other seat plays, from the other
+identity and the cards seen face up, then deals that list's unseen cards into the other seat's hand,
+library and face-down installs, each face-down card a card of its slot's kind. The Foundation's
+world deals the Insurgency's hand and library; the Insurgency's deals the Foundation's hand, library,
+face-down anomalies (their heat kept), unrezzed layers and assets. Each also shuffles the seat's own
+library and reseeds the state RNG.
 """
 from __future__ import annotations
 
+import copy
 import random
 from typing import Any, Optional
 
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
+from src.ai.scp import belief
 from src.engine import scp
 from src.engine import scp_actions as A
 from src.engine.scp_actions import SCPAction
-from src.engine.types import CardType, EventType
+from src.engine.types import CardDefinition, CardType, EventType
 
 KIND = {A.MAIN: "main", scp.REZ: "rez", scp.BREAK: "break", scp.NEUTRALIZE: "target", A.DISCARD: "choice"}
 
@@ -131,7 +137,11 @@ class SCPPort:
         return Outcome(wins[0]["winner"], wins[0]["reason"], game.state.turn_number)
 
     def known_lists(self, game: Any) -> dict[str, list[str]]:
-        """Each seat's deck by card name, sorted: every card it owns but its identity."""
+        """Each seat's deck by card name, sorted: every card it owns but its identity.
+
+        These are the true lists, which neither seat knows of the other (two decks share each of Site-19
+        Command and Black Queen Cell, four Overseer Council): ``redeal`` deals from ``belief`` instead,
+        and no bot reads this."""
         state = game.state
         lists: dict[str, list[str]] = {pid: [] for pid in state.players}
         for oid, obj in state.objects.items():
@@ -140,15 +150,47 @@ class SCPPort:
         return {pid: sorted(names) for pid, names in lists.items()}
 
     def redeal(self, fork: Any, seat: str, rng: random.Random) -> None:
+        """Deal, in place, what ``seat`` cannot see, from its deck belief and ``rng`` alone.
+
+        A list for the other seat is drawn from ``belief.sample_list``; its unseen cards (the list less
+        the seen ones), sorted by name and shuffled with ``rng``, are dealt into the other seat's hidden
+        places in a fixed order: each face-down slot (``belief.face_down_slots``: cells by id, each
+        anomaly then its layers, the centrals, the assets) takes the first card of its kind, then the
+        hand and the library take the rest in turn. A dealt card rewrites the hidden object's identity
+        (``_become``); the object keeps its id, zone, slot and ``scp_*`` state, so a face-down anomaly
+        keeps its heat and a layer stays unrezzed. Then ``redeal_pools`` shuffles the seat's own library
+        and reseeds the state RNG. A slot no unseen card fits keeps its card, which no served game
+        reaches: the deck sizes and kinds always match there.
+        """
         state = fork.state
-        if scp.faction_of(state, seat) != scp.FOUNDATION:
-            raise NotImplementedError(
-                "SCP-7 deals what the Insurgency cannot see: the Foundation's hand, library and face-down installs")
-        ins = scp.opponent_of(state, seat)
-        redeal_pools(fork, seat, rng, [[f"library_{seat}"], [f"hand_{ins}", f"library_{ins}"]])
+        other = scp.opponent_of(state, seat)
+        deck = belief.sample_list(fork, seat, rng)
+        defs = belief.definitions(deck)
+        pool = belief.unseen(deck, belief.seen(fork, seat))
+        rng.shuffle(pool)
+        for oid, kind in belief.face_down_slots(fork, seat):
+            want = belief.SLOT_KINDS[kind]
+            name = next((n for n in pool if defs[n].scp_kind == want), None)
+            if name is not None:
+                pool.remove(name)
+                _become(state.objects[oid], defs[name])
+        for oid, name in zip(scp.hand_ids(state, other) + scp.deck_ids(state, other), pool):
+            _become(state.objects[oid], defs[name])
+        redeal_pools(fork, seat, rng, [[f"library_{seat}"]])
 
     def facts(self, game: Any) -> dict[str, Any]:
         return A.state_facts(game)
+
+
+def _become(obj: Any, card: CardDefinition) -> None:
+    """A hidden object takes ``card``'s identity: its name, its definition and a copy of its characteristics.
+    SCP's effects read ``obj.card_def.scp_*`` when they run, so the object plays as ``card``. Its id, zone,
+    owner and ``scp_*`` state stay. No SCP card registers an interceptor (tests/ai/scp/test_redeal.py)."""
+    if obj.name == card.name:  # a fork holds copies of the definitions; a name is one definition
+        return
+    obj.name = card.name
+    obj.card_def = card
+    obj.characteristics = copy.deepcopy(card.characteristics)
 
 
 PORT = SCPPort()
