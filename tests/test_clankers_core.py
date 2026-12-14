@@ -602,17 +602,89 @@ RENDERED = [
     (core.Effect(core.PRICE, core.SCRAP_COST, 3), "As you play this, pay 3 scrap."),
     (core.Effect(core.STATIC, core.OWN_BONUSES), "While this is solo, it is a 1/1 plus its own bonuses."),
 ]
+_SYNC_CHASSIS = core.Condition(kind=core.CHASSIS, keyword=core.SYNCHRONIZE)
+# CLK-5: each row is named, since several share a when and a do with an earlier row, and a repeated id would
+# rename the earlier rows' ids.
+RENDERED_MIRTH = {
+    "attached_to_this-a-part": (core.Effect(core.ATTACHED_TO_THIS, core.GAIN_SCRAP, 1),
+                                "Whenever a part is attached to this, gain 1 scrap."),
+    "attached_to_this-power_and_integrity": (
+        core.Effect(core.ATTACHED_TO_THIS, core.POWER_AND_INTEGRITY, 1, applies=core.SELF,
+                    duration=core.UNTIL_END_OF_TURN),
+        "Whenever a part is attached to this, this gets +1/+1 until end of turn."),
+    "part_attached-gain_scrap": (core.Effect(core.PART_ATTACHED, core.GAIN_SCRAP, 1),
+                                 "Whenever a part is attached to one of your chassis, gain 1 scrap."),
+    "host_unblocked-gain_scrap": (core.Effect(core.HOST_UNBLOCKED, core.GAIN_SCRAP, 1),
+                                  "Whenever its host attacks and isn't blocked, gain 1 scrap."),
+    "play_chassis-add_counter-it": (
+        core.Effect(core.PLAY_CHASSIS, core.ADD_COUNTER, 1, applies=core.ENTERED, counter=core.COUNTER_INTEGRITY,
+                    condition=core.Condition(kind=core.CHASSIS, first_each_turn=True)),
+        "Whenever you play your first chassis each turn, put a +1 integrity counter on it."),
+    "play_chassis-draw": (core.Effect(core.PLAY_CHASSIS, core.DRAW, 1), "Whenever you play a chassis, draw a card."),
+    "enters-attach_part-may": (core.Effect(core.ENTERS, core.ATTACH_PART, may=True),
+                               "When this enters your floor, you may attach a solo part of yours to a chassis of "
+                               "yours with room for it."),
+    "enters-attach_part-if-you-can": (
+        core.Effect(core.ENTERS, core.ATTACH_PART, condition=core.Condition(kind=core.WEAPON)),
+        "When this enters your floor, attach a solo weapon of yours to a chassis of yours with room for it, "
+        "if you can."),
+    "this_attached-attach_part-another": (
+        core.Effect(core.THIS_ATTACHED, core.ATTACH_PART, may=True, condition=core.Condition(other=True)),
+        "Whenever this is attached to a chassis, you may attach another solo part of yours to a chassis of yours "
+        "with room for it."),
+    "enters-draw-if-another": (
+        core.Effect(core.ENTERS, core.DRAW, 1, check=core.Check(core.IF_CONTROL, core.CHASSIS, n=1, other=True)),
+        "When this enters your floor, if you control another chassis, draw a card."),
+    "this_attached-draw-if-3": (
+        core.Effect(core.THIS_ATTACHED, core.DRAW, 1, check=core.Check(core.IF_CONTROL, core.CHASSIS, n=3)),
+        "Whenever this is attached to a chassis, if you control 3 or more chassis, draw a card."),
+    "static-power-yours-window": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.YOURS, condition=_SYNC_CHASSIS,
+                    check=core.SYNCHRONIZE_WINDOW),
+        "While you control 2 or 3 chassis with Synchronize, your chassis with Synchronize have +1 power."),
+    "static-integrity-yours-other-window": (
+        core.Effect(core.STATIC, core.INTEGRITY, 1, applies=core.YOURS, check=core.SYNCHRONIZE_WINDOW,
+                    condition=core.Condition(kind=core.CHASSIS, keyword=core.SYNCHRONIZE, other=True)),
+        "While you control 2 or 3 chassis with Synchronize, your other chassis with Synchronize have +1 integrity."),
+    "static-power-yours-if-3": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.YOURS, condition=core.Condition(kind=core.CHASSIS),
+                    check=core.Check(core.IF_CONTROL, core.CHASSIS, n=3)),
+        "While you control 3 or more chassis, your chassis have +1 power."),
+    "static-power-host-has": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.HOST,
+                    check=core.Check(core.IF_HOST_HAS, keyword=core.SYNCHRONIZE)),
+        "While its host has Synchronize, its host has +1 power."),
+    "static-integrity-if-2-to-4": (
+        core.Effect(core.STATIC, core.INTEGRITY, 1, applies=core.SELF,
+                    check=core.Check(core.IF_CONTROL, core.CHASSIS, n=2, most=4, other=True)),
+        "While you control 2 to 4 other chassis, this has +1 integrity."),
+    "chassis_enters-power-it": (
+        core.Effect(core.CHASSIS_ENTERS, core.POWER, 1, applies=core.ENTERED, duration=core.UNTIL_END_OF_TURN,
+                    condition=core.Condition(kind=core.CHASSIS, max_printed_cost=2)),
+        "Whenever a chassis with printed cost 2 or less enters your floor, it gets +1 power until end of turn."),
+    "resolves-power-yours": (
+        core.Effect(core.RESOLVES, core.POWER, 1, applies=core.YOURS, duration=core.UNTIL_END_OF_TURN,
+                    condition=core.Condition(kind=core.CHASSIS)),
+        "Your chassis get +1 power until end of turn."),
+    "resolves-power_and_integrity-yours": (
+        core.Effect(core.RESOLVES, core.POWER_AND_INTEGRITY, 1, applies=core.YOURS, duration=core.UNTIL_END_OF_TURN,
+                    condition=_SYNC_CHASSIS),
+        "Your chassis with Synchronize get +1/+1 until end of turn."),
+    "resolves-return_to_hand-floor": (
+        core.Effect(core.RESOLVES, core.RETURN_TO_HAND, targets=(_T,)), "Return a target chassis of yours to your hand."),
+}
+ALL_RENDERED = RENDERED + list(RENDERED_MIRTH.values())
 
 
-@pytest.mark.parametrize("effect, text", RENDERED,  # "-if" keeps CLK-3's ids as they were
-                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED])
+@pytest.mark.parametrize("effect, text", ALL_RENDERED,  # "-if" keeps CLK-3's ids as they were
+                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED] + list(RENDERED_MIRTH))
 def test_an_effect_renders_as_its_rules_text(effect, text):
     assert core.effect_text(effect) == text
 
 
 def test_every_verb_and_trigger_has_a_rendering_check():
-    assert {e.do for e, _ in RENDERED} == set(core.DOS)
-    assert {e.when for e, _ in RENDERED} == set(core.WHENS)
+    assert {e.do for e, _ in ALL_RENDERED} == set(core.DOS)
+    assert {e.when for e, _ in ALL_RENDERED} == set(core.WHENS)
 
 
 @pytest.mark.parametrize("keyword, text, reminder", [
@@ -624,6 +696,8 @@ def test_every_verb_and_trigger_has_a_rendering_check():
     (core.Keyword(core.RETICULATE), "Reticulate.",
      "At the end of your turn, if you played no transients this turn, draw a card."),
     (core.Keyword(core.SELF_MOBILE), "Self-Mobile.", "While this is solo, it is a 1/1 plus its own bonuses."),
+    (core.Keyword(core.SYNCHRONIZE), "Synchronize.",
+     "While you control 2 or 3 chassis with Synchronize, this has +1 power."),
 ])
 def test_a_keyword_renders_as_its_name_and_its_reminder_from_its_effects(keyword, text, reminder):
     card = core.Card("Test Part", core.WEAPON, "test", keywords=(keyword,))
