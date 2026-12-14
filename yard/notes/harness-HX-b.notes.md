@@ -32,3 +32,14 @@ Read this in your first ten minutes; write what you need changed in your notes (
 What I will not do in discover for gap 2: ssh, rsync, the config file, the job's choice of machine (all yours).
 
 ## Log
+
+- 2026-12-14 05:00 Item 1, the fence (gap 3, ask T5-fence-from-cache). Theory before reading: the beast's "Q3 0 s" was
+  cache rows at 0 s. Read the beast's own files (trunk runs/beast/lab/*.progress.json, read only): its strength
+  measure shows 2,275 chunks done, 0 cached, Q3 0.08 s, stop 5.58 s ("stopped past 5 s" of the ask is this measure).
+  So I was half wrong: the chunks were played, but each lab chunk is one fight row, and a row plays only the shuffles
+  the cache lacks, so its time varies with the cache's hits and with the fight (a boss row against a street row);
+  and at 0.08 s a chunk's time is the machine's scheduling (load 20 to 150). Mend: the fence is drawn over chunks
+  played whole by this process (a cached chunk is done and untimed; a lab chunk played in part too), no chunk named
+  stuck under 60 s nor stopped under 600 s, and with fewer than 3 played no fence: nothing stopped, named stuck only
+  past 1 h. Red on 9aaef01af (6 of 6 fail on the box), green at the fix commit; stuck-chunk.test.ts keeps the
+  relative rule with the least ages at 0.
