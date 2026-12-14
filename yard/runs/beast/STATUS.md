@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 68.2 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 13 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 113 rows; 100 taken, 13 placed, 0 open, 0 red.
+Late notes: 114 rows; 100 taken, 14 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 7 | look-fix | 1.7 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
+| T5 | gating | 7 | look-fix | 5.5 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- T5's gate's measures (round 7) (process 50365, since 2026-12-14T01:26:52.137Z; its log jobs/T5/r7/gate/702d1528348c.log)
+- T5's gate's measures (round 7) (process 45016, since 2026-12-14T05:18:15.481Z; its log jobs/T5/r7/gate/e61710874fd7.log)
   no progress file yet
 
 ## Open asks: 28 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
