@@ -224,6 +224,25 @@ def test_a_bot_fault_the_server_logs_and_swallows_fails_the_walk(monkeypatch):
     assert fault.kind == "exception" and "planted bot fault" in fault.detail, fault
 
 
+def test_a_disabled_offer_the_server_takes_fails_the_walk(monkeypatch):
+    _plant(monkeypatch, lambda s, r, entry: (True, "Action accepted") if entry and entry["disabled_reason"] else None)
+    fault = _fault()
+    assert fault.kind == "accepted_disabled" and fault.offer.disabled_reason, fault
+
+
+@dataclasses.dataclass(frozen=True)
+class _NothingEnabled(SCPWalk):
+    """A client that greys out every offer."""
+
+    def offers(self, state: dict, seat: str) -> list[Offer]:
+        return [dataclasses.replace(o, disabled_reason="Greyed out") for o in super().offers(state, seat)]
+
+
+def test_a_decision_with_nothing_enabled_fails_the_walk():
+    fault = _fault(_NothingEnabled())
+    assert (fault.kind, fault.step) == ("stuck", 0), fault
+
+
 def test_a_game_with_no_end_within_max_actions_fails_the_walk():
     pause = scp_mode.BOT_ACTION_PAUSE_S
     fault = _fault(dataclasses.replace(WALK, max_actions=3))
