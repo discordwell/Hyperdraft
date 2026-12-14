@@ -124,9 +124,9 @@ describe("the mechanic contract's check, the independent check's plants", async 
     expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 
-  it("fails a risk module that writes a defining count only once it is above its start, which no walk's deck makes (L62; ask last-train T4-l62-probe-heat)", async () => {
-    // Heat: a count of the cairn's that no card of the fixture raises (last-train's train Heat, which no starter card
-    // makes); the planted risk module takes 1 Heat as each turn ends, but only while Heat is above 0 (the verifier's ash).
+  it("fails a risk module that writes a defining count only once it is above its start, which no walk's deck makes (L62; the probe-heat ask)", async () => {
+    // Heat: a count of the cairn's that no card of the fixture raises (the fourth game's train Heat, which no starter
+    // card makes); the planted risk module takes 1 Heat as each turn ends, but only while Heat is above 0 (the verifier's ash).
     type Hot = { height: number; stacked: number; heat?: number };
     const hot = (es: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[0]) => es.enc.mech!["cairn"] as Hot;
     const heated = { ...cairn, counts: [...(cairn.counts ?? []), { id: "heat", name: "heat", on: "fight" as const, read: (_es: unknown, st: unknown) => (st as Hot).heat ?? 0, set: (_es: unknown, st: unknown, n: number) => void ((st as Hot).heat = n), says: "Nothing in this fixture raises it.", claims: { raisedBy: ["card" as const], loweredBy: [], does: [] } }] };
@@ -144,7 +144,7 @@ describe("the mechanic contract's check, the independent check's plants", async 
     expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 
-  it("fails a module whose fellToWin, cardWorth or hub.leave.worth is given and is no function (ask last-train T4-fell-to-win)", async () => {
+  it("fails a module whose fellToWin, cardWorth or hub.leave.worth is given and is no function (the fell-to-win ask)", async () => {
     const odd = { ...cairn, fellToWin: [], cardWorth: 3 } as never;
     const v = await check.run(withModules(odd, echo), ctxOf("x4-fixture", PLAN));
     expect(v.faults?.map((f) => [f.code, f.path])).toEqual([["mechanic.type", "rules.mechanics.defining.cardWorth"], ["mechanic.type", "rules.mechanics.defining.fellToWin"]]);

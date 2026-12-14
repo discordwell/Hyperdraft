@@ -36,7 +36,7 @@ describe("fights.safe-wait", () => {
   }, 120_000);
 });
 
-describe("the boss tier the plain runs reach too seldom (ask beast T5-wait-boss-tier)", () => {
+describe("the boss tier the plain runs reach too seldom (the wait-boss-tier ask)", () => {
   it("is read from each act's start, as the lab reads elites, where the runs reached fewer boss fights than a tier needs", async () => {
     const { makeBot, readWait, seedsOf } = await import("../../packages/sim/src/index.ts");
     const game = growing(scaffold as unknown as Game);

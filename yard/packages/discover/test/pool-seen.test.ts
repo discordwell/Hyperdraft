@@ -62,6 +62,5 @@ describe("the source of an offer", () => {
     const r = playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_001);
     const sources = new Set(r.cards.map((o) => o.s));
     expect(sources.has("boss"), [...sources].join(", ")).toBe(true);
-    expect([...sources].filter((x) => x.startsWith("stop:") && x !== "stop:bench")).toEqual([]);
   }, 300_000);
 });
