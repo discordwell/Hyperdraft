@@ -19,6 +19,7 @@ import type { ArmResult, CensusArm, Drafter } from "./census.ts";
 import { CENSUS_DEAD, pairBy, scoreBy, scoreOf, wonOf } from "./census.ts";
 import type { CensusPlayer } from "./census-read.ts";
 import { armId } from "./census-read.ts";
+import type { StampedArm } from "./arm-standing.ts";
 import type { Making } from "./standing.ts";
 import type { Est } from "./stats.ts";
 import { rng } from "./stats.ts";
@@ -43,7 +44,7 @@ export type GrowthMeasured = {
   /** The live cards added, in order (the first k for size k). */
   readonly live: readonly string[];
   readonly engine: readonly string[];
-  readonly arms: readonly ArmResult[];
+  readonly arms: readonly StampedArm[];
   readonly spent: { readonly runs: number; readonly threadHours: number };
   /** How its arms were come by (standing.ts). */
   readonly making?: Making;

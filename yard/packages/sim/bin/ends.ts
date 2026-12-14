@@ -22,6 +22,7 @@ import { contentHash } from "@yard/core";
 import type { RecordedRun } from "../src/index.ts";
 import { FIGHT_ENDS_WIDTH, STALL_TURNS, describeSpec, firstTimerTraps, loadGame, makeBot, parseFlags, readFightEnds, readRecorded, seedsOf, widerSpec } from "../src/index.ts";
 
+import { wholeRuns } from "./made-whole.ts";
 const argv = process.argv.slice(2);
 const own = new Map<string, string>();
 const rest: string[] = [];
@@ -31,7 +32,7 @@ for (let i = 0; i < argv.length; i++) {
     const v = argv[++i];
     if (v === undefined) throw new Error(`${f} needs a value`);
     own.set(f, v);
-  } else if (f === "--runs-out") own.set(f, "1");
+  } else if (f === "--runs-out" || f === "--full") own.set(f, "1");
   else rest.push(f);
 }
 const flags = parseFlags(rest);
@@ -77,7 +78,7 @@ console.log(`  wall ${wall.toFixed(0)} s`);
 if (flags.out !== null) {
   const out = resolve(flags.out);
   mkdirSync(dirname(out), { recursive: true });
-  const stamped = { ...reading, contentHash: contentHash((await loadGame(flags.game)).content) };
+  const stamped = { ...reading, contentHash: contentHash((await loadGame(flags.game)).content), making: wholeRuns("sim:ends", own.has("--full")) };
   writeFileSync(out, `${JSON.stringify(own.has("--runs-out") ? { ...stamped, runs } : stamped, null, 1)}\n`);
   console.log(`JSON: ${out}`);
 }

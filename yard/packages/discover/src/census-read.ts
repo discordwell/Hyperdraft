@@ -19,7 +19,7 @@ import type { Difficulty, Game } from "@yard/core";
 import { modulesOf } from "@yard/core";
 import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
 import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreBy, scoreOf, wonOf } from "./census.ts";
-import type { ArmStander } from "./arm-standing.ts";
+import type { ArmStander, StampedArm } from "./arm-standing.ts";
 import type { Making } from "./standing.ts";
 import type { Pool } from "./pool.ts";
 import type { Est } from "./stats.ts";
@@ -52,7 +52,8 @@ export type CensusMeasured = {
   readonly routes?: readonly CensusRoute[];
   /** The offered cards a module states grow with a count (scalers.ts): each is meant for a route. */
   readonly scalers?: readonly string[];
-  readonly arms: readonly ArmResult[];
+  /** Its arms; each made since changed-only measures carries what it rests on and the content it was read on. */
+  readonly arms: readonly StampedArm[];
   readonly spent: { readonly runs: number; readonly threadHours: number };
   /** How its arms were come by: made on this content, or kept from the result it replaced (standing.ts). */
   readonly making?: Making;

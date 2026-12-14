@@ -26,11 +26,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { progressPath } from "@yard/sim";
-import { ArmStander, DiskCache, Pool, censusAgainst, censusDeck, contentParts, measureOn, gameRefOf, judge as judgeRoutes, loadGame, moduleScalesOf, rewardPool, runsPlayed, scalersOf, startOf, statedRoutesOf, wasOf } from "../src/index.ts";
+import { ArmStander, packStamped, DiskCache, Pool, censusAgainst, censusDeck, contentParts, measureOn, gameRefOf, judge as judgeRoutes, loadGame, moduleScalesOf, rewardPool, runsPlayed, scalersOf, startOf, statedRoutesOf, wasOf } from "../src/index.ts";
 import type { RoutesMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import type { CensusPart, CensusParts } from "../src/census.ts";
-import { packArms, playerHash } from "../src/census.ts";
+import { playerHash } from "../src/census.ts";
 import type { CensusMeasured, CensusPlayer, CensusRoute } from "../src/census-read.ts";
 import { engineOf, judgeCensus, liftTable, measureCensus, renderCensus } from "../src/census-read.ts";
 import { censusLine, censusPlayers } from "./players.ts";
@@ -116,7 +116,7 @@ const result: CensusMeasured = {
   making,
 };
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify({ ...result, arms: packArms(result.arms) })}\n`);
+writeFileSync(out, `${JSON.stringify({ ...result, arms: packStamped(result.arms) })}\n`);
 const line = censusLine();
 const judged = judgeCensus(result, line);
 writeFileSync(out.replace(/\.json$/, ".md"), renderCensus(result, judged, line));

@@ -19,6 +19,7 @@
 // again, and the result says why.
 
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import type { CardDef, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { DiskCache } from "./cache.ts";
@@ -239,4 +240,46 @@ export function sampleRead(readings: SampleRead["readings"], runs: number, what:
 export function makingOf(result: unknown): Making | null {
   const m = (typeof result === "object" && result !== null ? (result as { readonly making?: unknown }).making : undefined) as Making | undefined;
   return m !== undefined && m !== null && m.version === 1 && Array.isArray(m.made) && Array.isArray(m.stood) ? m : null;
+}
+
+/** A result whose readings rest on the whole content, as the next making reads it: its stamps, its print and its time. */
+export type WholeWas = { readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly print?: ContentPrint; readonly at?: string } | null;
+
+/**
+ * How a measure whose every reading rests on the whole content came by them (the boss reading and what a run shows of
+ * its pool: whole runs that draft from every card, so one card changed changes every run). Kept whole while nothing it
+ * rests on changed; else every reading made again, and the lines name what changed.
+ */
+export function wholeMaking(tool: string, unit: string, ids: readonly string[], mode: MakeMode, was: WholeWas, now: { readonly parts: ContentParts; readonly engine: string; readonly players: string }): Making {
+  const why =
+    was === null
+      ? "no earlier result"
+      : was.engineHash !== now.engine
+        ? `the engine changed (${was.engineHash} to ${now.engine})`
+        : was.playerHash !== now.players
+          ? `the measuring players' code changed (${was.playerHash} to ${now.players})`
+          : was.contentHash !== now.parts.hash
+            ? `its runs draft from every card, so every reading rests on the whole content, and it changed (${printChanges(was.print, now.parts.print)})`
+            : null;
+  const m = {
+    mode,
+    whyAll: why,
+    made: why === null ? [] : ids.map((id) => ({ id, why })),
+    stood: why === null ? ids.map((id) => ({ id, on: was!.contentHash, at: was!.at ?? "", same: true })) : [],
+    sample: null,
+    replay: null,
+  };
+  return { version: 1, ...m, lines: makingLines(tool, unit, m) };
+}
+
+/** The whole-content stamps of the result at `file` (null when none, or another tool's or game's). */
+export function wholeWasOf(file: string, tool: string, game: string): WholeWas {
+  if (!existsSync(file)) return null;
+  try {
+    const r = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    if (r["tool"] !== tool || r["game"] !== game) return null;
+    return { contentHash: String(r["contentHash"]), engineHash: String(r["engineHash"]), playerHash: String(r["playerHash"]), ...(r["print"] === undefined ? {} : { print: r["print"] as ContentPrint }), ...(typeof r["at"] === "string" ? { at: r["at"] } : {}) };
+  } catch {
+    return null;
+  }
 }

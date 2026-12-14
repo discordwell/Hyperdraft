@@ -17,11 +17,11 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
-import { ArmStander, DiskCache, GROWTH_SIZES, Pool, censusDeck, contentParts, growthAgainst, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, renderGrowth, rewardPool, runsPlayed, startOf, wasOf } from "../src/index.ts";
+import { ArmStander, packStamped, DiskCache, GROWTH_SIZES, Pool, censusDeck, contentParts, growthAgainst, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, renderGrowth, rewardPool, runsPlayed, startOf, wasOf } from "../src/index.ts";
 import type { CensusMeasured, GrowthMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import { progressPath } from "@yard/sim";
-import { packArms, playerHash, unpackArms } from "../src/census.ts";
+import { playerHash, unpackArms } from "../src/census.ts";
 import { censusLine, censusPlayers } from "./players.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
@@ -95,7 +95,7 @@ const result: GrowthMeasured = {
   making,
 };
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify({ ...result, arms: packArms(result.arms) })}\n`);
+writeFileSync(out, `${JSON.stringify({ ...result, arms: packStamped(result.arms) })}\n`);
 const judged = judgeGrowth(result);
 writeFileSync(out.replace(/\.json$/, ".md"), renderGrowth(result, judged));
 const summary = flag("--summary");

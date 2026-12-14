@@ -26,7 +26,6 @@ import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { flat, hpAfterFight, makeBot, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { kindOf } from "./harvest.ts";
-import type { ReadOn, RestsOn } from "./standing.ts";
 import type { Est } from "./stats.ts";
 import { paired, rng } from "./stats.ts";
 
@@ -392,11 +391,8 @@ export async function censusJob(job: CensusJob): Promise<CensusChunk> {
 
 // ---- reading arms -------------------------------------------------------------------------------------------------------
 
-/**
- * An arm as a measure keeps it: its spec, its runs in seed order, its readings; and, since changed-only measures
- * (standing.ts), what it rests on and the content it was played on (absent in a result made before).
- */
-export type ArmResult = { readonly arm: CensusArm; readonly runs: readonly CensusRun[]; readonly agg: ArmAgg; readonly rests?: RestsOn; readonly read?: ReadOn };
+/** An arm as a measure keeps it: its spec, its runs in seed order, its readings. */
+export type ArmResult = { readonly arm: CensusArm; readonly runs: readonly CensusRun[]; readonly agg: ArmAgg };
 
 /** Two arms' runs paired by seed, by a reading of a run. */
 export function pairBy(a: ArmResult, b: ArmResult, f: (r: CensusRun) => number): Est {
@@ -474,7 +470,7 @@ export const PLAY_SILENT: readonly string[] = ["packages/sim/src/progress.ts"];
  * commits whole, is a fraction of its objects' size. A row: seed, result (0 lost, 1 won, 2 capped), act, fights won,
  * score, the acts whose boss was won as bits, then each act's end as act, raises, gold, health, most health, fights won.
  */
-export type PackedArm = { readonly arm: CensusArm; readonly agg: ArmAgg; readonly rows: readonly (readonly number[])[]; readonly rests?: RestsOn; readonly read?: ReadOn };
+export type PackedArm = { readonly arm: CensusArm; readonly agg: ArmAgg; readonly rows: readonly (readonly number[])[] };
 
 const RESULTS = ["lost", "won", "capped"] as const;
 
@@ -482,8 +478,6 @@ export function packArms(arms: readonly ArmResult[]): PackedArm[] {
   return arms.map((a) => ({
     arm: a.arm,
     agg: a.agg,
-    ...(a.rests === undefined ? {} : { rests: a.rests }),
-    ...(a.read === undefined ? {} : { read: a.read }),
     rows: a.runs.map((r) => [r.seed, RESULTS.indexOf(r.result), r.act, r.fights, r.score, r.bosses.reduce((m, b) => m | (1 << b), 0), ...r.acts.flatMap((x) => [x.act, x.raises, x.gold, x.hp, x.maxHp, x.fights])]),
   }));
 }
@@ -499,6 +493,6 @@ export function unpackArms(arms: readonly (ArmResult | PackedArm)[]): ArmResult[
       const bosses = Array.from({ length: 30 }, (_, b) => b).filter((b) => (bits! & (1 << b)) !== 0);
       return { seed: seed!, result: RESULTS[result!]!, act: act!, fights: fights!, score: score!, acts, bosses };
     });
-    return { arm: a.arm, agg: a.agg, runs, ...(a.rests === undefined ? {} : { rests: a.rests }), ...(a.read === undefined ? {} : { read: a.read }) };
+    return { arm: a.arm, agg: a.agg, runs };
   });
 }

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { BotSpec, GameRef } from "@yard/sim";
 import type { ArmResult, CensusArm, PackedArm } from "./census.ts";
-import { scoreOf, unpackArms } from "./census.ts";
+import { packArms, scoreOf, unpackArms } from "./census.ts";
 import type { CensusInput } from "./census-read.ts";
 import { playArms } from "./census-read.ts";
 import { estimate } from "./stats.ts";
@@ -17,8 +17,22 @@ export const SAMPLE_BLOCKS = 3;
 /** Kept arms played again, one block each, to prove a kept reading is the one a play now makes. */
 export const REPLAY_ARMS = 2;
 
-/** An arm as a result keeps it, with what it rests on and what it was read on (absent in a result made before). */
+/**
+ * An arm as a result keeps it, with what it rests on and what it was read on (absent in a result made before). Kept
+ * beside census.ts's own shapes, not in them: that file is part of the players' stamp (census.ts playerHash), and a
+ * change to it would send every game's measures cold.
+ */
 export type StampedArm = ArmResult & { readonly rests?: RestsOn; readonly read?: ReadOn };
+
+/** Arms packed as a result file keeps them (census.ts packArms), each with its stamps. */
+export function packStamped(arms: readonly StampedArm[]): (PackedArm & { readonly rests?: RestsOn; readonly read?: ReadOn })[] {
+  return packArms(arms).map((p, i) => ({ ...p, ...(arms[i]!.rests === undefined ? {} : { rests: arms[i]!.rests }), ...(arms[i]!.read === undefined ? {} : { read: arms[i]!.read }) }));
+}
+
+/** Arms read from a result file (census.ts unpackArms), each with its stamps. */
+export function unpackStamped(arms: readonly (PackedArm & { readonly rests?: RestsOn; readonly read?: ReadOn })[]): StampedArm[] {
+  return unpackArms(arms).map((a, i) => ({ ...a, ...(arms[i]!.rests === undefined ? {} : { rests: arms[i]!.rests }), ...(arms[i]!.read === undefined ? {} : { read: arms[i]!.read }) }));
+}
 
 type Want = { readonly arm: CensusArm; readonly bot: BotSpec };
 type Play = Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">;
@@ -192,7 +206,7 @@ export function wasOf(file: string, tool: string, game: string): ArmStanding["wa
     if (r["tool"] !== tool || r["game"] !== game || !Array.isArray(r["arms"])) return null;
     const seeds = r["seeds"] as { pool: string; from: number; runs: number };
     const players = (Array.isArray(r["players"]) ? r["players"] : []) as { name: string; spec: BotSpec }[];
-    return { engineHash: String(r["engineHash"]), playerHash: String(r["playerHash"]), contentHash: String(r["contentHash"]), seeds, players, arms: unpackArms(r["arms"] as PackedArm[]) };
+    return { engineHash: String(r["engineHash"]), playerHash: String(r["playerHash"]), contentHash: String(r["contentHash"]), seeds, players, arms: unpackStamped(r["arms"] as PackedArm[]) };
   } catch {
     return null;
   }
