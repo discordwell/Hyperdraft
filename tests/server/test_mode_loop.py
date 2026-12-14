@@ -57,7 +57,11 @@ async def new_match(game_mode: str, **fields):
 
 
 async def wait_for_human_turn(session, human, loop_task, timeout: float = 120.0) -> None:
-    """Wait until the engine asks the human for a move on the human's turn."""
+    """Wait until the engine asks the human for a move on the human's turn.
+
+    A choice the engine puts to the human meanwhile (a Pokémon opening or
+    promotion) is answered with its first options, as the recorder does.
+    """
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     while True:
@@ -68,6 +72,10 @@ async def wait_for_human_turn(session, human, loop_task, timeout: float = 120.0)
         if mulligan is not None and not mulligan.done():
             await session.handle_action(
                 PlayerActionRequest(action_type="MC_MULLIGAN_DECISION", player_id=human, keep=True))
+        waiting, choice = session._pending_choice_future, session.game.get_pending_choice_for_player(human)
+        if waiting is not None and not waiting.done() and session._pending_choice_player_id == human and choice:
+            first = [o.get("id") if isinstance(o, dict) else o for o in choice.options[:choice.min_choices]]
+            await session.handle_choice(choice.id, human, first)
         future = session._pending_action_future
         if future is not None and not future.done() and session._pending_player_id == human:
             if session.game.get_active_player() == human:

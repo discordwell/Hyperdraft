@@ -30,7 +30,16 @@ async def _reporting_session(stored):
     )
     session = session_manager.get_session(response.match_id)
     human = response.player_id
-    await session.start_game()
+    # The human chooses their opening Active and Bench inside start_game:
+    # each choice is answered with its first options.
+    starting = asyncio.ensure_future(session.start_game())
+    while not starting.done():
+        waiting, choice = session._pending_choice_future, session.game.get_pending_choice_for_player(human)
+        if waiting is not None and not waiting.done() and choice:
+            first = [o.get("id") if isinstance(o, dict) else o for o in choice.options[:choice.min_choices]]
+            await session.handle_choice(choice.id, human, first)
+        await asyncio.sleep(0.005)
+    starting.result()
 
     tm = session.game.turn_manager
     tm.pkm_turn_state.active_player_id = human

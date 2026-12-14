@@ -167,18 +167,35 @@ class PokemonAIAdapter:
     # ── PendingChoice integration (Phase 1a) ─────────────────────
 
     def make_choice(self, player_id: str, choice, state) -> list:
-        """Resolve a PendingChoice for an AI-controlled player.
+        """Answer a PendingChoice for a bot seat with the selected option ids.
 
-        Returns the selected option indices / target IDs, matching MTG's
-        ``ai.make_choice`` contract (see ``src/server/session.py`` and
-        ``src/engine/game.py::_process_choice``).
-
-        Real dispatch lives in ``src/ai/pokemon/choices.py``; this method
-        is the integration point for the engine. Phase 2's bias-aware
-        TRAINER_SCORERS will plug into the same dispatch path.
+        A Pokémon choice (``src/engine/pokemon_choices.py``) goes by its kind
+        to this bot's chooser, given the option ids where the chooser takes
+        them. Its pick is the answer when it is one of the options; otherwise,
+        and for a kind with no chooser, the answer is the choice's default,
+        which may be no option for a pick that allows none. Any other choice
+        (Beyond Ravnica's) goes to ``choices.dispatch_choice``.
         """
-        from .choices import dispatch_choice
-        return dispatch_choice(player_id, choice, state)
+        from src.engine.pokemon_choices import PokemonChoice, choice_kind
+
+        kind = choice_kind(choice)
+        if kind is None:
+            from .choices import dispatch_choice
+            return dispatch_choice(player_id, choice, state)
+        ids = [option["id"] for option in choice.options]
+        choosers = {
+            PokemonChoice.OPENING_ACTIVE: lambda: self.choose_setup_active(player_id, state, ids),
+            PokemonChoice.PROMOTE: lambda: self.choose_promote(player_id, state),
+            PokemonChoice.SWITCH: lambda: self.choose_promote(player_id, state),
+            PokemonChoice.BOSS_ORDERS: lambda: self.choose_boss_target(player_id, state, ids),
+            PokemonChoice.POTION: lambda: self.choose_potion_target(player_id, state, ids),
+            PokemonChoice.NEST_BALL: lambda: self.choose_nest_ball_target(player_id, state, ids),
+        }
+        chooser = choosers.get(kind)
+        picked = chooser() if chooser else None
+        if picked in ids:
+            return [picked]
+        return list(choice.callback_data.get("heuristic_pick") or [])
 
     # ── Helpers ──────────────────────────────────────────────────
 

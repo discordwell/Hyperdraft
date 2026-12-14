@@ -1,8 +1,11 @@
 /**
- * PKMChoiceModal - Trainer targeting / choice modal for Pokemon TCG.
+ * PKMChoiceModal - every choice the Pokémon engine puts to the viewer.
  *
- * Shows when a trainer card or ability requires target selection.
- * Supports choice types: pkm_select_target, pkm_discard, pkm_select_pokemon, pkm_select_energy
+ * The opening Active and Bench, a promotion, a Trainer's target, a discard
+ * and a search. An option whose id is a card the board passes (hand, in play,
+ * discard) draws as that card's face; any other option (a card in the deck,
+ * a Rare Candy pair) is a row with its label. A choice that allows none has a
+ * "None" button, and Escape answers none: the card is already played.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -85,6 +88,11 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
   }, [choice, selected, handleConfirm, optionCards, textOptions, toggleOption, onSubmit]);
 
   const canConfirm = selected.size >= choice.min_choices && selected.size <= choice.max_choices;
+  const hint = choice.min_choices === choice.max_choices
+    ? `Select ${choice.min_choices}.`
+    : choice.min_choices === 0
+      ? `Select up to ${choice.max_choices}.`
+      : `Select ${choice.min_choices} to ${choice.max_choices}.`;
 
   return (
     <AnimatePresence>
@@ -105,13 +113,7 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
         >
           {/* Title */}
           <h2 className="text-lg font-bold text-white mb-1">{choice.prompt}</h2>
-          <p className="text-gray-400 text-sm mb-4">
-            {choice.min_choices === choice.max_choices
-              ? `Select ${choice.min_choices}.`
-              : `Select ${choice.min_choices} to ${choice.max_choices}.`
-            }
-            {choice.min_choices === 0 && ' (Press Escape to cancel)'}
-          </p>
+          <p className="text-gray-400 text-sm mb-4">{hint}</p>
 
           {/* Card options */}
           {optionCards.length > 0 && (
@@ -166,7 +168,7 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
                 onClick={() => onSubmit(choice.id, [])}
                 className="px-5 py-2 bg-gray-700 text-gray-300 rounded-lg font-bold hover:bg-gray-600 transition-all"
               >
-                Cancel
+                None
               </button>
             )}
             <button

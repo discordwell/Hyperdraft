@@ -890,6 +890,7 @@ export function PKMGameBoard({
             ...(opponentActivePokemon ? [opponentActivePokemon] : []),
             ...opponentBench,
             ...hand,
+            ...myGraveyard,
           ]}
           onSubmit={onSubmitChoice}
           onCardHover={handleCardHover}
