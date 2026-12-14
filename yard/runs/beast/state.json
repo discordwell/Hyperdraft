@@ -236,27 +236,27 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 7,
+      "status": "ready",
+      "round": 9,
       "part": 0,
       "role": "look-fix",
-      "why": "6 defects still open: No route carries Act 2: the Show clears 5 acts of 40 and the Volume 0. Read again once the measuring player is trusted, and on A3's pool.; The elites are read in the lab only; no run policy buys or weighs a trophy, and The Hall Monitor cost 23 to 32 health in round 5's play.; Open dares show what they do in 13 of 53 fights: the counts reading has no move for money, so a won dare shows nothing.; The big noise shows what it does in 14 of the 24 fights it stands in: the counts reading's greedy player plays Air Horn before the big cards it reads.; The growth measure's table arm reads the census of the old content at a gate, so it reads none.; beast's leaf value prices a mid-turn state (the door, the hand's bars, the noise readers) that the search's leaf never shows it.",
+      "why": "5 defects still open: The strongest player takes Party Popper in 200 runs of 200 though the forced arms read it level with The Old Padlock (126 and 123) (LN323). Theory: the Padlock's worth (1.5 a fight) reads only the bars it leaves standing, not the holds and bursts they spare.; The Biscuit Tin wins 8.5 to 10 points of runs under the other two of Nan's three, and at 5 Hype it reads as at 3 (LN323). Theory: a reader's pay stops at one thing's nerve, so Hype past what one card spends does nothing.; The Big Reveal and Cool Down sit at the census's line under Party Popper (+0.07 and +0.09 fights a run): promise 17's floorless readers, A3's to floor or price.; Scalers still count kept starter cards: the big noise counts Hello, Everybody!; Double Up and Check the Locks count the kept Put Up Bars (finding 11). None reads too strong today.; Round 7's four small points kept as data: a prize told after the move it takes; one count told three ways; Cornered's line does not say why its number moved; two better faces only lower their Loud.",
       "work": [
         "look-fix"
       ],
-      "run": "wf_93da9157-ac2",
-      "started": "2026-12-13T23:46:29.815Z",
-      "progress": "2026-12-14T01:26:52.137Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-14T17:48:31.576Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
         "fix": 1,
         "premise": false,
-        "look": 1,
+        "look": 3,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -269,9 +269,18 @@
       "listed": {
         "bands": [],
         "defects": [
-          "A Hundred Days is worth less than Steel Bars at a boss; the probe of its theory waits on a trusted player. (waits on ask T5-end-turn-full-hand)",
-          "The fight screen does not draw The Stick of Chalk's waiting Fright; the text game says it. (waits on ask T5-chalk-shown)",
-          "The shell's shop page does not draw the kept line; the text game does. (waits on ask T5-kept-page)"
+          "The Volume has no lead of its own: 5 acts of 40 at the closed gate arm, 1 without Encore, 2 with Encore's draw read from the big noise (LN250's Volume half). (waits on ask T5-second-route)",
+          "Fork door-price is open as the named variant No Holding the Door: the reference clears 28 acts of 40 with a held door at 2 a bar and 40 with none, because it takes holds it does not need (3.9 health a fight). (waits on ask T5-held-door-search)",
+          "Most offered cards lower the starter once a place's cost is counted (LN77, LN252). (waits on ask T5-larger-deck)",
+          "On 18 maps of 300 every route meets a Hard fight (looker-first-timer F2; B5.24-harder-offered, LN22). (waits on ask T5-hard-route)",
+          "The boss tier of fights.safe-wait is unread (LN254). (waits on ask T5-wait-boss-read)",
+          "No check reads a trophy against its rivals. (waits on ask T5-trophy-strength)",
+          "A typed bare 'End turn' is echoed and logged by its key, 'endTurn:end' (S6). (waits on ask T5-typed-end-name)",
+          "The text game's shop does not say a buy or a removal ends the visit (S8). (waits on ask T5-shop-text-ends)",
+          "Twins are numbered by uid, so a fight shows Hall Moth 2 and 3 and no 1 (S9). (waits on ask T5-twin-numbers)",
+          "The chassis's words: 'Surprise!.', 'Choose a trophy:' on a leavable offer, the Read page's upgrade words, show --all's Relics and Exhausted (S10). (waits on ask T5-chassis-words)",
+          "The map says the last boss pays a card. (waits on ask T5-boss-map-pay)",
+          "The run line's block has no job. (waits on ask T5-block-job)"
         ],
         "pictures": [],
         "advisories": [
