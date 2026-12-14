@@ -390,3 +390,30 @@ async def test_a_cost_auto_paid_while_a_spell_resolves_logs_each_event_once():
     assert a.life == 19
     assert _taps(game, since) == [("Starting Town", True, town.id)]
     assert len(_logged(game, since, EventType.LIFE_CHANGE)) == 1
+
+
+def test_a_cost_auto_paid_inside_an_event_being_processed_logs_each_event_once():
+    """Nested emission: auto-pay emits while the pipeline is processing another
+    event (a listener that pays as it hears a coin flip, after the flip is
+    logged); each of auto-pay's events is logged once."""
+    game, a, _ = _game()
+    town = _put(game, a, ALL_CARDS["Starting Town"])
+    paid = []
+
+    def pay(event, state):
+        paid.append(state._game.mana_system.pay_cost(a.id, ManaCost.parse("{G}")))
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(), source="TEST", controller=a.id, priority=InterceptorPriority.REACT,
+        filter=lambda event, state: event.type == EventType.COIN_FLIP, handler=pay, duration="forever",
+    ))
+    since = len(game.state.event_log)
+    game.emit(Event(type=EventType.COIN_FLIP, payload={"result": True, "player": a.id}))
+
+    assert paid == [True]
+    assert a.life == 19
+    assert [e.type for e in game.state.event_log[since:]
+            if e.type in (EventType.COIN_FLIP, EventType.TAP, EventType.LIFE_CHANGE)] == [
+        EventType.COIN_FLIP, EventType.TAP, EventType.LIFE_CHANGE]
+    assert _taps(game, since) == [("Starting Town", True, town.id)]
