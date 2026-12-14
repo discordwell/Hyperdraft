@@ -24,7 +24,9 @@
 // chunk read from the cache or played in part does less work than a chunk played whole, so it is no fellow of one. And
 // a fence over chunks that short is the machine's scheduling, not the measure's: no chunk is named stuck before it has
 // run STUCK_LEAST_S, nor stopped before STOP_LEAST_S, however short its fellows are. With too few chunks played for a
-// fence (a measure continued from a warm cache), nothing is stopped, and a chunk is named stuck only past UNFENCED_S.
+// fence that stops (a measure continued from a warm cache), a chunk is named stuck past UNFENCED_S at the latest, and
+// stopped past UNFENCED_STOP_S (the HX check: before, it was never stopped, and a hang held its gate's job until the
+// job's own budget ran out).
 
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -42,8 +44,10 @@ export const STOP_TIMES_Q3 = 20;
  */
 export const STUCK_LEAST_S = 60;
 export const STOP_LEAST_S = 600;
-/** With no fence (too few chunks played), the age past which a running chunk is named stuck; none is stopped. */
+/** With no fence (too few chunks played), the age past which a running chunk is named stuck. */
 export const UNFENCED_S = 3600;
+/** With no fence that stops (fewer than FENCE_FULL chunks played), the age past which a running chunk is stopped. */
+export const UNFENCED_STOP_S = 3 * UNFENCED_S;
 /**
  * How often, at most, the file is rewritten while nothing starts or ends, and the fence read; sooner (half the upper
  * quartile of the chunks' times, at least BEAT_LEAST_MS) where chunks are short, so a stuck chunk is named in time.
@@ -92,7 +96,7 @@ export const FENCE_LEAST_S: FenceLeast = { stuck: STUCK_LEAST_S, stop: STOP_LEAS
 
 /** The fence over the times in seconds of chunks played whole, or why there is none. */
 export function fenceOf(times: readonly number[], least: FenceLeast = FENCE_LEAST_S): { readonly fence: Fence | null; readonly why: string | null } {
-  if (times.length < FENCE_LEAST) return { fence: null, why: `${times.length} of the ${FENCE_LEAST} chunks played whole a fence needs: none is stopped, and a chunk is named stuck only past ${UNFENCED_S / 60} min` };
+  if (times.length < FENCE_LEAST) return { fence: null, why: `${times.length} of the ${FENCE_LEAST} chunks played whole a fence needs: a chunk is named stuck only past ${UNFENCED_S / 60} min, and stopped past ${UNFENCED_STOP_S / 60} min` };
   const sorted = [...times].sort((a, b) => a - b);
   const q1 = quantile(sorted, 0.25);
   const q3 = quantile(sorted, 0.75);
@@ -109,7 +113,7 @@ export function fenceOf(times: readonly number[], least: FenceLeast = FENCE_LEAS
       stuck: Math.max(q3 + 3 * wide * iqr, 3 * wide * q3, least.stuck),
       stop: full ? Math.max(q3 + 10 * iqr, STOP_TIMES_Q3 * q3, 3 * slowest, least.stop) : null,
     },
-    why: full ? null : `${times.length} of the ${FENCE_FULL} chunks played whole a stop needs: the fence is drawn twice as wide and stops nothing`,
+    why: full ? null : `${times.length} of the ${FENCE_FULL} chunks played whole a stop needs: the fence is drawn twice as wide and stops a chunk only past ${UNFENCED_STOP_S / 60} min`,
   };
 }
 
@@ -217,8 +221,8 @@ export class ProgressFile {
   /** Reads the fence against the running chunks, stops any past the harder bound, writes the file and arms the next beat. */
   beat(): Progress {
     const p = this.read();
-    const stop = p.fence?.stop ?? null;
-    if (this.state === "running" && stop !== null) {
+    const stop = p.fence?.stop ?? UNFENCED_STOP_S;
+    if (this.state === "running") {
       for (const [id, c] of this.running) {
         const seconds = (this.now() - c.at) / 1000;
         if (seconds <= stop || this.stopped !== null) continue;

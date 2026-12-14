@@ -42,7 +42,7 @@ describe("the fence leaves out what the cache answered", () => {
       expect(r.stopped).toBeNull();
       expect(r.state).toBe("running");
     }
-    expect(p.read().fenceWhy).toMatch(/^0 of the 3 chunks played whole a fence needs: none is stopped, and a chunk is named stuck only past 60 min \(1652 done from the cache, untimed\)$/);
+    expect(p.read().fenceWhy).toMatch(/^0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min \(1652 done from the cache, untimed\)$/);
     // With no fence, an hour names it stuck, and still nothing stops it.
     at(UNFENCED_S + 1);
     const late = p.beat();
