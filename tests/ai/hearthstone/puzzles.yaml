@@ -30,7 +30,6 @@ positions:
     seat: p1
     decision: main
     why: "Cruel Taskmaster's ping and +2 Attack go on your Frothing Berserker or kill the 1-health Mana Wyrm, never on a Mirror Image."
-    after: [HS-7]
     tags: [battlecry, target]
     setup:
       seed: 110
@@ -160,7 +159,6 @@ positions:
     seat: p1
     decision: main
     why: "The Warrior is at 10. Kirin Tor Mage hits for 4 and Fireball deals 6, so both go to the face and the Berserker is ignored."
-    after: [HS-7]
     tags: [lethal, burn]
     setup:
       seed: 25
@@ -348,6 +346,7 @@ positions:
     seat: p1
     decision: main
     why: "Execute needs a damaged minion. Kor'kron Elite hits the 8/8 Ironbark Protector first; cast first, Execute finds no damaged target."
+    guarded: tests/hearthstone/test_hs7_breaks.py::test_a_spell_with_no_legal_target_is_not_offered_and_costs_nothing
     tags: [trade, removal, order]
     setup:
       seed: 2828

@@ -5,11 +5,11 @@ Checks 1-9 of docs/draft-door/wave-2/PUZ-schema.md ("The test") and the guard pr
 docs/draft-door/wave-2/PUZ-hs.md. The checks are plain functions, so the planted-fault
 tests at the bottom run them on broken copies.
 
-The legal list shows a targeted spell once, with the legacy bot's target, and a
-random-target battlecry with no target (PUZ-hs.md, "Legal now"). Where a pattern's
-targets match no listed action, a position marked ``after`` is checked against the
-list's play of that card only (the pattern without its targets), then xfails until
-the named units list every target.
+The legal list lists every move: each card at each legal target, Choose One option
+(``modes``) and board place (``placement``), and the Hero Power at each legal target.
+A position marked ``after`` waits for a named unit: where its pattern's targets match
+no listed action, it is checked against the list's play of that card only (the pattern
+without its targets), then xfails until that unit lands.
 """
 from __future__ import annotations
 
