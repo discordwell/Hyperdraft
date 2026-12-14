@@ -1682,12 +1682,6 @@
    "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
   },
   {
-   "from": "yard/packages/client/gfx/input/skins.spec.ts",
-   "pile": "shell",
-   "lines": 34,
-   "why": "skins A and B are the first game's"
-  },
-  {
    "from": "yard/packages/client/playwright.config.ts",
    "pile": "shell",
    "lines": 37,

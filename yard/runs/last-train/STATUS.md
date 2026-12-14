@@ -1,4 +1,4 @@
-# last-train: launches printed
+# last-train: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 1 | first |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | ready | 1 | first |  |  |  |
+| T5 | running | 1 | first | 6.1 h (over 3 h) |  |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -43,6 +43,11 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
+
+## Measures running
+
+- T5's job (round 1) (process 14982, since 2026-12-14T00:00:08.491Z; its log results/T5/r1/p0.job.log)
+  no progress file yet
 
 ## Open asks: 20 to the harness, 0 a stage must close, 1 with no stage named, 0 to the owner
 

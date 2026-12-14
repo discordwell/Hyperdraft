@@ -1,0 +1,74 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// Delve's sound as the shell plays it (packages/shell/src/game.ts `GameAudio`; asks G5-shell-plays, G5-shell-audio-shape,
+// answered by harness HV-c, cce8a0d78). The effects are drawn in the page by the shared synth from the game's patches
+// (audio/patches.ts), each take seeded as the audio report's renderer seeds it (packages/client/tools/audio/render-sfx.ts
+// `renderPatch`), so the page plays what the report measured. The beds are the files audio/build.ts builds from their
+// pinned downloads into audio/built/, which git ignores: a checkout that has not built them names no bed, and plays
+// none. The rules are audio/cues.ts's, given as they are.
+
+import type { GameEvent } from "../../../packages/core/src/index.ts";
+import type { AudioBed, AudioSound, GameAudio } from "../../../packages/shell/src/game.ts";
+import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
+import { bedAt } from "../../../harness/scaffold/client/audio.ts";
+import { game } from "../content/index.ts";
+import type { BedId } from "../audio/beds.ts";
+import type { DelveSound } from "../audio/cues.ts";
+import { SOUNDS, beatSound, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { PATCHES } from "../audio/patches.ts";
+import type { DelveEvent, Shape } from "./shape.tsx";
+
+/** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
+export const takeSeed = (id: DelveSound, variant: number): number => hashString(id) + variant * 7919;
+
+/** Every sound of the cue table, drawn by its patch into whatever context the shell hands it. */
+export const SOUND_TABLE: Readonly<Record<DelveSound, AudioSound>> = Object.fromEntries(
+  SOUNDS.map((id): [DelveSound, AudioSound] => {
+    const p = PATCHES[id];
+    return [id, { bus: busOf(id), variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, takeSeed(id, variant))) }];
+  }),
+) as Record<DelveSound, AudioSound>;
+
+/** The beds built in this checkout, by bed: each bed's files (`<id>.webm`, `<id>.m4a`), the first the browser plays played. */
+export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partial<Record<BedId, AudioBed>>> {
+  const files = new Map<string, string[]>();
+  for (const ext of [".webm", ".m4a"])
+    for (const [path, url] of Object.entries(built)) {
+      if (!path.endsWith(ext)) continue;
+      const id = path.slice(path.lastIndexOf("/") + 1, -ext.length);
+      files.set(id, [...(files.get(id) ?? []), url]);
+    }
+  return Object.fromEntries([...files].map(([id, f]) => [id, { files: f }]));
+}
+
+const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+
+/**
+ * The client's own row event (engine.tsx `rowBlock`) has no cue of the engine's, and `soundOf` reads only the engine's
+ * (it throws on this one). A card laid from the hand on a block, or lifted back, is heard by its row event, as the
+ * beat of that move would say it (`beatSound`); the row emptied by a Work or another step says nothing. Regression (the
+ * join of block world's two lines, 2026-12-13): answered null, a lay's sound came from its beat alone, and the shell's
+ * audio spec (gfx/input/audio.spec.ts) found no step of a fight's first action whose sound an event named.
+ */
+export function eventSound(e: DelveEvent): DelveSound | null {
+  if (e.e !== "row") return soundOf(e as GameEvent);
+  if (e.from === "hand" && e.to?.startsWith("block:") === true) return "row.lay";
+  if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
+  return null;
+}
+
+export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
+  const at = bedAt(game);
+  return {
+    sounds: SOUND_TABLE,
+    beds: beds as Readonly<Record<string, AudioBed>>,
+    event: eventSound,
+    beat: beatSound,
+    at: (o) => at(o.inner),
+    bed: (page, where) => {
+      const id = bedFor(page, where);
+      return beds[id] === undefined ? null : id;
+    },
+  };
+}
+
+export const audio: GameAudio<Shape> = audioOf(BEDS);

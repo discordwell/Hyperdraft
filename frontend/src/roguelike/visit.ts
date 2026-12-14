@@ -46,16 +46,28 @@ interface SaveFormat {
   v: number;
   schema: number;
   contentHash: string;
+  /**
+   * The content hashes of tunings the game retired: the build continues a save carrying one, whatever schema it was
+   * written at. Absent from a build older than the field.
+   */
+  retired?: string[];
 }
 
 function isSaveFormat(x: unknown): x is SaveFormat {
   const f = x as Partial<SaveFormat> | null;
-  return typeof f?.key === 'string' && typeof f.v === 'number' && typeof f.schema === 'number' && typeof f.contentHash === 'string';
+  return (
+    typeof f?.key === 'string' &&
+    typeof f.v === 'number' &&
+    typeof f.schema === 'number' &&
+    typeof f.contentHash === 'string' &&
+    (f.retired === undefined || (Array.isArray(f.retired) && f.retired.every((h) => typeof h === 'string')))
+  );
 }
 
 /**
  * Whether the text saved under the format's key is a run the game will continue: written by this build (the game
- * refuses a save from another build, which every content change makes), with a run that is not over.
+ * refuses a save from another build, which every content change makes) or under a tuning the build lists as retired,
+ * with a run that is not over.
  */
 export function continuable(saved: string, format: SaveFormat): boolean {
   try {
@@ -65,10 +77,11 @@ export function continuable(saved: string, format: SaveFormat): boolean {
       contentHash?: unknown;
       state?: { run?: unknown; screen?: { screen?: unknown } };
     } | null;
+    const thisBuild = env?.schema === format.schema && env.contentHash === format.contentHash;
+    const retired = typeof env?.contentHash === 'string' && (format.retired ?? []).includes(env.contentHash);
     return (
       env?.v === format.v &&
-      env.schema === format.schema &&
-      env.contentHash === format.contentHash &&
+      (thisBuild || retired) &&
       env.state?.run != null &&
       env.state.screen?.screen !== 'over'
     );

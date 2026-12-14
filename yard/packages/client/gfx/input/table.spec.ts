@@ -17,6 +17,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { dragPlay } from "../../e2e/drag-play.ts";
 import { endTurnPlan, observe, parseSpendPayload, spendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
@@ -132,6 +133,29 @@ test.describe("drinking's marks", () => {
       expect(errors).toEqual([]);
     });
   }
+});
+
+test("Duck blocks only after a drag out of hand, not a click or a release back in hand", async ({ page }) => {
+  const errors = await open(page, "v2-first-turn", SIZES[0]);
+  const hand = await handOf(page);
+  const duck = hand.find((card) => card.name === "Duck")!.uid;
+  const card = page.locator(`[data-select="${duck}"]`);
+  await card.click({ position: { x: 12, y: 60 } });
+  await page.locator(`[data-action-key="play:${duck}"]`).click();
+  expect(await handOf(page)).toEqual(hand);
+  const from = (await card.boundingBox())!;
+  const point = { clientX: from.x + 12, clientY: from.y + from.height / 2, pointerId: 42, isPrimary: true };
+  await card.dispatchEvent("pointerdown", point);
+  await page.evaluate((point) => {
+    const stage = document.querySelector('[data-region="stage"]')!.getBoundingClientRect();
+    window.dispatchEvent(new PointerEvent("pointermove", { ...point, clientX: stage.x + stage.width / 2, clientY: stage.y + stage.height / 2 }));
+    window.dispatchEvent(new PointerEvent("pointerup", point));
+  }, point);
+  expect(await handOf(page)).toEqual(hand);
+  await expect(card).toBeVisible();
+  await dragPlay(page, duck, null);
+  await expect.poll(() => handOf(page)).toEqual(hand.filter((card) => card.uid !== duck));
+  expect(errors).toEqual([]);
 });
 
 test("a click that selects a card leaves no play control under the pointer, wherever on the card it lands", async ({ page }) => {

@@ -94,17 +94,17 @@ const FOES = {
   maren: { name: "The Mason", place: "salt", hp: 300, night: false, role: "boss", moves: [move("Spear", "reach", reach(12, 2)), move("Call the Watch", null, call("watch")), move("Stand", null, guard(24), rise(3)), move("Break", "club", batter(26))] },
   // The Old Country (`hall`)
   // "Close Ranks" is their rows (story 12).
-  household: { name: "King's Folk", place: "hall", hp: 75, night: false, role: "regular", moves: [move("Strike", "fist", hit(12)), move("Two Blows", "fist", hit(7, 2)), move("Close Ranks", null, guard(12))] },
+  household: { name: "King's Miner", place: "hall", hp: 75, night: false, role: "regular", moves: [move("Strike", "fist", hit(12)), move("Two Blows", "fist", hit(7, 2)), move("Close Ranks", null, guard(12))] },
   tender: { name: "Mender", place: "hall", hp: 200, night: false, role: "regular", moves: [move("Hammer", "club", batter(16)), move("Tend", null, guard(20), rise(3)), move("Tongs", "hook", hit(9, 3))] },
   // The elite pair: where A4 builds the Shield-bearer (story 12).
   tender2: { name: "Mender", place: "hall", hp: 230, night: false, role: "elite", moves: [move("Hammer", "club", batter(16)), move("Tend", null, guard(20), rise(3)), move("Tongs", "hook", hit(9, 3))] },
   hungry: { name: "Lamp-eater", place: "hall", hp: 110, night: false, role: "regular", moves: [move("Reach", "reach", reach(17)), move("Grasp", "reach", reach(8, 2)), move("Feed", null, rise(4))], weights: [5, 3, 2] },
   // The King: his cycle starts on his double blow (the simulation's), so the first is an opener that the shield takes
-  // off. His call brings his folk unless the kit holds the horn; his own moves stay live on every run (story 7.4).
+  // off. His call brings his miners unless the kit holds the horn; his own moves stay live on every run (story 7.4).
   stowe: {
     name: "The King", place: "hall", hp: 600, night: false, role: "boss", mends: 12,
     opener: move("Blow", "fist", { k: "unless", piece: "warmth", parts: [hit(16, 2)] }),
-    moves: [move("Call Up His Folk", null, { k: "unless", piece: "song", parts: [call("household")] }), move("Stand in the Dark", null, guard(35), rise(4)), move("The Great Blow", "reach", reach(40)), move("Blow", "fist", hit(16, 2))],
+    moves: [move("Call a Miner", null, { k: "unless", piece: "song", parts: [call("household")] }), move("Stand in the Dark", null, guard(35), rise(4)), move("The Great Blow", "reach", reach(40)), move("Blow", "fist", hit(16, 2))],
   },
 } as const satisfies Record<string, Foe>;
 

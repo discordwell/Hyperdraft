@@ -160,25 +160,25 @@
       }
     },
     "T3": {
-      "status": "ready",
-      "round": 3,
+      "status": "done",
+      "round": 2,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL fast tests (139.8 s): Test Files 1 failed | 395 passed (396); Tests 1 failed | 5935 passed | 2 expected fail | 23 skipped | 2 todo (5963) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T3.pnpm-game.log))",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The first part of the gate's words, the module's contract fits, is not met in two places the referee names (results/T3/r1/p0/referee.md, G1 and G2). G1, worst 3: the gods' offer is a hub act, and the contract's hub is an act that is taken, so every harness player takes every gift, which the page's own probe reads as the worst arm (18 and 19 runs won of 200 against 29 and 32 for judgement), and every run measure from T4 on would read that arm; the page must say how a measuring player answers the offer (its hub.menu states the judgement rule for a measuring player, or it rests on ask T3-hub-refuse with what T4 does until it is answered). G2, worst 2: three members are used for what they do not carry (endTurn.forecast returns card fires, not the landing's hit, among them). Both are mended on the page; no new drafts are asked for. The other two parts hold: four growth systems, and the debt module writes none of the line's state.)",
       "work": [
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-13T23:52:30.342Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-13T18:39:40.587Z",
+      "progress": "2026-12-13T23:56:53.621Z",
+      "merged": "e6b0911887cddaf4394da5e53173e2000c981b98",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -198,7 +198,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -206,15 +206,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_69d65497-fd0",
+      "started": "2026-12-14T00:00:07.569Z",
+      "progress": "2026-12-14T00:00:07.569Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

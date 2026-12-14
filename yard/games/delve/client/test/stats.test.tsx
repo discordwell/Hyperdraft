@@ -83,7 +83,7 @@ function drawer(o: DelveObs): string {
   if (!b.ok) throw new Error("no box");
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.loadFixture({ inner: RUN[0]!, row: [] });
-  const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, scene: 0, rested: 0, shell: {} as ShellState };
+  const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState };
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Stats, { box: b.box, model, send: () => undefined })));
 }
 

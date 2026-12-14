@@ -133,6 +133,7 @@ art-runs/yard-noir/review/play-build-*/
 # delve's pictures and their history are kept, in Git LFS (yard new).
 !art-runs/yard-delve/
 art-runs/yard-delve/review/play-build-*/
+art-runs/yard-delve/review/play-slice-*/
 # beast's pictures and their history are kept, in Git LFS (yard new).
 !art-runs/yard-beast/
 art-runs/yard-beast/review/play-build-*/
@@ -142,3 +143,5 @@ art-runs/yard-last-train/review/play-build-*/
 # only-skating's pictures and their history are kept, in Git LFS (yard new).
 !art-runs/yard-only-skating/
 art-runs/yard-only-skating/review/play-build-*/
+art-runs/yard-delve/review/built-prototypes/
+art-runs/yard-delve/review/voxel-style-*/

@@ -7,7 +7,7 @@
 //   loop could not move onto frames (notes/loops-gfx.notes.md lists every test and where it went): the whole Act 1 runs
 //   and every example clicked with the cue census (act1.spec), SPEC §15's acceptance list (acceptance.spec), sound
 //   following a played run (audio.spec), and a lost run's account (run-screens, screens). Its arguments and environment
-//   pass through (YARD_ART_OUT, YARD_E2E_PORT, YARD_E2E_SKIN, a spec's name).
+//   pass through (YARD_ART_OUT, YARD_E2E_PORT, a spec's name).
 // - A game the shell draws: its build (packages/shell/bin/build.ts), then the whole-game test (loops/whole.ts): the
 //   whole game from the title to an ending by the game's own gestures, the sim's expert choosing, in step with a
 //   headless copy of its engine, on each difficulty at two window sizes, each run's record replayed to its final state,

@@ -1,14 +1,12 @@
 // Delve's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action: a hand
 // card picked up by a click, waiting for a block's click (a drag needs none); the card the forge raised on its page; a
-// fight's opening; the health a fight's end or a rest gave back; and how far the player has gone through what the run
-// plays over the page (an act's seam, the scenes of the row the map came to, a won run's ending: the state keeps them,
-// and the save keeps how far the player has gone on through them, so a reload shows only those not yet read). The model
-// is what a player may see, the numbers as presented, and those. A step clears the pick and the pictures gone through; a
-// pick whose card left the hand, or was laid, goes; Escape lets go of it.
+// fight's opening; and the health a fight's end or a rest gave back. The model is what a player may see, the numbers as
+// presented, and those. A step clears the pick; a pick whose card left the hand, or was laid, goes; Escape lets go of
+// it. Nothing is played over the page: the story's interruptions were taken out at the owner's ask (2026-12-13, through
+// Codex: no intro, no row scene, no act seam's or ending's pictures).
 
-import type { CardView, EndingPanel } from "../../../packages/core/src/index.ts";
+import type { CardView } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { game } from "../content/index.ts";
 import { forgeOffers, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
@@ -18,7 +16,7 @@ import { HINT_IDS, actWord } from "./shape.tsx";
 // G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
 // (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
 // `hintsAfter`) and a reload keeps them (`kept`); Escape closes the peek, then lets go of the pick.
-const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0, peek: null, hintsDone: [], credits: false };
+const NONE: Local = { aim: null, raised: null, opening: null, rested: 0, peek: null, hintsDone: [], credits: false };
 
 /** The hints done as a save keeps them: ids of the game's hints, in order, each once. */
 const hintsRead = (raw: unknown): readonly HintId[] | null => {
@@ -145,12 +143,6 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
   return step.before.inner.run.deck.find((c) => (c.uid as unknown) === uid) ?? null;
 }
 
-/** The client's own staging, a lay or a lift: no step of the pack's, so what the run plays over the page stays as it was. */
-const staging = (a: Committed<Shape>["action"]): boolean => a.t === "lay" || a.t === "lift";
-
-/** A core panel as the shell's scene draws it: its picture and its lines, a narrated line said by no one. */
-export const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
-
 /** Escape (`Slice.cancel`): a peek held open closes, else the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
@@ -169,7 +161,6 @@ export const slice: Slice<Shape> = {
     opening: i.local.opening,
     healed: i.local.healed ?? 0,
     gained: i.local.gained ?? null,
-    scene: i.local.scene,
     rested: i.local.rested,
     peek: i.local.peek ?? null,
     hintsDone: i.local.hintsDone ?? [],
@@ -183,8 +174,6 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: msg.card };
       case "drop":
         return { ...local, aim: null };
-      case "scene":
-        return { ...local, scene: local.scene + 1 };
       case "rested":
         return { ...local, rested: msg.heal };
       case "peek":
@@ -193,27 +182,33 @@ export const slice: Slice<Shape> = {
         return { ...local, credits: true };
     }
   },
-  // The pictures gone on from are kept too: the state keeps what the run plays until the next step, and a reload played
-  // them again from the first (G2 r1 p1, looker-first-timer F5: a scene read, then the run continued from the title, opened
-  // under the same scene each time). Every local message writes the save again (the shell's store), CONTINUE's among them.
-  // What a fight's end gave back and put in the run is kept too, while its reward stands, so a reload there still says it
+  // Every local message writes the save again (the shell's store), CONTINUE's among them. What a fight's end gave back and
+  // put in the run is kept, while its reward stands, so a reload there still says it
   // (G2 r2, looker-first-timer F10: after a reload on the reward page, "+15 gold +4 ore" was gone from beside "You won
   // the fight.").
+  // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
-    write: (local) => ({ hintsDone: local.hintsDone ?? [], scene: local.scene, healed: local.healed ?? 0, gained: local.gained ?? null }),
+    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null }),
     read: (raw) => {
-      const hintsDone = hintsRead(raw);
-      if (hintsDone === null) return null;
-      const r = raw as { readonly scene?: unknown; readonly healed?: unknown; readonly gained?: unknown };
+      if (typeof raw !== "object" || raw === null) return null;
+      const r = raw as { readonly healed?: unknown; readonly gained?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone, scene: count(r.scene), healed: count(r.healed), gained: gainedRead(r.gained) };
+      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained) };
+    },
+  },
+  // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
+  // dfadb46ca). Regression (the join of block world's two lines, 2026-12-13): they rode the save, which a new run
+  // replaces, so every new run showed every first-fight hint again.
+  device: {
+    write: (local) => ({ hintsDone: local.hintsDone ?? [] }),
+    read: (raw, local) => {
+      const kept = hintsRead(raw) ?? [];
+      return { ...local, hintsDone: HINT_IDS.filter((h) => kept.includes(h) || (local.hintsDone ?? []).includes(h)) };
     },
   },
   // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
   // 2026-12-09, looker-first-timer F11: after a raise the forge's row went and the reward's cards jumped down, and
-  // nothing showed the card raised). The pictures a step of the pack's plays are the step's own: none has been gone on
-  // from yet. A lay or a lift keeps the pictures (`DelveState.seam`, the core's row scenes), and the count gone through
-  // with them. Regression (A1 r2 verifier finding 1): each card laid or lifted played every picture over the fight again.
+  // nothing showed the card raised).
   onStep: (step, local) => {
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
@@ -226,7 +221,6 @@ export const slice: Slice<Shape> = {
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       healed: healedOf(step, local),
       gained: gainedOf(step, local),
-      scene: staging(step.action) ? local.scene : 0,
       rested: restedOf(step),
       peek: null,
       hintsDone: hintsAfter(step, local.hintsDone ?? []),

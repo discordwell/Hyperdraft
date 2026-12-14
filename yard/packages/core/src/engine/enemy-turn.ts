@@ -54,7 +54,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     bleed(es, { unit: "enemy", uid });
     const intent = e.intent;
     if (enc.outcome === null && enemyByUid(es, uid) !== null && intent !== null && !intent.hesitate) {
-      const action = actionDef(patternOf(es.game, es, actor), intent.action);
+      const action = actionDef(patternOf(es.game, es, actor), intent.action, es.run.difficulty);
       watch?.(es, actor, "runs");
       runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
       watch?.(es, actor, "ran");
@@ -70,7 +70,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     watch?.(es, actor, "comes");
     log.open("sceneAct", "Scene");
     watch?.(es, actor, "runs");
-    runEffect(es, actionDef(pattern, scene.action).effect, { source: { src: "scene" }, target: null, subject: null, paired: false }, null);
+    runEffect(es, actionDef(pattern, scene.action, es.run.difficulty).effect, { source: { src: "scene" }, target: null, subject: null, paired: false }, null);
     watch?.(es, actor, "ran");
     log.close();
     if (enc.outcome !== null) return;
