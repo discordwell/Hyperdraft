@@ -463,6 +463,12 @@ function columnButton(index: number): HTMLElement {
   return within(section).getAllByRole('button')[index];
 }
 
+// Picks the first mob whose button reads "Attack", then a column (index 0 to 2).
+function pickNext(column: number) {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Attack' })[0]);
+  fireEvent.click(columnButton(column));
+}
+
 describe('MCGameBoard attacks', () => {
   const mobs = [mob('z1', 'Zombie'), mob('z2', 'Spider')];
 
@@ -470,10 +476,9 @@ describe('MCGameBoard attacks', () => {
     const onAttack = vi.fn();
     renderBoard({ mobs, canUseMob: () => true, onAttack });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Attack' })[0]);
-    fireEvent.click(columnButton(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Attack' }));
-    fireEvent.click(columnButton(2));
+    pickNext(1);
+    expect(onAttack).not.toHaveBeenCalled();
+    pickNext(2);
     expect(onAttack).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Col 2' })).toHaveAttribute('title', 'Attacks column 2. Click to remove');
 
@@ -490,10 +495,8 @@ describe('MCGameBoard attacks', () => {
   it('removes a picked mob when its button is clicked', () => {
     const onAttack = vi.fn();
     renderBoard({ mobs, canUseMob: () => true, onAttack });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Attack' })[0]);
-    fireEvent.click(columnButton(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Attack' }));
-    fireEvent.click(columnButton(2));
+    pickNext(1);
+    pickNext(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'Col 2' }));
     expect(screen.getByRole('button', { name: 'Attack 1' })).toHaveAttribute('title', 'Send 1 attacker');
@@ -504,8 +507,7 @@ describe('MCGameBoard attacks', () => {
 
   it('clears the picks when the turn passes', () => {
     const { rerender } = renderBoard({ mobs, canUseMob: () => true });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Attack' })[0]);
-    fireEvent.click(columnButton(0));
+    pickNext(0);
     expect(screen.getByTitle('Send 1 attacker')).toBeInTheDocument();
 
     rerender({ mobs, canUseMob: () => false, isMyTurn: false });
