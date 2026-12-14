@@ -211,9 +211,11 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
 }
 
 /** A picked-up card's lay on a flatcar, by a press on the flatcar: what a drag onto it does. */
-function LayHere(props: { readonly name: string; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect }) {
+function LayHere(props: { readonly name: string; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect }) {
   const tip = useTip({ title: `Flatcar ${props.flatcar}`, line: `Lay ${props.name} here. It couples on when you end the turn.` });
-  return <ActionButton actionKey={props.actionKey} tip={tip} control="lay-here" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 4 }}>{null}</ActionButton>;
+  // The press takes the card out of the hand onto its flatcar (page.says-true named this control with no claim).
+  const says = saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [props.actionKey] });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="lay-here" attrs={says} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 4 }}>{null}</ActionButton>;
 }
 
 /** A count the train keeps on its vehicle: the engine's Heat, the caboose's Drag. */
@@ -360,7 +362,7 @@ export function Fight(props: Props) {
       })}
       {aimLays.map((x) => {
         const spot = l.cars[x.flatcar - 1];
-        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} />;
+        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} />;
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
       {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line="That many of your rearmost cars sit out the next run. A highball clears it." />}

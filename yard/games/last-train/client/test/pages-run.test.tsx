@@ -201,7 +201,7 @@ describe("the pages between fights", () => {
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
-    expect(html).toContain(story.strings!.find((x) => x.path === `shop/act-${m.obs!.inner.run.act}`)!.text.replace(/'/g, "&#x27;"));
+    saysWhole(html, story.strings!.find((x) => x.path === `shop/act-${m.obs!.inner.run.act}`)!.text);
     // Each price drawn is said of the action that pays it (B5.29-page-says).
     const o = m.obs!.inner;
     if (o.screen.view !== "fence") throw new Error("not the shop");
@@ -226,9 +226,34 @@ describe("the pages between fights", () => {
     const html = draw(m, Rest);
     expectPage(m, html);
     expect(html).toContain(`+${heal}`);
-    expect(html).toContain(story.strings!.find((x) => x.path === "water/line")!.text.replace(/'/g, "&#x27;"));
+    saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
+  });
+
+  // screen.dress (L61-dress, the early slice's gate, 2026-12-14): Clinker's water tower line was one caption of 15 words
+  // with his name, the Cash Cow's of 17. Each is said a sentence a caption, every word of the bible's kept, and no
+  // caption over a page holds more than twelve words with its speaker's name.
+  it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
+    const shop = draw(modelOf(seen.shop!), Shop);
+    const { after, before } = seen.rest!;
+    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp } }), Rest);
+    for (const html of [shop, rest]) {
+      const caps = captionsOf(html);
+      expect(caps.length).toBeGreaterThan(0);
+      for (const c of caps) expect(c.split(/\s+/).filter((w) => w !== "").length, c).toBeLessThanOrEqual(12);
+    }
   });
 });
+
+/** Each caption a page draws, as the words a player reads in it (its speaker's name and its line). */
+function captionsOf(html: string): string[] {
+  return [...html.matchAll(/<p data-caption=""[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim());
+}
+
+/** The page says a bible line whole: every sentence of it, in order, in its captions. */
+function saysWhole(html: string, line: string): void {
+  const said = captionsOf(html).join(" ");
+  for (const sentence of line.match(/[^.?!]+[.?!]+/g) ?? [line]) expect(said).toContain(sentence.trim());
+}
 
 describe("the run's end", () => {
   it("draws the run won with the money on screen and TITLE", () => {

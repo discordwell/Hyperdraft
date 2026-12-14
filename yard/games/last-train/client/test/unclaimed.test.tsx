@@ -18,8 +18,11 @@ const frameOf = (id: string) => {
   return f;
 };
 
-/** The frames read: the fight as it opens, and the same turn with a card marked to lay. */
-const FRAMES = ["fight", "fight-lay"] as const;
+/**
+ * The frames read: the fight as it opens, the same turn with a card marked to lay, and a card picked up (its flatcars
+ * drawn as the presses that lay it: page.says-true named them with no claim, the early slice's gate, 2026-12-14).
+ */
+const FRAMES = ["fight", "fight-lay", "fight-aim"] as const;
 
 describe("a control no claim names", () => {
   it("is none on the fight's hand or its marked lay, each of whose controls says what it does", () => {

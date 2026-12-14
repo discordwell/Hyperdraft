@@ -417,6 +417,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       // tower at a health it heals).
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
       push(`run-${kinds}`, lt(own(s)));
+      // The first board with two ways on or more: the chart's choice, read against the act ahead (screen.map-shows-ahead
+      // read nothing while the only run frames offered one lead each).
+      if (o.legal.filter((l) => l.action.t === "follow").length >= 2) push("run-ways", lt(own(s)));
       for (const [what, id] of [["rest", "rest"], ["fence", "shop"], ["study", "shed"]] as const) {
         if (has(id)) continue;
         const l = o.legal.find((x) => x.action.t === "offDuty" && x.action.what === what);

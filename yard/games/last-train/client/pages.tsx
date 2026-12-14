@@ -85,10 +85,10 @@ function Price(props: { readonly n: number; readonly on: readonly string[]; read
 }
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
-function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords }) {
+function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean }) {
   const tip = useTip(props.tip ?? { title: props.face.name, line: "" });
   const why = useTip(props.why ?? { title: props.face.name, line: "" });
-  const card = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips />;
+  const card = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
   if (props.actionKey === null)
     return (
       <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", opacity: 0.45 }}>
@@ -126,6 +126,16 @@ const rowsOf = (size: { readonly w: number; readonly per: number }, gap = 8): CS
 /** A line said on a page, by who says it: the bible's words, drawn as captions are. */
 function Lines(props: { readonly lines: readonly Said[] }) {
   return <Captions lines={props.lines} words="story" by={{ words: "screen" }} />;
+}
+
+/**
+ * One speaker's line said over a page in breaths: a caption a sentence, the speaker named on the first. The bible's
+ * words, every one kept; a caption over the stage holds at most twelve words (screen.dress, L61-dress: the stoker's
+ * water tower line held 15 with his name, the Cash Cow's 17).
+ */
+export function breaths(by: string, text: string): Said[] {
+  const parts = text.match(/[^.?!]+[.?!]+["')]*\s*|[^.?!]+$/g)?.map((x) => x.trim()).filter((x) => x !== "") ?? [text];
+  return parts.map((t, i) => ({ by: i === 0 ? by : null, text: t }));
 }
 
 /** An offered card: large enough that its name and words read whole. */
@@ -197,7 +207,7 @@ export function Reward(props: Props) {
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
 /** The rest's note over the chart: what the water tower healed, and Clinker's line. */
-const NOTE_H = 64;
+const NOTE_H = 84;
 
 /** A water stop just taken: what it healed and Clinker's line, over the chart, whose ways go on from it. */
 export function Rest(props: Props) {
@@ -211,7 +221,7 @@ export function Rest(props: Props) {
           <Glyph name="water" size={40} />
           <span>+{heal}</span>
         </span>
-        <Lines lines={[{ by: castName("stoker"), text: bible("water/line") }]} />
+        <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
       </div>
       <TrainBar model={props.model} send={props.send} />
     </div>
@@ -240,11 +250,13 @@ export function Shop(props: Props) {
   const fit = Math.min(1, (props.box.size.w - 48) / Math.max(1, natural));
   const card = { w: Math.floor(SHOP_CARD.w * fit), h: Math.floor(SHOP_CARD.h * fit) };
   const relicW = Math.floor(SHOP_RELIC * fit);
-  const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - BAR_H - 44 - card.h - 40 - 110), { w: 96, h: 134 });
+  // Her pick of Daisy's deck at the hand's size where the page has room, so a long card's words fit its face (the Ash
+  // Hopper's ran 45 px past a 96 px face at 1024 by 768, screen.clipping).
+  const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - BAR_H - 44 - card.h - 40 - 110), { w: 120, h: 170 });
   const line = bible(`shop/act-${o.run.act}`);
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
-      <Lines lines={[{ by: castName("trader"), text: line }]} />
+      <Lines lines={breaths(castName("trader"), line)} />
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
         {s.cards.map((c, i) => {
           const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
@@ -253,7 +265,7 @@ export function Shop(props: Props) {
               {c.sold ? (
                 <SoldSlot w={card.w} h={card.h} />
               ) : (
-                <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={card.w} h={card.h} tip={{ title: `Buy ${c.card.name} for ${c.price} ${MONEY}`, line: "It goes into your deck." }} why={{ title: `${c.card.name}: ${c.price} ${MONEY}`, line: `You have ${o.run.gold}.` }} />
+                <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={card.w} h={card.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price} ${MONEY}`, line: "It goes into your deck." }} why={{ title: `${c.card.name}: ${c.price} ${MONEY}`, line: `You have ${o.run.gold}.` }} />
               )}
               {!c.sold && <Price n={c.price} on={k === null ? [] : [k]} tip={{ title: `${c.price} ${MONEY}`, line: "What she asks for it." }} dim={k === null} />}
             </div>
@@ -284,7 +296,7 @@ export function Shop(props: Props) {
           </span>
           <div data-zone={ZONE.remove} style={rowsOf(deckSize)}>
             {removals.map(({ c, k }) => (
-              <OfferedCard key={c.uid} face={c} uid={c.uid as unknown as number} actionKey={k} zone={ZONE.remove} w={deckSize.w} h={deckSize.h} tip={{ title: `Remove ${c.name} for ${s.removalPrice} ${MONEY}`, line: "Gone from your deck for good." }} why={{ title: c.name, line: "She can't take this one." }} />
+              <OfferedCard key={c.uid} face={c} uid={c.uid as unknown as number} actionKey={k} zone={ZONE.remove} w={deckSize.w} h={deckSize.h} kindWord={false} tip={{ title: `Remove ${c.name} for ${s.removalPrice} ${MONEY}`, line: "Gone from your deck for good." }} why={{ title: c.name, line: "She can't take this one." }} />
             ))}
           </div>
         </div>
