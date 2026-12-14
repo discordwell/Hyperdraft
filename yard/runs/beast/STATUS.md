@@ -3,7 +3,7 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 68.2 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 13 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 69.3 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T5 14.1 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 114 rows; 100 taken, 14 placed, 0 open, 0 red.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 7 | look-fix | 8.9 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
+| T5 | gating | 8 | look-fix | 1.1 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r8/p0/looker-screen.md (S1..S11 this round's numbering). Lane clean |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -46,12 +46,10 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- T5's gate's measures (round 7) (process 39385, since 2026-12-14T08:41:39.347Z; its log jobs/T5/r7/gate/f5ecd96df6dd.log)
+- T5's gate's measures (round 8) (process 51585, since 2026-12-14T15:50:20.759Z; its log jobs/T5/r8/gate/8bc900a0b0bb.log)
   no progress file yet
-- discover:census: 233 of 2040 chunks done; oldest running census 233 (strongest:card:beast_selfie, seeds 1000913 to 1000976) for 108 s; STOPPED WITHOUT A WORD: process 40684 is gone, last heard 94 s ago (lab/census.progress.json)
-    a chunk is stuck past 41 s (the fence over 233 finished chunks, Q3 14 s), and stopped past 5 min
 
-## Open asks: 20 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
+## Open asks: 28 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -77,6 +75,14 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-target-slot (to harness, about yard/packages/protocol/src/names.ts): A target is named two ways in one fight's text (beast T5 r5, player-model-d run3 line 36 and run1): the action list names it by 
 - T5-kept-page (to harness, about yard/packages/shell): The shop's page names the cards whose last copy Nan never takes, with the game's why (beast promise 14, 'her page says why'; T5 r5 finding F11). C
 - T5-boss-map-pay (to harness, about yard/packages/protocol/src/text.ts): The map's 'Ahead:' line says 'Boss, a card' on the last act's boss, whose door ends the run with 'The run is won.' and no reward
+- T5-wait-boss-read (to harness, about yard/harness/checks/fights/safe-wait.check.ts): fights.safe-wait still leaves beast's boss tier unread after HX-b's answer to T5-wait-boss-tier: fought from each a
+- T5-trophy-strength (to harness, about yard/harness/checks/bold/far-stronger.check.ts): No check reads a trophy's strength against the others (LN70: 'any one ability that is much more powerful than the
+- T5-typed-end-name (to harness, about yard/packages/protocol/src/names.ts): A turn's end typed in the module's words is echoed and logged by its key, not its name (beast T5 r8, looker-screen S6): with 
+- T5-shop-text-ends (to harness, about yard/packages/protocol/src/text.ts): In the text game a buy or a removal at the shop can end the visit with no warning (beast T5 r8, looker-screen S8): the action 
+- T5-twin-numbers (to harness, about yard/packages/protocol/src/names.ts): Twins are numbered by uid, so a fight shows 'Hall Moth 2' and 'Hall Moth 3' and never a Hall Moth 1 (beast T5 r8, looker-screen
+- T5-chassis-words (to harness, about yard/packages/protocol/src/text.ts): Words the chassis prints (beast T5 r8, looker-screen S10): (1) a name that ends in '!' takes a full stop after it, 'Night Guard
+- T5-hard-route (to harness, about yard/packages/core/src/run/map.ts): On some maps every route meets a Hard fight (beast T5 r8, looker-first-timer F2): on the first 300 dev seeds on Hard, 18 maps (6%) 
+- T5-held-door-search (to harness, about yard/packages/sim/src/turn-search.ts): The forks' reference player (sim makeBot t2 with probes and distinct, the boss searched four turns ahead; beast players/fo
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi

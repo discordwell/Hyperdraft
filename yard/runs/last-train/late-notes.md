@@ -397,3 +397,57 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: By row LN374 the art is Codex's and its first pass is on the trunk (merge 1482cff96, Codex's commit dc1df935a): 139 pictures under art-runs/yard-last-train/final/night-line by the content's keys (every foe in idle, attack and hit; each card's picture and its car at rest and at work; the fittings; logo.last_train, logo.cowtrain and logo.cowtrans, sources in games/last-train/art/marks) with no catalog or manifest edit, so T7 lists them where the gate's art checks read finals, wires the three logo keys by name, keeps every such file when finals are made again from the sample table, paints none of its own, and treats the smoke lilac #BCA2FA Codex named as the ash cards' paint.
 - placed: T7
+
+## LN377
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data.
+- quote: This is a gate that you don't need to run repeatedly. This is not the kind of gate that you run through and then it's like, "Okay one thing failed so you run through the gate again."
+- mark: instruction, kept
+- placed: T5
+
+## LN378
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: After a fix round a measure is made again only for the content the round changed (the cards, fittings, foes and fights whose rules or numbers moved, and what reads them); a reading of unchanged content stands.
+- quote: Can you measure the changed content only when you've done a fix round?
+- mark: instruction, kept
+- placed: T5
+
+## LN379
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: On a run's map or board a stretch with one way on is fine, since a choice may lock the player in for a while, and only a page that draws a single option as if it were a choice is a fault.
+- quote: One way on is fine. Look at the Slay the Spire maps. Often you make a choice and that locks you in for a little bit.
+- mark: verdict, kept
+- placed: T5
+
+## LN380
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: No single card wins a run by itself; a card that is far more powerful than the others is allowed and is not a fault by that alone.
+- quote: Cruise, yeah. No one card should be run-winning by itself but you definitely can't have cards that are more powerful.
+- mark: verdict, kept
+- placed: T5
+
+## LN381
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art.
+- quote: Generally you want the rules, you want the mechanics before the art. If you are changing a core mechanic, like in the Beast, you would have to change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for those cards. You don't need to change the art overall.
+- mark: instruction, kept
+- placed: T7
+
+## LN382
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back.
+- quote: I do like the premise of getting to a playable game quickly and then continuing to iterate on and run fix rounds on that.
+- mark: philosophy, kept
+- placed: T5
