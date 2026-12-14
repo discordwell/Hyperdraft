@@ -44,3 +44,10 @@ Each theory before its run. Scratch: yard-hx-scratch/hy-a/check/.
 - Claim 6/8: commands step 1 (28 asks) run twice on this branch's copies: rc 0, 8 files, second run byte-identical;
   open 138 -> 110 (delve 39->36, beast 52->51, last-train 23->11, only-skating 24->12). Restored.
 - 10 asks filed since the plan, none given to a builder (beast 8, last-train LN382-holder, only-skating T5-boss-elites).
+- Box batch 2 and 3 (my plants at HEAD; each fix taken out as a commit beside HEAD, never on the branch):
+  head: gate-measures 9 of 9; hyck-estimate and job.test 15; hyck-records and records 14; hyck-census and
+  census-routes 5 (theory right: Deadwood inside the route a dud, Pyre unread with no route). My hyck-measures read
+  red twice for my own assertions (the dry run's runs folder is outside its repository; the stage has other checks):
+  mended in the test only. b48c6a116 out: gate-measures "machine halted" red (one start, not two). 5f2a584fa out:
+  job.test "full lock's own load" red. ab4cdf0ea out: gate-measures past budget and hyck-measures red (2 starts, not
+  3). HY-1a out (measuresFailed -> go): A's "failed twice" and hyck-measures red (cells read in line).
