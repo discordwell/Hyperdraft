@@ -177,3 +177,15 @@ On the second machine (2 workers; at most one call of B's at a time; other progr
   The story and art tool steps passed when run again alone.
 - `28984bd9d`: typecheck clean (31 s); standing.test.ts 6 of 6 and fight-standing.test.ts 2 of 2; the sample read
   above.
+- `28984bd9d`: `pnpm game --game four-dollars --workers 2`: 4 of 38 steps failed (1,705 s), the same files as above
+  and `page-checks.test.ts` (a 10 s hook timeout under load; 12 of 12 alone on the Mac). The first game's text digest
+  (`packages/sim/test/text-digest.test.ts`, a fast test) passed in every loop. `runlog-read.test.ts` alone on the box:
+  11 of 12 (its 60 s test took 84 s beside another program's suite); 12 of 12 alone on the Mac.
+- The trace gate's test files timed out on the box (600 s and 2,400 s, one test worker, two trace threads), as they
+  did for HY-b; the gate run by its own tool with no time limit: see the last line of this section.
+- On the Mac, one file at a time with one worker: board-ways.test.ts 4 of 4, bold-far-stronger.test.ts 14 of 14,
+  hzb-rows.test.ts 3 of 3, no-cruise.test.ts 4 of 4, ledger.test.ts 31 of 31, registry.test.ts 11 of 11; `pnpm yard
+  ledger check` ok.
+
+Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, the stop page's
+composed screens); this builder changed none of them.
