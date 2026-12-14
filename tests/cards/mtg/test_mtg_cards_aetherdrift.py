@@ -109,3 +109,22 @@ def test_monument_to_endurance_gives_each_mode_once_a_turn_per_discard():
     t.state.turn_data.clear()  # a new turn
     t.state.turn_number += 1
     assert discard(t.hand()[0], 2) == [0, 1, 2]
+
+
+@card_test(DFT, "Monument to Endurance", text_sha="8ba490d89d282a2092f5a6877b9953d1f86927b0991da37f2fb4fbf1d2c8c08d")
+@covers("• Create a Treasure token.")
+def test_monument_to_endurances_treasure_is_sacrificed_for_one_mana_of_the_colour_chosen():
+    from src.engine.mana import ManaType
+    t = Table()
+    t.card(DFT, "Monument to Endurance")
+    card = t.any_card("Mountain", ZoneType.HAND)
+    with play(t.game):
+        t.game.emit(Event(type=EventType.DISCARD, payload={"player": t.you.id, "object_id": card.id}))
+        t.answer([1])  # "Create a Treasure token."
+    treasure, = [o for o in t.battlefield(t.you) if o.name == "Treasure"]
+    assert [la.ability_id for la in t.offered(treasure)] == ["mana:0:W", "mana:0:U", "mana:0:B", "mana:0:R", "mana:0:G"]
+    assert not t.game.mana_system.taps_when_paying(treasure)  # auto-pay never sacrifices it
+    t.activate(treasure, "Add {U}")
+    assert treasure.zone != ZoneType.BATTLEFIELD
+    pool = t.game.mana_system.get_pool(t.you.id)
+    assert (pool.get_count(ManaType.BLUE), pool.get_count(ManaType.RED)) == (1, 0)

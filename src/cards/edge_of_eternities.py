@@ -29,7 +29,7 @@ from src.cards.interceptor_helpers import (
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_end_step_trigger, make_life_gain_trigger, make_tap_trigger,
     make_spell_cast_trigger, make_damage_trigger,
-    make_leaves_battlefield_trigger,
+    make_leaves_battlefield_trigger, make_targeted_etb_trigger,
     make_shockland_setup,
     make_warp_setup,
     other_creatures_you_control, other_creatures_with_subtype,
@@ -596,10 +596,10 @@ def nebula_dragon_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 
 def nova_hellkite_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters, deal 1 damage to target creature opponent controls."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Target selection required
-    return [make_etb_trigger(obj, etb_effect)]
+    """When this creature enters, it deals 1 damage to target creature an
+    opponent controls (none: nothing)."""
+    return [make_targeted_etb_trigger(obj, effect='damage', effect_params={'amount': 1},
+                                      target_filter='opponent_creature')]
 
 
 def debris_field_crusher_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3136,9 +3136,31 @@ def mightform_harmonizer_setup(obj: GameObject, state: GameState) -> list[Interc
             return False
         return CardType.LAND in entering_obj.characteristics.types
 
+    def double(choice, selected, st: GameState) -> list[Event]:
+        target = st.objects.get(selected[0]) if selected else None
+        if target is None or target.zone != ZoneType.BATTLEFIELD or target.controller != obj.controller:
+            return []
+        return [Event(type=EventType.PT_MODIFICATION,
+                      payload={'object_id': target.id, 'power_mod': get_power(target, st), 'toughness_mod': 0,
+                               'duration': 'end_of_turn'},
+                      source=obj.id)]
+
     def landfall_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: target selection + dynamic power doubling EOT
-        return []
+        """Double the power of target creature you control: it gets +X/+0,
+        X its power as this resolves. The bot doubles its strongest."""
+        from src.engine.pending_choice_helpers import create_choice_and_resolve
+        from src.engine.targeting import TargetingSystem
+        legal = [state.objects[oid] for oid in TargetingSystem(state).get_legal_targets(
+            target_creature(controller="you"), obj, obj.controller) if oid in state.objects]
+        if not legal:
+            return []
+        strongest = max(legal, key=lambda o: get_power(o, state))
+        return create_choice_and_resolve(
+            state, choice_type="target", player_id=obj.controller,
+            prompt="Mightform Harmonizer: double the power of target creature you control until end of turn",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
+            source_id=obj.id, handler=double, heuristic_pick=[strongest.id],
+        )
     return [make_etb_trigger(obj, landfall_effect, filter_fn=landfall_filter)]
 
 

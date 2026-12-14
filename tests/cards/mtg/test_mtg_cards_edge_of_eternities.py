@@ -127,3 +127,57 @@ def test_archenemys_charm_exiles_regrows_or_pumps():
     assert all(c.zone == ZoneType.HAND for c in fallen)
     charm(2, [mine.id])
     assert mine.state.counters.get("+1/+1") == 2 and has_ability(mine, "lifelink", t.state)
+
+
+def _option_ids(choice) -> list:
+    return [o["id"] if isinstance(o, dict) else o for o in choice.options]
+
+
+@card_test(EOE, "Nova Hellkite", text_sha="3dd0d2b1c1763a5528a78bc580442893bb067f648bc1cacf8e834c632b5293b8")
+@covers("When this creature enters, it deals 1 damage to target creature an opponent controls.")
+def test_nova_hellkite_deals_1_to_an_opposing_creature_as_it_enters_cast_either_way():
+    for cast_by in (None, "hand:warp"):
+        t = Table()
+        elf = t.any_card("Llanowar Elves", owner=t.opp)  # a 1/1
+        t.any_card("Llanowar Elves")  # yours: not a target
+        kite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+        t.lands("Mountain", 5)
+        t.cast(kite, ability_id=cast_by)
+        offered = []
+        with play(t.game):
+            t.resolve(answers=[lambda c: offered.extend(_option_ids(c)) or [elf.id]])
+        assert kite.zone == ZoneType.BATTLEFIELD, cast_by
+        assert offered == [elf.id] and elf.zone == ZoneType.GRAVEYARD, cast_by
+
+    # No creature an opponent controls: nothing is asked and nothing is dealt.
+    t = Table()
+    kite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    t.lands("Mountain", 5)
+    t.cast(kite)
+    t.resolve()
+    assert kite.zone == ZoneType.BATTLEFIELD and t.life(t.opp) == 20
+
+
+@card_test(EOE, "Mightform Harmonizer", text_sha="b85d54a4a5bcacfea1bbbb8f3b34845995652aac05e3ab8c6c76c7eaec219952")
+@covers("Landfall — Whenever a land you control enters, double the power of target creature you control until end of turn.")
+def test_mightform_harmonizer_doubles_the_power_of_your_creature_until_end_of_turn_when_a_land_enters():
+    from src.engine.queries import get_power, get_toughness
+    t = Table()
+    harmonizer = t.card(EOE, "Mightform Harmonizer")
+    bear = t.card(FDN, "Bear Cub")
+    bear.state.counters["+1/+1"] = 1  # a 3/3
+    t.card(FDN, "Bear Cub", owner=t.opp)  # theirs: not a target
+    t.play_land(t.any_card("Forest", ZoneType.HAND))
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: offered.extend(_option_ids(c)) or [bear.id]])
+    assert sorted(offered) == sorted([harmonizer.id, bear.id])
+    assert (get_power(bear, t.state), get_toughness(bear, t.state)) == (6, 3)
+    t._run(t.game.turn_manager._do_cleanup_step())
+    assert (get_power(bear, t.state), get_toughness(bear, t.state)) == (3, 3)
+
+    # An opponent's land entering does nothing.
+    t.any_card("Forest", ZoneType.HAND, t.opp)
+    t.enter(t.hand(t.opp)[-1])
+    t.resolve()  # nothing is asked
+    assert get_power(bear, t.state) == 3

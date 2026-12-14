@@ -6147,6 +6147,34 @@ def topmost_spell(state: GameState) -> Optional[GameObject]:
     return None
 
 
+TREASURE_TEXT = "{T}, Sacrifice this token: Add one mana of any color."
+
+
+def _treasure_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    """A Treasure token's rules text, from which the engine reads its mana
+    ability (src/engine/mana.py, ``mana_abilities``): the token's own setup,
+    run as the token is created."""
+    from src.engine import CardDefinition, Characteristics
+    token.card_def = CardDefinition(
+        name="Treasure", mana_cost="", text=TREASURE_TEXT,
+        characteristics=Characteristics(types={CardType.ARTIFACT}, subtypes={"Treasure"}),
+    )
+    return []
+
+
+def treasure_token(controller: str, source_id: Optional[str]) -> Event:
+    """Create a Treasure token for ``controller``: "{T}, Sacrifice this token:
+    Add one mana of any color." The engine offers that mana ability as an
+    action; auto-pay never takes it, so its controller sacrifices a Treasure
+    only by choosing it."""
+    return Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': controller, 'name': 'Treasure',
+        'token_data': {'name': 'Treasure', 'types': {CardType.ARTIFACT}, 'subtypes': {'Treasure'},
+                       'colors': set(), 'mana_cost': '', 'is_token': True, 'text': TREASURE_TEXT,
+                       'setup_interceptors': _treasure_rules},
+    }, source=source_id, controller=controller)
+
+
 def resolving(state: GameState, name: str) -> Optional[GameObject]:
     """The spell named ``name`` on the stack, topmost first."""
     stack = state.zones.get('stack')
