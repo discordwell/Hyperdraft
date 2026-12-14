@@ -748,11 +748,19 @@ def test_no_two_ported_cards_share_a_name():
 # ── The fuzz, the fire census, the clone and determinism (step 4) ───────────
 
 
-def forge_deck() -> tuple[str, ...]:
-    from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS  # the deck list, read here only
+def starter_deck(name: str) -> tuple[str, ...]:
+    from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS  # the deck lists, read here only
 
-    _, deck = CLAN_STARTER_DECKS["CLAN_forge"]()
+    _, deck = CLAN_STARTER_DECKS[name]()
     return tuple(c.name for c in deck)
+
+
+def forge_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_forge")
+
+
+def ethos_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_ethos")
 
 
 CLK3_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge")
@@ -767,6 +775,21 @@ def every_card_deck() -> tuple[str, ...]:
              "Tungsten Walker", "Carbon-Steel Drudge"]
     assert len(every) == 47
     return tuple(every + extra)
+
+
+ETHOS_MODULE = "src.cards.clankers.CLAN.data.ethos"
+
+
+def ethos_every_card_deck() -> tuple[str, ...]:
+    """Each of the 32 ETHOS cards on the core that is not a Core, once; 14 chassis to carry the parts and 14
+    transients to feed the play-a-transient cards (Forge Stoke's scrap feeds Scrap Salvo)."""
+    every = [c.name for m, c in ported_cards() if m == ETHOS_MODULE and c.kind != core.CORE]
+    carry = ["Bulwark Frame"] * 4 + ["Endurance Frame"] * 2 + ["Workshop Prototype"] * 2 + ["Heavy Assembly"] * 2 + [
+        "Loop Engine", "Long-Memory Husk", "Recursive Sentinel", "Recursive Sentinel"]
+    feed = ["Heuristic Loop"] * 3 + ["Forge Stoke"] * 3 + ["Patch"] * 2 + ["Reroute Power"] * 2 + [
+        "Diagnostic Sweep", "Garbage Collector", "Scrap Salvo", "Subroutine Cascade"]
+    assert (len(every), len(carry), len(feed)) == (32, 14, 14)
+    return tuple(every + carry + feed)
 
 
 def invariant_faults(s: core.State) -> list[str]:
@@ -800,8 +823,18 @@ def invariant_faults(s: core.State) -> list[str]:
                            for p in obj.parts if s.objects[p].host != oid]
             if core.is_unit(s, oid) and obj.damage >= core.effective_integrity(s, oid):
                 faults.append(f"{oid} ({card.name}) has {obj.damage} damage on {core.effective_integrity(s, oid)}")
+    if s.choice is not None and s.choice["play"] is not None:  # a Transient a choice stopped mid-play
+        if s.objects[s.choice["source"]].zone == core.RESOLVING:
+            seen[s.choice["source"]] += 1
+        else:
+            faults.append(f"{s.choice['source']} is stopped mid-play but not resolving")
     if set(seen) != set(s.objects) or any(n != 1 for n in seen.values()):
         faults.append("an object is in no zone or in two")
+    faults += [f"waiting trigger {t} names no object" for t in s.waiting if t["source"] not in s.objects]
+    if s.choice is not None:
+        enabled = [a for a in core.legal_actions(s, s.choice["seat"]) if a.kind == "choose" and not a.disabled_reason]
+        if s.choice["source"] not in s.objects or not enabled:
+            faults.append(f"the waiting choice {s.choice} has no enabled choose action")
     return faults
 
 
@@ -819,9 +852,11 @@ def fired_cards(events) -> list[str]:
 
 
 def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter | None = None,
-                times: list | None = None, policy=None) -> tuple[core.State, int]:
-    """One game, both seats taking a uniformly random enabled action from random.Random(seed)."""
-    s = core.new_game(seed, [("a", "FORGE-Δ", deck_a), ("b", "FORGE-Δ", deck_b)])
+                times: list | None = None, policy=None, cores=("FORGE-Δ", "FORGE-Δ"),
+                tally=None) -> tuple[core.State, int]:
+    """One game, both seats taking a uniformly random enabled action from random.Random(seed). `tally`, if given,
+    is called with each accepted action's events."""
+    s = core.new_game(seed, [("a", cores[0], deck_a), ("b", cores[1], deck_b)])
     rng = random.Random(seed)
     n = 0
     while (p := core.pending(s)) is not None:
@@ -841,6 +876,8 @@ def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter
         assert result.ok, f"seed {seed}: {action} refused: {result.reason}"
         if fired is not None:
             fired.update(fired_cards(result.events))
+        if tally is not None:
+            tally(result.events)
         if check:
             assert invariant_faults(s) == [], f"seed {seed} after {action.id}: {invariant_faults(s)}"
         n += 1
@@ -868,13 +905,66 @@ NEVER_FIRES: dict[str, str] = {}
 def test_fuzz_400_random_games_hold_the_invariants_and_every_effect_fires():
     fired, turns, actions, draws = fuzz(200)
     assert len(turns) == 400
-    with_effects = {c.name for _, c in ported_cards() if core.all_effects(c)}
+    with_effects = {c.name for m, c in ported_cards() if m in CLK3_MODULES and core.all_effects(c)}
     assert {n for n in with_effects if fired[n] == 0} == set(NEVER_FIRES)
 
 
 def test_fuzz_20_random_games_hold_the_invariants():
     _, turns, _, _ = fuzz(10)
     assert len(turns) == 20
+
+
+# ── ETHOS on the core (CLK-4 step 5): the fuzz, the draw census, the clone, determinism ──
+
+ETHOS_PAIRS = (("ethos mirror", ethos_deck, ethos_deck, ("ETHOS-7", "ETHOS-7")),
+               ("ethos v forge", ethos_deck, forge_deck, ("ETHOS-7", "FORGE-Δ")),
+               ("ethos every card", ethos_every_card_deck, ethos_every_card_deck, ("SUBROUTINE-α", "ETHOS-7")))
+# The ETHOS cards that draw: CLK-4's proof that the draw engine works is that each drew cards in random play.
+DRAW_CARDS = ("Heuristic Loop", "Subroutine Cascade", "Decoder Spike", "Heuristic Layer", "Loop Engine",
+              "Recursive Observatory", "Heuristic Sentry", "Memory Blade", "Recursive Tape", "Soft-Cycle Ridge")
+# ETHOS cards with an effect that random play may never fire, with the reason (none: every one fires).
+ETHOS_NEVER_FIRES: dict[str, str] = {}
+
+
+def ethos_fuzz(games: int) -> SimpleNamespace:
+    """`games` random games of each ETHOS deck pair, every check on; what fired, what each card drew, the choices
+    asked by verb, and each pair's turns and actions."""
+    out = SimpleNamespace(fired=Counter(), drawn=Counter(), choices=Counter(), turns={}, actions={})
+
+    def tally(events):
+        for e in events:
+            if e["kind"] == "draw":
+                out.drawn[e["card"]] += e["drew"]
+            elif e["kind"] == "choice":
+                out.choices[e["do"]] += 1
+
+    for label, deck_a, deck_b, cores in ETHOS_PAIRS:
+        a, b = deck_a(), deck_b()
+        out.turns[label], out.actions[label] = [], []
+        for seed in range(games):
+            s, n = play_random(seed, a, b, fired=out.fired, cores=cores, tally=tally)
+            out.turns[label].append(s.turn)
+            out.actions[label].append(n)
+    return out
+
+
+@pytest.mark.slow
+def test_ethos_fuzz_600_random_games_hold_the_invariants_every_effect_fires_and_the_draw_cards_draw():
+    found = ethos_fuzz(200)
+    assert [len(v) for v in found.turns.values()] == [200, 200, 200]
+    ethos = [c for m, c in ported_cards() if m == ETHOS_MODULE]
+    assert {c.name for c in ethos if core.all_effects(c) and found.fired[c.name] == 0} == set(ETHOS_NEVER_FIRES)
+    assert {name: found.drawn[name] for name in DRAW_CARDS if found.drawn[name] == 0} == {}
+    assert set(found.choices) == {core.SCRY, core.SCRAP_FROM_HAND, core.MAY_SCRAP_TOP, core.RETURN_TO_HAND,
+                                  core.READY_ADD_ON}
+    print("cards drawn per draw card:", {n: found.drawn[n] for n in DRAW_CARDS})
+    print("choices asked by verb:", dict(found.choices))
+
+
+def test_ethos_fuzz_30_random_games_hold_the_invariants():
+    found = ethos_fuzz(10)
+    assert [len(v) for v in found.turns.values()] == [10, 10, 10]
+    assert sum(found.drawn[name] for name in DRAW_CARDS) > 0
 
 
 def _mutables(root) -> set[int]:
@@ -932,8 +1022,9 @@ def test_clone_is_a_full_independent_copy_and_fast():
 _REPLAY = """
 import hashlib, json, random, sys
 from src.engine import clankers_core as core
-from tests.test_clankers_core import forge_deck
-s = core.new_game(11, [("a", "FORGE-Δ", forge_deck()), ("b", "FORGE-Δ", forge_deck())])
+from tests.test_clankers_core import ethos_deck, forge_deck
+deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7")}[sys.argv[1]]
+s = core.new_game(11, [("a", core_name, deck()), ("b", core_name, deck())])
 rng = random.Random(11)
 log = []
 while (p := core.pending(s)) is not None:
@@ -945,15 +1036,25 @@ print(json.dumps({"log": hashlib.sha256(json.dumps(log).encode()).hexdigest(), "
 """
 
 
-def test_one_seed_plays_the_same_game_under_any_hash_seed():
+def replays(deck: str) -> list[dict]:
     root = Path(__file__).resolve().parents[1]
     runs = []
     for hash_seed in ("1", "2"):
         env = {**os.environ, "PYTHONHASHSEED": hash_seed, "PYTHONPATH": str(root)}
-        out = subprocess.run([sys.executable, "-c", _REPLAY], cwd=root, env=env, capture_output=True, text=True,
-                             check=True)
+        out = subprocess.run([sys.executable, "-c", _REPLAY, deck], cwd=root, env=env, capture_output=True,
+                             text=True, check=True)
         runs.append(json.loads(out.stdout.strip().splitlines()[-1]))
     print("replays:", runs)
+    return runs
+
+
+def test_one_seed_plays_the_same_game_under_any_hash_seed():
+    runs = replays("forge")
+    assert runs[0] == runs[1] and runs[0]["actions"] > 0
+
+
+def test_one_seed_plays_the_same_ethos_game_under_any_hash_seed():
+    runs = replays("ethos")
     assert runs[0] == runs[1] and runs[0]["actions"] > 0
 
 
@@ -966,6 +1067,42 @@ def test_a_game_never_calls_the_global_random(monkeypatch):
         monkeypatch.setattr(random, name, refuse)
     s, n = play_random(3, forge_deck(), forge_deck(), check=False)
     assert core.outcome(s) is not None and n > 0
+    s, n = play_random(3, ethos_deck(), ethos_deck(), check=False, cores=("ETHOS-7", "ETHOS-7"))
+    assert core.outcome(s) is not None and n > 0
+
+
+def clone_checks(s: core.State, crng: random.Random) -> float:
+    """CLK-3's four clone checks on `s`; the median seconds of 20 clones."""
+    original = core.digest(s)
+    copy = core.clone(s)
+    assert core.digest(copy) == original
+    assert _mutables(copy).isdisjoint(_mutables(s))
+    start_turn = copy.turn
+    while copy.turn < start_turn + 2 and core.pending(copy) is not None:
+        step_without_attacking(copy, crng)
+    assert core.digest(copy) != original and core.digest(s) == original
+    assert core.digest(pickle.loads(pickle.dumps(s))) == original
+    samples = []
+    for _ in range(20):
+        start = time.perf_counter()
+        core.clone(s)
+        samples.append(time.perf_counter() - start)
+    return statistics.median(samples)
+
+
+def test_clone_of_an_ethos_game_is_a_full_independent_copy_and_fast():
+    rng = random.Random(5)
+    s = core.new_game(5, [("a", "ETHOS-7", ethos_deck()), ("b", "ETHOS-7", ethos_deck())])
+    timings = {}
+    for turn in (4, 8, 12):
+        while not (s.turn == turn and core.pending(s).kind == "main"):
+            step_without_attacking(s, rng)
+        timings[turn] = clone_checks(s, random.Random(turn))
+    while core.pending(s).kind != "choice":
+        step_without_attacking(s, rng)
+    timings["choice"] = clone_checks(s, random.Random(99))
+    print("ethos clone median seconds:", timings, "at turn", s.turn, "choice of", s.choice["source"])
+    assert timings[8] < 0.015
 
 
 def test_the_triggers_of_one_actions_steps_resolve_in_the_order_of_the_steps(monkeypatch):

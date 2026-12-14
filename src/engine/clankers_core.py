@@ -172,8 +172,9 @@ DOS = (DISCOUNT, GAIN_SCRAP, DRAW, ADD_COUNTER, POWER, INTEGRITY, SCRAP_TOP, PUT
        NEXT_DISCOUNT, SCRAP_COST, OWN_BONUSES)
 # The verbs that ask their controller a choice while they resolve (row 23).
 CHOOSES = (RETURN_TO_HAND, SCRAP_FROM_HAND, SCRY, MAY_SCRAP_TOP, READY_ADD_ON)
-# The verbs CLK-4 adds that resolve: each writes its effect event only when it changes the state (row 35).
-HONEST = CHOOSES + (REMOVE_DAMAGE, GAIN_COMPUTE, DEAL_WEAPON_DAMAGE, LOCK_ADD_ONS, NEXT_DISCOUNT)
+# The other verbs CLK-4 adds that resolve. These and CHOOSES write their effect event only when the state changes
+# (row 35); CLK-3's verbs write it before they act.
+HONEST = (REMOVE_DAMAGE, GAIN_COMPUTE, DEAL_WEAPON_DAMAGE, LOCK_ADD_ONS, NEXT_DISCOUNT)
 
 # Whom a bonus or a discount applies to.
 SELF, HOST, YOURS, TARGET = "self", "host", "yours", "target"
@@ -1566,7 +1567,7 @@ def _answer(state: State, ctx: _Ctx, a: Action) -> None:
 
 
 def _do(state: State, ctx: _Ctx, seat_id: str, verb: str, n: int, card: str) -> None:
-    """A plain verb an effect does after its choice ("If you do, draw a card")."""
+    """A plain verb with its event: an effect's own, or what it does after its choice ("If you do, draw a card")."""
     if verb == DRAW:
         drawn = _draw(state, seat_id, n)
         ctx.events.append({"kind": "draw", "seat": seat_id, "drew": len(drawn), "card": card})
