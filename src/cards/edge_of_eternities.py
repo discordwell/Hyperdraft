@@ -3009,10 +3009,6 @@ def icetill_explorer_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
     def enters(event: Event, st: GameState) -> list[Event]:
         grant(st)
-        # The additional land play holds on the turn it arrives, too (the
-        # helper above adds it at the start of each of your turns).
-        if st.active_player == obj.controller:
-            st.lands_allowed_this_turn += 1
         return []
 
     def leaves(event: Event, st: GameState) -> list[Event]:
@@ -3020,8 +3016,6 @@ def icetill_explorer_setup(obj: GameObject, state: GameState) -> list[Intercepto
                   and o.controller == obj.controller and o.name == obj.name]
         if not others:
             st.play_lands_from_graveyard_until.pop(obj.controller, None)
-        if st.active_player == obj.controller:
-            st.lands_allowed_this_turn = max(1, st.lands_allowed_this_turn - 1)
         return []
 
     if obj.zone == ZoneType.BATTLEFIELD:

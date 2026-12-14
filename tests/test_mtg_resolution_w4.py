@@ -148,3 +148,50 @@ def test_a_modal_mode_that_targets_two_creatures_gets_both():
     t.cast(spell)
     t.resolve(answers=[[0], [first.id, second.id]])
     assert got == [[first.id, second.id]]
+
+
+# --- An extra land play the turn it arrives ---------------------------------
+
+def _explorer(t: Table):
+    """A test-built creature with "You may play an additional land on each of your turns."."""
+    from src.cards.interceptor_helpers import make_additional_land_play
+    from src.engine.game import make_creature
+    card = make_creature(name="Probe Explorer", power=1, toughness=1, mana_cost="{G}",
+                         text="You may play an additional land on each of your turns.",
+                         setup_interceptors=lambda obj, state: [make_additional_land_play(obj, 1)])
+    return t._create(card, ZoneType.HAND, None)
+
+
+def test_an_extra_land_play_works_the_turn_its_permanent_enters():
+    """make_additional_land_play granted the play only from the next TURN_START."""
+    t = Table()
+    first, second = t.any_card("Forest", ZoneType.HAND), t.any_card("Forest", ZoneType.HAND)
+    t.lands("Forest", 1)
+    t.play_land(first)
+    assert t.offered(second) == []  # one land a turn
+    explorer = _explorer(t)
+    t.cast(explorer)
+    t.resolve()
+    assert explorer.zone == ZoneType.BATTLEFIELD
+    assert [la.description for la in t.offered(second)] == ["Play Forest"]
+    t.play_land(second)
+    assert second.zone == ZoneType.BATTLEFIELD
+
+
+def test_an_extra_land_play_leaves_with_its_permanent():
+    """Granted on arrival, the extra play is taken back when the permanent
+    leaves that turn, and the allowance never drops below one land."""
+    from src.engine import Event
+    t = Table()
+    first, second = t.any_card("Forest", ZoneType.HAND), t.any_card("Forest", ZoneType.HAND)
+    t.lands("Forest", 1)
+    explorer = _explorer(t)
+    t.cast(explorer)
+    t.resolve()
+    t.play_land(first)
+    assert t.offered(second) != []
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": explorer.id}))
+    t.resolve()
+    assert explorer.zone == ZoneType.GRAVEYARD
+    assert t.offered(second) == []
+    assert t.state.lands_allowed_this_turn == 1

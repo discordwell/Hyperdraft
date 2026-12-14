@@ -1979,19 +1979,21 @@ def make_additional_land_play(
     count: int = 1
 ) -> Interceptor:
     """
-    Create a static ability that grants additional land plays.
+    A static ability that grants additional land plays: "You may play an
+    additional land on each of your turns" (Exploration).
 
-    Used for cards like Exploration ("You may play an additional land on each of your turns").
-
-    This interceptor fires at the beginning of each of the controller's turns to
-    increase their lands_allowed_this_turn count.
+    The extra play is added at the start of each of the controller's turns
+    while the permanent is on the battlefield, and on the turn it enters when
+    that is its controller's turn. If it leaves during a turn it added a play
+    in, the play is taken back (never below the base allowance).
 
     Args:
         source_obj: The permanent granting additional land plays
         count: Number of additional lands allowed (default 1)
 
-    Event: TURN_START for controller
-    Priority: REACT
+    Events: TURN_START for the controller; the permanent's own entering and
+    leaving. Priority: REACT. Duration 'until_leaves', so it hears its own
+    leaving and is removed after it.
 
     Example usage:
         EXPLORATION = make_enchantment(
@@ -2002,19 +2004,30 @@ def make_additional_land_play(
             setup_interceptors=lambda obj, state: [make_additional_land_play(obj, 1)]
         )
     """
+    def enters(event: Event) -> bool:
+        return (event.type == EventType.ZONE_CHANGE and event.payload.get('object_id') == source_obj.id
+                and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD)
+
     def trigger_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.TURN_START:
-            return False
-        # Only on controller's turn
-        return event.payload.get('player') == source_obj.controller
+        if event.type == EventType.TURN_START:
+            return (event.payload.get('player') == source_obj.controller
+                    and source_obj.zone == ZoneType.BATTLEFIELD)
+        if enters(event):
+            return state.active_player == source_obj.controller
+        return (left_battlefield(event, state, source_obj)
+                and getattr(source_obj.state, '_extra_land_play_turn', None) == state.turn_number)
 
     def trigger_handler(event: Event, state: GameState) -> InterceptorResult:
-        # Directly modify the GameState land allowance
-        # This is safe because interceptors run during event processing
-        state.lands_allowed_this_turn += count
-        return InterceptorResult(
-            action=InterceptorAction.PASS  # No new events, just modified state
-        )
+        # The allowance is state the land-play check reads; changing it here
+        # is safe because interceptors run during event processing.
+        if event.type == EventType.TURN_START or enters(event):
+            state.lands_allowed_this_turn += count
+            source_obj.state._extra_land_play_turn = state.turn_number
+        else:
+            base = getattr(state, "base_lands_allowed_per_turn", 1) or 1
+            state.lands_allowed_this_turn = max(base, state.lands_allowed_this_turn - count)
+            source_obj.state._extra_land_play_turn = None
+        return InterceptorResult(action=InterceptorAction.PASS)
 
     return Interceptor(
         id=new_id(),
@@ -2023,7 +2036,7 @@ def make_additional_land_play(
         priority=InterceptorPriority.REACT,
         filter=trigger_filter,
         handler=trigger_handler,
-        duration='while_on_battlefield'
+        duration='until_leaves'
     )
 
 
