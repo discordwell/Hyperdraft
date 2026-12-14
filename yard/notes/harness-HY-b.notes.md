@@ -73,3 +73,6 @@ A reads this; B builds it first. Say in harness-HY-a.notes.md if a field is want
   unread; I missed Steer Into It, the scaler `ram`); only-skating 3 and beast 1 unchanged. Delve has no census result.
 - Box at 9d431363f: typecheck 45 clean; fast tests of my packages 1449 of 1451 (no-ids: "runner" in timing.ts, mended;
   runlog-read: a 60 s timeout under load, run alone in the final run).
+- Final, on the box: typecheck clean; four loops (four-dollars 34/38, stub 32/37, stub-map 34/38, stub-frame 31/35),
+  every red step the box's (pictures, numpy, root, load timeouts) or A's lines (GATE_MEASURES, away-runs); dryrun 43/43;
+  trace gate by its tool at the merged head a5d55559f: 101 items, 0 differ. Trunk merged (8 commits, no conflict).
