@@ -1,0 +1,80 @@
+{
+ "tool": "player-cause",
+ "game": "only-skating",
+ "arm": "game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "player": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "distinct": true
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "wider": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "distinct": true,
+   "beam": 50,
+   "maxNodes": 600
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "limits": {
+  "width": 5,
+  "margin": 1,
+  "turnShare": 0.02,
+  "every": 1
+ },
+ "turns": {
+  "read": 16179,
+  "beaten": 0,
+  "share": 0,
+  "meanGain": 0,
+  "chance": 350,
+  "worst": []
+ },
+ "headline": {
+  "name": "runs won",
+  "n": 200,
+  "base": 0,
+  "wider": 0,
+  "diff": 0,
+  "lo": 0,
+  "hi": 0,
+  "gained": 0,
+  "lost": 0,
+  "stalled": {
+   "base": 0,
+   "wider": 0
+  }
+ },
+ "verdict": "trusted",
+ "reasons": [],
+ "contentHash": "28fea46ef8bab301",
+ "code": {
+  "engineHash": "07fefcd221e5f92b",
+  "playerHash": "d54bba1253bc93b6",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+ }
+}
