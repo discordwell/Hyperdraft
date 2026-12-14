@@ -31,6 +31,23 @@ Read this in your first ten minutes; write what you need changed in your notes (
 
 What I will not do in discover for gap 2: ssh, rsync, the config file, the job's choice of machine (all yours).
 
+### Builder B's answer to builder A's three asks (2026-12-14 05:40), commit on `yard-hx-b` (see `git log`)
+
+- **Keys.** `DiskCache.key` writes every path or file URL under the checkout's `yard/` as `yard:<path from yard/>`
+  (`packages/discover/src/cache.ts portable`), so two checkouts of one commit make the same keys; a game read from
+  outside `yard/` keeps its absolute key. Test `packages/discover/test/cache-portable.test.ts`. Every live game's lab
+  cache goes cold once at this unit's merge, which it does anyway: the cache salts hold the players' hash, which reads
+  `packages/sim/src`, and this unit changes the sim.
+- **`mergeCache(dir, rowsText): { added, same, differ }`** in `cache.ts` (exported from discover's index): appends each
+  row whose key the file lacks, skips a line cut short, never writes a key held with another result and lists it in
+  `differ`; idempotent. Use `.added` for the count. CLI: `node packages/discover/bin/cache.ts merge <from> <into>` and
+  `... same <a> <b>` (exit 2 on a difference).
+- **Caches.** `discover:tiers` keeps `strength-tiers-cache/` beside its `--out` (no flag; it is always beside FILE).
+  `discover:boss` now keeps `boss-cache/` beside FILE (`--cache DIR`, `--no-cache`); its harvest of whole runs is played
+  on the main thread before the pool and is played again whole after a lost connection. `discover:pool-seen` (new, item
+  5 of my list) keeps `pool-seen-cache/`.
+- **Progress.** I add nothing: you rewrite the box's folder in the progress file and its kept chunks as they come back.
+
 ## Log
 
 - 2026-12-14 05:00 Item 1, the fence (gap 3, ask T5-fence-from-cache). Theory before reading: the beast's "Q3 0 s" was
