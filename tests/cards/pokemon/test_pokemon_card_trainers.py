@@ -72,3 +72,27 @@ def test_judge_each_player_shuffles_their_hand_into_their_deck_and_draws_4():
     assert {card.id for card in theirs} <= set(table.zone("hand", table.them)) | set(table.zone("library", table.them))
     draws = [(e.payload["player"], e.payload["count"]) for e in table.logged(EventType.DRAW)]
     assert draws == [(table.me, 4), (table.them, 4)]
+
+
+def _belted_squirtle(defender: str):
+    table = Table()
+    squirtle = table.card("Squirtle", ZoneType.ACTIVE_SPOT)
+    table.power(squirtle, 0)
+    belt = table.card("Choice Belt", ZoneType.HAND)
+    table.play(belt)  # one Pokémon to hold it: it attaches at once
+    assert squirtle.state.attached_tool == belt.id
+    target = table.card(defender, ZoneType.ACTIVE_SPOT, owner=table.them)
+    table.card("Pidgey", ZoneType.BENCH, owner=table.them)
+    table.attack(0)
+    [placed] = table.logged(EventType.PKM_PLACE_DAMAGE_COUNTERS, pokemon_id=target.id)
+    return placed.payload["count"]
+
+
+def test_choice_belt_does_30_more_to_the_opponents_active_pokemon_ex():
+    """Choice Belt: "The attacks of the Pokemon this card is attached to do 30 more
+    damage to your opponent's Active Pokemon ex." Water Gun's 20 + 30, doubled by Weakness."""
+    assert _belted_squirtle("Charizard ex") == (20 + 30) * 2 // 10
+
+
+def test_choice_belt_does_nothing_more_to_a_pokemon_that_is_not_ex():
+    assert _belted_squirtle("Charmander") == 20 * 2 // 10

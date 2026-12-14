@@ -1241,6 +1241,16 @@ CHOICE_BELT = make_pokemon_tool(
     rarity="uncommon",
 )
 
+
+def _choice_belt_bonus(attacker, defender, state) -> int:
+    """30 more damage to the opponent's Active Pokemon ex, before Weakness and Resistance."""
+    against_active_ex = (defender.zone == ZoneType.ACTIVE_SPOT and defender.controller != attacker.controller
+                         and defender.card_def is not None and defender.card_def.is_ex)
+    return 30 if against_active_ex else 0
+
+
+CHOICE_BELT.damage_bonus = _choice_belt_bonus  # read by PokemonCombatManager.calculate_damage
+
 # =============================================================================
 # ENERGY CARDS
 # =============================================================================
