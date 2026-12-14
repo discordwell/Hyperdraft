@@ -56,3 +56,34 @@ holds), never by its absolute URL, with a test that two checkouts at one commit 
 game's lab cache goes cold once at that change (their next measure plays every chunk again); say so in B's report.
 Until then A's remote runner keeps the box's cache on the box, in the job's own folder there, so a lost connection
 still continues from it; the cache brought back here is read here only once B's key lands.
+
+### 2026-12-14 ~06:00 UTC: HX-1 built (lock kinds, job measures, stage end reads, machine hold)
+
+- Lock: `kind` on a claim; `shares()` serves stage-end leasts first. Red before (pools.test.ts: the end got 1 of 2), green.
+- `yard job`: chunks claim as `measure`, the job at nice 19; a tool chunk (`slots: "tool"`) uncovered (its pools yield
+  at each lab job's end; the outer cover cleared, found by my own run under a covering wrapper). T5 census first
+  (T4-forks-lift). Job progress file moved beside the chunks folder (HX-4: job.test.ts 2 of 12 red, now 13 of 13).
+- Stage end: kind stage-end in the loop's env; bench own = the stage's lanes only; hung once on a machine not at the
+  cap is read again; exit 75 (pnpm game: only the machine failed) is `machine.worker-signal`; twice past budget on a
+  thin grant is `machine.lock-grant`; a shared-path test is the stage's only when the stage changed shared code.
+- `pnpm game --stage-changed FILE`: a crashed worker run again whole, a failing file the stage did not change alone,
+  timeouts alone; reruns noted `a+/a-` in the waits file, not counted by the budget.
+- Advance: MACHINE_HOLD halts nothing; the end is read again by itself once 10 min have passed by the run's clock (the
+  dry run's "advance twice changes nothing" caught a read at every advance).
+- Found by the box run: the planted loop's new modes had raw newlines in the template, which broke every lanes-run test.
+
+### 2026-12-14 ~06:40 UTC: HX-2 built and proved on the box
+
+Theory: through `yard job` with a machines file the census comes back the same as here but its timing; the cache rows
+the same keys (B's portable keys, cherry-picked `87f324062`) and values; the dud-census check reads both alike.
+
+    YARD_MACHINES=<scratch>/proof/machines.json node harness/bin/yard.ts job T5 --game stub --round 1 \
+      --out <scratch>/proof/box/runs/stub/results/T5/r1/p0.json --spec <scratch>/proof/box/spec.json   (76.5 s)
+    YARD_MACHINES=<none> ... --out <scratch>/proof/here/... --spec <scratch>/proof/here/spec.json       (10.7 s)
+
+Read: census.md and lift.json byte for byte the same; census.json the same but threadHours (0.014 there, 0.003 here);
+`node packages/discover/bin/cache.ts same`: 14 keys in both, 0 differ, 0 only in one; the chunk's summary the same
+but its file path and threadHours. `yard check --check content.dud-census --game stub` on each (run on the box): both
+`untrusted`, examined 3, the same fault (content.dud-card Scaffold Look), evidence differing only in thread-hours. As
+the theory said. The fake-ssh test (harness/test/machine/away.test.ts) plays a lost connection, a tool the box lost
+(restarted from its cache there), and a stopped wrapper stopping the group there by its recorded id.

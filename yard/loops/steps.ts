@@ -84,21 +84,24 @@ function spawnStep(step: Step): Promise<Done> {
 }
 
 /**
- * The test files of a vitest run whose every failure is a timeout (a test's or a hook's), or null when any failure is
- * something else, or none is named. What a loop runs again alone before it calls the step failed.
+ * The test files of a vitest run whose failures are timeouts (a test's or a hook's), or null when a file failed with
+ * no timeout, or none is named. A file whose hook timed out may fail again in a later hook that reads what the timed-out
+ * one never made (the screen checks' registry.test.ts: its afterAll threw on the folder its timed-out beforeAll never
+ * made, and the loop exited 1 without running it again alone; ask HX-registry-afterall-hides-timeout): its every
+ * failure is read with its timeout, and the run alone decides. What a loop runs again alone before it calls a step failed.
  */
 export function timedOutOnly(output: string): string[] | null {
   const text = output.replace(/\x1b\[[0-9;]*m/g, "");
   if (/Unhandled (?:Error|Rejection)/.test(text)) return null;
   const blocks = text.split(/^ FAIL /m).slice(1);
   if (blocks.length === 0) return null;
-  const files = new Set<string>();
+  const timedOut = new Map<string, boolean>();
   for (const b of blocks) {
     const file = /^\s*(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)\b/.exec(b.split("\n")[0]!)?.[1];
-    if (file === undefined || !/(?:Test|Hook) timed out in \d+ ?ms/.test(b)) return null;
-    files.add(file);
+    if (file === undefined) return null;
+    timedOut.set(file, (timedOut.get(file) ?? false) || /(?:Test|Hook) timed out in \d+ ?ms/.test(b));
   }
-  return [...files];
+  return [...timedOut.values()].every(Boolean) ? [...timedOut.keys()] : null;
 }
 
 /**

@@ -182,3 +182,35 @@ describe("a stage's end: what failed for the machine is run again alone", () => 
     expect(fromYard(step, "packages/core/test/a.test.ts", (p) => p === "packages/core/test/a.test.ts")).toBe("packages/core/test/a.test.ts");
   });
 });
+
+// Ask HX-registry-afterall-hides-timeout (three games' joined runs): the screen checks' registry.test.ts timed out in
+// its beforeAll under load and threw in its afterAll on what the beforeAll never made; the loop read the second failure
+// as no timeout, did not run the file again alone, and exited 1. Vitest's own output for such a file, as printed.
+describe("a file whose hook timed out and whose later hook threw", () => {
+  const output = [
+    " ❯ hook.test.ts (1 test | 1 skipped) 104ms",
+    "⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯",
+    " FAIL  hook.test.ts [ hook.test.ts ]",
+    "HookTimeoutError: Hook timed out in 100ms.",
+    " ❯ hook.test.ts:3:1",
+    "⎯⎯⎯[1/2]⎯",
+    " FAIL  hook.test.ts [ hook.test.ts ]",
+    "TypeError: Cannot read properties of undefined (reading 'remove')",
+    " ❯ hook.test.ts:4:19",
+    "⎯⎯⎯[2/2]⎯",
+    " Test Files  1 failed (1)",
+  ].join("\n");
+
+  it("is read as timed out, so the loop runs it again alone", async () => {
+    expect(timedOutOnly(output)).toEqual(["hook.test.ts"]);
+    const step: Step = { name: "screen check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/checks/screen/test/vitest.config.ts"] };
+    const ran: Step[] = [];
+    const [d] = await rerunTimeouts([{ step, ok: false, seconds: 300, output }], async (s) => (ran.push(s), { step: s, ok: true, seconds: 40, output: "" }));
+    expect(d!.ok).toBe(true);
+    expect(ran.map((s) => s.args)).toEqual([["run", "--config", "harness/checks/screen/test/vitest.config.ts", "--maxWorkers=1", "--testTimeout=400", "--hookTimeout=400", "hook.test.ts"]]);
+  });
+
+  it("still reads a file that failed with no timeout as no timeout", () => {
+    expect(timedOutOnly(`${output}\n FAIL  other.test.ts > a\nAssertionError: expected 1 to be 2\n`)).toBeNull();
+  });
+});
