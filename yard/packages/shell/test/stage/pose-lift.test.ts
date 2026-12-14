@@ -1,4 +1,4 @@
-// Ask only-skating T6-pose-lift: a pose painted in the air (a skater's ollie) landed with its wheels on the floor, for
+// Ask only-skating T6-pose-lift: a pose drawn in the air (a skater's ollie) landed with its wheels on the floor, for
 // the finals and the stage stood every pose's lowest row on the feet. A pose's lift (StageFigure.lifts, a share of the
 // idle height; the finals' manifest gives it in stage units, `liftsOf` reads it) raises its drawing above the feet,
 // at every motion level, and the shadow stays on the floor.
