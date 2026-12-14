@@ -72,12 +72,17 @@ def test_black_demon_with_crush_depth_doctrine_deals_five_for_four_changes():
     assert pools(me) == (0, 0)
 
 
-def test_crush_depth_doctrine_hits_once_for_each_vessel_that_moves():
+def _doctrine_and_two_raiders():
     game, me, opp = new_game()
     put(game, me, "Crush-Depth Doctrine")
     first = put(game, me, "Coastal Raider", band=DepthBand.MID)
     second = put(game, me, "Coastal Raider", band=DepthBand.MID)
-    flagship = depths.get_flagship(opp.id, game.state)
+    return game, me, first, second, depths.get_flagship(opp.id, game.state)
+
+
+def test_crush_depth_doctrine_hits_once_for_each_vessel_that_moves():
+    # Holds at the base too: the limit is per Vessel, not one hit a turn.
+    game, me, first, second, flagship = _doctrine_and_two_raiders()
     since = len(game.state.event_log)
 
     _surface(game, me, first)
@@ -85,10 +90,18 @@ def test_crush_depth_doctrine_hits_once_for_each_vessel_that_moves():
 
     assert _damage_to(game, flagship, since) == 2
 
+
+def test_crush_depth_doctrine_hits_a_vessel_once_each_turn():
+    game, me, first, second, flagship = _doctrine_and_two_raiders()
+    me.sc = 1
+    since = len(game.state.event_log)
+
     _surface(game, me, first)
-    assert _damage_to(game, flagship, since) == 2
+    _surface(game, me, first)
+    assert _damage_to(game, flagship, since) == 1
 
     game.state.turn_number += 1
+    _dive(game, me, first)
     _surface(game, me, second)
     assert _damage_to(game, flagship, since) == 3
 
