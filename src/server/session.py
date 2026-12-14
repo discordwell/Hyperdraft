@@ -14,15 +14,15 @@ import asyncio
 import os
 import traceback as _tb
 from dataclasses import dataclass, field
-from typing import Optional, Callable, Any
+from typing import TYPE_CHECKING, Optional, Callable, Any
 from uuid import uuid4
 import time
 import re
 import logging
 
 from src.engine import (
-    Game, GameState, Player, PlayerAction, ActionType, LegalAction,
-    Phase, Step, ZoneType, CardType, GameObject,
+    Game, GameState, PlayerAction, ActionType, LegalAction,
+    Phase, Step, CardType,
     AttackDeclaration, BlockDeclaration
 )
 from src.engine.types import CardDefinition
@@ -35,6 +35,9 @@ from .models import (
     DivideAllocationData, TargetGroupMetadataData,
 )
 from .modes import get_server_mode_adapter
+
+if TYPE_CHECKING:
+    from src.ai import AIEngine
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +67,7 @@ _YGO_ACTION_TYPES = frozenset({
     "YGO_NORMAL_SUMMON", "YGO_SET_MONSTER", "YGO_FLIP_SUMMON",
     "YGO_CHANGE_POSITION", "YGO_ACTIVATE", "YGO_SET_SPELL_TRAP",
     "YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK", "YGO_CHAIN_RESPONSE",
-    "YGO_CHAIN_PASS", "YGO_END_TURN", "YGO_SPECIAL_SUMMON", "YGO_END_PHASE",
+    "YGO_CHAIN_PASS", "YGO_END_TURN", "YGO_END_PHASE",
 })
 
 _MC_ACTION_TYPES = frozenset({
@@ -593,9 +596,9 @@ class GameSession:
                 for obj in self.game.get_graveyard(pid)
             ]
 
-        # Get legal actions (only for priority player)
+        # Get legal actions: the priority player's, unless their own choice is open
         legal_actions = []
-        if player_id == self.game.get_priority_player():
+        if player_id == self.game.get_priority_player() and not self.game.get_pending_choice_for_player(player_id):
             for action in self.game.priority_system.get_legal_actions(player_id):
                 if not self._auto_paid_mana_action(game_state, action):
                     legal_actions.append(self._serialize_legal_action(action))
@@ -868,11 +871,6 @@ class GameSession:
             return await get_server_mode_adapter("clankers").handle_action(self, request)
         if request.action_type in _SCP_ACTION_TYPES:
             return await get_server_mode_adapter("scp").handle_action(self, request)
-
-        # Attackers and blockers are a pending choice the engine opens at the
-        # declare steps (``_declare_attackers``, ``_declare_blockers``).
-        if request.action_type in ("DECLARE_ATTACKERS", "DECLARE_BLOCKERS"):
-            return False, "Choose attackers and blockers when the game asks for them"
 
         action = self._build_action(request)
         if action is None:
@@ -2352,13 +2350,6 @@ class GameSession:
         _depth_band = None
         if _depth_band_raw is not None:
             _depth_band = getattr(_depth_band_raw, "name", str(_depth_band_raw))
-        _depths_cost: dict = {}
-        if obj.card_def:
-            _cd_cost = getattr(obj.card_def, "depths_cost", None)
-            if isinstance(_cd_cost, dict):
-                _depths_cost = dict(_cd_cost)
-            elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
-                _depths_cost = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2395,20 +2386,11 @@ class GameSession:
                 getattr(obj.state, "is_flagship", False)
                 or "Flagship" in list(obj.characteristics.subtypes)
             ),
-            depths_cost=_depths_cost,
             image_url=self._card_image_url(obj),
         )
 
     def _serialize_card(self, obj) -> CardData:
         """Serialize a card for the client (hand/graveyard)."""
-        # Depths cost for hand cards
-        _depths_cost_hand: dict = {}
-        if obj.card_def:
-            _cd_cost = getattr(obj.card_def, "depths_cost", None)
-            if isinstance(_cd_cost, dict):
-                _depths_cost_hand = dict(_cd_cost)
-            elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
-                _depths_cost_hand = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2429,7 +2411,6 @@ class GameSession:
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
             mc_keywords=self._mc_keywords(obj),
-            depths_cost=_depths_cost_hand,
             image_url=self._card_image_url(obj),
         )
 

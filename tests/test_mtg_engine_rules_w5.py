@@ -305,3 +305,36 @@ def test_a_minecraft_cleanup_discards_nothing_even_over_its_hand_size():
 
     assert len(game.get_hand(a.id)) == 9 and game.state.pending_choice is None
     assert not [e for e in game.state.event_log if e.type == EventType.DISCARD]
+
+
+# ---------------------------------------------------------------------------
+# Step 4: no priority list while the person's own choice is open
+# ---------------------------------------------------------------------------
+
+def test_a_person_whose_own_choice_is_open_is_sent_the_choice_and_no_action():
+    """At the base the person was sent Pass and their casts, and each was refused "Choose first"."""
+    session, game, human, bot = _session_game()
+    _begin_turn(game, game.state.players[human])
+    _put(game, game.state.players[human], "Mountain")
+    shock = _hand_card(game, human, "Shock")
+    game.priority_system.priority_player = human
+    before = session.get_client_state(human)
+    assert [(a.type, a.card_id) for a in before.legal_actions] == [("PASS", None), ("CAST_SPELL", shock.id)]
+
+    choice = game.create_choice(choice_type="discard", player_id=human, prompt="Discard a card",
+                                options=[shock.id], source_id=human, min_choices=1, max_choices=1)
+    sent = session.get_client_state(human)
+
+    assert sent.legal_actions == []
+    assert sent.pending_choice is not None and sent.pending_choice.id == choice.id
+
+
+def test_the_bot_holding_priority_while_the_persons_choice_is_open_is_unchanged():
+    """A guard: only the chooser's own list is withheld; the other seat's list is as before."""
+    session, game, human, bot = _session_game()
+    _begin_turn(game, game.state.players[bot])
+    game.priority_system.priority_player = bot
+    game.create_choice(choice_type="discard", player_id=human, prompt="Discard a card",
+                       options=["x"], source_id=human, min_choices=1, max_choices=1)
+    assert [a.type for a in session.get_client_state(bot).legal_actions] == ["PASS"]
+    assert session.get_client_state(human).legal_actions == []
