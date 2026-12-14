@@ -898,6 +898,9 @@ def decide_trick(pounce: CardSpec, counter: CardSpec, *, lead: int, piles: tuple
     - `printed`: whether the seat's cards use their printed Value under Sneaky
       (a `SneakyPrinted` effect counts for it), read only under Sneaky.
 
+    It compares each seat's pile cards and hand size only with the other
+    seat's, so which seat's number is larger is all it reads of them.
+
     The Pounce's Category sets the rule (no Category: Sleek); a Counter Mood
     with a `CounterRule` rewrites it; a Trinket forfeits. Returns the fields of
     `TrickResolved` after `round`, `pounce` and `counter`, in its order:

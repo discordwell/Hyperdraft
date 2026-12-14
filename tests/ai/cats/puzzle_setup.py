@@ -243,7 +243,8 @@ def _check_places(state: C.CatsState) -> None:
 # Legal actions, matching and applying
 # ---------------------------------------------------------------------------
 
-def _normal(a: Action) -> dict:
+def normalized(a: Action) -> dict:
+    """The port's action as PUZ-schema's normalized action."""
     return {"kind": a.kind, "source": a.source, "targets": a.targets, "modes": a.modes, "placement": a.placement,
             "x": a.x, "attackers": frozenset(a.attackers), "blocks": dict(a.blocks)}
 
@@ -252,7 +253,7 @@ def _legal(game: CatsGame) -> list[dict]:
     decision = PORT.decision(game)
     if decision is None:
         return []
-    return [_normal(a) for a in PORT.legal(game, decision) if a.disabled_reason is None]
+    return [normalized(a) for a in PORT.legal(game, decision) if a.disabled_reason is None]
 
 
 def legal_now(built: Built) -> list[dict]:
@@ -301,7 +302,7 @@ def port_action(game: CatsGame, action: dict) -> Optional[Action]:
         return None
     same = ("kind", "source", "placement")
     return next((a for a in PORT.legal(game, decision)
-                 if a.disabled_reason is None and all(_normal(a)[k] == action.get(k) for k in same)), None)
+                 if a.disabled_reason is None and all(normalized(a)[k] == action.get(k) for k in same)), None)
 
 
 def apply_now(built: Built, action: dict) -> None:

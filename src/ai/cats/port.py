@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import hashlib
 import random
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -78,6 +78,17 @@ def printed(state: C.CatsState) -> tuple[bool, bool]:
     return C._printed(state, 0), C._printed(state, 1)
 
 
+def play_action(state: C.CatsState, cid: str) -> Action:
+    """The action that plays hand card `cid` at the Pounce or the Counter, as `legal` lists it."""
+    return Action(f"play:{cid}", state.spec(cid).name, PLAY_CARD, source=cid, chance=state.phase == C.COUNTER)
+
+
+def claim_action(state: C.CatsState, seat: int, pile: str) -> Action:
+    """The action that claims the trick into `pile`, as `legal` lists it, with the core's reason when it is refused."""
+    return Action(f"claim:{pile}", _PILE_LABEL[pile], CHOOSE_PILE, placement=f"pile_{pile}", chance=True,
+                  disabled_reason=C.check(state, C.Action(C.CLAIM_PILE, seat, pile=pile)))
+
+
 def _core_action(state: C.CatsState, a: Action) -> C.Action | str:
     turn = C.to_move(state)
     if turn is None:
@@ -102,12 +113,8 @@ class CatsPort:
             return []
         seat, phase = turn
         if phase == C.CLAIM:
-            return [Action(f"claim:{p}", _PILE_LABEL[p], CHOOSE_PILE, placement=f"pile_{p}", chance=True,
-                           disabled_reason=C.check(state, C.Action(C.CLAIM_PILE, seat, pile=p)))
-                    for p in C.PILES]
-        counter = phase == C.COUNTER
-        return [Action(f"play:{cid}", state.spec(cid).name, PLAY_CARD, source=cid, chance=counter)
-                for cid in state.seats[seat].hand]
+            return [claim_action(state, seat, p) for p in C.PILES]
+        return [play_action(state, cid) for cid in state.seats[seat].hand]
 
     def apply(self, game: CatsGame, a: Action) -> Result:
         action = _core_action(game.state, a)
@@ -185,9 +192,8 @@ def _dealt(state: C.CatsState, me: int, rng: Optional[random.Random]) -> C.CatsS
     mine, other = state.seats[me], state.seats[1 - me]
     known = mine.known
     slots = [i for i, cid in enumerate(other.hand) if cid not in known]
-    key = _sort_key(state)
-    pool = sorted([other.hand[i] for i in slots] + list(other.library), key=key)
-    own = sorted(mine.library, key=key)
+    pool = sorted([other.hand[i] for i in slots] + list(other.library), key=deck_index(other.deck, 1 - me)[0].__getitem__)
+    own = sorted(mine.library, key=deck_index(mine.deck, me)[0].__getitem__)
     if rng is not None:
         rng.shuffle(pool)
         rng.shuffle(own)
@@ -199,13 +205,32 @@ def _dealt(state: C.CatsState, me: int, rng: Optional[random.Random]) -> C.CatsS
         hand = [cid for cid in known if cid in other.hand] + pool[:len(slots)]
         seed = 0
     seats = [None, None]
-    seats[me] = replace(mine, library=tuple(own))
-    seats[1 - me] = replace(other, hand=tuple(hand), library=tuple(pool[len(slots):]))
-    return replace(state, seats=tuple(seats), seed=seed, rng=0)
+    seats[me] = C.SeatState(mine.commander, mine.deck, mine.hand, tuple(own), mine.discard, mine.piles, mine.attached,
+                            mine.marks, mine.bonus, mine.known)
+    seats[1 - me] = C.SeatState(other.commander, other.deck, tuple(hand), tuple(pool[len(slots):]), other.discard,
+                                other.piles, other.attached, other.marks, other.bonus, other.known)
+    return C.CatsState(state.round, state.phase, tuple(seats), state.trick, seed, 0)
 
 
-def _sort_key(state: C.CatsState):
-    return lambda cid: (state.spec(cid).name, cid)
+_INDEX_LIMIT = 4096
+_index: dict[tuple[int, int], tuple] = {}
+
+
+def deck_index(deck: tuple, seat: int) -> tuple[dict[str, int], dict[str, C.CardSpec], tuple[str, ...]]:
+    """For one seat's deck: each card id's place in (name, id) order, each id's spec, and the names in deck order.
+
+    Cached by the deck object, which every state of one game (and of one fork) shares.
+    """
+    hit = _index.get((id(deck), seat))
+    if hit is not None and hit[0] is deck:
+        return hit[1]
+    if len(_index) > _INDEX_LIMIT:
+        _index.clear()
+    ids = [C.card_id(seat, i) for i in range(len(deck))]
+    order = sorted(range(len(deck)), key=lambda i: (deck[i].name, ids[i]))
+    value = ({ids[i]: r for r, i in enumerate(order)}, dict(zip(ids, deck)), tuple(c.name for c in deck))
+    _index[(id(deck), seat)] = (deck, value)
+    return value
 
 
 def canonical(state: C.CatsState, seat: int) -> C.CatsState:

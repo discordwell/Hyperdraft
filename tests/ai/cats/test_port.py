@@ -74,6 +74,23 @@ def test_decide_trick_reads_only_its_numbers():
         "Sleek", "Sleek", (7, 9), None, 1)
 
 
+def test_decide_trick_reads_only_which_seat_has_more_pile_cards_and_more_cards_in_hand():
+    # The contract the Regular bot's cached rows rest on (plans._Pair): any numbers give the answer their orders give.
+    specs = list({c.name: C.spec_of(c) for _, cards in CATS_DECKS.values() for c in cards}.values())
+    rng = random.Random(5)
+
+    def order(pair):
+        return (1, 0) if pair[0] > pair[1] else (0, 1) if pair[0] < pair[1] else (0, 0)
+
+    for _ in range(5000):
+        pounce, counter = rng.choice(specs), rng.choice(specs)
+        lead, printed_ = rng.randrange(2), (rng.random() < 0.5, rng.random() < 0.5)
+        piles, hands = (rng.randrange(19), rng.randrange(19)), (rng.randrange(8), rng.randrange(8))
+        exact = C.decide_trick(pounce, counter, lead=lead, piles=piles, hands=hands, printed=printed_)
+        by_order = C.decide_trick(pounce, counter, lead=lead, piles=order(piles), hands=order(hands), printed=printed_)
+        assert (exact[0], exact[3], exact[4]) == (by_order[0], by_order[3], by_order[4]), (pounce.name, counter.name)
+
+
 # ── Step 2: the port ───────────────────────────────────────────────────────
 
 

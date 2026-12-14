@@ -14,8 +14,10 @@ from pathlib import Path
 
 import pytest
 
+from src.ai.cats.bot import Bot
 from src.ai.cats.port import PORT
 from src.ai.core.fork import state_digest
+from src.ai.core.seeds import bot_rng
 from src.cards.cats.CATS.decks import CATS_DECKS
 from tests.ai.cats.puzzle_setup import (
     DECISIONS,
@@ -28,6 +30,7 @@ from tests.ai.cats.puzzle_setup import (
     legal_now,
     load_document,
     matches,
+    normalized,
     seat_view,
 )
 
@@ -327,6 +330,48 @@ def test_bartholomew_claimed_into_nap_draws_two():
     hand = built.game.state.seats[1].hand
     apply_now(built, next(a for a in legal_now(built) if a["placement"] == "pile_nap"))
     assert len(built.game.state.seats[1].hand) == len(hand) + 2
+
+
+# ---------------------------------------------------------------------------
+# The Regular bot against the file (PUZ-schema, "How a bot passes a position")
+# ---------------------------------------------------------------------------
+
+def regular_choice(position: dict) -> tuple[dict, str]:
+    """Regular's first action at the position, normalized, and its label."""
+    built = build(position)
+    action = Bot(built.seat, "regular", bot_rng(0)).decide(built.game, PORT.decision(built.game), PORT)
+    return normalized(action), action.label
+
+
+def passes(position: dict) -> bool:
+    built = build(position)
+    action, _ = regular_choice(position)
+    expect = position.get("expect")
+    return ((expect is None or any(matches(action, p, built) for p in expect))
+            and not any(matches(action, p, built) for p in position.get("avoid", [])))
+
+
+_BLUNDERS = [p for p in POSITIONS if p["class"] == "blunder"]
+
+
+@pytest.mark.parametrize("position", _BLUNDERS, ids=[p["id"] for p in _BLUNDERS])
+def test_regular_passes_every_blunder_position(position):
+    assert passes(position), f"{position['id']}: Regular chose {regular_choice(position)[1]}"
+
+
+def test_regular_makes_one_choice_across_each_twin_group():
+    groups: dict[str, set[str]] = {}
+    for p in POSITIONS:
+        if "twin" in p:
+            groups.setdefault(p["twin"], set()).add(regular_choice(p)[1])
+    assert groups and all(len(labels) == 1 for labels in groups.values()), groups
+
+
+def test_regular_on_the_play_well_positions():
+    # Reported, not judged: 90% of these is the Hard bot's bar (CATS-7).
+    for p in POSITIONS:
+        if p["class"] == "play_well":
+            print(f"{'passes' if passes(p) else 'FAILS '} {p['id']}: Regular chose {regular_choice(p)[1]}")
 
 
 # ---------------------------------------------------------------------------
