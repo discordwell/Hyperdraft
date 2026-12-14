@@ -283,6 +283,23 @@ describe("a gate whose checks read a long measure", () => {
     expect(cells().filter((r) => r["check"] === "balance.growth-pays").map((r) => r["state"])).toEqual(["pass"]);
   });
 
+  it("holds the gate, naming what it printed, when the lane's gate job cannot give its spec, and reads no check", async () => {
+    const run = new DryRun({ name: "a gate job that throws", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    const file = join(run.lanes.repo, "yard", "harness", "jobs", "gate.ts");
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, `console.error("the manifest of probe does not load"); process.exit(1);\n`);
+    git(run.lanes.repo, ["add", "-A"]);
+    git(run.lanes.repo, ["commit", "-qm", "the harness: a gate job that throws"]);
+    git(run.lanes.repo, ["push", "-q", "origin", "main"]);
+    const out = await drive(run, () => undefined, () => run.state().halt !== null || run.state().stages["T1"]!.status === "done");
+    expect(ofKind(run.journal(), "cell").filter((r) => r.stage === "T1")).toEqual([]);
+    expect(run.state().stages["T1"]!.hold).toBe(MEASURES_FAILED_HOLD);
+    expect(run.state().halt?.message).toContain("Its gate's measures were not made: the lane's harness/jobs/gate.ts could not give its job");
+    expect(run.state().halt?.message).toContain("the manifest of probe does not load");
+    expect(out.lines.join("\n")).toContain("pnpm yard advance --game probe --regate T1");
+  });
+
   it("reads what halted a job from its result, and none from a finished job's or a broken file", () => {
     const dir = join(CONFIG_DIR, "halt-of");
     mkdirSync(dir, { recursive: true });
