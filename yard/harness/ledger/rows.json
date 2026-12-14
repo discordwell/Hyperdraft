@@ -6421,5 +6421,21 @@
       "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
     },
     "proposed": []
+  },
+  {
+    "id": "LN374",
+    "date": "2026-12-14",
+    "quote": "Are you able to hand-start the handoff of Art to Codex on Last Train?",
+    "rule": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "last-train",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys."
+    },
+    "proposed": []
   }
 ]

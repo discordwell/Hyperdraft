@@ -2366,6 +2366,23 @@ game has a screen yet and that tuning stands before the slice.
   maintainer's reading.
 - Tuning comes first, and that is accepted.
 
+### 5.45 Last Train's art starts now (2026-12-14)
+
+> Okay I want to be able to go to sleep. Are you able to hand-start the
+> handoff of Art to Codex on Last Train?
+
+Row LN374. Asked at night with the game still in tuning, after 5.44 had
+set the handoff at the slice's gates.
+
+- **Last Train**: its art is handed to Codex now, by hand, ahead of the
+  slice stage. Codex paints from the kept style and the content as they
+  stand, the steadiest things first (the cast, the train, the places, the
+  title and logos, then foes, then cards and fittings). The slice stage
+  makes no picture of its own and reads the pictures by the content's keys.
+- What the art needs to start is `yard/notes/last-train-art-handoff.md`
+  and its data file. That the order above is the right one while tuning
+  moves the cards is the maintainer's reading.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
