@@ -15,6 +15,10 @@ the client sees, or to how a game plays, is deliberate, re-record that mode::
 
 import asyncio
 import enum
+import json
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -25,11 +29,20 @@ from tests.server import snapshot_recorder as recorder
 @pytest.mark.parametrize("mode", recorder.MODES)
 def test_client_state_matches_recording(mode):
     expected = recorder.load_fixture(mode)
-    assert expected["max_points"] == recorder.MAX_POINTS
-    assert expected["difficulty"] == recorder.DIFFICULTY
-
     actual = recorder.record(mode, expected["seed"])
 
+    # A recording that reached game over keeps its end screen; checked before
+    # the fixture, so a change that inserts decision points shows here first.
+    if mode in recorder.ENDS:
+        assert any(s["kind"] == "end" for s in actual), (
+            f"{mode}: no end snapshot within the cap of {recorder.max_points(mode)} decision points; "
+            f"raise its entry in snapshot_recorder.POINT_CAPS"
+        )
+    shown = {(s["state"].get("pending_choice") or {}).get("choice_type") for s in actual if s["viewer"] == "human"}
+    for choice_type in recorder.SHOWN_CHOICES.get(mode, ()):
+        assert choice_type in shown, f"{mode}: the person is never shown a {choice_type!r} choice"
+    assert expected["max_points"] == recorder.max_points(mode)
+    assert expected["difficulty"] == recorder.DIFFICULTY
     for want, got in zip(expected["snapshots"], actual):
         difference = recorder.first_difference(want, got)
         assert difference is None, (
@@ -39,6 +52,37 @@ def test_client_state_matches_recording(mode):
     assert len(actual) == len(expected["snapshots"]), (
         f"{mode}: {len(actual)} snapshots recorded, {len(expected['snapshots'])} expected"
     )
+
+
+# The recorder's own entry point with 6 uuid4 draws from outside ``src`` between
+# seeding the ids and the game: what ``opentelemetry`` draws when a newer
+# ``fastapi`` imports it, which moved four recorded games on the Linux suite box.
+_PACKAGE_DRAWS_IDS = """
+import sys, uuid
+from tests.server import snapshot_recorder as recorder
+seeded = recorder.seed_ids
+def seed_then_draw(seed):
+    seeded(seed)
+    for _ in range(6):
+        uuid.uuid4()
+recorder.seed_ids = seed_then_draw
+sys.exit(recorder.main(sys.argv[1:]))
+"""
+
+
+def test_a_package_that_draws_ids_does_not_move_the_recorded_game(tmp_path):
+    """Clankers deals by a hash of each seat's id, so a shifted id stream changes its first hand."""
+    plain = recorder.record("clankers")
+    out = tmp_path / "clankers.json"
+    run = subprocess.run(
+        [sys.executable, "-c", _PACKAGE_DRAWS_IDS, "clankers", "--out", str(out)],
+        cwd=str(recorder.REPO_ROOT), capture_output=True, text=True, timeout=900,
+        env=dict(os.environ, PYTHONHASHSEED="0", PYTHONPATH=str(recorder.REPO_ROOT)),
+    )
+    assert run.returncode == 0, run.stderr[-4000:]
+    drawn = json.loads(out.read_text())["snapshots"]
+
+    assert recorder.first_difference(plain, drawn) is None
 
 
 def test_renumber_follows_the_id_rule():

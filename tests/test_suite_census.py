@@ -8,7 +8,9 @@
   by the same table, and ``ci_quick.sh --plan <domain>`` lists the table's files.
 - ci_quick.sh escalates to the full suite on a shared change since the merge
   base, committed or not, and plans vitest and the build on a frontend change.
-  These run the real script in scratch repositories.
+  It runs the interpreter it is given in ``PYTHON`` (this session's), not
+  ``python3`` or ``pytest`` from PATH. These run the real script in scratch
+  repositories.
 """
 from __future__ import annotations
 
@@ -240,13 +242,17 @@ def ci_repo(tmp_path: Path) -> Path:
     return repo
 
 
-def ci_quick(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["bash", "scripts/ci_quick.sh", *args], cwd=repo, env=GIT_ENV,
+def ci_quick(repo: Path, *args: str, path: str | None = None) -> subprocess.CompletedProcess:
+    """Run the script with this session's interpreter as ``PYTHON``, the way a caller in a virtual environment does."""
+    env = {**GIT_ENV, "PYTHON": sys.executable}
+    if path is not None:
+        env["PATH"] = path
+    return subprocess.run(["bash", "scripts/ci_quick.sh", *args], cwd=repo, env=env,
                           capture_output=True, text=True, timeout=300)
 
 
-def plan(repo: Path, *args: str) -> dict[str, str]:
-    run = ci_quick(repo, "--plan", *args)
+def plan(repo: Path, *args: str, path: str | None = None) -> dict[str, str]:
+    run = ci_quick(repo, "--plan", *args, path=path)
     assert run.returncode == 0, run.stdout + run.stderr
     return dict(line.split(": ", 1) for line in run.stdout.splitlines()
                 if line.startswith(("domain: ", "pytest: ", "frontend: ")))
@@ -274,6 +280,22 @@ def test_a_committed_change_to_shared_code_escalates_to_full(ci_repo):
     assert f"{len(STUBS)} passed" in run.stdout
     assert run.returncode == 0
     assert run.stdout.rstrip().endswith("ci_quick: full passed.")
+
+
+def test_ci_quick_runs_the_interpreter_it_is_given_not_python3_from_path(ci_repo, tmp_path):
+    wrong = tmp_path / "wrong-bin"
+    for tool in ("python3", "pytest"):
+        put(wrong / tool, "#!/bin/sh\necho 'wrong interpreter' >&2\nexit 1\n")
+        (wrong / tool).chmod(0o755)
+    path = f"{wrong}{os.pathsep}{os.environ['PATH']}"
+
+    assert plan(ci_repo, "cats", path=path) == {
+        "domain": "cats", "pytest": "-q tests/test_cats_stub.py", "frontend": "skip"}
+    run = ci_quick(ci_repo, "cats", path=path)
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "1 passed" in run.stdout
+    assert "wrong interpreter" not in run.stdout + run.stderr
 
 
 def test_escalation_counts_every_change_since_the_merge_base(ci_repo):
