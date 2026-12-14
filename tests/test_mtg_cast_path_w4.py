@@ -546,6 +546,7 @@ def test_aangs_icebergs_waterbend_lets_creatures_help_pay():
 
 
 def test_aangs_icebergs_waterbend_with_no_artifact_or_creature_needs_three_mana():
+    """A guard (the base paid every waterbend cost in mana)."""
     t, iceberg, _, _ = _iceberg_table(2, 0)
     assert _waterbend_offered(t, iceberg) == []
     t, iceberg, plains, _ = _iceberg_table(3, 0)
