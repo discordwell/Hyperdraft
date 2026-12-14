@@ -36,6 +36,7 @@ from .cost_query import get_effective_mana_cost
 from .cast_permission import (
     is_castable_from_zone as _w7_is_castable_from_zone,
     cost_override_for as _w7_cast_cost_override_for,
+    query_cast_permission as _w7_query_cast_permission,
 )
 from .casting_costs import (
     CastCostContext,
@@ -1589,8 +1590,7 @@ class PrioritySystem:
             if not _w7_is_castable_from_zone(obj_id, candidate.zone, self.state):
                 # is_castable_from_zone uses obj.owner as the prospective
                 # caster; for cross-controller impulse retry with player_id.
-                from .cast_permission import query_cast_permission as _w7_q
-                if not _w7_q(obj_id, candidate.zone, player_id, self.state).get("allowed"):
+                if not _w7_query_cast_permission(obj_id, candidate.zone, player_id, self.state).get("allowed"):
                     continue
             if (obj_id, None) in existing_w7_keys:
                 continue
@@ -1666,6 +1666,15 @@ class PrioritySystem:
                             card_id=card_id,
                             description=f"Play {card.name} (from graveyard)"
                         ))
+            exile = self.state.zones.get('exile')
+            for card_id in (exile.objects if exile else []):
+                card = self.state.objects.get(card_id)
+                if card is not None and self._exiled_land_playable(card, player_id):
+                    actions.append(LegalAction(
+                        type=ActionType.PLAY_LAND,
+                        card_id=card_id,
+                        description=f"Play {card.name} (from exile)"
+                    ))
 
         # Check for activatable abilities on permanents
         battlefield = self.state.zones.get('battlefield')
@@ -2037,6 +2046,15 @@ class PrioritySystem:
         if expires is None:
             return True
         return self.state.turn_number <= int(expires)
+
+    def _exiled_land_playable(self, card, player_id: str) -> bool:
+        """A land in exile that a permission lets ``player_id`` play now:
+        "you may play that card this turn" (Tersa Lightshatter's flags, read
+        by ``cast_permission._impulse_play_grant``) or a cast-from-exile grant
+        (``make_castable_from_zone``). The turn's land play is checked apart."""
+        if card.zone != ZoneType.EXILE or CardType.LAND not in card.characteristics.types:
+            return False
+        return bool(_w7_query_cast_permission(card.id, ZoneType.EXILE, player_id, self.state).get("allowed"))
 
     def _delve_discount(self, card, player_id: str, cost: ManaCost) -> int:
         """
@@ -4608,6 +4626,10 @@ class PrioritySystem:
                 return events
             from_zone = f"graveyard_{card.owner}"
             from_zone_type = ZoneType.GRAVEYARD
+        elif self._exiled_land_playable(card, action.player_id):
+            from_zone = "exile"
+            from_zone_type = ZoneType.EXILE
+            card.controller = action.player_id  # the player who plays it controls it
         else:
             return events
 

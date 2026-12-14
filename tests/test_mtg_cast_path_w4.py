@@ -219,6 +219,7 @@ def _destroy(obj):
 
 def _avarice_table(swamps: int):
     t = Table()
+    t.state.rng_seed = 7  # the library shuffles: one fixed order
     library = [t.any_card(name, ZoneType.LIBRARY) for name in ("Island", "Plains", "Forest", "Mountain", "Swamp")]
     avarice = t.card(OTJ, "Insatiable Avarice", ZoneType.HAND)
     t.lands("Swamp", swamps)
@@ -396,3 +397,51 @@ def test_every_copy_of_nova_hellkite_can_be_warped():
     _a_later_turn(t, 0)
     _warp(t, second)
     assert second.zone == ZoneType.BATTLEFIELD
+
+
+# ---------------------------------------------------------------------------
+# Step 6: a land you may play from exile
+# ---------------------------------------------------------------------------
+
+TDM = "src.cards.tarkir_dragonstorm"
+
+
+def _tersa_exiles_a_land(t: Table):
+    """Tersa Lightshatter attacks with seven lands in the graveyard, so the
+    card she exiles at random is a land; back to the main phase after."""
+    from src.engine import AttackDeclaration
+    from src.engine.turn import Phase, Step
+    tersa = t.card(TDM, "Tersa Lightshatter")
+    for _ in range(7):
+        t.any_card("Mountain", ZoneType.GRAVEYARD)
+    t.game.set_attack_handler(lambda pid, legal: [AttackDeclaration(tersa.id, t.opp.id)])
+    t.game.set_block_handler(lambda pid, attacks, legal: [])
+    t._run(t.game.combat_manager.run_combat())
+    ts = t.game.turn_manager.turn_state
+    ts.phase, ts.step = Phase.POSTCOMBAT_MAIN, Step.MAIN
+    (exiled,) = t.exile()
+    return exiled
+
+
+
+def test_a_land_tersa_exiles_can_be_played_that_turn():
+    t = Table()
+    land = _tersa_exiles_a_land(t)
+    assert [la.description for la in t.offered(land)] == ["Play Mountain (from exile)"]
+    t.play_land(land)
+    assert land.zone == ZoneType.BATTLEFIELD and land.controller == t.you.id
+    assert t.state.lands_played_this_turn == 1
+
+
+def test_a_land_tersa_exiled_is_not_offered_the_next_turn():
+    t = Table()
+    land = _tersa_exiles_a_land(t)
+    t.state.turn_number += 1
+    assert t.offered(land) == []
+
+
+def test_a_land_tersa_exiles_is_not_offered_once_the_turns_land_is_played():
+    t = Table()
+    land = _tersa_exiles_a_land(t)
+    t.play_land(t.any_card("Mountain", ZoneType.HAND))
+    assert t.offered(land) == []
