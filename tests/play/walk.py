@@ -56,7 +56,9 @@ Node with ``JSON.parse(zlib.gunzipSync(fs.readFileSync(path)))``. Its fields:
 Ids (the match, the players, objects, interceptors, stack items and the pending choice) are
 renumbered ``#1``, ``#2``, ... by first appearance (``src.ai.core.fork.renumber``, PLAN §2.1); zone
 names such as ``"battlefield"`` are not ids and stay as they are. Every ``game_log[].timestamp`` is
-``0``. The same seed gives the same bytes on any machine.
+``0``. The same seed gives the same JSON on any machine, whatever ``PYTHONHASHSEED``; a corpus test
+compares that JSON (``corpus_difference``), not the gzip bytes, which another zlib build may write
+differently.
 
 A corpus test that renders these states counts text by walking ``childNodes``, as
 ``frontend/src/test/wordsAtRest.ts`` does: happy-dom 15's ``document.createTreeWalker(root,
