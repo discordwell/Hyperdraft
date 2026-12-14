@@ -1098,8 +1098,40 @@ class HearthstoneAIAdapter:
     # ─── Spell Targeting ─────────────────────────────────────────
 
     def _choose_option(self, card: 'GameObject', state: 'GameState', player_id: str) -> Optional[int]:
-        """The Choose One option this bot takes for ``card``; None for a card without options."""
-        return None
+        """The Choose One option this bot takes for ``card``; None for a card without options.
+
+        The rules each Choose One card used to apply for every player.
+        """
+        from src.engine.hearthstone_targets import spec_of
+        from src.engine.queries import get_toughness
+        spec = spec_of(card)
+        if not spec or not spec.options:
+            return None
+        player = state.players.get(player_id)
+        name = card.name
+        if name in ('Druid of the Claw', 'Ancient of War'):
+            return 1                                    # the Taunt form
+        if name == 'Nourish':
+            return 0 if player and player.mana_crystals < 8 else 1
+        if name == 'Ancient of Lore':
+            return 1 if player and player.life < 15 else 0
+        if name == 'Cenarius':
+            return 0 if len(self._get_friendly_minions(state, player_id)) >= 3 else 1
+        if name == 'Wrath':
+            low = [m for m in legal_targets(state, player_id, card, 0)
+                   if state.objects[m].controller != player_id
+                   and get_toughness(state.objects[m], state) - state.objects[m].state.damage <= 3]
+            return 0 if low else 1
+        if name == 'Keeper of the Grove':
+            silenceable = [m for m in legal_targets(state, player_id, card, 1)
+                           if state.objects[m].controller != player_id and state.objects[m].interceptor_ids]
+            return 1 if silenceable else 0
+        if name == 'Mark of Nature':
+            target = self._best_friendly_minion(state, player_id, legal_targets(state, player_id, card, 0))
+            if target and get_toughness(state.objects[target], state) <= 3:
+                return 1                                # +4 Health and Taunt on a small minion
+            return 0
+        return 0
 
     def _choose_spell_targets(
         self, card: 'GameObject', state: 'GameState', player_id: str, choice: Optional[int] = None,
@@ -1133,6 +1165,8 @@ class HearthstoneAIAdapter:
             return self._heal_target(state, player_id, legal)
         if 'deal' not in text and any(word in text for word in ('give', '+', 'double')):
             return self._best_friendly_minion(state, player_id, legal)
+        if text.startswith('silence'):
+            return self._silence_target(state, player_id, legal)
         settings = self._get_hs_settings(player_id)
         if settings['use_smart_targeting']:
             picked = self._smart_spell_targeting(card, state, player_id, legal, text)
@@ -1159,6 +1193,15 @@ class HearthstoneAIAdapter:
         if enemies:
             return max(enemies, key=lambda m: self._score_threat(state.objects[m], state))
         return self._legal_hero(state, player_id, legal, friendly=False)
+
+    def _silence_target(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """The most threatening enemy minion with an ability to lose, else the most threatening enemy."""
+        enemies = self._legal_minions(state, player_id, legal, friendly=False)
+        with_abilities = [m for m in enemies if state.objects[m].interceptor_ids]
+        pool = with_abilities or enemies
+        if not pool:
+            return None
+        return max(pool, key=lambda m: self._score_threat(state.objects[m], state))
 
     def _best_friendly_minion(self, state, player_id: str, legal: list[str]) -> Optional[str]:
         friendly = self._legal_minions(state, player_id, legal, friendly=True)
