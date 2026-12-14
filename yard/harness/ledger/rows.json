@@ -6041,10 +6041,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-cruise-after-online-census",
-      "told": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online."
+      "kind": "check",
+      "id": "balance.no-cruise"
     },
     "proposed": []
   },
