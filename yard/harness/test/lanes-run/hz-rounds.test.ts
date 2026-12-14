@@ -110,24 +110,27 @@ describe("the screen follows the mechanic (LN381)", () => {
       if (!cond) fails.push(what);
     };
     try {
-      // To the probes stage's gate, its measures running as a job.
-      await walk(run, check, () => run.state().stages["T5"]!.hold === MEASURES_HOLD);
-      const t4 = run.state().stages["T4"]!;
-      const t6 = run.state().stages["T6"]!;
-      expect([t4.status, t6.status]).toEqual(["done", "done"]);
-      // The next step launches the slice: it needs the mechanic in text and the style, not the probes.
-      await step(run, check);
+      // The slice launches once the mechanic in text and the style have passed, beside the probes, and ends while the
+      // probes' gate still measures: the first stop is reached by the slice alone.
+      const busy = new Set(["ready", "running", "gating"]);
+      let together = false;
+      const both = (): boolean => {
+        const s = run.state();
+        together ||= busy.has(s.stages["T5"]!.status) && busy.has(s.stages["T7"]!.status);
+        return s.stages["T7"]!.status === "done" || s.halt !== null;
+      };
+      await walk(run, check, both);
       const s = run.state();
+      expect(s.halt).toBeNull();
+      expect(together).toBe(true);
+      expect([s.stages["T4"]!.status, s.stages["T6"]!.status, s.stages["T7"]!.status]).toEqual(["done", "done", "done"]);
       expect(s.stages["T5"]!.hold).toBe(MEASURES_HOLD);
-      expect(s.stages["T7"]!.status).toBe("running");
-      expect(s.stages["T7"]!.hold).toBeNull();
-      // The slice ends while the probes still measure: the first stop is reached by the slice alone.
-      await walk(run, check, () => run.state().stages["T7"]!.status === "done" || run.state().halt !== null);
-      expect(run.state().halt).toBeNull();
+      // The first stop is reached by the slice alone; Act 1's first stage still waits on the probes.
+      await step(run, check);
+      await step(run, check);
+      expect(run.state().stages["T8"]!.status).toBe("done");
       expect(run.state().stages["T5"]!.hold).toBe(MEASURES_HOLD);
-      expect(run.state().stages["T8"]!.status).not.toBe("pending");
-      // Act 1's first stage still waits on the probes.
-      expect(run.state().stages["A1"]!.hold).toContain("T5");
+      expect(run.state().stages["A1"]!.hold).toBe("needs T5");
       // The measures end; the probes stage ends too, on its own lane.
       letGo(prog);
       const plan = readJobPlan(gateJobPlanFile(run.dir, "T5", 1))!;
