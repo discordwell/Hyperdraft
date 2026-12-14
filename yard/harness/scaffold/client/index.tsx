@@ -63,10 +63,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   slice,
   cues,
   stage,
-  // A card with one play is clicked; a card with a target is dragged onto it; END TURN and every other action clicked.
+  // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone
+  // plays a card); END TURN and every other action clicked.
   gestures: (l, obs) => {
     const a = l.action;
-    if (a.t === "play" && a.target !== null && obs.legal.filter((x) => x.action.t === "play" && x.action.card === a.card).length > 1) return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: `[data-drop="e${a.target}"]` };
+    if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
