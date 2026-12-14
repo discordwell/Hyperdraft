@@ -80,8 +80,8 @@ function sh(m: Machine, line: string, input?: string): Ran {
   return { code: r.status ?? 255, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 
-function rsync(m: Machine, args: readonly string[]): Ran {
-  const r = spawnSync("rsync", ["-a", "-e", `${sshCmd()} -o BatchMode=yes -o ConnectTimeout=20`, ...args], { encoding: "utf8" });
+function rsync(m: Machine, args: readonly string[], input?: string): Ran {
+  const r = spawnSync("rsync", ["-a", "-e", `${sshCmd()} -o BatchMode=yes -o ConnectTimeout=20`, ...args], { encoding: "utf8", input: input ?? "" });
   return { code: r.status ?? 255, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 
@@ -129,7 +129,8 @@ export function startLine(m: Machine, p: AwayPlaces, runKey: string, argv: reado
     `if [ -n ${pid} ] && kill -0 ${pid} 2>/dev/null; then ` +
     `if [ "$(cat ${q(`${p.job}/run`)} 2>/dev/null)" = ${q(runKey)} ]; then echo attached; exit 0; fi; ` +
     `kill -TERM -- -${pid} 2>/dev/null; sleep 2; kill -KILL -- -${pid} 2>/dev/null; fi; ` +
-    `rm -f ${q(`${p.job}/exit`)} ${q(outThere)}; echo ${q(runKey)} > ${q(`${p.job}/run`)}; ` +
+    // The since file marks this run's first start; a tool the machine lost starts again within the same run and keeps it.
+    `rm -f ${q(`${p.job}/exit`)} ${q(outThere)}; if [ "$(cat ${q(`${p.job}/run`)} 2>/dev/null)" != ${q(runKey)} ]; then touch ${q(`${p.job}/since`)}; fi; echo ${q(runKey)} > ${q(`${p.job}/run`)}; ` +
     `perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die' -- nohup ${m.priority.map(q).join(" ")} bash -c ${q(body)} > ${q(`${p.job}/log`)} 2>&1 < /dev/null & echo $! > ${q(`${p.job}/pid`)}; echo started`
   );
 }
@@ -154,8 +155,15 @@ export function bringBack(m: Machine, p: AwayPlaces, here: { readonly yard: stri
   mkdirSync(staging, { recursive: true });
   const lab = join(here.runs, game, "lab");
   mkdirSync(lab, { recursive: true });
-  const filters = all ? [] : ["--include", "*/", "--include", "*.progress.json", "--include", "*.progress.json.chunks/**", "--include", "*.chunks/**", "--include", "*-cache/cache.jsonl", "--exclude", "*"];
-  const r = rsync(m, [...filters, `${m.ssh}:${p.runs}/${game}/lab/`, `${staging}/`]);
+  // Only what this run wrote since its first start: the game's lab folder there is shared by every run of the game, and
+  // a file an older run left (a stopped measure's progress file, another run's result) is no part of this one (the HX
+  // check).
+  const kinds = all ? "" : ` \\( -name '*.progress.json' -o -path '*.chunks/*' -o -path '*-cache/cache.jsonl' \\)`;
+  const since = `"$(if [ -e ${q(`${p.job}/since`)} ]; then echo ${q(`${p.job}/since`)}; else echo ${q(`${p.job}/run`)}; fi)"`;
+  const list = sh(m, `cd ${q(`${p.runs}/${game}/lab`)} && find . -type f -newer ${since}${kinds} -print`);
+  if (list.code !== 0) return { ok: false, added: 0, differ: [], why: (list.err || `ssh exited ${list.code}`).trim() };
+  const made = list.out.split("\n").map((l) => l.trim().replace(/^\.\//, "")).filter((l) => l !== "");
+  const r = made.length === 0 ? { code: 0, out: "", err: "" } : rsync(m, ["--files-from=-", `${m.ssh}:${p.runs}/${game}/lab/`, `${staging}/`], `${made.join("\n")}\n`);
   if (r.code !== 0) return { ok: false, added: 0, differ: [], why: r.err.trim() };
   let added = 0;
   const differ: string[] = [];
