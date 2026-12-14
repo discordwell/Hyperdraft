@@ -142,7 +142,7 @@ of it, or its client measures it. 4. Rows at 2 and 1 not reached (listed above).
 
 ## Suites
 
-The code head is the handoff's refusal of a checkout without its art run (after `875d13625`); the box ran the code before it, which that one file changes. On the second machine, two workers, shared:
+The code head is `a196ed998`. The box ran `875d13625`; the one code change since, the handoff's refusal of a checkout without its art run, is held by `handoff.test.ts` on the Mac. On the second machine, two workers, shared:
 
 - at `76edc6205`: `pnpm typecheck` 45 projects clean; the shell 413 of 414 (`test/stage/names.test.ts` read "painted"
   in my pose-lift test's comment, mended at `de5d60701`, green on the Mac); the client template 10 files, 20 tests;
