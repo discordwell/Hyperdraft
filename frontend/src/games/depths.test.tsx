@@ -18,13 +18,15 @@
  * src/cards/depths/submarine_fleet/__init__.py::_wire_image_urls).
  */
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
 import { DepthsGameBoard } from './depths';
 import { matchAPI } from '../services/api';
 import { useGameStore } from '../stores/gameStore';
+import { useCardInspectorStore } from '../hooks/useCardInspector';
+import { useCardZoneStore } from '../stores/cardZoneStore';
 
 vi.mock('../services/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../services/api')>();
@@ -519,3 +521,335 @@ describe('DepthsGameBoard numbers', () => {
     expect(screen.queryByText(/fleet \d/i)).toBeNull();
   });
 });
+
+
+// ── A person plays every card type, uses abilities and reads true costs (DEP-7) ──
+
+function makeCard(id: string, name: string, types: string[], overrides: Partial<CardData> = {}): CardData {
+  return makeVessel({
+    id, name, types, subtypes: [], power: null, toughness: null, hull: undefined, image_url: undefined, ...overrides,
+  });
+}
+
+interface PlayOptions {
+  hand?: CardData[];
+  mine?: CardData[];
+  opp?: CardData[];
+  extra?: CardData[];
+  cards?: Record<string, unknown>;
+  me?: Partial<PlayerData>;
+  isMyTurn?: boolean;
+  canPlayCard?: (card: CardData) => boolean;
+}
+
+function renderPlay(options: PlayOptions = {}) {
+  const calls = { onPlayCard: vi.fn(), onActivateAbility: vi.fn(), onLayMine: vi.fn() };
+  const mine = options.mine ?? [];
+  const opp = options.opp ?? [];
+  const myFlagship = makeFlagship('my-flag', 'p1');
+  const oppFlagship = makeFlagship('their-flag', 'p2');
+  const me = { ...makePlayer('p1', 'You'), ...options.me };
+  const them = makePlayer('p2', 'Opponent');
+  const view = render(
+    <DepthsGameBoard
+      gameState={makeGameState({
+        battlefield: [myFlagship, oppFlagship, ...mine, ...opp, ...(options.extra ?? [])],
+        hand: options.hand ?? [],
+        players: { p1: me, p2: them },
+        depths_phase: 'PRECOMBAT_MAIN',
+        mode_state: { depths_cards: options.cards ?? {} },
+      })}
+      playerId="p1"
+      opponentId="p2"
+      myPlayer={me}
+      opponentPlayer={them}
+      myFlagship={myFlagship}
+      opponentFlagship={oppFlagship}
+      myVessels={mine}
+      opponentVessels={opp}
+      myMines={[]}
+      opponentMines={[]}
+      isMyTurn={options.isMyTurn ?? true}
+      canPlayCard={options.canPlayCard ?? (() => true)}
+      canUseVessel={(c) => c.controller === 'p1' && !c.tapped}
+      onPlayCard={calls.onPlayCard}
+      onDive={noop}
+      onSurface={noop}
+      onLayMine={calls.onLayMine}
+      onDeclareAttackers={noop}
+      onDetect={noop}
+      onDeclareInterceptors={noop}
+      onActivateAbility={calls.onActivateAbility}
+      onEndTurn={noop}
+    />,
+  );
+  return { ...view, ...calls };
+}
+
+const inspected = () => useCardInspectorStore.getState();
+
+// Open a hand card's inspector and press its Play.
+function play(name: string) {
+  fireEvent.click(screen.getByText(name, { selector: 'div' }));
+  const action = inspected().actions[0];
+  act(() => {
+    action.onClick();
+  });
+}
+
+const aimedTitles = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('[data-aimed]')).map((el) => el.getAttribute('title'));
+
+describe('DepthsGameBoard costs', () => {
+  afterEach(() => act(() => inspected().close()));
+
+  it('shows a hand card its real cost and, short of it, the shortfall', () => {
+    const raider = makeCard('h1', 'Coastal Raider', ['DEPTHS_VESSEL'], { depths_cost: { tc: 2, sc: 0 } });
+    renderPlay({ hand: [raider], me: { tc: 1, sc: 0 }, canPlayCard: () => false });
+
+    const tile = screen.getByText('Coastal Raider', { selector: 'div' }).closest('button')!;
+    expect(within(tile).getByText('2T')).toBeTruthy();
+    expect(screen.queryByText('Free')).toBeNull();
+    expect(tile.className).toContain('opacity-50');
+
+    fireEvent.click(tile);
+    expect(inspected().card?.cost).toBe('2T');
+    expect(inspected().actions[0]).toMatchObject({ disabled: true, disabledReason: 'Needs 2T, you have 1T' });
+  });
+
+  it('reads either-pool and X parts', () => {
+    // game.ts types only tc and sc (SRV-3); the server sends the other two.
+    const cost = { tc: 1, sc: 0, either: 2, x: 'either' } as CardData['depths_cost'];
+    const plan = makeCard('h1', 'Contingency Plan', ['INSTANT'], { depths_cost: cost });
+    renderPlay({ hand: [plan] });
+
+    const tile = screen.getByText('Contingency Plan', { selector: 'div' }).closest('button')!;
+    expect(['1T', '2T/S', 'XT/S'].every((part) => within(tile).queryByText(part))).toBe(true);
+  });
+});
+
+describe('DepthsGameBoard plays each card type', () => {
+  afterEach(() => act(() => {
+    inspected().close();
+    useCardZoneStore.getState().clearAll();
+  }));
+
+  it('casts an Action with no target at once', () => {
+    const strike = makeCard('h1', 'Saturation Strike', ['INSTANT'], { depths_cost: { tc: 2, sc: 0 } });
+    const { onPlayCard } = renderPlay({ hand: [strike], cards: { h1: { play: 'cast', target: null } } });
+
+    play('Saturation Strike');
+
+    expect(onPlayCard).toHaveBeenCalledWith('h1');
+  });
+
+  it("aims a targeted Action at the opponent's Vessels only and sends the one clicked", () => {
+    const charges = makeCard('h1', 'Crush-Depth Charges', ['INSTANT'], { depths_cost: { tc: 2, sc: 2 } });
+    const theirs = makeVessel({ id: 'o1', name: 'Pack Runner', controller: 'p2', owner: 'p2', depth_band: 'MID' });
+    const ours = makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE' });
+    const { container, onPlayCard } = renderPlay({
+      hand: [charges],
+      mine: [ours],
+      opp: [theirs],
+      // DEP-6 sets this on each targeted Action; the server sends it as `target`.
+      cards: { h1: { play: 'cast', target: { side: 'opp', flagship: false, count: 1 } } },
+    });
+
+    play('Crush-Depth Charges');
+
+    expect(onPlayCard).not.toHaveBeenCalled();
+    expect(aimedTitles(container)).toEqual(['Pack Runner — MID']);
+    fireEvent.click(screen.getByTitle('Pack Runner — MID'));
+    expect(onPlayCard).toHaveBeenCalledWith('h1', undefined, [['o1']]);
+    expect(aimedTitles(container)).toEqual([]);
+  });
+
+  it('leaves the target mode on Escape and on Cancel', () => {
+    const charges = makeCard('h1', 'Crush-Depth Charges', ['INSTANT']);
+    const theirs = makeVessel({ id: 'o1', name: 'Pack Runner', controller: 'p2', owner: 'p2' });
+    const { container, onPlayCard } = renderPlay({
+      hand: [charges],
+      opp: [theirs],
+      cards: { h1: { play: 'cast', target: { side: 'any', flagship: true, count: 1 } } },
+    });
+
+    play('Crush-Depth Charges');
+    expect(aimedTitles(container)).toHaveLength(3);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(aimedTitles(container)).toEqual([]);
+
+    play('Crush-Depth Charges');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(aimedTitles(container)).toEqual([]);
+    expect(onPlayCard).not.toHaveBeenCalled();
+  });
+
+  it('attaches a Crew to the Vessel clicked, never the Flagship', () => {
+    const lead = makeCard('h1', 'Veteran Squadron Lead', ['DEPTHS_CREW'], { depths_cost: { tc: 2, sc: 1 } });
+    const host = makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE', summoning_sickness: true });
+    const theirs = makeVessel({ id: 'o1', name: 'Pack Runner', controller: 'p2', owner: 'p2' });
+    const { container, onPlayCard } = renderPlay({
+      hand: [lead], mine: [host], opp: [theirs], cards: { h1: { play: 'attach', target: null } },
+    });
+
+    play('Veteran Squadron Lead');
+
+    expect(aimedTitles(container)).toEqual(['Coastal Raider — SURFACE']);
+    fireEvent.click(screen.getByTitle('Coastal Raider — SURFACE'));
+    expect(onPlayCard).toHaveBeenCalledWith('h1', undefined, [['v1']]);
+  });
+
+  it('lets only Vessels and Mines go to a band', () => {
+    const doctrine = makeCard('h1', 'Battery Reroute', ['ENCHANTMENT']);
+    const raider = makeCard('h2', 'Coastal Raider', ['DEPTHS_VESSEL']);
+    const { onPlayCard } = renderPlay({
+      hand: [doctrine, raider],
+      cards: { h1: { play: 'cast', target: null }, h2: { play: 'deploy', default_band: 'SURFACE', target: null } },
+    });
+    // The band's label sits in the row whose click takes a primed card.
+    const midBand = () => screen.getByText('MID').parentElement!.parentElement!;
+
+    // Click-priming a Doctrine readies no band, so a band click plays nothing.
+    fireEvent.click(screen.getByText('Battery Reroute', { selector: 'div' }));
+    act(() => inspected().close());
+    fireEvent.click(midBand());
+    expect(onPlayCard).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('Coastal Raider', { selector: 'div' }));
+    act(() => inspected().close());
+    fireEvent.click(midBand());
+    expect(onPlayCard).toHaveBeenCalledWith('h2', 'MID');
+  });
+
+  it('takes a click on a tile as the tile, not as its band', () => {
+    const raider = makeCard('h1', 'Coastal Raider', ['DEPTHS_VESSEL']);
+    const diver = makeVessel({ id: 'v1', name: 'Salvage Diver', depth_band: 'DEEP' });
+    const { onPlayCard } = renderPlay({
+      hand: [raider], mine: [diver], cards: { h1: { play: 'deploy', default_band: 'SURFACE', target: null } },
+    });
+
+    // The hand Vessel stays primed after its inspector closes; a click on a
+    // Vessel in play selects it and deploys nothing there.
+    fireEvent.click(screen.getByText('Coastal Raider', { selector: 'div' }));
+    act(() => inspected().close());
+    fireEvent.click(screen.getByTitle('Salvage Diver — DEEP'));
+
+    expect(onPlayCard).not.toHaveBeenCalled();
+    expect(screen.getByText('Salvage Diver', { selector: '.text-sm' })).toBeTruthy();
+  });
+});
+
+describe('DepthsGameBoard abilities', () => {
+  const gain = { index: 0, cost: { tc: 2 }, text: '{2T}: gain 1 SC', targets: 0, used: false };
+
+  it("offers the selected Vessel's ability with its cost and uses it", () => {
+    const diver = makeVessel({ id: 'v1', name: 'Salvage Diver', depth_band: 'DEEP', summoning_sickness: true });
+    const { onActivateAbility } = renderPlay({ mine: [diver], cards: { v1: { abilities: [gain] } } });
+
+    fireEvent.click(screen.getByTitle('Salvage Diver — DEEP'));
+    const button = screen.getByRole('button', { name: '2T gain 1 SC' });
+    fireEvent.click(button);
+
+    expect(onActivateAbility).toHaveBeenCalledWith('v1', 0);
+  });
+
+  it('disables a used ability and one you cannot pay, with the reason', () => {
+    const diver = makeVessel({ id: 'v1', name: 'Salvage Diver', depth_band: 'DEEP' });
+    const dear = { index: 1, cost: { sc: 9 }, text: '{9S}: dive 1 band', targets: 0, used: false };
+    renderPlay({ mine: [diver], cards: { v1: { abilities: [{ ...gain, used: true }, dear] } } });
+
+    fireEvent.click(screen.getByTitle('Salvage Diver — DEEP'));
+
+    const used = screen.getByRole('button', { name: '2T gain 1 SC' });
+    expect(used).toBeDisabled();
+    expect(used.getAttribute('title')).toBe('Already used');
+    expect(screen.getByRole('button', { name: '9S dive 1 band' }).getAttribute('title')).toBe('Needs 9S, you have 3S');
+  });
+
+  it('aims an ability that needs a target at every Vessel', () => {
+    const host = makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE' });
+    const theirs = makeVessel({ id: 'o1', name: 'Pack Runner', controller: 'p2', owner: 'p2' });
+    const tube = { index: 0, cost: { tc: 1 }, text: '{1T}: deal 1 damage to a target Vessel', targets: 1, used: false };
+    const { container, onActivateAbility } = renderPlay({ mine: [host], opp: [theirs], cards: { v1: { abilities: [tube] } } });
+
+    fireEvent.click(screen.getByTitle('Coastal Raider — SURFACE'));
+    fireEvent.click(screen.getByRole('button', { name: '1T deal 1 damage to a target Vessel' }));
+
+    expect(aimedTitles(container)).toHaveLength(4);
+    fireEvent.click(screen.getByTitle('Pack Runner — PERISCOPE'));
+    expect(onActivateAbility).toHaveBeenCalledWith('v1', 0, [['o1']]);
+  });
+});
+
+describe('DepthsGameBoard Doctrines and attachments', () => {
+  afterEach(() => act(() => inspected().close()));
+
+  it('lists the Doctrines in play, yours with their abilities, and nothing with none', () => {
+    const reroute = makeCard('d1', 'Battery Reroute', ['ENCHANTMENT']);
+    const pack = makeCard('d2', 'Wolfpack Doctrine', ['ENCHANTMENT'], { controller: 'p2', owner: 'p2' });
+    const abilities = [gainSc(0, { tc: 2 }, '{2T}: gain 1 SC'), gainSc(1, { sc: 2 }, '{2S}: gain 1 TC')];
+    const { onActivateAbility } = renderPlay({ extra: [pack, reroute], cards: { d1: { abilities } } });
+
+    const panel = screen.getByRole('region', { name: 'Doctrines' });
+    expect(Array.from(panel.querySelectorAll('.font-bold.text-emerald-200, .font-bold.text-rose-200')).map((el) => el.textContent))
+      .toEqual(['Battery Reroute', 'Wolfpack Doctrine']);
+    expect(screen.queryByText('No active Doctrines.')).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: '2S gain 1 TC' }));
+    expect(onActivateAbility).toHaveBeenCalledWith('d1', 1);
+  });
+
+  it('draws no Doctrine panel when none is in play', () => {
+    renderPlay();
+    expect(screen.queryByRole('region', { name: 'Doctrines' })).toBeNull();
+    expect(screen.queryByText('No active Doctrines.')).toBeNull();
+  });
+
+  it("shows each attachment under its host, a Weapon's charges with it", () => {
+    const host = makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE' });
+    const lead = makeCard('c1', 'Veteran Squadron Lead', ['DEPTHS_CREW']);
+    const tube = makeCard('w1', 'Forward Torpedo Tube', ['DEPTHS_WEAPON']);
+    renderPlay({
+      mine: [host], extra: [lead, tube],
+      cards: { c1: { attached_to: 'v1' }, w1: { attached_to: 'v1', charges: 2 } },
+    });
+
+    const under = screen.getByTitle('Coastal Raider — SURFACE').parentElement!;
+    expect(within(under).getByTitle('Veteran Squadron Lead')).toBeTruthy();
+    expect(within(under).getByTitle('Forward Torpedo Tube').textContent).toBe('Forward Torpedo Tube2');
+  });
+});
+
+describe('DepthsGameBoard inspect', () => {
+  afterEach(() => act(() => inspected().close()));
+
+  it("opens the inspector on a right-click on an opponent's Vessel", () => {
+    const theirs = makeVessel({
+      id: 'o1', name: 'Snorkel Stalker', controller: 'p2', owner: 'p2', depth_band: 'MID', power: 3, toughness: 2, hull: 2,
+      text: 'Silent Running.', depths_cost: { tc: 2, sc: 1 },
+    });
+    renderPlay({ opp: [theirs] });
+
+    const tile = screen.getByTitle('Snorkel Stalker — MID');
+    const event = createEvent.contextMenu(tile);
+    fireEvent(tile, event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(inspected().card).toMatchObject({ name: 'Snorkel Stalker', text: 'Silent Running.', cost: '2T 1S', stats: '3 / 2' });
+  });
+
+  it('opens the inspector on a right-click on a Doctrine and on an attachment', () => {
+    const host = makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE' });
+    const lead = makeCard('c1', 'Veteran Squadron Lead', ['DEPTHS_CREW'], { text: 'Equipped Vessel: your Drones get +1/+1.' });
+    const reroute = makeCard('d1', 'Battery Reroute', ['ENCHANTMENT'], { text: '{2T}: gain 1 SC.' });
+    renderPlay({ mine: [host], extra: [lead, reroute], cards: { c1: { attached_to: 'v1' } } });
+
+    fireEvent.contextMenu(screen.getByTitle('Veteran Squadron Lead'));
+    expect(inspected().card).toMatchObject({ name: 'Veteran Squadron Lead', meta: [{ label: 'On', value: 'Coastal Raider' }] });
+    fireEvent.contextMenu(screen.getByText('Battery Reroute'));
+    expect(inspected().card?.text).toBe('{2T}: gain 1 SC.');
+  });
+});
+
+function gainSc(index: number, cost: Record<string, number>, text: string) {
+  return { index, cost, text, targets: 0, used: false };
+}
