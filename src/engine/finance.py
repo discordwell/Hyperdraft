@@ -632,9 +632,6 @@ class FinanceModeAdapter:
     def shuffle_turn_order(self, player_ids):
         return player_ids
 
-    def includes_game_log_in_state(self):
-        return True
-
     def extra_player_zone_types(self):
         return []
 

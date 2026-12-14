@@ -317,10 +317,6 @@ class GameModeAdapter:
         """PKM uses _serialize_pokemon_card for graveyard/hand. Default: False."""
         return False
 
-    def includes_game_log_in_state(self) -> bool:
-        """PKM and YGO surface a game log in the client state. Default: False."""
-        return False
-
 
 # =============================================================================
 # MTG — the default; all hooks inherited unchanged
@@ -701,9 +697,6 @@ class PokemonModeAdapter(GameModeAdapter):
     def uses_pokemon_card_serializer(self):
         return True
 
-    def includes_game_log_in_state(self):
-        return True
-
     def register_ai_player(self, game, player_id):
         if hasattr(game.turn_manager, 'set_ai_player'):
             game.turn_manager.set_ai_player(player_id)
@@ -744,9 +737,6 @@ class YugiohModeAdapter(GameModeAdapter):
         return True
 
     def skips_turn_order_setup(self):
-        return True
-
-    def includes_game_log_in_state(self):
         return True
 
     def register_ai_player(self, game, player_id):
@@ -879,9 +869,6 @@ class MinecraftModeAdapter(GameModeAdapter):
         if hasattr(game.turn_manager, "set_ai_player"):
             game.turn_manager.set_ai_player(player_id)
 
-    def includes_game_log_in_state(self):
-        return True
-
 
 # =============================================================================
 # SCP Containment TCG
@@ -914,9 +901,6 @@ class SCPModeAdapter(GameModeAdapter):
     def register_ai_player(self, game, player_id):
         if hasattr(game.turn_manager, "set_ai_player"):
             game.turn_manager.set_ai_player(player_id)
-
-    def includes_game_log_in_state(self):
-        return True
 
 
 # =============================================================================
