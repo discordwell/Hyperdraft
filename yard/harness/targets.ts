@@ -301,6 +301,46 @@ export const TARGETS = {
     on: { player: "lab", difficulty: "hard" },
     note: "Read by `bold.far-stronger` from `pnpm discover:strength` (harness unit HQ, 2026-12-10): two readings, each catching what the other misses (DESIGN 5.5, 'One card far stronger'). The slot: a card against the game's junk in its slot, in the starter as dealt, its excess over the median card. The starter's work: a starter card's share of the starter's damage against its share of the effort. At the lab's pilot (t2), every case at full health on Hard, dev pool (seed 1) and confirm (seed 2): the second game as the owner played it fails on its work, Drive Home 30.1 [28.2, 31.8] and 30.3 [28.7, 31.9] points against 18, where its slot reads only 1.31 and 1.34 times Cairn; the first game passes both, its top The Long Con 1.15 times Loose Thread in the slot and Jab's work 10.3 and 9.8 points. The research's split (docs/yard/research/card-craft.md R8.2): a card worth much in every deck with nothing arranged is an auto-pick, one whose worth swings with the deck around it is synergy. The free numbers are LIMITS `strength.*`, proposed, and every stop page lists them.",
   },
+  // 2026-12-13, ledger LN332 to LN335, LN340, LN233 to LN235 (BRIEF 5.43; the owner: "You just need enough variety where
+  // people feel like, 'Okay they can't count on a given card appearing.'"): what a run shows of its pool.
+  "pool.count-on": {
+    what: "The chance a given uncommon, rare or relic is shown in a run, by the drawn offers of whole runs on Hard (`pnpm discover:pool-seen`): the mean over the rarity's cards and the relic kind's relics, a named slot (the same stated list in every run) read apart",
+    line: "a player cannot count on a given uncommon, rare, relic or boss relic: each group's chance is at most `pool.count-on-line`, and no named slot shows its same things in more runs than that; commons are counted on in the reference game too, and are read only; a pool wider than that is no fault",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "You just need enough variety where people feel like, \"Okay they can't count on a given card appearing.\"",
+    rows: ["LN332", "LN334", "LN340", "LN233", "LN235"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `balance.pool-seen` at A3 and A6 (the stages that build and judge a pool) from the census `content.pool-seen-census` reads at T5 and F3. The owner gave the rule and no number; the line is in LIMITS `pool.count-on-line`. Repeats inside a run and two runs alike are read beside it, never a fault alone: the reference shows each common 2.5 times a run (63% of its common offers repeat one already shown), so a card shown twice is the reference's own design, and the rows say 'again and again' (LN332). The reference's numbers are POOL_REFERENCE below.",
+  },
+  // 2026-12-13, ledger LN296 (BRIEF 5.40, the owner of the second game's Temper: "the first couple of fights are hard if
+  // you pick Temper and then it's just cruising").
+  "cruise.none": {
+    what: "Whether one early pick carries the run: each card's census arm (the strongest player's whole runs on Hard with the card added as the run starts and no card taken after it), its runs won and what its fights after each run's first few cost against those first few (`pnpm discover:census`)",
+    line: "no card, taken first with no card after it, wins `cruise.wins-line` of Hard runs or more while its later fights' cost over its first `cruise.early-fights` fights' is at most `cruise.cost-share` of the starter's own on the same seeds",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "Basically as soon as you can start getting upgrades, the first couple of fights are hard if you pick Temper and then it's just cruising.",
+    rows: ["LN296"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `balance.no-cruise` at T5, A3 and A6 from the dud census's arms (packages/discover/src/cruise.ts). A census arm takes no card after its own, so its runs won are the run with that pick and no later card choice: where they win far over the band, the rest of the run's choices do not matter; where its later fights also cost a small share of its first, the run is a cruise once the pick is online. A strong card that does not carry lifts the runs and leaves later fights costing what rising foes cost. Not read: whether each later turn still holds a choice (the turn search's own best against ending the turn), set aside for its cost in every measure's turns.",
+  },
+  "pool.seen": {
+    what: "What a run shows of its pool, by rarity and relic kind (`pnpm discover:pool-seen`): the pool, offers a run by source, different ones a run shows, the chance a given one is shown in a run and by the end of Act 1, repeats, runs shown one twice, two runs alike, and the smallest pool that reaches the reference chance at the game's own offers, each beside the reference game's",
+    line: "none: a census held beside the reference game's numbers (POOL_REFERENCE); the band is `pool.count-on`",
+    value: null,
+    unit: null,
+    cls: "advisory",
+    source: "reference-unmatched",
+    population: { of: "Slay the Spire", difficulty: "Ascension 1 map", slice: "simulated winning runs, each fork taken at random", sample: "yard/notes/pool-seen/sts.md (20,000 runs a character from the game's code, sts_lightspeed @7476a81)", tag: "counted" },
+    rows: ["LN333"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Unmatched: our runs take the run policy's route, the reference's take each fork at random, and its counts leave out Neow, events and the relics that add rewards (sts.md, Assumptions). Its leanest to richest routes move a given uncommon from 52% to 74%; our gaps were factors of two to four.",
+  },
   // 2026-12-11, ledger LN79, LN81, LN85, LN86, LN88 (the owner: "It's still not doing that much and it's taking up space.
   // Something that's taking up space is not great"; "maybe you should figure out why it's bad"): no card offered pays
   // less than the place it takes, and a card that fails is read for why.
@@ -1060,6 +1100,14 @@ export const LIMITS = {
   "strength.work": { what: "How far a starter card's share of the health its starter takes off foes may exceed its share of the effort of the starter's cards that take any", value: 0.18, unit: "of the damage†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "Measured 2026-12-10 (harness unit HQ) on the starter as dealt, every case at full health on Hard, the lab's pilot (t2), 100 fights (66 for the first game), 90% intervals by resampling fights, dev pool (seed 1) then confirm (seed 2). The first game as the owner played it, the pool he accepted (must pass): its top, Jab, 10.3 points [9.2, 11.4], confirm 9.8 [8.9, 10.6]. The second game as he played it (must fail): Drive Home 58% of the damage for 28% of the effort, 30.1 [28.2, 31.8], confirm 30.3 [28.7, 31.9]; the stages had read 65% of the damage with a stronger player, and with the search's beam at 60 this reads 70% for 30%, 40.2. The line is the geometric mean of 10.3 and 30.1, rounded to a point. The owner gave no number: move it here." },
   "strength.unnamed": { what: "The share of the starter's damage the game's log may leave on no card before the starter's work cannot be read", value: 0.1, unit: "of the damage", from: "design", proposed: false, section: "5.5", heldBy: "`bold.far-stronger` (`bold.strength-hidden`).", note: "A module that deals a card's damage in events that name no card hides that card from the reading: a fault, not a pass (the unit's ask). The second game's module names the card it fires and leaves none; the first game leaves 0.4 to 0.7%. Every share not on a starter card counts: events that name no card fail the check (the module can name the card); health a module takes as lost health, which reads as Bleeding whatever card its event names, leaves the work untrusted (no stage can mend it). Before 2026-12-10 such a module left the reading blind and passed. The measure plays no relic." },
   // The dud census, the growth measure and the boss reading (harness unit HS-B; packages/discover/src/census*.ts)
+  "cruise.wins-line": { what: "The share of Hard runs won, by a card taken first with no card after it, at or above which the pick may carry the run", value: 0.75, unit: "of runs†", from: "proposed", proposed: true, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "Far over the band: the top of `hard.band` (50%) and a quarter of all runs more. The owner's case: the second game's probes stage closed its fork with the Temper route winning 97.5% of Hard runs. Move it here." },
+  "cruise.cost-share": { what: "How flat a pick's cost curve may be against the starter's before the run cruises: its later fights' cost over its first few's, as a part of the starter's own", value: 0.33, unit: "of the starter's climb†", from: "proposed", proposed: true, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "A third: later foes are stronger, so a deck that is merely good pays more a fight later, as the starter does; a pick that cuts that climb to a third has made the later fights nothing to decide. On the planted scaffold (60 runs, 2026-12-14) the raised-for-free Edge read 0.18 and the flat-strong Heavy 1.04. Move it here." },
+  "cruise.early-fights": { what: "A run's first fights, which a pick that carries the run may still find hard; the cruise reading compares the fights after them against them", value: 3, unit: "fights", from: "owner", proposed: false, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "The owner: \"the first couple of fights are hard if you pick Temper and then it's just cruising\". Read by a fight's place in its run, so a game of one act is read as one of three." },
+  "cruise.least-late-fights": { what: "The fewest fights after each run's first `cruise.early-fights` a card's census arm must reach before the cruise reading reads it", value: 30, unit: "fights", from: "design", proposed: false, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "Under it the pick never comes online for the measuring player, and the arm is listed as not read with why." },
+  "pool-seen.runs": { what: "Whole runs the pool census plays", value: 300, unit: "runs", from: "design", proposed: false, section: "BRIEF 5.43", heldBy: "`pnpm discover:pool-seen`; `--runs` changes it for one run, and the result records what it ran.", note: "The session's hand measure (2026-12-13, yard/notes/pool-seen/status.md): at 300 runs a rarity's mean chance is good to about 1 point and one card's to about 3; new seeds came within 1 point." },
+  "pool-seen.floor": { what: "The share of its top a player carried through the pool census comes back at when its own health falls to 0, so a run shows every act's offers", value: 0.3, unit: "of its top health", from: "measured", proposed: false, section: "BRIEF 5.43", heldBy: "`pnpm discover:pool-seen`.", note: "The session's hand measure: against an unhelped player, Act 1's offers match within 0.3 cards in every build checked; revived at full instead, a board game's player shops a little more on its days off (The Last Train 5.5 cards a run, 85% of its pool seen not 82%), and the map games move by under 0.2." },
+  "pool-seen.fight-turns": { what: "The turn at which the pool census closes a fight still going as won, so the run goes on", value: 60, unit: "turns", from: "design", proposed: false, section: "BRIEF 5.43", heldBy: "`pnpm discover:pool-seen`.", note: "As the session's hand measure closed them; the closes a run are recorded beside the reading." },
+  "pool.count-on-line": { what: "The share of runs above which a player can count on a given uncommon, rare or relic being shown", value: 0.67, unit: "of runs†", from: "proposed", proposed: true, section: "BRIEF 5.43", heldBy: "`balance.pool-seen`.", note: "The owner gave the rule and no number (LN334). Two runs in three: the reference's uncommons (62 to 65%) and rares (44 to 50%) sit under it with room for 300 runs' noise (about a point), and its commons (92 to 94%), which a player does count on, above. Read 2026-12-13 by the session's hand measure: Her Mark passes (uncommons 49 to 51%, rares 61 to 63%, relics 44%, boss relics 54%); the second game's trunk pool (91% / 98%), Mothlight as played (92% / 98%, relics 83% / 100%) and The Last Train's 4 rares (98%) fail, as the owner named them (LN335). Move it here." },
   "census.runs": { what: "Whole runs an arm in the dud census and the growth measure", value: 200, unit: "runs", from: "design", proposed: false, section: "5.5", heldBy: "`pnpm discover:census` and `pnpm discover:growth`; `--runs` changes it for one run, and the result records what it ran.", note: "The second game's WHY read its arms at 200 Hard runs: a difference of runs won then has an interval of about 5 to 7 points either way, and a place's price (14 points) and Light the Room's first-hand cost (14.5) stood clear of it on two seed sets." },
   "census.pay-line": { what: "The pay, in fights a run, a card offered must be above: the starter with it less the starter with a card never played", value: 0.1, unit: "fights a run†", from: "proposed", proposed: true, section: "5.5", heldBy: "`content.dud-census`.", note: "The owner gave the rule and no number: a card that holds a place and does little is a fault (LN88). A tenth of a fight a run is little: the third game's Day One Hundred, whose count nothing in the starter feeds, read +0.02 [-0.00, +0.04] by the strongest player and +0.00 by the expert, a card never played to within a fiftieth of a fight; the first readings put every card that plainly works at +0.2 or more (2026-12-11, harness unit HS-B). A card at the noise's edge reads on whichever side its mean falls, and its interval is printed. Move it here." },
   "measure.least-wins": { what: "The fewest runs a measure's measuring player must win at the point the measure reads (a run's end for the census, its act's boss for the growth measure) before the measure is trusted", value: 5, unit: "runs won", from: "design", proposed: false, section: "5.5", heldBy: "`content.dud-census` and `balance.growth-pays` read as untrusted under it, and say why; `players.wins-through` fails the stage under it.", note: "Set 2026-12-11 (harness unit HU-b; the HT check's \"Not held\" 3: the second game's every player lost every run by act 2 and every measure was read). At the census's 200 runs, 5 wins put the share won's 95% interval (Wilson) at 1.1% to 5.7%, clear of zero; 1 win, 0.1% to 2.8%; none, 0 to 1.9%. Under 5, a card can show no drop from almost nothing, and no lift clears the census's interval of about 5 points of runs won either way. To move it: read a measure that tells cards apart at fewer wins, or one that does not at more, and name it here." },
@@ -1133,6 +1181,28 @@ export const LIMITS = {
   "acceptance.caught-floor": { what: "Of the 15 'Caught' claims of DESIGN section 9, how many must show two reds", value: 13, unit: "claims†", from: "proposed", proposed: true, section: "BUILD 5.2", heldBy: "Reading 1 of the acceptance run. Written before `backtest` first runs." },
   "acceptance.false-alarms": { what: "False alarms among the faults beyond the answer key", value: 10, unit: "% of the extras†, at most", from: "proposed", proposed: true, section: "BUILD 5.4", heldBy: "Reading 3 of the acceptance run." },
 } as const satisfies Record<string, Limit>;
+
+/**
+ * The reference game's numbers for what a run shows of its pool (`pool.seen`, `pool.count-on`), held as data with their
+ * source: Slay the Spire, the four characters' middle case (each fork at random), 20,000 simulated winning runs a
+ * character from the game's code (sts_lightspeed @7476a81), measured 2026-12-13 in yard/notes/pool-seen/sts.md (cards)
+ * and status.md (relics, worked in closed form over the same routes from the game's relic pools and odds). A range is
+ * the four characters' least and most; the chance is a given card's chance to be shown in a run.
+ */
+export const POOL_REFERENCE = {
+  source: "Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md)",
+  cards: {
+    common: { pool: [18, 20], offers: [49.6, 49.7], distinct: [17.0, 18.5], chance: [0.92, 0.94], chanceAct1: [0.58, 0.62], repeats: [0.63, 0.66], alike: [0.86, 0.9] },
+    uncommon: { pool: [33, 36], offers: [34.5, 34.5], distinct: [21.5, 22.4], chance: [0.62, 0.65], chanceAct1: [0.28, 0.3], repeats: [0.35, 0.38], alike: [0.45, 0.49] },
+    rare: { pool: [16, 19], offers: [10.4, 10.5], distinct: [8.0, 8.4], chance: [0.44, 0.5], chanceAct1: [0.22, 0.26], repeats: [0.2, 0.23], alike: [0.29, 0.34] },
+  },
+  relics: {
+    // A relic shown is gone for the run in the reference game: none repeats. Other relics: elites 5, chests 3.5, shops 8.
+    other: { pool: [106, 108], offers: [16.5, 16.5], chance: [0.15, 0.15], repeats: [0, 0] },
+    boss: { pool: [21, 22], offers: [6, 6], chance: [0.27, 0.27], repeats: [0, 0] },
+  },
+} as const;
+
 
 export type LimitId = keyof typeof LIMITS;
 

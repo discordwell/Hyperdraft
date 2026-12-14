@@ -16,7 +16,15 @@
 // 2026-12-13: at ten times Q3 such a chunk ran 7.40 s past a bound of 7.12 s, and lived only because the next beat came
 // after it ended). With fewer than FENCE_FULL chunks done
 // the fence is drawn twice as wide and stops nothing; with fewer than FENCE_LEAST, none is drawn, and the file says so.
-// A chunk read from a cache counts with the time it took when it was played.
+//
+// The fence is drawn over chunks this process played whole, never over chunks answered from a cache, nor over a chunk
+// that played only the part of its job the cache lacked (harness unit HX-b; ask T5-fence-from-cache). On 2026-12-13 the
+// third game's T5 job drew it over 1,652 finished chunks of a hundredth of a second to a tenth (Q3 0.08 s), named a
+// healthy one-second chunk stuck and set the stop at 5 s, and `pnpm yard wait` woke the session on it every time: a
+// chunk read from the cache or played in part does less work than a chunk played whole, so it is no fellow of one. And
+// a fence over chunks that short is the machine's scheduling, not the measure's: no chunk is named stuck before it has
+// run STUCK_LEAST_S, nor stopped before STOP_LEAST_S, however short its fellows are. With too few chunks played for a
+// fence (a measure continued from a warm cache), nothing is stopped, and a chunk is named stuck only past UNFENCED_S.
 
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -27,6 +35,15 @@ export const FENCE_LEAST = 3;
 export const FENCE_FULL = 10;
 /** The harder bound's floor, in multiples of the finished chunks' upper quartile: twice the ten times an honest chunk may take. */
 export const STOP_TIMES_Q3 = 20;
+/**
+ * Seconds a chunk runs before it can be named stuck, and before it can be stopped, whatever its fellows took: a pause
+ * shorter than these is a loaded machine's (the Mac stood at a load of 20 to 150 that day), and a hang costs at most
+ * this long against the five hours it cost before. The stop's is the longer: a measure stopped in error costs its gate.
+ */
+export const STUCK_LEAST_S = 60;
+export const STOP_LEAST_S = 600;
+/** With no fence (too few chunks played), the age past which a running chunk is named stuck; none is stopped. */
+export const UNFENCED_S = 3600;
 /**
  * How often, at most, the file is rewritten while nothing starts or ends, and the fence read; sooner (half the upper
  * quartile of the chunks' times, at least BEAT_LEAST_MS) where chunks are short, so a stuck chunk is named in time.
@@ -69,9 +86,13 @@ function quantile(sorted: readonly number[], q: number): number {
   return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (at - lo);
 }
 
-/** The fence over finished chunks' times in seconds, or why there is none. */
-export function fenceOf(times: readonly number[]): { readonly fence: Fence | null; readonly why: string | null } {
-  if (times.length < FENCE_LEAST) return { fence: null, why: `${times.length} of the ${FENCE_LEAST} finished chunks a fence needs` };
+/** The least ages a fence names and stops at (STUCK_LEAST_S, STOP_LEAST_S); a test of the fence's own rule sets them lower. */
+export type FenceLeast = { readonly stuck: number; readonly stop: number };
+export const FENCE_LEAST_S: FenceLeast = { stuck: STUCK_LEAST_S, stop: STOP_LEAST_S };
+
+/** The fence over the times in seconds of chunks played whole, or why there is none. */
+export function fenceOf(times: readonly number[], least: FenceLeast = FENCE_LEAST_S): { readonly fence: Fence | null; readonly why: string | null } {
+  if (times.length < FENCE_LEAST) return { fence: null, why: `${times.length} of the ${FENCE_LEAST} chunks played whole a fence needs: none is stopped, and a chunk is named stuck only past ${UNFENCED_S / 60} min` };
   const sorted = [...times].sort((a, b) => a - b);
   const q1 = quantile(sorted, 0.25);
   const q3 = quantile(sorted, 0.75);
@@ -80,8 +101,15 @@ export function fenceOf(times: readonly number[]): { readonly fence: Fence | nul
   const wide = full ? 1 : 2;
   const slowest = sorted[sorted.length - 1]!;
   return {
-    fence: { basis: times.length, q1, q3, iqr, stuck: Math.max(q3 + 3 * wide * iqr, 3 * wide * q3), stop: full ? Math.max(q3 + 10 * iqr, STOP_TIMES_Q3 * q3, 3 * slowest) : null },
-    why: full ? null : `${times.length} of the ${FENCE_FULL} finished chunks a stop needs: the fence is drawn twice as wide and stops nothing`,
+    fence: {
+      basis: times.length,
+      q1,
+      q3,
+      iqr,
+      stuck: Math.max(q3 + 3 * wide * iqr, 3 * wide * q3, least.stuck),
+      stop: full ? Math.max(q3 + 10 * iqr, STOP_TIMES_Q3 * q3, 3 * slowest, least.stop) : null,
+    },
+    why: full ? null : `${times.length} of the ${FENCE_FULL} chunks played whole a stop needs: the fence is drawn twice as wide and stops nothing`,
   };
 }
 
@@ -101,6 +129,8 @@ export type ProgressOptions = {
   readonly game: string;
   readonly heartbeatMs?: number;
   readonly now?: () => number;
+  /** The least ages the fence names and stops at; FENCE_LEAST_S unless a test of the fence's own rule sets them. */
+  readonly least?: FenceLeast;
 };
 
 /** One measure's progress, written as it goes. */
@@ -111,6 +141,9 @@ export class ProgressFile {
   private total = 0;
   private done = 0;
   private cached = 0;
+  /** Chunks that played only part of their job (the rest from a cache): done, untimed. */
+  private partial = 0;
+  /** The times of chunks this process played whole: the fence's basis. */
   private readonly times: number[] = [];
   private readonly running = new Map<number, ChunkInfo & { readonly at: number }>();
   private next = 0;
@@ -119,6 +152,7 @@ export class ProgressFile {
   private error: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private readonly heartbeatMs: number;
+  private readonly least: FenceLeast;
   /** Called once for a running chunk past the harder bound: the pool playing it ends its thread there. */
   onStop: ((id: number, chunk: ChunkSeen) => void) | null = null;
 
@@ -127,6 +161,7 @@ export class ProgressFile {
     this.now = o.now ?? Date.now;
     this.startedAt = this.now();
     this.heartbeatMs = o.heartbeatMs ?? HEARTBEAT_MS;
+    this.least = o.least ?? FENCE_LEAST_S;
     this.write();
     this.arm();
   }
@@ -142,11 +177,10 @@ export class ProgressFile {
     this.write();
   }
 
-  /** A chunk read from a cache: done, at the time it took when it was played (0 when not recorded: not timed). */
-  fromCache(seconds: number): void {
+  /** A chunk answered from a cache: done, and untimed (it did none of the work a played chunk does). */
+  fromCache(): void {
     this.done++;
     this.cached++;
-    if (seconds > 0) this.times.push(seconds);
     this.write();
   }
 
@@ -157,10 +191,12 @@ export class ProgressFile {
     return id;
   }
 
-  end(id: number, seconds: number): void {
+  /** A chunk ended after `seconds`; `whole` false when it played only the part of its job a cache lacked (no fellow). */
+  end(id: number, seconds: number, whole = true): void {
     if (!this.running.delete(id)) return;
     this.done++;
-    this.times.push(seconds);
+    if (whole) this.times.push(seconds);
+    else this.partial++;
     this.beat();
   }
 
@@ -173,7 +209,7 @@ export class ProgressFile {
   private arm(): void {
     if (this.heartbeatMs === 0 || this.state !== "running") return;
     if (this.timer !== null) clearTimeout(this.timer);
-    const q3 = fenceOf(this.times).fence?.q3 ?? Infinity;
+    const q3 = fenceOf(this.times, this.least).fence?.q3 ?? Infinity;
     this.timer = setTimeout(() => this.beat(), Math.max(BEAT_LEAST_MS, Math.min(this.heartbeatMs, (q3 * 1000) / 2)));
     this.timer.unref();
   }
@@ -209,9 +245,12 @@ export class ProgressFile {
 
   read(): Progress {
     const now = this.now();
-    const { fence, why } = fenceOf(this.times);
+    const { fence, why: bare } = fenceOf(this.times, this.least);
+    const untimed = this.cached + this.partial;
+    const why = bare === null || untimed === 0 ? bare : `${bare} (${untimed} done from the cache${this.partial > 0 ? `, ${this.partial} of them in part` : ""}, untimed)`;
     const running = [...this.running.values()].sort((a, b) => a.at - b.at);
     const age = (c: { readonly at: number }) => (now - c.at) / 1000;
+    const stuckPast = fence?.stuck ?? UNFENCED_S;
     return {
       version: 1,
       tool: this.o.tool,
@@ -226,7 +265,7 @@ export class ProgressFile {
       running: running.map((c) => ({ key: c.key, arm: c.arm, seeds: c.seeds, started: new Date(c.at).toISOString(), seconds: age(c) })),
       fence,
       fenceWhy: why,
-      stuck: fence === null ? [] : running.filter((c) => age(c) > fence.stuck).map((c) => ({ key: c.key, arm: c.arm, seeds: c.seeds, seconds: age(c), replay: c.replay })),
+      stuck: running.filter((c) => age(c) > stuckPast).map((c) => ({ key: c.key, arm: c.arm, seeds: c.seeds, seconds: age(c), replay: c.replay })),
       stopped: this.stopped,
       error: this.error,
     };
