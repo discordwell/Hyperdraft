@@ -54,14 +54,14 @@ describe("whole runs of the fixture", () => {
 });
 
 describe("the source of an offer", () => {
-  it("is the fight's tier where the run steps onto a stop and starts its fight in one step (a boss's stop is no fight kind)", async () => {
-    const game = await loadGame(gameRefOf("stub-map"));
+  // The second game, whose boss stop is no fight kind on its map: its fight starts in the step the run moves onto it, and
+  // its rares were named by the stop ("stop:last") before the stop was read first.
+  it("is the boss's tier where the run steps onto the boss's stop and starts its fight in one step", async () => {
+    const game = await loadGame(gameRefOf("delve"));
     const bot = makeBot(game, parseFlags(["--bot", "greedy"]).spec);
     const r = playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_001);
-    const tiers = new Set(Object.values(game.content.cases).map((c) => c.tier as string));
-    const boss = r.cards.filter((o) => o.ids.every((id) => game.content.cards[id as never]?.rarity === "rare") && o.ids.length > 1);
-    expect(boss.length).toBeGreaterThan(0);
-    for (const o of boss) expect(tiers.has(o.s) || o.s === "shop" || o.s === "elite", o.s).toBe(true);
-    expect(r.cards.some((o) => o.s.startsWith("stop:") && boss.includes(o))).toBe(false);
+    const sources = new Set(r.cards.map((o) => o.s));
+    expect(sources.has("boss"), [...sources].join(", ")).toBe(true);
+    expect([...sources].filter((x) => x.startsWith("stop:") && x !== "stop:bench")).toEqual([]);
   }, 300_000);
 });
