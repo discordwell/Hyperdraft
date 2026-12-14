@@ -32,6 +32,7 @@ from src.engine.types import (
     new_id,
 )
 from src.cards.interceptor_helpers import make_etb_trigger
+from src.engine.turn_state import _get_rng
 from src.cards.finance.fina.rules import arbitrage, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
@@ -1043,17 +1044,10 @@ def _liquidity_provision_resolve(event: Event, state: GameState) -> list[Event]:
     # so a {1} ritual averaging +1.5 mana). Adds skill expression — when
     # to chance the ritual matters. Mirrors MTG's variance rituals like
     # Wild Cantor / Manamorphose at {1} with a coin-flip payoff.
-    import random
     controller = event.payload.get("controller", "")
     if not controller:
         return []
-    rng = getattr(state, "_rng", None)
-    if rng is None and getattr(state, "rng_seed", None) is not None:
-        rng = random.Random(state.rng_seed)
-        state._rng = rng
-    if rng is None:
-        rng = random
-    amount = 3 if rng.random() < 0.5 else 2
+    amount = 3 if _get_rng(state).random() < 0.5 else 2
     # Its text caps it: "(Cannot exceed your Liquidity maximum.)"
     player = state.players.get(controller)
     if player is not None:
@@ -1512,10 +1506,8 @@ def _signal_processing_rig_setup(obj: GameObject, state: GameState) -> list[Inte
         host_id = o.state.attached_to
         if not host_id:
             return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
-        if _player_leads_traders_strict(state, obj.controller):
-            # Arbitrage 1: gain 1 Liquidity
-            gain_liquidity_this_turn(state, obj.controller, 1)
-            # Remove 1 damage from host
+        if arbitrage(state, obj.controller, 1):
+            # When Arbitrage triggers, remove 1 damage from the host.
             host = state.objects.get(host_id)
             if host:
                 host.state.damage = max(0, host.state.damage - 1)

@@ -299,7 +299,7 @@ def _theta_decay_trader_setup(obj: GameObject, state: GameState) -> list[Interce
     def pre_market_effect(event: Event, state: GameState) -> InterceptorResult:
         current = state.objects.get(obj.id)
         if current and current.state.counters.get("leverage", 0) > 0:
-            current.state.counters["leverage"] -= 1
+            # The COUNTER_REMOVED handler lowers the count.
             remove_event = Event(
                 type=EventType.COUNTER_REMOVED,
                 payload={
@@ -753,13 +753,7 @@ def _basis_trade_analyst_setup(obj: GameObject, state: GameState) -> list[Interc
         if not target_id:
             return []
 
-        # Move 1 counter
-        current.state.counters["leverage"] = max(0, current.state.counters["leverage"] - 1)
-        target_obj = state.objects.get(target_id)
-        if target_obj:
-            target_obj.state.counters["leverage"] = (
-                target_obj.state.counters.get("leverage", 0) + 1
-            )
+        # Move 1 counter: the counter handlers change both counts.
         return [
             Event(
                 type=EventType.COUNTER_REMOVED,
@@ -1007,11 +1001,6 @@ def _leveraged_buyout_resolve(event: Event, state: GameState) -> list[Event]:
             source=event.source,
             controller=controller,
         ))
-
-    # Fallback: set counters directly
-    target_obj.state.counters["leverage"] = (
-        target_obj.state.counters.get("leverage", 0) + toughness
-    )
 
     return events
 
@@ -1278,9 +1267,8 @@ def _black_scholes_model_setup(obj: GameObject, state: GameState) -> list[Interc
             if CardType.FIN_TRADER not in target.characteristics.types:
                 continue
             if target.state.counters.get("leverage", 0) > 0:
-                # Pay 1 Liquidity and remove 1 counter
+                # Pay 1 Liquidity; the COUNTER_REMOVED handler lowers the count.
                 player.mana_crystals_available -= 1
-                target.state.counters["leverage"] -= 1
                 remove_event = Event(
                     type=EventType.COUNTER_REMOVED,
                     payload={
@@ -1386,8 +1374,6 @@ def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Intercept
             source=src_obj.id,
             controller=src_obj.controller,
         ))
-        # Fallback: direct update
-        target.state.counters["leverage"] = target.state.counters.get("leverage", 0) + 1
         return events
 
     make_activated_ability(
@@ -1577,7 +1563,7 @@ def _theta_decay_collar_setup(obj: GameObject, state: GameState) -> list[Interce
         host_id = obj.state.attached_to
         host = state.objects.get(host_id) if host_id else None
         if host and host.state.counters.get("leverage", 0) > 0:
-            host.state.counters["leverage"] -= 1
+            # The COUNTER_REMOVED handler lowers the count.
             remove_event = Event(
                 type=EventType.COUNTER_REMOVED,
                 payload={
