@@ -18,7 +18,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
-import { type GameLanes, amendsGameDocs, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
+import { type GameLanes, amendsGameDocs, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, ownDocsFolder, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
 import { RECORD_STAGE, recordFaults, recordedPath } from "./references.ts";
 
@@ -287,9 +287,11 @@ export function amendFaults(repo: string, base: string, head: string, stage: str
   const reasons = amendReasons(repo, base, head);
   const named = (p: string) => [...reasons.keys()].some((k) => p === k || p.startsWith(`${k}/`));
   const docs = `${gameDocsDir(game)}/`;
+  // A theme stage that runs beside another writes its own folder whole (graph.ts `docs`: the slice's style packet).
+  const own = ownDocsFolder(stage, game);
   return changesOf(repo, base, head)
     .flatMap((c) => [...new Set([c.path, ...(c.old === null ? [] : [c.old])])])
-    .filter((p) => p.startsWith(docs) && !named(p))
+    .filter((p) => p.startsWith(docs) && !named(p) && !(own !== null && p.startsWith(`${own}/`)))
     .map((p) => ({ code: "docs.amend-unsaid", path: p, message: `is the game's document, which a stage after the theme amends only for a finding that made it false, so it says what the game does; \`${statesAmend(stage, game, p)}\` names it` }));
 }
 

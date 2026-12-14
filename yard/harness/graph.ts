@@ -56,6 +56,12 @@ export type Stage = {
    * round does so only when its end finds the contract changed (cmd/advance.ts, `contractFollows`).
    */
   readonly onContract?: readonly StageId[];
+  /**
+   * The one folder of the game's documents a theme stage writes when it runs beside another theme stage (T7 beside T5,
+   * LN381): it amends the rest only for a finding, as a stage after the theme does (run/lanes.ts), so the two never
+   * write one document at once.
+   */
+  readonly docs?: string;
 };
 
 const FIX: readonly string[] = Array.from({ length: LIMITS["rounds.fix"].value }, () => "fix");
@@ -82,7 +88,7 @@ export const STAGES: readonly Stage[] = [
   // while T7 holds the graphics lane, and Act 1's first stage needs both. A probe that changes the core mechanic is a
   // step back to T3, which sends the slice round; a tuned or new card reaches the screen as content.
   stage({ id: "T5", title: "probes", phase: "theme", lanes: GAMEPLAY, needs: ["T4"], work: ["job", "play"], gate: "each fork has a named measure and direction; at most two forks stay open", back: { to: "T3", bound: 1 } }),
-  stage({ id: "T7", title: "the slice", phase: "theme", lanes: GRAPHICS, needs: ["T4", "T6"], work: ["build", "look-fix"], gate: "pnpm gfx on the slice; the screen checks of 7.4", fix: LOOK, onContract: ["T4"] }),
+  stage({ id: "T7", title: "the slice", phase: "theme", lanes: GRAPHICS, needs: ["T4", "T6"], work: ["build", "look-fix"], gate: "pnpm gfx on the slice; the screen checks of 7.4", fix: LOOK, onContract: ["T4"], docs: "style" }),
   stage({ id: "T8", title: "page", phase: "theme", lanes: [], needs: ["T7"], work: ["page"], gate: "the page's links resolve and the play copy serves", stop: 1 }),
 
   // ---- ACT 1: three lanes side by side -------------------------------------------------------------------------
