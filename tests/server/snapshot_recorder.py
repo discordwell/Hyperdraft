@@ -87,6 +87,10 @@ POINT_CAPS = {
 # one of them records no ``end`` snapshot within its cap.
 ENDS = ("hearthstone", "pokemon", "yugioh", "minecraft", "cats", "clankers", "scp", "depths", "finance")
 
+# Choice types a mode's recording shows the person; the recording test fails
+# when one is missing.
+SHOWN_CHOICES = {"finance": ("discard",)}
+
 
 def max_points(mode: str) -> int:
     return POINT_CAPS.get(mode, MAX_POINTS)
@@ -603,15 +607,21 @@ async def _play(mode: str, seed: int) -> list[dict]:
         await _play_transactional_mode(mode, session, human, recorder)
     constructed = () if os.environ.get("RECORDER_NO_CONSTRUCTED") else CONSTRUCTED.get(mode, ())
     for name, build in constructed:
-        with build(session, human, bot):
-            recorder.snap(f"constructed:{name}")
+        made = build(session, human, bot)
+        if hasattr(made, "__aenter__"):
+            async with made:
+                recorder.snap(f"constructed:{name}")
+        else:
+            with made:
+                recorder.snap(f"constructed:{name}")
     return recorder.result()
 
 
 # ---------------------------------------------------------------------------
 # Constructed states: branches of the moved code no seeded game reaches. Each
 # builder changes the finished game's state, the snapshot is taken, and the
-# change is undone, so every builder starts from the same state.
+# change is undone, so every builder starts from the same state. A builder
+# that awaits the engine is an async context manager.
 # ---------------------------------------------------------------------------
 
 
@@ -728,6 +738,60 @@ def _finance_pending_response(session, human, bot):
     item = FinanceStackItem(card_id=_MISSING_ID, controller=bot, is_response=False)
     with _patched(tm.fin_stack, items=[item]), _patched(tm.fin_turn_state, pending_response_player=human):
         yield
+
+
+@contextlib.asynccontextmanager
+async def _finance_discard(session, human, bot):
+    """The person over the hand limit at its Market Close, shown the engine's
+    own discard choice (``_person_discards``) while it is pending, then left
+    unanswered so nothing is discarded.
+
+    The person's turn is put at Market Close and its hand padded to 9 from the
+    library. The engine asks a person only in
+    a live game (``_await_human_choices`` returns at once once the game is
+    over), and the recording ends at game over, so the game is made live while
+    the choice is asked: each seat that has lost, and the session's finished
+    flag and winner.
+    """
+    from src.engine.finance_turn import FinancePhase
+    from src.engine.types import ZoneType
+
+    state = session.game.state
+    tm = session.game.turn_manager
+    hand_key, library_key = f"hand_{human}", f"library_{human}"
+    hand, library = list(state.zones[hand_key].objects), _ids_in(state, library_key)
+    drawn = library[: max(0, 9 - len(hand))]
+    asked = asyncio.Event()
+    release = asyncio.get_running_loop().create_future()
+
+    async def ask(player_id, _state):
+        asked.set()
+        await release
+
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(_zone(state, library_key, [oid for oid in state.zones[library_key].objects
+                                                       if oid not in drawn]))
+        stack.enter_context(_zone(state, hand_key, hand + drawn))
+        for oid in drawn:
+            stack.enter_context(_patched(state.objects[oid], zone=ZoneType.HAND))
+        for player in state.players.values():
+            if player.has_lost:
+                stack.enter_context(_patched(player, has_lost=False))
+        stack.enter_context(_patched(session, is_finished=False, winner_id=None))
+        stack.enter_context(_patched(tm.fin_turn_state, phase=FinancePhase.MARKET_CLOSE, active_player_id=human))
+        stack.enter_context(_patched(state, active_player=human))
+        stack.enter_context(_patched(tm, human_choice_handler=ask))
+        asking = asyncio.ensure_future(tm._person_discards(human, hand + drawn))
+        try:
+            await asyncio.wait({asking, asyncio.ensure_future(asked.wait())},
+                               return_when=asyncio.FIRST_COMPLETED)
+            if not asked.is_set():
+                raise RuntimeError(f"the engine asked no discard choice: {asking.result()!r}")
+            yield
+        finally:
+            if not release.done():
+                release.set_result(None)
+            await asking
 
 
 @contextlib.contextmanager
@@ -944,7 +1008,7 @@ def _clankers_card_type_missing(session, human, bot):
 CONSTRUCTED: dict[str, list] = {
     "pokemon": [("zone_edges", _pokemon_zone_edges)],
     "yugioh": [("zone_edges", _yugioh_zone_edges)],
-    "finance": [("pending_response", _finance_pending_response)],
+    "finance": [("pending_response", _finance_pending_response), ("discard", _finance_discard)],
     "depths": [("combat_context", _depths_combat_context)],
     "scp": [
         ("won_by_containment", _scp_ended({"f": {"containment_points": lambda scp: scp.CONTAINMENT_TARGET}})),

@@ -38,6 +38,9 @@ def test_client_state_matches_recording(mode):
             f"{mode}: no end snapshot within the cap of {recorder.max_points(mode)} decision points; "
             f"raise its entry in snapshot_recorder.POINT_CAPS"
         )
+    shown = {(s["state"].get("pending_choice") or {}).get("choice_type") for s in actual if s["viewer"] == "human"}
+    for choice_type in recorder.SHOWN_CHOICES.get(mode, ()):
+        assert choice_type in shown, f"{mode}: the person is never shown a {choice_type!r} choice"
     assert expected["max_points"] == recorder.max_points(mode)
     assert expected["difficulty"] == recorder.DIFFICULTY
     for want, got in zip(expected["snapshots"], actual):
