@@ -86,11 +86,13 @@ def test_deadly_cover_up_with_evidence_exiles_every_card_of_the_name():
     with play(t.game):
         t.answer([evidence[0].id])
     assert evidence[0].zone == ZoneType.EXILE
-    offered = []
+    offered, found = [], []
     with play(t.game):
-        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [named.id]])
+        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [named.id],
+                           lambda c: found.extend(o["id"] for o in c.options) or found])  # every copy found
     assert mine.zone == ZoneType.GRAVEYARD and theirs.zone == ZoneType.GRAVEYARD
     assert theirs.id in offered and named.id in offered and mine.id not in offered  # an opponent's graveyard
+    assert sorted(found) == sorted([in_hand.id, in_library.id])
     assert all(c.zone == ZoneType.EXILE for c in (named, in_hand, in_library))
     assert [c.name for c in t.hand(t.opp)] == ["Island"]  # drew one for the Shock taken from the hand
 
@@ -105,3 +107,39 @@ def test_deadly_cover_up_with_evidence_exiles_every_card_of_the_name():
     assert t.state.pending_choice is None
     t.resolve()
     assert bear.zone == ZoneType.GRAVEYARD and shock.zone == ZoneType.GRAVEYARD
+
+
+@card_test(MKM, "Deadly Cover-Up", text_sha="5a7f48c1219340ee41e3c3965bcfacfb82bda7dd59aa29264005be18647a29f0")
+@covers("Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them.",
+        "That player shuffles, then draws a card for each card exiled from their hand this way.")
+def test_deadly_cover_up_exiles_the_copies_its_caster_chooses_and_they_draw_for_those_from_their_hand():
+    t = Table()
+    evidence = _graveyard(t, ["Craterhoof Behemoth"])
+    named = _graveyard(t, ["Shock"], t.opp)[0]
+    kept, taken = t.any_card("Shock", ZoneType.HAND, t.opp), t.any_card("Shock", ZoneType.HAND, t.opp)
+    in_library = t.any_card("Shock", ZoneType.LIBRARY, t.opp)
+    for _ in range(3):
+        t.any_card("Island", ZoneType.LIBRARY, t.opp)
+    cover = t.card(MKM, "Deadly Cover-Up", ZoneType.HAND)
+    t.lands("Swamp", 5)
+    t.cast(cover, ability_id="hand:additional")
+    t.answer([evidence[0].id])
+    found = []
+    with play(t.game):
+        t.resolve(answers=[[named.id], lambda c: found.extend(o["id"] for o in c.options) or [taken.id, in_library.id]])
+    assert sorted(found) == sorted([kept.id, taken.id, in_library.id])  # three copies found
+    assert (taken.zone, in_library.zone, kept.zone) == (ZoneType.EXILE, ZoneType.EXILE, ZoneType.HAND)
+    assert sorted(c.name for c in t.hand(t.opp)) == ["Island", "Shock"]  # drew one, for the one taken from the hand
+
+    # A bot caster exiles every copy found.
+    t = Table()
+    t.game.priority_system.ai_players.add(t.you.id)
+    _graveyard(t, ["Craterhoof Behemoth"])
+    named = _graveyard(t, ["Shock"], t.opp)[0]
+    copies = [t.any_card("Shock", ZoneType.HAND, t.opp), t.any_card("Shock", ZoneType.LIBRARY, t.opp)]
+    t.any_card("Island", ZoneType.LIBRARY, t.opp)
+    cover = t.card(MKM, "Deadly Cover-Up", ZoneType.HAND)
+    t.lands("Swamp", 5)
+    t.cast(cover, ability_id="hand:additional")
+    t.resolve()
+    assert all(c.zone == ZoneType.EXILE for c in [named] + copies)

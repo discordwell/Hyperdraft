@@ -378,8 +378,7 @@ def test_irohs_demonstration_pings_their_board_or_burns_one_creature():
 @covers("Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)",
         "Whenever an opponent draws their second card each turn, you draw two cards.")
 def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
-    """The ward is paid in mana only: waterbend's tapping of artifacts and
-    creatures to help is MTG-6b's, on activated abilities, and not offered here."""
+    """With no artifact or creature to help, the ward is paid in mana."""
     from src.engine import Event, EventType
     for paid in (True, False):
         t = Table()
@@ -403,6 +402,29 @@ def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
         t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
         t.resolve()
     assert len(t.hand()) == 2
+
+
+@card_test(TLA, "The Unagi of Kyoshi Island", text_sha="6912e35d1637862528751463a4aece5d8fe0106c3ecadc713db979b93d6e3b13")
+@covers("Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)")
+def test_the_unagis_ward_is_paid_with_three_mana_and_a_creature_tapped_to_help():
+    for bot in (False, True):
+        t = Table()
+        unagi = t.card(TLA, "The Unagi of Kyoshi Island")
+        bear = t.card(*GROUND, owner=t.opp)  # makes no mana
+        elves = t.any_card("Llanowar Elves", owner=t.opp)  # makes {G}
+        strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
+        lands = t.lands("Mountain", 5, owner=t.opp)  # {1}{R} for the Strike, {3} left
+        if bot:
+            t.game.priority_system.ai_players.add(t.opp.id)
+        t.cast(strike, [unagi.id], player=t.opp)
+        if not bot:
+            helpers = []
+            t.answer(["pay"], lambda c: helpers.extend(o["id"] for o in c.options) or [bear.id])
+            assert sorted(helpers) == sorted([bear.id, elves.id])
+        with play(t.game):
+            t.resolve()
+        assert unagi.state.damage == 3, bot  # paid: the Strike resolved
+        assert bear.state.tapped and not elves.state.tapped and all(land.state.tapped for land in lands), bot
 
 
 @card_test(TLA, "Badgermole Cub", text_sha="1897d1fcad1891540c3125309611fa7256c550b72dccab8e9ed1ce060bd82dec")

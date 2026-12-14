@@ -2761,13 +2761,13 @@ def ty_lee_chi_blocker_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def the_unagi_of_kyoshi_island_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ward—Waterbend {4}: the targeting opponent pays {4} in mana or the
-    spell or ability is countered (make_ward; paying with tapped artifacts and
-    creatures is waterbend's, which src/engine/bending.py does not offer).
+    """Ward—Waterbend {4}: the targeting opponent pays {4}, and may tap their
+    artifacts and creatures to help, each paying {1}, or the spell or ability
+    is countered (make_ward's waterbend cost).
 
     Plus: whenever an opponent draws their second card each turn, draw two.
     """
-    ward_ic = make_ward(obj, mana_cost="{4}")
+    ward_ic = make_ward(obj, custom_cost="Waterbend {4}")
 
     def opp_second_draw_filter(event: Event, st: GameState) -> bool:
         # The card counts the opponent's draws itself: it read a turn_data key

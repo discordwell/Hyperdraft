@@ -1123,7 +1123,8 @@ class PrioritySystem:
             is_main_phase=_is_main,
             stack_empty=_stack_empty,
             x_value=_x,
-            effective_mana_cost=(self._waterbend_offer_cost(ability, source, action.player_id, _effective_cost)
+            effective_mana_cost=(self._waterbend_offer_cost(action.player_id, _effective_cost,
+                                                           source.id if ability.requires_tap else None)
                                  if waterbend else _effective_cost),
         ):
             return []
@@ -1354,18 +1355,16 @@ class PrioritySystem:
                             source=card.id, controller=action.player_id) for oid in picked]
         self._emit_cost_events(events)
 
-    def _waterbend_helpers(self, ability, source, player_id: str) -> list[str]:
+    def _waterbend_helpers(self, player_id: str, leave_out: Optional[str] = None) -> list[str]:
         """The untapped artifacts and creatures ``player_id`` controls that can
-        help pay a waterbend cost, each paying {1}: the source too, unless its
-        own cost taps it."""
+        help pay a waterbend cost, each paying {1}, but ``leave_out`` (an
+        ability's source whose own cost taps it)."""
         from .queries import get_types
         battlefield = self.state.zones.get('battlefield')
         helpers = []
         for oid in (battlefield.objects if battlefield else []):
             obj = self.state.objects.get(oid)
-            if obj is None or obj.controller != player_id or obj.state.tapped:
-                continue
-            if oid == source.id and ability.requires_tap:
+            if obj is None or obj.controller != player_id or obj.state.tapped or oid == leave_out:
                 continue
             if get_types(obj, self.state) & {CardType.ARTIFACT, CardType.CREATURE}:
                 helpers.append(oid)
@@ -1374,13 +1373,20 @@ class PrioritySystem:
     def _makes_mana_now(self, obj, player_id: str) -> bool:
         return any(self._mana_ability_payable(obj, ab, player_id) for ab in mana_abilities(obj, player_id, self.state))
 
-    def _waterbend_offer_cost(self, ability, source, player_id: str, cost: ManaCost) -> ManaCost:
-        """A waterbend ability's cost for the offer: {1} less of the generic
-        part for each helper that makes no mana now. One that does already
-        counts as a mana source, so it is not counted twice."""
-        free = [oid for oid in self._waterbend_helpers(ability, source, player_id)
+    def _waterbend_offer_cost(self, player_id: str, cost: ManaCost, leave_out: Optional[str] = None) -> ManaCost:
+        """A waterbend cost for the offer: {1} less of the generic part for
+        each helper that makes no mana now. One that does already counts as a
+        mana source, so it is not counted twice."""
+        free = [oid for oid in self._waterbend_helpers(player_id, leave_out)
                 if not self._makes_mana_now(self.state.objects[oid], player_id)]
         return self._reduce_generic_cost(cost, len(free))
+
+    def waterbend_payable(self, player_id: str, cost: ManaCost) -> bool:
+        """Whether ``player_id`` can pay a waterbend ``cost`` now, tapping
+        their artifacts and creatures to help (a ward's, The Unagi of Kyoshi
+        Island's "Ward—Waterbend {4}")."""
+        rest = self._waterbend_offer_cost(player_id, cost)
+        return rest.is_free() or self.mana_system is None or self.mana_system.can_cast(player_id, rest)
 
     def _waterbend_rest_payable(self, cost: ManaCost, helping: list[str], player_id: str) -> bool:
         """Whether mana pays what ``helping`` (tapped first) leaves of ``cost``."""
@@ -1397,22 +1403,28 @@ class PrioritySystem:
                 obj.state.tapped = False
 
     def _ask_waterbend_help(self, action: PlayerAction, ability, source, cost: ManaCost) -> list[Event]:
-        """Ask which artifacts and creatures tap to help pay a waterbend cost
-        (any number up to its generic part; none is an answer), then re-enter
-        the activation with them in ``action.data["waterbend_help"]``. An
-        answer that leaves more than mana can pay is refused and the prompt
-        stays. A bot seat helps with what makes no mana first, then with
-        mana makers only as far as mana cannot pay the rest."""
-        from .pending_choice_helpers import create_choice_and_resolve
-
-        player_id = action.player_id
-        candidates = self._waterbend_helpers(ability, source, player_id)
-        most = min(cost.generic, len(candidates))
-
+        """An activated waterbend ability: ask which artifacts and creatures
+        help (``ask_waterbend_help``), then re-enter the activation with them
+        in ``action.data["waterbend_help"]``."""
         def go_on(helping: list[str]) -> list[Event]:
             data = {**action.data, "waterbend_help": list(helping)}
             return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
 
+        return self.ask_waterbend_help(action.player_id, source, cost, go_on,
+                                       leave_out=source.id if ability.requires_tap else None)
+
+    def ask_waterbend_help(self, player_id: str, source, cost: ManaCost,
+                           go_on: Callable[[list[str]], list[Event]], *, leave_out: Optional[str] = None) -> list[Event]:
+        """Ask which artifacts and creatures tap to help pay a waterbend cost
+        of ``source`` (any number up to its generic part; none is an answer),
+        then ``go_on(helping)``. An answer that leaves more than mana can pay
+        is refused and the prompt stays. A bot seat helps with what makes no
+        mana first, then with mana makers only as far as mana cannot pay the
+        rest. With no helper, nothing is asked."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        candidates = self._waterbend_helpers(player_id, leave_out)
+        most = min(cost.generic, len(candidates))
         if most == 0:
             return go_on([])
 
@@ -2713,7 +2725,8 @@ class PrioritySystem:
                 except Exception:
                     effective_cost = ability.mana_cost
                 if getattr(ability, 'waterbend', False):
-                    effective_cost = self._waterbend_offer_cost(ability, obj, player_id, effective_cost)
+                    effective_cost = self._waterbend_offer_cost(player_id, effective_cost,
+                                                                  obj.id if ability.requires_tap else None)
             if not can_pay_activation(
                 ability, obj, self.state, player_id,
                 mana_system=self.mana_system,
