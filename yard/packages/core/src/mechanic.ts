@@ -367,6 +367,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly pays?: (game: Game, caseId: string) => readonly ModulePay[];
   /**
+   * What winning a fight of a tier carries into the run, as health the act's last fight costs less (delve's ore, which
+   * raises the deck; priced as `value` prices the resource at `runWorth`). The sim's route planner counts it at a fight
+   * stop, so a fight is weighed against a rest with what it carries (ask delve A1-route-carry: the planner took the
+   * house's stops over fights, 1,092 fights in 200 runs where the lead board met 2,316). Absent: a fight carries nothing.
+   */
+  readonly carry?: (game: Game, tier: "normal" | "elite") => number;
+  /**
    * Every count it keeps on a fight's screen (BRIEF 5.33; rows LN172, LN174, LN177): what a person sees and must be
    * able to explain after a run. The harness reads each in play (sim counts.ts): what raises it, and what it does,
    * found by taking it away on a copy of the fight and playing on. A module that shows a count and declares none is read
