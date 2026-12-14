@@ -80,3 +80,27 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   opening relics a named slot in 100% of runs: fails on the slot alone. mothlight 96/92/98, relics 83/100 and its
   opening lanterns: fails everything but commons. only-skating: its trunk has no mechanic; I expect errors or a thin
   reading.
+
+- 2026-12-14 06:00 Item 2 built: discover:pool-seen (src/pool-seen.ts, pool-seen-report.ts, bin/pool-seen.ts), checks
+  balance.pool-seen and content.pool-seen-census, plant balance.pool-counted-on, rows bound. First run of four-dollars
+  (6 runs) 84/49/62, relics 42/53: the hand measure's numbers. The six games' 300-run readings run on the box (seat
+  hx-b-m, out /opt/yard-build/wt/hx-b-out/ps/<game>/).
+- Builder A's asks answered (portable keys, mergeCache, boss cache): see the section above. Tests green on the box.
+- Item 3, no cruise. Theory: a census arm IS the run with one pick and no later card choice, on the same seeds as
+  the starter; a cruise wins far over the band there AND its later fights cost little against its first few, where
+  the starter's climb. Built: the census keeps each fight's cost by its place in the run (ArmAgg.cost, costFights);
+  src/cruise.ts reads it; balance.no-cruise (band T5, A3, A6; LN296). Wrong first: an absolute "later/early <= 1/3"
+  did not name the planted Edge (0.83), because the scaffold's last fight is its boss (the starter's own ratio 4.7);
+  read relative to the starter's climb, Edge 0.18 carries and the as-strong Heavy (97% won) 1.04 does not (fixture
+  packages/discover/test/fixtures/cruise.ts, 60 runs on the box; soak test cruise.soak.test.ts). Not bound: LN137 and
+  LN136 (a route's late decisions), LN224 (decisions under a running engine), LN223 (a late, earned engine: wanted).
+- Item 4, the empty turn. Probe (scratch endturn-probe.ts, 60 Hard runs of beast by its measuring rung, 1,183 turns):
+  one turn ended with nothing played where a 5x search plays (seed 1000024 fight 7 turn 1, 2 health, 9 plays): all 134
+  plans valued -1000 (a loss, health clamped at 0), so they tied and the stable sort kept the first found, the end of
+  the turn. My theory held. Mend: under the probes switch (measuring rungs only) a losing leaf is valued by the health
+  it would have needed (turn-search.ts leafValue). Test packages/sim/test/loss-plateau-tree.test.ts red then green.
+  The first game's trace players set no probes: its trace cannot move by this.
+- Asks T4-counts-payers and T4-counts-reading: the counts reading re-reads a count with its makers and payers when the
+  plain runs saw no card raise it, met it seldom, or saw it show too little, whatever the turn did (counts-read.ts);
+  a boss's own count declares CountDef.standsIn and is listed apart when no run met it; the ruling on a move past the
+  next turn's start is written in counts-explained.check.ts. Tests in harness/test/counts-reading.test.ts.
