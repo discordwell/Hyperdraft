@@ -1025,9 +1025,10 @@ round follows, its own work as before (lookers, then a fixer). Its gate job is
 asked as changed only: each measure keeps the readings whose content is
 unchanged and makes the rest, and makes everything when the engine or its
 players changed, saying why. At that round's gate a gate check still failing
-holds the stage and opens another fix round, again changed only; every band
-or advisory still failing, and every open defect that does not block play, is
-carried: a late note at the tuning stage that owns the check (the first
+holds the stage and opens another fix round, again changed only; an open
+defect that does not block play goes to the page, as at the look ceiling; and
+every band or advisory still failing is carried: a late note at the tuning
+stage that owns the check (the first
 tuning stage after the stage, not yet done, whose gate reads it, else the
 first such), named on the stage's row (STATUS.md, "Measured gates and open
 tuning carried") and on the stop page as open tuning, and the stage passes.
