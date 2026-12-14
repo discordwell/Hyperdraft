@@ -10,7 +10,6 @@ import asyncio
 import contextlib
 import copy
 import dataclasses
-import functools
 import re
 
 import pytest
@@ -87,25 +86,35 @@ def run(seed: int, game=WALK):
     return asyncio.run(walk(game, seed))
 
 
-@functools.lru_cache(maxsize=None)
-def walked(seed: int):
-    return run(seed)
+@pytest.fixture(scope="module")
+def walked():
+    """Each seed walked once for this file's tests. The results are dropped when the file is done: eight of
+    them hold about 200,000 objects, which slowed every later test's garbage collection by a fifth."""
+    results = {}
+
+    def get(seed: int):
+        if seed not in results:
+            results[seed] = run(seed)
+        return results[seed]
+
+    yield get
+    results.clear()
 
 
 @pytest.mark.parametrize("seed", WALK_SEEDS)
-def test_a_seeded_walk_meets_no_break(seed):
+def test_a_seeded_walk_meets_no_break(seed, walked):
     result = walked(seed)
     assert result.end["over"] and result.end["winner"] is not None, result.end
     assert result.end["actions"] >= 1 and result.corpus["states"]
 
 
 @pytest.mark.parametrize("seed", CORPUS_SEEDS)
-def test_the_committed_corpus_is_a_fresh_walk(seed):
+def test_the_committed_corpus_is_a_fresh_walk(seed, walked):
     difference = corpus_difference(walked(seed).corpus)
     assert difference is None, difference
 
 
-def test_a_corpus_difference_names_the_seed_the_state_and_the_path(tmp_path):
+def test_a_corpus_difference_names_the_seed_the_state_and_the_path(tmp_path, walked):
     fresh = walked(CORPUS_SEEDS[0]).corpus
     seed = fresh["seed"]
     changed = copy.deepcopy(fresh)
@@ -128,12 +137,12 @@ def test_the_corpus_folder_holds_its_seeds_only():
     assert sorted(p.name for p in (CORPUS_DIR / "scp").glob("*")) == sorted(f"seed-{s}.json.gz" for s in CORPUS_SEEDS)
 
 
-def test_the_corpus_seeds_hold_a_win_for_each_faction():
+def test_the_corpus_seeds_hold_a_win_for_each_faction(walked):
     person_won = {walked(seed).end["winner"] == walked(seed).corpus["person"] for seed in CORPUS_SEEDS}
     assert person_won == {True, False}, "the person wins one corpus walk and the bot another"
 
 
-def test_the_corpus_holds_no_raw_id_and_keeps_zone_names():
+def test_the_corpus_holds_no_raw_id_and_keeps_zone_names(walked):
     result = walked(CORPUS_SEEDS[0])
     text = corpus_text(result.corpus).decode()
     assert len(result.ids) > 50
