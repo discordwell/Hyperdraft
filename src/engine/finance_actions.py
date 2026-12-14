@@ -31,12 +31,13 @@ port decides whether it folds targets into the play.
 """
 from __future__ import annotations
 
+import itertools
 import json
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
-from .finance_turn import FinanceTurnManager, TurnStep, _DEFAULT_HAND_LIMIT
-from .types import Event
+from .finance_turn import FinancePhase, FinanceTurnManager, TurnStep, _DEFAULT_HAND_LIMIT
+from .types import CardType, Event
 
 Kind = Literal["main", "attack", "block", "respond", "choice"]
 
@@ -154,6 +155,157 @@ def _decision(tm: FinanceTurnManager) -> Optional[FinDecision]:
     if ts.step is TurnStep.PRIORITY:
         return FinDecision(ts.priority_player, "respond", ts.turn_number)
     return None
+
+
+# ---------------------------------------------------------------------------
+# Legal actions
+# ---------------------------------------------------------------------------
+
+CHOICE_CAP = 64
+"""At most this many selections are listed for one choice (the heuristic pick first)."""
+
+
+def legal_actions(game, seat: str) -> list[FinAction]:
+    """Every action ``seat`` may take at the decision open now, enabled or
+    disabled with the reason ``apply`` gives; [] when the seat owes nothing.
+    Pure. Order: hand order for plays and responses; Traders by printed name,
+    then battlefield position (never by id, PLAN §5).
+
+    - main: one ``play`` per hand card, then ``end``;
+    - attack: every subset of the Traders that can attack, the empty one
+      first, then by size (no cap);
+    - block: no blocks, then every assignment of blockers that can block to
+      attackers in this combat, one blocker per attacker and each blocker
+      once, by size;
+    - respond: one ``respond`` per Order in hand (a counter names the stack's
+      top as its target), then ``pass``;
+    - choice: one ``choose`` per allowed selection of the options, by size,
+      at most ``CHOICE_CAP`` with the choice's heuristic pick first.
+    """
+    tm: FinanceTurnManager = game.turn_manager
+    d = _decision(tm)
+    if d is None or d.seat != seat:
+        return []
+    if d.kind == "main":
+        return _main_actions(tm, seat)
+    if d.kind == "attack":
+        return _attack_actions(tm, seat)
+    if d.kind == "block":
+        return _block_actions(tm, seat)
+    if d.kind == "respond":
+        return _respond_actions(tm, seat)
+    return _choice_actions(tm, seat)
+
+
+def _main_actions(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
+    actions = []
+    for card_id in tm._get_hand(seat):
+        _cost, refusal = tm._play_cost(seat, card_id)
+        actions.append(FinAction("play", seat, card=card_id, disabled_reason=refusal,
+                                 label=f"Play {tm._name(card_id)}"))
+    in_session = tm.fin_turn_state.phase == FinancePhase.TRADING_SESSION
+    actions.append(FinAction("end", seat, label="Go to combat" if in_session else "End the turn"))
+    return actions
+
+
+def _by_name(tm: FinanceTurnManager, ids) -> list[str]:
+    zone = tm.state.zones.get("battlefield")
+    position = {oid: i for i, oid in enumerate(zone.objects if zone else ())}
+    return sorted(ids, key=lambda oid: (tm._name(oid), position.get(oid, len(position))))
+
+
+def _attack_actions(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
+    ready = _by_name(tm, tm.finance_combat_manager.get_legal_attackers(seat))
+    actions = []
+    for size in range(len(ready) + 1):
+        for chosen in itertools.combinations(ready, size):
+            label = ("No attack" if not chosen else f"Attack with {tm._name(chosen[0])}" if size == 1
+                     else f"Attack with {size} Traders")
+            actions.append(FinAction("attack", seat, attackers=chosen, label=label))
+    return actions
+
+
+def _block_actions(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
+    attackers = _by_name(tm, tm.attacking_now(tm.fin_turn_state.attackers_declared))
+    blockers = _by_name(tm, tm.finance_combat_manager.get_legal_blockers(seat, list(attackers)))
+    actions = [FinAction("block", seat, label="No blocks")]
+    for size in range(1, min(len(attackers), len(blockers)) + 1):
+        for blocked in itertools.combinations(attackers, size):
+            for by in itertools.permutations(blockers, size):
+                pairs = tuple(zip(blocked, by))
+                label = (f"Block {tm._name(blocked[0])} with {tm._name(by[0])}" if size == 1
+                         else f"Block with {size} Traders")
+                actions.append(FinAction("block", seat, blocks=pairs, label=_words(label)))
+    return actions
+
+
+def _respond_actions(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
+    top = tm.fin_stack.peek()
+    actions = []
+    for card_id in tm._get_hand(seat):
+        obj = tm.state.objects[card_id]
+        if CardType.FIN_ORDER not in obj.characteristics.types:
+            continue
+        _cost, refusal = tm._response_cost(seat, card_id)
+        targets = ((top.card_id,),) if top is not None and getattr(obj.card_def, "_counters", None) else ()
+        actions.append(FinAction("respond", seat, card=card_id, targets=targets, disabled_reason=refusal,
+                                 label=f"Respond with {obj.name}"))
+    actions.append(FinAction("pass", seat, label="Pass"))
+    return actions
+
+
+def _choice_actions(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
+    choice = tm.state.pending_choice
+    labels = {}
+    for option in choice.options:
+        oid = _option_id(option)
+        labels[oid] = str(option.get("label", oid)) if isinstance(option, dict) else tm._name(oid)
+    ids = list(labels)
+    heuristic = (choice.callback_data or {}).get("heuristic_pick")
+    heuristic = heuristic if isinstance(heuristic, list) else [] if heuristic is None else [heuristic]
+    if choice.choice_type == "divide_allocation":
+        # A selection is (option id, amount) pairs, each at least 1, summing to the total.
+        first = tuple((h.get("target_id") or h.get("id"), h.get("amount", 0)) if isinstance(h, dict) else h
+                      for h in heuristic)
+        every = _allocations(ids, int((choice.callback_data or {}).get("total_amount", 0)))
+    else:
+        first = tuple(_option_id(h) for h in heuristic)
+        every = (chosen for size in range(max(choice.min_choices, 0), min(choice.max_choices, len(ids)) + 1)
+                 for chosen in itertools.combinations(ids, size))
+    picks: list[tuple] = [first] if heuristic and choice.validate_selection(list(first))[0] else []
+    for chosen in every:
+        if len(picks) >= CHOICE_CAP:
+            break
+        if chosen not in picks:
+            picks.append(chosen)
+    actions = []
+    for chosen in picks:
+        if not chosen:
+            label = "Choose none"
+        elif len(chosen) > 1:
+            label = f"Choose {len(chosen)}"
+        else:
+            only = chosen[0][0] if choice.choice_type == "divide_allocation" else chosen[0]
+            label = labels.get(only, "")
+        actions.append(FinAction("choose", seat, picks=chosen, label=_words(label)))
+    return actions
+
+
+def _allocations(ids: list, total: int):
+    """Every way to split ``total`` over options, each chosen option getting at least 1, in option order."""
+    for size in range(1, min(total, len(ids)) + 1):
+        for chosen in itertools.combinations(ids, size):
+            for cuts in itertools.combinations(range(1, total), size - 1):
+                bounds = (0, *cuts, total)
+                yield tuple(zip(chosen, (bounds[i + 1] - bounds[i] for i in range(size))))
+
+
+def _option_id(option: Any) -> Any:
+    return option.get("id") if isinstance(option, dict) else option
+
+
+def _words(text: str, most: int = 8) -> str:
+    return " ".join(text.split()[:most])
 
 
 # ---------------------------------------------------------------------------
