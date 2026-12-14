@@ -67,3 +67,34 @@ the Mac runs one test file at a time, one worker.
   +115 s; the result the same as here (confirm seeds 2000 to 3500, made on the Mac): md identical, json but
   threadHours, cache 150 keys 0 differ. No machines file: here. A machine with a host and no priority: refused, run
   here, said. The unit's added lines name no host, address or account (one placeholder `/Users/someone` in a test).
+- Claim 4, the pool census. Theory: a planted offer rule that picks two uncommons a run and shows them in every offer
+  keeps a given uncommon's chance near 4%, so B's count-on line passes it, though LN332 says a run does not show the
+  same cards again and again. Read (`hxck-pool.test.ts`, four-dollars' 55 uncommons, 300 runs): sticky 4% played
+  against 26% by the closed form; countedOn [] for it and for an even draw beside it. Theory held: a defect (LN332 and
+  LN340 were bound to a check that could not fail their fault). Fixed: `sameAgain` (the played chance under 0.6 of the
+  closed form, `pool.same-again-share`†), fault `balance.pool-same-again` (LN332 cards, LN340 relics), plant
+  `balance.pool-same-again`; the band test red on the plant before, green after. A small pool that never repeats is
+  failed by the count-on line, as LN334's words ask ("cannot count on a given card"), not for its repeats.
+  Live games, 150 Hard runs each at this head on the box (C/U/R chance, closed form beside): delve 89/88/96 (89/89/97),
+  slots opening 100%, Bench 67%; beast 62/35/16 (62/35/16), relics 26%, opening 100%; last-train 93/69/97, relics 45%;
+  mothlight 96/91/98, relics 71% and boss 100%, opening 100%; only-skating 96/81/100, relics 78%, opening 100% (B read
+  it before its T4 pack landed). Same-again: none on any. Beside status.md (the hand measure): within 2 points
+  everywhere; the hand measure counted the named slots in the draw (delve 90/89/98, beast's relics 41%): the census
+  reads them apart, as the rule says, so the census is right.
+- Claim 5, no cruise (`hxck-cruise.test.ts`, a census made by hand). Theory: Snowball (hard first fights, then nearly
+  free) and Late Bloomer (online at the sixth fight) carry; Bulwark (as many wins, later fights climbing like the
+  starter's) does not. Read: as the theory. Not refuted. Block world's reading: B's (Temper 0.28 of the starter's climb,
+  95 of 100 won, named); not measured again here (its census was not on the box). Not held: a card that makes every
+  fight free from the first is "not read" (its first fights cost nothing to read against), never named.
+- Claim 6, the 3D route. `hxck-stage.test.ts` on the contract's readers: a foe shoved when another was hit (no cue
+  named it) is `screen.stage-unbeaten-move`; a figure that settles after rest is `screen.stage-moves-at-rest`. The
+  stage sample of the frame fixture written twice: the same bytes (layout at two sizes, 4 steps of a turn; no
+  multi-target or multi-hit action in the scaffold, said). Not run by me: the browser spec on the frame fixture (C ran
+  it, 4 of 4). Correction to C's report: the spec runs in `pnpm gfx:input`, which a stage end runs only in the head job
+  (J1, F4, F6); T7's gate holds it only if the round ran the input loop. It strands no live game.
+- Claim 9: next-stage briefs from the trunk's harness and this head's, on the trunk's runs: delve A3 +137 lines
+  (balance.no-cruise and balance.pool-seen bands, their rows held, the open item's `fault`), beast T5 +68 and
+  last-train T5 +136 (balance.no-cruise band, content.pool-seen-census advisory, rows), only-skating T4 +10 (the open
+  item's `fault` only; T4 is already done). The commands run twice on copies of the four run folders: the second
+  changed nothing; 38 asks closed, 80 stay open to the harness (delve 25, beast 20, last-train 21, only-skating 14);
+  the ledger ok. The binds write harness/ledger/rows.json and intake/carry.json in the checkout they run in.
