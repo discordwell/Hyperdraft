@@ -17,3 +17,9 @@ screen/page/words/art/audio checks and the research tools. Plan: yard/notes/harn
   (store.lapse, regression test). Decision: no registry check (a screen check must name a record kind run/records.ts
   makes; A's file); the spec runs at every client game's stage end via harness/jobs/head.ts gfx-input step.
 - next: stage-sample tool (layout at 1440x900 and 1024x768 + beats of one turn, multi-target, multi-hit as JSON).
+- e1d950d9e stage-sample tool (packages/shell/bin/stage-sample.ts; node/stage-sample.ts; test/stage-sample.test.ts).
+  stub-frame: 2 figures each size, turn 4 steps, no multi-target/multi-hit in the scaffold pack (said). delve with
+  --play lay --end work: multi-hit found (Work), no multi-target.
+- registry.test.ts mended (t made first, t?.remove()); plant in yard-hx-scratch/c/slowhook: before = HookTimeoutError +
+  TypeError; after = HookTimeoutError alone. loops/steps.ts reads "Hook timed out" (A's part handles a later throw).
+- next: asks T6-train-figure/T6-train-stage, T7-rest-seen etc.
