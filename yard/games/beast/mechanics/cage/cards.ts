@@ -117,7 +117,10 @@ export const KINDS = {
   head_count: { name: "Head Count", group: "crowd", aimed: false, rarity: "uncommon", base: face(0, c("drawByHeads", 1)), upgraded: face(0, c("drawByHeads", up(1))) },
 
   // ---- the Show: Hype (8.1) ----
-  turn_it_up: { name: "Turn It Up", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(1, c("hype", 3), c("draw", 1)), upgraded: face(1, c("hype", up(3)), c("draw", 1)) },
+  // T5 r8 (LN250, looker-rules finding 5): its draw reads Hype, so the Show's lead is its own count's. Drawing one card
+  // whatever the Hype, it carried the route: the Show cleared 13 acts of 40 at fork gate's closed arm with it, 4 with a
+  // Found You! in its place and 2 with no draw; drawing for every 4 Hype, 12.
+  turn_it_up: { name: "Turn It Up", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(1, c("hype", 3), c("drawByHype", 4)), upgraded: face(1, c("hype", up(3)), c("drawByHype", 4)) },
   hype_man: { name: "Hype Man", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(3, c("hype", 5)), upgraded: face(3, c("hype", up(5))) },
   wait_for_it: { name: "Wait For It", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(0, c("hype", 2), block(4)), upgraded: face(0, c("hype", up(2)), block(4)) },
   go_viral: { name: "Go Viral", group: "show", route: "show", role: "maker", aimed: false, usedUp: true, rarity: "rare", base: face(1, c("doubleHype")), upgraded: face(0, c("doubleHype")) },

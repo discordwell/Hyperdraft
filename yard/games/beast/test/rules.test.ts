@@ -471,7 +471,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     expect(r.s.bars).toBe(6 + 3 * 5);
   });
 
-  it("The Bullhorn adds to the first loud card each turn; Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws at the first loud card", () => {
+  it("The Bullhorn adds to the first loud card each turn; Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws at the first card of Loud 3 or more", () => {
     const horn = fakeRoom([BIG], { ctx: ctxOf({}, ["bullhorn"]) });
     playKind(horn, "put_up_bars", null);
     playKind(horn, "surprise", 1);
@@ -485,11 +485,19 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     const plugs = fakeRoom([BIG, at(MOTH)], { inside: [2], ctx: ctxOf({}, ["earplugs"]) });
     playKind(plugs, "hello", null);
     expect([plugs.fright(1), plugs.fright(2)]).toEqual([4, 8]);
+    // T5 r8, looker-rules finding 1 (LN139, LN297): the starter's own Surprise! draws nothing; the first big card does.
     const popper = fakeRoom([BIG], { ctx: ctxOf({}, ["popper"]) });
     playKind(popper, "surprise", 1);
     playKind(popper, "surprise", 1);
+    expect(popper.hero.hand).toBe(0);
+    playKind(popper, "hello", null);
+    playKind(popper, "jump_scare", 1);
     expect(popper.hero.hand).toBe(1);
     expect(popper.s.drawn).toBe(0);
+    // Under The Bullhorn the first loud card lands at Loud 4, big, so a Surprise! draws.
+    const both = fakeRoom([BIG], { ctx: ctxOf({}, ["popper", "bullhorn"]) });
+    playKind(both, "surprise", 1);
+    expect(both.hero.hand).toBe(1);
   });
 });
 
@@ -588,6 +596,8 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
   it("Previously On draws one and one more for each card a card has drawn him this turn", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "encore", null);
+    // Turn It Up draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
+    r.s.hype = 1;
     playKind(r, "turn_it_up", null);
     playKind(r, "previously_on", null);
     expect([r.s.drawn, r.hero.hand]).toEqual([5, 5]);

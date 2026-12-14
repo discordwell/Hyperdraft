@@ -32,7 +32,7 @@ import { cagePort } from "./port.ts";
 import { applyCardEv, canHold, emptyCage, endOfTurn, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
-import { cageRelicWorth, cageValue } from "./value.ts";
+import { cageCardWorth, cageRelicWorth, cageValue } from "./value.ts";
 import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
@@ -164,9 +164,11 @@ export const cage: Mechanic = {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
       if (es.enc.outcome === "victory") {
         const mixed = trophiesOf(es).mixed_bag;
-        const pay = cells.reduce((sum, c) => sum + c.heads * c.heads * (mixed && new Set(c.classes).size >= 2 ? 2 : 1), 0);
-        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2).
-        if (pay > 0) cagePort(es, null).emit("paid", pay);
+        const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
+        const pay = cells.reduce((sum, c) => sum + c.heads * c.heads * (doubled(c) ? 2 : 1), 0);
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
+        // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay).
+        if (pay > 0) cagePort(es, null).emit(cells.some(doubled) ? "paidMixed" : "paid", pay);
         if (pay > 0) gainGold(es, pay);
       }
       return { cells: [...blockOf(r).cells, ...cells] } satisfies CageRun;
@@ -255,6 +257,8 @@ export const cage: Mechanic = {
   value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth),
   // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).
   relicWorth: cageRelicWorth,
+  // What one play of each card does through the cage (T5 r8, looker-rules finding 2; ask T5-run-blind).
+  cardWorth: cageCardWorth,
   scales: cageScales,
   counts: cageCounts(),
   cardText: cageCardText,

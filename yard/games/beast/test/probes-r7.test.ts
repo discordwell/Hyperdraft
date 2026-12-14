@@ -118,7 +118,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(playKind(confetti, "cool_down").lines).toEqual(expect.arrayContaining(["You spend 3 Hype.", "Confetti Cannon keeps 4 Hype."]));
     expect(playKind(handOf(packFight([...STARTER, "last_to_leave", "unboxing"], { relics: ["pleaser"] }), ["last_to_leave"]), "last_to_leave").lines).toContain(`Crowd Pleaser: you gain ${CAGE_TUNING.pleaser} Hype, to ${CAGE_TUNING.pleaser}.`);
     expect(told(mothIn(20, [...STARTER, "unboxing"], ["ring_light"]), (k) => k === "endTurn:press").lines).toContain(`Ring Light: you gain ${CAGE_TUNING.ringLight} Hype, to ${CAGE_TUNING.ringLight}.`);
-    expect(playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["hello"]), "hello").lines).toContain("Party Popper: your first loud card this turn draws a card.");
+    expect(playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["hello"]), "hello").lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
   });
 
   // S4: "You lose 4 health." then "You hold the door, and lose 4 health.": the price told twice, the loss first.
@@ -204,7 +204,8 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     const s = ed(handOf(packFight([...STARTER, "jump_scare"]), ["jump_scare"]), (es) => void (es.enc.enemies[0]!.hp = 2));
     const { lines } = playKind(s, "jump_scare");
     const past = lines.findIndex((l) => /Fright past its nerve/.test(l));
-    expect(lines[past]).toMatch(/takes \d+ Fright past its nerve: \d+ panic\.$/);
+    // T5 r8, looker-first-timer F7: the panic is said with its total.
+    expect(lines[past]).toMatch(/takes \d+ Fright past its nerve: panic \d+\.$/);
     expect(lines.filter((l) => /harder in the cage/.test(l))).toEqual([]);
   });
 

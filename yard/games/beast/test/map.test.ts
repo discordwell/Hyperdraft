@@ -125,7 +125,8 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
     expect([PLAN.last.word, PLAN.unknown]).toEqual(["Boss", "Unknown"]);
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.hidden === true).map(([k]) => k)).toEqual(["odd"]);
-    expect(PLAN.kinds["stores"]!.does).toEqual({ does: "prize", relics: 1 });
+    // T5 r8, looker-first-timer F6: a choice of two (LN319).
+    expect(PLAN.kinds["stores"]!.does).toEqual({ does: "prize", relics: 2 });
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.named === true).map(([k]) => k)).toEqual(["middle", "post"]);
   });
 

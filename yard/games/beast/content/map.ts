@@ -95,8 +95,9 @@ export const PLAN: MapRules = {
     // The Unknown rooms: a question mark until he reaches one. Its id is not the core's `unknown`, the kind a hidden stop
     // shows as (UNKNOWN_STOP), so a stop he has stood on is never read as one still hidden.
     odd: { does: { does: "fight", tier: "normal", cases: casesOf("odd") }, word: "Unknown", weight: 5, hidden: true, dealt: "entered" },
-    // A store room: a trophy, taken or left, and no fight.
-    stores: { does: { does: "prize", relics: 1 }, word: "Stores", weight: 2 },
+    // A store room: a choice of two trophies, one taken or both left, and no fight. T5 r8, looker-first-timer F6: one
+    // trophy at no cost was a choice no player leaves (LN319); two ask which fits the deck.
+    stores: { does: { does: "prize", relics: 2 }, word: "Stores", weight: 2 },
     // The bunk room: he sleeps, or Ruth reads a card its page, one or the other (story 6.4). The board waits on the
     // choice before the next row (core `StopDoes` either).
     // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in

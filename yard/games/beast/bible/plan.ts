@@ -74,7 +74,7 @@ export const PROMISES = [
  * none; Slam the Door's "if the bars hold" says none), and a scaler says its own at every tier.
  */
 const SCALES_SAID = {
-  "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b/i,
+  "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
   "the big noise this turn": /\bfor each point of big noise\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
@@ -82,7 +82,8 @@ const SCALES_SAID = {
   "things in the cage": "for each thing in the cage",
   "classes in the cage": "for each different class in the cage",
   "panic in the cage": "the panic in the cage",
-  "statuses on it": "for each different status on it",
+  // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
+  "statuses on it": "for each of these on it: Cornered, Spooked, Starstruck, a prize",
   "its Fright": /\bdouble its Fright\b/i,
   "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
 } as const;
@@ -95,8 +96,9 @@ export const plan: Plan = {
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 2,
-    // Every card the cage's `scales` gives a count: 8.7's eighteen, Go Viral, Double Take and Previously On.
-    scalers: 21,
+    // Every card the cage's `scales` gives a count: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up
+    // (T5 r8, LN250: its draw reads Hype).
+    scalers: 22,
     growth: 4,
     promises: PROMISES.length,
     forks: 7,

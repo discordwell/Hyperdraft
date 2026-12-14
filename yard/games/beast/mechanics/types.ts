@@ -115,7 +115,8 @@ export type CardData = {
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
  *   percent of them; Rattle the Bars 50), `behind` (take n percent of the bars down, Block equal to them; Behind the
- *   Bars 50), `drawByBars` (draw a card for every n bars; Check the Locks 8).
+ *   Bars 50), `drawByBars` (draw a card for every n bars; Check the Locks 8), `drawByHype` (draw a card for every n
+ *   Hype; Turn It Up 4, T5 r8).
  * - Readers of the cage's crowd: `barsByPush` (n percent of the push in the cage as bars; Squeeze In 100),
  *   `drawByHeads` (n cards for each thing in the cage; Head Count), `barsByClasses` (n bars for each different class in
  *   the cage; Mixed Company).
@@ -135,7 +136,7 @@ export type CageCardEv =
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
-  | "double" | "rattle" | "behind" | "drawByBars"
+  | "double" | "rattle" | "behind" | "drawByBars" | "drawByHype"
   | "barsByPush" | "drawByHeads" | "barsByClasses" | "drawByDrawn"
   | "runNow" | "shutNow" | "lockOne" | "dared";
 export const CAGE_CARD_EVS: readonly CageCardEv[] = [
@@ -144,7 +145,7 @@ export const CAGE_CARD_EVS: readonly CageCardEv[] = [
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
-  "double", "rattle", "behind", "drawByBars",
+  "double", "rattle", "behind", "drawByBars", "drawByHype",
   "barsByPush", "drawByHeads", "barsByClasses", "drawByDrawn",
   "runNow", "shutNow", "lockOne", "dared",
 ];
@@ -233,8 +234,10 @@ export type CageState = {
   found: number[];
   /** Cards a card has drawn him this turn (Previously On). */
   drawn: number;
-  /** Loud cards played this turn: The Bullhorn and Party Popper read the first. */
+  /** Loud cards played this turn: The Bullhorn reads the first. */
   loudPlayed: number;
+  /** Cards played this turn whose Loud landed at Party Popper's size or more (`popperLoud`): it draws at the `popperNth`. */
+  popperCount: number;
   /**
    * The Stick of Chalk's Fright, waiting for his next card (3.1): `ready` lands on every loose thing as his next card
    * lands; `pending`, from a door a card shut in the middle of the turn, is ready once that card is done. T5 r6: it
@@ -330,12 +333,12 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
-  | "taken" | "paid" | "idle"
+  | "taken" | "broken" | "paid" | "paidMixed" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper";
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
-  "taken", "paid", "idle",
+  "taken", "broken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
 ];
 
@@ -344,7 +347,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
  * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
-export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "fewBars", "noBars", "noHype", "noCard", "noStatus", "noFright"] as const;
+export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "fewBars", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort"] as const;
 export type IdleWhy = (typeof IDLE_WHY)[number];
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */
@@ -430,6 +433,13 @@ export type CageTuning = {
   readonly ringLight: number;
   readonly pleaser: number;
   readonly spareKey: number;
+  /**
+   * Party Popper (8.4; T5 r8, looker-rules finding 1): it draws a card at the `popperNth` card each turn whose Loud lands
+   * at `popperLoud` or more. Drawing at the first loud card of any size, it drew a card almost every turn from the
+   * starter's own Surprise! (LN139, LN297).
+   */
+  readonly popperLoud: number;
+  readonly popperNth: number;
 };
 
 /** The dare's numbers (section 6). */

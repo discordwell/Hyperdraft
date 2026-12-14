@@ -281,10 +281,12 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
   },
 
   // ---- the Show ----
+  // T5 r8 (LN250): a card for every 4 Hype, its own gain counted.
   turn_it_up: (t) => {
     const { s, uid } = one("eyes", "turn_it_up", t);
+    const gain = num("turn_it_up", t, "hype");
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, hand(after)]).toEqual([num("turn_it_up", t, "hype"), hand(s)]);
+    expect([cageIn(after).hype, hand(after)]).toEqual([gain, hand(s) - 1 + Math.floor(gain / num("turn_it_up", t, "drawByHype"))]);
   },
   hype_man: (t) => {
     const { s, uid } = one("eyes", "hype_man", t);

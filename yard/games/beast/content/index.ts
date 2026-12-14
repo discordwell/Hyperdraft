@@ -16,6 +16,7 @@ import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { CASES, COLD_OPENS, FLAGS, HARD, casesOf } from "./fights.ts";
+import { INTRO } from "./intro.ts";
 import { CORNERED, COUNTED, PREFIX, STARSTRUCK, fightId, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
 import { NAN_THREE, RELICS } from "./relics.ts";
@@ -170,6 +171,9 @@ const content: Content = {
   // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
   // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
   leaveRelics: "any",
+  // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
+  // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
+  intro: INTRO,
 };
 
 /**
@@ -230,6 +234,9 @@ const words: Partial<Words> = {
   unknownHolds: "a fight",
   // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
   opening: "Nan has kept these for sixty years. Take one:",
+  // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
+  // (T5 r8, looker-rules 10, looker-screen S7, looker-first-timer F4; ask T5-used-up-pile, answered by Words.exhaust).
+  exhaust: "Used up",
 };
 
 /**

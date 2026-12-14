@@ -24,7 +24,7 @@ import { AIMED_EVS, CAGE, IDLE_WHY, key } from "../types.ts";
 import { trophiesOf } from "./data.ts";
 import { cagePort } from "./port.ts";
 import { canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short } from "./rules.ts";
-import { CAGE_TUNING, cageTuning } from "./tuning.ts";
+import { CAGE_TUNING, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
 
@@ -126,7 +126,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "scareByPush":
       return `frighten ${who} by ${shareOf(k, "the push in the cage")}`;
     case "scareByStatuses":
-      return `frighten ${who} ${num} for each different status on it`;
+      // T5 r8, looker-first-timer F8: "status" was a word no screen used; the card names the four.
+      return `frighten ${who} ${num} for each of these on it: Cornered, Spooked, Starstruck, a prize`;
     case "doubleFright":
       return a ? "pick a thing and double its Fright" : "double its Fright";
     case "scareLoose":
@@ -175,6 +176,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `take down ${shareOfBars(k)}, and gain that much ${said.block}`;
     case "drawByBars":
       return `draw a card for every ${q(barsNoun)}`;
+    case "drawByHype":
+      return `draw a card for every ${num} Hype`;
     case "barsByPush":
       return `put up bars equal to ${shareOf(k, "the push in the cage")}`;
     case "drawByHeads":
@@ -368,6 +371,11 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // T5 r7, looker-first-timer F2: what the cells pay as the fight is won, and why.
     case "paid":
       return `Your cells pay ${n} prize money: each pays the square of its head count.`;
+    case "paidMixed":
+      return `Your cells pay ${n} prize money: each pays the square of its head count, and Mixed Bag doubles a cell of two classes or more.`;
+    // T5 r8, looker-first-timer F1: a burst takes every bar, and the line says so.
+    case "broken":
+      return `Every bar goes with it: ${n} ${barsNoun(n)}.`;
     case "idle":
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
@@ -384,7 +392,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "confetti":
       return `Confetti Cannon keeps ${n} Hype.`;
     case "popper":
-      return "Party Popper: your first loud card this turn draws a card.";
+      return `Party Popper: ${popperRule({ popperLoud: n, popperNth: CAGE_TUNING.popperNth }).replace("each turn", "this turn")}.`;
     default:
       return null;
   }
@@ -399,8 +407,11 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   noBars: "No bars are up: there are none to take down or double.",
   noHype: "You have no Hype to read.",
   noCard: "There is no card left to draw.",
-  noStatus: "It has no status, so it takes no Fright for one.",
+  noStatus: "It is not Cornered, Spooked or Starstruck and holds no prize, so it takes no Fright for one.",
   noFright: "It has no Fright to double.",
+  // T5 r8, looker-screen S5: Slam the Door that shuts nothing says the door stays open, and why.
+  shutEmpty: "The cage is empty, so the door stays open.",
+  shutShort: "The bars are short, so the door stays open.",
 };
 
 /** The cage's line for one of its events (core `tell`): "A thing runs into the cage." "The door shuts on two." "The cage bursts." Null for another module's. */
@@ -436,10 +447,15 @@ export function thingName(es: EncSim, uid: number): string {
 export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: number): string | null {
   const line = cageLine(ev, n, foe === undefined ? [] : [thingName(es, foe)]);
   if (line === null) return null;
+  // Panic said with its total, so a second card's panic on one thing is not the first line again (T5 r8,
+  // looker-first-timer F7: "takes 1 Fright past its nerve: 1 panic." twice for one card).
+  if (ev === "panicked" && foe !== undefined) return line.replace(/: \d+ panic\.$/, `: panic ${s.panic[key(foe)] ?? n}.`);
   const hype = HYPE_GAINS.has(ev);
   // Hype is on the screen only while a card in the deck reads it (`cageView`): with none, the line says so and tells no
-  // total that no screen shows (T5 r7, looker-screen S2, looker-first-timer F3).
-  if (hype && !hypeShown(deckWords(es))) return `${line} No card in your deck reads Hype yet.`;
+  // total that no screen shows (T5 r7, looker-screen S2, looker-first-timer F3). It is said at the fight's first Hype,
+  // once: with no reader nothing spends it, so Hype never falls back to none (T5 r8, looker-screen S11: one step said it
+  // twice).
+  if (hype && !hypeShown(deckWords(es))) return s.hype - n <= 0 ? `${line} No card in your deck reads Hype yet.` : line;
   const total = ev === "barsUp" ? s.bars : hype && ev !== "tinHype" ? s.hype : null;
   return total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
 }
@@ -535,7 +551,8 @@ export type ThingMark = { readonly id: "spooked" | "prize" | "hiding"; readonly 
 
 export const MARKS: Readonly<Record<ThingMark["id"] | "hidingCaged", ThingMark>> = {
   spooked: { id: "spooked", name: "Spooked", tip: "Every Loud number lands on it twice." },
-  prize: { id: "prize", name: "Prize", tip: "It holds a prize: it loses its next move." },
+  // T5 r8, looker-first-timer F5: "Prize: it holds a prize: ..." said its name twice.
+  prize: { id: "prize", name: "Prize", tip: "It loses its next move." },
   hiding: { id: "hiding", name: "Hiding", tip: "Its intent shows once you aim a card at it." },
   // In the cage no card can aim at it (promise 3), so its hint says what holds there (T5 r7, looker-screen S8).
   hidingCaged: { id: "hiding", name: "Hiding", tip: "Its intent stays hidden while it is in the cage, where no card can aim at it." },
@@ -600,7 +617,7 @@ export type CageView = {
 };
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
-const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone"]);
+const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype"]);
 /** Whether Hype is on the screen: a card in the deck reads it. */
 const hypeShown = (deck: ReadonlySet<string>): boolean => [...HYPE_EVS].some((e) => deck.has(e));
 
@@ -724,7 +741,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
-    const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at half ${one ? "its" : "their"} nerve, ${v.padded ? "uncornered by The Padded Cage" : "Cornered"}`;
+    // T5 r8, looker-first-timer F1: the burst takes every bar, said before it as the door's line says what a cell takes.
+    const gone = v.bars === 0 ? "" : `, and every bar goes`;
+    const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at half ${one ? "its" : "their"} nerve, ${v.padded ? "uncornered by The Padded Cage" : "Cornered"}${gone}`;
     const off = v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `hold the door (take ${v.door.hold}), or ${burst}`}${off}.`);
   }

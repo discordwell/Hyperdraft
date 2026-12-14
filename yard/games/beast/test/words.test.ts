@@ -304,7 +304,7 @@ function cageWith(o: Partial<CageState>): CageState {
   return {
     bars: 0, inCage: [], panic: {}, hype: 0, noise: 0, louder: false, megaphone: false,
     powers: { scaffold: false, echo: 0, wild: 0, amp: false },
-    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
+    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, popperCount: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
     spent: { padlock: false, padded: false }, written: 1, arrived: {}, called: [],
     ...o,
   };
@@ -391,12 +391,12 @@ describe("the text game's lines for the view", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
-      "  End of turn: hold the door (take 6), or the cage bursts: 1 gets out at half its nerve, Cornered.",
+      "  End of turn: hold the door (take 6), or the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes.",
       "  Hall Moth 1 (class Safe): Fright 11 of nerve 8, panic 3; in the cage, pushing 7.",
     ]);
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
     const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
-    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half its nerve, Cornered; holding the door would cost 6, the last of your health.");
+    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes; holding the door would cost 6, the last of your health.");
   });
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
