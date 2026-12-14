@@ -146,15 +146,16 @@ positions:
     avoid:
       - {kind: activate_trap, source: cylinder}
 
-  # Holds once Marshmallon burns only when attacked face-down, as printed (YGO-9). Today a Flip
-  # Summon fires its burn, and a monster can change position the turn it is flipped (no unit owns that).
+  # Holds since YGO-4: a Flip Summon of Marshmallon burns nobody (an attack on it face-down burns
+  # the attacker), and a monster Flip Summoned this turn cannot change position, so each Flip
+  # Summon leaves a face-up Attack Position monster for Sangan to attack.
   - id: yugioh-flip-walls-into-sangan
     class: blunder
     source: {note: play, line: 267, quote: "it Flip Summoned Stealth Bird (700 ATK) and two"}
     seat: p2
     decision: main
     why: "At 700 LP, Sangan attacking a face-up 300-ATK Marshmallon kills you. Stealth Bird's 1000 burn against 5000 LP is not worth losing that wall."
-    after: [YGO-9]
+    after: [YGO-4]
     tags: [position]
     setup:
       seed: 267
