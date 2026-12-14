@@ -65,7 +65,8 @@ export const KINDS: Readonly<Record<CardKey, Kind>> = {
   tail_grab: { name: "Tail Grab", rarity: "common", cost: same(1), trick: of("grab", 4), hold: 1 },
   melon: { name: "Melon", rarity: "common", cost: same(1), trick: of("grab", 3), hold: 1, draw: same(1) },
   stalefish: { name: "Stalefish", rarity: "uncommon", cost: same(1), trick: of("grab", 2), hold: 2 },
-  hang_on: { name: "Hang On", rarity: "uncommon", cost: same(2), trick: plain(4), reader: { count: "held", per: 20 } },
+  // T5 (fork hold-reader closed on its cut, LN353): Hang On reads the ride, not the Hold spent, which it alone read.
+  hang_on: { name: "Hang On", rarity: "uncommon", cost: same(1), trick: plain(3), reader: { count: "ridden", per: 6 } },
   // Spin: the 720.
   frontside_180: { name: "Frontside 180", rarity: "common", cost: same(1), trick: of("spin", 3), half: 1 },
   kick_turn: { name: "Kick Turn", rarity: "common", cost: same(1), trick: of("spin", 3), half: 1, block: same(3) },

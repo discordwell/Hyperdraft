@@ -4,7 +4,7 @@
 // open, her marks; the text game's lines ("Lands for 84 (line 21 ×4, a 720)."); the line's events in the narration
 // ("Bail: the line of 40 is lost."); and a reader's number now ("(15 now)").
 //
-// Every count the line declares (counts.ts) is on the view, as the screen says it: `line`, `ridden`, `hold`, `held`,
+// Every count the line declares (counts.ts) is on the view, as the screen says it: `line`, `ridden`, `hold`,
 // `half` (count `spin`; the screen says it in degrees) and `sand`. No other count is: closing in is Ridden drawn on the
 // foe (13.4), the net's mark is the Huntsman's word, read off the foes standing, and the bails of the fight are
 // Everybody Falls' to read, in its number now.
@@ -40,9 +40,8 @@ export type LineView = {
   /** Ridden (count `ridden`), and what closing in adds to every hit on her now. */
   readonly ridden: number;
   readonly closing: number;
-  /** Hold left (count `hold`) and Hold spent, the pips the line held through (count `held`). */
+  /** Hold left (count `hold`). */
   readonly hold: number;
-  readonly held: number;
   /** The spot: its shape, the kind it favours and what that kind adds while it is open, and who roped it off (null: no one). */
   readonly spot: { readonly shape: SpotShape; readonly kind: TrickKind; readonly bonus: number; readonly open: boolean; readonly ropedBy: string | null };
   /** Her marks: Grabbed (by whom), Roped, Whistled. */
@@ -109,7 +108,6 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     ridden: s.ridden,
     closing: s.tricks.length > 0 ? closingFor(t, s.ridden) : 0,
     hold: s.hold,
-    held: s.held,
     spot: { shape: s.spot.shape, kind: s.spot.kind, bonus: t.spotBonus, open: s.spot.open, ropedBy: foeByUid(es, s.spot.ropedBy) },
     grabbedBy: foeByUid(es, grabber(es, s)),
     roped: s.roped,
@@ -131,7 +129,8 @@ const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap:
 
 /** What a landing deals, and how it is reckoned: "Lands for 84 (line 21 ×4, a 720)." */
 function landsLine(v: LineView): string {
-  const how = v.half > 0 ? `line ${v.line} ${timesWord(v.times)}, ${v.seven20 ? "a 720" : `spin ${v.degrees}`}` : `line ${v.line}`;
+  // T5 finding 17: a 900 or a 1080 is said by its degrees; "a 720" only for the 720 itself.
+  const how = v.half > 0 ? `line ${v.line} ${timesWord(v.times)}, ${v.degrees === 720 ? "a 720" : v.seven20 ? `a ${v.degrees}` : `spin ${v.degrees}`}` : `line ${v.line}`;
   const sand = v.sand > 0 ? `, less ${v.sand} for the sand` : "";
   const on = Object.entries(v.lands);
   const all = new Set(on.map(([, n]) => n));
@@ -150,7 +149,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
     lines.push(`The line: ${v.tricks.map((x) => `${x.name} ${x.adds}${x.kind === null ? "" : ` (${x.kind})`}`).join(", ")}.`);
     lines.push(`  ${landsLine(v)}`);
     if (v.ridden > 0) lines.push(`  Rides on with ${v.line} in the line${v.half > 0 ? `, spin ${v.degrees}` : ""}: Ridden ${v.ridden}, every hit on you is ${v.closing} more.`);
-    if (v.hold > 0 || v.held > 0) lines.push(`  Hold: ${v.hold} left${v.held > 0 ? `, ${v.held} spent` : ""}.`);
+    if (v.hold > 0) lines.push(`  Hold: ${v.hold} left.`);
   }
   const spot = SPOT_WORDS[v.spot.shape];
   if (v.spot.open) lines.push(`  The spot: ${spot}. ${KIND_PLURAL[v.spot.kind].charAt(0).toUpperCase()}${KIND_PLURAL[v.spot.kind].slice(1)} add ${v.spot.bonus} more.`);

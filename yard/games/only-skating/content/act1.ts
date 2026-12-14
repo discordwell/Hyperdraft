@@ -15,7 +15,7 @@
 // - the Wrights: they seize a trick from her discard pile and mend each other;
 // - the Attendants: polish (a riding line loses its last trick) and the rope (no grinds, and the spot closed until he
 //   falls);
-// - the Unbending: armour one turn, a hammer the next, a turn spent turning.
+// - the Unbending: armour one turn, a hammer the next, a turn spent turning with the plate swinging.
 //
 // The Pay Wagon (4.1): armour 16 and a warning shot of 4; a cannon of 10 that is 2 more each round; the strongbox, 10 of
 // her coin and a hit of 5; a trooper called with a shot of 4; the cannon again. Its rounds are written out one by one
@@ -118,7 +118,11 @@ const CANNONS = Array.from({ length: WAGON_ROUNDS + 1 }, (_, i) => cannon(i + 1)
 const BAILIFF_HP = DEBT_TUNING.bailiff.hp[0];
 const BAILIFF_HIT = DEBT_TUNING.bailiff.hit[0];
 
-const TURN = move("Turning Round", null);
+/**
+ * The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74: the turn
+ * did nothing, and the seats rode over it for free).
+ */
+const TURN = (n: number): Move => move("Turning Round", "club", hit(n));
 
 /** Act 1's foes, and the Bailiff. Each is `sim7.py`'s by its `sim` key (keys.ts). */
 export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
@@ -141,8 +145,8 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   },
   // sim `attendant`: 21 health; polish with a hit of 4, the rope with a hit of 5, hit 7.
   attendant: { name: "Attendant", hp: 21, cycle: [move("Polish", "club", hit(4), line("polish", 1)), move("Rope Off", "club", hit(5), line("rope")), move("Broom", "club", hit(7))] },
-  // sim `unbending_lite`: 40 health; Block 12, hit 12, a turn spent turning.
-  knight: { name: "Unbending Sentry", hp: 40, cycle: [move("Plate Wall", null, block(12)), move("Hammer", "club", hit(12)), TURN] },
+  // sim `unbending_lite`: 40 health; Block 12, hit 12, a turn spent turning, its plate swinging for 5.
+  knight: { name: "Unbending Sentry", hp: 40, cycle: [move("Plate Wall", null, block(12)), move("Hammer", "club", hit(12)), TURN(5)] },
   // sim `the_provost`: 52 health; the whistle with a hit of 7, a pistol of 12, a trooper called.
   marshal: { name: "The Provost", hp: 52, cycle: [move("Whistle", "fist", hit(7, "example"), line("whistle")), move("Pistol", "gun", hit(12, "example")), move("Call the Watch", null, { call: "trooper", upTo: 2 })] },
   // sim `cathedral`: 72 health; three hits of 3, then Block 10 and a hit of 7. The Wrights' hard fight asks their act
@@ -154,8 +158,8 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     first: [move("Seize", "fist", hit(7), line("seize"))],
     cycle: [move("Organ Blast", "club", hits(3, 3)), move("Stained Glass", "club", block(10), hit(7))],
   },
-  // sim `unbending`: 60 health; Block 14, hit 13, a turn spent turning.
-  knight_captain: { name: "Unbending Captain", hp: 60, cycle: [move("Plate Wall", null, block(14)), move("Great Hammer", "club", hit(13)), TURN] },
+  // sim `unbending`: 60 health; Block 14, hit 13, a turn spent turning, its plate swinging for 7.
+  knight_captain: { name: "Unbending Captain", hp: 60, cycle: [move("Plate Wall", null, block(14)), move("Great Hammer", "club", hit(13)), TURN(7)] },
   // sim `pay_wagon` (round 2, every act hits): 120 health; the header.
   pay_wagon: {
     name: "The Pay Wagon",

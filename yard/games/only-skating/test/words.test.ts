@@ -56,7 +56,7 @@ const WORDS: Readonly<Partial<Record<CardKey, readonly [string, string]>>> = {
   tail_grab: ["+4 to the line. A grab with 1 Hold.", "+7 to the line. A grab with 1 Hold."],
   melon: ["+3 to the line. A grab with 1 Hold. Draw 1 card.", "+6 to the line. A grab with 1 Hold. Draw 1 card."],
   stalefish: ["+2 to the line. A grab with 2 Hold.", "+5 to the line. A grab with 2 Hold."],
-  hang_on: ["+4 to the line, and 20 more for each hit this line has held through.", "+7 to the line, and 21 more for each hit this line has held through."],
+  hang_on: ["+3 to the line, and 6 more for each turn the line has ridden.", "+6 to the line, and 7 more for each turn the line has ridden."],
   frontside_180: ["+3 to the line. A spin of a half turn.", "+6 to the line. A spin of a half turn."],
   kick_turn: ["+3 to the line. A spin of a half turn. Gain 3 Block.", "+6 to the line. A spin of a half turn. Gain 3 Block."],
   three_sixty: ["+4 to the line. A spin of two half turns.", "+7 to the line. A spin of two half turns."],
@@ -121,9 +121,7 @@ describe("a card's words, from its line data and its face", () => {
     expect(textAt("pop_out", 0, stepped)).toBe("+3 to the line, and 9 more for each grind in the line.");
   });
 
-  it("the words follow the forks' switches: Hang On on hold-reader's other arm, Roll Away at seven a flip, a second Scout that draws one", () => {
-    const grabs = withTuning({ holdReader: "grabs" });
-    expect([textAt("hang_on", 0, grabs), textAt("hang_on", 1, grabs)]).toEqual(["+4 to the line, and 20 more for each grab in the line.", "+7 to the line, and 21 more for each grab in the line."]);
+  it("the words follow the forks' switches: Roll Away at seven a flip, a second Scout that draws one", () => {
     const seven = withTuning({ quickLine: "seven" });
     expect([textAt("roll_away", 0, seven), textAt("roll_away", 1, seven)]).toEqual(["+3 to the line, and 7 more for each flip in the line.", "+6 to the line, and 8 more for each flip in the line."]);
     const drawOne = withTuning({ scoutTwice: "drawOne" });

@@ -2,7 +2,8 @@
 // status on every foe (2 stacks a turn ridden, `LineTuning.closing`; the intents show it) and emits `rides`;
 // `lineTurnStart` unwinds a line that came through by a half turn (none with Air working; fork unwind's other arm) and
 // resets this turn's tallies; `lineBeforeBlock` meets each hit while the line rides: bigger than her Block left, or
-// flagged `cue`, it spends a Hold (emits `held`; Grip passes `pass` of the hit) or bails the line (emits `bailed`;
+// flagged `cue`, it spends a Hold, and the line holds through the rest of their turn (emits `held`; Grip passes `pass`
+// of that hit; T5 finding 12), or bails the line (emits `bailed`;
 // Marble Bearings saves the first each fight, Wire Pads keeps a third; a Provost's `example` costs more); the hit
 // passes on, unchanged unless Grip cut it, and a `loot` hit then takes what passes her Block (foes.ts `takeLoot`). A
 // bail happens only in their turn, only to a line she chose to ride (promise 9).
@@ -19,7 +20,7 @@ import type { LineState, LineTrick, LineTuning } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { settleFoes, takeLoot } from "./foes.ts";
 import { lineCount } from "./landing.ts";
-import { freshLine } from "./state.ts";
+import { dropGripHold, freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The trick Wire Pads keeps of a bailed line: plain, a third of its count, held by no card (card uids count from 1). */
@@ -65,7 +66,9 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.spinsThisTurn = 0;
   s.scouted = false;
   s.landedOn = [];
+  s.holding = false;
   settleFoes(es, s);
+  dropGripHold(es, s);
   // A line their turn left with no trick (a polish or a heave took the last) came through as no line.
   if (s.ridden > 0 && s.tricks.length === 0) freshLine(es, s);
   const came = s.ridden > 0 && s.tricks.length > 0;
@@ -96,10 +99,14 @@ function lineStep(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
   const through: HitAnswer = { pass: hit.amount, block: true };
   if (!riding(es, s)) return through;
   if (hit.amount <= es.enc.player.block && !hit.flags.includes("cue")) return through;
+  // A Hold spent this turn of theirs keeps the line through the rest of it (T5 finding 12).
+  if (s.holding) return through;
   const by = hit.source.src === "enemy" ? hit.source.enemy : null;
   if (s.hold > 0) {
+    // The other Hold first: Grip's holds only while Grip works (state.ts `dropGripHold`).
+    if (s.hold <= s.gripHold) s.gripHold -= 1;
     s.hold -= 1;
-    s.held += 1;
+    s.holding = true;
     emitMech(es, LINE, LINE_EV.held, s.hold, undefined, by === null ? undefined : { foe: by });
     return { pass: heldPass(es, hit.amount), block: true };
   }

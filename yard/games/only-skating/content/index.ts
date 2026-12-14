@@ -6,7 +6,7 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { DUES, DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
@@ -21,7 +21,7 @@ import { act1 } from "./act1.ts";
 import { act2 } from "./act2.ts";
 import { act3 } from "./act3.ts";
 import { STARTER, STATUS, card, part } from "./keys.ts";
-import { MAP, PEOPLE } from "./map.ts";
+import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
 import { RELICS } from "./parts.ts";
 
 /** The content's name. */
@@ -46,6 +46,9 @@ const CARDS: readonly CardDef[] = [...CARD_DEFS, SIGN_HERE_DEF, PEBBLE];
 /** The three acts of the probe: each act's foes, fights, leads and act (content/act1.ts to act3.ts). */
 const ACTS = [act1(), act2(), act3()] as const;
 
+/** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
+const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act] });
+
 const economy: Economy = {
   // The simulation's (`sim7.py` RULES): 70 health, three energy, a hand of ten at most.
   maxHp: 70,
@@ -53,10 +56,11 @@ const economy: Economy = {
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Health carries from fight to fight: a Rest heals three tenths (the simulation's), and between acts three quarters
-  // of what is missing (the simulation's; the story asks full on Regular and near-full on Hard, A6's to set).
+  // Health carries from fight to fight: a Rest heals three tenths (the simulation's), and between acts what the story's
+  // seams ask, full on Regular and nine tenths of what is missing on Hard (T5 fixer: the simulation's three quarters
+  // left the starter dead in Act 2 on every run, finding 1; A6 sets the game's).
   healAfterCase: { regular: 0, hard: 0 },
-  bossHealMissing: { regular: 7500, hard: 7500 },
+  bossHealMissing: SEAM_HEAL,
   restHeal: 3000,
   // The simulation's purse: a plain fight 15 coin, a hard fight 30, a boss 60.
   gold: { normal: 15, elite: 30, boss: 60 },
@@ -138,7 +142,7 @@ const content: Content = {
   people: indexById(PEOPLE),
   leads: indexById(ACTS.flatMap((a) => a.leads)),
   flags: {},
-  acts: [ACTS[0].act, ACTS[1].act, ACTS[2].act],
+  acts: [withSeams(ACTS[0].act), withSeams(ACTS[1].act), withSeams(ACTS[2].act)],
   starterDeck: STARTER.map(card),
   hardJunk: PEBBLE.id,
   // The zine's page (content/map.ts).

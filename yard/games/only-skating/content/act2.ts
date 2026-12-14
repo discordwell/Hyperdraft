@@ -140,10 +140,11 @@ const NET = move("Cast the Net", "reach", [onLine("mark", 25), hit(6)]);
 
 /** Act 2's nine, at the simulation's numbers but where the header says. */
 export const FOES2: readonly Foe[] = [
-  // sim `greedygut`: 46 health; grab 6, a bite of 10 that mends 6, Block 8.
+  // sim `greedygut`: 46 health; grab 6, a bite of 10 that mends 6, Block 8. T5 fixer (finding 1): 36 health, the bite
+  // mends 3 and Block 6; two of them in the Larder took the starter 31 health over 14 turns.
   {
-    key: "brute", name: "Greedygut", hp: 46, data: { party: "brutes" },
-    cycle: [move("Grab", "fist", [hit(6), onLine("grab")]), move("Take a Bite", "bite", [hit(10), mend(6)]), move("Bib Up", null, [block(8)])],
+    key: "brute", name: "Greedygut", hp: 36, data: { party: "brutes" },
+    cycle: [move("Grab", "fist", [hit(6), onLine("grab")]), move("Take a Bite", "bite", [hit(10), mend(3)]), move("Bib Up", null, [block(6)])],
   },
   // sim `teeming`: 9 health; two hits of 2, then one more comes in and the spot is eaten.
   {
@@ -160,10 +161,11 @@ export const FOES2: readonly Foe[] = [
     key: "privateer", name: "Licensed Privateer", hp: 34, data: { party: "privateers" },
     cycle: [move("Collect the Fee", "gun", [hit(9), onLine("fee", 8)]), move("Shot", "gun", [hit(7)])],
   },
-  // sim `trooper2`: 22 health; 6 taking coin, then 8, each 1 more for each other trooper standing.
+  // sim `trooper2`: 22 health; 6 taking coin, then 8, each 1 more for each other trooper standing. T5 fixer (finding
+  // 1): 18 health, 5 and 6; three of them at the Flyover took the starter 21 health and a run in three.
   {
-    key: "front_trooper", name: "Front Trooper", hp: 22, data: { party: "conscripts" },
-    cycle: [move("Snatch the Bag", "knife", [hit(6, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(8, { perOwn: true })])],
+    key: "front_trooper", name: "Front Trooper", hp: 18, data: { party: "conscripts" },
+    cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(6, { perOwn: true })])],
   },
   // sim `attendant2`: 32 health; polish 6 (one trick), rope 7, a hit of 10.
   {
@@ -181,15 +183,17 @@ export const FOES2: readonly Foe[] = [
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })]), move("Brood", null, [summon("crawler", 4), onLine("eat")])],
   },
   // sim `cook` (round 2's boss acts): 200 health; a grab of 8, the pot (8, 22 grabbed), the cleaver of 10 and 4 more each
-  // swing, a bite of 10 that mends 12. Every act takes health (4.1, the T3 referee's T7).
+  // swing, a bite of 10 that mends 12. Every act takes health (4.1, the T3 referee's T7). T5 fixer (finding 1): 120
+  // health, the cleaver from 8, the bite mends 6; at 200 he ended 69% of the starter's runs that reached him, and a 720
+  // deck fells him in two or three turns at either size.
   {
-    key: "cook", name: castName("boss-2"), hp: 200, data: { party: "brutes", role: "boss" },
+    key: "cook", name: castName("boss-2"), hp: 120, data: { party: "brutes", role: "boss" },
     traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
     cycle: [
       move("Grab for the Pot", "fist", [hit(8), onLine("grab")]),
       move("Into the Pot", "flame", [hit(8), onLine("squeeze", 14)]),
-      move("Cleaver", "knife", [hit(10)], 4),
-      move("Taste", "bite", [hit(10), mend(12)]),
+      move("Cleaver", "knife", [hit(8)], 4),
+      move("Taste", "bite", [hit(10), mend(6)]),
     ],
   },
 ];

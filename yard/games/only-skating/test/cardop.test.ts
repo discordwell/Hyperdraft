@@ -190,9 +190,9 @@ describe("a card's word to the line", () => {
     expect(addsOf(fixture, playK(fixture, cracked, "ollie"))).toEqual([8]);
     const hook = fresh(fixture, FX.rail, STARTER, ["ollie", "ollie"], { parts: ["hook_bearings"] });
     expect(addsOf(fixture, playK(fixture, hook, "ollie"))).toEqual([6]);
-    const [foe] = foesOn(fixture, hook);
-    const standing = edit(fixture, hook, (es) => void ((es.enc.mech![DEBT] as unknown as DebtState).standing = [{ uid: foe!, debt: 1 }]));
-    expect(addsOf(fixture, playK(fixture, standing, "ollie"))).toEqual([8]);
+    // A Bailiff on the board, a debt's or one a fight places (T5 finding 8: Hook Bearings read the debt's alone).
+    const owing = fresh(fixture, FX.boss, STARTER, ["ollie", "ollie"], { parts: ["hook_bearings"], debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: null, from: "card" }], nextId: 2 }) });
+    expect(addsOf(fixture, playK(fixture, owing, "ollie"))).toEqual([8]);
   });
 
   it("a new line starts with Slate Grip Tape's Hold and Grip's, in the first fight's line and after a landing", () => {

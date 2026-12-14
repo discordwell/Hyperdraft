@@ -12,7 +12,7 @@
 import type { Amount, CardFace, CardUid, EncSim, EnemyUid, Rarity } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, drawCards, emitMech, faceOf, shuffleDiscardIntoDraw, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import { bailiffsStanding } from "../state.ts";
+import { bailiffsOnBoard } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { cardLineOf } from "./data.ts";
@@ -41,7 +41,7 @@ function addTrick(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (first && has(es, "shrine_nose")) adds += t.parts.shrineNose;
   if (first && s.ridden > 0 && has(es, "trench_wheels")) adds += t.parts.trenchWheels;
   if (has(es, "cracked_deck")) adds += giftsYouHold(es) * t.parts.crackedDeck;
-  if (has(es, "hook_bearings") && bailiffsStanding(es) > 0) adds += t.parts.hookBearings;
+  if (has(es, "hook_bearings") && bailiffsOnBoard(es) > 0) adds += t.parts.hookBearings;
   let half = data.half ?? 0;
   if (data.kind === "spin") {
     s.spinsThisTurn += 1;

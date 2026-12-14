@@ -51,10 +51,11 @@ export const DEBT_TUNING: DebtTuning = {
       "2": { plain: 7, hard: 12, boss: 40 },
       "3": { plain: 10, hard: 25, boss: 50 },
     },
-    p: 0.6,
+    // T5 fixer (finding 5): the chance is a fight's, read over the fights a let-off can come in. At 0.14 a deck that can
+    // turn a 720 lets its debt go before the boss at 0.6 from the stash's six fights, as the simulation's flat p did.
+    perFight: 0.14,
     pBlind: 0.05,
     halvesFor: 5,
-    perOwed: 1.5,
     breath: 0.5,
     bailiffHits: 1.2,
     laterPlain: 4,

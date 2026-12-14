@@ -382,7 +382,7 @@ describe("the breaks, each caught", () => {
 
   it("break: a value that writes what it reads, caught by mechanic.contract's probe", async () => {
     const m = line as unknown as Mechanic;
-    const writes = withLine({ ...m, value: (es, s, rw) => (((s as unknown as LineState).held += 1), m.value!(es, s, rw)) });
+    const writes = withLine({ ...m, value: (es, s, rw) => (((s as unknown as LineState).sand += 1), m.value!(es, s, rw)) });
     expect(codes(await contractCheck.run(checked(fixture), ctx))).not.toContain("mechanic.value");
     expect(codes(await contractCheck.run(checked(writes), ctx))).toContain("mechanic.value");
   }, 300_000);

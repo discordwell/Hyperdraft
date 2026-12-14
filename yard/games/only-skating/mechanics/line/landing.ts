@@ -1,5 +1,5 @@
 // The landing (unit line-turn; 2.2, 2.3; promises 1, 4, 6, 11, 12's event): the line counted as it lands, every reader
-// reading the whole line whatever the order of play (fork hold-reader's arm through `LineTuning.holdReader`), times
+// reading the whole line whatever the order of play, times
 // its spin (fork step-720's arm through `step720`), Patchwork Deck's quarter on four kinds, Air's quarter on a line
 // that has ridden, less the lord's sand; then the `landed` and `spun` events, in that order (so a screen and the text
 // game say the landing before its hits); then hit on the foe named and carried on through each next foe's Block, left
@@ -61,8 +61,8 @@ export function countOf(es: EncSim, s: LineState, count: LineCount): number {
       return s.tricks.filter((t) => t.kind === "grind").length;
     case "flips":
       return s.tricks.filter((t) => t.kind === "flip").length;
-    case "held":
-      return lineTuning(es.game).holdReader === "grabs" ? s.tricks.filter((t) => t.kind === "grab").length : s.held;
+    case "ridden":
+      return s.ridden;
     case "spinning":
       return landingHalf(s);
     case "kinds":
@@ -128,6 +128,13 @@ export function grabber(es: EncSim, s: LineState): EnemyUid | null {
   return g !== null && enemyByUid(es, g as EnemyUid) !== null ? (g as EnemyUid) : null;
 }
 
+/** The foes a landing on `at` reaches, in order: `at`, the foes on its right, then on round from the left (promise 6). */
+export function spillOrder(es: EncSim, at: EnemyUid): EnemyUid[] {
+  const uids = es.enc.enemies.map((e) => e.uid);
+  const i = uids.indexOf(at);
+  return i < 0 ? [at, ...uids] : [...uids.slice(i), ...uids.slice(0, i)];
+}
+
 /** Lands the line on `foe`: emits `landed` then `spun`, hits and carries on, empties the line. */
 export function land(es: EncSim, s: LineState, foe: number): void {
   const at = foe as EnemyUid;
@@ -137,9 +144,11 @@ export function land(es: EncSim, s: LineState, foe: number): void {
   emitMech(es, LINE, LINE_EV.landed, hitOn(es, at, left), undefined, { foe: at });
   if (half > 0) emitMech(es, LINE, LINE_EV.spun, half, undefined, { foe: at });
   const held = grabber(es, s);
-  // The named foe first, then the rest standing left to right (promise 6). While Grabbed she names only the grabber (the
-  // menu, payload.ts), and if he falls the rest carries on as from any foe (the T4 verifier's finding 18).
-  const order = [at, ...es.enc.enemies.map((e) => e.uid).filter((u) => u !== at)];
+  // The named foe first, then the next standing on its right, then on round from the left (promise 6; T5 finding 7:
+  // every seat read "the next foe" as the one after it, and the line went to the leftmost). While Grabbed she names
+  // only the grabber (the menu, payload.ts), and if he falls the rest carries on as from any foe (the T4 verifier's
+  // finding 18).
+  const order = spillOrder(es, at);
   const reached: EnemyUid[] = [];
   for (const uid of order) {
     if (left <= 0 || es.enc.outcome !== null) break;

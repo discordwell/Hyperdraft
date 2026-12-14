@@ -9,7 +9,7 @@ import { LAST_STOP, SCHEMA, caseId, cardId, contentHash, hubOffers, initialRun, 
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STARTER } from "../content/keys.ts";
-import { GIFT_NAME, WALK_ON, debtHub, giftGives, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
+import { GIFT_NAME, WALK_ON, debtCost, debtHub, giftGives, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { debtCarried, debtRunClose, debtRunInit } from "../mechanics/debt/run.ts";
 import type { DebtRun, DebtState, DebtTuning, Gift } from "../mechanics/types.ts";
@@ -128,7 +128,7 @@ function offerStandsOnlyThere(game: Game): void {
     expect(payloads(game, s).includes(WALK_ON), `${ROAD[row]} at row ${row}`).toBe(want > 0);
     for (const g of gifts) {
       expect(g.price).toBe("a debt");
-      expect(g.gives).toBe(giftGives(game, g.payload.slice("take:".length) as Gift));
+      expect(g.gives).toBe(`${giftGives(game, g.payload.slice("take:".length) as Gift)} ${debtCost(game)}`);
     }
   }
   // Not before the first fight is won, not before the first row, not at the boss, and no stash in a later act.

@@ -142,9 +142,9 @@ describe("the populations", () => {
     const whole = dummies(unitsOf("step-720", "four", seedsAt("dev", 0, 100)));
     const cut = [...dummies(unitsOf("step-720", "four", seedsAt("dev", 0, 30))), ...dummies(unitsOf("step-720", "four", seedsAt("dev", 30, 100)))].sort();
     expect(cut).toEqual(whole);
-    const hands = unitsOf("hold-reader", "spent").filter((u): u is Extract<Unit, { kind: "dummy" }> => u.kind === "dummy" && u.tag === "hand:held-line");
+    const hands = unitsOf("step-720", "four").filter((u): u is Extract<Unit, { kind: "dummy" }> => u.kind === "dummy" && u.tag === "hand:seven-twenty");
     expect(new Set(hands.map((u) => u.handNo)).size).toBe(HANDS);
-    expect(hands.every((u) => u.hand[0] === "hang_on")).toBe(true);
+    expect(hands.every((u) => u.hand[0] === "three_sixty")).toBe(true);
   });
 
   it("read the Quick Line on confirm seeds beside dev seeds", () => {

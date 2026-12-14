@@ -179,7 +179,7 @@ export function rulesAt(t: LineTuning = LINE_TUNING): readonly MechRule[] {
     { id: "line.turn-end", text: "You end your turn by landing the line on a foe or riding on. While the line holds a trick you can always land it. With nothing in the line, the turn just ends." },
     {
       id: "line.landing",
-      text: "A landing hits the foe you name for the line's number, times its spin, and deals what the line showed. If that foe falls, the rest carries on to the next foe standing, left to right, through its Block. Then the line is empty.",
+      text: "A landing hits the foe you name for the line's number, times its spin, and deals what the line showed. If that foe falls, the rest carries on to the next foe standing on its right, then round from the left, through each one's Block. Then the line is empty.",
     },
     {
       id: "line.ride",
@@ -190,7 +190,7 @@ export function rulesAt(t: LineTuning = LINE_TUNING): readonly MechRule[] {
     },
     { id: "line.closing", text: `While the line rides, every hit on you is ${t.closing} more for each turn it has ridden, and their intents show that number.` },
     { id: "line.bail", text: "While the line rides, a hit bigger than the Block you have left is a bail: the whole line is lost, and the hit lands as any hit does. A line you land is never at risk." },
-    { id: "line.hold", text: "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line stays. You still take the hit. Hold ends with the line." },
+    { id: "line.hold", text: "A grab gives the line Hold. The first hit of their turn that would bail the line spends one Hold instead, and the line holds through the rest of that turn. You still take the hits. Hold ends with the line." },
     {
       id: "line.spin",
       text: `Spin multiplies a landing: ${below.join(", ")}. ${cap(numberWord(t.seven20))} half turns, a 720, land at ${times(spinTimes(t, t.seven20))}, and ${numberWord(t.seven20 + 1)} at ${times(spinTimes(t, t.seven20 + 1))}. Nothing caps spin.`,

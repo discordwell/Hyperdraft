@@ -55,7 +55,7 @@ function carriedWorth(es: EncSim, s: DebtState, over: boolean): number {
     }
     later = true;
     const p = w.p(k);
-    v -= (1 - p) * w.bailiff(k);
+    v -= (w.comes ? 1 : 1 - p) * w.bailiff(k);
     if (d.gift !== null) v += w.share(d.gift) * (a.before + p * (a.boss + a.later));
   });
   for (const g of s.free) v += w.share(g) * (a.before + a.boss + a.later);

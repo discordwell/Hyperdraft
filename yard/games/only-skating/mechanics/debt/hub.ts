@@ -17,7 +17,7 @@
 // shown. Nothing else of the run changes: no health, coin or card (promise 13). An offer ended or left is kept in
 // `offers` for the measures (LN322: the share refused, by act).
 
-import type { Game, HubActs, HubOffer, MapState, RngKey, RunState, Seed } from "../../../../packages/core/src/index.ts";
+import type { Game, HubActs, HubAt, HubOffer, MapState, RngKey, RunState, Seed } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, caseAt, mapRulesOf, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
 import { giftSizes } from "../state.ts";
 import type { DebtFrom, DebtRun, Gift, Offer, OfferPlace } from "../types.ts";
@@ -111,8 +111,18 @@ function offerAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): Offe
 /** The offer's answer as the measures keep it (LN322): the act, the gifts shown, and those taken. */
 export const answered = (act: number, o: Offer): DebtRun["offers"][number] => ({ act, shown: o.shown.length, taken: o.taken.length });
 
+/**
+ * What a debt costs, said on the offer beside what the gift gives (promise 25; T5 finding 10: "Luck (a debt): 1 more
+ * card each turn" named no cost, and a first-timer met Winded and the Bailiff as their first word of it).
+ */
+export function debtCost(game: Game): string {
+  return debtTuning(game).breath === "winded"
+    ? "The debt: its Bailiff comes for it at the boss, or after a bail, and while you owe, a turn they hurt you leaves you Winded, a card short."
+    : "The debt: its Bailiff comes for it at the boss, at a hard fight, or after a bail, and while he stands you are Winded, a card short.";
+}
+
 function giftOffer(game: Game, g: Gift, forced = false): HubOffer {
-  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: "a debt", gives: giftGives(game, g), ...(forced ? { forced: true as const } : {}) };
+  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: "a debt", gives: `${giftGives(game, g)} ${debtCost(game)}`, ...(forced ? { forced: true as const } : {}) };
 }
 
 const WALK: HubOffer = { payload: WALK_ON, name: "Walk on", price: "nothing owed" };
@@ -137,10 +147,18 @@ function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): HubOffer[] {
   }
 }
 
+/**
+ * Whether the offer at a place stands on this screen: a Rest's on its board; the stash's beside the stash's parts (the
+ * run's opening choice) and on the board after it, never on the first fight's card screen before it (T5 finding 15).
+ */
+export function standsOn(place: OfferPlace, at: HubAt | undefined): boolean {
+  return place.at !== "stash" || at === undefined || at.screen === "board" || at.opening;
+}
+
 export const debtHub: HubActs<DebtRun> = {
-  menu: (game, run, r) => {
+  menu: (game, run, r, at) => {
     const place = offerPlace(game, run);
-    if (place === null) return [];
+    if (place === null || !standsOn(place, at)) return [];
     const own = r ?? debtRunInit(game, run);
     return menuOf(game, run, own, offerAt(game, run, own, place));
   },

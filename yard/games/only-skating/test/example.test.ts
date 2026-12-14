@@ -160,7 +160,7 @@ describe("section 9's fight on the probe pack, turn by turn", () => {
     expect(lineIn(game, s).tricks.length).toBe(3);
     // The shot of 4, the strongbox's 2, the turn ridden's 2.
     expect(t(6).hitsTaken).toEqual([8]);
-    expect([lineIn(game, s).hold, lineIn(game, s).held]).toEqual([2, 1]);
+    expect(lineIn(game, s).hold).toBe(2);
     expect(hp(s)).toBe(61);
   });
 
@@ -171,7 +171,7 @@ describe("section 9's fight on the probe pack, turn by turn", () => {
     expect(t(7).shown[String(wagonOf(t(6).state).uid)]).toBe(37);
     // The cannon at 12, the strongbox's 2, and 4 for two turns ridden (promise 8): bigger than 10 Block, and a Hold takes it.
     expect(t(7).hitsTaken).toEqual([18]);
-    expect([lineIn(game, s).hold, lineIn(game, s).held]).toEqual([1, 2]);
+    expect(lineIn(game, s).hold).toBe(1);
     expect(lineIn(game, s).tricks.length).toBe(7);
     expect(hp(s)).toBe(53);
   });

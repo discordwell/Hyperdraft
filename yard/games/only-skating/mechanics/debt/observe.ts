@@ -119,14 +119,16 @@ export function debtCounts(): readonly CountDef<DebtState>[] {
         s.owedAtEnd = s.owedAtEnd && s.owed.length > 0;
         refreshDues(es, s);
       },
-      says: "Every crack is a Bailiff at the boss. Until then, getting hit while I owe costs me a card.",
+      says: "Every crack is a gift working for me and a Bailiff at the boss. Until then, getting hit while I owe costs me a card, and some foes hit harder.",
       claims: {
         raisedBy: ["card", "turn"],
         loweredBy: ["turn"],
-        // 13.6's two, and the foes' turn where a party's hits grow with her debts (4.1: the Bailiffs, the Oathless).
+        // 13.6's card at the turn's start, and the foes' turn where a party's hits grow with her debts (4.1: the Bailiffs,
+        // the Oathless). T5 (counts-explained): play shows a crack's gift at the turn's start (Nerve's Block) and no cost
+        // there, so the sentence says the gift and claims no cost at the turn's start.
         does: [
-          { move: "costs", when: "turn-start" },
           { move: "hand", when: "turn-start" },
+          { move: "guards", when: "turn-start" },
           { move: "costs", when: "foes" },
         ],
       },

@@ -220,13 +220,13 @@ describe("what a player sees of the line", () => {
     expect(lineNarrate(v as unknown as Json, wordsOf(fixture))).toContain(`  Grabbed by ${v.foes[String(b)]}: you cannot ride, and you land only on him.`);
   });
 
-  it("a riding line says what it carries and what closing in adds; Hold left and spent; the spot open, roped off or eaten", () => {
+  it("a riding line says what it carries and what closing in adds; Hold left; the spot open, roped off or eaten", () => {
     // Two Braces cover the Trooper's 6 and closing in's 2, under a line of an Ollie, a 360 and a Tail Grab: it rides,
     // and comes through with a half turn unwound.
     let s = plantHand(fixture, fightOf(fixture, FX.rail, [...STARTER, "three_sixty", "tail_grab"]), ["ollie", "three_sixty", "tail_grab", "brace", "brace"]);
     s = endTurn(fixture, playAll(fixture, s, ["ollie", "three_sixty", "tail_grab", "brace", "brace"]), "ride").state;
     const v = viewOf(fixture, s);
-    expect([v.ridden, v.closing, v.hold, v.held]).toEqual([1, 2, 1, 0]);
+    expect([v.ridden, v.closing, v.hold]).toEqual([1, 2, 1]);
     const text = lineNarrate(v as unknown as Json, wordsOf(fixture));
     expect(text).toContain(`  Rides on with ${v.line} in the line, spin 180: Ridden 1, every hit on you is 2 more.`);
     expect(text).toContain("  Hold: 1 left.");

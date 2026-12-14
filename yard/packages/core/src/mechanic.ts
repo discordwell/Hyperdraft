@@ -117,6 +117,10 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
  */
 export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
 
+/** Where a module's acts between fights are listed (`HubActs.menu`): the board, or a reward screen, the run's opening choice or another. */
+export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean };
+export const ON_BOARD: HubAt = { screen: "board" };
+
 /**
  * A module's act between fights (X4b; delve's forge, its promise 23): listed on the board after the day's actions and
  * taken without ending the day, as the action `{ t: "mech", id, payload }` (key `mech:<id>:<payload>`), recorded and
@@ -126,7 +130,12 @@ export type HubOffer = { readonly payload: string; readonly name: string; readon
  * both run under the L62 comparison, as its fight members do.
  */
 export type HubActs<R extends Json = Json> = {
-  readonly menu: (game: Game, run: RunState, r: R | null) => readonly HubOffer[];
+  /**
+   * `at`: the screen the acts are listed on, the board or a reward screen with whether its choice is the run's opening
+   * (only-skating T5 finding 15: the dark gods' stash offer stood on the first fight's card screen, before the stash it
+   * stands beside). A module that lists the same acts everywhere ignores it.
+   */
+  readonly menu: (game: Game, run: RunState, r: R | null, at?: HubAt) => readonly HubOffer[];
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
   /**
    * The module's offers are ones a player may leave (only-skating's dark gods' gifts, each with a price; ask
@@ -862,12 +871,12 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
 // Between fights (X4b)
 
 /** What each module offers on the board now, as actions with the offer each names, defining first; empty for a game with no hub. */
-export function hubOffers(game: Game, run: RunState): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
+export function hubOffers(game: Game, run: RunState, at: HubAt = ON_BOARD): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
   const out: { action: Extract<Action, { t: "mech" }>; offer: HubOffer }[] = [];
   for (const m of modulesOf(game)) {
     const hub = m.hub;
     if (hub === undefined) continue;
-    const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m)));
+    const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m), at));
     for (const offer of offers) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
   }
   return out;
