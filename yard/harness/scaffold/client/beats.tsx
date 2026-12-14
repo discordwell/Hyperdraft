@@ -3,6 +3,9 @@
 // hero; Block, statuses, healing, arrivals and falls are the shell's beats; the page cuts where the fight starts or
 // ends, the day turns or the run ends. The stage and the replay read these, never the engine's events.
 //
+// A play is the pose of the figure that acts for its card, named by the card's art slug (a stage with a move for that
+// card plays it; the 2D stage shows its `play` pose), then its attack (game.ts Beat "pose"; the 3D stage's contract).
+//
 // An attack is set on the cue of the block it is made in (the play, the enemy's act), before its hits: the replay holds
 // that cue until the first hit lands, so the figure winds up and strikes. Set on the hit's own cue it never wound up
 // (ask T7-template-beats). A hit pops what reached health, and is `blocked` when Block and a module took all of it. A
@@ -42,6 +45,24 @@ function weightAt(who: FigureId, at: At) {
   }
   return "medium" as const;
 }
+
+/**
+ * The card a play block plays: the card that leaves the hand in it, faced from the step's first observation, else the
+ * run's deck. Null where neither names it.
+ */
+function playedCard(block: Block<GameEvent>, at: At): string | null {
+  const moved = flat(block).find((e): e is Extract<GameEvent, { readonly e: "cardMoved" }> => e.e === "cardMoved" && e.from === "hand");
+  if (moved === undefined) return null;
+  const hand = at.before?.screen.view === "encounter" ? at.before.screen.hand : [];
+  const face = hand.find((h) => h.uid === moved.card) ?? (at.before ?? at.obs)?.run.deck.find((c) => c.uid === moved.card);
+  return face?.card ?? null;
+}
+
+/** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. A game whose cards are drawn by another key says so here. */
+export const artSlug = (card: string): string => card;
+
+/** The figure that acts for a play: the hero. A game whose card acts from a figure of its own (a car its card made) names that figure here. */
+export const playActor = (_card: string | null, _at: At): FigureId => HERO;
 
 /** Every event of a block, depth first. */
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
@@ -96,8 +117,10 @@ export const cues: CueTable<Shape> = {
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;
     if (b.block === "play") {
-      const blow = attackOf(HERO, struck(b).filter((w) => w !== HERO), at);
-      return [{ beat: "pose", who: HERO, pose: "play" }, ...(blow === null ? [] : [blow])];
+      const card = playedCard(b, at);
+      const who = playActor(card, at);
+      const blow = attackOf(who, struck(b).filter((w) => w !== HERO), at);
+      return [{ beat: "pose", who, pose: card === null ? "play" : artSlug(card), as: "play" }, ...(blow === null ? [] : [blow])];
     }
     if (b.block === "enemyAct") {
       const who = actorOf(cue.block, cue.within, at);

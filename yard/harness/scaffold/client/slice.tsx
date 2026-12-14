@@ -1,10 +1,12 @@
 // The template's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action:
 // the card picked up and waiting for its target; the rows of the run layer's grid dug so far, which a reload keeps; a
-// rest just taken, shown on its own page until the next step; and how far the player has gone through the scenes the
+// rest just taken, shown on its own page until the next step (or over the page the run went straight on to, until it
+// is pressed); and how far the player has gone through the scenes the
 // run plays now. The model is what a player may see, the numbers as presented, and those. A step clears the pick and
 // the scenes gone through; a pick whose card left the hand goes; Escape lets go of it. A reload shows a scene again.
 
-import type { Slice } from "../../../packages/shell/src/game.ts";
+import type { GameEvent } from "../../../packages/core/src/index.ts";
+import type { Block, Log, Slice } from "../../../packages/shell/src/game.ts";
 import type { Dug, Local, Shape } from "./engine.tsx";
 import { dugOf } from "./grid.tsx";
 
@@ -24,6 +26,28 @@ function readDug(raw: unknown): Local | null {
   return { ...NONE, dug };
 }
 
+/**
+ * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), and on
+ * a run that goes straight on from a stop with one way on, the fight it came to in the same step (ask beast
+ * T7-rest-seen: the rest happened off screen, the page opening on the next fight).
+ */
+export function healedBefore(shown: Log<GameEvent>): number | null {
+  let heal = 0;
+  const walk = (xs: readonly (GameEvent | Block<GameEvent>)[]): boolean => {
+    for (const x of xs) {
+      if ("children" in x) {
+        if (walk(x.children)) return true;
+        continue;
+      }
+      if (x.e === "encounterStarted") return true;
+      if (x.e === "hp" && x.cause === "heal" && x.unit.unit === "player" && x.delta > 0) heal += x.delta;
+    }
+    return false;
+  };
+  walk(shown);
+  return heal > 0 ? heal : null;
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, shell: i.shell }),
@@ -35,6 +59,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "rested":
         return { ...local, rest: { heal: msg.heal } };
+      case "restSeen":
+        return { ...local, rest: null };
       case "scene":
         return { ...local, scene: local.scene + 1 };
     }
@@ -43,7 +69,8 @@ export const slice: Slice<Shape> = {
   onStep: (step, local) => {
     const legal = step.before.legal.map((l) => ({ key: l.key as never, action: l.action }));
     const dug = dugOf(step.before, legal, step.key);
-    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
+    // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
+    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0 };
   },

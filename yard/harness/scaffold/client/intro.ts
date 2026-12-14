@@ -1,18 +1,11 @@
-// The run's introduction (packages/shell/src/game.ts `Intro`; L109, the owner 2026-12-06: "The game needs an intro"):
-// its screens, each a picture's key and the lines under it, and what a newcomer should say after reading them, who
-// they are and what they are doing. The template's stand in for a game's: a game's story stage writes its own here from
-// its story's opening, and the intro gate (`screen.intro-read`) refuses these words on any client but the template
-// itself. A screen's picture is a final of the art run, `panel.<id>` drawn as `panel/<id>`; until it is painted the art
-// table draws its stand-in (art.tsx), and the facts say so. A game may give one page of words instead (`lines`).
+// The run's introduction (packages/shell/src/game.ts `Intro`; L109): the pack's (core `Content.intro`, written in
+// content/index.ts), so the shell draws over a new run's first page what the text game prints before its first screen
+// (asks delve A1-text-intro, beast T5-text-intro). A game's story stage writes its intro in its pack, never here.
 
 import type { Intro } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
 
-export const INTRO: Intro = {
-  screens: [
-    { picture: "panel/intro_dark", lines: ["You are the hero, sent down into the dark."] },
-    { picture: "panel/intro_grid", lines: ["Dig down through the grid, row by row."] },
-    { picture: "panel/intro_bottom", lines: ["Fight what you find, and win the last fight at the bottom.", { by: "Scaffold Dummy", text: "Nobody gets past me." }] },
-  ],
-  who: "the hero",
-  doing: "digging down through the grid to win the last fight at the bottom",
-};
+const intro = game.content.intro;
+if (intro === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
+
+export const INTRO: Intro = intro;
