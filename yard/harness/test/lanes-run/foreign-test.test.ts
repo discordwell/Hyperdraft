@@ -80,4 +80,17 @@ describe("whose a failing test is", () => {
     expect(testIsGames(t("yard/games/stub/test/a.test.ts"), "probe", ["yard/games/probe/**"])).toBe(false);
     expect(testIsGames(t("yard/packages/shell/test/every-game.test.ts", "draws games/probe/client"), "probe", [])).toBe(true);
   });
+
+  // Harness unit HX, gap 1: the sixth game's T3 end failed the harness's stuck-chunk test under load; the gameplay lane
+  // declares packages/discover for every game, so it was read as the game's and opened a round, though the stage had
+  // changed only its own folders.
+  it("in a path every game's lane declares, is the stage's only when the stage changed shared code", () => {
+    const stuck = { step: "fast tests", file: "yard/packages/discover/test/stuck-chunk.test.ts", test: "a stuck chunk is stopped" };
+    const declared = ["yard/games/only-skating/**", "yard/packages/discover/**", "yard/packages/core/**"];
+    expect(testIsGames(stuck, "only-skating", declared)).toBe(true);
+    expect(testIsGames(stuck, "only-skating", declared, ["yard/games/only-skating/players/mechanic.ts", "docs/yard/only-skating/mechanic/page.md", "yard/runs/only-skating/journal.jsonl"])).toBe(false);
+    expect(testIsGames(stuck, "only-skating", declared, ["yard/games/only-skating/players/mechanic.ts", "yard/packages/core/src/mechanic.ts"])).toBe(true);
+    // A test under the game's own folders stays the game's whatever the stage changed.
+    expect(testIsGames({ ...stuck, file: "yard/games/only-skating/test/a.test.ts" }, "only-skating", declared, [])).toBe(true);
+  });
 });
