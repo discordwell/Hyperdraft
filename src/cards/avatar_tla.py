@@ -1460,10 +1460,28 @@ def badgermole_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 
 def badgermole_cub_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When this creature enters, earthbend 1. (Second ability — tap-for-mana
-    rider that adds {G} — is an engine gap requiring a MANA_ABILITY_ACTIVATED
-    event hook the engine doesn't surface yet.)"""
-    return [make_earthbend_etb_trigger(obj, x_amount=1)]
+    """When this creature enters, earthbend 1. Whenever you tap a creature for
+    mana, add an additional {G}: it hears a TAP whose payload holds
+    ``for_mana: True`` (the engine's tap to pay a mana ability's {T}, by hand
+    or by auto-pay) on a creature its controller controls, and adds {G}
+    through the game's mana system (a mana ability: no stack)."""
+    from src.engine.mana import ManaType
+    from src.engine.queries import is_creature
+
+    def tapped_for_mana(event: Event, st: GameState) -> bool:
+        if event.type != EventType.TAP or not event.payload.get('for_mana'):
+            return False
+        tapped = st.objects.get(event.payload.get('object_id'))
+        return tapped is not None and tapped.controller == obj.controller and is_creature(tapped, st)
+
+    def add_green(event: Event, st: GameState) -> InterceptorResult:
+        st._game.mana_system.produce_mana(obj.controller, ManaType.GREEN, 1, source_id=obj.id)
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    return [make_earthbend_etb_trigger(obj, x_amount=1),
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.REACT, filter=tapped_for_mana, handler=add_green,
+                        duration='while_on_battlefield')]
 
 
 def diligent_zookeeper_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

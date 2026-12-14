@@ -406,3 +406,30 @@ def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
         t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
         t.resolve()
     assert len(t.hand()) == 2
+
+
+@card_test(TLA, "Badgermole Cub", text_sha="1897d1fcad1891540c3125309611fa7256c550b72dccab8e9ed1ce060bd82dec")
+@covers("Whenever you tap a creature for mana, add an additional {G}.")
+def test_badgermole_cub_adds_g_when_you_tap_a_creature_for_mana():
+    """The card's half of the contract with MTG-19 and MTG-6b: a TAP event
+    whose payload holds for_mana, processed by the game's pipeline. That the
+    engine emits it for an auto-paid or hand-tapped Llanowar Elves is theirs
+    (the integration's end-to-end check)."""
+    from src.engine import Event, EventType
+    from src.engine.mana import ManaType
+
+    def green_after(tapped, **payload) -> int:
+        t.game.emit(Event(type=EventType.TAP, payload={"object_id": tapped.id, **payload}))
+        return t.game.mana_system.get_pool(t.you.id).get_count(ManaType.GREEN)
+
+    t = Table()
+    t.card(TLA, "Badgermole Cub")
+    elves = t.card(FDN, "Llanowar Elves")
+    assert green_after(elves, for_mana=True) == 1  # your creature tapped for mana
+
+    t = Table()
+    t.card(TLA, "Badgermole Cub")
+    forest, theirs, mine = t.any_card("Forest"), t.card(FDN, "Llanowar Elves", owner=t.opp), t.card(FDN, "Llanowar Elves")
+    assert green_after(forest, for_mana=True) == 0  # a land
+    assert green_after(theirs, for_mana=True) == 0  # the opponent's creature
+    assert green_after(mine) == 0  # tapped, but not for mana
