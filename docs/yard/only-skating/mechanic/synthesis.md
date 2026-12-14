@@ -12,6 +12,11 @@ Every number of a card, a foe or a rule here is a starting number for T4, set so
 target's number is written here: targets live in `yard/harness/targets.ts`, and a reading is given beside the target's
 name. The owner's 720 is built as given (section 2.3) and did not move in round 2.
 
+Stage T4 (mechanic in text), round 1, 2026-12-13, changed only what its build made untrue. Each such section opens
+with an **As built (T4)** note. T4 changed no number. Its fixer brought three rules back to this page where the build
+had left it (a landing that fells the grabber carries on, 2.2; *Owe It* and *Cracked Deck* count every gift held, 2.5;
+the unasked gift is given, 2.5) and added three members to core (11.3).
+
 ## On one page
 
 - **What is scarce in a turn:** cover. The same energy and cards that put tricks in the line are the ones that keep it
@@ -47,6 +52,9 @@ name. The owner's 720 is built as given (section 2.3) and did not move in round 
   waiters pay more than `wait.cost` in every plain and hard tier with the foes' unseen growth taken out.
 
 ## What round 2 changed
+
+**As built (T4).** T4 builds the unasked arm as a fourth value of `debt.offer`, and the default stays `weighed`
+(2.5). The LN318 row below says that arm is not built. That was round 2's state.
 
 Each row is a finding of the verdict or the referee, or a late note. "G" is a gate finding, "T" one of the
 referee's tuning findings.
@@ -115,7 +123,8 @@ the referee read them again for the decided page.
   goes on to the next foe standing, left to right, each through its own Block. Then the line is empty.
 - **Riding.** The line stays open. Its tricks and its spin carry into her next turn, and it has ridden one more turn.
 - **Closing in.** While the line rides, every hit on her is 2 more for each turn it has ridden. The intents show the
-  bigger number.
+  bigger number. As built (T4): while a line is open, the intents already count the ride she is about to make, since
+  a turn ended with nothing chosen rides (the line's `none`); a landing takes the plain hits.
 - **The spot.** Every fight is at a spot the story names, with a kind of its own: rails and ledges for grinds, stairs
   and gaps for flips, bowls and ramps for spin, floors for grabs. A trick of the spot's kind adds 2 more. A foe can
   close the spot (the Attendants rope it off until that Attendant falls; the Teeming eat it for the fight).
@@ -156,6 +165,17 @@ the referee read them again for the decided page.
   a deck that falls on purpose: with *Wire Pads* the same player bails four times as often.
 
 ### 2.5 The gods' gifts, debts and the Bailiffs
+
+**As built (T4).** The weighing's table of what each fight is expected to cost, by act and tier, is now below with
+the rule that reads it (LN345). `debt.offer` has a fourth value, `unasked`: LN318's example as given, with its dated
+comment, built as an arm and not as the default. Played by the run policy on its own drafting (dev seeds 1000 to
+1019), the weighing leaves 92%, 98% and 100% of the gifts shown in Acts 1 to 3, not the share this page reads. Its
+terms hold for that player: measured on the starter's Act 1 fights a free gift saves Nerve 0.37 of a fight, Luck
+0.17, Speed 0.12, Air 0.08 and Grip none, about the table's shares, and owing a bare debt costs under a health a fight.
+Its decks hold no spin (no 720, so every gift's Bailiff comes and a gift taken at the last Rest gives nothing), and by
+Act 2 most runs owe bare debts from foes, each of which makes the next Bailiff dearer. A deck holding a 540, a 360 and
+a Wind Up leaves 77% in Act 1 and 98% and 94% after. T5 reads the share on drafted populations (ask `T4-forks-lift`)
+and sizes the gifts and the Bailiff (LN348).
 
 - **The offer, and walking on (LN321, LN324).** The offer is the risk module's act between fights. It can always be
   left, and leaving it is often right.
@@ -200,7 +220,7 @@ the referee read them again for the decided page.
   - *worth* = the gift's share × (the health the fights before the boss are expected to take, plus, at the chance
     *p*, the boss's and the later acts');
   - *cost* = (1 − *p*) × a Bailiff's cost, 1.5 times more for each debt already owed, plus breath's cost for each
-    fight left;
+    fight left, the boss's included, half of it at the chance *p* (as built at T4, the simulation's form);
   - *p*, the chance a 720 lets this debt go before its boss: 0.6 for each debt ahead of it and itself when the deck
     holds five half turns (its spin cards' half turns, 1 for each *Wind Up*, 1 for *Bell-Metal Bearings*); 0.05
     otherwise.
@@ -211,9 +231,25 @@ the referee read them again for the decided page.
   behaviour, as `value` is: the share of offers refused sits well between none and all in every act (77%, 72% to
   77%, 57% to 59% as simulated). A person's screen does not show the order: it draws the wrapped thing, or the two
   gifts, and a way past, each in its own place (ask `T3-hub-at-stop`). A tuning switch `debt.offer` is `weighed`
-  (built), `always` or `never`, so T5 reads all three arms through the harness's own players. Ask `T3-hub-refuse`
-  (a hub offer the run policy itself weighs, by `value` or a rollout) stays open; when it is answered the menu's
-  order is best first by worth alone and the policy does the leaving.
+  (built), `always`, `never` or `unasked`, so T5 reads every arm through the harness's own players (fork `offer`).
+  `unasked` is LN318's example: at Act 1's stash and at each Rest the gods give one of the gifts shown, with no
+  offer, and she meets its debt as she meets any other. Ask `T3-hub-refuse` (a hub offer the run policy itself
+  weighs, by `value` or a rollout) stays open; when it is answered the menu's order is best first by worth alone and
+  the policy does the leaving.
+
+  **What a fight is expected to cost** (`debt.weigh.fightCost`, health, as the T3 simulation set it; LN345):
+
+  | Act | A plain fight | A hard fight | The boss |
+  |---|---|---|---|
+  | 1 | 6 | 8 | 30 |
+  | 2 | 7 | 12 | 40 |
+  | 3 | 10 | 25 | 50 |
+
+  *The fights before the boss* are the plain and hard fights left on her way to this act's boss, read from the
+  run's map at the stop where the offer stands (`weigh.ts` `fightsLeft`), each at its row of this act. *The boss's*
+  is this act's boss column. *The later acts'* are, for each act after this one, its row's plain fight, hard fight
+  and boss, and 4 plain fights more (`weigh.laterPlain`). The table is sized again with the rest of the weighing, by
+  the refusing share (15.8).
 
 ### 2.6 The end of a fight
 
@@ -253,6 +289,9 @@ where it bites. No count pays only at one far number: spin pays at every half tu
 **No count the screen does not show (the referee's T8).** Round 1 let every foe's hits grow by 1 each time it
 acted, with no count shown. It did Ridden's job under no name, a player could not explain the number, and it is
 gone. A boss's own growing act is an intent that shows its number (4.1).
+
+**As built (T4).** The lord's sand is a count the screen shows, `sand` (13.6): thrown in their turn, gone with the
+landing it takes from. The Huntsman's net is his word's number, read off the foes standing, and no count.
 
 **Statuses** (chassis behaviours): on a foe, *Rattled* (takes half again from the next landing that reaches it) and
 *Slowed* (its hits a quarter less this turn); on her, *Grabbed* (cannot ride; lands only on the grabber), *Roped* (no
@@ -295,7 +334,7 @@ way (land against ride, or a landing on another foe) than against a matched neut
 | The Owing | her as one of them | push a debt on her unless she landed on them | land on the Owing | 19%, 20% |
 | The Licensed | her loot, licensed | charge coin for every turn her line rides | land each turn, or pay | 4%, 2% |
 | The Huntsman | the fastest thing left | his net falls on a riding line of 25 or more | stay under his mark, or land | 12%, 14% |
-| The Mummers | her to fall on cue | the cue: a hit that bails a riding line through Block; only Hold saves it | Hold, or land | 23%, 23% |
+| The Mummers | her to fall on cue | the cue: a hit that bails a riding line through Block; Hold saves it, and so does *Marble Bearings*' one save a fight (as built at T4) | Hold, or land | 23%, 23% |
 | The Oathless | her signed up | hand her *Sign Here* (0: draw 2, you owe one more debt; it leaves with the fight); hit 3 harder for each debt she owes | come owing nothing, or land 720s | 17%, 16% |
 | The Forewarned | her turned back | hidden while her line rides (B5.23-hidden); the answer is to land, and the next turn shows them | land to see them | 1%, 2% |
 | The Bailiffs | what she owes | their own fight, 2 harder a hit for each debt she owes; and every debt's collector | a 720, or beat them | 0%, 0% |
@@ -323,6 +362,8 @@ forbids it.
 
 ## 5. The risk module: `debt` (L62)
 
+**As built (T4).** Core has no `energy` member. Speed's energy is `debt`'s `hooks.afterDraw` (LN344, 11.3).
+
 - **What it keeps.** Run state: the debts owed, each with its gift or none; the gifts let off; how many debts a 720
   has let go; the offers answered. Fight state: the Bailiffs told and not yet in, each Bailiff's debt, the bail
   count it last read, her health at its last turn end and whether she owed then.
@@ -330,8 +371,8 @@ forbids it.
   `landed` and `spun` events at the turn's end (`heard`); her health, from the chassis. It reads which of its own
   Bailiffs fell to that landing.
 - **What it writes.** Its own state; enemies, through core's verbs (`addEnemy` for a Bailiff, `defeatEnemies` as fled
-  for one sent off); its own `draw` and `energy`; Block through `addBlock`; and the run, between fights, through its
-  `hub`.
+  for one sent off); its own `draw`; Speed's energy in its `hooks.afterDraw`; Block through `addBlock`; and the run,
+  between fights, through its `hub`.
 - **What it never writes.** Anything of the line: its tricks, spin, ridden, Hold or bails. Air and Grip change the
   line, and the line reads them from `debt`'s public state; `debt` writes nothing there. *Owe It* is the line's
   card: its number is the line's, counted at the landing from `debt`'s public state, and `debt`'s `cardOp` never
@@ -435,8 +476,12 @@ starter holds. None reaches its height alone or beside any cards (section 15.4 r
 
 ## 8. The sample pack (T4's probe pack; A3 builds the pool)
 
+**As built (T4).** This section named no fix for *Wind Up*, *Ask Them*, *Scout the Spot* and *Bail Out*. Fixed, each
+draws one card more. A reader is a trick, so its fix adds both: 3 to the trick and 1 to the step.
+
 31 card kinds: the starter's 3 and 28 found. "Line" is the number a trick adds. A fix adds 3 to it, 3 Block to a cover
-card, or 1 to a reader's step.
+card (*Brace*, *Lockdown*), and 1 to a reader's step. A fixed *Wind Up*, *Ask Them*, *Scout the Spot* or *Bail Out*
+draws one card more (`cards.ts` `drawOnFix`).
 
 | Card | Rarity | Energy | Kind | Words | Core |
 |---|---|---|---|---|---|
@@ -488,6 +533,10 @@ floor: three cards and three parts. A3 brings debts to the floor and counts each
 
 ## 9. The example fight, as decided
 
+**As built (T4).** The engine plays this fight in `test/example.test.ts` with two differences, and she ends on 53
+health, not 48. A Bailiff who comes in as her turn starts sits out that enemy turn (core rule 54), so turn 1 takes
+only the shot of 4. The strongbox raises every hit of the wagon, not its cannon alone, so turn 6's shot meets Hold too.
+
 The simulation's searching player on the decided rules (section 15; `example5.py`, seed 3038). Deck: the starter,
 360, Frontside 180, Kick Turn, Wind Up, Pop Out, 50-50, Boardslide, Stalefish. Slate Grip Tape. She owes one debt:
 Speed. Act 1's boss, the Pay Wagon (120 health).
@@ -525,6 +574,13 @@ shows that.
 
 ## 10. Between fights (B5.14-office, `MapRules`)
 
+**As built (T4).** `content/map.ts` builds these rows. The story's six follow-ups stand on a kind of their own,
+worded Fight and dealt as she enters, so until she reaches one it shows no party or spot (ask `T4-follow-marks`).
+Every other fight shows both before it is chosen. A road meets each fight once in an act (core `MapRules.once`): a
+fight bound as the map is made holds no piece a road to it holds, and a follow-up's stop deals no piece the road has
+met or holds ahead while one may stand there. Where the act's pieces at that row run out, a road meets one again
+(0.8% of roads over 200 seeds, from half before).
+
 **The page is the story's (its 6.3), row by row.** Row 1: the first fight, one of two or three. Row 1.5: home, a
 talk; in Act 1 it is the stash, with the run's opening pick of two things and the one wrapped gift (2.5). Rows 2 to
 5 and 7 to 9: the pool's stops by road, 2 to 4 a row. **Rows 6 and 10 are scenes every road crosses**, one stop
@@ -548,10 +604,15 @@ by a scene.
 
 ### 11.1 `line`, the defining module
 
+**As built (T4).** `writes` names every chassis part the line's acts reach, not only foes' health and closing in.
+Two members are added: `draw` for fork `draw-grows`, and `hooks.afterDraw` for fork `ride-pays`'s other arm.
+
 | Member | What it is here |
 |---|---|
 | `role`, `secondWay` | defining; false: a fight is won by clearing the room |
-| `writes` | `line` only. Foes' health through `dealHit`; the closing-in status through `applyStatus` and `changeStacks` |
+| `writes` | `line`, and through core's verbs: foes' health (`dealHit`); the closing-in, Rattled and Slowed statuses (`applyStatus`, `changeStacks`); Block (*Bail Out*, a part's); the hand and the piles (a Scout, a draw, a seized trick); coin (a fee, the strongbox, loot); energy (fork `ride-pays`'s other arm) |
+| `draw` | fork `draw-grows`'s other arm: one more card for each four past ten; the built arm adds none |
+| `hooks.afterDraw` | fork `ride-pays`'s other arm: 1 more energy on a turn the line came through; the built arm adds none |
 | `init` | fight state: the tricks in the line (card, kind, number, turn played), half turns, ridden, Hold and Hold spent, bails, the spot and whether it is open, Grabbed, Roped, Whistled, sand; reads Grip and Air from `debt`'s run state |
 | `hooks.turnStart` | a line that came through their turn: spin unwinds one half turn (none with Air); Roped ends |
 | `hooks.turnEnd(payload)` | `land:<foe>`: counts the line, hits and carries on through `dealHit`, clears the line and the closing-in status, and emits two events of one number each: `landed` (`n`: what the landing deals before any foe's Block; `about`: the foe) and, when the line holds spin, `spun` (`n`: its half turns). `ride`: ridden +1, the status raised on every foe, emits `rides` (`n`: turns ridden). Whistled ends |
@@ -571,15 +632,21 @@ by a scene.
 
 ### 11.2 `debt`, the risk module
 
+**As built (T4).** There is no `energy` member: Speed's energy is `hooks.afterDraw` (LN344, 11.3). `writes` also
+names the hand, energy and arrivals. `debt.offer` has a fourth value, `unasked` (2.5): its one gift is listed alone
+as an act the game gives (core `HubOffer.forced`), so the board offers no way on until she has it. Each module's
+rules follow the game's tuning (`rulesAt`), so a fork's arm says its own rule.
+
 | Member | What it is here |
 |---|---|
-| `role`, `writes` | risk; `debt` only. Enemies through `addEnemy` and `defeatEnemies`; Block through `addBlock` |
+| `role`, `writes` | risk; `debt` only, never the line's. Enemies through `addEnemy` and `defeatEnemies`; Block through `addBlock`; the hand (Luck, Winded, *Sign Here*); energy (Speed); arrivals (Bailiffs told and not yet in) |
 | `run` | `init`: no debts; `close`: a beaten Bailiff's debt paid and his gift gone, a let-off counted; `carried`: "debts: 2" |
-| `hub` | listed only while the run stands at Act 1's first stash or a Rest (`run.map.at`) and that stop's offer is not ended. `menu`: each gift shown and not yet taken, `{ name: "Speed", price: "a debt", gives: "1 more energy on a turn your line came through" }`, and **`Walk on`** (`price`: "nothing owed"), in the order the weighing gives (2.5): the gifts worth their debt first, best first, then Walk on, then the rest. `apply`: a gift adds itself and its debt and stays out of the menu; Walk on ends the offer, and the menu lists nothing more there. So the run policy's "first listed until none" plays the weighing, the lookahead's "one while any is listed" ends at Walk on, and the gate's probe, which takes each listed act, ends every offer. `debt.offer` (`weighed`, `always`, `never`) orders the menu for the arms |
+| `hub` | listed only while the run stands at Act 1's first stash or a Rest (`run.map.at`) and that stop's offer is not ended. `menu`: each gift shown and not yet taken, `{ name: "Speed", price: "a debt", gives: "1 more energy on a turn your line came through" }`, and **`Walk on`** (`price`: "nothing owed"), in the order the weighing gives (2.5): the gifts worth their debt first, best first, then Walk on, then the rest. `apply`: a gift adds itself and its debt and stays out of the menu; Walk on ends the offer, and the menu lists nothing more there. So the run policy's "first listed until none" plays the weighing, the lookahead's "one while any is listed" ends at Walk on, and the gate's probe, which takes each listed act, ends every offer. `debt.offer` (`weighed`, `always`, `never`) orders the menu for the arms; with `unasked` the run's state gives one gift shown as the run reaches the stash or a Rest, and no offer is listed |
 | `init` | at a boss, every owed debt is queued; her health and whether she owes are noted |
 | `hooks.turnStart` | a bail read since its last look brings one Bailiff; at a boss one a turn while any is queued; Nerve's Block; Winded is set when she owed at their turn's start and her health is under what it noted at her last turn's end |
 | `hooks.turnEnd(heard)` | a `spun` of `seven20` or more heard with its `landed` while she owes lets the oldest debt go; other Bailiffs that fell are beaten; her health and whether she owes are noted |
-| `draw`, `energy` | Luck's card; one fewer while Winded, never more than one; Speed's energy when the line's public `ridden` is 1 or more as the turn starts (11.3) |
+| `draw` | Luck's card; one fewer while Winded, never more than one |
+| `hooks.afterDraw` | Speed's energy when the line's public `ridden` is 1 or more as the turn starts (11.3; LN344) |
 | `cleared` | `most` 3: every Bailiff told or queued comes in together as the room would clear |
 | `coming` | Bailiffs told and not yet in |
 | `enemyOp`, `cardOp` | the Owing's push; *Ask Them*, *Borrowed Air*, *Sign Here* (each opens a debt; at a boss its Bailiff comes in at once, through `addEnemy`, so the room cannot clear before him). The Oathless's offer is the chassis's `addCard` of *Sign Here* into her hand |
@@ -589,12 +656,16 @@ by a scene.
 
 ### 11.3 What T4 changes in core, and the asks
 
-`yard/packages/core` is in the gameplay lane, so the first is T4's own work. The rest are filed.
+**As built (T4).** Item 1 was a new `energy` member. Core already has `hooks.afterDraw`, and Speed uses it (LN344).
+The fixer added three members to core, each optional and read by no other game: `MapRules.once` (a road meets each
+fight once, 10), `HubOffer.forced` (an act the game gives, 2.5) and `Mechanic.rulesAt` (a module's rules as the
+game's tuning plays them).
 
-1. **`energy`, a module member beside `draw`:** `energy?: (es, s, chassis: number) => number`, read where a turn's
-   energy is set, defining then risk, the risk module's under the L62 comparison, with a fixture test that fails with
-   it taken out. No module can add energy today: a turn's start sets it after both `turnStart` hooks. Speed needs it.
-   If it is refused, Speed becomes "1 more card on a turn her line came through".
+The first item needs no work; the rest are filed.
+
+1. **Speed's energy needs no new member.** Core's `hooks.afterDraw` runs after a turn's energy is set and the hand is
+   drawn, and the fifth game's train adds energy there. Speed is `debt.hooks.afterDraw`, under the L62 comparison as
+   any risk hook (LN344).
 2. **The offer's screen** at a Rest and the first stash: ask `T3-hub-at-stop` (the shell). `hub.menu` can read the
    stop today.
 3. **A hub offer the run policy weighs:** ask `T3-hub-refuse`. Until it is answered the menu's order is the module's
@@ -631,9 +702,12 @@ attack is moved into a module, and no landing happens outside a turn's end.
 
 ## 12. What it costs to build
 
+**As built (T4).** No core member for Speed: it is `debt`'s `hooks.afterDraw` (LN344). Core has three optional
+members the fixer added for faults the build showed (11.3).
+
 Two modules of about 1,250 lines between them (the line about 600, debts about 450 with the weighing, the enemy ops
 about 200). A client of S to M: the line and what it lands for, the spin dial, Ridden, Hold pips full and spent, the
-cracks, Winded, the two end-turn names, the offer with its way past. One small core member (`energy`). Fifteen
+cracks, Winded, the two end-turn names, the offer with its way past. No core member. Fifteen
 parties are content and art, the story's count. The spot is one switch. Cans wait on their ask. Draft-1's three
 features a spot, draft-4's Rails and draft-codex's three contacts are not built.
 
@@ -697,20 +771,25 @@ Promises 1 to 27 keep round 1's numbers; 14 and 15 are reworded, and 28 to 30 ar
     module's weighing answers, and nothing once the offer is ended.
 30. No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden.
 
-### 13.3 Forks (`counts.forks`: 10; T5 gives each its measure, and at most two stay open)
+### 13.3 Forks (`counts.forks`: 11; T5 runs each on its measure, and at most two stay open)
+
+**As built (T4).** There are eleven forks: the ten below and `offer` (LN318, LN323, LN348). Fork `gift-size` has a
+third arm, `round1-flat`: round 1's gifts with the flat bar and a Bailiff at round 1's size (LN349). Each fork's
+measure, direction, players, population and arms are in `bible/forks.json`, and T5 runs that file.
 
 | Fork | Built first | The other arm | Measure, and the direction that keeps the built arm |
 |---|---|---|---|
 | `step-720` | a 720 lands at four times | three times, on a curve | the 720 route's reading with partners over `routes.line`; random hands with a spin card that clear stay under `bold.spike-proved` (9 of 48 on one pool now) |
 | `unwind` | a riding line loses one half turn a ride | spin counts one turn's tricks | 720s a run by route: rare across the field, repeatable for a spin deck |
 | `letoff-when` | a 720 lets a debt go whenever she owes | only while its Bailiff stands | wins of the weighed, take-everything and never arms: weighed over never, and over take-everything |
-| `gift-size` (LN296; round 2) | each gift about a strong part; the 720 flat | round 1's gifts (an energy every turn, 5 Block every turn) with a bar that rises a half turn each let-off | plain fights of the act after a run's first let-off cost no less than its Act 1's; weighed over never. Round 2 read the built arm at 0.1 and 0.6 less, and the other arm's gifts at 0.5 to 1.3 less with a flat bar and no better than never with the rising one |
+| `gift-size` (LN296; round 2) | each gift about a strong part; the 720 flat | round 1's gifts (an energy every turn, 5 Block every turn) with a bar that rises a half turn each let-off; and (T4, LN349) round 1's gifts with the flat bar, the Bailiff at round 1's size in both | plain fights of the act after a run's first let-off cost no less than its Act 1's; weighed over never. Round 2 read the built arm at 0.1 and 0.6 less, and the other arm's gifts at 0.5 to 1.3 less with a flat bar and no better than never with the rising one |
 | `breath` (round 2) | a hit through while she owes costs a card next turn | the oldest debt's Bailiff at every hard fight | the share of owed turns between bosses on which she is Winded sits between none and all and under the share she is hit on with breath off; weighed over never. The other arm read 15 and 21 against never's 14 and 18 |
 | `ride-pays` (round 2) | a ride earns nothing by itself; three gifts pay one | Speed's rule is the game's: 1 more energy on a turn the line came through | the starter's share of turn ends that ride, and the parties that change the end of the turn on a fifth of turns: more than five of fifteen |
 | `hold-reader` | Hang On reads Hold spent, at 20 | it reads grabs in the line | its route with partners over `routes.line`, alone and random hands under; it reads 2.33 and 2.30 now, under; if neither arm clears, the Held Line is cut and grabs stay the line's guard |
-| `quick-line` | Roll Away at 6 a flip | 7 a flip, or a free flip that draws | the route with partners over `routes.line` on confirm seeds (3.02, and 2.50 on confirm) |
+| `quick-line` | Roll Away at 6 a flip | 7 a flip (as built at T4: "a free flip that draws" names no card or rule, so it is not an arm) | the route with partners over `routes.line` on confirm seeds (3.02, and 2.50 on confirm) |
 | `draw-grows` | the hand is five whatever the deck | one more card for each four past ten | `balance.growth-pays`: a deck grown by a route's cards does not lose to its smaller self |
 | `scout-twice` | the second Scout takes all three | the second draws one more | 720s a run with two Scouts against one: more than twice (L26, `stack.second-use`) |
+| `offer` (T4; LN318 to LN327, LN345, LN348) | `weighed`: an offer she may leave, the menu ordered by the weighing (2.5) | `always` (every gift shown), `never` (none), `unasked` (LN318: one gift given at the stash and at each Rest, with no offer) | runs won: weighed over never over always, each beyond the noise (LN324); the share refused well between none and all in every act, for the run policy and the lookahead (LN322, LN323, LN345); the unasked arm is the game's if a searching player takes the gift nearly every time (LN319) |
 
 ### 13.4 Statuses
 
@@ -720,12 +799,27 @@ Promises 1 to 27 keep round 1's numbers; 14 and 15 are reworded, and 28 to 30 ar
 
 ### 13.5 What a check counts (`counts`: the probe pack's sizes, which `test/plan.test.ts` holds equal to the pack)
 
-`acts` 3; `archetypes` 4; `growth` 4; `promises` 30; `forks` 10; `scalers` 7 (Pop Out, Roll Away, Hang On, Late Flip,
-Mixtape, Everybody Falls, Owe It); `cards` 31 (section 8); `relics` 12; `enemies` 10 (a trooper and a sergeant of the
-Levy, a Provost, a Sister, a Wright, a knight of the Unbending, an Attendant, a Greedyguts, a Bailiff, the Pay
-Wagon); `encounters` 12 (Act 1: eight plain fights, three hard, the Pay Wagon). `people` and `bosses` are the story's
-cast, read from `bible/story.ts`. A3 and A4 write the game's pool, relics and encounters over these; the game's
-content plan is the target `content.counts`, and none of its numbers is copied here.
+**As built (T4).** The probe holds all three acts, not Act 1 alone, so T5's forks read whole runs. Its foes are the
+T3 simulation's, its fights the story's page and the three bosses. The Greedyguts stay in Act 2, where the story
+places them. Forks are eleven (13.3).
+
+`acts` 3; `archetypes` 4; `growth` 4; `promises` 30; `forks` 11; `scalers` 7 (Pop Out, Roll Away, Hang On, Late Flip,
+Mixtape, Everybody Falls, Owe It); `cards` 31 (section 8); `relics` 12; `enemies` 27, keyed by role in
+`content/keys.ts`:
+
+- Act 1, eleven: a trooper and a sergeant of the Levy; a Provost and the hard `marshal`; a Sister; a Wright and the
+  hard `shrine_walker`; an Attendant; a knight of the Unbending and the hard `knight_captain`; the Pay Wagon.
+- Act 2, nine: a Greedyguts (`brute`); one of the Teeming and the hard `swarm_mother`; one of the Owing; a Licensed
+  privateer; a trooper; an Attendant; the hard Huntsman; the Cook.
+- Act 3, six: an Attendant; a Mummer; one of the Forewarned; a trooper; the hard Oathless; Lord Alabaster.
+- In every act, the Bailiff, sized by the debt as he comes in.
+
+`encounters` 44: the story's page of 41 fights and the three bosses. Act 1 has three first fights, eleven plain, three
+hard and the Pay Wagon. Act 2 has two, nine, two and the Cook. Act 3 has two, eight, one and Lord Alabaster.
+
+`people` and `bosses` are the story's cast, read from `bible/story.ts`. A3 and A4 write the game's pool, relics and
+encounters over these; the game's content plan is the target `content.counts`, and none of its numbers is copied
+here.
 
 ### 13.6 The counts the screen keeps (each module's `counts`, core `CountDef`)
 
@@ -737,6 +831,7 @@ content plan is the target `content.counts`, and none of its numbers is copied h
 | `line` | `held`, "held through" | fight | "Every hit my line held through is a spent pip, and Hang On pays for each." | turn | turn | hurts, turn-end | the line |
 | `line` | `spin`, "spin" | fight | "Every half turn adds a quarter. Land a 720 and it's four times, and the gods let one go." | card | turn | hurts, turn-end; count, turn-end | spin |
 | `debt` | `debts`, "cracks" | fight | "Every crack is a Bailiff at the boss. Until then, getting hit while I owe costs me a card." | card, turn | turn | costs, turn-start; hand, turn-start | debts |
+| `line` | `sand`, "sand" (as built at T4) | fight | "Sand in my wheels takes that much off my next landing." | turn | turn | objective, turn-end | none |
 
 `hold`'s move is on another count (it keeps the line); `held` pays only through *Hang On*; `spin`'s second move is on
 `debts` (a 720 lets one go). The claims are what play must show; `content.counts-explained` and `content.count-twice`
@@ -751,10 +846,14 @@ you hold": "for each gift of the gods you hold".
 
 ## 14. What T4 builds first, and how a test proves each promise
 
+**As built (T4).** Step 6 needs no core member: Speed is `debt`'s `hooks.afterDraw` (LN344). Promise 29's test plays
+the lookahead as well as the run policy (LN345).
+
 **In order.** (1) `bible/plan.ts` from section 13. (2) `line` with tricks, the landing, the ride and what a landing
 would deal, and the starter: promises 1 to 6, 19. (3) Spin and the 720 with its dated comment: 7, 11. (4) The bail,
 Hold and closing in: 8 to 10. (5) `debt` with one gift, the hub offer with Walk on and the weighing, the Bailiff at a
-bail and at a boss, the take-back, the let-off and breath: 12 to 18, 25, 28, 29. (6) The `energy` member and Speed.
+bail and at a boss, the take-back, the let-off and breath: 12 to 18, 25, 28, 29. (6) Speed, in `debt`'s
+`hooks.afterDraw`.
 (7) The pack of section 8, an example for every promise, and the example fight of section 9 as a scripted fight. (8)
 `value`, sized by the riding share and the refusing share.
 
@@ -769,7 +868,7 @@ bail and at a boss, the take-back, the let-off and breath: 12 to 18, 25, 28, 29.
 | 8, 30 | After two rides each foe's shown hit is 4 more, and the hit taken equals the shown one. With no line riding, every foe of the pack but a boss deals the same on its sixth act as on its first; a boss's growing act shows the number it deals |
 | 9, 10 | Riding with 5 Block into a hit of 9 loses the line and 4 health; the same with one Hold keeps the line, loses 4 health and the Hold, and shows one spent pip; with Grip the same hit takes 1 health (6 of the 9 pass); a landed line takes the same hit and loses nothing but health |
 | 12 | Owing two, a 720 lets the older go and says the line once; with its Bailiff standing he leaves and the gift works next turn; a 720 that fells him keeps the gift; a 540 lets nothing go; `debt` hears `spun` and `landed` as two events |
-| 13, 25, 29 | The hub lists the offer at the stash (one gift and Walk on) and at a Rest (two gifts and Walk on) and nowhere else. At a Rest both gifts can be taken, one after the other. With `debt.offer: weighed` a starter deck at the last Rest lists Walk on first, and a deck holding a 540, a 360 and a Wind Up that owes nothing lists a gift first. Taking Walk on empties the menu. The run policy's own run takes fewer gifts than it is offered and more than none over 20 seeds. With `always` it takes every gift shown and with `never` none. Taking a gift changes no health, coin or deck, and the gift works in the next fight's first turn |
+| 13, 25, 29 | The hub lists the offer at the stash (one gift and Walk on) and at a Rest (two gifts and Walk on) and nowhere else. At a Rest both gifts can be taken, one after the other. With `debt.offer: weighed` a starter deck at the last Rest lists Walk on first, and a deck holding a 540, a 360 and a Wind Up that owes nothing lists a gift first. Taking Walk on empties the menu. Over 20 seeds the run policy's own run and the lookahead's each take fewer gifts than they are offered and more than none, and the test prints each one's refusing share (LN345). With `always` it takes every gift shown and with `never` none. Taking a gift changes no health, coin or deck, and the gift works in the next fight's first turn |
 | 14, 16, 17 | A bail while owing brings one Bailiff at the next turn's start; a boss brings one a turn; felling the boss with two queued brings both in and the fight goes on; owing three, the first Bailiff has twice the health and hit of owing one; *Ask Them* played at the last boss after the room has been held three times brings a Bailiff in before the play ends; the last boss cannot be won while one is owed |
 | 15 | With Nerve's Bailiff standing she gets no Block from it and draws 4; beaten, Nerve is gone from the run |
 | 18 | A write planted in each `debt` member throws the engine's L62 guard; the line's JSON is equal before and after Air's Bailiff comes in on a later turn of a boss fight |
@@ -780,6 +879,13 @@ bail and at a boss, the take-back, the let-off and breath: 12 to 18, 25, 28, 29.
 | 28 | Owing one, a turn of theirs that takes 1 health leaves her 4 cards next turn; the same turn fully covered leaves 5; owing nothing, 5; owing two and hit, still 4; with a Bailiff standing and a hit through, still 4 |
 
 ## 15. The evidence
+
+**As built (T4).** Every whole-run number in this section was played with round 1's *Bell-Metal Bearings*, which
+turns the first spin trick. So was each one the page cites from it, the summary's "Measured" line among them. The
+simulation's switch for the part was never set (the T3 r2 referee's T1; LN346). T4 builds the part on the second
+spin trick, with the switch `line.bellMetal`. On that rule the T3 r2 referee read the weighing player at 10 and 20
+runs of 200, not 26 and 31. 15.7's "none" row holds the first-trick part in about half its runs. T5 measures again
+on the built rules before any of these numbers is trusted.
 
 ### 15.0 The frame
 
@@ -804,6 +910,9 @@ bail and at a boss, the take-back, the let-off and breath: 12 to 18, 25, 28, 29.
   both pools are given for that reason.
 
 ### 15.1 The debt's shape, and the offer (LN315 readings 1, 2 and 4; LN296; LN320)
+
+**As built (T4).** The unasked arm is built as `debt.offer: "unasked"`, not as the default, and fork `offer` reads it
+again (2.5, 13.3).
 
 Wins of 200, dev / confirm. "Judged" is the measuring player's own answer to the offer; the rule it used is named.
 
@@ -838,9 +947,9 @@ rule and in round 1's it takes one gift at every offer.
   which is why it is not the rule.
 - **More than one may be taken (LN317), and it is seldom right.** Both gifts at a Rest are taken 19 and 24 times.
   The arm that may take only one reads 28 and 32, inside the noise of 26 and 31.
-- **Given unasked is not built (LN318 to LN320, LN322).** It reads 13 and 17, with 173 and 169 runs lost in Act 1.
-  LN319's test is whether a searching player takes the gift nearly every time. It refuses more than half the time
-  in every act, so the choice stays.
+- **Given unasked is not the default (LN318 to LN320, LN322).** It reads 13 and 17, with 173 and 169 runs lost in
+  Act 1. LN319's test is whether a searching player takes the gift nearly every time. It refuses more than half the
+  time in every act, so the choice stays.
 - **A let-off: how often, and when (LN263).** 52 and 61 runs of 200 let a debt go; the first is in Act 1 in 19 and
   26 of them, in Act 2 in 28 and 25, in Act 3 in 5 and 10. A run ends holding 0.50 and 0.56 gifts free, and a beaten
   Bailiff took a gift back 116 and 118 times.
@@ -1019,6 +1128,9 @@ seeds, the spin rule; judged / never).
 
 ## 16. What was taken from each draft, what was dropped, and why
 
+**As built (T4).** Draft-1's finding that no module can add energy no longer holds: core's `hooks.afterDraw` can, and
+Speed uses it (LN344). The table is kept as the record.
+
 Round 1's table, kept. Round 2 changed five things in it, marked "(round 2)".
 
 | Draft | Taken | Dropped, and why |
@@ -1030,6 +1142,9 @@ Round 1's table, kept. Round 2 changed five things in it, marked "(round 2)".
 | draft-codex | `progress` as the largest share of starting health taken. A let-off counted once a landing. A reader that spends or needs spending (Hang On reads Hold spent). The planted-state search for fights that never end. The matched neutral foe as the party reading (round 2 took it). The hand that grows with the deck, as a fork | Three contacts with a bank at each (the largest module and client of the five). Wear, and every foe's attack moved into a module. One-turn gifts. The bail past 720 (a cap). Twelve readouts. The reserve body. Its simulation could not read the gods at all |
 
 ## 17. Where the judges disagreed, and what was decided
+
+**As built (T4).** The gifts row's "one small core member for Speed" is `debt`'s `hooks.afterDraw`; core gets no
+member for it (LN344). The offer row's `debt.offer` has a fourth value, `unasked` (2.5). The table is kept as the record.
 
 Round 1's table, kept; the last three rows are round 2's.
 
@@ -1046,6 +1161,8 @@ Round 1's table, kept; the last three rows are round 2's.
 | The foes' growth (round 2) | the referee: a count not shown | Gone | A count named and shown, with the waiters read again |
 
 ## 18. The owner's rows and the lines carried
+
+**As built (T4).** The LN317 to LN327 row now says the unasked arm is built as an arm and is not the default.
 
 | Row | How it is met |
 |---|---|
@@ -1074,7 +1191,7 @@ Round 1's table, kept; the last three rows are round 2's.
 | LN262, LN263, LN264 | Section 2.5 and 2.3: chosen, given first, always collected unless a 720; the 720 and the owner's line built as given, dated, and not moved |
 | LN266, LN270 | No name, character or design of the theme's setting is taken; the collector is Lord Alabaster |
 | LN315, LN316 | Section 15: the five readings on the decided rules, the same fights and seeds every arm; each of the referee's findings has its row in "What round 2 changed" |
-| LN317 to LN327 | Section 2.5 and 15.1: any number of the gifts shown; an offer she may leave, weighed; the three arms measured; given unasked not built; section 6 says how each growth system is reached |
+| LN317 to LN327 | Section 2.5 and 15.1: any number of the gifts shown; an offer she may leave, weighed; the three arms measured; given unasked built as an arm of `debt.offer`, not the default (T4); section 6 says how each growth system is reached |
 
 ## 19. Done, and open
 

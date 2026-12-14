@@ -365,3 +365,19 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Measured for rows LN333 and LN334 (yard/notes/pool-seen/status.md): a run makes 50 card offers from a pool of 10 commons, 14 uncommons and 4 rares, so each of the 4 rares shows up in 98 percent of runs and an uncommon in 70, against the reference game's 50 and 62: the least pool that gets there at this number of offers is 16 uncommons and 13 rares, or else fewer rare offers (the two bosses' all-rare choices alone make 6 of the 9 a run); the 15 relics are enough by the half-of-runs measure (row LN340).
 - placed: A3
+
+## LN368
+
+- at: 2026-12-14T02:22:35.377Z
+- by: maintainer
+- rule: The shell's 3D stage route is on the trunk since the join (packages/shell/src/cinema/{scene,stage}.tsx, three 0.180.0, StageTable.renderer, 2D fallback without WebGL2 or with ?nowebgl); Codex commits the volumetric Theatre on a branch cut from the trunk, named in /tmp/yard-claude-stage.md: merge it, set renderer: Theatre in client/art.tsx, and keep the 2D stage as the fallback the screen checks read.
+- placed: T7
+
+## LN371
+
+- at: 2026-12-14T03:57:17.444Z
+- by: owner
+- rule: When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by.
+- quote: Can you hand the slice off to Codex? For visuals when it's ready
+- mark: instruction, kept
+- placed: T7

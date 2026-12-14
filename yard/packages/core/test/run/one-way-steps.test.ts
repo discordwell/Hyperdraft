@@ -68,3 +68,40 @@ describe("a module's act on the board that leaves one stop ahead", () => {
     expect(r.ok && r.state.screen.screen).toBe("encounter");
   });
 });
+
+// HubOffer.forced (only-skating T4 fixer, 2026-12-13; LN318, LN319): an act the game gives is taken before going on.
+describe("a module's act the game gives", () => {
+  const given = (forced: boolean): Game => {
+    const smith: Mechanic = {
+      ...scaffold.rules.mechanics.defining,
+      hub: {
+        menu: (_g, _run, r) => ((r as { raised?: boolean } | null)?.raised === true ? [] : [{ payload: "raise", name: "Raise", price: "free", ...(forced ? { forced: true as const } : {}) }]),
+        apply: () => ({ raised: true }),
+      },
+    };
+    return { ...mapGame, rules: { ...mapGame.rules, mechanics: { ...mapGame.rules.mechanics, defining: smith } } };
+  };
+  const board = (game: Game): GameState => {
+    const s = cloneState(newRun(game, { seed: seed(2), difficulty: "regular" }));
+    const map = s.run.map!;
+    map.at = map.stops.find((x) => x.row === 0)!.id;
+    s.screen = { screen: "board" };
+    return s;
+  };
+
+  it("is all the board offers until it is taken, and the ways on come back after", () => {
+    const game = given(true);
+    const s = board(game);
+    expect(legalActions(game, s).map((l) => l.action.t)).toEqual(["mech"]);
+    const r = step(game, s, legalActions(game, s)[0]!.action);
+    if (!r.ok) throw new Error("the act was refused");
+    expect(legalActions(game, r.state).some((l) => l.action.t === "travel") || r.state.screen.screen !== "board").toBe(true);
+  });
+
+  it("stands beside the ways on when it is not forced", () => {
+    const game = given(false);
+    const types = legalActions(game, board(game)).map((l) => l.action.t);
+    expect(types).toContain("mech");
+    expect(types).toContain("travel");
+  });
+});
