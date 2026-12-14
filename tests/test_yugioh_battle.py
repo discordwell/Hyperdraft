@@ -11,10 +11,13 @@ import asyncio
 import copy
 
 from src.cards.yugioh.decks import YGO_DECKS
-from src.cards.yugioh.ygo_optimized import LAVA_GOLEM, MESSENGER_OF_PEACE, WAVE_MOTION_CANNON
+from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
+from src.cards.yugioh.ygo_optimized import (
+    LAVA_GOLEM, MESSENGER_OF_PEACE, SANGAN, WAVE_MOTION_CANNON, ZABORG_THE_THUNDER_MONARCH,
+)
 from src.cards.yugioh.ygo_starter import LUSTER_DRAGON
 from src.engine.game import Game
-from src.engine.types import EventType, ZoneType
+from src.engine.types import CardType, EventType, ZoneType
 
 
 def _game(deck_a: str = "goat_control", deck_b: str = "goat_control"):
@@ -129,3 +132,60 @@ def test_the_end_phase_discards_through_the_pipeline():
     sent = _logged(g, EventType.YGO_SENT_TO_GY)
     assert sorted(e.payload["card_id"] for e in sent) == sorted(last_two)
     assert all(e.payload["reason"] == "discard" for e in sent)
+
+
+def test_a_discarded_sangan_searches_nothing():
+    """A discard is no move from the field: Sangan in the discarded cards adds nothing."""
+    g, a, b = _game()
+    hand_key = f"hand_{a.id}"
+    while len(_ids(g, hand_key)) < 7:
+        _place(g, a.id, LUSTER_DRAGON, ZoneType.HAND)
+    sangan = _place(g, a.id, SANGAN, ZoneType.HAND)
+    g.turn_manager._run_end_phase(a.id)
+    assert sangan.zone == ZoneType.GRAVEYARD
+    assert len(_ids(g, hand_key)) == 6
+
+
+# ---------------------------------------------------------------------------
+# Step 2: tributes go through YGO_SEND_TO_GY, to the owner's graveyard
+# ---------------------------------------------------------------------------
+
+def _tribute_summon(g, pid, card_def, tributes):
+    card = _place(g, pid, card_def, ZoneType.HAND)
+    g.turn_manager._execute_action(pid, {"action_type": "normal_summon", "card_id": card.id,
+                                         "tribute_ids": [t.id for t in tributes]})
+    return card
+
+
+def test_a_tributed_monster_goes_to_its_owners_graveyard():
+    g, a, b = _game()
+    borrowed = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, owner=b.id)
+    _tribute_summon(g, a.id, ZABORG_THE_THUNDER_MONARCH, [borrowed])
+    assert borrowed.id in _ids(g, f"graveyard_{b.id}")
+    assert borrowed.id not in _ids(g, f"graveyard_{a.id}")
+
+
+def test_sangan_tributed_for_zaborg_searches_its_controllers_deck():
+    g, a, b = _game()
+    sangan = _place(g, a.id, SANGAN, ZoneType.MONSTER_ZONE)
+    zaborg = _tribute_summon(g, a.id, ZABORG_THE_THUNDER_MONARCH, [sangan])
+    assert zaborg.zone == ZoneType.MONSTER_ZONE
+    hand = [g.state.objects[o] for o in _ids(g, f"hand_{a.id}")]
+    assert len(hand) == 1
+    assert CardType.YGO_MONSTER in hand[0].card_def.characteristics.types
+    assert hand[0].card_def.atk <= 1500
+
+
+def test_each_tribute_is_sent_to_the_graveyard_once():
+    g, a, b = _game()
+    tributes = [_place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE) for _ in range(2)]
+    _tribute_summon(g, a.id, BLUE_EYES_WHITE_DRAGON, tributes)
+    sent = [e for e in _logged(g, EventType.YGO_SENT_TO_GY) if e.payload["reason"] == "tribute"]
+    assert sorted(e.payload["card_id"] for e in sent) == sorted(t.id for t in tributes)
+
+
+def test_a_tribute_summon_with_five_monsters_takes_the_freed_slot():
+    g, a, b = _game()
+    five = [_place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE) for _ in range(5)]
+    zaborg = _tribute_summon(g, a.id, ZABORG_THE_THUNDER_MONARCH, [five[2]])
+    assert g.state.zones[f"monster_zone_{a.id}"].objects[2] == zaborg.id

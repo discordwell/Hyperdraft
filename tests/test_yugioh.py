@@ -168,8 +168,8 @@ def test_tribute_summon_level5():
         'card_id': big.id,
         'tribute_ids': [tribute.id],
     })
-    assert len(events) > 0
-    assert events[0].type == EventType.YGO_TRIBUTE_SUMMON
+    # The tributes go to the graveyard first, through the pipeline; the summon follows.
+    assert [e.type for e in events if e.type == EventType.YGO_TRIBUTE_SUMMON] == [EventType.YGO_TRIBUTE_SUMMON]
     assert big.zone == ZoneType.MONSTER_ZONE
     assert tribute.zone == ZoneType.GRAVEYARD
     print("  PASS: test_tribute_summon_level5")
@@ -196,8 +196,8 @@ def test_tribute_summon_level7():
         'card_id': boss.id,
         'tribute_ids': [t1.id, t2.id],
     })
-    assert len(events) > 0
-    assert events[0].type == EventType.YGO_TRIBUTE_SUMMON
+    # The tributes go to the graveyard first, through the pipeline; the summon follows.
+    assert [e.type for e in events if e.type == EventType.YGO_TRIBUTE_SUMMON] == [EventType.YGO_TRIBUTE_SUMMON]
     assert boss.zone == ZoneType.MONSTER_ZONE
     assert t1.zone == ZoneType.GRAVEYARD
     assert t2.zone == ZoneType.GRAVEYARD

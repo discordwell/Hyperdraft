@@ -468,8 +468,7 @@ class YugiohTurnManager(TurnManager):
         if len(tribute_ids) < tributes_needed:
             return events  # Not enough tributes
 
-        for tid in tribute_ids:
-            self._send_to_graveyard(tid, player_id)
+        events.extend(self._tribute(player_id, tribute_ids))
 
         # Move from hand to monster zone
         slot = self._find_empty_monster_slot(player_id)
@@ -499,6 +498,25 @@ class YugiohTurnManager(TurnManager):
         ))
 
         return events
+
+    def _tribute(self, player_id: str, tribute_ids: list[str]) -> list[Event]:
+        """Send each tribute to its owner's graveyard through ``YGO_SEND_TO_GY``, at once, so
+        its slot is free for the monster it is tributed for; return the processed events."""
+        return self._emit([
+            Event(
+                type=EventType.YGO_SEND_TO_GY,
+                payload={'card_id': tid, 'player': player_id, 'reason': 'tribute',
+                         'from_zone': self._zone_key_of(tid) or ''},
+                controller=player_id,
+            )
+            for tid in tribute_ids
+        ])
+
+    def _zone_key_of(self, card_id: str) -> Optional[str]:
+        for key, zone in self.state.zones.items():
+            if card_id in zone.objects:
+                return key
+        return None
 
     # === Set Monster ===
 
@@ -531,8 +549,7 @@ class YugiohTurnManager(TurnManager):
         if len(tribute_ids) < tributes_needed:
             return events
 
-        for tid in tribute_ids:
-            self._send_to_graveyard(tid, player_id)
+        events.extend(self._tribute(player_id, tribute_ids))
 
         slot = self._find_empty_monster_slot(player_id)
         if slot is None:
