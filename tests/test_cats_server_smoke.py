@@ -179,6 +179,7 @@ def test_cats_choose_pile_action():
     """When human is trick winner, CATS_CHOOSE_PILE advances to next round."""
 
     async def _run():
+        random.seed(0)
         response = await create_match(
             request=CreateMatchRequest(
                 mode="human_vs_bot",
@@ -195,32 +196,15 @@ def test_cats_choose_pile_action():
 
         human_id = response.player_id
 
-        # Try up to 5 rounds to find one where the human wins the trick.
+        # Play the highest card at each of the human's moves until it wins a
+        # trick it has to claim, then claim Territory.
         won_a_trick = False
-        for _attempt in range(5):
-            state = session.get_client_state(human_id)
-            cats = state.cats
-            if cats is None or cats["game_over"]:
+        for _ in range(4 * 9):
+            cats = session.get_client_state(human_id).cats
+            if cats["game_over"]:
                 break
-            if cats["phase"] != "counter_pounce":
-                # Skip — possibly AI pounce hasn't fired or something weird.
-                break
-            # Play our highest-value card to maximize win chance.
-            hand = cats["player"]["hand"]
-            if not hand:
-                break
-            best = max(hand, key=lambda c: c.get("value", 0))
-            ok, _ = await session.handle_action(PlayerActionRequest(
-                action_type="CATS_PLAY_CARD",
-                player_id=human_id,
-                card_id=best["id"],
-            ))
-            assert ok
-
-            state_after = session.get_client_state(human_id)
-            cats_after = state_after.cats
-            if cats_after and cats_after["phase"] == "claim":
-                # Human won. Choose pile_territory.
+            if cats["phase"] == "claim" and cats["current_trick"]["winner"] == "me":
+                territory = len(cats["player"]["piles"]["territory"])
                 ok, msg = await session.handle_action(PlayerActionRequest(
                     action_type="CATS_CHOOSE_PILE",
                     player_id=human_id,
@@ -228,15 +212,18 @@ def test_cats_choose_pile_action():
                 ))
                 assert ok, f"choose pile failed: {msg}"
                 won_a_trick = True
-                # Verify the territory pile has 2 cards now.
-                state_final = session.get_client_state(human_id)
-                terr = state_final.cats["player"]["piles"]["territory"]
-                assert len(terr) >= 2, f"expected >=2 cards in territory, got {len(terr)}"
+                after = session.get_client_state(human_id).cats["player"]["piles"]["territory"]
+                assert len(after) > territory
                 break
+            best = max(cats["player"]["hand"], key=lambda c: c.get("value", 0))
+            ok, msg = await session.handle_action(PlayerActionRequest(
+                action_type="CATS_PLAY_CARD",
+                player_id=human_id,
+                card_id=best["id"],
+            ))
+            assert ok, msg
 
-        # Note: it's possible the human never wins a trick in 5 attempts
-        # against easy AI (low probability but not zero), so we don't hard-
-        # assert won_a_trick.
+        assert won_a_trick, "the human never had a claim to make"
         await session_manager.remove_session(response.match_id)
 
     asyncio.run(_run())
