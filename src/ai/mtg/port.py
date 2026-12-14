@@ -19,7 +19,7 @@ The cursor (``state._mtg_port``), JSON values only:
     extra     the main phase being run comes before an extra combat
     first, regular   this combat's first strikers and regular-damage creatures
     mull      the mulligan: {"order": seats, "i": whose, "taken": mulligans, "dealt": bool,
-              "bottom": bool (the kept hand's bottom cards are being chosen)}
+              "bottom": how many of the kept hand's cards are being chosen for the bottom, or 0}
     seen      per seat, the cards a choice showed it: [[object id, zone key]]; redeal pins them
 
 Decisions (``Decision.kind``):
@@ -520,7 +520,7 @@ def _mulligan_step(game: Any) -> bool:
 
 
 def _next_mulligan(mull: dict) -> None:
-    mull.update(i=mull["i"] + 1, taken=0, dealt=False, bottom=False)
+    mull.update(i=mull["i"] + 1, taken=0, dealt=False, bottom=0)
 
 
 # ---------------------------------------------------------------------------
@@ -781,7 +781,7 @@ def choice_actions(game: Any, seat: str) -> list[Action]:
     choice = None
     if cur is not None and cur["mull"] is not None and cur["mull"]["bottom"]:
         hand = list(game.state.zones[f"hand_{seat}"].objects)
-        options, fewest, most = hand, cur["mull"]["taken"], cur["mull"]["taken"]
+        options, fewest, most = hand, cur["mull"]["bottom"], cur["mull"]["bottom"]
     else:
         choice = game.state.pending_choice
         if choice is None or choice.player != seat:
@@ -924,9 +924,9 @@ def _apply_choice(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     mull = cur["mull"]
     if mull is not None and mull["bottom"]:
         hand = game.state.zones[f"hand_{d.seat}"].objects
-        if len(selected) != mull["taken"] or len(set(map(str, selected))) != len(selected) \
+        if len(selected) != mull["bottom"] or len(set(map(str, selected))) != len(selected) \
                 or any(s not in hand for s in selected):
-            return False, f"Choose {mull['taken']} different cards of your hand"
+            return False, f"Choose {mull['bottom']} different cards of your hand"
         _decided(game)
         game._put_hand_cards_on_bottom(d.seat, list(selected))
         _next_mulligan(mull)
@@ -947,9 +947,8 @@ def _apply_mulligan(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
         return False, f"Unknown mulligan answer {action_id!r}"
     _decided(game)
     if action_id == "keep":
-        if mull["taken"]:
-            mull["bottom"] = True
-        else:
+        mull["bottom"] = min(mull["taken"], len(game.state.zones[f"hand_{d.seat}"].objects))
+        if not mull["bottom"]:
             _next_mulligan(mull)
         return True, ""
     game._mulligan_take(d.seat)
@@ -1017,7 +1016,7 @@ class MTGPort:
         if run_sync(adapter.setup_starting_hands(game, order)):
             raise PortError("the Magic port starts a game whose opening hands are Magic's mulligan")
         cur = _new_cursor(game, "mulligan")
-        cur["mull"] = {"order": list(order), "i": 0, "taken": 0, "dealt": False, "bottom": False}
+        cur["mull"] = {"order": list(order), "i": 0, "taken": 0, "dealt": False, "bottom": 0}
         _advance(game)
 
     def adopt(self, game: Any, kind: str) -> None:
@@ -1027,7 +1026,7 @@ class MTGPort:
             cur = _new_cursor(game, "mulligan")
             seat = ps.priority_player or tm.active_player
             order = list(tm.turn_order or state.players)
-            cur["mull"] = {"order": order, "i": order.index(seat), "taken": 0, "dealt": True, "bottom": False}
+            cur["mull"] = {"order": order, "i": order.index(seat), "taken": 0, "dealt": True, "bottom": 0}
             _decide(cur, seat, "mulligan")
             return
         step_seg = {

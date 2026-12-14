@@ -121,7 +121,7 @@ class _Legacy:
             return Action("block:" + ",".join(f"{d.blocker_id}>{d.blocking_attacker_id}" for d in kept), "", "block")
         mull = (getattr(state, "_mtg_port", None) or {}).get("mull")
         if decision.kind == "choice" and mull and mull["bottom"]:
-            picked = game._mulligan_default_bottom(seat, mull["taken"])
+            picked = game._mulligan_default_bottom(seat, mull["bottom"])
             return Action("choose:" + json.dumps(picked, separators=(",", ":")), "", "choose")
         raise RefusedAction(f"a legacy seat is in ai_players: the engine answers its {decision.kind} decisions")
 

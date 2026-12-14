@@ -11,8 +11,13 @@ On seeded random-legal games played through ``PORT``:
    turns and is equal to it at every decision;
 5. replay: one seeded game in two processes under ``PYTHONHASHSEED`` 1 and 2 has the same digest
    at every decision;
-6. costs at turns 4, 8 and 12 (printed with ``-s``): a fork's round trip (at most 15 ms of CPU
-   time at turn 8, PLAN §5), and ``apply`` and ``legal`` at p50 and p95.
+6. costs at turns 4, 8 and 12 (printed with ``-s``): a fork's round trip and ``apply`` and
+   ``legal`` at p50 and p95 on a served pairing; and the gate, at most 15 ms of CPU time for a fork
+   at turn 8 (PLAN §1.3), on the core's MTG fixture decks (``tests/ai/core/conftest.py``: Mono-Red
+   Aggro against Dimir Control, the game the brief writer measured), played through the port.
+   A served pairing's fork is recorded, not gated: it holds more interceptor closures (259 KB
+   pickled at turn 8 against the fixture's 149 KB), and its CPU time rose from 9.7 ms on a Mac
+   at load 14 to 20 ms on a Linux box running several suites (MTG-9's report).
 """
 from __future__ import annotations
 
@@ -237,4 +242,35 @@ def test_costs_are_recorded_at_turns_4_8_and_12(played):
         lines.append(f"{name}: p50 {statistics.median(ordered):.3f} ms, p95 {ordered[int(0.95 * (len(ordered) - 1))]:.3f} ms "
                      f"over {len(ordered)} calls")
     print("\nMTG port costs, load average %s:\n  " % (os.getloadavg(),) + "\n  ".join(lines))
+
+
+def _fixture_game(seed):
+    """The core's MTG fixture deal (``tests/ai/core/conftest.py``), for the port."""
+    from src.cards import ALL_CARDS
+    from src.decks import standard_decks
+    from src.decks.deck import load_deck
+    from src.engine.game import Game
+
+    random.seed(seed)
+    game = Game()
+    p1, p2 = game.add_player("P1"), game.add_player("P2")
+    for card in load_deck(ALL_CARDS, standard_decks.MONO_RED_AGGRO):
+        game.add_card_to_library(p1.id, card)
+    for card in load_deck(ALL_CARDS, standard_decks.DIMIR_CONTROL):
+        game.add_card_to_library(p2.id, card)
+    game.state.rng_seed = seed
+    game.shuffle_library(p1.id)
+    game.shuffle_library(p2.id)
+    return game
+
+
+def test_a_fork_of_the_core_fixture_at_turn_8_costs_at_most_15_ms_of_cpu():
+    game = _fixture_game(SEED)
+    PORT.start(game)
+    costs = {}
+    for turn in TIMED_TURNS:
+        assert play_until(game, bots_for(game, SEED), at_turn(turn)) is not None, f"the game ended before turn {turn}"
+        costs[turn] = fork_cost(game)
+    print("\nMTG port fork, core fixture decks, load average %s: %s" % (
+        os.getloadavg(), {t: round(c["cpu_ms"], 2) for t, c in costs.items()}))
     assert costs[8]["cpu_ms"] <= FORK_LIMIT_MS, costs[8]

@@ -938,8 +938,9 @@ class Game:
         awaited when it returns an awaitable, else ``_default_mulligan_decision``);
         on a mulligan shuffle the hand back and deal again, at most
         ``max_mulligans`` times. After a keep with N mulligans taken, N hand cards
-        go to the bottom: those ``get_mulligan_bottom(player_id, N)`` names
-        (awaited likewise; a handler the session sets), else the default pick.
+        (all of them, from a hand of fewer) go to the bottom: those
+        ``get_mulligan_bottom(player_id, N)`` names (awaited likewise; a handler
+        the session sets), else the default pick.
         """
         import inspect
 
@@ -955,13 +956,15 @@ class Game:
             else:
                 keep = self._default_mulligan_decision(self.get_hand(player_id), taken)
             if keep:
-                if taken:
-                    ask = getattr(self, "get_mulligan_bottom", None)
-                    picked = (list(await answer(ask(player_id, taken))) if ask is not None
-                              else self._mulligan_default_bottom(player_id, taken))
-                    if len(picked) != taken:
-                        raise ValueError(f"{taken} cards go to the bottom after {taken} mulligans, not {len(picked)}")
+                due = min(taken, len(self.get_hand(player_id)))
+                ask = getattr(self, "get_mulligan_bottom", None)
+                if due and ask is not None:
+                    picked = list(await answer(ask(player_id, due)))
+                    if len(picked) != due:
+                        raise ValueError(f"{due} cards go to the bottom after {taken} mulligans, not {len(picked)}")
                     self._put_hand_cards_on_bottom(player_id, picked)
+                elif due:
+                    self._put_hand_cards_on_bottom(player_id, self._mulligan_default_bottom(player_id, due))
                 return
             self._mulligan_take(player_id)
             taken += 1
