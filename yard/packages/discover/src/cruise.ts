@@ -5,9 +5,17 @@
 // card, on the same seeds as the starter alone. A pick carries the run when, with nothing taken after it,
 //
 // - its runs win far over the band (`cruise.wins-line`†): the rest of the run's card choices do not matter, and
-// - its later fights cost a small share of its first few (`cruise.cost-share`†; the first `cruise.early-fights` of each
-//   run, the owner's "first couple of fights"), less than half the starter's own share on the same seeds: once it is
-//   online the fights ask nothing. A run is read by its fights' order, so a game of one act reads as one of three.
+// - the run's cost curve is flat where the starter's climbs: its later fights' cost over its first few's (the first
+//   `cruise.early-fights` of each run, the owner's "first couple of fights") is a small part (`cruise.cost-share`†) of
+//   the starter's own on the same seeds. Later foes are stronger, so a deck that is merely good pays more a fight later,
+//   as the starter does; once a pick that carries the run is online, the fights ask nothing. A run is read by its
+//   fights' order, so a game of one act reads as one of three. Where the starter never reaches later fights, the arm's
+//   own share is read against the line.
+//
+// First read on the planted scaffold (packages/discover/test/fixtures/cruise.ts, 60 runs, 2026-12-14): the starter's
+// later fights cost 4.7 times its first three's (its boss), Edge's 0.83 (0.18 of the starter's) while winning every run,
+// and Heavy, as strong by runs won (97%), 4.9 (1.04). The plain share against an absolute line did not tell them apart:
+// a game's last fights are its boss's.
 //
 // A strong card that does not carry the run lifts the runs won and still leaves later fights costing what the game's
 // rising foes cost, or wins within the band with no picks after it. An arm whose runs reach too few later fights is not
@@ -32,7 +40,8 @@ export type CruiseCost = {
   readonly share: number | null;
 };
 
-export type CruiseArm = CruiseCost & { readonly card: string; readonly name: string; readonly carries: boolean; readonly unread: string | null };
+/** `relative`: its share over the starter's, or its own share where the starter's is unread. */
+export type CruiseArm = CruiseCost & { readonly card: string; readonly name: string; readonly relative: number | null; readonly carries: boolean; readonly unread: string | null };
 
 export type CruiseRead = { readonly player: string; readonly starter: CruiseCost; readonly arms: readonly CruiseArm[]; readonly unread: string | null };
 
@@ -73,9 +82,9 @@ export function readCruise(m: CensusMeasured, line: CruiseLine): CruiseRead {
     if (a === undefined) continue;
     const x = costOf(a.runs, a.agg, line.leastLate, line.earlyFights);
     const unread = stale ?? (x.share === null ? (x.lateFights < line.leastLate ? `its runs reach ${x.lateFights} fights after their first ${line.earlyFights}, under the ${line.leastLate} the reading needs: the pick never comes online for the measuring player` : `its runs' first ${line.earlyFights} fights cost nothing to read against`) : null);
-    const fewerThanStarter = starter.share === null || x.share === null ? true : x.share <= starter.share / 2;
-    const carries = unread === null && x.wins >= line.wins && x.share !== null && x.share <= line.costShare && fewerThanStarter;
-    arms.push({ ...x, card: c.card, name: c.name, carries, unread });
+    const relative = x.share === null ? null : starter.share === null || starter.share <= 0 ? x.share : r3(x.share / starter.share);
+    const carries = unread === null && x.wins >= line.wins && relative !== null && relative <= line.costShare;
+    arms.push({ ...x, card: c.card, name: c.name, relative, carries, unread });
   }
   return { player, starter, arms, unread: stale ?? (arms.length === 0 ? "the census holds no card's arm" : arms.every((a) => a.unread !== null) ? `no card's runs reach enough fights after their first ${line.earlyFights}` : null) };
 }

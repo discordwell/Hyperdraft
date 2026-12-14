@@ -32,8 +32,8 @@ describe("balance.no-cruise", () => {
     const v = await noCruise.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toEqual([`balance.pick-carries-run ${cruise}`]);
-    expect(v.faults![0]!.message).toMatch(/taken first with no card after it, carries the run: its runs win 100% of Hard runs \(the starter alone \d+%\), at or over the line of 75% \(cruise\.wins-line†\), and its fights after each run's first 3 cost 3% of the most against 30% in those, a share of 0\.10 \(the starter's own 1\.50\)/);
-    expect(v.evidence).toContain(`wins 100%, later fights at a share of 1.50`);
+    expect(v.faults![0]!.message).toMatch(/taken first with no card after it, carries the run: its runs win 100% of Hard runs \(the starter alone \d+%\), at or over the line of 75% \(cruise\.wins-line†\), and its fights after each run's first 3 cost 3% of the most against 30% in those, 0\.10 times as much, where the starter's cost 1\.50 times as much: 0\.07 of the starter's climb/);
+    expect(v.evidence).toContain(`wins 100%, later fights 1.50 times its first (1.00 of the starter's climb)`);
     expect(v.faults!.some((f) => f.path === strong)).toBe(false);
   });
 
