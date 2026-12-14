@@ -120,7 +120,7 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error("usage: node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <check id>...");
     return 2;
   }
-  // `--full` (before the `--`): the stage's first full measure (advance.ts `measuresFirst`, run/measured.ts asksFull).
+  // `--full` (before the `--`): the stage's first full measure (advance.ts `measuresFirst`, run/measured.ts asking).
   const before = argv.slice(0, dash);
   const spec = gateJobSpec(game, runs, stage, measuresFor(argv.slice(dash + 1)), before.includes("--full"));
   // `--stamp` (before the `--`): the spec with the name of what its measures rest on, for the job's key (advance.ts

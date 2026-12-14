@@ -15,7 +15,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { StageId } from "../graph.ts";
 import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
-import { gateJobFolder } from "./job-start.ts";
+import { gateJobFolder, gateJobPlanFile, readJobPlan } from "./job-start.ts";
 import { type MeasureTold, type MeasuredRead, type RunState, type StageState, type Tx, freshMeasured } from "./state.ts";
 
 /** A gate job's finished result in a round's folder: a stamp's or a head's name, not its spec, log or progress. */
@@ -34,11 +34,31 @@ export function fullRound(dir: string, id: StageId, st: Pick<StageState, "round"
   return null;
 }
 
-/** Whether this round's gate job is asked in full: no earlier round made the stage's full measures. */
-export const asksFull = (dir: string, id: StageId, st: Pick<StageState, "round" | "measured">): boolean => {
+/**
+ * The flag this round's gate job was started with, when it has a job: a round keeps it, so a job started before `--full`
+ * existed is read on the tree it measured and not started again. Null before the round's first job.
+ */
+function roundFlag(dir: string, id: StageId, round: number): boolean | null {
+  const plan = readJobPlan(gateJobPlanFile(dir, id, round));
+  if (plan === null) return null;
+  try {
+    const spec = JSON.parse(readFileSync(plan.out.replace(/\.json$/, ".spec.json"), "utf8")) as { chunks?: { cmd?: unknown }[] };
+    return (spec.chunks ?? []).some((c) => Array.isArray(c.cmd) && c.cmd.includes("--full"));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How this round's gate job is asked: `flag`, whether `--full` is passed (the round's own job's flag once it has one,
+ * else whether no earlier round made the stage's full measures), and `asked`, what its reading counts as on the row: a
+ * round with no full measure before it makes the stage's full measure, whatever flag a job started before this landed.
+ */
+export function asking(dir: string, id: StageId, st: Pick<StageState, "round" | "measured">): { readonly flag: boolean; readonly asked: "full" | "changed" } {
   const full = fullRound(dir, id, st);
-  return full === null || full >= st.round;
-};
+  const first = full === null || full >= st.round;
+  return { flag: roundFlag(dir, id, st.round) ?? first, asked: first ? "full" : "changed" };
+}
 
 type Making = { readonly mode?: unknown; readonly whyAll?: unknown; readonly made?: unknown; readonly stood?: unknown; readonly lines?: unknown };
 

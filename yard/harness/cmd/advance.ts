@@ -116,7 +116,7 @@ import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStag
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
-import { asksFull, carryMeasured, measuredLines, recordRead } from "../run/measured.ts";
+import { asking, carryMeasured, measuredLines, recordRead } from "../run/measured.ts";
 import { hasClient, latestCopy, newestCopyStop, readCopy } from "../run/play-copy.ts";
 import { type ContractParts, contractChanges } from "../jobs/contract.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
@@ -1550,7 +1550,7 @@ function gateSpecIn(o: AdvanceOptions, id: StageId, checks: readonly string[], f
 /** Whether the finished measures at `out` were made for the lane as it stands: its stamp now is the one they are named by. */
 async function measuresStand(o: AdvanceOptions, dir: string, s: RunState, id: StageId, round: number, out: string): Promise<boolean> {
   const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
-  const { stamp } = gateSpecIn(o, id, checks, asksFull(dir, id, s.stages[id]!));
+  const { stamp } = gateSpecIn(o, id, checks, asking(dir, id, s.stages[id]!).flag);
   return stamp !== null && out === join(gateJobFolder(dir, id, round), `${stamp}.json`);
 }
 
@@ -1560,7 +1560,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   // Every check of the stage's gate, whatever its class: an advisory makes what it reads too (content.player-cause).
   const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
   if (measuresFor(checks).length === 0) return "go";
-  const full = asksFull(dir, id, st);
+  const { flag: full, asked } = asking(dir, id, st);
   const { spec, stamp, error } = gateSpecIn(o, id, checks, full);
   const folder = gateJobFolder(dir, id, st.round);
   // The lane's gate job threw: no job can be made, so the gate holds with what it printed (never the checks in line).
@@ -1582,7 +1582,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   // gate stood hours so on 2026-12-14, with no job to watch. Such a job starts again, and counts the chunks it kept.
   const halted = mine && existsSync(out) ? jobHaltOf(out) : null;
   if (mine && existsSync(out) && halted === null) {
-    recordRead(dir, s, t, id, full ? "full" : "changed", spec);
+    recordRead(dir, s, t, id, asked, spec);
     return "go";
   }
   if (mine && jobAlive(plan)) {
