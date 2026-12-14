@@ -233,7 +233,8 @@ export function fromYard(step: Step, file: string, exists: (path: string) => boo
  * worker (the stuck-chunk test that failed under load at the same end and opened a round). A file the stage changed
  * that fails is the stage's and is not run again; a timeout is run again alone whatever file it is (rerunTimeouts).
  * A step that passes alone passes, and says so; one whose worker is killed again, with no failing test, is the
- * machine's (`machine`); any other failure alone stands. The runs alone are noted for the end's budget (noteAlone).
+ * machine's (`machine`), unless it was killed again running a file it named alone, which is that file's failure; any
+ * other failure alone stands. The runs alone are noted for the end's budget (noteAlone).
  */
 export async function rerunUnderLoad(done: readonly Done[], changed: ReadonlySet<string>, run: (s: Step) => Promise<Done> = runStep, exists?: (path: string) => boolean): Promise<Done[]> {
   const out: Done[] = [];
@@ -267,8 +268,13 @@ export async function rerunUnderLoad(done: readonly Done[], changed: ReadonlySet
       continue;
     }
     const killedAgain = workerSignals(again.output);
-    const machine = killedAgain.length > 0 && failLines(again.output).length === 0 ? `a test worker killed by ${killedAgain[0]!.signal} twice, with no failing test` : undefined;
-    out.push({ ...d, output: `${d.output}\n${again.step.name}: failed again\n${again.output}`, ...(machine === undefined ? {} : { machine }) });
+    // A worker killed again while a file it named ran alone is that file's: a test that brings its worker down each time
+    // it runs is no machine's, and read as one it held its stage at the gate for ever with no round to mend it (the HX
+    // check). A worker that died before any file, or was killed for want of memory (SIGKILL), stays the machine's.
+    const own = whole ? [] : killedAgain.filter((k) => k.signal !== "SIGKILL").flatMap((k) => k.files.map((f) => ({ signal: k.signal, file: f.startsWith(YARD) ? relative(YARD, f) : f })));
+    const named = own.map((k) => ` FAIL  ${k.file} > its test worker was killed by ${k.signal} each time it ran, alone too\n`).join("");
+    const machine = own.length === 0 && killedAgain.length > 0 && failLines(again.output).length === 0 ? `a test worker killed by ${killedAgain[0]!.signal} twice, with no failing test` : undefined;
+    out.push({ ...d, output: `${d.output}\n${again.step.name}: failed again\n${again.output}${named}`, ...(machine === undefined ? {} : { machine }) });
   }
   return out;
 }
