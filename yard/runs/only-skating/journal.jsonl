@@ -326,3 +326,4 @@
 {"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN352","event":"note","row":"LN352","state":"taken","by":["T5 r1 p1"]}
 {"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN353","event":"note","row":"LN353","state":"taken","by":["T5 r1 p1"]}
 {"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN373","event":"note","row":"LN373","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T11:58:52.933Z","key":"measures|T5|r1|10f7465da70c|2","event":"gate","stage":"T5","round":1,"pid":15329,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"then":"its checks run once the job's process is gone"}

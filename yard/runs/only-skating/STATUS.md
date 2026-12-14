@@ -46,8 +46,10 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- T5's gate's measures (round 1) (process 94840, since 2026-12-14T11:56:50.198Z; its log jobs/T5/r1/gate/10f7465da70c.log)
-  no progress file yet
+- T5's gate's measures (round 1) (process 15329, since 2026-12-14T11:58:52.933Z; its log jobs/T5/r1/gate/10f7465da70c.log)
+  job:T5: 0 of 8 chunks done; FAILED: 0 of 8 chunks done when this start ended
+    sim:cause: 1 of 40 chunks done; oldest running runs 1 (runs, seeds 1000038 to 1000066) for 48 s
+      no stuck fence yet: 1 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
 
 ## Open asks: 19 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
 
