@@ -64,3 +64,43 @@ def test_analyze_the_pollen_finds_a_creature_when_evidence_was_collected():
     t.cast(pollen)
     assert t.state.pending_choice is None
 
+
+@card_test(MKM, "Deadly Cover-Up", text_sha="5a7f48c1219340ee41e3c3965bcfacfb82bda7dd59aa29264005be18647a29f0")
+@covers("As an additional cost to cast this spell, you may collect evidence 6.",
+        "Destroy all creatures.",
+        "If evidence was collected, exile a card from an opponent's graveyard.",
+        "Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them.",
+        "That player shuffles, then draws a card for each card exiled from their hand this way.")
+def test_deadly_cover_up_with_evidence_exiles_every_card_of_the_name():
+    t = Table()
+    evidence = _graveyard(t, ["Craterhoof Behemoth"])  # mana value 8
+    mine, theirs = t.card(FDN, "Bear Cub"), t.card(FDN, "Bear Cub", owner=t.opp)
+    named = _graveyard(t, ["Shock"], t.opp)[0]
+    in_hand = t.any_card("Shock", ZoneType.HAND, t.opp)
+    in_library = t.any_card("Shock", ZoneType.LIBRARY, t.opp)
+    for _ in range(2):
+        t.any_card("Island", ZoneType.LIBRARY, t.opp)
+    cover = t.card(MKM, "Deadly Cover-Up", ZoneType.HAND)
+    t.lands("Swamp", 5)
+    t.cast(cover)
+    with play(t.game):
+        t.answer([evidence[0].id])
+    assert evidence[0].zone == ZoneType.EXILE
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [named.id]])
+    assert mine.zone == ZoneType.GRAVEYARD and theirs.zone == ZoneType.GRAVEYARD
+    assert theirs.id in offered and named.id in offered and mine.id not in offered  # an opponent's graveyard
+    assert all(c.zone == ZoneType.EXILE for c in (named, in_hand, in_library))
+    assert [c.name for c in t.hand(t.opp)] == ["Island"]  # drew one for the Shock taken from the hand
+
+    # Without evidence, it only destroys.
+    t = Table()
+    bear = t.card(FDN, "Bear Cub", owner=t.opp)
+    shock = _graveyard(t, ["Shock"], t.opp)[0]
+    cover = t.card(MKM, "Deadly Cover-Up", ZoneType.HAND)
+    t.lands("Swamp", 5)
+    t.cast(cover)
+    assert t.state.pending_choice is None  # nothing to collect
+    t.resolve()
+    assert bear.zone == ZoneType.GRAVEYARD and shock.zone == ZoneType.GRAVEYARD
