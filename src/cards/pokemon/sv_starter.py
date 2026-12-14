@@ -1130,23 +1130,6 @@ PIDGEY = make_pokemon(
     rarity="common",
 )
 
-PIDGEOT_EX = make_pokemon(
-    name="Pidgeot ex",
-    hp=280,
-    pokemon_type=PokemonType.COLORLESS.value,
-    evolution_stage="Stage 2",
-    evolves_from="Pidgeotto",
-    attacks=[
-        {"name": "Blustery Wind", "cost": [{"type": "C", "count": 3}],
-         "damage": 120, "text": "You may have your opponent switch their Active Pokemon with 1 of their Benched Pokemon."},
-    ],
-    ability={"name": "Quick Search", "text": "Once during your turn, you may search your deck for a card and put it into your hand. Then, shuffle your deck.", "ability_type": "Ability"},
-    weakness_type=PokemonType.LIGHTNING.value,
-    resistance_type=PokemonType.FIGHTING.value,
-    retreat_cost=1,
-    is_ex=True,
-    rarity="rare",
-)
 
 # =============================================================================
 # TRAINER CARDS
@@ -1333,7 +1316,6 @@ SV_STARTER_CARDS = {
     "Lucario": LUCARIO,
     # Colorless
     "Pidgey": PIDGEY,
-    "Pidgeot ex": PIDGEOT_EX,
     # Trainers
     "Nest Ball": NEST_BALL,
     "Ultra Ball": ULTRA_BALL,
