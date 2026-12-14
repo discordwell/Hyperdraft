@@ -8,7 +8,7 @@
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/). Needs python3 with Pillow and scipy.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -156,6 +156,26 @@ describe("pnpm art:finals on a game whose table is its content and data", () => 
     const r = makeFinals({ table, style: "thin", from: thin, out: join(root, "art", "final", "thin"), j: 1 });
     expect(r.missing.map((m) => m.key)).toContain("char/eel/attack");
     expect(r.missing.map((m) => m.key)).toContain("bg/salt/ground");
+  });
+
+  // Regression (HY-c): another model painted 139 of the fourth game's pictures and delivered them as finals, with no raw
+  // image (BRIEF 5.45, LN375); the next `pnpm art:finals` removed every one, as it removed a final whose raw a looker
+  // had set aside. Now only the second goes: a final with no raw and none set aside is another hand's, kept and listed.
+  it("keeps a final delivered with no raw image, and removes one whose raw was set aside", () => {
+    const from = join(root, "art", "raw", "handed");
+    const to = join(root, "art", "final", "handed");
+    const rejected = join(root, "art", "rejected", "handed");
+    for (const d of [from, to, rejected]) mkdirSync(d, { recursive: true });
+    writeFileSync(join(from, "char.eel.idle.png"), readFileSync(join(raw, "char.eel.idle.png")));
+    writeFileSync(join(to, "card.pick.webp"), "painted elsewhere");
+    writeFileSync(join(to, "char.stone.idle.webp"), "painted elsewhere");
+    writeFileSync(join(to, "char.eel.attack.webp"), "made from a raw since set aside");
+    writeFileSync(join(rejected, "char.eel.attack.a1.png"), "");
+    const r = makeFinals({ table, style: "handed", from, out: to, j: 1 });
+    expect(r.removed).toEqual(["char.eel.attack.webp"]);
+    expect(r.kept).toEqual(["card.pick.webp", "char.stone.idle.webp"]);
+    expect(readFileSync(join(to, "card.pick.webp"), "utf8")).toBe("painted elsewhere");
+    expect(existsSync(join(to, "char.eel.attack.webp"))).toBe(false);
   });
 });
 
