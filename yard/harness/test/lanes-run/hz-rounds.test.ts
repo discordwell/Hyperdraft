@@ -17,7 +17,7 @@ import { readLateNotes } from "../../brief/late-notes.ts";
 import { gateJobPlanFile, jobAlive, readJobPlan } from "../../run/job-start.ts";
 import type { JournalRow } from "../../run/journal.ts";
 import { MEASURES_HOLD } from "../../run/state.ts";
-import { DryRun, drive, step } from "../dryrun/session.ts";
+import { DryRun, step } from "../dryrun/session.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 
 const made: DryRun[] = [];
@@ -74,6 +74,29 @@ const until = async (cond: () => boolean, ms = 60_000): Promise<void> => {
   }
 };
 
+/**
+ * The session's drive, which also waits out a gate's measures job as `pnpm yard wait` does: a step that finds the run
+ * waiting with nothing to launch waits for each running gate job's process to end, then steps on.
+ */
+async function walk(run: DryRun, check: (cond: boolean, what: string) => void, stopAt: () => boolean, maxSteps = 400): Promise<void> {
+  for (let i = 0; i < maxSteps; i++) {
+    const { out, launched } = await step(run, check, () => stopAt());
+    if (stopAt()) return;
+    if (out.standing !== "waiting" || launched.length > 0) continue;
+    const s = run.state();
+    const plans = Object.entries(s.stages).flatMap(([id, st]) => (st.hold === MEASURES_HOLD ? [readJobPlan(gateJobPlanFile(run.dir, id, st.round))] : [])).filter((p) => p !== null && jobAlive(p));
+    if (plans.length === 0) throw new Error(`${run.script.name}: waiting with nothing to launch or revive at ${run.now()}`);
+    await until(() => plans.every((p) => !jobAlive(p!)));
+  }
+  throw new Error(`${run.script.name}: not done after ${maxSteps} steps`);
+}
+
+/** Lets a held stand-in measure finish. */
+const letGo = (prog: string): void => {
+  mkdirSync(join(prog, ".."), { recursive: true });
+  letGo(prog);
+};
+
 describe("the screen follows the mechanic (LN381)", () => {
   it("starts the slice while the probes stage's gate still measures, and both end, neither on the other's lane", async () => {
     const run = new DryRun({ name: "the slice beside the probes", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T5" }] });
@@ -85,7 +108,7 @@ describe("the screen follows the mechanic (LN381)", () => {
     };
     try {
       // To the probes stage's gate, its measures running as a job.
-      await drive(run, check, () => run.state().stages["T5"]!.hold === MEASURES_HOLD);
+      await walk(run, check, () => run.state().stages["T5"]!.hold === MEASURES_HOLD);
       const t4 = run.state().stages["T4"]!;
       const t6 = run.state().stages["T6"]!;
       expect([t4.status, t6.status]).toEqual(["done", "done"]);
@@ -96,24 +119,24 @@ describe("the screen follows the mechanic (LN381)", () => {
       expect(s.stages["T7"]!.status).toBe("running");
       expect(s.stages["T7"]!.hold).toBeNull();
       // The slice ends while the probes still measure: the first stop is reached by the slice alone.
-      await drive(run, check, () => run.state().stages["T7"]!.status === "done" || run.state().halt !== null);
+      await walk(run, check, () => run.state().stages["T7"]!.status === "done" || run.state().halt !== null);
       expect(run.state().halt).toBeNull();
       expect(run.state().stages["T5"]!.hold).toBe(MEASURES_HOLD);
       expect(run.state().stages["T8"]!.status).not.toBe("pending");
       // Act 1's first stage still waits on the probes.
       expect(run.state().stages["A1"]!.hold).toContain("T5");
       // The measures end; the probes stage ends too, on its own lane.
-      writeFileSync(`${prog}.go`, "");
+      letGo(prog);
       const plan = readJobPlan(gateJobPlanFile(run.dir, "T5", 1))!;
       await until(() => !jobAlive(plan));
-      await drive(run, check, () => run.state().stages["T5"]!.status === "done" || run.state().halt !== null);
+      await walk(run, check, () => run.state().stages["T5"]!.status === "done" || run.state().halt !== null);
       const merges = ofKind(run.journal(), "merge").filter((r) => r.stage === "T5" || r.stage === "T7");
       expect(merges.map((r) => `${String(r.stage)} r${String(r.round)}`).sort()).toEqual(["T5 r1", "T7 r1"]);
       expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T5" || r.stage === "T7")).toEqual([]);
       expect(run.laneClashes).toEqual([]);
       expect(fails).toEqual([]);
     } finally {
-      writeFileSync(`${prog}.go`, "");
+      letGo(prog);
     }
   });
 });
@@ -125,7 +148,7 @@ describe("a measured gate is measured in full once (LN377, LN378)", () => {
     made.push(run);
     const { calls } = plantMeasures(run, "done");
     const fails: string[] = [];
-    await drive(run, (c, w) => (c ? undefined : fails.push(w)), () => run.state().stages["T2"]!.status === "done" || run.state().halt !== null);
+    await walk(run, (c, w) => (c ? undefined : fails.push(w)), () => run.state().stages["T2"]!.status === "done" || run.state().halt !== null);
     const t2 = run.state().stages["T2"]!;
     const rounds = ofKind(run.journal(), "round").filter((r) => r.stage === "T2").map((r) => r.round);
     const jobs = ofKind(run.journal(), "gate").filter((r) => r.stage === "T2" && String(r.key).startsWith("measures|T2|"));
@@ -150,7 +173,7 @@ describe("a measured gate is measured in full once (LN377, LN378)", () => {
     const run = new DryRun({ name: "a gate check that fails twice", stops: [], verdicts, work: {} }, [], { checks: [{ id: "fights.every-fight-ends", cls: "gate", stage: "T2" }] });
     made.push(run);
     const { calls } = plantMeasures(run, "done");
-    await drive(run, () => undefined, () => run.state().stages["T2"]!.status === "done" || run.state().halt !== null);
+    await walk(run, () => undefined, () => run.state().stages["T2"]!.status === "done" || run.state().halt !== null);
     const t2 = run.state().stages["T2"]!;
     expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T2").map((r) => r.round)).toEqual([2, 3]);
     expect(calls().map((a) => a.includes("--full"))).toEqual([true, false, false]);
