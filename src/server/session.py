@@ -176,6 +176,10 @@ class GameSession:
     _pending_choice_future: Optional[asyncio.Future] = None
     _pending_choice_player_id: Optional[str] = None
     _pending_choice_id: Optional[str] = None
+    # Set when the Magic loop next asks a seat (an action or a choice) or
+    # ends; a /choice answer waits for it, so it is never older than the
+    # state the ask pushes (handle_choice).
+    _seat_asked: Optional[asyncio.Event] = None
     # Pending Minecraft mulligan decisions, keyed by player_id. Multiple players
     # are processed sequentially in setup_starting_hands, but the dict is the
     # right shape if we ever parallelise.
@@ -441,6 +445,8 @@ class GameSession:
             # Also how the loop stops when finish_match cancels the prompt it
             # was waiting on.
             pass
+        finally:
+            self._mark_seat_asked()
 
     def finish_match(self) -> None:
         """Mark the match over and release everything that waits on a move.
@@ -455,6 +461,7 @@ class GameSession:
         self.winner_id = self.game.get_winner()
         if self._action_processed_event:
             self._action_processed_event.set()
+        self._mark_seat_asked()
         for future in (self._pending_action_future, self._pending_choice_future):
             if future is not None and not future.done():
                 future.cancel()
@@ -1009,6 +1016,7 @@ class GameSession:
             if self.on_state_change:
                 state = self.get_client_state(player_id)
                 await self.on_state_change(player_id, state.model_dump())
+            self._mark_seat_asked()
 
             try:
                 await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
@@ -1041,6 +1049,7 @@ class GameSession:
         if self.on_state_change:
             state = self.get_client_state(player_id)
             await self.on_state_change(player_id, state.model_dump())
+        self._mark_seat_asked()
 
         # Wait for the action
         try:
@@ -1066,12 +1075,14 @@ class GameSession:
 
         if success:
             # Unblock a waiting human choice request, if any.
+            asked = None
             if (
                 self._pending_choice_future
                 and not self._pending_choice_future.done()
                 and self._pending_choice_player_id == player_id
                 and (self._pending_choice_id is None or self._pending_choice_id == choice_id)
             ):
+                asked = self._expect_seat_asked()
                 self._pending_choice_future.set_result(True)
 
             self._pending_choice_future = None
@@ -1086,7 +1097,38 @@ class GameSession:
                 "selected": selected,
             })
 
+            if asked is not None:
+                await self._wait_for_seat_asked(asked)
+
         return success, message, events
+
+    # --- The next ask after a Magic /choice ----------------------------------
+    # The /choice route answers with the state right after this returns. The
+    # released loop has not run yet then, so in a Magic game that state was
+    # older than the one the loop pushes when it next asks a seat (after an
+    # attack choice: no priority, no action, the attacker untapped), and a
+    # client applying the answer after the push showed it and waited on
+    # nothing (mtg.play.md break 4). The answer now waits for that ask, at
+    # most 5 s, as /action waits for its action to be processed. Other games
+    # answer at once, as before.
+
+    def _expect_seat_asked(self) -> Optional[asyncio.Event]:
+        if self.game.state.game_mode != "mtg":
+            return None
+        self._seat_asked = asyncio.Event()
+        return self._seat_asked
+
+    @staticmethod
+    async def _wait_for_seat_asked(asked: asyncio.Event) -> None:
+        try:
+            await asyncio.wait_for(asked.wait(), timeout=5.0)
+        except asyncio.TimeoutError:
+            pass
+
+    def _mark_seat_asked(self) -> None:
+        if self._seat_asked is not None:
+            self._seat_asked.set()
+            self._seat_asked = None
 
     async def _get_ai_action(
         self,
@@ -2055,6 +2097,7 @@ class GameSession:
         if self.on_state_change:
             client_state = self.get_client_state(player_id)
             await self.on_state_change(player_id, client_state.model_dump())
+        self._mark_seat_asked()
 
         try:
             await asyncio.wait_for(self._pending_choice_future, timeout=300.0)

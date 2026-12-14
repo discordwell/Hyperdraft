@@ -409,3 +409,113 @@ def test_a_labelled_option_is_sent_as_it_is():
     game.create_choice(choice_type="declare_attackers", player_id=human, prompt="Choose your attackers",
                        options=[option], source_id=human, min_choices=0)
     assert _sent_choice(session, human)["options"] == [option]
+
+
+# ---------------------------------------------------------------------------
+# The /choice answer is not older than what the session asks next
+# ---------------------------------------------------------------------------
+
+
+async def _answer_as_the_route_does(session, choice_id, player, selected):
+    """``routes/match.py``'s /choice: ``handle_choice``, then the state at once."""
+    ok, message, _ = await session.handle_choice(choice_id, player, selected)
+    assert ok, message
+    return json.loads(json.dumps(session.get_client_state(player).model_dump()))
+
+
+def test_the_attack_choice_answer_holds_the_persons_next_priority():
+    """After the person declares Hired Claw as an attacker, the session's next
+    ask is the person's priority in the declare-attackers step, with Claw
+    tapped; it pushes that state. The /choice answer holds the same. At the
+    base the answer was made before the loop ran: no priority, no action and
+    Claw untapped; a client that applied it after the push waited on nothing
+    (mtg.play.md break 4)."""
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        claw = _put(game, human, "Hired Claw", power=1, toughness=2)
+        pushed = []
+
+        async def push(pid, state):
+            pushed.append(state)
+        session.on_state_change = push
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        while (asked := await _asked(session, human, task)) == "action":
+            assert (await session.handle_action(_act(human, "PASS")))[0]
+        assert asked == "choice"
+        choice = _sent_choice(session, human)
+        pushed.clear()
+        answer = await _answer_as_the_route_does(session, choice["id"], human, [f"{claw.id}>{bot}"])
+
+        assert await _asked(session, human, task) == "action"
+        assert answer["priority_player"] == human
+        assert [a["type"] for a in answer["legal_actions"]] == ["PASS"]
+        assert [c["tapped"] for c in answer["battlefield"] if c["id"] == claw.id] == [True]
+        assert answer["pending_choice"] is None
+        last_push = pushed[-1]
+        for key in ("priority_player", "legal_actions", "battlefield", "step", "pending_choice"):
+            assert answer[key] == json.loads(json.dumps(last_push[key], default=str)), key
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_two_cost_choices_in_a_row_the_second_is_in_the_first_answer():
+    """A guard (it passes at the base, step 0's reproduction): an ability that
+    costs "Sacrifice another creature, Tap another untapped creature you
+    control" asks which to sacrifice, then which to tap; the /choice answer to
+    the first already holds the second, and the push says the same."""
+    from src.engine.activated import register_activated_ability
+
+    async def run():
+        session, game, human, bot = _session()
+        host = _put(game, human, "Host")
+        register_activated_ability(
+            host, "Sacrifice another creature, Tap another untapped creature you control",
+            lambda o, st, t: [Event(type=EventType.LIFE_CHANGE, payload={"player": o.controller, "amount": 2})],
+            description="You gain 2 life.")
+        fodder = [_put(game, human, f"Fodder {n}") for n in "ABC"]
+        pushed = []
+
+        async def push(pid, state):
+            pushed.append((state.get("pending_choice") or {}).get("choice_type"))
+        session.on_state_change = push
+        task = await _priority_loop(session, game, human)
+        ability = next(a for a in game.priority_system.get_legal_actions(human) if a.source_id == host.id)
+        assert (await session.handle_action(_act(human, "ACTIVATE_ABILITY", source_id=host.id,
+                                                  ability_id=ability.ability_id)))[0]
+        assert await _asked(session, human, task) == "choice"
+        first = _sent_choice(session, human)
+        assert first["choice_type"] == "sacrifice"
+        pushed.clear()
+        answer = await _answer_as_the_route_does(session, first["id"], human, [fodder[0].id])
+        assert answer["pending_choice"]["choice_type"] == "tap"
+        assert await _asked(session, human, task) == "choice"
+        assert pushed == ["tap"]
+        second = answer["pending_choice"]
+        answer = await _answer_as_the_route_does(session, second["id"], human, [fodder[1].id])
+        assert answer["pending_choice"] is None and answer["priority_player"] == human
+        assert fodder[0].zone == ZoneType.GRAVEYARD and fodder[1].state.tapped
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_a_choice_in_another_game_is_answered_at_once():
+    """Outside Magic, handle_choice does not wait for a next ask: a Pokémon
+    session's choice (PKM-4 chains them through handle_choice) answers at once
+    even with no loop running to ask again."""
+    async def run():
+        game = Game(mode="pokemon")
+        session = GameSession(id="pkm-choice", game=game, mode="human_vs_bot")
+        human = session.add_player("Human", is_ai=False)
+        session.add_player("Bot", is_ai=True)
+        choice = game.create_choice(choice_type="modal", player_id=human, prompt="Pick",
+                                    options=[{"id": "a", "label": "A"}], source_id=human)
+        session._pending_choice_future = asyncio.get_running_loop().create_future()
+        session._pending_choice_player_id = human
+        session._pending_choice_id = choice.id
+        loop = asyncio.get_running_loop()
+        began = loop.time()
+        ok, message, _ = await session.handle_choice(choice.id, human, ["a"])
+        assert ok, message
+        assert loop.time() - began < 1.0
+        assert session._seat_asked is None
+    asyncio.run(run())
