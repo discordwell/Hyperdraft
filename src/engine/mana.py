@@ -994,21 +994,57 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
 
 
 def summoning_sick(obj, state: GameState) -> bool:
-    """Whether a creature's own {T} abilities are off now (CR 302.6): it is a
-    creature now (a land a types query animates is one), it entered the
-    battlefield at or after the current turn began and it has no haste, the
-    rule ``CombatManager._can_attack`` applies to attackers. With no turn
-    begun (a harness that runs no turn), it is sick only at the timestamp it
-    entered."""
+    """Whether a creature may not attack or pay {T} now (CR 302.6).
+
+    A creature attacks, or pays {T} for an ability, only if its controller
+    has controlled it continuously since that player's most recent turn
+    began; haste lifts the rule. It counts as a creature now (a land a types
+    query animates is one). Attacks (``CombatManager._can_attack``), mana
+    abilities, auto-pay and every other {T} ability
+    (``activated.can_pay_activation``) read this one rule.
+
+    The engine keeps the parts of the rule:
+
+    - ``state.turn_start_timestamp``, stamped as each turn begins.
+    - ``obj.entered_zone_at``, and ``obj.state._controlled_since``, stamped
+      by a change of control (``pipeline/handlers/control.py``).
+    - ``obj.state.summoning_sickness``, set by a battlefield entry or a
+      change of control and cleared for the active player's permanents as
+      their turn begins.
+
+    So a creature is sick when it entered or changed control at or after
+    the current turn began, or when it is not its controller's turn and the
+    flag is set: it came under their control after their most recent turn
+    began, which was before this one.
+
+    With no turn begun (a harness that runs no turn), it is sick only when
+    it entered at the current timestamp and the flag is set; a harness
+    clears the flag to call a creature established.
+    """
     from .queries import has_ability, is_creature
 
     if not is_creature(obj, state):
         return False
 
     turn_start = getattr(state, 'turn_start_timestamp', 0) or 0
-    entered = obj.entered_zone_at
-    sick = entered >= turn_start if turn_start else entered == state.timestamp
+    flag = bool(obj.state.summoning_sickness)
+    if not turn_start:
+        sick = obj.entered_zone_at == state.timestamp and flag
+    else:
+        since = max(obj.entered_zone_at, getattr(obj.state, '_controlled_since', obj.entered_zone_at))
+        sick = since >= turn_start or (flag and obj.controller != _active_player(state))
     return sick and not has_ability(obj, 'haste', state)
+
+
+def _active_player(state: GameState) -> Optional[str]:
+    """The player whose turn it is: ``state.active_player``, which the turn
+    manager sets as each turn begins, or the turn manager's own record when
+    only that was set (a harness that stamps the turn by hand)."""
+    if state.active_player:
+        return state.active_player
+    game = getattr(state, '_game', None)
+    turn_manager = getattr(game, 'turn_manager', None)
+    return getattr(turn_manager, 'active_player', None)
 
 
 def _may_spend(restriction: Optional[RestrictionFn], for_card: Any) -> bool:
