@@ -7,12 +7,14 @@ so every decision, a choice included, goes through ``apply``.
 from __future__ import annotations
 
 import asyncio
+import pickle
 import random
 from collections import Counter
+from typing import Optional
 
 import pytest
 
-from src.ai.core.fork import fork, state_digest
+from src.ai.core.fork import _dumps, fork, state_digest
 from src.cards.finance import FINANCE_CARDS, FINANCE_DECKS
 from src.engine import finance_actions as A
 from src.engine.finance import setup_finance_player
@@ -202,8 +204,17 @@ def _absent(game, d) -> list:
     return out
 
 
-def _play_checked(k: int, fork_every: int, fork_cap: int) -> dict:
-    """Game ``k``, two random-legal seats, every decision checked; returns what it met."""
+def _forks(game, n: int):
+    """``n`` forks of ``game``. ``fork`` is a dump and a load, so one dump is loaded ``n`` times: the load is
+    half a fork's cost, and the slow run below forks every enabled action of every decision."""
+    blob = _dumps(game)
+    return (pickle.loads(blob) for _ in range(n))
+
+
+def _play_checked(k: int, fork_every: int, fork_cap: Optional[int]) -> dict:
+    """Game ``k``, two random-legal seats, every decision checked; returns what it met. Every
+    ``fork_every``-th decision applies its enabled actions to forks: all of them when ``fork_cap`` is None,
+    else a random sample of at most ``fork_cap``."""
     deck_a, deck_b = _pairing(k)
     game = deal(deck_a, deck_b, 9000 + k)
     A.start(game)
@@ -230,8 +241,8 @@ def _play_checked(k: int, fork_every: int, fork_cap: int) -> dict:
                 assert result.reason == action.disabled_reason, (d, action, result.reason)
         assert digest(game) == before, d
         if met["decisions"] % fork_every == 0:
-            for action in rng.sample(enabled, min(len(enabled), fork_cap)):
-                copy = fork(game)
+            tried = enabled if fork_cap is None else rng.sample(enabled, min(len(enabled), fork_cap))
+            for action, copy in zip(tried, _forks(game, len(tried))):
                 assert A.apply(copy, action).ok, (d, action)
                 met["forked"] += 1
         assert A.apply(game, rng.choice(enabled)).ok
@@ -242,7 +253,7 @@ def _play_checked(k: int, fork_every: int, fork_cap: int) -> dict:
     return met
 
 
-def _property_run(games: range, fork_every: int, fork_cap: int) -> None:
+def _property_run(games: range, fork_every: int, fork_cap: Optional[int]) -> None:
     seats = {0: Counter(), 1: Counter()}
     most: dict[str, int] = {}
     decisions = forked = over = 0
@@ -268,5 +279,5 @@ def test_legal_actions_and_apply_agree_over_22_random_games():
 
 @pytest.mark.slow
 def test_legal_actions_and_apply_agree_over_66_random_games():
-    """Each served deck in each seat six times, checked as the 22-game run checks."""
-    _property_run(range(66), fork_every=4, fork_cap=6)
+    """Each served deck in each seat six times; every enabled action of every decision applied to a fork."""
+    _property_run(range(66), fork_every=1, fork_cap=None)
