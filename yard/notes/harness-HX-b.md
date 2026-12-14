@@ -38,9 +38,17 @@ measure ran on the second machine (seats `hx-b*` under its build folder), at mos
 Theory first (notes, 05:15), then 300 Hard runs (150 for the live games) by the greedy rung on the trunk's games after
 the join, carried at 0.3 of the top. C / U / R is the chance a given card is shown in a run; R and B for relics.
 
-POOL_TABLE
+| Game (trunk, after the join) | Pool C / U / R | Chance C / U / R | By the end of Act 1 | Relics | Named slots | The band at A3 |
+|---|---|---|---|---|---|---|
+| Slay the Spire (POOL_REFERENCE) | 18-20 / 33-36 / 16-19 | 92-94% / 62-65% / 44-50% | 58-62% / 28-30% / 22-26% | 15% / 27% | none | (the reference) |
+| Her Mark (6 runs; the hand measure's 300) | 30 / 55 / 15 | 84 / 49 / 62% (84 / 49 / 63%) | | 42 / 53% (45 / 54%) | none | passes |
+| The King Below (delve) | 11 / 7 / 4 | 89 / 88 / 96% | 48 / 52 / 78% | none | opening 100%, Bench 67% | fails U (a pool of 14 would do), R (8), the opening |
+| The Last Train | 10 / 14 / 4 | 93 / 69 / 97% | 67 / 38 / 80% | 45% | none | fails U (15), R (9) |
+| Everybody Back In (beast) | 18 / 22 / 9 | 62 / 35 / 16% | (one act) | 26% | opening relics 100% | fails the opening slot alone |
+| Mothlight (outside the stages) | 8 / 7 / 4 | 96 / 91 / 98% | 62 / 55 / 83% | 71 / 100% | opening lanterns 100% | fails U, R, relics, boss relics, the slot |
+| Only Skating | 2 / 1 / 0 | (no mechanic on the trunk: one fight) | | | | not read |
 
-Where the hand measure and I were wrong: POOL_WRONG
+Where the hand measure and I were wrong: my theory held on the four games with a pack (delve, last-train, beast, Her Mark) within a point or two. The hand measure counted the named slots in its draw; read apart, delve's drawn uncommons and rares fall a point or two (89 / 88 / 96 against 90 / 89 / 98) and beast's relics from 41% to 26%. I was wrong twice on the way, each mended with a test: a boss's offers were named by its map stop ("stop:last"), and a relic only a slot ever shows sat in its group's pool at 0%, which read Mothlight's relics at 62% (71% mended). The played chance and the even draw part only where a small pool is shown several at once (rares of 4: 96-97% played against 90-92% plain, 97% when each choice draws its cards different), which the report says beside the number.
 
 The band and its class. A band, not a gate and not an advisory: LN332, LN335 and LN340 are kept complaints naming a state
 that can fail, and LN334 (loose) gives the line's rule; the owner gave no number, so the line is a proposal
@@ -51,7 +59,7 @@ words are "again and again"; the repeats follow from the same offers against the
 are read only. A named slot (a source showing the same stated list every run: delve's opening, its Bench) is read apart
 and fails where it shows in more runs than the line.
 
-What each live game reads: POOL_GAMES
+What each live game reads: delve, at A3 now, meets the band at its next gate and fails it on the trunk's pool (its pool lane's 96 cards read 42 / 33 / 43% by the hand measure, which passes, but its opening slot still fails until the opening draws); last-train and beast read the census at T5 as advisory (it lists, fails nothing) and meet the band at A3; only-skating is read once it has a pack; no game is stranded at a stage it has passed: the band runs at A3 and A6 alone, which no live game has passed.
 
 ### Temper, read
 
