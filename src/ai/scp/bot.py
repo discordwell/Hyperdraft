@@ -16,6 +16,27 @@ the targets a strong player runs first (``insurgency_prior``). It plans with ``p
 disables a run on a face-down anomaly that a trap the belief allows would burn it out on.
 
 Both factions' end-of-turn discard is ``planner.choose``: each card scored in each world.
+
+Budgets (``BUDGETS``, by faction and tier; PLAN §1.4: a whole Hard turn under 3 s at p95 on the suite box,
+re-plans included). Each number is copies a plan spends: ``search_nodes`` in its search world plus
+``replay_lines`` in each other world.
+
+- Per-call costs (median of 7, turns 4, 8 and 12 of three seeded games, this Mac at load 12 to 15, after
+  the cached ``renumber``): a fork 2.9 to 3.3 ms, ``fork_world`` 3.1 to 3.8 ms, ``apply`` 0.05 ms,
+  ``legal`` 0.03 to 0.05 ms, ``state_digest`` with facts 0.9 to 1.0 ms (0.33 to 0.36 ms of it the digest),
+  the Foundation's evaluation 0.04 ms and its threat 0.4 to 4.9 ms, the Insurgency's evaluation (with its
+  ``opportunity``, a threat) 0.6 to 5.0 ms, a redeal 0.3 to 0.6 ms. A copy so costs 4 to 10 ms here; the
+  suite box runs about three times slower per core (a shard there gets a whole core: CPU time equals wall).
+- PLAN's presets (Hard 298 copies, beam 16): a Hard Foundation turn took 15.7 s and a Hard Insurgency turn
+  27.0 s at p95 on the box (hard against random, run seed 101, 4 pairs), about 25 ms a copy, and the
+  Insurgency plans again after every run, so its turn is several plans. Since the plans of a turn share a cap
+  that never falls below the plan's own search nodes when those are under 96 (``PlannerBot._next_budget``),
+  each re-plan here gets the whole budget.
+- Foundation 48/4/4/4 and Insurgency 24/3/4/3 (60 and 33 copies): 6.0 s and 4.5 s at p95 (hard against
+  random, 10 pairs, CPU time equal to wall time). Halved again to the numbers below. A beam of 3 or 4 reaches
+  a 4-action turn's second action; the Insurgency's ``opportunity`` prices the rest, and all 18 puzzle
+  positions pass at Hard over bot seeds 0 to 4 and at Regular.
+- Regular is the same bot with about half the Hard budget.
 """
 from __future__ import annotations
 
@@ -37,10 +58,10 @@ TIERS = ("regular", "hard")
 # SCP's own budgets (PLAN §1.4: a port unit sets them from its measured costs); how each was set is in
 # the module docstring's "Budgets".
 BUDGETS = {
-    scp.FOUNDATION: {"regular": Budget(search_nodes=24, beam=3, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-                     "hard": Budget(search_nodes=48, beam=4, worlds=4, replay_lines=4, wall_ceiling_s=HARD.wall_ceiling_s)},
-    scp.INSURGENCY: {"regular": Budget(search_nodes=12, beam=2, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-                     "hard": Budget(search_nodes=24, beam=3, worlds=4, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s)},
+    scp.FOUNDATION: {"regular": Budget(search_nodes=12, beam=2, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+                     "hard": Budget(search_nodes=24, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s)},
+    scp.INSURGENCY: {"regular": Budget(search_nodes=8, beam=2, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+                     "hard": Budget(search_nodes=16, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s)},
 }
 EVALUATION = Evaluation.load()
 INSURGENCY_EVALUATION = InsurgencyEvaluation.load()

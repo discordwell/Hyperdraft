@@ -9,10 +9,13 @@ Black Lodge Cell, seed 1014, still running at 200). So ``turns`` is
 ceil(1.5 x 44) = 66 half-turns. ``decisions`` counts bot calls: one ``take_turn``
 per half-turn in an all-legacy game, which never reaches it; in a game with a
 port bot, one call per port decision and per legacy ``act``. The most calls in
-one game, measured 2026-12-13 over SCP-6's step-9 runs (24 pairs each of hard
-against random, regular against legacy and hard against legacy) and 20 pairs of
-random against random, was 381 (hard against random, a game drawn at the turn
-cap); ``decisions`` is ceil(1.5 x 381) = 572.
+one game: 381 over SCP-6's step-9 runs (2026-12-13; 24 pairs each of hard
+against random, regular against legacy and hard against legacy, the new bot on
+the Foundation only, and 20 pairs of random against random), and 364 over
+SCP-7's tuning runs (2026-12-14, run seed 101; 24 pairs of hard against legacy,
+24 of regular-foundation against legacy, 14 of hard against random with the new
+bot on both factions), each a game drawn at the turn cap. ``decisions`` is
+ceil(1.5 x 381) = 572, from the larger.
 
 Bots.
 
