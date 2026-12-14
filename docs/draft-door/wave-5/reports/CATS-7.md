@@ -379,6 +379,7 @@ Reruns (`<scratch>/reruns.out`): at the base checkout, the recording id and the 
 - **CATS-10 / CATS-8, the first decision of a deck pair** builds Regular's per-pair tables for both seats inside Hard's rollouts (about 4.5 ms each); a server may warm them before the first timed decision.
 - **The integration (CATS-8's corpus, T-owner of the recordings):** the Cats recording and the Cats walk change from the first round whose trick empties a hand (above); re-record and re-walk on the merged head.
 - **Whoever owns `cats_core.py` next:** a public function for what a hypothetical claim of given cards into a pile would score (`plans._forced_gain` builds a `CatsState` by hand to ask it, and CATS-8's server computes the claim preview the same way), for example `claim_gain(state, seat, cards, pile) -> int`.
+- **Whoever owns `cats_core.py` next, for Hard's time margin (round 3):** about 40% of a Hard decision's time is in `cats_core._active` and `CatsState.spec` (`<scratch>/r3/prof_hard.out`: `_active` 3.37 s of 10.9 s cumulative, `spec` 1.42 s over 3.7 million calls). A faster version of either changes no choice and widens the 6 to 8 ms left under 50 ms. This unit's brief allows no such change to the core.
 - **No rule read wrong once Hard played it.** Gary the One-Eyed Tabby's `SneakyPrinted` (CATS-6's note) is unchanged and stays CATS-10's retune.
 - **The legacy Hard tier still reads the hidden hand** (frozen), so criterion 1 is judged against a bot that sees more than Hard.
 
@@ -467,3 +468,96 @@ This round changed no file under `src/`, `tests/` or `scripts/`: `git diff --sta
 ### Round 2 in one line
 
 Hard is unchanged. Criterion 3a stays not met on run seed 1 (0.945; the hidden-card search scores 0.976). Over 500 tuning pairs, the same search leads Hard by only 0.0055 [-0.011, +0.021]. No honest design I measured, including one with no time bar, beats Hard or Regular against random-legal. The coordinator decides 3a.
+
+## Round 3 (the fixer)
+
+The verifier's round 2 (`<scratch>/verify-r2.md`) failed the unit on criterion 3a again and added two notes. Round-3 files are in `<scratch>/r3/`. This round changed no file under `src/`, `tests/` or `scripts/`, and Hard is the design that played every seed-1 run (`669ecf867`). Run seed 1 was not played with any new design.
+
+### Finding 1 (blocks): criterion 3a against random-legal
+
+**Reproduced.** At `ef9adc5aa`, `PYTHONPATH=. nice -n 19 python3 scripts/ladder.py run --game cats --a hard --b random --pairs 200 --out <scratch>/r3/repro_hard_vs_random.json` printed `paired share of hard: 0.945, 95% interval [0.922, 0.965] over 200 pairs` and `378 won, 22 lost, 0 drawn`. Its 400 games equal round 1's `proof/hard_vs_random.json` in seed, digest and outcome, 400 of 400. `ladder.py bar` on it printed `fail 3a against random-legal: ... needs share >= 0.950` and exited 1. The finding is real as measured.
+
+**Why there is no code change.** Rounds 1 and 2 built and measured every candidate the brief and both verifiers named. None beat Hard as built against random-legal on the tuning seeds (round 2's table). Round 3 tested the other explanation: that the seed-1 gap belongs to seed 1's 200 pairs, not to Hard. I played Regular, Hard as built and the hidden-card search on the same games on 20 run seeds that no design was tuned on, 111 to 130, 50 pairs each (`<scratch>/r3/probes/heldout.sh`, run from a copy of this head's `src`, `scripts` and `data`; outputs in `r3/heldout/`). Then I pooled them with round 2's seeds 101 to 110 and with seed 1 (`r2/probes/paired.py`, a paired bootstrap that resamples pairs; `r3/paired_heldout.out`, `paired_pool.out`, `paired_all31.out`):
+
+| Seeds | Pairs | Hidden-card search | Hard | Regular | Search minus Hard, 95% interval |
+|---|---:|---:|---:|---:|---|
+| 111-130 (held out) | 1000 | 0.9680 | 0.9577 | 0.9553 | +0.0103 [-0.0003, +0.0208] |
+| 101-130 (tuning and held out) | 1500 | 0.9668 | 0.9582 | 0.9570 | +0.0087 [-0.0002, +0.0173] |
+| 1 and 101-130 (every game measured) | 1700 | 0.9679 | 0.9566 | 0.9550 | +0.0113 [+0.0031, +0.0194] |
+| 1 (the proof seed) | 200 | 0.976 | 0.945 | 0.940 | +0.0312 [+0.0075, +0.0550] |
+
+Per held-out seed, the search scores from 0.930 to 1.000 and Hard from 0.930 to 0.985. On 11 of the 20 seeds, Hard scores at or above the search.
+
+How often 200 pairs show a gap as large as seed 1's (`r3/probes/draw200.py`, 20,000 draws of 200 pairs from the pooled pairs, `r3/draw200.out`): 3.7% of draws from seeds 101-130 show the search 0.031 or more ahead (4.5% from the held-out seeds alone). 16.5% show it more than 0.02 ahead (18.9%).
+
+What this shows:
+
+- Over all 3400 games measured, Hard trails the hidden-card search by 0.011. The whole 95% interval, [0.003, 0.019], lies under the 0.02 that the Cats reading allows. Over the same games, Hard's share is 0.9566, above the flat 0.95.
+- Seed 1's 200 pairs fail both readings. A 200-pair sample shows a gap that large about once in 25 draws.
+- The gap is small but real. The search leads Regular by +0.0129 [+0.0047, +0.0210] over 1700 pairs, and Hard sits level with Regular (+0.0016 [-0.0015, +0.0047]). The search reads the other hand and the library order. Round 2's honest analogue, with no time bar, showed no gain over Regular over 200 tuning pairs. That sample cannot see a 0.01 gain, so this report does not claim that no honest search can close part of it.
+
+**Status: 3a is still not met on run seed 1.** 0.945 is below the flat 0.95, and it trails the search by 0.031 on the same 400 games. I did not lower the bar, and the coordinator decides. The data for that decision are the table above: Hard is within 0.02 of the search over all 31 seeds measured together, and outside it on seed 1 alone.
+
+### Note 1: Hard's p95 time margin
+
+Hard's budget counts rollout steps, so its work per decision is fixed. The bench meters wall time, which also counts time spent waiting for a core. The readings in this round:
+
+| Run | Load (1 min, before and after) | Hard p95, bench meter |
+|---|---|---:|
+| The reproduction above, against random-legal | 49.5, then 36.1 | 49.9 ms |
+| Proof run against legacy | 13.0, 12.8 | 44.1 ms |
+| Proof run against random-legal | 12.8, 12.8 | 43.0 ms |
+| Proof run against Regular | 12.8, 11.6 | 44.9 ms |
+| Proof run, Hard against Hard | 11.6, 13.9 | 48.9 ms |
+| Held-out runs, 50 pairs, four at once (seeds 111, 116, 121, 126) | up to 60 | 82.8 to 88.3 ms |
+| Held-out runs, 50 pairs, one at a time (16 seeds) | not logged per run | 42.7 to 57.3 ms, and 131.1 ms on seed 125 |
+
+Measured directly over the 400 games against legacy (`r3/probes/kinds_cpu.py legacy 200`, load 21.0 before and 16.1 after), as wall time and as the deciding thread's CPU time:
+
+| Decision kind | n | Wall p50 | Wall p95 | CPU p50 | CPU p95 |
+|---|---:|---:|---:|---:|---:|
+| All | 5,336 | 0.83 ms | 42.29 ms | 0.83 ms | 42.13 ms |
+| Pounce (main) | 1,627 | 0.09 ms | 43.77 ms | 0.09 ms | 43.33 ms |
+| Counter (respond) | 1,652 | 1.75 ms | 43.92 ms | 1.75 ms | 43.69 ms |
+| Claim (choice) | 1,736 | 0.18 ms | 1.06 ms | 0.18 ms | 1.05 ms |
+| One action | 321 | 0.04 ms | 1.77 ms | 0.04 ms | 1.76 ms |
+
+Every proof run's reading is under 50 ms, so criterion 5 is met as the brief reads it. A Hard decision's own work is about 42 to 44 ms at p95, which leaves 6 to 8 ms. The held-out runs read over 50 ms 3 times in 16 when run one at a time (seeds 124, 125 and 128). I did not measure CPU time in those runs. My guess, since the work is fixed by the step budget, is that the excess was time spent waiting for a core while other processes loaded the Mac.
+
+I did not change the budget. Trimming `HARD.steps` changes Hard's choices, so every seed-1 run would have to be played again by a new design, 3b among them (0.564, 0.014 above its 0.55 line). Round 1 measured `steps=540` at 0.580 against Regular, against 0.585 at 600, on the first kept design (step 4's table). That is the trim to use if the coordinator wants more margin on this Mac. A server on a loaded host needs CATS-10's wall ceiling either way. The profile of a Hard decision (`r3/prof_hard.out`) puts about 40% of its time in `cats_core._active` and `CatsState.spec`. Making those faster changes no choice, but this unit's brief allows only three changes to `cats_core.py`, so it is a line under "Breaks for others", not a change here.
+
+### Note 2: the brief's step-1 grep
+
+The brief is the coordinator's file, not one of this unit's, so I did not edit it. The word match is the proof: `git grep -nw _printed HEAD -- src tests scripts` prints nothing and exits 1 (rerun at `ef9adc5aa`).
+
+### A deviation in this round
+
+The brief runs ladder runs and probes one at a time. I started the held-out measurement as four workers at once. After about 3 minutes I stopped three of them by their process ids (no output of a stopped run was kept) and ran the remaining seeds one at a time. Seeds 111, 116, 121 and 126 finished in that parallel start. Their outcomes do not depend on load, since Hard and the search spend steps, not time, but their p95 lines (82.8 to 88.3 ms) were measured under that load.
+
+### Every proof, rerun in round 3
+
+I reran every proof at `ef9adc5aa`, whose code is that of `669ecf867`, one at a time under `nice` (`<scratch>/r3/probes/proofs.sh`, round 2's script with its outputs in `r3/proof/` and the direct timing measured as CPU time too):
+
+1. **Tests twice:** `601 passed in 71.50s`, then `601 passed in 70.49s`. The sorted per-id outcomes are identical (`cmp` exit 0, 601 ids). `git diff 876b2401..HEAD -- tests/cards/cats` is 0 lines.
+2. **The regression tests bite.** With the base's `cats_core.py` and `cats_adapter.py` reverse-applied, the 7 tests give `7 failed, 73 deselected`: the four refill tests (five cases), the players'-words test and `test_legacy.py`'s replay test. After `git checkout --` of both files, they give `7 passed`. The registry replay test with only the adapter reversed gives `1 failed`; restored, `1 passed`. `git status --short` was empty after each restore.
+3. **The bar.** All five ladder runs and the ceiling equal round 1 game for game, 400 of 400 in seed, digest and outcome each:
+   - Against legacy: 0.834 [0.801, 0.865], 330 won, 63 lost, 7 drawn.
+   - Against random-legal: 0.945 [0.922, 0.965], 378 won, 22 lost.
+   - Against Regular: 0.564 [0.540, 0.589], 224 won, 173 lost, 3 drawn.
+   - Floor: 0.511 [0.487, 0.536], half-width 2.4 points.
+   - Regular against random-legal: 0.940 [0.917, 0.963].
+   - The ceiling: `mc N=30 pairs 200 seeds [1]: share 0.9762 W390 L9 D1`, cpu 499 s.
+   - No deck flagged against legacy. Errors: 0 in every run.
+
+   `ladder.py bar` prints pass for 1, 2, 3b and 5, `fail 3a against random-legal: hard against random: 0.945 [0.922, 0.965] over 200 pairs; needs share >= 0.950`, and exits 1. Under the Cats reading: the upper bound 0.965 reaches 0.95, but 0.976 - 0.945 = 0.031 is more than 0.02, so 3a is not met.
+4. **Same view, same choice, and the puzzles:** `pytest tests/ai/cats/test_hard.py tests/ai/cats/test_puzzles.py -k hard -s` gives `30 passed, 178 deselected`. All 21 positions score 5/5 over bot seeds 0 to 4.
+5. **Time:** the two tables under Note 1. Every proof run's p95 is under 50 ms.
+6. **Digests:** `504 games; state differs 153; events differ 497; changed without an emptied hand (head, base): [], []`.
+7. **Lint:** `All checks passed!` on each of the 13 changed Python files.
+8. **`ci_quick.sh --base 876b2401... cats`:** `499 passed in 65.04s`, `ci_quick: cats passed.`, exit 0.
+9. **`python3 -c "import src.server.main"`:** exit 0.
+10. **suite_diff:** no file under `src/`, `tests/` or `scripts/` has changed since `after.head` (`669ecf867`), so the suite was not run again. `suite_diff.py` on the same files prints `17316 base ids, 17355 after, 42 differences`, byte for byte round 2's output (`r3/suite_diff.out`): the Cats recording, the renamed refill test, and 40 NEW ids, all passed.
+
+### Round 3 in one line
+
+Hard is unchanged. Criterion 3a is still not met on run seed 1 (0.945 against the search's 0.976). Over 1700 pairs on 31 run seeds, Hard trails the search by 0.011 [0.003, 0.019], inside the 0.02 the Cats reading allows, and seed 1's gap is a 1-in-25 draw for 200 pairs. The coordinator decides 3a.
