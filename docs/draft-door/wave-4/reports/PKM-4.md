@@ -1,6 +1,6 @@
 # PKM-4 report: the person makes every Pokémon choice, the bot answers the same choices, Tools play, and Rare Candy reads the evolution line
 
-Branch `hd-w4/PKM-4`, base `360f486bf9d7b959676b83b138be66c6ae843623` (code as `hd-bots` `aeefe21f6`), code head `202791808c9387296626e035668a9bdfd97485ae` (this report is the commit after it). Scratch files named below are in the run's scratch folder under `hd/w4/PKM-4/`.
+Branch `hd-w4/PKM-4`, base `360f486bf9d7b959676b83b138be66c6ae843623` (code as `hd-bots` `aeefe21f6`), code head `750933d0c7ab3f854f3971d5cfc15a39e2edb319` after round 2 (this report is the commit after it). Every number below is measured at that code head unless it names another commit. Scratch files named below are in the run's scratch folder under `hd/w4/PKM-4/`.
 
 ## What a player or a caller sees now
 
@@ -32,8 +32,12 @@ Branch `hd-w4/PKM-4`, base `360f486bf9d7b959676b83b138be66c6ae843623` (code as `
 8. `0088cecc8d93b1e3a8f918fb176f096487c59620`: step 9. The modal, the board's card list, `canPlayCard`, the Ultra prompt.
 9. `49d810f08f8207fa071d6c496213c814f780577c`: step 10. The puzzle loader's docstrings.
 10. `291193a994b36eb093866462e79ee30680996547`: step 9's test. The not-"Cancel" check read `queryByText`, which throws on two matches at the base; it now reads every match, so it fails at the base on its own assertion.
-11. `202791808c9387296626e035668a9bdfd97485ae`: step 6's fix. With Beyond Ravnica decks the referee's `answer_open_choices` raised on a choice with plain option strings and a single heuristic pick (6 of 30 seeded guild games, 150 actions each: `string indices must be integers`, `'int' object is not iterable`). `chosen_ids` reads a plain option as its id, `default_answer` wraps a single pick, and another set's answer is recorded as given; a choice the referee cannot answer stays open, as at the base. The 30 games then raise nothing. Its test fails without the fix (`:186 assert [] == [['t-two']]`) and passes with it.
-12. This report.
+11. `202791808c9387296626e035668a9bdfd97485ae`: step 6's fix. With Beyond Ravnica decks the referee's `answer_open_choices` raised on a choice with plain option strings and a single heuristic pick (6 of 30 seeded guild games, 150 actions each: `string indices must be integers`, `'int' object is not iterable`). `chosen_ids` reads a plain option as its id, `default_answer` wraps a single pick, and another set's answer is recorded as given; a choice the referee cannot answer stays open, as at the base. The 30 games then raise nothing. Round 2 replaced its test (commit 13).
+12. `84980b7c148f6c905fb65c4ad072ee27e48697ef`: this report, round 1.
+13. `607cf42e5c0fca6947a14c132a722580a82a93aa`: round 2, finding 1. The referee's Beyond Ravnica test plays Tezzy's Test through `apply_action_id`, so the file collects at the base.
+14. `fa6f66c7e758166e2cf3c89351428f3cbf4a4f3c`: round 2, finding 3. The empty-Bench promotion marker that no game reaches is deleted.
+15. `750933d0c7ab3f854f3971d5cfc15a39e2edb319`: round 2, finding 4. The turn keeps the events of a promotion owed behind a person's choice; one new test.
+16. This report, round 2.
 
 Each step's tests went in with the step that makes them pass (the bot-chooser test's cases grew from Switch, Boss's Orders and Potion at step 2 to all six at step 5).
 
@@ -42,8 +46,8 @@ Each step's tests went in with the step that makes them pass (the bot-chooser te
 | File | + | − |
 |---|---|---|
 | `src/engine/pokemon_choices.py` (new) | 132 | 0 |
-| `src/engine/pokemon_turn.py` | 125 | 54 |
-| `src/engine/pokemon_combat.py` | 84 | 66 |
+| `src/engine/pokemon_turn.py` | 128 | 54 |
+| `src/engine/pokemon_combat.py` | 83 | 74 |
 | `src/cards/pokemon/sv_starter.py` | 251 | 455 |
 | `src/ai/pokemon/adapter.py` (`make_choice` only) | 28 | 11 |
 | `src/server/modes/pkm.py` | 57 | 20 |
@@ -59,8 +63,8 @@ Each step's tests went in with the step that makes them pass (the bot-chooser te
 | `tests/server/test_action_result.py` (`_reporting_session` only) | 10 | 1 |
 | `tests/test_pokemon_apply.py` (`:254`) | 2 | 1 |
 | `tests/test_pokemon_legality.py` (`:238`, a comment) | 1 | 1 |
-| `tests/test_pokemon_codex_playtest.py` (two new tests) | 60 | 1 |
-| `tests/test_pokemon_choices.py` (new) | 585 | 0 |
+| `tests/test_pokemon_codex_playtest.py` (two new tests) | 64 | 1 |
+| `tests/test_pokemon_choices.py` (new) | 623 | 0 |
 | `tests/test_pokemon_choices_server.py` (new) | 427 | 0 |
 | `tests/test_pokemon_choice_api.py` (new) | 119 | 0 |
 
@@ -104,13 +108,13 @@ def choice_kind(choice) -> PokemonChoice | None
 | `super_rod` | Pokémon and Energy in the discard | 0 to min(3, n) | the first min(3, n) | none | no |
 | `tool_holder` | your Pokémon without a Tool, Active first | 1 | `choose_tool_holder(pid, state)` | none | no |
 
-The promotion rule as built: `check_knockouts` finds every knocked-out Pokémon, sorts a bot seat's first (stable), and handles each still in play. `handle_knockout` opens `promote` when no choice is open; otherwise the seat waits in `combat_manager.promotions_owed`. A promotion's resolve opens the next owed one when no choice is open (a person's answer); **added**: `_await_human_choices` and the referee's `answer_open_choices` also open an owed promotion whenever no choice is open, so a promotion owed while a Trainer's choice was open is not lost.
+The promotion rule as built: `check_knockouts` finds every knocked-out Pokémon, sorts a bot seat's first (stable), and handles each still in play. `handle_knockout` opens `promote` when no choice is open; otherwise the seat waits in `combat_manager.promotions_owed`. A promotion's resolve opens the next owed one when no choice is open (a person's answer); **added**: `_await_human_choices` and the referee's `answer_open_choices` also open an owed promotion whenever no choice is open, so a promotion owed while a Trainer's choice was open is not lost, and both keep the events of one that resolves at once (a bot's, or one with a single Benched Pokémon). A knockout that decides the game (the last Prize taken, or no Pokémon left in play) promotes no one.
 
 ## Proofs
 
 **Step 0, at the base** (`step0_*.txt`). Every break reproduced as the brief lists (probe 1 to 8 in `step0_probe.txt`). Set A `317 passed, 8 xfailed`; Set B `148 passed, 7 xfailed`; puzzles `107 passed, 1 xfailed` (`pokemon-promote-one-prize`, "needs PKM-4"); `ci_quick --base 360f486bf… pokemon`: `400 passed, 15 xfailed … ci_quick: pokemon passed.`; ruff F over the files to edit: `All checks passed!`; `pokemon.base.json` equals `load_fixture("pokemon")` (42 snapshots, 0 differing).
 
-**1 and 2. Engine, bot and server regression tests.** Base run: `git diff 360f486bf..HEAD -- <the seven source files> | git apply -R`, then `PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider --tb=line tests/test_pokemon_choices.py tests/test_pokemon_choices_server.py tests/test_pokemon_codex_playtest.py`, then `git checkout -- <files>` (status clean after). Base: `32 failed, 14 passed in 4.96s`, every failure an assertion of the test's own (`proof_base_run_py.txt`). Head (`291193a99`), the same files plus `test_pokemon_choice_api.py`: `56 passed in 2.06s` (`proof_head_run_py.txt`); at `202791808` the referee file holds one more test, and the four files give `57 passed`.
+**1 and 2. Engine, bot and server regression tests.** Base run: `git diff 360f486bf..HEAD -- <the seven source files> | git apply -R`, then `PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider --tb=line tests/test_pokemon_choices.py tests/test_pokemon_choices_server.py tests/test_pokemon_codex_playtest.py`, then `git checkout -- <files>` (status clean after). Base: `34 failed, 14 passed in 5.02s`, and each of the 34 failure lines is an assertion of the test's own (`r2/base_run_py_final.txt`). Head, the same files plus `test_pokemon_choice_api.py`: `58 passed in 2.21s` and `58 passed in 2.15s`. (Round 1 reported `32 failed, 14 passed`, measured at `291193a99`; at `202791808` the referee file stopped collecting at the base, which round 2 fixed.)
 
 | Test (`tests/test_pokemon_choices.py`) | Base | Head |
 |---|---|---|
@@ -119,6 +123,7 @@ The promotion rule as built: `check_knockouts` finds every knocked-out Pokémon,
 | `test_the_person_promotes_after_a_knockout` | `:195` Active Spot not empty | passed |
 | `test_a_bots_promotion_is_answered_before_the_persons_opens` | `:236` the person's Active promoted by the engine | passed |
 | `test_two_people_promote_one_after_the_other` | `:257` | passed |
+| `test_a_promotion_owed_behind_a_persons_choice_keeps_its_events` (round 2) | `:305` Squirtle still Active: the Switch choice is never answered | passed |
 | `test_no_promotion_once_the_last_prize_is_taken` | `:286` Lapras promoted | passed |
 | `test_nest_ball_asks_for_one_basic_by_name_or_none[pidgey, none]` | `:312` Lapras benched | passed |
 | `test_ultra_ball_asks_the_two_discards_then_the_search` | `:342` the hand lost Potion and Switch | passed |
@@ -159,33 +164,34 @@ Each card test also checks that the play answers `(True, "")` within 1 s, that u
 
 The faces and rows test, the pick of exactly 2, and both board renders (the setup state at turn 0 with no Active, the promotion with the viewer's Active empty) pass at the base too, as the brief expects. Head (`proof4_head.txt`): `Test Files 2 passed (2)`, `Tests 10 passed (10)`. `npx tsc --noEmit`: no output.
 
-**5. The referee** (`tests/test_pokemon_codex_playtest.py::test_the_referee_answers_a_trainers_choice_with_the_cards_pick`). Base run (with the source reversal above): `:160 assert PendingChoice(choice_type='target', … prompt='Switch your Active Pokemon with which Benched Pokemon?' …) is None`. Head: passed; the entry's `choices` is `[(seat, "switch", ["Lapras"])]`. The determinism test passes. `test_the_referee_answers_another_sets_choice_or_leaves_it_open` covers commit 11. A smoke run of 30 Beyond Ravnica referee games (each guild against the next, seeds 1 to 3, 150 actions) raises nothing at the head and ends with no choice open; it answered 13 kinds, among them 24 `pkm_target_choice` and 4 `pkm_modal_with_callback`.
+**5. The referee** (`tests/test_pokemon_codex_playtest.py::test_the_referee_answers_a_trainers_choice_with_the_cards_pick`). Base run (with the source reversal above): `:160 assert PendingChoice(choice_type='target', … prompt='Switch your Active Pokemon with which Benched Pokemon?' …) is None`. Head: passed; the entry's `choices` is `[(seat, "switch", ["Lapras"])]`. The determinism test passes. `test_the_referee_answers_another_sets_choices` covers commit 11: it plays Tezzy's Test (Beyond Ravnica) through `apply_action_id`. Base: `:193 assert PendingChoice(choice_type='pkm_modal_with_callback', …) is None`. With the referee and `pokemon_choices.py` of `291193a99`: `TypeError: 'int' object is not iterable` (the bug commit 11 fixed). Head: passed. A smoke run of 30 Beyond Ravnica referee games (each guild against the next, seeds 1 to 3, 150 actions) raises nothing at the head and ends with no choice open; it answered 13 kinds, among them 24 `pkm_target_choice` and 4 `pkm_modal_with_callback`.
 
 **6. Nothing deleted has a caller.** `git grep -n -e _choose_ai_ -e _choose_promotion HEAD -- .claude .codex scripts prompts Makefile deploy.sh Dockerfile src frontend/src tests` prints nothing (exit 1); at the base, 8 lines in `sv_starter.py` and 2 in `pokemon_combat.py`. `git grep -nE "(choose_setup_active|choose_promote|choose_boss_target|choose_potion_target|choose_nest_ball_target)" HEAD -- src/engine src/cards/pokemon src/server` prints nothing (exit 1); 19 lines at the base. `PokemonSeatBots` defines `__init__`, `take_turn`, `make_choice`. `_auto_place_basics` is gone too (no caller outside `pokemon_turn.py` at the base).
 
 **7. One way to open a choice.** `git grep -n create_choice_and_resolve -- src/cards/pokemon/sv_starter.py 'src/engine/pokemon_*.py' src/server/modes/pkm.py` prints `src/engine/pokemon_choices.py:22` (the import) and `:81` only; 6 lines at the base, all in `sv_starter.py`.
 
-**8. Lint.** `ruff check --isolated --select F` over the 16 Python files edited or added: `All checks passed!` at `202791808` (the base versions of the edited files: `All checks passed!`).
+**8. Lint.** `ruff check --isolated --select F` over the 16 Python files edited or added: `All checks passed!` at the code head (the base versions of the edited files: `All checks passed!`).
 
 **9. Pokémon tests, three runs** (`proof9_*`):
 
-- Set A: `370 passed, 7 xfailed` three times, the same ids each run (the base's 317 plus 52 new tests plus the promotion puzzle; 8 xfailed → 7).
+- Set A: `371 passed, 7 xfailed` three times, the same ids each run (the base's 317 plus 53 new tests plus the promotion puzzle; 8 xfailed → 7).
 - Set B: `148 passed, 7 xfailed` three times, the same ids each run (as at the base).
 - `tests/ai/pokemon/test_puzzles.py -rxX`: `108 passed` twice, no xfail.
-- `scripts/ci_quick.sh --base 360f486bf… pokemon`: exit 0, `453 passed, 14 xfailed`, frontend `Test Files 66 passed (66)`, `Tests 572 passed (572)`, build OK, `ci_quick: pokemon passed.` (400 + 52 new + 1 puzzle = 453).
+- `scripts/ci_quick.sh --base 360f486bf… pokemon`: exit 0, `454 passed, 14 xfailed`, frontend `Test Files 66 passed (66)`, `Tests 572 passed (572)`, build OK, `ci_quick: pokemon passed.` (400 + 53 new + 1 puzzle = 454).
 
 **10. Imports.** `python3 -c "import src.server.main"`: exit 0. `python3 -m scripts.play.pokemon_codex_match --help`: exit 0.
 
 **11. The recording.** See the next section.
 
-**12. suite_diff.** Made by the run's `remote_suite.sh` (`SUITE_TOOLS=…/hd/base4`) on the Linux suite box for the committed code head `202791808`, then `suite_diff.py base.xml after.xml --deleted --direct base_direct.txt after_direct.txt` (`suite_diff.txt`):
+**12. suite_diff.** Made by the run's `remote_suite.sh` (`SUITE_TOOLS=…/hd/base4`) on the Linux suite box for the committed code head `750933d0c` (`after.head`), then `suite_diff.py base.xml after.xml --deleted --direct base_direct.txt after_direct.txt` (`suite_diff.txt`):
 
-- pytest's last line: `253 failed, 15665 passed, 216 skipped, 161 xfailed` (the base files: `253 failed, 15612 passed, 216 skipped, 162 xfailed`).
-- `16243 base ids, 16295 after, 53 differences`: 52 `NEW … passed` (this unit's tests, listed in the next section) and one `CHANGED tests.ai.pokemon.test_puzzles::test_expected_action_is_legal[pokemon-promote-one-prize]: skipped -> passed` (the xfailed promotion puzzle; the box's XML records an xfail as skipped).
+- pytest's last line: `254 failed, 15665 passed, 216 skipped, 161 xfailed` (the base files: `253 failed, 15612 passed, 216 skipped, 162 xfailed`).
+- `16243 base ids, 16296 after, 55 differences`: 53 `NEW … passed` (this unit's tests, listed under "Test ids whose outcome changed"); `CHANGED tests.ai.pokemon.test_puzzles::test_expected_action_is_legal[pokemon-promote-one-prize]: skipped -> passed` (the xfailed promotion puzzle; the box's XML records an xfail as skipped); and `CHANGED tests.test_scp_actions::test_fork_is_independent_and_cheap: passed -> failure`, which is flaky (below).
 - No id deleted (no test file deleted). The direct-run exit codes are identical (`diff base_direct.txt after_direct.txt` prints nothing).
 - `tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[pokemon]` is not among the differences: on the box it fails at the base already (the open item this wave names), so its change shows only on this machine (below).
-- Reruns of the differing ids on this machine: the promotion puzzle `1 xfailed`, `1 xfailed` in `hd-bots` and `1 passed`, `1 passed` at the head; the four new files `57 passed` twice at the head (the new ids do not exist at the base). None changed between runs of one commit, so none is flaky.
-- An earlier box run at `291193a99` (before commit 11) gave `52 differences` (51 new, the same puzzle); its files are kept apart in scratch (`run1_291193a99/`).
+- Reruns on this machine: the promotion puzzle gave `1 xfailed` twice in `hd-bots` and `1 passed` twice at the head; the four new files gave `58 passed` twice at the head (the new ids do not exist at the base).
+- **Flaky, does not count:** `tests/test_scp_actions.py::test_fork_is_independent_and_cheap`. On the box it failed `assert 15.09894011542201 <= 15`: the median wall time of an SCP fork at turn 8 has to stay at or under 15 ms. Here it gave `1 passed` twice in `hd-bots` and `1 passed` twice at the head, with medians of 3.3 to 3.8 ms. It loads none of the modules this unit changed (checked through `sys.modules` after importing the test), and no SCP file differs from the base. On the box the same test took 0.175 s at the base, 0.240 s at `291193a99` (passed) and 0.360 s at this head (failed), so the box ran slower during this run.
+- Earlier box runs: at `291193a99`, `52 differences` (`run1_291193a99/`); at `202791808`, `53 differences` (round 1).
 
 ## Recording differences, per step
 
@@ -202,13 +208,13 @@ Recorded with the recorder at the base, `PYTHONHASHSEED=0 python3 -m tests.serve
 | 8 | none | The recorded game plays no Rare Candy with no Stage 1 left | |
 | 9, 10, head | none | Client, prompt and test files only | |
 
-Counterfactuals were recorded in a temporary detached worktree in scratch at each step's commit, with that commit's `src`/`scripts` diff reversed (`git diff <c>^ <c> -- <files> | git apply -R`), then restored and removed. The head was recorded twice at `291193a99`: the two files are byte-identical and equal step 8's; recorded again at `202791808`, it is byte-identical to them. Snapshot counts: base 42 (= the fixture), head 116. No recording is committed; `tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[pokemon]` is changed on purpose, for the integration to re-record.
+Counterfactuals were recorded in a temporary detached worktree in scratch at each step's commit, with that commit's `src`/`scripts` diff reversed (`git diff <c>^ <c> -- <files> | git apply -R`), then restored and removed. The head was recorded twice at `291193a99`: the two files are byte-identical and equal step 8's; recorded again at `202791808`, and twice at the round-2 code head (`pokemon.r2a.json`, `pokemon.r2b.json`), it is byte-identical to them. Snapshot counts: base 42 (= the fixture), head 116. No recording is committed; `tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[pokemon]` is changed on purpose, for the integration to re-record.
 
 `tests/server/test_client_state_snapshots.py` on this machine: base checkout (`hd-bots` at `360f486bf`) `14 passed`; head `1 failed, 13 passed`, the failure `pokemon: snapshot 8 (decision, human viewer) differs at .state.players.#2.library_size: 42 != 43` (the Nest Ball choice, step 4). `tests/test_build_yard.py` reads nothing this unit touched (the YARD build script and workspace), so it was not run.
 
 ## Test ids whose outcome changed, and tests edited
 
-- 52 new ids, all passed: `tests/test_pokemon_choices.py` (27), `tests/test_pokemon_choices_server.py` (13), `tests/test_pokemon_choice_api.py` (10), `tests/test_pokemon_codex_playtest.py::test_the_referee_answers_a_trainers_choice_with_the_cards_pick` and `::test_the_referee_answers_another_sets_choice_or_leaves_it_open` (2).
+- 53 new ids, all passed: `tests/test_pokemon_choices.py` (28), `tests/test_pokemon_choices_server.py` (13), `tests/test_pokemon_choice_api.py` (10), `tests/test_pokemon_codex_playtest.py::test_the_referee_answers_a_trainers_choice_with_the_cards_pick` and `::test_the_referee_answers_another_sets_choices` (2).
 - `tests/ai/pokemon/test_puzzles.py::test_expected_action_is_legal[pokemon-promote-one-prize]`: xfailed → passed (the engine now opens the promotion the position asks for). Its `after: [PKM-4]` stays.
 - `tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[pokemon]`: passed → failed on this machine, on purpose (the recording above). On the Linux suite box it already fails at the base.
 - `tests/test_pokemon_apply.py::test_play_conditions` (edited, passed → passed): its `# no Wartortle` line asserted the old rule; it now expects `None`.
@@ -218,7 +224,7 @@ Counterfactuals were recorded in a temporary detached worktree in scratch at eac
 
 ## What the brief asked that I did not do, or did otherwise
 
-- The opening tests use other seeds than the brief's seed 5. At seed 5 the Fire seat's opening hand holds one Basic (Growlithe), so its opening is not asked (one possible answer). The engine test uses seed 2 (Fire holds Growlithe then Pidgey); the server test sets `tests.server.test_mode_loop.SEED` to 8 for its match (the human holds Squirtle, Squirtle, Lapras).
+- Proof 1's opening test, in the brief "the opening, seed 5", uses a seed whose opening hand holds two or more Basics: seed 2 for the engine test, seed 8 for the server test. At seed 5 the Fire seat's opening hand holds one Basic (Growlithe), so its opening is not asked (one possible answer). The engine test uses seed 2 (Fire holds Growlithe then Pidgey); the server test sets `tests.server.test_mode_loop.SEED` to 8 for its match (the human holds Squirtle, Squirtle, Lapras).
 - Step 5's recording guess and step 8's parity guess did not happen (no difference); the causes are in the tables above.
 - The four additions to the data shape and the two rows built otherwise are marked in "The data shape as built".
 - Nothing in the brief is left undone.
@@ -232,3 +238,16 @@ Counterfactuals were recorded in a temporary detached worktree in scratch at eac
 - PKM-8: a bot's choice inside a fork falls to the choice's default (`PokemonSeatBots` is cut by the fork, §4.10 item 25); its port maps these choices to decisions of kind `choice` and `promote`.
 - PKM-9: deletes the legacy bot and the `make_choice` routing added here.
 - The wave's integration: re-record `pokemon` (`tests/fixtures/client_state/pokemon.json.gz`) on the merged head; 42 → 116 snapshots from this unit alone.
+
+## Round 2
+
+The verifier's report (round 1) found one fault that blocks and three notes. Each is below, with what was done. The proofs above are rerun at the round-2 code head `750933d0c`.
+
+1. **Blocks: proof 5's base run failed on an import.** Reproduced at `84980b7c1`: the brief's base run over the three files stopped at `ERROR collecting tests/test_pokemon_codex_playtest.py … ImportError: cannot import name 'answer_open_choices'` / `Interrupted: 1 error during collection`. The cause: commit 11's test imported `answer_open_choices`, a name the base lacks, at module level, and drove it on a hand-made choice. Done (`607cf42e5`): the test now plays a real Beyond Ravnica card through `apply_action_id`, which the base has. Tezzy's Test asks a mode as an int index over options that carry no id, and its Disrupt mode then asks a card in the opponent's hand over plain id strings with a single pick: the two shapes that raised. The test checks that no choice is left open and that the entry records `[("pkm_modal_with_callback", [2]), ("pkm_target_choice", [the opponent's first Trainer])]`. At the base it fails on its own assertion (`:193`, the modal choice is still open). With the two source files of `291193a99` it fails with `TypeError: 'int' object is not iterable`. At the head it passes. The hand-made half that left an index pick over plain options open is gone: no Beyond Ravnica card makes that choice (its plain-option helpers pick an option id, and its modal picks an index over options that carry one), so the referee's `if not ok: break` is only a guard. The brief's base run now gives `34 failed, 14 passed`, every failure an assertion (proofs 1 and 2 above).
+2. **Note: proof 1's "the opening, seed 5".** True as the verifier says. Under the brief's rule that one possible answer is not asked, seed 5 asks nothing: its Fire hand holds one Basic. The wording is corrected under "What the brief asked that I did not do": a seed whose opening hand holds two or more Basics (seed 2 for the engine test, seed 8 for the server test).
+3. **Note: the empty-Bench `PKM_PROMOTE_ACTIVE` branch in `handle_knockout` cannot be reached in play.** True. With `game_turn_count > 0`, an Active knocked out over an empty Bench leaves no Pokémon in play, so `check_win_conditions` names a winner and the promotion is skipped. Done (`fa6f66c7e`): the branch and its Bench guard are deleted, and the comment names both ways a knockout decides the game. In a hand-built game at turn 0 (`tests/test_pokemon.py::test_knocked_out_pokemon_goes_to_the_discard_pile`), `_promote` already returns the same marker when no Benched Pokémon can step up, so no event changes there either. The 40 seeded bot games (proof 3) are byte-identical to step 8's (`cmp r2/parity.r2.json parity.step8.json`), and the recording is byte-identical to round 1's head.
+4. **Note: `_await_human_choices` dropped the events of an owed promotion that resolves at once.** True: `_open_owed_promotion()`'s return was ignored. It affects a bot's owed promotion and also a person's owed promotion with a single Benched Pokémon, since both resolve without asking. The verifier proposed emitting the events through the pipeline. I return them instead: a promotion's `PKM_PROMOTE_ACTIVE` was never emitted at the base either (`handle_knockout` returned it), and `answer_open_choices` already returns the events the same way. Done (`750933d0c`): `_await_human_choices` returns those events (the one-caller `_open_owed_promotion` wrapper is folded in), and the three turn sites (`_run_human_turn`, after `_run_ai_turn`, after the checkup's knockouts) add them to the turn's events. The opening's wait ignores its return value, because no Pokémon is in play at the opening and so nothing can be owed. New test `test_pokemon_choices.py::test_a_promotion_owed_behind_a_persons_choice_keeps_its_events`: a person plays Switch, the bot's Active is knocked out while that choice is open, and the person answers. It fails with the old turn manager (`:308 assert [] == ['b2e429de']`: the bot's Pidgey is Active but its event is lost), fails at the base (`:305`, the Switch choice is never answered), and passes at the head. No starter play knocks out an Active while a choice is open, so the test forces the knockout from inside the person's answer.
+
+The whole suite was run again for `750933d0c`: `55 differences`, the 53 new ids, the promotion puzzle and one timing test that is flaky (proof 12).
+
+Out of scope: no file outside "Files you own" was touched in round 2 (`git diff --stat 84980b7c1..HEAD`: `src/engine/pokemon_combat.py`, `src/engine/pokemon_turn.py`, `tests/test_pokemon_choices.py`, `tests/test_pokemon_codex_playtest.py`, and this report).
