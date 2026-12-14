@@ -12,6 +12,9 @@ only End Turn ends the turn, and the block prompt asks until it has an answer.
 
 A blocker dealt back its printed power, without the night, pack and lord
 bonuses it attacks with; now it deals its ATK, the one number on its tile.
+
+The engine's avatar attack hit any object it was named, or the avatar, with no
+column; only the server refused that. The engine now refuses it.
 """
 
 from __future__ import annotations
@@ -266,3 +269,13 @@ def test_a_ranged_attacker_still_takes_nothing_back():
     assert _block(game, d, (blaze, zombie)) == (True, "Combat resolved")
     assert _dealt(game, zombie, blaze) == 0
     assert blaze.state.damage == 0
+
+
+def test_an_avatar_attack_with_no_column_is_refused_and_spends_nothing():
+    game, a, d = _duel()
+    assert mc.avatar_attack(game, a.id, target_column=None) == (False, "Pick a column to attack", [])
+    assert mc.avatar_attack(game, a.id, target_column=3) == (False, "Pick a column to attack", [])
+    assert not a.mc_avatar_action_used
+    assert d.life == 20
+    assert mc.avatar_attack(game, a.id, target_column=0)[:2] == (True, "Avatar attacked")
+    assert d.life == 19

@@ -221,13 +221,7 @@ class MinecraftTurnManager(TurnManager):
             if kind == "explore":
                 return mc.explore_biome(game, player_id, int(action.get("biome_index", 0) or 0))
             if kind == "attack":
-                # The avatar hits the frontmost card of a column, or the
-                # avatar behind an empty one; a target named without a column
-                # would reach past the cards in front of it.
-                column = action.get("target_column")
-                if not isinstance(column, int) or not 0 <= column < mc.GRID_SIZE:
-                    return False, "Pick a column to attack", []
-                return mc.avatar_attack(game, player_id, target_column=column)
+                return mc.avatar_attack(game, player_id, target_column=action.get("target_column"))
             return False, "Unknown avatar action", []
         if action_type == "MC_EXPLORE_BIOME":
             return mc.explore_biome(game, player_id, int(action.get("biome_index", 0) or 0))

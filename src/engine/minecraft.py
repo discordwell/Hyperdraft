@@ -485,10 +485,14 @@ def avatar_armor(state: GameState, player_id: str) -> int:
 def avatar_attack(
     game,
     player_id: str,
-    target_id: Optional[str] = None,
     *,
-    target_column: Optional[int] = None,
+    target_column: Optional[int],
 ) -> tuple[bool, str, list[Event]]:
+    """The avatar action's attack: hit the front card of ``target_column`` on
+    the opponent's grid, or the opponent's avatar when that column is empty.
+    Refused, with the action unspent, when no column 0 to 2 is named."""
+    if not isinstance(target_column, int) or not 0 <= target_column < GRID_SIZE:
+        return False, "Pick a column to attack", []
     state = game.state
     player = state.players.get(player_id)
     if not player:
@@ -501,15 +505,7 @@ def avatar_attack(
     weapon_id = player.mc_avatar_gear.get("weapon")
     weapon = state.objects.get(weapon_id) if weapon_id else None
     amount = avatar_hit(state, player_id)
-    weapon_keywords = mc_keywords_of(weapon)
-    # Resolve final target
-    resolved = target_id
-    if isinstance(target_column, int) and 0 <= target_column < GRID_SIZE:
-        resolved = column_target(state, opponent, target_column, weapon_keywords) or opponent
-    elif resolved == opponent or resolved is None:
-        resolved = opponent
-    elif resolved not in state.objects:
-        resolved = opponent
+    resolved = column_target(state, opponent, target_column, mc_keywords_of(weapon)) or opponent
     player.mc_avatar_action_used = True
     player.mc_avatar_exhausted = True
     damage = Event(type=EventType.DAMAGE, payload={"target": resolved, "amount": amount, "source": weapon_id or player_id}, source=weapon_id)
