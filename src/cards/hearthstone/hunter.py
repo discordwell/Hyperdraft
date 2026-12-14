@@ -377,10 +377,36 @@ EXPLOSIVE_TRAP = make_secret(
 
 
 # 3. FREEZING_TRAP - 2 mana Secret, When an enemy minion attacks, return it to its owner's hand. It costs (2) more.
+def _costs_2_more_in_hand(minion_id, trap, state):
+    """A one-use interceptor on the minion's next move: if it lands in the hand, it costs (2) more.
+
+    The cost is written after the move, since the move into the hand resets a
+    minion to its printed card. It goes with no object (the trap has left by
+    then), and a minion burned by a full hand gets no +2.
+    """
+    import re as _re
+
+    def filter_fn(event, s):
+        return event.type == EventType.ZONE_CHANGE and event.payload.get('object_id') == minion_id
+
+    def handler_fn(event, s):
+        minion = s.objects.get(minion_id)
+        if minion is not None and minion.zone == ZoneType.HAND:
+            printed = sum(int(n) for n in _re.findall(r'\{(\d+)\}', minion.characteristics.mana_cost or ""))
+            minion.characteristics.mana_cost = "{" + str(printed + 2) + "}"
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    interceptor = Interceptor(
+        id=new_id(), source=trap.id, controller=trap.controller,
+        priority=InterceptorPriority.REACT, filter=filter_fn, handler=handler_fn,
+        duration='forever', uses_remaining=1,
+    )
+    interceptor.timestamp = state.next_timestamp()
+    state.interceptors[interceptor.id] = interceptor
+
+
 def _freezing_trap_setup(obj, state):
     """Secret: When an enemy minion attacks, return it to its owner's hand. It costs (2) more."""
-    import re as _re
-    from src.engine.types import Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 
     def filter_fn(event, s):
         if event.type != EventType.ATTACK_DECLARED:
@@ -397,12 +423,7 @@ def _freezing_trap_setup(obj, state):
         attacker = s.objects.get(attacker_id)
         events = []
         if attacker:
-            # Increase cost by 2 before returning
-            cost_str = attacker.characteristics.mana_cost or "{0}"
-            numbers = _re.findall(r'\{(\d+)\}', cost_str)
-            current_cost = sum(int(n) for n in numbers) if numbers else 0
-            new_cost = current_cost + 2
-            attacker.characteristics.mana_cost = "{" + str(new_cost) + "}"
+            _costs_2_more_in_hand(attacker_id, obj, s)
             events.append(Event(type=EventType.RETURN_TO_HAND, payload={'object_id': attacker_id}, source=obj.id))
         # Destroy the secret after triggering
         events.append(Event(

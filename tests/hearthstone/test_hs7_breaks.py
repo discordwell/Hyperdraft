@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import pytest
 
-from src.cards.hearthstone import classic, hunter, mage, paladin, riftclash
+from src.cards.hearthstone import classic, hunter, mage, paladin, riftclash, rogue, stormrift
 from src.engine.hearthstone_cost import effective_cost
 from src.engine.hearthstone_legal_actions import legal_hearthstone_actions
 from src.engine.hearthstone_play import attack, play_card
 from src.engine.types import CardType, Event, EventType, ZoneType
 
-from tests.test_hearthstone_play import _game, _make, _set_mana, _zone
+from tests.test_hearthstone_play import _activate, _game, _make, _set_mana, _zone
 
 
 def _secrets_in_play(game, pid):
@@ -135,3 +135,88 @@ def test_kirin_tor_mages_discount_outlives_a_silence_of_the_mage():
 
     _silence(game, kirin_tor, b.hero_id)
     assert effective_cost(counterspell, a.id, game.state) == 0
+
+
+# --- A return to the hand runs the leave watchers ---------------------------------------
+
+def _return(game, minion, kind, source):
+    game.pipeline.emit(Event(type=kind, payload={"object_id": minion.id}, source=source))
+
+
+def _fill_hand(game, pid, count):
+    for _ in range(count):
+        _make(game, classic.WISP, pid, ZoneType.HAND)
+
+
+def test_a_minion_returned_by_return_to_hand_ends_its_cost_aura():
+    game, a, b = _game()
+    wraith = _make(game, classic.MANA_WRAITH, a.id, ZoneType.BATTLEFIELD)
+    _fill_hand(game, a.id, 5)
+    assert (len(a.cost_modifiers), len(b.cost_modifiers)) == (1, 1)
+
+    _return(game, wraith, EventType.RETURN_TO_HAND, b.hero_id)
+
+    assert wraith.zone == ZoneType.HAND
+    assert (a.cost_modifiers, b.cost_modifiers) == ([], [])
+
+
+def test_sap_on_an_enemy_mana_wraith_ends_its_cost_aura():
+    game, a, b = _game(("Rogue", "Mage"))
+    wraith = _make(game, classic.MANA_WRAITH, b.id, ZoneType.BATTLEFIELD)
+    sap = _make(game, rogue.SAP, a.id, ZoneType.HAND)
+    _set_mana(a, 2)
+
+    assert play_card(game, a.id, sap.id, [wraith.id]).ok
+
+    assert wraith.zone == ZoneType.HAND
+    assert (a.cost_modifiers, b.cost_modifiers) == ([], [])
+
+
+@pytest.mark.parametrize("kind", [EventType.BOUNCE, EventType.RETURN_TO_HAND], ids=["bounce", "return_to_hand"])
+def test_ignis_ascendant_returned_and_replayed_keeps_its_spell_damage_and_spark(kind):
+    game, a, b = _game()
+    game.setup_hearthstone_player(a, stormrift.STORMRIFT_HEROES["Pyromancer"], stormrift.STORMRIFT_HERO_POWERS["Pyromancer"])
+    ignis = _make(game, stormrift.IGNIS_ASCENDANT, a.id, ZoneType.HAND)
+    _set_mana(a, 6)
+    assert play_card(game, a.id, ignis.id).ok
+    _return(game, ignis, kind, b.hero_id)
+    assert ignis.zone == ZoneType.HAND
+    _set_mana(a, 6)
+    assert play_card(game, a.id, ignis.id).ok
+
+    ogre = _make(game, classic.BOULDERFIST_OGRE, b.id, ZoneType.BATTLEFIELD)
+    fireball = _make(game, classic.FIREBALL, a.id, ZoneType.HAND)
+    _set_mana(a, 4)
+    assert play_card(game, a.id, fireball.id, [ogre.id]).ok
+
+    assert ogre.state.damage == 7
+    sparks = [o for o in game.state.zones["battlefield"].objects
+              if game.state.objects[o].controller == a.id and game.state.objects[o].name == "Ascendant Spark"]
+    assert len(sparks) == 1
+
+
+# --- Freezing Trap ------------------------------------------------------------------------
+
+def test_freezing_trap_returns_the_attacker_costing_2_more():
+    game, a, b = _game(("Hunter", "Rogue"))
+    trap = _make(game, hunter.FREEZING_TRAP, a.id, ZoneType.HAND)
+    _set_mana(a, 2)
+    assert play_card(game, a.id, trap.id).ok
+
+    _activate(game, b.id)
+    yeti = _make(game, classic.CHILLWIND_YETI, b.id, ZoneType.BATTLEFIELD)
+    yeti.state.summoning_sickness = False
+    assert attack(game, b.id, yeti.id, a.hero_id).ok
+
+    assert yeti.zone == ZoneType.HAND
+    assert effective_cost(yeti, b.id, game.state) == 6
+    _set_mana(b, 6)
+    assert play_card(game, b.id, yeti.id).ok
+
+    _activate(game, a.id)
+    sap = _make(game, rogue.SAP, a.id, ZoneType.HAND)
+    _set_mana(a, 2)
+    assert play_card(game, a.id, sap.id, [yeti.id]).ok
+
+    assert yeti.zone == ZoneType.HAND
+    assert effective_cost(yeti, b.id, game.state) == 4

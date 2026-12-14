@@ -826,29 +826,31 @@ def _handle_exile(event: Event, state: GameState):
         obj.entered_zone_at = state.timestamp
 
 
-def _handle_return_to_hand(event: Event, state: GameState):
+def _handle_return_to_hand(event: Event, state: GameState) -> Optional[Event]:
     """
-    Handle RETURN_TO_HAND / BOUNCE event.
+    Handle RETURN_TO_HAND / BOUNCE: the ZONE_CHANGE that moves an object from
+    its current zone (usually the battlefield) to its owner's hand.
 
-    Moves an object from its current zone (usually battlefield) to its owner's hand.
+    The move is returned, not made here, so the pipeline processes it in the
+    same emit like any other ZONE_CHANGE: its interceptors hear it (a cost
+    aura's remover, a leave-the-battlefield trigger) and the object's
+    battlefield interceptors are cleaned up after it.
     Payload:
         object_id: The ID of the object to return
     """
     obj_id = event.payload.get('object_id')
     if not obj_id or obj_id not in state.objects:
-        return
+        return None
 
     obj = state.objects[obj_id]
-    from_zone_type = obj.zone or ZoneType.BATTLEFIELD
-
-    # Delegate to the zone change handler
-    zone_event = Event(
+    return Event(
         type=EventType.ZONE_CHANGE,
         payload={
             'object_id': obj_id,
-            'from_zone_type': from_zone_type,
+            'from_zone_type': obj.zone,
             'to_zone_type': ZoneType.HAND,
+            'to_zone': f"hand_{obj.owner}",
         },
-        source=event.source
+        source=event.source,
+        controller=event.controller,
     )
-    _handle_zone_change(zone_event, state)
