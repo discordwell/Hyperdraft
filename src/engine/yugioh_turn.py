@@ -26,6 +26,12 @@ from .types import (
 from .turn import TurnManager
 from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, MAX_HAND_SIZE
 
+# A monster these events bring to the field cannot change its battle position the same turn.
+_ARRIVALS = frozenset({
+    EventType.YGO_NORMAL_SUMMON, EventType.YGO_TRIBUTE_SUMMON, EventType.YGO_SET_MONSTER,
+    EventType.YGO_FLIP_SUMMON, EventType.YGO_SPECIAL_SUMMON,
+})
+
 
 @dataclass
 class YugiohTurnState:
@@ -39,7 +45,10 @@ class YugiohTurnState:
     # Per-turn tracking
     normal_summon_used: bool = False
     battle_phase_entered: bool = False
-    position_changes: dict = field(default_factory=dict)  # monster_id -> bool
+    # monster_id -> True for every monster whose battle position its controller can no longer
+    # change this turn: it changed position once, was Summoned or Set this turn (any summon,
+    # a card effect's too), or declared an attack. Cleared as each turn starts.
+    position_changes: dict = field(default_factory=dict)
     attacks_declared: dict = field(default_factory=dict)  # monster_id -> int
 
 
@@ -239,7 +248,17 @@ class YugiohTurnManager(TurnManager):
         processed: list[Event] = []
         for event in events:
             processed.extend(pipeline.emit(event))
+        self.lock_positions(processed)
         return processed
+
+    def lock_positions(self, events: list[Event]) -> None:
+        """Mark every monster these processed events Summoned or Set as unable to change its
+        battle position this turn. The turn manager's ``_emit`` and the combat manager (whose
+        battle may summon, through a recruiter) call it on what the pipeline processed."""
+        for event in events:
+            card_id = event.payload.get('card_id')
+            if event.type in _ARRIVALS and event.status != EventStatus.PREVENTED and card_id:
+                self.ygo_turn_state.position_changes[card_id] = True
 
     def _enter_phase(self, player_id: str, phase: YGOPhase) -> list[Event]:
         """Begin ``phase``: set it first, so a trigger reads the phase it hears, then emit

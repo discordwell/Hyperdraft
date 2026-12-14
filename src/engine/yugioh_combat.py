@@ -71,9 +71,17 @@ class YugiohCombatManager:
         """
         if not self._declaration_is_legal(attacker_pid, attacker_id, target_id, opponent_id):
             return []
-        attacker = self.state.objects[attacker_id]
         self._track_attack(attacker_id)
+        events = self._battle(attacker_pid, attacker_id, target_id, opponent_id)
+        if self.turn_manager is not None:
+            # A monster the battle summoned (a recruiter's) cannot change position this turn.
+            self.turn_manager.lock_positions(events)
+        return events
 
+    def _battle(self, attacker_pid: str, attacker_id: str,
+                target_id: Optional[str], opponent_id: str) -> list[Event]:
+        """The declared attack, from YGO_BATTLE_DECLARE to the flipped monster's FLIP effect."""
+        attacker = self.state.objects[attacker_id]
         events = self._emit([Event(
             type=EventType.YGO_BATTLE_DECLARE,
             payload={'attacker_id': attacker_id, 'target_id': target_id,
@@ -203,8 +211,9 @@ class YugiohCombatManager:
         return monsters
 
     def _track_attack(self, monster_id: str):
-        """Count the declared attack."""
+        """Count the declared attack; a monster that attacked cannot change position this turn."""
         turn_mgr = self.turn_manager
         if turn_mgr and hasattr(turn_mgr, 'ygo_turn_state'):
             attacks = turn_mgr.ygo_turn_state.attacks_declared
             attacks[monster_id] = attacks.get(monster_id, 0) + 1
+            turn_mgr.ygo_turn_state.position_changes[monster_id] = True

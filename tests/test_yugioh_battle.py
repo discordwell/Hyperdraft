@@ -16,13 +16,15 @@ from src.cards.yugioh.ygo_optimized import (
     AIRKNIGHT_PARSHATH, GIANT_GERM, LAVA_GOLEM, MASKED_DRAGON, MESSENGER_OF_PEACE, MYSTIC_TOMATO,
     SANGAN, SPIRIT_REAPER, STEALTH_BIRD, WAVE_MOTION_CANNON, ZABORG_THE_THUNDER_MONARCH,
 )
-from src.cards.yugioh.ygo_starter import DARK_HOLE, LUSTER_DRAGON, MAN_EATER_BUG
+from src.cards.yugioh.ygo_starter import DARK_HOLE, LUSTER_DRAGON, MAN_EATER_BUG, MONSTER_REBORN
 from src.engine.game import Game, make_ygo_monster
 from src.engine.types import CardType, EventType, ZoneType
+from src.engine.yugioh_legal_actions import legal_yugioh_actions
+from src.engine.yugioh_types import YGOPhase
 
 
 def _game(deck_a: str = "goat_control", deck_b: str = "goat_control"):
-    """A game on turn 3, player A's Main Phase 1, both decks dealt into the libraries."""
+    """A game on turn 3, player A's Main Phase 1, both decks dealt into the libraries (unshuffled)."""
     g = Game(mode="yugioh")
     a, b = g.add_player("A"), g.add_player("B")
     for player, key in ((a, deck_a), (b, deck_b)):
@@ -32,6 +34,7 @@ def _game(deck_a: str = "goat_control", deck_b: str = "goat_control"):
     g.state.active_player = a.id
     tm.ygo_turn_state.turn_number = tm.ygo_turn_state.game_turn_count = 3
     g.state.turn_number = tm.turn_state.turn_number = 3
+    tm.ygo_turn_state.phase = YGOPhase.MAIN1
     return g, a, b
 
 
@@ -415,3 +418,56 @@ def test_a_flip_summoned_stealth_bird_still_burns_the_opponent():
     bird = _place(g, a.id, STEALTH_BIRD, ZoneType.MONSTER_ZONE, "face_down_def")
     _flip_summon(g, a.id, bird)
     assert (a.lp, b.lp) == (8000, 7000)
+
+
+# ---------------------------------------------------------------------------
+# Step 5: a battle position changes at most once a turn, not the turn it arrives or attacks
+# ---------------------------------------------------------------------------
+
+def _position_change(g, pid, card):
+    """(listed by legal_yugioh_actions, taken by _execute_action) for changing ``card``'s position."""
+    listed = any(x["type"] == "YGO_CHANGE_POSITION" and x["payload"]["card_id"] == card.id
+                 for x in legal_yugioh_actions(g, pid))
+    taken = bool(g.turn_manager._execute_action(pid, {"action_type": "change_position", "card_id": card.id}))
+    return listed, taken
+
+
+def test_a_monster_flip_summoned_this_turn_cannot_change_position():
+    g, a, b = _game()
+    bird = _place(g, a.id, STEALTH_BIRD, ZoneType.MONSTER_ZONE, "face_down_def")
+    _flip_summon(g, a.id, bird)
+    assert _position_change(g, a.id, bird) == (False, False)
+    assert bird.state.ygo_position == "face_up_atk"
+
+
+def test_a_monster_normal_summoned_this_turn_cannot_change_position():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.HAND)
+    g.turn_manager._execute_action(a.id, {"action_type": "normal_summon", "card_id": luster.id})
+    assert _position_change(g, a.id, luster) == (False, False)
+
+
+def test_a_monster_revived_by_monster_reborn_this_turn_cannot_change_position():
+    g, a, b = _game()
+    fallen = _place(g, a.id, LUSTER_DRAGON, ZoneType.GRAVEYARD)
+    reborn = _place(g, a.id, MONSTER_REBORN, ZoneType.HAND)
+    g.turn_manager._execute_action(a.id, {"action_type": "activate_spell", "card_id": reborn.id,
+                                          "targets": [fallen.id]})
+    assert fallen.zone == ZoneType.MONSTER_ZONE
+    assert _position_change(g, a.id, fallen) == (False, False)
+
+
+def test_a_monster_that_attacked_this_turn_cannot_change_position():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, None)
+    g.turn_manager.ygo_turn_state.phase = YGOPhase.MAIN2
+    assert _position_change(g, a.id, luster) == (False, False)
+
+
+def test_a_monster_summoned_on_an_earlier_turn_changes_position_once():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    assert _position_change(g, a.id, luster) == (True, True)
+    assert luster.state.ygo_position == "face_up_def"
+    assert _position_change(g, a.id, luster) == (False, False)

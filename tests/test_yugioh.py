@@ -254,6 +254,8 @@ def test_change_position():
     card = add_card_to_hand(game, p1, make_ygo_monster("Switcher", 1500, 1500, 4))
     turn_mgr._do_normal_summon(p1.id, {'card_id': card.id})
     assert card.state.ygo_position == 'face_up_atk'
+    # A monster cannot change position the turn it is summoned: a new turn begins.
+    turn_mgr.ygo_turn_state.position_changes.clear()
 
     events = turn_mgr._do_change_position(p1.id, {'card_id': card.id})
     assert len(events) > 0
@@ -851,9 +853,10 @@ def test_defense_position_cannot_attack():
     turn_mgr.ygo_turn_state.active_player_id = p1.id
 
     card = add_card_to_hand(game, p1, make_ygo_monster("Def Mon", 1000, 2000, 4))
-    # Normal summon then change to DEF position
+    # Normal summon, then, on a later turn, change to DEF position
     turn_mgr._do_normal_summon(p1.id, {'card_id': card.id})
     assert card.state.ygo_position == 'face_up_atk'
+    turn_mgr.ygo_turn_state.position_changes.clear()
 
     turn_mgr._do_change_position(p1.id, {'card_id': card.id})
     assert card.state.ygo_position == 'face_up_def'
