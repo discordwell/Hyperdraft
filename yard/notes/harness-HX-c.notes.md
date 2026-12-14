@@ -8,3 +8,12 @@ screen/page/words/art/audio checks and the research tools. Plan: yard/notes/harn
 - 2026-12-14 start: read worker.md, poteto SKILL.md, the plan, harness-HW.md and harness-HW-check.md. Worktree at
   74f00932b (trunk after the join). Order: 1 HX-7 (3D stage route in the scaffold), 2 registry test, 3 asks worst first,
   4 the scaffold carries every general mend.
+- 28b5dc501 HX-7 types: StageCue (no game event) is what a stage gets; Theatre; pose beat with `as`; Stage.tsx draws a
+  Theatre only with WebGL2/no ?nowebgl, beats only, error boundary to the 2D stage; scaffold HERO id "player", play pose
+  = card slug (as: play) on playActor, art.tsx RENDERER slot. Typecheck 45 clean on the box.
+- 4d? / 34ceb023f contract spec packages/shell/gfx/input/stage-contract.spec.ts (+ gfx/stage-contract.ts readings, unit
+  test with plants). Hooks press() and cues(). Frame fixture ?theatre=boxes and ?theatre=wobble (plant). Green on
+  stub-frame (2D + boxes, plant caught) and delve's 3D stage. Found+fixed: held clock left the page inert forever
+  (store.lapse, regression test). Decision: no registry check (a screen check must name a record kind run/records.ts
+  makes; A's file); the spec runs at every client game's stage end via harness/jobs/head.ts gfx-input step.
+- next: stage-sample tool (layout at 1440x900 and 1024x768 + beats of one turn, multi-target, multi-hit as JSON).
