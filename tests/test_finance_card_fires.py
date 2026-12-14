@@ -13,6 +13,7 @@ import asyncio
 
 import pytest
 
+from src.cards.finance import FINANCE_CARDS
 from src.cards.finance.fina import FINA_CARDS
 from src.cards.finance.fina.rules import (
     alpha_strike_granted_key,
@@ -526,3 +527,252 @@ def test_colocation_server_attacks_the_turn_it_enters():
     t.turn(t.owner)
 
     assert life - t.opp.life == 2 + 3
+
+
+# ---------------------------------------------------------------------------
+# Cards no served deck holds (FIN-6 step 9): fixed by a rule a served card
+# also needs, or retexted to what they do
+# ---------------------------------------------------------------------------
+
+class _RespondOnce(_Seat):
+    """Answers the first Order or Strategy cast at it with ``card``, targeting the stack."""
+
+    def __init__(self, record, card):
+        super().__init__(record)
+        self.card = card
+
+    def choose_response_action(self, state, player_id, top):
+        if self.card.zone != ZoneType.HAND:
+            return None
+        return {"action_type": "FIN_PLAY_RESPONSE", "card_id": self.card.id, "targets": [[top.card_id]]}
+
+
+def _respond(t, player, name: str, liquidity: int = 5):
+    card = t.card(player, name, ZoneType.HAND)
+    player.mana_crystals_available = liquidity
+    seat = _RespondOnce(t.board, card)
+    t.tm.set_ai_handler(player.id, seat)
+    return card
+
+
+def test_sub_penny_intercept_shrinks_an_opposing_trader_until_market_close():
+    """Sub-Penny Intercept: "Target Trader gets -2/-0 until Market Close."
+    (Retexted: it once named an attacking Trader, and none attacks while an
+    Order can be cast.)"""
+    t, intercept, floors = _table(order="Sub-Penny Intercept", opp_floor=("Tick Sniper", "Speed Advantage Desk"))
+    sniper, desk = floors[t.opp.id]
+
+    t.turn(t.owner)
+
+    after = t.owner_seat.seen[1]["power"]
+    assert (after[sniper.id], after[desk.id]) == (2, 3 - 2)
+    assert FINA_CARDS["Sub-Penny Intercept"].text == "Target Trader gets -2/-0 until Market Close."
+
+
+def test_efficient_frontier_prevents_all_damage_to_its_trader_this_turn():
+    """Efficient Frontier: "Prevent all damage to target Trader you control
+    this turn." Its Market Maker attacks into a 3-power blocker and takes 0."""
+    t, frontier, floors = _table(order="Efficient Frontier", owner_floor=("Market Maker",),
+                                 opp_floor=("Speed Advantage Desk",))
+    maker, desk = floors[t.owner.id][0], floors[t.opp.id][0]
+    _seat(t, t.owner, plays=[frontier.id], attack=[maker.id])
+    _seat(t, t.opp, block={maker.id: desk.id})
+
+    t.turn(t.owner)
+
+    assert maker.zone == ZoneType.BATTLEFIELD and maker.state.damage == 0
+    assert desk.state.damage == 2
+
+
+def test_cancel_order_cast_in_response_keeps_a_trader_from_attacking():
+    """Cancel Order: "Target Trader cannot attack this turn." Cast in response
+    to the opponent's Order in their Trading Session, it stops their Desk."""
+    t, order, floors = _table(order="Capital Skim", owner_floor=("Speed Advantage Desk",))
+    desk = floors[t.owner.id][0]
+    _seat(t, t.owner, plays=[order.id], attack=[desk.id])
+    cancel = _respond(t, t.opp, "Cancel Order")
+    life = t.opp.life
+
+    events = t.turn(t.owner)
+
+    assert cancel.zone == ZoneType.GRAVEYARD
+    assert [e for e in events if e.type == EventType.ATTACK_DECLARED] == []
+    assert t.opp.life == life - 1  # Capital Skim's 1 only
+
+
+def test_pre_market_raid_is_cast_only_in_response_in_the_opponents_trading_session():
+    """Pre-Market Raid: "During opponent's Trading Session only: deal 1 damage
+    to target Trader." Refused as a play; cast in response to the opponent's
+    Order in their Trading Session, it deals 1."""
+    t, order, floors = _table(order="Capital Skim", owner_floor=("Order Router",))
+    router = floors[t.owner.id][0]
+    raid = _respond(t, t.opp, "Pre-Market Raid")
+    assert t.tm._play_cost(t.opp.id, raid.id) == (None, "Pre-Market Raid is cast in the opponent's Trading Session")
+
+    t.turn(t.owner)
+
+    assert raid.zone == ZoneType.GRAVEYARD
+    assert router.state.damage == 1
+
+
+def test_capital_structure_arb_places_three_leverage_counters():
+    """Capital Structure Arb: "Place 3 Leverage counters on target Trader you
+    control." (Retexted without "It also gets Arbitrage 2 until Market Close.":
+    Arbitrage acts only as a Trader enters.)"""
+    t, arb, floors = _table(order="Capital Structure Arb", owner_floor=("Market Maker",))
+    maker = floors[t.owner.id][0]
+
+    t.turn(t.owner)
+
+    assert maker.state.counters.get("leverage") == 3
+    assert FINANCE_CARDS["Capital Structure Arb"].text == "Place 3 Leverage counters on target Trader you control."
+
+
+def test_machine_learning_optimizer_draws_for_each_arbitrage_trigger_this_game():
+    """Machine Learning Optimizer: "Arbitrage 3. When this enters, draw cards
+    equal to your Arbitrage triggers this game (maximum 4)." A Clerk's
+    Arbitrage paid on an earlier turn, and its own pays as it enters: 2."""
+    t, optimizer, _ = _table(order="Machine Learning Optimizer", owner_hand=("Statistical Arb Clerk",))
+    clerk = t.state.objects[t.owner_seat.plays[0]]
+    _seat(t, t.owner, plays=[clerk.id])
+    t.turn(t.owner)
+    t.turn(t.opp)
+    t.owner.mana_crystals = 9
+    _seat(t, t.owner, plays=[optimizer.id])
+    hand = _hand(t, t.owner)
+
+    t.turn(t.owner)
+
+    # Research drew 1, the Optimizer left the hand, its trigger drew 2.
+    assert optimizer.zone == ZoneType.BATTLEFIELD
+    assert _hand(t, t.owner) == hand + 1 - 1 + 2
+
+
+def test_dark_liquidity_surge_counts_dark_pool_triggers_from_earlier_turns():
+    """Dark Liquidity Surge: "Gain 2 Liquidity for each Dark Pool Order that
+    has triggered this game (maximum 6)." The count once was wiped each turn.
+    Payment for Order Flow fires on its owner's third turn; two turns later the
+    Surge gives 2."""
+    t, payment, _ = _table(order="Payment for Order Flow", owner_hand=("Dark Liquidity Surge",))
+    surge = t.state.objects[t.owner_seat.plays[0]]
+    _seat(t, t.owner, plays=[payment.id])
+    t.turn(t.owner)
+    t.turn(t.opp)
+    _seat(t, t.owner)
+    t.turn(t.owner)  # Payment for Order Flow fires here
+    t.turn(t.opp)
+    seat = _seat(t, t.owner, plays=[surge.id])
+
+    t.turn(t.owner)
+
+    before, after = seat.seen[0]["liquidity"][t.owner.id], seat.seen[1]["liquidity"][t.owner.id]
+    assert after == before - 4 + 2
+
+
+def test_rho_leverage_amplifier_grows_the_trader_it_is_attached_to():
+    """Rho Leverage Amplifier: "Attach to a Trader: it gets +1/+1 for each Dark
+    Pool Order that has triggered this game (maximum +4/+4)." It read its host
+    from a turn_data key nothing wrote."""
+    t, rho, floors = _table(order="Rho Leverage Amplifier", owner_floor=("Market Maker",))
+    maker = floors[t.owner.id][0]
+    t.state.turn_data[f"fin_dp_triggered_{t.owner.id}"] = 2
+    seat = _seat(t, t.owner, plays=[rho.id])
+
+    t.turn(t.owner)
+
+    assert rho.state.attached_to == maker.id
+    assert seat.seen[1]["power"][maker.id] == 2 + 2
+
+
+@pytest.mark.parametrize("name", ["Hedge Scenario Library", "Restructure Distress Screen"])
+def test_a_finm_draw_asset_draws_when_it_enters(name):
+    """"When this enters, draw a card." (Its text was "Draw a card.", a resolve
+    an Asset never runs.)"""
+    t, asset, _ = _table(order=name)
+    t.owner.mana_crystals = 4
+    hand = _hand(t, t.owner)
+
+    t.turn(t.owner)
+
+    assert asset.zone == ZoneType.BATTLEFIELD
+    assert _hand(t, t.owner) == hand + 1 - 1 + 1
+
+
+def test_acceleration_protocol_gives_traders_with_alpha_strike_one_more():
+    """Acceleration Protocol: "Your Traders get +2/+0 until Market Close. Each
+    Trader with Alpha Strike gets +1/+0 additionally." """
+    t, protocol, floors = _table(order="Acceleration Protocol", owner_floor=("Market Maker", "Tick Sniper"))
+    maker, sniper = floors[t.owner.id]
+    seat = _seat(t, t.owner, plays=[protocol.id])
+
+    t.turn(t.owner)
+
+    after = seat.seen[1]["power"]
+    assert (after[maker.id], after[sniper.id]) == (2 + 2, 2 + 3)
+
+
+def test_quote_stuffing_burst_grants_alpha_strike_for_the_turn():
+    """Quote Stuffing Burst: "Target Trader you control gets +3/+0 and Alpha
+    Strike until Market Close." has_alpha_strike sees the grant (Colocation
+    and the others ask it); the grant ends with the turn."""
+    t, burst, floors = _table(order="Quote Stuffing Burst", owner_floor=("Market Maker",))
+    maker = floors[t.owner.id][0]
+    seen = []
+    seat = _seat(t, t.owner, plays=[burst.id])
+    seat.record = lambda: seen.append(has_alpha_strike(maker, t.state)) or t.board()
+
+    t.turn(t.owner)
+
+    assert seen[:2] == [False, True]
+    assert not has_alpha_strike(maker, t.state)
+
+
+def test_execution_glitch_counters_an_order_cast_at_it():
+    """Execution Glitch: "Counter target Order." """
+    t, order, _ = _table(order="Capital Skim")
+    glitch = _respond(t, t.opp, "Execution Glitch")
+    life = t.opp.life
+
+    events = t.turn(t.owner)
+
+    assert glitch.zone == ZoneType.GRAVEYARD
+    assert [e.payload["card_id"] for e in events if e.type == EventType.FIN_CARD_COUNTERED] == [order.id]
+    assert t.opp.life == life
+
+
+def test_momentum_igniter_gives_the_others_alpha_strike_this_turn():
+    """Momentum Igniter: "When this enters, each other Trader you control gains
+    Alpha Strike until Market Close." """
+    t, igniter, floors = _table(order="Momentum Igniter", owner_floor=("Market Maker",))
+    maker = floors[t.owner.id][0]
+    seen = []
+    seat = _seat(t, t.owner, plays=[igniter.id])
+    seat.record = lambda: seen.append(has_alpha_strike(maker, t.state)) or t.board()
+
+    t.turn(t.owner)
+
+    assert seen[:2] == [False, True]
+
+
+def test_low_latency_exchange_pumps_only_traders_with_alpha_strike():
+    """Low-Latency Exchange: "At the start of your Trading Session, each of your
+    Traders with Alpha Strike gets +1/+0 until Market Close." """
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Low-Latency Exchange", "Market Maker", "Tick Sniper"))
+    _, maker, sniper = floors[t.owner.id]
+
+    t.turn(t.owner)
+
+    first = t.owner_seat.seen[0]["power"]
+    assert (first[maker.id], first[sniper.id]) == (2, 2 + 1)
+
+
+def test_spoof_bot_flotilla_pumps_only_traders_with_alpha_strike():
+    """Spoof Bot Flotilla: "When this enters, your Traders with Alpha Strike get
+    +1/+0 until Market Close. ..." """
+    t, flotilla, floors = _table(order="Spoof Bot Flotilla", owner_floor=("Market Maker", "Tick Sniper"))
+    maker, sniper = floors[t.owner.id]
+
+    t.turn(t.owner)
+
+    after = t.owner_seat.seen[1]["power"]
+    assert (after[maker.id], after[sniper.id]) == (2, 2 + 1)

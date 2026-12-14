@@ -753,10 +753,9 @@ DARK_POOL_FLASH_ORDER = make_order(
 
 
 # --- Sub-Penny Intercept {1} Market Order ---
-# Target attacking Trader gets -2/-0 until end of Trading Session.
-#
-# Phase 4 migration: humans pick the debuffed attacker via a "target" choice;
-# AI keeps the old "first attacking opp Trader" pick via ``heuristic_pick``.
+# Target Trader gets -2/-0 until Market Close.
+# FIN-6: it once read "Target attacking Trader ... until end of Trading
+# Session", but no Trader is attacking at any moment an Order can be cast.
 def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
     bf = state.zones.get("battlefield")
     if not bf:
@@ -767,7 +766,6 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
         if (o := state.objects.get(oid)) is not None
         and o.controller != controller
         and CardType.FIN_TRADER in o.characteristics.types
-        and getattr(o.state, "attacking", False)
     ]
     if not candidates:
         return []
@@ -785,8 +783,8 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
         for t in candidates
     ]
 
-    # AI heuristic: preserve old "first attacking opp Trader" pick.
-    best = candidates[0]
+    # A bot shrinks the opponent's strongest Trader.
+    best = max(candidates, key=lambda o: o.characteristics.power or 0)
 
     def _resolve_handler(choice, selected, st):
         tid = selected[0] if selected else best.id
@@ -810,7 +808,7 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
         state,
         choice_type="target",
         player_id=controller,
-        prompt="Choose an attacking opposing Trader to give -2/-0",
+        prompt="Choose an opposing Trader to give -2/-0",
         options=options,
         source_id=source_id,
         handler=_resolve_handler,
@@ -821,7 +819,7 @@ def _sub_penny_intercept_resolve(event: Event, state: GameState) -> list[Event]:
 SUB_PENNY_INTERCEPT = make_order(
     "Sub-Penny Intercept",
     "{1}",
-    text="Target attacking Trader gets -2/-0 until end of Trading Session.",
+    text="Target Trader gets -2/-0 until Market Close.",
     resolve=_sub_penny_intercept_resolve,
     rarity="common",
 )
@@ -892,6 +890,7 @@ PRE_MARKET_RAID = make_order(
     text="During opponent's Trading Session only: deal 1 damage to target Trader.",
     resolve=_pre_market_raid_resolve,
     rarity="common",
+    opponents_trading_session_only=True,
 )
 
 
@@ -1006,10 +1005,11 @@ SPOOFED_BID = make_order(
 
 
 # --- Cancel Order {2} Market Order ---
-# Target Trader cannot attack this turn.
+# Target Trader cannot attack this turn. Cast in response to the opponent's
+# Order or Strategy in their Trading Session, it keeps that Trader home.
 #
-# Phase 4 migration: humans pick the tapped Trader via a "target" choice;
-# AI keeps the old "first untapped opp Trader" pick via ``heuristic_pick``.
+# Humans pick the Trader via a "target" choice; AI keeps the old "first
+# untapped opp Trader" pick via ``heuristic_pick``.
 def _cancel_order_resolve(event: Event, state: GameState) -> list[Event]:
     controller = event.payload.get("controller")
     bf = state.zones.get("battlefield")
@@ -1046,18 +1046,15 @@ def _cancel_order_resolve(event: Event, state: GameState) -> list[Event]:
             tid = tid.get("id") or tid.get("target_id")
         if not tid:
             tid = best.id
-        return [Event(
-            type=EventType.TAP,
-            payload={"object_id": tid},
-            source=source_id,
-            controller=controller,
-        )]
+        # FinanceCombatManager.get_legal_attackers reads this turn flag.
+        st.turn_data[f"fin_cant_attack_{tid}"] = True
+        return []
 
     return create_choice_and_resolve(
         state,
         choice_type="target",
         player_id=controller,
-        prompt="Choose an opposing Trader to tap (it cannot attack this turn)",
+        prompt="Choose an opposing Trader; it cannot attack this turn",
         options=options,
         source_id=source_id,
         handler=_resolve_handler,

@@ -2,7 +2,7 @@
 
 Implements the FinanceModeAdapter, liquidity (mana-crystal) management,
 Dark Pool zone helpers, Derivatives Desk helpers, structure-count helpers,
-and the four system interceptor registrations described in docs/games/finance.md.
+and the Finance system interceptors (``FinanceModeAdapter.register_system_interceptors``).
 """
 
 from __future__ import annotations
@@ -243,6 +243,32 @@ def _register_dark_pool_trigger(game) -> None:
         source="FIN_SYSTEM",
         controller="SYSTEM",
         priority=InterceptorPriority.REACT,
+        filter=_filter,
+        handler=_handler,
+        duration="forever",
+    ))
+
+
+def _register_damage_prevention(game) -> None:
+    """TRANSFORM on DAMAGE: no damage is dealt to an object a card shielded
+    this turn (``fin_damage_prevented_<id>``, a turn flag: Efficient Frontier)."""
+
+    def _filter(event: Event, state: GameState) -> bool:
+        return (
+            event.type == EventType.DAMAGE
+            and bool(state.turn_data.get(f"fin_damage_prevented_{event.payload.get('target')}"))
+        )
+
+    def _handler(event: Event, state: GameState) -> InterceptorResult:
+        prevented = event.copy()
+        prevented.payload["amount"] = 0
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=prevented)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(),
+        source="FIN_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.TRANSFORM,
         filter=_filter,
         handler=_handler,
         duration="forever",
@@ -656,6 +682,7 @@ class FinanceModeAdapter:
         # attached Derivatives return to the Derivatives Desk (or, for
         # HFPM-flagged hosts, die with the host).
         _register_derivative_host_death_cleanup(game)
+        _register_damage_prevention(game)
 
     # -----------------------------------------------------------------------
     # Damage / loss hooks (standard MTG-style defaults are fine for Finance)

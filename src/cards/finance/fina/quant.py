@@ -32,7 +32,7 @@ from src.engine.types import (
     new_id,
 )
 from src.cards.interceptor_helpers import make_etb_trigger
-from src.cards.finance.fina.rules import gain_liquidity_this_turn
+from src.cards.finance.fina.rules import arbitrage, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
     make_derivative,
@@ -93,8 +93,7 @@ def _make_arbitrage_setup(n: int):
     """Return a setup_interceptors function that grants Arbitrage N on ETB."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
-            if _player_leads_traders_strict(state, obj.controller):
-                gain_liquidity_this_turn(state, obj.controller, n)
+            arbitrage(state, obj.controller, n)
             return []
 
         return [make_etb_trigger(obj, effect_fn)]
@@ -296,8 +295,7 @@ def _make_arbitrage_draw_setup(n_arb: int, draw_count: int = 1):
     """ETB: gain N Liquidity if leading, then draw draw_count card(s) if Arbitrage triggered."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
-            if _player_leads_traders_strict(state, obj.controller):
-                gain_liquidity_this_turn(state, obj.controller, n_arb)
+            if arbitrage(state, obj.controller, n_arb):
                 return [Event(
                     type=EventType.DRAW,
                     payload={"player": obj.controller, "count": draw_count},
@@ -333,8 +331,7 @@ STATISTICAL_ARB_CLERK = make_trader(
 # --- Factor Model Analyst {2} 1/3 — Arbitrage 1. When Arbitrage triggers, draw a card. ---
 def _factor_model_analyst_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def effect_fn(event: Event, state: GameState) -> list[Event]:
-        if _player_leads_traders_strict(state, obj.controller):
-            gain_liquidity_this_turn(state, obj.controller, 1)
+        if arbitrage(state, obj.controller, 1):
             return [Event(
                 type=EventType.DRAW,
                 payload={"player": obj.controller, "count": 1},
@@ -671,10 +668,8 @@ def _cross_sectional_alpha_machine_setup(obj: GameObject, state: GameState) -> l
             if pid != obj.controller:
                 max_opp = max(max_opp, _count_traders(state, pid))
         leads = my_count > max_opp
-        if leads:
-            gain_liquidity_this_turn(state, obj.controller, 3)  # Arbitrage 3
-            surplus = my_count - max_opp
-            gain_liquidity_this_turn(state, obj.controller, surplus)
+        if leads and arbitrage(state, obj.controller, 3):
+            gain_liquidity_this_turn(state, obj.controller, my_count - max_opp)
         return []
 
     return [make_etb_trigger(obj, effect_fn)]
@@ -695,9 +690,8 @@ CROSS_SECTIONAL_ALPHA_MACHINE = make_trader(
 def _machine_learning_optimizer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def effect_fn(event: Event, state: GameState) -> list[Event]:
         # Arbitrage 3 fires first
-        if _player_leads_traders_strict(state, obj.controller):
-            gain_liquidity_this_turn(state, obj.controller, 3)
-        # Draw equal to Arbitrage triggers this game; tracked in turn_data
+        arbitrage(state, obj.controller, 3)
+        # Draw equal to Arbitrage triggers this game (this one counts).
         trigger_count = int(state.turn_data.get(f"fin_arb_triggers_{obj.controller}", 0))
         draw_count = min(4, trigger_count)
         if draw_count > 0:
@@ -888,26 +882,52 @@ REBALANCING_HALT = make_order(
 )
 
 
-# --- Efficient Frontier {3} — Prevent all damage to target Trader you control until end of Trading Session. ---
+# --- Efficient Frontier {2} — Prevent all damage to target Trader you control this turn. ---
+# A turn flag the Finance system interceptor reads (finance._register_damage_prevention).
+# FIN-6: it read "until end of Trading Session"; nothing read its
+# TEMPORARY_EFFECT, and the flag lasts the turn.
 def _efficient_frontier_resolve(event: Event, state: GameState) -> list[Event]:
-    target_id = event.payload.get("target_id")
-    if not target_id:
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    controller = event.payload.get("controller") or event.controller
+    source_id = event.payload.get("source_id", "") or event.source or ""
+    bf = state.zones.get("battlefield")
+    mine = [
+        o for oid in (bf.objects if bf else [])
+        if (o := state.objects.get(oid)) is not None
+        and o.controller == controller
+        and CardType.FIN_TRADER in o.characteristics.types
+    ]
+    if not mine:
         return []
-    return [Event(
-        type=EventType.TEMPORARY_EFFECT,
-        payload={
-            "object_id": target_id,
-            "effect": "damage_prevention",
-            "duration": "end_of_turn",
-        },
-        source=event.payload.get("source_id", ""),
-    )]
+    # A bot shields its Trader with the most damage on it, then the strongest.
+    best = max(mine, key=lambda o: (o.state.damage, o.characteristics.power or 0))
+
+    def _resolve_handler(choice, selected, st):
+        tid = selected[0] if selected else best.id
+        if isinstance(tid, dict):
+            tid = tid.get("id") or tid.get("target_id")
+        st.turn_data[f"fin_damage_prevented_{tid or best.id}"] = True
+        return []
+
+    return create_choice_and_resolve(
+        state,
+        choice_type="target",
+        player_id=controller,
+        prompt="Choose one of your Traders; prevent all damage to it this turn",
+        options=[{"id": t.id, "label": t.name,
+                  "description": f"P/T {t.characteristics.power or 0}/{t.characteristics.toughness or 0}"}
+                 for t in mine],
+        source_id=source_id,
+        handler=_resolve_handler,
+        heuristic_pick=[best.id],
+    )
 
 
 EFFICIENT_FRONTIER = make_order(
     name="Efficient Frontier",
     cost="{2}",  # rebalance: removal cost-cut {3} → {2} (prevent-damage trick should be cheap)
-    text="Prevent all damage to target Trader you control until end of Trading Session.",
+    text="Prevent all damage to target Trader you control this turn.",
     rarity="uncommon",
     resolve=_efficient_frontier_resolve,
 )

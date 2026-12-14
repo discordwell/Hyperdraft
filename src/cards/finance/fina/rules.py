@@ -8,6 +8,8 @@
   granted it this turn.
 - ``alpha_strike_bonus``: Alpha Strike itself, "+3/+0 when this is your only
   attacker", and Direct Market Access's "+4/+0 instead of +3/+0".
+- ``arbitrage``: "Arbitrage N", gain N Liquidity as it enters if you control
+  more Traders than your opponent; each payment counts for the game.
 """
 
 from __future__ import annotations
@@ -99,3 +101,22 @@ def alpha_strike_bonus(obj: GameObject, state: GameState, printed: int = 3) -> l
         },
         source=obj.id,
     )]
+
+
+def arbitrage(state: GameState, controller: str, n: int) -> bool:
+    """Arbitrage N: when ``controller`` controls more Traders than each
+    opponent, gain N Liquidity this turn and count the trigger in
+    ``fin_arb_triggers_<controller>`` (a game count: Machine Learning
+    Optimizer). Returns whether it paid."""
+    battlefield = state.zones.get("battlefield")
+    counts: dict[str, int] = {pid: 0 for pid in state.players}
+    for oid in battlefield.objects if battlefield else ():
+        o = state.objects.get(oid)
+        if o is not None and CardType.FIN_TRADER in o.characteristics.types and o.controller in counts:
+            counts[o.controller] += 1
+    if any(c >= counts.get(controller, 0) for pid, c in counts.items() if pid != controller):
+        return False
+    gain_liquidity_this_turn(state, controller, n)
+    key = f"fin_arb_triggers_{controller}"
+    state.turn_data[key] = state.turn_data.get(key, 0) + 1
+    return True

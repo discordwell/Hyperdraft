@@ -27,7 +27,7 @@ from src.engine.types import (
 )
 from src.cards.interceptor_helpers import make_etb_trigger, make_attack_trigger
 from src.engine.finance import get_dark_pool, set_dark_pool, stage_dark_pool_order
-from src.cards.finance.fina.rules import alpha_strike_bonus, gain_liquidity_this_turn
+from src.cards.finance.fina.rules import alpha_strike_bonus, arbitrage, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     dark_pool_setup,
     make_asset,
@@ -93,23 +93,7 @@ def _make_leverage_power_query(obj: GameObject) -> Interceptor:
 def _make_arbitrage_etb(obj: GameObject, n: int) -> Interceptor:
     """ETB trigger: if controller controls more Traders than opponent, gain N Liquidity."""
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        bf = state.zones.get("battlefield")
-        if not bf:
-            return []
-        my_t = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and CardType.FIN_TRADER in o.characteristics.types
-            and o.controller == obj.controller
-        )
-        opp_t = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and CardType.FIN_TRADER in o.characteristics.types
-            and o.controller != obj.controller
-        )
-        if my_t > opp_t:
-            gain_liquidity_this_turn(state, obj.controller, n)
+        arbitrage(state, obj.controller, n)
         return []
     return make_etb_trigger(obj, etb_fn)
 
@@ -1457,7 +1441,6 @@ DARK_LIQUIDITY_SURGE = make_strategy(
 
 
 # Capital Structure Arb {5} — Place 3 Leverage counters on target Trader you control.
-# It also gets Arbitrage 2 until Market Close.
 #
 # Phase 4 migration: humans pick the Trader; AI keeps the old "highest
 # (power+leverage)" pick via ``heuristic_pick``.
@@ -1507,15 +1490,13 @@ def _capital_structure_arb_resolve(event: Event, state: GameState) -> list[Event
             target_obj = best
             tid = best.id
         target_obj.state.counters["leverage"] = target_obj.state.counters.get("leverage", 0) + 3
-        # Grant Arbitrage 2 until Market Close — stored in turn_data as a temporary buff
-        st.turn_data[f"fin_arb_buff_{tid}"] = 2
         return []
 
     return create_choice_and_resolve(
         state,
         choice_type="target",
         player_id=controller,
-        prompt="Choose one of your Traders to place 3 Leverage counters on (and gain Arbitrage 2)",
+        prompt="Choose one of your Traders to place 3 Leverage counters on",
         options=options,
         source_id=source_id,
         handler=_resolve_handler,
@@ -1524,7 +1505,9 @@ def _capital_structure_arb_resolve(event: Event, state: GameState) -> list[Event
 
 CAPITAL_STRUCTURE_ARB = make_strategy(
     "Capital Structure Arb", "{5}",
-    text="Place 3 Leverage counters on target Trader you control. It also gets Arbitrage 2 until Market Close.",
+    # FIN-6: "It also gets Arbitrage 2 until Market Close." cut: Arbitrage acts
+    # only as a Trader enters, so a Trader already in play never used it.
+    text="Place 3 Leverage counters on target Trader you control.",
     rarity="rare",
     resolve=_capital_structure_arb_resolve,
 )
@@ -1813,7 +1796,7 @@ OFF_EXCHANGE_YIELD = make_asset(
 # Rho Leverage Amplifier {3} — Attach to a Trader: it gets +1/+1 for each Dark Pool Order that has triggered this game (max +4/+4).
 def _rho_leverage_amplifier_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _power_filter(event: Event, state: GameState) -> bool:
-        host_id = state.turn_data.get(f"fin_deriv_host_{obj.id}")
+        host_id = obj.state.attached_to
         return (
             event.type == EventType.QUERY_POWER
             and host_id is not None
@@ -1836,7 +1819,7 @@ def _rho_leverage_amplifier_setup(obj: GameObject, state: GameState) -> list[Int
         )
 
     def _tough_filter(event: Event, state: GameState) -> bool:
-        host_id = state.turn_data.get(f"fin_deriv_host_{obj.id}")
+        host_id = obj.state.attached_to
         return (
             event.type == EventType.QUERY_TOUGHNESS
             and host_id is not None

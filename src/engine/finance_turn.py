@@ -852,13 +852,21 @@ class FinanceTurnManager(TurnManager):
         (``top``, None for a play). Beyond that:
         - "opponent cannot play Orders" (Spoofing Algo, OTC Behemoth) refuses
           every Order of the locked player this turn;
-        - a counter needs a card of the kind it counters on top of the stack.
+        - a counter needs a card of the kind it counters on top of the stack;
+        - Pre-Market Raid is cast only in response, in the opponent's
+          Trading Session.
         """
         if CardType.FIN_ORDER not in obj.characteristics.types:
             return None
         locked_by = self.state.turn_data.get(f"fin_orders_locked_{player_id}")
         if locked_by:
             return f"{locked_by} stops your Orders until Market Close"
+        if getattr(obj.card_def, "_opponents_trading_session_only", False) and (
+            top is None
+            or self.fin_turn_state.phase != FinancePhase.TRADING_SESSION
+            or self.fin_turn_state.active_player_id == player_id
+        ):
+            return f"{obj.name} is cast in the opponent's Trading Session"
         counters = getattr(obj.card_def, "_counters", None)
         if counters:
             if top is None:
@@ -1780,6 +1788,11 @@ class FinanceTurnManager(TurnManager):
                 # FINM Buyback text is cumulative: "Each Nth Order or Strategy
                 # you cast..." The per-card count must not reset at turn end.
                 or k.startswith("finm_buyback_count_")
+                # "this game" counts: Dark Pool Orders that triggered (Dark
+                # Liquidity Surge, Rho Leverage Amplifier) and Arbitrage
+                # triggers (Machine Learning Optimizer).
+                or (k.startswith("fin_dp_triggered_") and not k.startswith("fin_dp_triggered_this_turn_"))
+                or k.startswith("fin_arb_triggers_")
             }
             self.state.turn_data.clear()
             self.state.turn_data.update(persistent)

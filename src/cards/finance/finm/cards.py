@@ -473,7 +473,23 @@ def _make_resolve(effect: str, n: int):
     return resolve
 
 
+_PERMANENT_KINDS = {"trader", "asset", "structure", "derivative"}
+
+
+def _enters_draw_setup(n: int):
+    """A permanent whose spec says "draw": when it enters, draw ``n``."""
+    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+        def etb(event: Event, state: GameState) -> list[Event]:
+            return [Event(type=EventType.DRAW, payload={"player": obj.controller, "count": n},
+                          source=obj.id, controller=obj.controller)]
+
+        return [make_etb_trigger(obj, etb)]
+    return setup
+
+
 def _setup_for_spec(spec: CardSpec):
+    if spec.mechanic == "draw" and spec.kind in _PERMANENT_KINDS:
+        return _enters_draw_setup(spec.n)
     if spec.mechanic == "covenant":
         return _covenant_setup(spec.n)
     if spec.mechanic == "coupon":
@@ -496,6 +512,9 @@ def _setup_for_spec(spec: CardSpec):
 
 
 def _resolve_for_spec(spec: CardSpec):
+    # Only Orders and Strategies resolve; a permanent's effect is its setup.
+    if spec.kind in _PERMANENT_KINDS:
+        return None
     if spec.mechanic in {"draw", "liquidity", "capital", "burn", "destroy_small", "sweeper"}:
         return _make_resolve(spec.mechanic, spec.n)
     return None
@@ -698,7 +717,7 @@ def _build_specs() -> list[CardSpec]:
         ("Put Spread", "derivative", 2, 0, 2, "derivative", 0, "common", "Attached Trader gets +0/+2."),
         ("Tail Hedge Sleeve", "derivative", 3, 1, 3, "derivative", 0, "rare", "Attached Trader gets +1/+3."),
         ("Stop-Out Harness", "derivative", 2, 1, 1, "derivative", 0, "common", "Attached Trader gets +1/+1."),
-        ("Scenario Library", "asset", 4, None, None, "draw", 1, "rare", "Draw a card."),
+        ("Scenario Library", "asset", 4, None, None, "draw", 1, "rare", "When this enters, draw a card."),
         ("Chief Risk Office", "structure", 5, None, None, "lord_t", 2, "mythic", "Other Traders you control get +0/+2."),
         ("Catastrophe Bond", "asset", 5, None, None, "coupon", 2, "mythic", "Coupon 2."),
         ("Limit Check", "order", 1, None, None, "draw", 1, "common", "Draw a card."),
@@ -764,7 +783,7 @@ def _build_specs() -> list[CardSpec]:
         ("Claims Warrant", "derivative", 2, 1, 1, "derivative", 0, "common", "Attached Trader gets +1/+1."),
         ("DIP Rollup Sleeve", "derivative", 3, 2, 1, "derivative", 0, "uncommon", "Attached Trader gets +2/+1."),
         ("Credit Bid Token", "derivative", 4, 3, 0, "derivative", 0, "rare", "Attached Trader gets +3/+0."),
-        ("Distress Screen", "asset", 4, None, None, "draw", 1, "rare", "Draw a card."),
+        ("Distress Screen", "asset", 4, None, None, "draw", 1, "rare", "When this enters, draw a card."),
         ("Bankruptcy Courtroom", "structure", 5, None, None, "lord_p", 2, "mythic", "Other Traders you control get +2/+0."),
         ("Fulcrum Security", "asset", 5, None, None, "coupon", 2, "mythic", "Coupon 2."),
         ("Claim Diligence", "order", 1, None, None, "draw", 1, "common", "Draw a card."),
