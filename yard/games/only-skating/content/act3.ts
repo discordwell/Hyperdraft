@@ -21,6 +21,7 @@
 
 import type { NonEmpty } from "../../../packages/core/src/index.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
+import { LEVY } from "./act1.ts";
 import type { Foe } from "./act2.ts";
 import { actPackOf, castName, hit, move, onDebt, onLine, block, summon } from "./act2.ts";
 
@@ -47,13 +48,19 @@ export const FOES3: readonly Foe[] = [
   // sim `trooper3`: 30 health; 8 taking coin, then 11, each 1 more for each other trooper standing. T5 fixer (finding
   // 1): 26 health, 5 and 7; three of them at the Long Way hit for 30 and more a turn and ended every starter run there.
   {
-    key: "deep_trooper", name: "Footsore Trooper", hp: 26, data: { party: "conscripts" },
+    key: "deep_trooper", name: "Footsore Trooper", hp: 26, data: { party: "conscripts" }, traits: [LEVY("Footsore Trooper")],
     cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(7, { perOwn: true })])],
   },
   // sim `oathless`: 150 health; the offer (Sign Here into her hand), 22, 16. T5 fixer (finding 1): 110, 18, 14.
+  // T5 r2 (looker-rules finding 5, band fights.safe-wait, LN180): the great swing is 3 more each time.
   {
     key: "oathless", name: "Oathless Knight", hp: 110, data: { party: "turncoats" },
-    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18)]), move("Backswing", "club", [hit(14)])],
+    // T5 r2 (looker-rules finding 9): his Dues grow his hits as she owes more, Sign Here at once; the trait says so.
+    traits: [
+      { id: "oathbreaker", name: "Oathbreaker", says: "His Great Swing hits 3 more each time he swings it." },
+      { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe, Sign Here's too." },
+    ],
+    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18)], 3), move("Backswing", "club", [hit(14)])],
   },
   // sim `lord` (round 2's boss acts): 240 health; the floor heaves for 9 (two tricks off a riding line), sand for 6 that
   // takes 6 off her next landing, an Attendant comes in, "Off the floor, please" for 16 and 4 more each time. T5 fixer

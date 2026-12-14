@@ -6,7 +6,7 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, IntroData, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { DUES, DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
@@ -23,6 +23,7 @@ import { act3 } from "./act3.ts";
 import { STARTER, STATUS, card, part } from "./keys.ts";
 import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
 import { RELICS } from "./parts.ts";
+import { story } from "../bible/story.ts";
 
 /** The content's name. */
 export const PACK_NAME = "only-skating-probe";
@@ -130,8 +131,24 @@ export const STATUSES: StatusTable = [
   DUES_STATUS,
 ];
 
+/**
+ * The run's introduction (core `IntroData`): the story's opening scenes, the zine and the call (7.1 `a1-intro`,
+ * `a1-call`), said line by line before the first fight. T5 r2 (looker-first-timer 3): the run opened on "Boots on the
+ * Stair, turn 1" and a first-timer met the gods' offer with no warning and learned the goal at the Act 2 close.
+ */
+const INTRO: IntroData = (() => {
+  const name = (by: string): string => (by === "player" ? "Scuff" : (story.cast.find((c) => c.id === by)?.name ?? by));
+  const lines = ["a1-intro", "a1-call"].flatMap((key) => {
+    const s = story.scenes.find((x) => x.key === key);
+    if (s === undefined) throw new Error(`content: the bible has no scene ${key}`);
+    return (s.lines ?? []).filter((l) => l.text !== "").map((l) => (l.by === "narrator" ? l.text : `${name(l.by)}: “${l.text}”`));
+  });
+  return { who: "Scuff, a skater in a city at war", doing: "skating to the Deep End, the oldest pool there is, with the army, the brutes and the dark gods in the way", lines };
+})();
+
 const content: Content = {
   name: PACK_NAME,
+  intro: INTRO,
   economy,
   tuning,
   cards: indexById(CARDS),
@@ -185,6 +202,10 @@ const words: Partial<Words> = {
   hardJunk: "Hard puts it in your deck, and nothing takes it out.",
   statusCounts: { [STATUS.rattled]: "none", [STATUS.slowed]: "none", [STATUS.closing]: "adds", [STRONGBOX]: "adds", [DUES]: "adds" },
   opening: "The stash under the rail. Take one:",
+  // T5 r2 (looker-screen S9): a fight's closing line is Scuff's, and the log names her.
+  toldBy: "hero",
+  // T5 r2 (looker-screen S8): a seam's pictures are said by their lines, never by their art's key.
+  pictureKeys: "unsaid",
 };
 
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */

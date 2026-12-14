@@ -172,6 +172,9 @@ export type LineTrick = {
   readonly adds: number;
 };
 
+/** What the line's step decided of a hit on her before Block, done after the hit (T5 r2, looker-screen S2). */
+export type LineDue = { readonly step: "held" | "bail" | "saved" | null; readonly by: number | null; readonly example: boolean; readonly loot: number };
+
 /**
  * The line in a fight, `enc.mech.line`. Public: the debt reads `bails`, `ridden` and `cameThrough`; the screen reads it
  * all through `observe`.
@@ -221,6 +224,11 @@ export type LineState = {
   /** Each foe she landed on this turn (the Owing's push reads it). */
   landedOn: number[];
   /**
+   * What the line's step decided of the hit under way, done once that hit has landed (`ride.ts` `lineAfterHit`): a Hold
+   * spent, a bail, Marble Bearings' save, and the coin a loot hit takes. Null between hits.
+   */
+  due: LineDue | null;
+  /**
    * By arrival (a foe's uid less 1), the most health a landing has left that foe down: what `progress` keeps through a
    * mend (promise 23), never lowered.
    */
@@ -238,6 +246,8 @@ export type Landing = {
   readonly times: number;
   /** Whether it lands at 720 or more (`LineTuning.seven20`). */
   readonly seven20: boolean;
+  /** What it deals before this foe's own share (a Rattled foe takes half again): the line's number for every foe. */
+  readonly raw: number;
 };
 
 // ---- the end of the turn (2.1 step 6; 11.1 `endTurn`) ---------------------------------------------------------------------
@@ -340,6 +350,8 @@ export type DebtState = {
 export const DEBT_EV = {
   /** A debt opened; n: debts owed now. */
   owed: "owed",
+  /** A gift taken at the gods' offer, between fights; n: debts owed now. */
+  taken: "taken",
   /** A Bailiff is told (after a bail); n: Bailiffs told. */
   told: "told",
   /** A Bailiff came in; n: his debt's id; about.foe: him. */

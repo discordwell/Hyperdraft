@@ -228,8 +228,8 @@ describe("what a player sees of the line", () => {
     const v = viewOf(fixture, s);
     expect([v.ridden, v.closing, v.hold]).toEqual([1, 2, 1]);
     const text = lineNarrate(v as unknown as Json, wordsOf(fixture));
-    expect(text).toContain(`  Rides on with ${v.line} in the line, spin 180: Ridden 1, every hit on you is 2 more.`);
-    expect(text).toContain("  Hold: 1 left.");
+    expect(text).toContain("  The line has ridden 1 turn: every hit on you is 2 more (each foe's Ridden).");
+    expect(text.some((x) => x.startsWith("  Hold: 1 left."))).toBe(true);
     expect(text).toContain("  The spot: a rail. Grinds add 2 more.");
     const roped = edit(fixture, s, (es) => {
       const t = es.enc.mech![LINE] as unknown as { spot: { open: boolean; ropedBy: number | null } };
@@ -256,7 +256,7 @@ describe("the line's events in the narration", () => {
     expect(ev(LINE_EV.trick, 13)).toBe("The line: 13.");
     expect(ev(LINE_EV.landed, 84)).toBe("The line lands for 84.");
     expect(ev(LINE_EV.spun, 4)).toBe("Spun 720.");
-    expect(ev(LINE_EV.rides, 2)).toBe("The line rides on: Ridden 2.");
+    expect(ev(LINE_EV.rides, 2)).toBe("The line rides on: it has ridden 2 turns.");
     expect(ev(LINE_EV.held, 1)).toBe("Hold keeps the line: 1 Hold left.");
     expect(ev(LINE_EV.bailed, 40)).toBe("Bail: the line of 40 is lost.");
     expect(lineTell({ by: DEBT, ev: "owed", n: 1 }, wordsOf(fixture))).toBeNull();

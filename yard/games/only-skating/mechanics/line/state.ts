@@ -60,6 +60,7 @@ export function initLine(es: EncSim): LineState {
     marbleSpent: false,
     landedOn: [],
     mostTaken: [],
+    due: null,
   };
 }
 

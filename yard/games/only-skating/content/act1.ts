@@ -124,12 +124,44 @@ const BAILIFF_HIT = DEBT_TUNING.bailiff.hit[0];
  */
 const TURN = (n: number): Move => move("Turning Round", "club", hit(n));
 
+/**
+ * The Unbending's wall: Block, and the plate shoved into her as it goes up (T5 r2, looker-rules finding 4, band
+ * content.boss-threatens and LN74: the wall took nothing and set nothing up, one turn in three of the Captain's).
+ */
+const WALL = (block_: number, shove: number): Move => move("Plate Wall", "club", block(block_), hit(shove));
+
+/** Rounds of a hard fight's moves spelled out before its last round repeats, each with its growing move's number (as the Pay Wagon's). */
+const ELITE_ROUNDS = 10;
+
+/**
+ * A hard fight's moves round by round, one move growing each round (LN180, band fights.safe-wait: T5 r2 looker-rules
+ * finding 5 found no hard fight's threat grew the longer it ran, so one Brace a turn waited in safety). Each round's
+ * growing move is its own action showing its own number, and a trait says it from the first turn (promise 30).
+ */
+function eliteRounds(round: (r: number) => readonly Move[], first: readonly Move[] = []): { readonly first: readonly Move[]; readonly cycle: NonEmpty<Move> } {
+  const all = Array.from({ length: ELITE_ROUNDS }, (_, i) => round(i + 1));
+  return { first: [...first, ...all.slice(0, -1).flat()], cycle: all[ELITE_ROUNDS - 1] as unknown as NonEmpty<Move> };
+}
+
+const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
+const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
+const PROVOST = { whistle: move("Whistle", "fist", hit(7, "example"), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
+const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1), "example"));
+const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
+const organ = (r: number): Move => move("Organ Blast", "club", hits(3 + (r - 1), 3));
+
+/**
+ * The Levy's words for their hits growing with the troopers standing (T5 r2, looker-rules finding 9, promise 30: the
+ * intents read "Bayonet 5", then "Bayonet 6", and no word said why).
+ */
+export const LEVY = (of: string): TraitDef => ({ id: "levy", name: "The Levy", says: `Its hits are 1 more for each other ${of} standing.` });
+
 /** Act 1's foes, and the Bailiff. Each is `sim7.py`'s by its `sim` key (keys.ts). */
 export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // sim `trooper`: 13 health; hit 5 (it takes coin), hit 7.
-  trooper: { name: "Trooper", hp: 13, cycle: [move("Bayonet", "knife", hit(perStanding(4, "trooper"), "loot")), move("Rifle Butt", "club", hit(perStanding(6, "trooper")))] },
+  trooper: { name: "Trooper", hp: 13, traits: [LEVY("Trooper")], cycle: [move("Bayonet", "knife", hit(perStanding(4, "trooper"), "loot")), move("Rifle Butt", "club", hit(perStanding(6, "trooper")))] },
   // sim `sergeant`: 28 health; hit 6 (it takes coin), Block 8, hit 9.
-  sergeant: { name: "Sergeant", hp: 28, cycle: [move("Shakedown", "fist", hit(perStanding(6, "trooper"), "loot")), move("Fall In", null, block(8)), move("Rifle Butt", "club", hit(perStanding(9, "trooper")))] },
+  sergeant: { name: "Sergeant", hp: 28, traits: [{ id: "levy", name: "The Levy", says: "Its hits are 1 more for each Trooper standing." }], cycle: [move("Shakedown", "fist", hit(perStanding(6, "trooper"), "loot")), move("Fall In", null, block(8)), move("Rifle Butt", "club", hit(perStanding(9, "trooper")))] },
   // sim `provost`: 34 health; the whistle with a hit of 6, a pistol of 11; a bail in front of him costs more.
   provost: { name: "Provost's Man", hp: 34, cycle: [move("Whistle", "fist", hit(6, "example"), line("whistle")), move("Pistol", "gun", hit(11, "example"))] },
   // sim `sister`: 24 health; penance 3 and 1 more a trick she played last turn, Block 9, hit 7.
@@ -145,28 +177,42 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   },
   // sim `attendant`: 21 health; polish with a hit of 4, the rope with a hit of 5, hit 7.
   attendant: { name: "Attendant", hp: 21, cycle: [move("Polish", "club", hit(4), line("polish", 1)), move("Rope Off", "club", hit(5), line("rope")), move("Broom", "club", hit(7))] },
-  // sim `unbending_lite`: 40 health; Block 12, hit 12, a turn spent turning, its plate swinging for 5.
-  knight: { name: "Unbending Sentry", hp: 40, cycle: [move("Plate Wall", null, block(12)), move("Hammer", "club", hit(12)), TURN(5)] },
-  // sim `the_provost`: 52 health; the whistle with a hit of 7, a pistol of 12, a trooper called.
-  marshal: { name: "The Provost", hp: 52, cycle: [move("Whistle", "fist", hit(7, "example"), line("whistle")), move("Pistol", "gun", hit(12, "example")), move("Call the Watch", null, { call: "trooper", upTo: 2 })] },
+  // sim `unbending_lite`: 40 health; Block 12, hit 12, a turn spent turning, its plate swinging for 5. T5 r2: the wall
+  // shoves for 4 as it goes up (WALL).
+  knight: { name: "Unbending Sentry", hp: 40, cycle: [WALL(12, 4), move("Hammer", "club", hit(12)), TURN(5)] },
+  // sim `the_provost`: 52 health; the whistle with a hit of 7, a pistol of 12, a trooper called. T5 r2: the pistol is 3
+  // more each round (eliteRounds).
+  marshal: {
+    name: "The Provost",
+    hp: 52,
+    ...eliteRounds((r) => [PROVOST.whistle, pistol(r), PROVOST.call]),
+    traits: [{ id: "reloads", name: "Reloads", says: "Its pistol hits 3 more each time it fires." }],
+  },
   // sim `cathedral`: 72 health; three hits of 3, then Block 10 and a hit of 7. The Wrights' hard fight asks their act
   // (4.1: fell the one who holds it), which the simulation's cathedral never did: it opens as a Wright does, with a
-  // hit of 7 that seizes a trick, once a fight (the Wright's soft-lock, LN154).
+  // hit of 7 that seizes a trick, once a fight (the Wright's soft-lock, LN154). T5 r2: each of the organ's three hits is
+  // 1 more each round (eliteRounds).
   shrine_walker: {
     name: "The Walking Cathedral",
     hp: 72,
-    first: [move("Seize", "fist", hit(7), line("seize"))],
-    cycle: [move("Organ Blast", "club", hits(3, 3)), move("Stained Glass", "club", block(10), hit(7))],
+    ...eliteRounds((r) => [organ(r), CATHEDRAL.glass], [move("Seize", "fist", hit(7), line("seize"))]),
+    traits: [{ id: "swelling_organ", name: "Swelling Organ", says: "Each hit of its Organ Blast is 1 more each time it plays." }],
   },
-  // sim `unbending`: 60 health; Block 14, hit 13, a turn spent turning, its plate swinging for 7.
-  knight_captain: { name: "Unbending Captain", hp: 60, cycle: [move("Plate Wall", null, block(14)), move("Great Hammer", "club", hit(13)), TURN(7)] },
+  // sim `unbending`: 60 health; Block 14, hit 13, a turn spent turning, its plate swinging for 7. T5 r2: the wall shoves
+  // for 5 (WALL), and the hammer is 3 more each round (eliteRounds).
+  knight_captain: {
+    name: "Unbending Captain",
+    hp: 60,
+    ...eliteRounds((r) => [CAPTAIN.wall, hammer(r), CAPTAIN.turn]),
+    traits: [{ id: "unbending", name: "Unbending", says: "Its Great Hammer hits 3 more each time it swings." }],
+  },
   // sim `pay_wagon` (round 2, every act hits): 120 health; the header.
   pay_wagon: {
     name: "The Pay Wagon",
     hp: 120,
     first: CANNONS.slice(0, WAGON_ROUNDS).flatMap(wagonRound),
     cycle: wagonRound(CANNONS[WAGON_ROUNDS]!) as unknown as NonEmpty<Move>,
-    traits: [{ id: "gun_crew", name: "Gun Crew", says: "Its cannon hits 2 more each time round its moves." }],
+    traits: [{ id: "gun_crew", name: "Gun Crew", says: "Its cannon fires twice a round of five moves, and hits 2 more each round." }],
   },
   // 2.5: the dark gods' collector, Act 1's size; the debt sizes him for the act and what she owes as he comes in.
   bailiff: { name: "Bailiff", hp: BAILIFF_HP, cycle: [move("Hook", "hook", hit(BAILIFF_HIT))] },

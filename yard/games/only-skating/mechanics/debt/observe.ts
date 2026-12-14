@@ -56,14 +56,19 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   return view as unknown as Json;
 }
 
-const giftOrBare = (g: Gift | null): string => (g === null ? "a debt with no gift" : GIFT_NAMES[g]);
+/** The debts owed as a list: each gift's by name, those with no gift counted ("Luck and 2 with no gift"; T5 r2, looker-screen S13). */
+function owedWords(gifts: readonly (Gift | null)[]): string {
+  const bare = gifts.filter((g) => g === null).length;
+  const named = gifts.flatMap((g) => (g === null ? [] : [GIFT_NAMES[g]]));
+  return list([...named, ...(bare === 0 ? [] : [bare === 1 ? "a debt with no gift" : `${bare} with no gift`])]);
+}
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 export function debtNarrate(view: Json, _words: Words): readonly string[] {
   const v = view as unknown as DebtView;
   const lines: string[] = [];
   if (v.owed.length > 0) {
-    lines.push(`You owe the gods ${v.owed.length === 1 ? "1 debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => giftOrBare(d.gift)))}.`);
+    lines.push(`You owe the gods ${v.owed.length === 1 ? "1 debt" : `${v.owed.length} debts`}: ${owedWords(v.owed.map((d) => d.gift))}.`);
     for (const d of v.owed) {
       if (d.bailiff !== "standing") continue;
       lines.push(d.gift === null ? "A Bailiff stands for a debt: while he does, you are Winded." : `${GIFT_NAMES[d.gift]}'s Bailiff stands: ${GIFT_NAMES[d.gift]} does not work while he does, and you are Winded.`);
@@ -83,7 +88,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
 // ---- its events' words -------------------------------------------------------------------------------------------------------
 
 const TELLS: Readonly<Record<string, (n: number) => string>> = {
-  [DEBT_EV.owed]: (n) => `You owe the gods one more debt: ${n} now.`,
+  [DEBT_EV.owed]: (n) => `You owe the gods one more debt: ${n} in all.`,
   [DEBT_EV.told]: () => "You fell while you owe. A Bailiff is coming for it.",
   [DEBT_EV.bailiff]: () => "A Bailiff comes in for what you owe.",
   // LN264: the owner's line, once, at a let-off, to the letter.
@@ -141,9 +146,18 @@ export function debtCounts(): readonly CountDef<DebtState>[] {
 
 const acts = (xs: readonly number[]): string => `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`;
 
+/** How much bigger a Bailiff is for each other debt, as a person says it: "half again", "as big again", "twice again". */
+export function growsWords(perOwed: number): string {
+  const near = (x: number): boolean => Math.abs(perOwed - x) < 1e-9;
+  if (near(0.5)) return "half again bigger";
+  if (near(1)) return "as big again";
+  if (near(2)) return "twice as big again";
+  return `${Math.round(perOwed * 100)} per cent bigger`;
+}
+
 export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_TUNING): readonly MechRule[] {
   const seven20 = line.seven20;
-  const half = t.bailiff.perOwed === 0.5 ? "half again" : `${t.bailiff.perOwed * 100}% more`;
+  const half = growsWords(t.bailiff.perOwed);
   const sized = (xs: readonly number[]): number[] => xs.map((x) => Math.round((x * t.bailiff.scale) / 100));
   return [
     {

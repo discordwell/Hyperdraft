@@ -8,7 +8,7 @@ import { LAST_STOP, caseId, cardId, initialRun, relicId, seed, stopId } from "..
 import type { CardKey } from "../content/keys.ts";
 import { STARTER, part } from "../content/keys.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import { canTurn720, fightsLeft, healthAhead, weighGift, weighTerms, weighedTakes } from "../mechanics/debt/weigh.ts";
+import { canTurn720, fightsLeft, healthAhead, landsATurn, weighGift, weighTerms, weighedTakes } from "../mechanics/debt/weigh.ts";
 import type { Debt, DebtRun, Gift } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
 import { FX, fixture, withContent, withTuning } from "./helpers/fixture.ts";
@@ -132,9 +132,18 @@ describe("the weighing", () => {
   ];
 
   it("weighs each gift as the T3 simulation's weighing does on the same run (sim7.py `weigh`), the fights left read at T5", () => {
+    // The simulation stood every Bailiff `bailiffHits` turns; the weighing stands him the turns the deck needs to fell
+    // him, never fewer (T5 r2, looker-rules finding 6). With Bailiffs of 1 health the floor holds, and the simulation's
+    // numbers are the weighing's; with the act's Bailiffs each debt costs as much or more, so each gift is worth as much
+    // or less.
+    // The simulation's shares too: T5 r2 priced Nerve and Luck by the leaf's own prices (tuning.ts `weigh.share`).
+    const SIM_SHARE = { nerve: 0.3, grip: 0.2, luck: 0.2, speed: 0.2, air: 0.1 };
+    const sim7 = withTuning({}, game3, { bailiff: { ...DEBT_TUNING.bailiff, hp: [1, 1, 1] }, weigh: { ...DEBT_TUNING.weigh, share: SIM_SHARE } });
+    const stood = withTuning({}, game3, { weigh: { ...DEBT_TUNING.weigh, share: SIM_SHARE } });
     for (const [act, deck, si, owed, gift, v] of SIM) {
-      const run = runAt(game3, act, DECKS[deck]!, si, owed);
-      expect(weighGift(game3, run, debtRun(owed), gift, 0), `act ${act}, ${deck}, stop ${si}, owing ${owed}, ${gift}`).toBeCloseTo(v, 3);
+      const at = `act ${act}, ${deck}, stop ${si}, owing ${owed}, ${gift}`;
+      expect(weighGift(sim7, runAt(sim7, act, DECKS[deck]!, si, owed), debtRun(owed), gift, 0), at).toBeCloseTo(v, 3);
+      expect(weighGift(stood, runAt(stood, act, DECKS[deck]!, si, owed), debtRun(owed), gift, 0), at).toBeLessThanOrEqual(v + 1e-9);
     }
   });
 
@@ -163,7 +172,10 @@ describe("the weighing", () => {
   it("prices a Bailiff at his hits by the act, and one more debt at what it adds to every Bailiff at the boss (T5 finding 14)", () => {
     const cost = (act: ActNo, others: number) => weighTerms(game3, runAt(game3, act, STARTER, 2)).bailiff(others);
     const one = cost(1, 0);
-    expect(one).toBe(DEBT_TUNING.weigh.bailiffHits * DEBT_TUNING.bailiff.hit[0]);
+    // He stands the turns the starter needs to fell him, Winded (T5 r2, looker-rules finding 6), never under the floor.
+    const stand = (act: ActNo) => Math.max(DEBT_TUNING.weigh.bailiffHits, DEBT_TUNING.bailiff.hp[act - 1]! / landsATurn(game3, runAt(game3, act, STARTER, 2)));
+    expect(stand(1)).toBeGreaterThan(DEBT_TUNING.weigh.bailiffHits);
+    expect(one).toBeCloseTo(stand(1) * DEBT_TUNING.bailiff.hit[0], 9);
     // Three Bailiffs at the boss, each half again bigger in hit and health for each of the other two: 3 x (2 x 2), less
     // two at 1.5 x 1.5 each: 12 - 4.5, seven and a half times the first.
     const all = (n: number) => n * (1 + DEBT_TUNING.bailiff.perOwed * (n - 1)) ** 2;
@@ -171,7 +183,7 @@ describe("the weighing", () => {
     expect(cost(1, 2) / one).toBeCloseTo(7.5, 9);
     // The debts priced one by one add up to all of them together.
     expect(cost(1, 0) + cost(1, 1) + cost(1, 2)).toBeCloseTo(one * all(3), 9);
-    expect(cost(3, 0)).toBe(DEBT_TUNING.weigh.bailiffHits * DEBT_TUNING.bailiff.hit[2]);
+    expect(cost(3, 0)).toBeCloseTo(stand(3) * DEBT_TUNING.bailiff.hit[2], 9);
   });
 
   it("takes a second gift at one offer only if it is still worth its debt with the first owed", () => {

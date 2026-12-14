@@ -31,13 +31,13 @@ export function foeLabel(es: EncSim, uid: number): string {
 const hasLine = (s: LineState | null): s is LineState => s !== null && s.tricks.length > 0;
 
 /** The foes she can land on now: every foe standing, or the grabber alone while Grabbed. */
-function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
+export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
   return g !== null ? [g] : es.enc.enemies.map((e) => e.uid);
 }
 
 /** Why she cannot ride now, or null. */
-function rideRefusal(es: EncSim, s: LineState): string | null {
+export function rideRefusal(es: EncSim, s: LineState): string | null {
   const g = grabber(es, s);
   if (g !== null) return `${foeLabel(es, g)} has you Grabbed: you cannot ride on.`;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";

@@ -6,7 +6,7 @@
 // not the seed itself: a searching player's public sample draws the seed again (core engine/public-sample.ts), and an
 // offer drawn from it showed other gifts there, so the lookahead's rollouts were refused the gift the menu listed.
 //
-// `menu`: each gift shown and not taken, `{ name: "Speed", price: "a debt", gives: "1 more energy on a turn your line
+// `menu`: each gift shown and not taken, `{ name: "Speed", price: "a debt to the dark gods", gives: "1 more energy on a turn your line
 // came through." }`, and Walk on (price "nothing owed"), in the order `debt.offer` gives: `weighed`, the gifts the
 // weighing takes (weigh.ts, best first), then Walk on, then the rest; `always`, every gift before Walk on; `never`,
 // Walk on first. `unasked` (LN318's example) lists the first gift shown alone, with no Walk on, as an act the game gives
@@ -18,10 +18,12 @@
 // `offers` for the measures (LN322: the share refused, by act).
 
 import type { Game, HubActs, HubAt, HubOffer, MapState, RngKey, RunState, Seed } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, caseAt, mapRulesOf, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, caseAt, emitMech, mapRulesOf, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
 import { giftSizes } from "../state.ts";
 import type { DebtFrom, DebtRun, Gift, Offer, OfferPlace } from "../types.ts";
-import { GIFTS } from "../types.ts";
+import { DEBT, DEBT_EV, GIFTS } from "../types.ts";
+import { bailiffSize } from "./fight.ts";
+import { growsWords } from "./observe.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
 import { weighedTakes } from "./weigh.ts";
@@ -38,7 +40,7 @@ export function giftGives(game: Game, gift: Gift): string {
   const z = giftSizes(game);
   switch (gift) {
     case "speed":
-      return `${z.speed.energy} more energy ${z.speed.everyTurn ? "every turn" : "on a turn your line came through"}.`;
+      return `${z.speed.energy} more energy ${z.speed.everyTurn ? "every turn" : "on a turn after your line rode through their turn"}.`;
     case "air":
       return z.air.lands > 0 ? `A riding line's spin does not unwind, and a line that has ridden lands for ${share(z.air.lands)} more.` : "A riding line's spin does not unwind.";
     case "grip":
@@ -115,34 +117,47 @@ export const answered = (act: number, o: Offer): DebtRun["offers"][number] => ({
  * What a debt costs, said on the offer beside what the gift gives (promise 25; T5 finding 10: "Luck (a debt): 1 more
  * card each turn" named no cost, and a first-timer met Winded and the Bailiff as their first word of it).
  */
-export function debtCost(game: Game): string {
-  return debtTuning(game).breath === "winded"
-    ? "The debt: its Bailiff comes for it at the boss, or after a bail, and while you owe, a turn they hurt you leaves you Winded, a card short."
-    : "The debt: its Bailiff comes for it at the boss, at a hard fight, or after a bail, and while he stands you are Winded, a card short.";
+export function debtCost(game: Game, run: RunState, owed: number): string {
+  // T5 r2 (looker-screen S4, looker-first-timer 1): the price named the Bailiff and never his size, said the same for
+  // the first gift and the fifth, and left out the 720 that lets a debt go (LN263). His size is the one he comes in at
+  // this act with the debts she owes now (fight.ts `bailiffSize`), and every debt more grows every Bailiff.
+  const b = bailiffSize(game, run, owed);
+  const per = debtTuning(game).bailiff.perOwed;
+  const grows = growsWords(per);
+  const who = `a Bailiff (${b.hp} health, hits ${b.hit})`;
+  const when = debtTuning(game).breath === "winded" ? "at the boss, or after a bail" : "at the boss, at a hard fight, or after a bail";
+  const breath = debtTuning(game).breath === "winded" ? "while you owe, a turn they hurt you leaves you Winded, a card short" : "while he stands you are Winded, a card short";
+  return `The debt: ${who} comes for it ${when}, and each other debt you owe makes every Bailiff ${grows}; ${breath}. A 720 lets a debt go.`;
 }
 
-function giftOffer(game: Game, g: Gift, forced = false): HubOffer {
-  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: "a debt", gives: `${giftGives(game, g)} ${debtCost(game)}`, ...(forced ? { forced: true as const } : {}) };
+function giftOffer(game: Game, run: RunState, r: DebtRun, g: Gift, forced = false): HubOffer {
+  // T5 r2 (looker-first-timer 7): the gift had no giver on the screen it is chosen on; its price names the dark gods.
+  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: GIFT_PRICE, gives: `${giftGives(game, g)} ${debtCost(game, run, r.owed.length)}`, ...(forced ? { forced: true as const } : {}) };
 }
 
-const WALK: HubOffer = { payload: WALK_ON, name: "Walk on", price: "nothing owed" };
+/** A gift's price as the offer says it. */
+export const GIFT_PRICE = "a debt to the dark gods";
+
+/** Walk on: "nothing owed" until a gift of this offer is taken, then it leaves the rest (T5 r2 looker-screen S3). */
+const walkOf = (o: Offer): HubOffer => ({ payload: WALK_ON, name: "Walk on", price: o.taken.length === 0 ? "nothing owed" : "take no more" });
 
 /** The listed acts, in the order `debt.offer` gives. */
 function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): HubOffer[] {
   if (o.ended) return [];
   const left = o.shown.filter((g) => !o.taken.includes(g));
   if (left.length === 0) return [];
-  const gifts = (gs: readonly Gift[]) => gs.map((g) => giftOffer(game, g));
+  const gifts = (gs: readonly Gift[]) => gs.map((g) => giftOffer(game, run, r, g));
+  const walk = walkOf(o);
   switch (debtTuning(game).offer) {
     case "unasked":
-      return left.map((g) => giftOffer(game, g, true));
+      return left.map((g) => giftOffer(game, run, r, g, true));
     case "always":
-      return [...gifts(left), WALK];
+      return [...gifts(left), walk];
     case "never":
-      return [WALK, ...gifts(left)];
+      return [walk, ...gifts(left)];
     case "weighed": {
       const takes = weighedTakes(game, run, r, left);
-      return [...gifts(takes), WALK, ...gifts(left.filter((g) => !takes.includes(g)))];
+      return [...gifts(takes), walk, ...gifts(left.filter((g) => !takes.includes(g)))];
     }
   }
 }
@@ -178,6 +193,9 @@ export const debtHub: HubActs<DebtRun> = {
     }
     const gift = payload.slice(TAKE.length) as Gift;
     const from: DebtFrom = debtTuning(game).offer === "unasked" ? "unasked" : place.at;
+    // T5 r2 (looker-screen S3, looker-first-timer 7): taking a gift said nothing; the narration names it and the debt.
+    const owing = own.owed.length + 1;
+    emitMech(sim, DEBT, DEBT_EV.taken, owing, () => `You take ${GIFT_NAME[gift]} from the dark gods. You owe them ${owing === 1 ? "1 debt" : `${owing} debts`} now.`);
     const taken = [...o.taken, gift];
     const done = o.shown.every((g) => taken.includes(g));
     const next: Offer = { ...o, taken, ended: done };

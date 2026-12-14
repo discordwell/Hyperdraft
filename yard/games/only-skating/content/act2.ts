@@ -32,6 +32,7 @@ import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
+import { LEVY } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
 
@@ -164,7 +165,7 @@ export const FOES2: readonly Foe[] = [
   // sim `trooper2`: 22 health; 6 taking coin, then 8, each 1 more for each other trooper standing. T5 fixer (finding
   // 1): 18 health, 5 and 6; three of them at the Flyover took the starter 21 health and a run in three.
   {
-    key: "front_trooper", name: "Front Trooper", hp: 18, data: { party: "conscripts" },
+    key: "front_trooper", name: "Front Trooper", hp: 18, data: { party: "conscripts" }, traits: [LEVY("Front Trooper")],
     cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(6, { perOwn: true })])],
   },
   // sim `attendant2`: 32 health; polish 6 (one trick), rope 7, a hit of 10.
@@ -173,14 +174,19 @@ export const FOES2: readonly Foe[] = [
     cycle: [move("Polish", "club", [hit(6), onLine("polish", 1)]), move("Rope It Off", "club", [hit(7), onLine("rope")]), move("Sweep", "club", [hit(10)])],
   },
   // sim `huntsman`: 120 health; his net on a riding line of 25 or more, a knife of 14, the net again.
+  // T5 r2 (looker-rules finding 5, band fights.safe-wait, LN180): the knife is 4 more each time, so a hard fight's
+  // threat grows the longer it runs.
   {
     key: "huntsman", name: castName("hunter"), hp: 120, data: { party: "hunter" },
-    cycle: [NET, move("Trophy Knife", "knife", [hit(14)]), NET],
+    traits: [{ id: "bloodied_knife", name: "Bloodied Knife", says: "His Trophy Knife hits 4 more each time he uses it." }],
+    cycle: [NET, move("Trophy Knife", "knife", [hit(14)], 4), NET],
   },
-  // sim `teeming_big`: 30 health; three hits of 3, then one more comes in and the spot is eaten.
+  // sim `teeming_big`: 30 health; three hits of 3, then one more comes in and the spot is eaten. T5 r2 (as the
+  // Huntsman's): each bite of its Gnaw is 1 more each time.
   {
     key: "swarm_mother", name: "Gorged Crawler", hp: 30, data: { party: "swarm" },
-    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })]), move("Brood", null, [summon("crawler", 4), onLine("eat")])],
+    traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
+    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", null, [summon("crawler", 4), onLine("eat")])],
   },
   // sim `cook` (round 2's boss acts): 200 health; a grab of 8, the pot (8, 22 grabbed), the cleaver of 10 and 4 more each
   // swing, a bite of 10 that mends 12. Every act takes health (4.1, the T3 referee's T7). T5 fixer (finding 1): 120

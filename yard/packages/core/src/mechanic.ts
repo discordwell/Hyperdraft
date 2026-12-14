@@ -278,6 +278,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
+  /**
+   * After a hit on the player its `beforeBlock` met has landed (its `hit`, `block` and `hp` events said), before the
+   * fight settles: what the step decided that the hit caused, said after the hit (only-skating T5 r2, looker-screen S2:
+   * a bail and a spent Hold were told before the hit that caused them).
+   */
+  readonly afterHit?: (es: EncSim, s: S, hit: IncomingHit) => void;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
   /**
@@ -650,6 +656,14 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
   }
   return { pass, block };
+}
+
+/** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
+export function runAfterHit(es: EncSim, hit: IncomingHit): void {
+  for (const m of modulesOf(es.game)) {
+    const after = m.afterHit;
+    if (after !== undefined) guarded(es, m, "afterHit", () => after(es, mechState(es, m), hit));
+  }
 }
 
 /**

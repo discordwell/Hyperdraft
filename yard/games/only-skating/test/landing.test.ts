@@ -201,7 +201,7 @@ describe("the landing", () => {
     let s = fresh(fixture, FX.carry, SPIN_DECK, ["wind_up", "kick_turn", "three_sixty"]);
     const [plain] = foesOn(fixture, s);
     s = playAll(fixture, s, ["wind_up", "kick_turn", "three_sixty"]);
-    expect(landingOf(read(fixture, s), lineIn(fixture, s), plain!)).toEqual({ deals: 28, count: 7, half: 4, times: 4, seven20: true });
+    expect(landingOf(read(fixture, s), lineIn(fixture, s), plain!)).toEqual({ deals: 28, count: 7, half: 4, times: 4, seven20: true, raw: 28 });
     const step = endTurn(fixture, s, `land:${plain}`);
     const heard = mechEvents(step.events).filter((e) => e.by === LINE && (e.ev === "landed" || e.ev === "spun"));
     expect(heard).toEqual([

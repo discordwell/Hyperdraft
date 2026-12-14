@@ -14,7 +14,7 @@ import { lineCheck } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineBeforeBlock, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
@@ -44,6 +44,7 @@ export const line: Mechanic<LineState> = {
   hitWords: lineHitWords,
   endTurn: lineEndTurn,
   beforeBlock: lineBeforeBlock,
+  afterHit: lineAfterHit,
   draw: lineDraw,
   intentHidden: lineIntentHidden,
   progress: lineProgress,

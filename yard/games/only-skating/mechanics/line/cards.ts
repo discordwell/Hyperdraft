@@ -68,7 +68,10 @@ export const KINDS: Readonly<Record<CardKey, Kind>> = {
   // T5 (fork hold-reader closed on its cut, LN353): Hang On reads the ride, not the Hold spent, which it alone read.
   hang_on: { name: "Hang On", rarity: "uncommon", cost: same(1), trick: plain(3), reader: { count: "ridden", per: 6 } },
   // Spin: the 720.
-  frontside_180: { name: "Frontside 180", rarity: "common", cost: same(1), trick: of("spin", 3), half: 1 },
+  // T5 r2 (looker-rules finding 10, LN85, LN88): it did Kick Turn's work less its Block at the same cost and rarity, and
+  // read +0.66 in the census to Kick Turn's +2.10. Its place is the cheap half turn: it costs nothing, so a spin deck
+  // winds it into a turn's line beside its costly spin tricks; Kick Turn stays the half turn that covers.
+  frontside_180: { name: "Frontside 180", rarity: "common", cost: same(0), trick: of("spin", 3), half: 1 },
   kick_turn: { name: "Kick Turn", rarity: "common", cost: same(1), trick: of("spin", 3), half: 1, block: same(3) },
   three_sixty: { name: "360", rarity: "uncommon", cost: same(2), trick: of("spin", 4), half: 2 },
   five_forty: { name: "540", rarity: "rare", cost: same(2), trick: of("spin", 5), half: 3 },

@@ -119,7 +119,19 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const count = lineCount(es, s);
   const half = landingHalf(s);
   const raw = rawLanding(es, s, count, half);
-  return { deals: hitOn(es, foe as EnemyUid, raw), count, half, times: spinTimes(t, half), seven20: half >= t.seven20 };
+  return { deals: hitOn(es, foe as EnemyUid, raw), count, half, times: spinTimes(t, half), seven20: half >= t.seven20, raw };
+}
+
+/** The least of `left` that hits this foe for `need` or more (its health and Block): `hitOn` grows with what it is given. */
+function leastFelling(es: EncSim, foe: EnemyUid, left: number, need: number): number {
+  let lo = 0;
+  let hi = left;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (hitOn(es, foe, mid) >= need) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 /** Whether she is Grabbed by a foe still on the board. */
@@ -158,7 +170,9 @@ export function land(es: EncSim, s: LineState, foe: number): void {
     const through = amount - Math.min(e.block, amount);
     const hp = e.hp;
     reached.push(uid);
-    dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, left, true);
+    // A foe the landing fells is hit for what fells it, and the rest is told on the next foe (T5 r2, looker-screen S6:
+    // "Bailiff is hit for 30 and it takes 30" on 20 health, then the 10 told again on the Pay Wagon).
+    dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, through >= hp ? leastFelling(es, uid, left, hp + e.block) : left, true);
     const still = enemyByUid(es, uid);
     const down = e.maxHp - (still === null ? 0 : Math.max(0, still.hp));
     while (s.mostTaken.length < uid) s.mostTaken.push(0);

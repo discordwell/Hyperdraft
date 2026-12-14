@@ -135,7 +135,7 @@ describe("a card's word to the line", () => {
     const empty = fresh(fixture, FX.boss, deck, ["bail_out"]);
     const es = read(fixture, empty);
     const bailOut = handUid(fixture, empty, "bail_out");
-    expect(lineCanPlay(es, lineIn(fixture, empty), bailOut as never, null as never)).toBe("Your line is empty: there is nothing to take out of it.");
+    expect(lineCanPlay(es, lineIn(fixture, empty), bailOut as never, null as never)).toBe("your line is empty: there is nothing to take out of it");
     expect(legalActions(fixture, empty).some((l) => l.action.t === "play" && l.action.card === bailOut)).toBe(false);
     // 6 + 7 = 13: 6 comes out, from the Kickflip, which stays worth 1.
     let s = fresh(fixture, FX.boss, deck, ["ollie", "kickflip", "bail_out"]);
@@ -162,7 +162,7 @@ describe("a card's word to the line", () => {
   it("a grind cannot be played while Roped, and that is said", () => {
     const s = edit(fixture, fresh(fixture, FX.boss, [...STARTER, "fifty_fifty"], ["fifty_fifty", "ollie"]), (es) => void ((es.enc.mech![LINE] as unknown as LineState).roped = true));
     const grind = handUid(fixture, s, "fifty_fifty");
-    expect(lineCanPlay(read(fixture, s), lineIn(fixture, s), grind as never, null as never)).toBe("You are Roped: no grinds this turn.");
+    expect(lineCanPlay(read(fixture, s), lineIn(fixture, s), grind as never, null as never)).toBe("you are Roped: no grinds this turn");
     const plays = legalActions(fixture, s).flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : []));
     expect(plays).toEqual([handUid(fixture, s, "ollie")]);
   });

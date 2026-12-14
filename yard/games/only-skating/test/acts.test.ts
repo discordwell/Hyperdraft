@@ -53,7 +53,13 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   priests: { asks: "fell the one who holds it", holds: (d) => has(d, says(LINE, "seize")) },
   knights: {
     asks: "land before the armour, ride over it",
-    holds: (d) => d.pattern.actions.some((a) => a.effect.some((o) => o.op === "gainBlock") && !a.effect.some(attacks)) && has(d, attacks),
+    // The armour turn is Block with at most a shove under its biggest hit: T5 r2 (looker-rules finding 4, LN74) gave the
+    // wall a shove, since a wall that took nothing was a turn the knights did nothing to her.
+    holds: (d) => {
+      const hitOf = (a: (typeof d.pattern.actions)[number]): number => a.effect.reduce((n, o) => (o.op === "attack" && typeof o.amount === "number" ? Math.max(n, o.amount) : n), 0);
+      const most = Math.max(0, ...d.pattern.actions.map(hitOf));
+      return most > 0 && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "gainBlock") && hitOf(a) < most);
+    },
   },
   keepers: { asks: "land before the polish; another kind on a roped turn", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },

@@ -44,7 +44,11 @@ export const DEBT_TUNING: DebtTuning = {
   winded: 1,
   // 2.5 and LN345: the weighing as simulated (sim7.py `weigh`).
   weigh: {
-    share: { nerve: 0.3, grip: 0.2, luck: 0.2, speed: 0.2, air: 0.1 },
+    // T5 r2 (looker-rules finding 6 with finding 3): once a Bailiff is priced by the turns he stands, the always-on
+    // gifts are priced by the leaf's own prices too: Nerve's 2 Block a turn over a fight's four turns, half of it
+    // meeting a hit, is 4 health, half an Act 1 to 3 plain fight's 6 to 10; Luck's card a turn at the leaf's 3, played
+    // when the energy allows, two fifths. The ride's gifts keep theirs.
+    share: { nerve: 0.5, grip: 0.2, luck: 0.4, speed: 0.2, air: 0.1 },
     airSpinCards: 3,
     fightCost: {
       "1": { plain: 6, hard: 8, boss: 30 },

@@ -9,7 +9,7 @@ import { LAST_STOP, SCHEMA, caseId, cardId, contentHash, hubOffers, initialRun, 
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STARTER } from "../content/keys.ts";
-import { GIFT_NAME, WALK_ON, debtCost, debtHub, giftGives, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
+import { GIFT_NAME, GIFT_PRICE, WALK_ON, debtCost, debtHub, giftGives, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { debtCarried, debtRunClose, debtRunInit } from "../mechanics/debt/run.ts";
 import type { DebtRun, DebtState, DebtTuning, Gift } from "../mechanics/types.ts";
@@ -127,8 +127,8 @@ function offerStandsOnlyThere(game: Game): void {
     expect(gifts, `${ROAD[row]} at row ${row}`).toHaveLength(want);
     expect(payloads(game, s).includes(WALK_ON), `${ROAD[row]} at row ${row}`).toBe(want > 0);
     for (const g of gifts) {
-      expect(g.price).toBe("a debt");
-      expect(g.gives).toBe(`${giftGives(game, g.payload.slice("take:".length) as Gift)} ${debtCost(game)}`);
+      expect(g.price).toBe(GIFT_PRICE);
+      expect(g.gives).toBe(`${giftGives(game, g.payload.slice("take:".length) as Gift)} ${debtCost(game, s.run, 0)}`);
     }
   }
   // Not before the first fight is won, not before the first row, not at the boss, and no stash in a later act.
@@ -218,9 +218,11 @@ describe("the gods' offer", () => {
     expect(() => nothingTakenAtTheGift(takes)).toThrow();
   });
 
-  it("promise 29: with the weighing, a starter deck at the last Rest lists Walk on first, and a deck holding a 540, a 360 and a Wind Up that owes nothing lists a gift first", () => {
+  it("promise 29: with the weighing, a starter deck at the last Rest lists Walk on first, and a deck holding a 540, a 360, a Wind Up and two Kickflips that owes nothing lists a gift first", () => {
     expect(payloads(game3, boardAt(game3, LAST_REST))[0]).toBe(WALK_ON);
-    const spin: CardKey[] = [...STARTER, "five_forty", "three_sixty", "wind_up"];
+    // T5 r2: the weighing stands a Bailiff the turns the deck needs to fell him (weigh.ts `landsATurn`), so the spin
+    // deck is one that lands his health in a turn and a little more: two Kickflips beside its spin.
+    const spin: CardKey[] = [...STARTER, "five_forty", "three_sixty", "wind_up", "kickflip", "kickflip"];
     expect(payloads(game3, boardAt(game3, LAST_REST, { deck: spin }))[0]).toMatch(/^take:/);
     // The other arms order it by their rule: every gift before Walk on, or Walk on first.
     expect(payloads(tuned({ offer: "always" }), boardAt(tuned({ offer: "always" }), LAST_REST)).at(-1)).toBe(WALK_ON);
@@ -248,7 +250,7 @@ describe("the gods' offer", () => {
     expect(answer(never, boardAt(never, REST)).offers).toEqual([{ act: 1, shown: 2, taken: 0 }]);
     // The weighing: the starter walks on at the last Rest; the spin deck takes what the weighing lists first.
     expect(answer(game3, boardAt(game3, LAST_REST)).owed).toHaveLength(0);
-    expect(answer(game3, boardAt(game3, LAST_REST, { deck: [...STARTER, "five_forty", "three_sixty", "wind_up"] })).owed.length).toBeGreaterThan(0);
+    expect(answer(game3, boardAt(game3, LAST_REST, { deck: [...STARTER, "five_forty", "three_sixty", "wind_up", "kickflip", "kickflip"] })).owed.length).toBeGreaterThan(0);
   });
 
   it("draws the gifts shown by the act's map the run's seed laid, the act and the stop, from those she does not hold, the same for every arm", () => {
@@ -337,7 +339,7 @@ describe("the gods' offer", () => {
 
   it("names each gift by the story's word and says what it gives at the sizes the game plays", () => {
     expect(GIFTS.map((g) => GIFT_NAME[g])).toEqual(["Speed", "Air", "Grip", "Nerve", "Luck"]);
-    expect(giftGives(game3, "speed")).toBe("1 more energy on a turn your line came through.");
+    expect(giftGives(game3, "speed")).toBe("1 more energy on a turn after your line rode through their turn.");
     expect(giftGives(game3, "grip")).toBe("Every new line starts with 1 Hold, and a hit that spends a Hold is a third less.");
     const r1 = tuned({ gifts: "round1" });
     expect(giftGives(r1, "speed")).toBe("1 more energy every turn.");

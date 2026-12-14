@@ -83,6 +83,8 @@ export const FORKS = {
   // 2026-12-14, T5 r1: OPEN, variant `standing`. After the weighing read the fork (finding 5): owes weighed 163, never
   // 170, always 6; standing weighed 163, never 166, always 1. Neither arm puts weighed over never beyond noise, so the
   // fork's measure cannot tell them apart until the offer does (finding 4).
+  // 2026-12-14, T5 r2: still OPEN. On the owes arm, 200 dev seeds: weighed 164 to 166, never 166 to 174, always 4 to 12
+  // over three tunings of the offer (runs/only-skating/results/T5/r2/p0/fixer.md); weighed still does not beat never.
   "letoff-when": { arm: null, variant: "standing", settles: "the letoff-when chunks on both arms once weighed beats never beyond noise on either arm" },
   // 2026-12-14, T5 r1: closed on `small` (built). Weighed against never: small 37 and 38, round1-flat 36 and 37,
   // round1-rise 29 and 34; no arm beats never, and a freed gift dealt dead costs round1 3.6 health a fight to small's 1.75.

@@ -31,7 +31,7 @@ import type { CardLine, LineCount, LineState, LineTuning, TrickKind } from "../t
 import { TRICK_KINDS } from "../types.ts";
 import { cardLineOf } from "./data.ts";
 import { countOf, landingHalf, lineCount, spinTimes } from "./landing.ts";
-import { unwound } from "./ride.ts";
+import { afterUnwind } from "./ride.ts";
 import { readerAt } from "./scales.ts";
 import { newLineHold } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -139,8 +139,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // lands it for a quarter more. At a search's leaf their turn has run and hers has not started; read in her turn, it
   // has unwound already. A line Wire Pads kept from a bail has not ridden: it starts again (ride.ts).
   const through = s.ridden > 0;
-  const kept = through && !air && es.enc.phase === "enemy" ? unwound(t, s.half) : s.half;
-  const rode = timesAt(t, kept + landingHalf(s) - s.half + next.half);
+  const kept = through && !air && es.enc.phase === "enemy" ? landingHalf({ ...s, ...afterUnwind(t, s) }) : landingHalf(s);
+  const rode = timesAt(t, kept + next.half);
   const fresh = timesAt(t, next.half);
   // A reader in the line reads the next hand's tricks of its kind; a reader the next hand brings reads what the line holds.
   let readers = 0;

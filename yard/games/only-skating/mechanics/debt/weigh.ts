@@ -13,10 +13,12 @@
 //   those are the act's fights left, the boss's included; under `standing`, the boss's alone, where its Bailiff stands
 //   (T5 finding 5: p was one number for the act, at its first stop and at its last Rest alike, and ignored the fork).
 // - A Bailiff's cost is what one more debt adds to all of them together at the boss, where every one she owes comes in:
-//   each Bailiff lands `bailiffHits` of his hits at the act's size (`DebtTuning.bailiff`), his health and his hit both
+//   each Bailiff lands a hit for each turn he stands at the act's size (`DebtTuning.bailiff`), his health and his hit both
 //   `bailiff.perOwed` more for each other debt, so he stands longer as he hits harder; one more debt makes his own and grows
 //   every other's (T5 finding 14: a debt was priced at its own Bailiff's hits alone, and a fourth Ask Them cost far more
-//   at the boss than the leaf thought).
+//   at the boss than the leaf thought). A lone Bailiff stands the turns her deck needs to fell him, Winded, and never
+//   fewer than `bailiffHits` (T5 r2, looker-rules finding 6: priced at 1.2 of his hits, a debt of 7 to 25 health on the
+//   books cost the starter its runs, where it landed 7 to 9 a turn and each Bailiff stood three turns or more).
 // - A gift's share is `share`, Air's doubled in a deck of `airSpinCards` spin cards or more.
 //
 // What each fight is expected to cost, `weigh.fightCost` by act and tier (LN345), follows one rule: the health a
@@ -97,6 +99,28 @@ function turns720(game: Game, run: RunState, halves: number): boolean {
   return halves >= t.weigh.halvesFor + rise;
 }
 
+/** The cards a turn plays, the chassis's three energy at a card's usual one. */
+const PLAYS = 3;
+/** What Winded leaves of a turn's landing: one card of five fewer. */
+const WINDED_LANDS = 0.8;
+
+/**
+ * What her deck lands a turn, in health, as a Bailiff meets it: the plays a turn times the deck's trick numbers over its
+ * cards (a card that is no trick adds nothing), twice that for a deck that can turn a 720 (a landing at four times one
+ * turn in two or three), Winded.
+ */
+export function landsATurn(game: Game, run: RunState): number {
+  const cards = deckCards(run);
+  if (cards.length === 0) return 1;
+  let adds = 0;
+  for (const c of cards) {
+    const line = cardLineOf(game, cardDef(game.content, c.card));
+    if (line?.trick === true) adds += line.adds[c.tier > 0 ? 1 : 0] ?? 0;
+  }
+  const spin = turns720(game, run, spinOf(game, run).halves) ? 2 : 1;
+  return Math.max(1, ((PLAYS * adds) / cards.length) * spin * WINDED_LANDS);
+}
+
 /** Whether the deck can turn a 720. */
 export const canTurn720 = (game: Game, run: RunState): boolean => turns720(game, run, spinOf(game, run).halves);
 
@@ -144,7 +168,9 @@ export function weighTerms(game: Game, run: RunState): WeighTerms {
   const w = t.weigh;
   const spin = spinOf(game, run);
   const can = turns720(game, run, spin.halves);
-  const hit = bailiffSize(game, run, 0).hit;
+  const lone = bailiffSize(game, run, 0);
+  const hit = lone.hit;
+  const stand = Math.max(w.bailiffHits, lone.hp / landsATurn(game, run));
   const ahead = healthAhead(game, run);
   const comes = t.letoffWhen === "standing";
   // The fights a let-off can come in: every fight left in the act under `owes`; under `standing` the boss alone.
@@ -155,19 +181,20 @@ export function weighTerms(game: Game, run: RunState): WeighTerms {
     p: (k) => (can ? once ** (k + 1) : w.pBlind),
     comes,
     share: (g) => w.share[g] * (g === "air" && spin.cards >= w.airSpinCards ? 2 : 1),
-    bailiff: (others) => allBailiffs(w.bailiffHits, t.bailiff.perOwed, hit, others + 1) - allBailiffs(w.bailiffHits, t.bailiff.perOwed, hit, others),
+    bailiff: (others) => allBailiffs(stand, t.bailiff.perOwed, hit, others + 1) - allBailiffs(stand, t.bailiff.perOwed, hit, others),
     breath: t.breath === "winded" ? w.breath : 0,
   };
 }
 
 /**
- * What `n` Bailiffs cost together at the boss, in health: each lands `hits` of his hits, his hit and his health (so the
- * turns he stands) both `perOwed` more for each of the other n - 1 debts (fight.ts `bailiffSize`).
+ * What `n` Bailiffs cost together at the boss, in health: each lands a hit for each turn he stands, `stand` alone, his
+ * hit and his health (so the turns he stands) both `perOwed` more for each of the other n - 1 debts (fight.ts
+ * `bailiffSize`).
  */
-export function allBailiffs(hits: number, perOwed: number, hit: number, n: number): number {
+export function allBailiffs(stand: number, perOwed: number, hit: number, n: number): number {
   if (n <= 0) return 0;
   const grow = 1 + perOwed * (n - 1);
-  return n * hits * hit * grow * grow;
+  return n * stand * hit * grow * grow;
 }
 
 /**

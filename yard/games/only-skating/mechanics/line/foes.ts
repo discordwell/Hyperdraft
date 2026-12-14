@@ -44,7 +44,7 @@ export const STRONGBOX_STATUS: StatusDef = {
   behaviour: "hitBonus",
   ticks: "never",
   name: "Strongbox",
-  note: "its hits are 1 more for each stack: the coin it has taken from you",
+  note: "Strongbox: each of its hits deals 1 more for each Strongbox, the coin it has taken from you.",
 };
 /** Coin the strongbox takes for each stack it gives (4.1: "1 more for each 5 coin in its strongbox"; the T3 simulation's `box // 5`). */
 export const STRONGBOX_PER = 5;
@@ -94,12 +94,12 @@ export const lineEnemyOp = {
       case "grab":
         if (by !== null) {
           s.grabbedBy = by;
-          emitMech(es, LINE, FOE_EV.grabbed, by, () => "She is grabbed: she cannot ride, and lands only on the grabber.");
+          emitMech(es, LINE, FOE_EV.grabbed, by, () => "You are grabbed: you cannot ride, and you land only on the one who grabbed you.");
         }
         break;
       case "whistle":
         s.whistled = true;
-        emitMech(es, LINE, FOE_EV.whistled, 1, () => "The whistle: she cannot ride next turn.");
+        emitMech(es, LINE, FOE_EV.whistled, 1, () => "The whistle: you cannot ride next turn.");
         break;
       case "mark":
         net(es, s, k, by);
@@ -110,7 +110,7 @@ export const lineEnemyOp = {
       case "sand":
         if (k > 0) {
           s.sand += k;
-          emitMech(es, LINE, FOE_EV.sanded, s.sand, () => `Sand: her next landing deals ${s.sand} less.`);
+          emitMech(es, LINE, FOE_EV.sanded, s.sand, () => `Sand: your next landing deals ${s.sand} less.`);
         }
         break;
       case "eat":
@@ -143,7 +143,7 @@ export const lineEnemyOp = {
       case "rope":
         return "ropes off the spot: no grinds next turn, and the spot stays closed until it falls";
       case "grab":
-        return "grabs you: you cannot ride, and you land only on it";
+        return "grabs you: you cannot ride, and you land only on the one who grabbed you";
       case "whistle":
         return "whistles: you cannot ride next turn";
       case "mark":
@@ -157,7 +157,8 @@ export const lineEnemyOp = {
       case "seize":
         return `seizes the top ${tricksWord(n)} of your discard pile until it falls`;
       case "penance":
-        return `hits ${n} more for each trick you played this turn`;
+        // T5 r2 (looker-screen S7): it is a hit of its own before the next, and a bail is met hit by hit.
+        return `hits you ${n} for each trick you played this turn, a hit of its own,`;
       case "load":
         return `loads up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it takes`;
       case "squeeze":
@@ -180,12 +181,10 @@ export function lineHitWords(game: Game, flag: string): string | null {
 }
 
 /**
- * A hit flagged `loot`, in the line's step before Block: takes as much of her coin as passes her Block (what the step
- * passes on, less her Block now). The line's `beforeBlock` calls it with what it passes on.
+ * A hit flagged `loot`: takes as much of her coin as passed her Block (`through`, read by the line's step before Block),
+ * said after the hit (ride.ts `lineAfterHit`).
  */
-export function takeLoot(es: EncSim, hit: IncomingHit, pass: number): void {
-  if (!hit.flags.includes("loot")) return;
-  const through = Math.max(0, pass - es.enc.player.block);
+export function takeLoot(es: EncSim, through: number): void {
   if (through > 0) takeCoin(es, through, (took) => `Loot: ${took} coin taken.`);
 }
 
@@ -208,7 +207,7 @@ export function settleFoes(es: EncSim, s: LineState): void {
   if (freed.length > 0) {
     s.seized = s.seized.filter((x) => standing.has(x.by));
     for (const x of freed) toDiscard(es, x.uid as CardUid);
-    emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "A seized trick goes" : `${freed.length} seized tricks go`} back to her discard pile.`);
+    emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "A seized trick goes" : `${freed.length} seized tricks go`} back to your discard pile.`);
   }
 }
 
@@ -296,7 +295,10 @@ function seize(es: EncSim, s: LineState, k: number, by: EnemyUid): void {
     if (uid === undefined) return;
     toExhausted(es, uid);
     s.seized.push({ by, uid });
-    emitMech(es, LINE, FOE_EV.seized, uid, () => "A trick is seized from her discard pile until its Wright falls.");
+    // T5 r2 (looker-screen S10): the line named a Wright whoever seized; it names the seizer.
+    const who = es.enc.enemies.find((e) => e.uid === by);
+    const name = who === undefined ? "A foe" : (who.cast ?? enemyDef(es.game.content, who.enemy).name);
+    emitMech(es, LINE, FOE_EV.seized, uid, () => `${name} seizes a trick from your discard pile until it falls.`);
   }
 }
 
@@ -311,7 +313,7 @@ function penance(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void
 /** The Pay Wagon's load: up to `k` of her coin into its strongbox, a stack of `strongbox` for each `STRONGBOX_PER`. */
 function load(es: EncSim, k: number, by: EnemyUid): void {
   if (!statusKit(statusTableOf(es.game)).byId.has(STRONGBOX)) throw new Error(`the game states no status ${STRONGBOX}, which a load raises: add STRONGBOX_STATUS (line/foes.ts) to its table`);
-  const took = takeCoin(es, k, (t) => `${t} of her coin into the strongbox.`);
+  const took = takeCoin(es, k, (t) => `${t} of your coin into the strongbox.`);
   const stacks = Math.floor(took / STRONGBOX_PER);
   if (stacks > 0) changeStacks(es, { unit: "enemy", uid: by }, STRONGBOX, stacks);
 }

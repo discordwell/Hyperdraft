@@ -159,8 +159,8 @@ export const lineCardOp = {
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: CardFace): string | null {
   const data = cardLineOf(es.game, defOf(es.game, es.run, card));
   if (data === null) return null;
-  if (s.roped && data.kind === "grind") return "You are Roped: no grinds this turn.";
-  if ((data.acts ?? []).includes("bailOut") && s.tricks.length === 0) return "Your line is empty: there is nothing to take out of it.";
+  if (s.roped && data.kind === "grind") return "you are Roped: no grinds this turn";
+  if ((data.acts ?? []).includes("bailOut") && s.tricks.length === 0) return "your line is empty: there is nothing to take out of it";
   return null;
 }
 
