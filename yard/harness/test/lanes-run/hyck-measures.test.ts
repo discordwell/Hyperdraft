@@ -95,8 +95,9 @@ describe("a gate whose measure runs past its wall budget on every start", () => 
       expect(said).toContain("runs/probe/jobs/T1/r1/gate/feedfacecafe.log");
       expect(said).toContain("start it again to continue");
       expect(held.lines.join("\n")).toContain('pnpm yard advance --game probe --regate T1 --why "<what mended the measure>"');
-      // No path of this machine in what the session is told.
-      expect(said).not.toContain(run.root);
+      // The log by its path from the run folder's repository (the dry run keeps its runs folder outside its
+      // repository, so here the prefix stays; a live run's folder is inside it, and its record names no machine).
+      expect(said).not.toContain(join(run.dir, "lab"));
       // Mended: the one command starts it once more, and the gate reads what it made.
       writeFileSync(go, "");
       await run.advance({ regate: { stage: "T1", why: "the measure no longer hangs" } });
