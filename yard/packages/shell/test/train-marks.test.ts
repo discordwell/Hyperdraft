@@ -26,7 +26,7 @@ const scene = (marked?: readonly string[]): StageScene => ({
 
 describe("the train's marks", () => {
   it("draws a plate's mark at its left end, and none where the plate has no mark", () => {
-    const o = observe(newRun(1));
+    const o = observe(newRun({ seed: 1, difficulty: "regular", variant: null }));
     const marked = render(testStore().store, createElement(Plate, { plate: { ...plates(o).hero, mark: "2" }, name: "Flatcar" }));
     expect(tagsWith(marked, { "data-plate-mark": plates(o).hero.figure })).toHaveLength(1);
     expect(marked).toMatch(/data-plate-mark="[^"]+"[^>]*>2</);
