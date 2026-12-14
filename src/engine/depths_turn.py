@@ -76,7 +76,6 @@ action dict per call; the engine's ``(ok, reason)`` for it goes in
 from __future__ import annotations
 
 import inspect
-import random
 from typing import Any, Optional
 
 from . import depths
@@ -94,6 +93,7 @@ from .depths_combat import (
 from .mode_adapter import get_mode_adapter
 from .queries import get_power
 from .turn import TurnManager, Phase, Step
+from .turn_state import _get_rng
 from .types import (
     Event,
     EventType,
@@ -309,21 +309,12 @@ class DepthsTurnManager(TurnManager):
         p1 = self.state.players[p1_id]
         p2 = self.state.players[p2_id]
 
+        # Each library is shuffled with the game's RNG as it is built.
         depths.setup_depths_player(game, p1, p1_deck, p1_flagship)
         depths.setup_depths_player(game, p2, p2_deck, p2_flagship)
 
-        # Shuffle libraries again (setup_depths_player has shuffled once).
-        for pid in player_ids:
-            lib = self.state.zones.get(f"library_{pid}")
-            if lib is not None:
-                random.shuffle(lib.objects)
-
-        # Decide starting player. Coin flip; tests can pre-seed
-        # ``state.rng_seed`` for determinism.
-        rng = getattr(self.state, "_rng", None) or random.Random(
-            getattr(self.state, "rng_seed", None)
-        )
-        first_idx = rng.randint(0, 1)
+        # The first seat: a coin flip from the game's RNG (``state.rng_seed``).
+        first_idx = _get_rng(self.state).randint(0, 1)
         first_id = player_ids[first_idx]
         second_id = player_ids[1 - first_idx]
         self.set_turn_order([first_id, second_id])

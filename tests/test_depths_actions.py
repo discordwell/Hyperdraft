@@ -16,6 +16,10 @@ Regressions:
   while nothing was detected and nothing spent (DEP-6).
 - The turn's dispatch dropped a sent X, so an X card cast through it was
   refused "Choose X" (DEP-6).
+- A seeded game was not a function of its seed: ``setup_game`` shuffled each
+  library a second time from the global ``random``; the medium bot broke a
+  tie between two targets by their raw ids, so one seed played two games under
+  two id streams; and an adapter given no RNG seeded one from the OS (DEP-13).
 """
 
 from __future__ import annotations
@@ -296,3 +300,60 @@ def test_an_x_card_cast_through_the_turns_dispatch_gets_its_x():
     # X = 2 paid 1 from each pool, then 2 gained, 1 to each.
     assert (ok, message) == (True, "Spell cast")
     assert ((player.tc, player.sc), plan.zone) == ((4, 4), ZoneType.GRAVEYARD)
+
+
+# ---------------------------------------------------------------------------
+# A seeded game is a function of its seed
+# ---------------------------------------------------------------------------
+
+def _deal(global_seed: int):
+    """Seat 0's top five library cards and first seat of a game set up with
+    ``rng_seed`` 7 after the global ``random`` was seeded ``global_seed``."""
+    import random
+
+    from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship
+    from src.engine.game import Game
+
+    random.seed(global_seed)
+    game = Game(mode="depths")
+    a, _b = game.add_player("A"), game.add_player("B")
+    game.state.rng_seed = 7
+    asyncio.run(game.turn_manager.setup_game(
+        game, SUBS_STARTER_DECKS["SUBS_wolfpack"](), SUBS_STARTER_DECKS["SUBS_carrier"](),
+        make_subs_flagship("A Flagship"), make_subs_flagship("B Flagship")))
+    top = [game.state.objects[oid].name for oid in game.state.zones[f"library_{a.id}"].objects[:5]]
+    return top, game.turn_manager.turn_order.index(a.id)
+
+
+def test_the_deal_and_the_first_seat_come_from_the_games_seed_alone():
+    assert _deal(1) == _deal(2)
+
+
+# The event-log game (``tests/test_depths_event_log_unchanged.py``) with the
+# game's ids drawn from another stream: ``seed_ids`` runs before ``src`` is
+# imported, and the recorder's own call is skipped.
+_OTHER_ID_STREAM = """
+import sys
+from pathlib import Path
+from tests.server.snapshot_recorder import seed_ids
+seed_ids({stream})
+import tests.test_depths_event_log_unchanged as log
+log.seed_ids = lambda seed: None
+log._dump(log.record(), Path(sys.argv[2]))
+"""
+
+
+def test_one_seed_plays_one_game_whatever_the_id_values(tmp_path):
+    from tests.test_depths_event_log_unchanged import record_in_child
+
+    one, two = (record_in_child(tmp_path / f"ids_{stream}.json.gz", ["-c", _OTHER_ID_STREAM.format(stream=stream)])
+                for stream in (1, 2))
+
+    assert one == two
+
+
+def test_an_adapter_given_no_rng_draws_a_fixed_stream():
+    from src.ai.depths_adapter import DepthsAIAdapter
+
+    first, second = DepthsAIAdapter("easy"), DepthsAIAdapter("easy")
+    assert [first.rng.random() for _ in range(3)] == [second.rng.random() for _ in range(3)]
