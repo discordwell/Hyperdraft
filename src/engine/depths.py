@@ -1227,6 +1227,10 @@ def _install_depths_system_interceptors(game) -> None:
 
     Filters/handlers all gate on ``state.game_mode == 'depths'`` so a
     misconfigured registry can't fire mine triggers in MTG / HS games.
+
+    The handlers added since DEP-6 have fixed ids (one each per game): an id
+    from ``new_id`` draws from ``uuid4``, and in a seeded game one more draw
+    shifts every later id and every tie broken by id.
     """
     state = game.state
 
@@ -1374,7 +1378,7 @@ def _install_depths_system_interceptors(game) -> None:
         return InterceptorResult(action=InterceptorAction.PASS)
 
     game.register_interceptor(Interceptor(
-        id=new_id(),
+        id="depths-system:detect",
         source="DEPTHS_SYSTEM",
         controller="SYSTEM",
         priority=InterceptorPriority.REACT,
@@ -1459,7 +1463,7 @@ def _install_depths_system_interceptors(game) -> None:
         return InterceptorResult(action=InterceptorAction.PASS)
 
     game.register_interceptor(Interceptor(
-        id=new_id(),
+        id="depths-system:was-detected",
         source="DEPTHS_SYSTEM",
         controller="SYSTEM",
         priority=InterceptorPriority.TRANSFORM,
@@ -1554,7 +1558,7 @@ def _install_depths_system_interceptors(game) -> None:
         return InterceptorResult(action=InterceptorAction.PASS)
 
     game.register_interceptor(Interceptor(
-        id=new_id(),
+        id="depths-system:brace",
         source="DEPTHS_SYSTEM",
         controller="SYSTEM",
         priority=InterceptorPriority.PREVENT,
@@ -1570,7 +1574,7 @@ def _install_depths_system_interceptors(game) -> None:
         return InterceptorResult(action=InterceptorAction.PASS)
 
     game.register_interceptor(Interceptor(
-        id=new_id(),
+        id="depths-system:brace-ends",
         source="DEPTHS_SYSTEM",
         controller="SYSTEM",
         priority=InterceptorPriority.REACT,
