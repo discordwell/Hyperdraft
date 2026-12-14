@@ -24,6 +24,7 @@ from src.ai.pokemon.adapter import PokemonAIAdapter
 from src.cards.pokemon.sv_starter import (
     BOSS_ORDERS,
     CHARMANDER,
+    CHOICE_BELT,
     FIRE_ENERGY,
     LAPRAS,
     NEST_BALL,
@@ -160,6 +161,32 @@ def _nest_ball_table():
     ball = table.card(NEST_BALL, ZoneType.HAND)
     deck = [table.card(d, ZoneType.LIBRARY) for d in (PIDGEY, LAPRAS, PIDGEY, SQUIRTLE, WATER_ENERGY)]
     return table, ball, deck
+
+
+@pytest.mark.parametrize("benched", [True, False], ids=["two_pokemon", "one_pokemon"])
+def test_a_tool_asks_for_its_holder(benched):
+    table = Table()
+    active = table.card(LAPRAS, ZoneType.ACTIVE_SPOT)
+    bench = table.card(SQUIRTLE, ZoneType.BENCH) if benched else None
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    belt = table.card(CHOICE_BELT, ZoneType.HAND)
+
+    table.play(belt)
+
+    if not benched:
+        assert active.state.attached_tool == belt.id
+        assert table.game.state.pending_choice is None
+        return
+    assert active.state.attached_tool is None and bench.state.attached_tool is None
+    choice = table.game.state.pending_choice
+    assert kind(choice) == "tool_holder"
+    assert ids(choice) == [active.id, bench.id]
+
+    table.answer(table.me, [bench.id])
+
+    assert bench.state.attached_tool == belt.id
+    assert active.state.attached_tool is None
+    assert table.game.state.pending_choice is None
 
 
 # ---------------------------------------------------------------------------

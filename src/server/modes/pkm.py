@@ -7,11 +7,12 @@ action logging, and Pokemon-specific card serialization.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, log_entry, zone_entry
+from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -101,9 +102,54 @@ class PokemonModeAdapter(ModeAdapter):
             session.game.turn_manager.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
+            turn_manager.human_choice_handler = (
+                lambda pid, gs: self.get_human_choice(session, pid)
+            )
 
         # Setup game (shuffle, draw 7, mulligans, prizes, coin flip)
         await session.game.turn_manager.setup_game()
+
+    async def get_human_choice(self, session: "GameSession", player_id: str) -> None:
+        """Wait until ``player_id`` answers the engine's pending choice.
+
+        Registered as the turn manager's ``human_choice_handler``. The move
+        that led here (a Trainer played, an End Turn whose next turn knocked
+        out the Active) is done, so its request is released, and the
+        ``/choice`` route answers the wait through ``session.handle_choice``.
+        After ``HUMAN_ACTION_TIMEOUT_S`` the choice gets its default answer. A
+        game that ends meanwhile (``finish_match`` cancels the wait) returns
+        at once.
+        """
+        from src.engine.pokemon_choices import default_answer
+
+        choice = session.game.get_pending_choice_for_player(player_id)
+        if choice is None:
+            return
+        if session._action_processed_event:
+            session._action_processed_event.set()
+            session._action_processed_event = None
+
+        future = asyncio.get_event_loop().create_future()
+        session._pending_choice_future = future
+        session._pending_choice_player_id = player_id
+        session._pending_choice_id = choice.id
+        await broadcast_state(session)
+        try:
+            await asyncio.wait_for(future, timeout=HUMAN_ACTION_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            if session.game.state.pending_choice is choice:
+                session.game.submit_choice(choice.id, player_id, default_answer(choice))
+        except asyncio.CancelledError:
+            # The game loop's own cancellation goes on; a wait finish_match
+            # cancelled ends here.
+            task = asyncio.current_task()
+            if task is not None and task.cancelling():
+                raise
+        finally:
+            if session._pending_choice_future is future:
+                session._pending_choice_future = None
+                session._pending_choice_player_id = None
+                session._pending_choice_id = None
 
     def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
         """Log the turn's start the first time the human is asked in it.
@@ -154,7 +200,7 @@ class PokemonModeAdapter(ModeAdapter):
                     action_dict = {"action_type": "PKM_PLAY_BASIC", "card_id": card_id}
                 else:
                     action_dict = {"action_type": "PKM_EVOLVE", "card_id": card_id, "target_id": target_id}
-            elif CardType.ITEM in types:
+            elif CardType.ITEM in types or CardType.POKEMON_TOOL in types:
                 action_dict = {"action_type": "PKM_PLAY_ITEM", "card_id": card_id}
             elif CardType.SUPPORTER in types:
                 action_dict = {"action_type": "PKM_PLAY_SUPPORTER", "card_id": card_id}

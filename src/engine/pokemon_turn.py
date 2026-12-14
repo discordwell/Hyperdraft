@@ -18,9 +18,14 @@ from enum import Enum, auto
 from .types import (
     GameState, Event, EventType, ZoneType, CardType
 )
+from .pokemon_choices import PokemonChoice, open_choice
 from .pokemon_legal_actions import apply_pokemon_action
 from .turn import TurnManager, Phase, Step
 from .turn_state import _get_rng
+
+
+# The most choices a person is asked in a row before the engine moves on.
+_CHOICE_ROUNDS_CAP = 50
 
 
 class PokemonPhase(Enum):
@@ -73,6 +78,13 @@ class PokemonTurnManager(TurnManager):
         # The engine's answer to the human's last action, (ok, reason), stored
         # before the handler is asked again (ModeAdapter.submit_human_action).
         self.human_action_result: Optional[tuple[bool, str]] = None
+        # async fn(player_id, game_state): returns once that seat has answered
+        # state.pending_choice (or will not). Awaited for every seat that is
+        # not a bot.
+        self.human_choice_handler = None
+        # The seats asked their opening Active and Bench; any other seat that
+        # is not a bot takes the first Basic and benches the rest.
+        self.opening_choice_seats: set[str] = set()
 
     async def setup_game(self) -> list[Event]:
         """
@@ -173,6 +185,9 @@ class PokemonTurnManager(TurnManager):
         if is_ai and self.pokemon_ai_handler:
             ai_events = await self._run_ai_turn()
             events.extend(ai_events)
+            # The bot's attack may have knocked out a person's Active: the
+            # promotion is answered before the checkup acts on the Active.
+            await self._await_human_choices()
         elif not is_ai and self.human_action_handler:
             human_events = await self._run_human_turn()
             events.extend(human_events)
@@ -185,6 +200,7 @@ class PokemonTurnManager(TurnManager):
         # Check KOs from checkup
         if not self._is_game_over():
             events.extend(self._check_pokemon_knockouts())
+            await self._await_human_choices()
 
         # End turn
         if not self._is_game_over():
@@ -248,10 +264,29 @@ class PokemonTurnManager(TurnManager):
             ok, reason, action_events = apply_pokemon_action(self.state._game, player_id, action)
             self.human_action_result = (ok, reason)
             events.extend(action_events)
+            await self._await_human_choices()
             if ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK'):
                 break
 
         return events
+
+    async def _await_human_choices(self) -> None:
+        """Wait while a seat that is not a bot owes ``state.pending_choice``.
+
+        Awaits ``human_choice_handler`` for each such choice, the next one
+        included (Ultra Ball's search follows its discard). Stops when no
+        handler is set, the game is over, or the same choice is still open
+        after the handler returns (it was not answered).
+        """
+        if self.human_choice_handler is None:
+            return
+        for _ in range(_CHOICE_ROUNDS_CAP):
+            choice = self.state.pending_choice
+            if choice is None or self._is_ai_player(choice.player) or self._is_game_over():
+                return
+            await self.human_choice_handler(choice.player, self.state)
+            if self.state.pending_choice is choice:
+                return
 
     def _play_basic(self, player_id: str, card_id: str) -> list[Event]:
         """Play a Basic Pokemon from hand to bench."""
@@ -477,8 +512,13 @@ class PokemonTurnManager(TurnManager):
 
         if is_tool:
             from src.cards.pokemon._tool_helpers import attach_tool, choose_tool_holder
-            holder_id = choose_tool_holder(player_id, self.state)
-            if not holder_id:
+            holders = [
+                pokemon
+                for key in (f"active_spot_{player_id}", f"bench_{player_id}")
+                for pokemon in map(self.state.objects.get, self.state.zones[key].objects)
+                if pokemon and not getattr(pokemon.state, 'attached_tool', None)
+            ]
+            if not holders:
                 # No legal holder — Tool fizzles back to graveyard so the
                 # game doesn't deadlock.
                 graveyard_key = f"graveyard_{player_id}"
@@ -489,7 +529,15 @@ class PokemonTurnManager(TurnManager):
                 obj.zone = ZoneType.GRAVEYARD
                 obj.entered_zone_at = self.state.timestamp
                 return events
-            attach_events = attach_tool(card_id, holder_id, self.state, source=card_id)
+            # While a person chooses, the Tool stays where it is now (zone
+            # STACK, in no zone list), as a played Switch does.
+            attach_events = open_choice(
+                self.state, PokemonChoice.TOOL_HOLDER, player_id, f"Choose a Pokémon to hold {obj.name}.",
+                [(pokemon.id, pokemon.name) for pokemon in holders],
+                pick=(1, 1), default=[choose_tool_holder(player_id, self.state)],
+                resolve=lambda ids, st: attach_tool(card_id, ids[0], st, source=card_id),
+                source=obj.name,
+            )
             for ev in attach_events:
                 if self.pipeline:
                     self.pipeline.emit(ev)
