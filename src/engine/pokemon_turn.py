@@ -544,10 +544,12 @@ class PokemonTurnManager(TurnManager):
                         if graveyard_key in self.state.zones:
                             self.state.zones[graveyard_key].objects.append(old_id)
                         old_obj.zone = ZoneType.GRAVEYARD
+                        self._set_stadium_rules(old_obj, in_play=False)
                     stadium_zone.objects.remove(old_id)
                 if card_id not in stadium_zone.objects:
                     stadium_zone.objects.append(card_id)
             obj.zone = ZoneType.STADIUM_ZONE
+            self._set_stadium_rules(obj, in_play=True)
         else:
             graveyard_key = f"graveyard_{player_id}"
             if graveyard_key in self.state.zones:
@@ -559,6 +561,18 @@ class PokemonTurnManager(TurnManager):
         obj.entered_zone_at = self.state.timestamp
 
         return events
+
+    def _set_stadium_rules(self, stadium, *, in_play: bool) -> None:
+        """A Stadium's interceptors: registered from its definition when it comes
+        into play (as an evolution's are), dropped when another replaces it."""
+        for interceptor_id in stadium.interceptor_ids:
+            self.state.interceptors.pop(interceptor_id, None)
+        stadium.interceptor_ids.clear()
+        setup = stadium.card_def.setup_interceptors if in_play and stadium.card_def else None
+        for interceptor in (setup(stadium, self.state) or []) if setup else []:
+            interceptor.timestamp = self.state.next_timestamp()
+            self.state.interceptors[interceptor.id] = interceptor
+            stadium.interceptor_ids.append(interceptor.id)
 
     def _retreat(self, player_id: str, bench_pokemon_id: str) -> list[Event]:
         """Retreat active Pokemon and replace with bench Pokemon."""
