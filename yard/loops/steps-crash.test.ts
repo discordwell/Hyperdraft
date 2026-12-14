@@ -5,9 +5,13 @@
 // worker): its file is named both times, the second time run alone on one worker.
 
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MACHINE_EXIT, YARD, failLines, finish, rerunUnderLoad } from "./steps.ts";
 import type { Step } from "./steps.ts";
+
+// What `finish` prints is the loop's own words, which the loop reads in its step's output (loops/steps-quiet.test.ts).
+beforeEach(() => void vi.spyOn(console, "log").mockImplementation(() => undefined));
+afterEach(() => vi.restoreAllMocks());
 
 const step: Step = { name: "fast tests", cmd: "node_modules/.bin/vitest", args: ["run", "--project", "game*", "--maxWorkers=7"], slots: { hold: 7 } };
 const crashed = (signal: string, file: string | null) =>

@@ -4,7 +4,7 @@
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lease } from "../packages/lock/src/index.ts";
 import { ALONE_TIMEOUT_TIMES, MACHINE_EXIT, aloneArgs, failedFiles, finish, fromYard, rerunFailures, rerunTimeouts, rerunUnderLoad, runStep, timedOutOnly, timeoutIn, workerSignals } from "./steps.ts";
 import type { Step } from "./steps.ts";
@@ -13,6 +13,9 @@ let dir = "";
 const saved = { ...process.env };
 
 beforeEach(() => {
+  // What `finish` and a step print is the loop's own words, which the loop reads in its step's output: kept out of it
+  // (loops/steps-quiet.test.ts).
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
   dir = mkdtempSync(join(tmpdir(), "yard-steps-lock-"));
   process.env["YARD_LOCK_DIR"] = dir;
   process.env["YARD_LOCK_SLOTS"] = "3";
@@ -20,6 +23,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   process.env = { ...saved };
   rmSync(dir, { recursive: true, force: true });
 });
