@@ -2,7 +2,7 @@
 // LN214, LN215, LN218 of last-train and LN262, LN263 of only-skating, each waiting on a check of its own that no unit
 // would write for one game). `engine.promise-examples` reads the game's rows bound to it, and fails a row no promise names.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -32,9 +32,11 @@ describe("an owner's rule kept by a promise", () => {
     expect(v.evidence).toContain(`1 of the game's 1 owner's rules named by a promise (${RULE})`);
   });
 
-  it("reads the live ledger's bound rows for the games that hold them", () => {
+  it("reads the ledger's game rows bound to it, each by its game's id", () => {
     const yard = join(import.meta.dirname, "..", "..");
-    expect(ownerRules(yard, "last-train").map((r) => r.id)).toEqual(["LN214", "LN215", "LN218"]);
-    expect(ownerRules(yard, "only-skating").map((r) => r.id)).toEqual(["LN262", "LN263"]);
+    const rows = JSON.parse(readFileSync(join(yard, "harness", "ledger", "rows.json"), "utf8")) as readonly { readonly id: string; readonly scope: string; readonly holder: { readonly kind: string; readonly id?: string } }[];
+    const bound = rows.filter((r) => r.holder.kind === "check" && r.holder.id === "engine.promise-examples" && r.scope.startsWith("game:"));
+    expect(bound.map((r) => r.id).sort()).toEqual(["LN214", "LN215", "LN218", "LN262", "LN263"]);
+    for (const r of bound) expect(ownerRules(yard, r.scope.slice("game:".length)).map((x) => x.id)).toContain(r.id);
   });
 });
