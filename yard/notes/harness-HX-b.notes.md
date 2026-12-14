@@ -115,3 +115,14 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   player, 100 Hard runs an arm, on the box): Temper, taken first with no card after it, wins 75% or more and its
   later fights cost a third or less of the starter's climb: named. Drive Home lifts the runs (its work is 30% of the
   starter's damage) and its later fights climb as the starter's: not named. Raise the Fold: not named.
+
+- 2026-12-14 06:45 Delve's pool census (150 Hard runs, trunk after the join, greedy rung): commons 89%, uncommons 88%,
+  rares 96% (the hand measure 90/89/98 with the opening counted in; I read the opening and the Bench apart, so the
+  drawn chances fall a point or two: where I was off). Named slots: the opening (Drive Home, Raise the Fold, Temper) in
+  100% of runs, the Bench (Cairn, Drystone Wall, Hone) in 67%. balance.pool-seen fails uncommons (a pool of 14 would
+  reach the line, it has 7), rares (8 against 4) and the opening slot. Found by reading it: the boss's offers were
+  named by its map stop ("stop:last"); fixed and tested (red on the old file).
+- More asks: T5-wait-boss-tier (readWait reads a boss from each act's start where the runs reach too few),
+  T4-fell-to-win (the contract holds fellToWin, cardWorth and hub.leave.worth to functions; X4-contract.md section
+  "What HX-b added"), T3-fixture (T3.draft.md: one population). T5.md and A3.md read the pool census and the cruise.
+- Merged origin/yard-trunk at 312dfe0f6 (no conflict; rows LN371, LN372 came in).
