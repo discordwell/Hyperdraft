@@ -87,3 +87,22 @@ but its file path and threadHours. `yard check --check content.dud-census --game
 `untrusted`, examined 3, the same fault (content.dud-card Scaffold Look), evidence differing only in thread-hours. As
 the theory said. The fake-ssh test (harness/test/machine/away.test.ts) plays a lost connection, a tool the box lost
 (restarted from its cache there), and a stopped wrapper stopping the group there by its recorded id.
+
+### 2026-12-14 ~07:30 UTC: red before, green after, on the box
+
+- At the branch's base `f1c431d71` with only the new tests and plants checked in (box worktree, put back after):
+  the busy-job stage end opened round 2 (`[ 'ready', 2, 1 ]`); the crashed-worker plant never held (300 s, a round);
+  the past-budget-once plant opened a round. At the head all four pass (machine-hold.test.ts 4 of 4, machine-halt 5
+  of 5). (One slip: I ran `git clean` on a fixture folder in the box's own scratch checkout once; nothing of the
+  repository's history or anyone's work was touched, and I did not run it again.)
+- A real kill on the box (stub census, cold seeds from 300): the job here killed at 2 of 10 chunks, the tool ran on
+  there (pid 729371); the job started again attached to that pid and finished (exit 0). Before the mend the restart
+  started the tool again (its command named this start's {out}); it continued from the box's cache.
+
+### HW-NH7, HW-NH3, HX-intake2, HX-4 (loop part), HX-7 (T7 text)
+
+- Job plans name their folders from their own file (`./`, `../`); an old whole-path plan reads the same.
+- A band waits on the harness only when every fault it read is named in an item's `fault` (code, or code and path).
+- The five binds ran twice on copies of the two run folders on the box: the second changes nothing; ledger check ok.
+- A file whose hook timed out is read as timed out though a later hook threw (vitest 5's own output pinned).
+- T7.md: the 3D stage built elsewhere, in 30 words (the text's page limit is 500 words; it is at 499).
