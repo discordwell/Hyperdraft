@@ -685,6 +685,10 @@ def exposed_grid_targets(state: GameState, player_id: str) -> list[str]:
 
 
 def _mob_attack_power(obj: GameObject, state: GameState) -> int:
+    """The mob's ATK now, which is what it deals in combat, attacking or
+    blocking: its power (pumps included), +1 for a Hostile mob at night,
+    its own dynamic bonus (Pack, Raid, Trial, Voyage) and the lord bonuses of
+    its controller's other cards on the battlefield."""
     power = int(get_power(obj, state) or 0)
     subtypes = obj.characteristics.subtypes
     if state.minecraft_day_phase == "night" and "Hostile" in subtypes:
@@ -879,7 +883,7 @@ def auto_blockers(state: GameState, defender_id: str, attackers: list[dict[str, 
         for blocker in blockers:
             if blocker.id in used or not can_block(blocker, attacker):
                 continue
-            b_pow = int(get_power(blocker, state) or 0)
+            b_pow = _mob_attack_power(blocker, state)
             b_hp = max(0, int(get_toughness(blocker, state) or 0) - int(blocker.state.damage or 0))
             b_value = b_pow + b_hp
             blocker_dies = b_hp <= a_pow
@@ -1103,7 +1107,8 @@ def resolve_combat(
     - Blocked: the blocker's block trigger fires, then the attacker deals its
       ATK to the blocker, at most the blocker's remaining HP; the rest carries
       on to the attacker's column target. Unless the attacker has Ranged, the
-      blocker deals its power back. Each blocker is recorded as having blocked
+      blocker deals its ATK back (``_mob_attack_power``: night, pack and lord
+      bonuses count as they do when it attacks). Each blocker is recorded as having blocked
       this turn (``turn_data["mc_blocked_this_turn"]``), so it cannot block
       again until the next turn starts. Blocking does not tap.
     - Unblocked: the attacker deals its ATK to its column's front card as of
@@ -1161,7 +1166,7 @@ def resolve_combat(
                 events.append(overflow_event)
                 _apply_infect(state, attacker, overflow_target, overflow, defender_id)
             if "ranged" not in keywords:
-                damage_to_attacker = Event(type=EventType.DAMAGE, payload={"target": attacker.id, "amount": int(get_power(blocker, state) or 0), "source": blocker.id, "is_combat": True}, source=blocker.id)
+                damage_to_attacker = Event(type=EventType.DAMAGE, payload={"target": attacker.id, "amount": _mob_attack_power(blocker, state), "source": blocker.id, "is_combat": True}, source=blocker.id)
                 game.emit(damage_to_attacker)
                 events.append(damage_to_attacker)
         else:

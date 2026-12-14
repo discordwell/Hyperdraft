@@ -9,6 +9,9 @@ Now a mob blocks at most once a turn, and a declaration or a block answer is
 taken whole or refused whole with its reason. A person's turn ended after 200
 moves, refused ones counted, and a refused block was never asked again; now
 only End Turn ends the turn, and the block prompt asks until it has an answer.
+
+A blocker dealt back its printed power, without the night, pack and lord
+bonuses it attacks with; now it deals its ATK, the one number on its tile.
 """
 
 from __future__ import annotations
@@ -216,3 +219,50 @@ def test_the_block_prompt_asks_again_after_a_refused_block():
     assert seen[1] == (False, "Only Aerial or Reach can block Ghast")
     assert tm.human_action_result == (True, "Combat resolved")
     assert d.life == 15
+
+
+def _dealt(game, source, target):
+    return sum(e.payload["amount"] for e in game.state.event_log
+               if e.type == EventType.DAMAGE and e.source == source.id and e.payload.get("target") == target.id)
+
+
+def _blocked_iron_golem(*defenders, night=False):
+    """A's Iron Golem (3/4) attacks and D's first mob blocks it; the other mobs
+    only stand on D's side. Returns the Golem and what the blocker dealt it."""
+    game, a, d = _duel()
+    if night:
+        game.state.minecraft_day_phase = "night"
+    golem = _put(game, a, "Iron Golem")
+    blocker, *_ = [_put(game, d, name) for name in defenders]
+    assert _attack(game, a, (golem, 0)) == (True, "Awaiting blockers")
+    assert _block(game, d, (golem, blocker)) == (True, "Combat resolved")
+    return golem, _dealt(game, blocker, golem)
+
+
+def test_a_night_zombie_blocks_with_its_night_atk():
+    golem, dealt = _blocked_iron_golem("Zombie", night=True)
+    assert dealt == 3
+    assert golem.zone == ZoneType.BATTLEFIELD
+
+
+def test_wolf_pack_blocks_with_its_pack_bonus():
+    golem, dealt = _blocked_iron_golem("Wolf Pack", "Steve's Helper", "Steve's Helper")
+    assert dealt == 5
+    assert golem.zone == ZoneType.GRAVEYARD
+
+
+def test_a_raider_blocks_with_its_lords_bonus():
+    golem, dealt = _blocked_iron_golem("Piglin Raider", "Pillager Patrol")
+    assert dealt == 4
+    assert golem.zone == ZoneType.GRAVEYARD
+
+
+def test_a_ranged_attacker_still_takes_nothing_back():
+    game, a, d = _duel()
+    game.state.minecraft_day_phase = "night"
+    blaze = _put(game, a, "Blaze")
+    zombie = _put(game, d, "Zombie")
+    assert _attack(game, a, (blaze, 0)) == (True, "Awaiting blockers")
+    assert _block(game, d, (blaze, zombie)) == (True, "Combat resolved")
+    assert _dealt(game, zombie, blaze) == 0
+    assert blaze.state.damage == 0
