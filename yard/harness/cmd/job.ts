@@ -259,6 +259,14 @@ function writeAtomic(file: string, value: unknown): void {
 }
 
 /** The result as written: signed with the machine's key, made when the machine has none. */
+/**
+ * Cores the harness's own processes may hold above the machine's slots before the over-slots window starts. A lock
+ * whose every slot is held by a busy worker reads a little over its slots, since the runners that hold none work
+ * too: 8.1 cores against 8 slots halted two games' gate jobs on 2026-12-14 as they did what the lock gave them. A
+ * process the lock does not count holds a whole core, which this still catches.
+ */
+export const OVER_SLOTS_MARGIN = 1;
+
 export function signedResult(key: string, value: Record<string, unknown>): Record<string, unknown> {
   // Signed as it will be read back: JSON drops what it cannot hold (an undefined, a NaN) before the signature covers it.
   const { sig: _drop, ...rest } = JSON.parse(JSON.stringify(value)) as Record<string, unknown> & { sig?: unknown };
@@ -361,7 +369,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     watch = setInterval(() => {
       const own = sample();
       const now = Date.now();
-      if (own <= os.slots) overSince = null;
+      if (own <= os.slots + OVER_SLOTS_MARGIN) overSince = null;
       else if (overSince === null) overSince = now;
       else if (now - overSince >= os.windowMs && stopReason === null) {
         stopReason = { reason: "over-slots", message: `the harness's own processes held ${own.toFixed(1)} cores against ${os.slots} slots for ${Math.round((now - overSince) / 60_000)} minutes` };
