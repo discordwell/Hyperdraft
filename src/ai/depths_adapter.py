@@ -347,14 +347,14 @@ def _own_mines(state: GameState, player_id: str) -> list['GameObject']:
 def _ability_can_activate(ability, vessel: 'GameObject', state: GameState) -> bool:
     """True if this activated ability can be activated this turn.
 
-    Honours ``once_per_turn`` (via ``last_activation_turn`` on the ability or
-    a ``activations_this_turn`` counter) and ``once_per_game`` exhaust.
+    Reads what ``depths.activate_ability`` refuses on: a once-per-turn ability
+    whose ``last_activation_turn`` is this turn, and an Exhaust (once-per-game)
+    ability whose ``once_per_game_used`` is set.
     """
     if ability is None:
         return False
-    # Once-per-game / Exhaust guard.
     if getattr(ability, "once_per_game", False) or getattr(ability, "is_exhaust", False):
-        if int(getattr(ability, "activations_this_turn", 0)) > 0:
+        if getattr(ability, "once_per_game_used", False):
             return False
     # Once-per-turn guard: compare against state.turn_number.
     if getattr(ability, "once_per_turn", False):
