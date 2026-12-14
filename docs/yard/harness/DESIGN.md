@@ -1753,7 +1753,7 @@ turn 8, so that figure would have failed the owner's own example.
 |---|---|
 | **A spike in every deck, proved with its partners** (L124; BRIEF 5.24) | Every scaler that clears the growth line (`routes.line`) clears it only beside the partners the routes measure names; none clears it alone or among filler. `bold.spike-proved`, band, owner. Each archetype's route is named at A3. |
 | **More than one way** (L122; BRIEF 5.24) | Separate arranged routes that clear the line: more than one (`routes.count`; the reference game carries about three a character, `routes.count-reference`). Two routes that need the same partners, or where one feeds the other, are one. `bold.routes`, band, owner. |
-| **No card carries a deck** (ledger LN70) | No card a player can hold, the starter's included, is far stronger than the rest with nothing arranged, and no starter card does the starter's work. `bold.far-stronger`, band, controls; "One card far stronger" below. |
+| **No card carries a deck** (ledger LN70) | No card a player can hold, the starter's included, is far stronger than the rest with nothing arranged, and no starter card does the starter's work. `bold.far-stronger`, advisory: a reading the tuning stages are given, never a fault (LN380), while a card that wins a run by itself fails `balance.no-cruise`; "One card far stronger" below. |
 | **Not solved** (BRIEF 5.24) | No route rides every one of the strongest player's winning decks over whole runs (`routes.one-route`), read on at least `routes.least-decks` decks; the reference game's most-held scaling card sits in up to about three quarters of a character's wins (`routes.share-reference`). `bold.one-route`, band, owner. |
 | **Something goes off** (L114, L133) | The share of the reference's wins on Hard that went off. Its line comes from the same controls. Band, control, and a core band of the grade. |
 | **Systems that multiply** (L122) | A system is a damage channel in the damage function: hits scaled by a stat, damage over time, retaliation, the mechanic's own payoff. The lab finds at least two winning builds whose largest channel differs. Pairs are taken from effect tags, a few hundred, at 100 fights or more, on damage dealt a turn where a product shows. |
@@ -1835,6 +1835,12 @@ a module tells with no card fails as hidden, and health it takes as lost
 health (which the log names Bleeding, whatever card its event names) leaves
 the verdict untrusted. A hit it tells as another card's reads as that card's:
 the slot alone sees it.
+
+Since LN380 (2026-12-14, the owner: "No one card should be run-winning by
+itself", and a card far stronger than the rest is allowed) the check is an
+advisory: each card it names below is listed with its reading for the tuning
+stages, and fails nothing. A card that wins a run by itself fails
+`balance.no-cruise`.
 
 - **The slot.** A card's worth in a deck is the deck with it against the same
   deck with the game's junk in that slot, paired fight by fight; its excess is
