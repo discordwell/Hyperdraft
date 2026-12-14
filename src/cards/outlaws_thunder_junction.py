@@ -60,7 +60,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b alt-cost: Plot
     make_plot_setup,
     # Card helpers shared by the real sets
-    topmost_spell,
+    counter_unless_paid, topmost_spell,
 )
 from src.engine.turn_state import spells_cast_this_turn
 
@@ -4752,21 +4752,12 @@ def _phantom_interference_spirit(spell, state: GameState, targets) -> list[Event
 
 
 def _phantom_interference_counter(spell, state: GameState, targets) -> list[Event]:
-    """Mode 1: counter target spell unless its controller pays {2}.
-
-    Engine simplification: emit COUNTER_SPELL_UNLESS_PAY; the engine's
-    counter-spell glue will handle the cost prompt.
-    """
-    if not spell or not targets:
+    """Mode 1: counter target spell unless its controller pays {2}."""
+    target = state.objects.get(getattr(targets[0], 'id', targets[0])) if spell and targets else None
+    if target is None or target.zone != ZoneType.STACK:
         return []
-    return [Event(
-        type=EventType.COUNTER_SPELL_UNLESS_PAY,
-        payload={
-            'spell_id': targets[0],
-            'amount': 2,
-        },
-        source=spell.id,
-    )]
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell.id,
+                               mana_cost="{2}")
 
 
 def _phantom_interference_legal_spells(spell, state):

@@ -273,3 +273,19 @@ def test_confounding_riddle_counters_only_an_unpaid_spell():
     t.resolve(answers=[[1], [bear.id], ["pay"]])
     assert bear.zone == ZoneType.BATTLEFIELD
     assert all(land.state.tapped for land in lands)
+
+
+
+def test_phantom_interference_counter_mode_counters_only_an_unpaid_spell():
+    """Phantom Interference's +{1} mode countered with no chance to pay {2}.
+    Its mode's effect is run directly: Spree's cast-time targets are MTG-6b's."""
+    from src.cards.outlaws_thunder_junction import _PHANTOM_INTERFERENCE_MODES
+    t = Table()
+    bear, lands = _their_bear_on_the_stack(t, open_lands=2)
+    spell = t.card("src.cards.outlaws_thunder_junction", "Phantom Interference", ZoneType.STACK)
+    counter = next(m for m in _PHANTOM_INTERFERENCE_MODES if m.targets_required)
+    events = counter.effect_fn(spell, t.state, [bear.id])
+    assert events == [] and t.state.pending_choice.player == t.opp.id
+    t.resolve(answers=[["pay"]])
+    assert bear.zone == ZoneType.BATTLEFIELD
+    assert all(land.state.tapped for land in lands)
