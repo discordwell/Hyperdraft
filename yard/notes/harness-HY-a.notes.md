@@ -51,6 +51,17 @@ would make a measure in line (lab-result.ts `readOrMake`/`readOrMakeTrust`, bold
 
 ## Progress
 
+- 09:45 Box at a2efa09bc: typecheck 45 clean; machine 67 of 67 (away.test.ts's first test red once under load at
+  c22baa40e: the box's tool found its cache and read 12 cached, not played; green alone on the Mac and again on the box
+  in the whole suite); launch-trunk and gate-measures 12 of 12; records 6 of 6. launch-trunk was red on the box at
+  c22baa40e for my check: the dry run's briefs name YARD_WORKER_MD=/opt/yard-build/worker as written, and the commit
+  refused its record; mended by letting a record name worker.md's folder (`a2efa09bc`, a test). The bench on the box:
+  30.3 and 30.6 us an action under its rules (load 4.6), against 11.7 to 12.6 here: 0.40 of this machine's speed a
+  worker. Theory (2 to 2.5 times slower): right. The census's four times also carried the box's other load and its 3
+  workers on 4 cores: an estimate from the bench's speed is about 1.6 times short there, inside the budget's margin of 2.
+- 09:15 A lane whose gate.ts throws holds the gate the same way, naming what it printed: red (the check read pass with
+  no measure), green: `a8a3409d4`.
+
 - 08:40 Theory before the speed measure: the sim's step bench will read the box about 2 to 2.5 times slower a worker
   than this machine (11.7 to 12.6 us an action here under a load of 14 to 26), not the 4 times the census chunks
   showed, since the census rate on the box also carried the other program's suites and 3 workers on 4 cores.
