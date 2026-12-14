@@ -417,11 +417,11 @@ Per tuning seed, the search's share runs from 0.910 to 0.990 and Hard's from 0.9
 
 **What this shows.**
 
-- The cause of the miss lies in the comparison, not in a fault of Hard that a change could mend. Against random-legal, the hidden-card search leads Hard by 0.0055 over 500 tuning pairs, inside the 0.02 the Cats reading allows. On run seed 1 it leads by 0.031. Seed 1 is a high draw for the search (0.976 against its tuning mean of 0.9645) and a low one for Hard and Regular (0.945 and 0.940 against 0.959 and 0.9605).
+- On this evidence, the miss comes from seed 1's draw of a noisy comparison, not from a fault of Hard that any measured change mends. Against random-legal, the hidden-card search leads Hard by 0.0055 over 500 tuning pairs, inside the 0.02 the Cats reading allows. On run seed 1 it leads by 0.031. Seed 1 is a high draw for the search (0.976 against its tuning mean of 0.9645) and a low one for Hard and Regular (0.945 and 0.940 against 0.959 and 0.9605).
 - No source of strength against random-legal play is left to find with search: the honest analogue of the search, with no time bar, gains nothing over Regular (0.9613 against 0.9625). Against random-legal, Regular is already about as strong as a search over the same rollouts.
 - I did not change Hard. No design beat the as-built Hard on the tuning seeds. Running seed 1 with a design that is no better on them would only redraw the seed-1 noise, so seed 1 was not played again. The random-model candidate would also have needed the verifier's random-versus-person test. That test is moot now, since the random model is not used.
 
-**Status: 3a is still not met on run seed 1**, under both readings: 0.945 is below the flat 0.95, and it trails the search by 0.031 on the same 400 games. I did not lower the bar, and the coordinator decides. The data for the decision are the three tables above: over 700 pairs, Hard trails the reference by 0.013, inside the 0.02 the reading allows, and within the tuning seeds Hard and Regular are level.
+**Status: 3a is still not met on run seed 1**, under both readings: 0.945 is below the flat 0.95, and it trails the search by 0.031 on the same 400 games. I did not lower the bar, and the coordinator decides. The data for the decision are the three tables above. Over 700 pairs, Hard trails the reference by 0.013, inside the 0.02 the reading allows, but the interval of that gap reaches 0.026. Over the tuning seeds, Hard and Regular are level (Hard minus Regular -0.0015 [-0.0070, +0.0040]).
 
 ### Note 1: the brief's step-1 grep
 
@@ -430,3 +430,40 @@ True. The pattern `_printed(` also matches `sneaky_printed(` and test names such
 ### Note 2: `port.redealt`
 
 Kept as it is. `_dealt(state, seat, rng | None)` is one deal with two modes. `port.py` names each mode publicly: `canonical(state, seat)` is the deal in (name, id) order, and `redealt(state, seat, rng)` is the shuffled deal, `redeal`'s deal of one state. If `_dealt` itself became public, its `rng=None` mode would be a third public way to get the canonical deal, under a name that says "redealt". The verifier marked the change optional and cosmetic. No code change.
+
+### Every proof, rerun in round 2
+
+This round changed no file under `src/`, `tests/` or `scripts/`: `git diff --stat 669ecf867..HEAD` lists only this report. I reran every proof at `4287aab82`, which has the same code as `669ecf867`, one at a time under `nice` (`<scratch>/r2/probes/proofs.sh`, outputs and log in `<scratch>/r2/proof/`):
+
+1. **Tests twice:** `601 passed in 76.25s`, then `601 passed in 78.02s`. The sorted per-id outcomes are identical (`cmp` exit 0, 601 ids). `git diff 876b2401..HEAD -- tests/cards/cats` is 0 lines.
+2. **The regression tests bite.** With the base's `cats_core.py` and `cats_adapter.py` reverse-applied, the 7 tests give `7 failed` (`:300` Pillow Princess, `:307` Lord Tufts, `:318` the Chicken and Bartholomew, `:326` Cinnamon Bun, `:443` `'It is not your turn: seat 1 is to play the Pounce.'`, `test_legacy.py:28`). After `git checkout --` of both files, they give `7 passed`. The registry replay test with only the adapter reversed gives `1 failed`; restored, `1 passed`. `git status` was clean apart from this report after each restore.
+3. **The bar.** All five ladder runs and the ceiling equal round 1 game for game (400 of 400 digests and outcomes in each):
+   - Against legacy: 0.834 [0.801, 0.865].
+   - Against random-legal: 0.945 [0.922, 0.965].
+   - Against Regular: 0.564 [0.540, 0.589].
+   - Floor: 0.511 [0.487, 0.536].
+   - Regular against random-legal: 0.940 [0.917, 0.963].
+   - The ceiling: `mc N=30 pairs 200 seeds [1]: share 0.9762 W390 L9 D1`, cpu 468 s.
+
+   `ladder.py bar` passes 1, 2, 3b and 5, fails 3a (`needs share >= 0.950`) and exits 1.
+4. **Same view, same choice, and the puzzles:** `pytest tests/ai/cats/test_hard.py tests/ai/cats/test_puzzles.py -k hard -s` gives `30 passed`. These are the 7 Hard tests, among them `test_two_true_states_with_one_view_get_one_choice`, and the 23 puzzle tests. All 21 positions score 5/5 over bot seeds 0 to 4.
+5. **Time** (load 12 to 15). The bench meter's Hard p95 is 45.3 ms (against legacy), 43.9 (random-legal), 46.2 (Regular) and 44.5 (Hard). Measured directly over the 400 games against legacy (`kinds.out`):
+
+   | Decision kind | p50 | p95 |
+   |---|---|---|
+   | All | 0.88 ms | 45.42 ms |
+   | Pounce (main) | 0.10 ms | 47.28 ms |
+   | Counter (respond) | 1.86 ms | 46.77 ms |
+   | Claim (choice) | 0.19 ms | 1.14 ms |
+   | One action | 0.04 ms | 1.92 ms |
+
+   Every p95 is under 50 ms, though 1 to 4 ms higher than in round 1 at a similar load.
+6. **Digests:** `504 games; state differs 153; events differ 497; changed without an emptied hand (head, base): [], []`.
+7. **Lint:** `All checks passed!` on each of the 13 changed Python files.
+8. **`ci_quick.sh --base 876b2401... cats`:** `499 passed in 48.26s`, `ci_quick: cats passed.`, exit 0.
+9. **`python3 -c "import src.server.main"`:** exit 0.
+10. **suite_diff:** no file under `src/`, `tests/` or `scripts/` has changed since `after.head` (`669ecf867`), so the suite was not run again. `suite_diff.py` on the same files prints the same 42 differences: the recording, the renamed refill test, and 40 NEW ids, all passed (`<scratch>/r2/suite_diff.out`).
+
+### Round 2 in one line
+
+Hard is unchanged. Criterion 3a stays not met on run seed 1 (0.945; the hidden-card search scores 0.976). Over 500 tuning pairs, the same search leads Hard by only 0.0055 [-0.011, +0.021]. No honest design I measured, including one with no time bar, beats Hard or Regular against random-legal. The coordinator decides 3a.
