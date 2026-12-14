@@ -340,13 +340,6 @@ def harvester_of_misery_in_hand(obj: GameObject, state: GameState) -> list[Inter
     return []
 
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell)."""
-    return []
-
-
 HARVESTER_OF_MISERY = make_creature(
     name="Harvester of Misery",
     power=5, toughness=4,
@@ -358,7 +351,6 @@ HARVESTER_OF_MISERY = make_creature(
     setup_interceptors=harvester_of_misery_setup,
 )
 HARVESTER_OF_MISERY.setup_in_hand = harvester_of_misery_in_hand
-HARVESTER_OF_MISERY.resolve = _permanent_spell_resolves_by_entering
 
 HOSTILE_INVESTIGATOR = make_creature(
     name="Hostile Investigator",

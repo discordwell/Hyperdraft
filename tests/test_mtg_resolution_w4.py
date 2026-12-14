@@ -1,0 +1,67 @@
+"""How a Magic spell resolves, on the engine's play path (MTG-18, wave 4).
+
+Each test casts through `PrioritySystem._execute_action` and resolves through
+`run_priority_loop`, with the table of tests/cards/mtg/mtg_card_kit.py.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent / "cards" / "mtg"))
+
+from mtg_card_kit import Table  # noqa: E402
+
+from src.engine import EventType  # noqa: E402
+from src.engine.game import make_instant  # noqa: E402
+from src.engine.types import ZoneType  # noqa: E402
+
+EOE = "src.cards.edge_of_eternities"
+FDN = "src.cards.foundations"
+
+
+def _events_from(t: Table, act) -> list:
+    """The events the pipeline processed while `act()` ran."""
+    start = len(t.state.event_log)
+    act()
+    return t.state.event_log[start:]
+
+
+# --- A permanent spell resolves by entering ---------------------------------
+
+def test_quantum_riddler_enters_once_and_draws_only_on_entering():
+    """The stack ran Quantum Riddler's text as a spell (a DRAW for "draw a
+    card") before it entered; now it only enters, and its enters trigger draws."""
+    t = Table()
+    for name in ("Plains", "Swamp", "Forest"):  # more than one card: no Riddler bonus draw
+        t.any_card(name, ZoneType.HAND)
+    for _ in range(4):
+        t.any_card("Island", ZoneType.LIBRARY)
+    riddler = t.card(EOE, "Quantum Riddler", ZoneType.HAND)
+    t.lands("Island", 5)
+    t.cast(riddler)
+    assert t.game.priority_system.stack.get_items()[-1].resolve_fn is None
+    events = _events_from(t, t.resolve)
+    enters = [i for i, e in enumerate(events) if e.type == EventType.ZONE_CHANGE
+              and e.payload.get("object_id") == riddler.id
+              and e.payload.get("to_zone_type") == ZoneType.BATTLEFIELD]
+    assert len(enters) == 1
+    assert [e.type for e in events[:enters[0]] if e.source == riddler.id] == []
+    assert riddler.zone == ZoneType.BATTLEFIELD
+    assert len(t.hand()) == 4
+
+
+def test_an_instant_with_no_resolve_still_resolves_by_its_text():
+    """A guard, passing at the base and after: only permanent spells lost the
+    stack's text resolver; an instant with no resolve of its own keeps it."""
+    probe = make_instant(name="Probe Muster", mana_cost="{W}",
+                         text="Create a 1/1 white Soldier creature token.")
+    t = Table()
+    spell = t._create(probe, ZoneType.HAND, None)
+    t.lands("Plains", 1)
+    t.cast(spell)
+    assert t.game.priority_system.stack.get_items()[-1].resolve_fn is not None
+    t.resolve()
+    assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Soldier Token"]
+    assert spell.zone == ZoneType.GRAVEYARD

@@ -1694,12 +1694,6 @@ def watcher_of_the_wayside_setup(obj: GameObject, state: GameState) -> list[Inte
 # CARD DEFINITIONS
 # =============================================================================
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell)."""
-    return []
-
 
 def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Cast triggers that exile a coloured permanent; +2, 0 and −11 as
@@ -1797,7 +1791,6 @@ UGIN_EYE_OF_THE_STORMS = make_planeswalker(
     rarity="mythic",
     setup_interceptors=ugin_eye_of_the_storms_setup,
 )
-UGIN_EYE_OF_THE_STORMS.resolve = _permanent_spell_resolves_by_entering
 
 ANAFENZA_UNYIELDING_LINEAGE = make_creature(
     name="Anafenza, Unyielding Lineage",

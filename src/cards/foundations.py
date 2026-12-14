@@ -13777,12 +13777,6 @@ SORCEROUS_SPYGLASS = make_artifact(
     setup_interceptors=sorcerous_spyglass_setup,
 )
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell)."""
-    return []
-
 
 def soulguide_lantern_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters: exile a card from a graveyard. {T}, sacrifice: exile each
@@ -13828,7 +13822,6 @@ SOULGUIDE_LANTERN = make_artifact(
     text="When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
     setup_interceptors=soulguide_lantern_setup,
 )
-SOULGUIDE_LANTERN.resolve = _permanent_spell_resolves_by_entering
 
 STEEL_HELLKITE = make_artifact_creature(
     name="Steel Hellkite",

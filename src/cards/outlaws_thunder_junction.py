@@ -8586,12 +8586,6 @@ BRISTLEPACK_SENTRY = make_creature(
 )
 
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell)."""
-    return []
-
 BRISTLY_BILL_SPINE_SOWER = make_creature(
     name="Bristly Bill, Spine Sower",
     power=2, toughness=2,
@@ -8602,7 +8596,6 @@ BRISTLY_BILL_SPINE_SOWER = make_creature(
     text="Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.\n{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.",
     setup_interceptors=bristly_bill_spine_sower_setup,
 )
-BRISTLY_BILL_SPINE_SOWER.resolve = _permanent_spell_resolves_by_entering
 
 CACTARANTULA = make_creature(
     name="Cactarantula",

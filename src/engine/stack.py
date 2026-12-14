@@ -771,8 +771,12 @@ class SpellBuilder:
         if card.card_def and card.card_def.resolve:
             item.resolve_fn = card.card_def.resolve
 
-        # If no explicit resolve function, try to create one from text
-        if not item.resolve_fn and card.card_def and card.card_def.text:
+        # An instant or sorcery with no resolve of its own resolves by its text.
+        # A permanent spell with none does nothing as it resolves but enter
+        # (_handle_spell_resolution): its text is its permanent's abilities.
+        types = card.characteristics.types
+        if (not item.resolve_fn and card.card_def and card.card_def.text
+                and (CardType.INSTANT in types or CardType.SORCERY in types)):
             item.resolve_fn = self._create_resolve_from_text(card.card_def.text, card_id)
 
         return item

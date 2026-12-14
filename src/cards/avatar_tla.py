@@ -5562,13 +5562,6 @@ AANG_THE_LAST_AIRBENDER = make_creature(
 )
 
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
-    a stray scry 2 as it resolved, and a Class made a stray token."""
-    return []
-
 AANGS_ICEBERG = make_enchantment(
     name="Aang's Iceberg",
     mana_cost="{2}{W}",
@@ -5576,7 +5569,6 @@ AANGS_ICEBERG = make_enchantment(
     text="Flash\nWhen this enchantment enters, exile up to one other target nonland permanent until this enchantment leaves the battlefield.\nWaterbend {3}: Sacrifice this enchantment. If you do, scry 2. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)",
     setup_interceptors=aangs_iceberg_setup,
 )
-AANGS_ICEBERG.resolve = _permanent_spell_resolves_by_entering
 
 AIRBENDER_ASCENSION = make_enchantment(
     name="Airbender Ascension",
@@ -6144,7 +6136,6 @@ GRANGRAN = make_creature(
     text="Whenever Gran-Gran becomes tapped, draw a card, then discard a card.\nNoncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.",
     setup_interceptors=grangran_setup,
 )
-GRANGRAN.resolve = _permanent_spell_resolves_by_entering
 
 HONEST_WORK = make_enchantment(
     name="Honest Work",
@@ -7580,7 +7571,6 @@ EARTHBENDER_ASCENSION = make_enchantment(
     text="When this enchantment enters, earthbend 2. Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nLandfall — Whenever a land you control enters, put a quest counter on this enchantment. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control. It gains trample until end of turn.",
     setup_interceptors=earthbender_ascension_setup,
 )
-EARTHBENDER_ASCENSION.resolve = _permanent_spell_resolves_by_entering
 
 EARTHBENDING_LESSON = make_sorcery(
     name="Earthbending Lesson",

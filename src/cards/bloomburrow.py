@@ -2482,14 +2482,6 @@ def shoreline_looter_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return [make_damage_trigger(obj, damage_effect, filter_fn=opponent_combat_dmg_filter)]
 
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell), which reads "create a
-    1/1 ... token" and makes a stray token beside the enters trigger's."""
-    return []
-
-
 def stormchasers_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Level 1: enters with a 1/1 Otter with prowess. Level 2 ({3}{U}): an
     instant or sorcery card back from your graveyard. Level 3 ({5}{U}): an
@@ -6906,7 +6898,6 @@ STORMCHASERS_TALENT = make_enchantment(
     subtypes={"Class"},
     setup_interceptors=stormchasers_talent_setup,
 )
-STORMCHASERS_TALENT.resolve = _permanent_spell_resolves_by_entering
 
 SUGAR_COAT = make_enchantment(
     name="Sugar Coat",
@@ -7399,7 +7390,6 @@ ARTISTS_TALENT = make_enchantment(
     subtypes={"Class"},
     setup_interceptors=artists_talent_setup,
 )
-ARTISTS_TALENT.resolve = _permanent_spell_resolves_by_entering
 
 BLACKSMITHS_TALENT = make_enchantment(
     name="Blacksmith's Talent",
@@ -7574,7 +7564,6 @@ HIRED_CLAW = make_creature(
     text="Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.\n{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",
     setup_interceptors=hired_claw_setup,
 )
-HIRED_CLAW.resolve = _permanent_spell_resolves_by_entering
 
 HOARDERS_OVERFLOW = make_enchantment(
     name="Hoarder's Overflow",
@@ -7962,7 +7951,6 @@ KEENEYED_CURATOR = make_creature(
     text="As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard.",
     setup_interceptors=keeneyed_curator_setup,
 )
-KEENEYED_CURATOR.resolve = _permanent_spell_resolves_by_entering
 
 LONGSTALK_BRAWL = make_sorcery(
     name="Longstalk Brawl",
