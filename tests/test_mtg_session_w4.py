@@ -11,6 +11,7 @@ as the ``/action`` and ``/choice`` routes do, and reading
 
 import asyncio
 import contextlib
+import json
 import re
 
 from src.engine import Event, EventType, Game
@@ -268,8 +269,8 @@ def test_an_untapped_mountain_and_llanowar_elves_send_no_mana_action():
 
 
 def test_a_mana_action_sent_to_action_is_still_taken():
-    """Off the client's list, a ``mana:`` action is still the engine's: sent
-    to /action it taps the Forest and adds {G}."""
+    """A guard (it passes at the base): off the client's list, a ``mana:``
+    action is still the engine's; sent to /action it taps the Forest and adds {G}."""
     from src.engine.mana import ManaType
 
     async def run():
@@ -303,3 +304,108 @@ def test_shock_is_cast_by_auto_pay_with_the_mountain_off_the_list():
         assert mountain.state.tapped and shock.zone == ZoneType.STACK
         await _stop(task)
     asyncio.run(run())
+
+
+# ---------------------------------------------------------------------------
+# Every choice names its cards
+# ---------------------------------------------------------------------------
+
+
+def _sent_choice(session, viewer):
+    """The pending choice as the client receives it (through JSON)."""
+    return json.loads(json.dumps(session.get_client_state(viewer).model_dump()))["pending_choice"]
+
+
+def test_a_surveil_of_a_served_land_is_sent_with_the_cards_name():
+    """Meticulous Archive (Azorius) surveils 1 as it enters. The top card is
+    in the library, where the client holds no card, so the option is sent with
+    its name; the id the board sends back is the card id, as before."""
+    from src.cards.foundations import SHOCK
+    from src.cards.murders_karlov_manor import METICULOUS_ARCHIVE
+
+    async def run():
+        session, game, human, bot = _session()
+        archive = _put(game, human, "Meticulous Archive", ZoneType.HAND, card_def=METICULOUS_ARCHIVE)
+        top = _put(game, human, "Shock", ZoneType.LIBRARY, card_def=SHOCK)
+        task = await _priority_loop(session, game, human)
+        assert await session.handle_action(_act(human, "PLAY_LAND", card_id=archive.id)) == (True, "")
+        while (asked := await _asked(session, human, task)) == "action":
+            assert (await session.handle_action(_act(human, "PASS")))[0]
+        assert asked == "choice"
+        sent = _sent_choice(session, human)
+        assert sent["choice_type"] == "surveil"
+        assert sent["options"] == [{"id": top.id, "label": "Shock"}]
+        ok, message, _ = await session.handle_choice(sent["id"], human, [sent["options"][0]["id"]])
+        assert ok, message
+        assert top.zone == ZoneType.GRAVEYARD
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_multiversal_passage_sends_its_land_types_and_yes_no_and_takes_the_ids_back():
+    """Multiversal Passage (a served land) asks a basic land type (options
+    ``{"index", "text"}``, no id and no label at the base) and then whether to
+    pay 2 life (options ``True``/``False``). Each is sent with a label and an
+    id, and the ids the board sends back are the ones the card reads."""
+    from src.cards.spider_man import MULTIVERSAL_PASSAGE
+
+    async def run():
+        session, game, human, bot = _session()
+        passage = _put(game, human, "Multiversal Passage", ZoneType.HAND, card_def=MULTIVERSAL_PASSAGE)
+        task = await _priority_loop(session, game, human)
+        assert await session.handle_action(_act(human, "PLAY_LAND", card_id=passage.id)) == (True, "")
+        while (asked := await _asked(session, human, task)) == "action":
+            assert (await session.handle_action(_act(human, "PASS")))[0]
+        kind = _sent_choice(session, human)
+        assert [(o["id"], o["label"]) for o in kind["options"]] == [
+            (0, "Plains"), (1, "Island"), (2, "Swamp"), (3, "Mountain"), (4, "Forest")]
+        island = kind["options"][1]["id"]
+        ok, message, _ = await session.handle_choice(kind["id"], human, [island])
+        assert ok, message
+        pay = _sent_choice(session, human)
+        assert pay["choice_type"] == "shockland"
+        assert pay["options"] == [{"id": True, "label": "Yes"}, {"id": False, "label": "No"}]
+        ok, message, _ = await session.handle_choice(pay["id"], human, [pay["options"][0]["id"]])
+        assert ok, message
+        assert "Island" in passage.characteristics.subtypes
+        assert not passage.state.tapped and game.state.players[human].life == 18
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_a_spree_choice_with_text_and_no_label_is_sent_with_labels():
+    """Spree's mode options at the base carry ``index``, ``text`` and
+    ``mode_cost`` and no label (``spree.py``, ``open_spree_choice``); the
+    modal printed blank rows (mtg.play.md break 6). Each is sent with its text
+    as the label and its index as the id; the engine's choice is unchanged."""
+    session, game, human, bot = _session()
+    raw = [
+        {"index": 0, "text": "+ {1} — Target creature gets +1/+1.", "mode_cost": "{1}"},
+        {"index": 1, "text": "+ {2} — Draw two cards.", "mode_cost": "{2}"},
+    ]
+    choice = game.create_choice(choice_type="spree", player_id=human, prompt="Spree", options=raw,
+                                source_id=human, min_choices=1, max_choices=2)
+    sent = _sent_choice(session, human)
+    assert [(o["id"], o["label"], o["mode_cost"]) for o in sent["options"]] == [
+        (0, "+ {1} — Target creature gets +1/+1.", "{1}"), (1, "+ {2} — Draw two cards.", "{2}")]
+    assert choice.options == raw and "label" not in choice.options[0]
+    assert _sent_choice(session, bot) is None
+
+
+def test_a_player_and_an_unlabelled_card_dict_are_sent_with_names():
+    session, game, human, bot = _session()
+    bear = _put(game, bot, "Grizzly Bears")
+    game.create_choice(choice_type="target", player_id=human, prompt="Choose", options=[bot, {"id": bear.id}],
+                       source_id=human)
+    assert _sent_choice(session, human)["options"] == [
+        {"id": bot, "label": "Bot"}, {"id": bear.id, "label": "Grizzly Bears"}]
+
+
+def test_a_labelled_option_is_sent_as_it_is():
+    """A guard: the options MTG-5 labels (combat, costs) keep their label."""
+    session, game, human, bot = _session()
+    bear = _put(game, human, "Bear")
+    option = {"id": f"{bear.id}>{bot}", "attacker_id": bear.id, "defender_id": bot, "label": "Bear → Bot"}
+    game.create_choice(choice_type="declare_attackers", player_id=human, prompt="Choose your attackers",
+                       options=[option], source_id=human, min_choices=0)
+    assert _sent_choice(session, human)["options"] == [option]

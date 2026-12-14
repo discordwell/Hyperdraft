@@ -661,7 +661,7 @@ class GameSession:
                     choice_type=pending_choice.choice_type,
                     player=pending_choice.player,
                     prompt=pending_choice.prompt,
-                    options=pending_choice.options,
+                    options=self._labelled_options(game_state, pending_choice),
                     source_id=pending_choice.source_id,
                     min_choices=pending_choice.min_choices,
                     max_choices=pending_choice.max_choices,
@@ -2378,6 +2378,55 @@ class GameSession:
             source_name=source_name,
             description=trig.description or '',
         )
+
+    def _labelled_options(self, game_state: GameState, choice: Any) -> list[Any]:
+        """A choice's options as its chooser is sent them.
+
+        In a Magic game every option gets a ``label`` the board can print: a
+        card id gets the card's name (the chooser may see it: it is offered to
+        them; a face-down card of another seat stays "a face-down card"), a
+        player id the seat's name, a dict with ``text`` and no ``label`` that
+        text, and a dict with neither the name of the object its ``id`` names.
+        A True/False option is "Yes"/"No". A dict with an ``index`` and no
+        ``id`` gets the index as its ``id``, the value the choice's handler
+        reads. Only this copy changes: ``/choice`` sends back the same ids, and
+        every handler reads them as before. Other games' options go as they are.
+        """
+        if game_state.game_mode != "mtg":
+            return choice.options
+        return [self._labelled_option(game_state, choice.player, option) for option in choice.options]
+
+    def _labelled_option(self, game_state: GameState, chooser: str, option: Any) -> Any:
+        if isinstance(option, bool):
+            return {"id": option, "label": "Yes" if option else "No"}
+        if isinstance(option, str):
+            label = self._label_of(game_state, chooser, option)
+            return {"id": option, "label": label} if label else option
+        if not isinstance(option, dict):
+            return option
+        labelled = dict(option)
+        if "id" not in labelled and "index" in labelled:
+            labelled["id"] = labelled["index"]
+        if not labelled.get("label"):
+            label = labelled.get("text") or self._label_of(game_state, chooser, labelled.get("id"))
+            if label:
+                labelled["label"] = label
+        return labelled
+
+    def _label_of(self, game_state: GameState, chooser: str, some_id: Any) -> Optional[str]:
+        """The name a chooser sees for an object or player id, or None."""
+        from src.engine.face_down import is_face_down
+
+        if not isinstance(some_id, str):
+            return None
+        if some_id in game_state.players:
+            return self.player_names.get(some_id)
+        obj = game_state.objects.get(some_id)
+        if obj is None:
+            return None
+        if is_face_down(obj) and obj.controller != chooser:
+            return "a face-down card"
+        return obj.name
 
     def _auto_paid_mana_action(self, game_state: GameState, action: LegalAction) -> bool:
         """A Magic mana ability whose source auto-pay can tap for a cost.
