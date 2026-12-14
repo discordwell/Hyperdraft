@@ -19,7 +19,7 @@ from src.engine.queries import has_ability
 from src.engine.turn import Phase, Step
 from src.engine.mana import ManaCost
 from src.engine.queries import is_creature
-from src.engine.turn_state import creatures_died_this_turn
+from src.engine.turn_state import creatures_died_this_turn, life_lost_this_turn
 from src.engine.types import (
     CardDefinition, CardType, Characteristics, Color, Interceptor, InterceptorAction, InterceptorPriority,
     InterceptorResult, ZoneType, new_id,
@@ -486,3 +486,41 @@ async def test_an_exile_this_enchantment_ability_is_offered_and_paying_it_exiles
 
     assert altar.zone == ZoneType.EXILE
     assert a.life == 23
+
+
+# Step 7. Damage to a player is life lost this turn.
+
+def test_damage_to_a_player_counts_as_life_lost_this_turn():
+    game, a, b = _game()
+    bear = _put(game, a, _definition("Bear"))
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": b.id, "amount": 3, "is_combat": True}, source=bear.id))
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": b.id, "amount": 2}, source=bear.id))
+
+    assert b.life == 15
+    assert life_lost_this_turn(b.id, game.state) == 5
+
+
+def test_prevented_damage_to_a_player_is_no_life_lost():
+    """Guard: a prevented DAMAGE never resolves, so it adds nothing (at the
+    base the tally read no damage at all)."""
+    game, a, b = _game()
+    game.register_interceptor(Interceptor(
+        id=new_id(), source="TEST", controller="TEST", priority=InterceptorPriority.PREVENT,
+        filter=lambda event, state: event.type == EventType.DAMAGE,
+        handler=lambda event, state: InterceptorResult(action=InterceptorAction.PREVENT), duration="forever",
+    ))
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": b.id, "amount": 3}))
+
+    assert b.life == 20
+    assert life_lost_this_turn(b.id, game.state) == 0
+
+
+def test_a_life_change_still_counts_as_life_lost():
+    """Guard: a LIFE_CHANGE -2 counts 2, at the base and now."""
+    game, _, b = _game()
+
+    game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": b.id, "amount": -2}))
+
+    assert life_lost_this_turn(b.id, game.state) == 2
