@@ -16,7 +16,8 @@ import { waitForJob } from "../../cmd/wait.ts";
 import { gateJobPlanFile, jobAlive, readJobPlan } from "../../run/job-start.ts";
 import { whereStage } from "../../run/stage.ts";
 import type { JournalRow } from "../../run/journal.ts";
-import { MEASURES_HOLD, STUCK_HOLD } from "../../run/state.ts";
+import { MEASURES_FAILED_HOLD, MEASURES_HOLD, STUCK_HOLD } from "../../run/state.ts";
+import { NO_INLINE_MEASURE } from "../../run/verdict.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 
@@ -52,11 +53,16 @@ if (mode === "stuck") {
   const { existsSync } = await import("node:fs");
   // It ends itself too once its run's folder is gone, so a job the test stopped leaves no process behind it.
   const t = setInterval(() => { if (!existsSync(dirname(prog))) process.exit(0); if (!existsSync(prog + ".go")) return; clearInterval(t); put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 100);
+} else if (mode === "fails") {
+  // Fails at once until the test mends it (a file beside its progress), as a measure whose tool throws.
+  const { existsSync } = await import("node:fs");
+  if (!existsSync(prog + ".go")) { put({ state: "failed", done: 3, running: [], error: "the measure threw" }); console.error("the measure threw"); process.exit(1); }
+  put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" }));
 } else setTimeout(() => { put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 3000);
 `;
 
 /** The trunk's gate-measures spec maker replaced by one that runs the stand-in, as harness/jobs/gate.ts would run growth.ts. */
-function plantMeasures(run: DryRun, mode: "done" | "stuck" | "held", stamp: string | null = null, wallBudget = 600): string {
+function plantMeasures(run: DryRun, mode: "done" | "stuck" | "held" | "fails", stamp: string | null = null, wallBudget = 600): string {
   const standin = join(run.root, "standin-growth.mjs");
   writeFileSync(standin, STANDIN);
   const prog = join(run.dir, "lab", "growth.progress.json");
@@ -224,6 +230,57 @@ describe("a gate whose checks read a long measure", () => {
     } finally {
       writeFileSync(`${prog}.go`, "");
     }
+  });
+
+  // The first game's block-world gate and the third's census, 2026-12-14: a job whose starts ended with no result twice
+  // let the gate's checks make every measure they lacked in line, inside `pnpm yard advance`. A census of 1,200 chunks
+  // ran five hours there, printing nothing, seen by no `yard status`, with no clean way to stop it.
+  it("holds the gate when its measures' job failed twice, naming the job's log and the one command, makes nothing in line and spends no round", async () => {
+    // The gate's check passes only when advance runs it with no measure made in line (run/verdict.ts NO_INLINE_MEASURE).
+    const run = new DryRun({ name: "a gate's measures that fail", stops: [], verdicts: { "balance.growth-pays": { "*": { state: "pass", env: { [NO_INLINE_MEASURE]: "1" } } } }, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    const prog = plantMeasures(run, "fails", "0123456789ab");
+    const measures = () => ofKind(run.journal(), "gate").filter((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|"));
+    const cells = () => ofKind(run.journal(), "cell").filter((r) => r.stage === "T1");
+    const ended = async (): Promise<void> => {
+      const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+      await until(() => !jobAlive(plan));
+    };
+    await drive(run, () => undefined, () => measures().length > 0);
+    await ended();
+    await run.advance();
+    await ended();
+    expect(measures().length).toBe(2);
+    const held = await run.advance();
+    // No third start, no check read, no round: the gate holds with the job's log and the one command.
+    expect(measures().length).toBe(2);
+    expect(cells()).toEqual([]);
+    expect(ofKind(run.journal(), "gate").some((r) => String(r.key).startsWith("measures-gave-up|"))).toBe(false);
+    expect(ofKind(run.journal(), "gate").filter((r) => String(r.key).startsWith("measures-failed|T1|r1|0123456789ab|")).length).toBe(1);
+    const t1 = run.state().stages["T1"]!;
+    expect([t1.status, t1.hold, t1.round, t1.loop.fix]).toEqual(["gating", MEASURES_FAILED_HOLD, 1, 0]);
+    expect(run.journal().some((r) => r.key === "round|T1|r2")).toBe(false);
+    const said = [run.state().halt?.message ?? "", ...held.lines].join("\n");
+    expect(said).toContain("its job ended with no result 2 times");
+    expect(said).toContain("runs/probe/jobs/T1/r1/gate/0123456789ab.log");
+    expect(said).toContain("chunk growth failed (exit 1)");
+    expect(said).toContain("No check makes them in line");
+    expect(held.lines.join("\n")).toContain('pnpm yard advance --game probe --regate T1 --why "<what mended the measure>"');
+    // Read again, nothing moves.
+    await run.advance();
+    expect(measures().length).toBe(2);
+    expect(cells()).toEqual([]);
+    // Mended, the one command starts the job again with its starts counted afresh, and the gate reads it once it ends.
+    writeFileSync(`${prog}.go`, "");
+    const again = await run.advance({ regate: { stage: "T1", why: "the measure's tool mended" } });
+    expect(again.lines.join("\n")).toContain("its measures run first as a job in its lane");
+    expect(measures().length).toBe(3);
+    await ended();
+    await run.advance();
+    const after = run.state().stages["T1"]!;
+    expect([after.status, after.outcome, after.round, after.hold]).toEqual(["done", "passed", 1, null]);
+    expect(run.state().halt).toBeNull();
+    expect(cells().filter((r) => r["check"] === "balance.growth-pays").map((r) => r["state"])).toEqual(["pass"]);
   });
 
   it("reads what halted a job from its result, and none from a finished job's or a broken file", () => {
