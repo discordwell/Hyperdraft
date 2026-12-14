@@ -106,7 +106,9 @@ const client: GameClient<Shape> = {
   // A few sounds and a bed for each kind of place, drawn in code, for the heard check and the browser's sound spec.
   audio: audioOf(game),
   // The dress spec reads this fixture's own dress and its step past the line (packages/shell/gfx/input/dress.spec.ts).
-  hooks: () => ({ dressPlants: true }),
+  // The stage contract spec reads the 3D stages its page opens by `?theatre=` and the plant it must catch
+  // (packages/shell/gfx/input/stage-contract.spec.ts; theatre.tsx).
+  hooks: () => ({ dressPlants: true, stageTheatres: ["boxes"], stagePlant: "wobble" }),
 };
 
 // ---------------------------------------------------------------------------

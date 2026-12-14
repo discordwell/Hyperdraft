@@ -11,9 +11,9 @@
 //   - the 2D stage draws in its place: with no WebGL2 in the window and on a page opened with `?nowebgl`, the same
 //     fight stands every figure of its scene, and no 3D canvas is drawn.
 //
-// The frame's fixture (games/stub-frame) also draws its fight on a 3D stage of boxes when opened with `?theatre=boxes`
-// (its client's Theatre, made with the shell's cinema route): the contract is held there too, so the route a game's
-// own stage takes is held on every run of this suite. The readings are gfx/stage-contract.ts's, whose plants are its
+// A game's page may open other stages by its address, as its hooks name them (`stageTheatres`, `stagePlant`): the
+// frame's fixture draws its fight on a 3D stage of boxes made with the shell's cinema route, so the route a game's own
+// stage takes is held on every run of the suite, and names a plant the spec must catch. The readings are gfx/stage-contract.ts's, whose plants are its
 // unit tests (gfx/test/stage-contract.test.ts). It runs in `pnpm gfx:input`, the step every stage end of a game with a
 // client runs (harness/jobs/head.ts).
 
@@ -34,8 +34,6 @@ const STEP_MS = 20;
 const MAX_FRAMES = 600;
 /** Every how many frames the stage's picture is taken. */
 const SHOT_EVERY = 8;
-/** The stages read: the game's own, and the fixture's 3D stage of boxes. */
-const STAGES: readonly string[] = ["", ...(GAME === "stub-frame" ? ["&theatre=boxes"] : [])];
 
 async function open(page: Page, query: string): Promise<void> {
   await page.setViewportSize({ width: SIZE.w, height: SIZE.h });
@@ -124,44 +122,77 @@ async function fallback(page: Page, how: StageFallbackRead["how"], query: string
   }, how);
 }
 
-for (const query of STAGES) {
-  const name = query === "" ? "the game's stage" : `the stage opened with ${query.slice(1)}`;
-  test(`${name}: a replay draws the same twice, and no figure moves without a beat`, async ({ page }) => {
-    test.setTimeout(180_000);
-    await open(page, query);
-    const from = await fightFrame(page);
-    await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), from.save);
-    await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    const drawn = await drawnBy(page);
-    if (query !== "") expect(drawn, `${query} draws a 3D stage`).toBe("theatre");
-    const first = await replay(page, from.save, null);
-    const cues = await page.evaluate(() => (window as unknown as Win).__yard.cues());
-    const second = await replay(page, from.save, first.key);
-    const t: StageTrack = { drawn, query, from: from.id, key: first.key, stepMs: STEP_MS, first: first.frames, second: second.frames, cues };
-    expect(cues.length, "cues the replay delivered").toBeGreaterThan(0);
-    expect(first.rest, `the page rests within ${MAX_FRAMES} frames of ${first.key} (at the last: ${first.why})`).not.toBeNull();
-    expect(replayDiffers(t)).toBeNull();
-    expect(shotsDiffer(first.shots, second.shots)).toBeNull();
-    expect(unbeatenMoves(t)).toEqual([]);
-    expect(first.rest![0].equals(first.rest![1]), `the stage's picture moved in ${REST_FRAMES} frames at rest`).toBe(true);
-  });
-
-  for (const how of ["nowebgl", "nowebgl2"] as const)
-    test(`${name}, ${how === "nowebgl" ? "opened with ?nowebgl" : "with no WebGL2"}: the 2D stage draws every figure`, async ({ page }) => {
-      test.setTimeout(120_000);
-      await open(page, query);
-      const from = await fightFrame(page);
-      const f = await fallback(page, how, query, from.save);
-      expect(fallbackFaults(f)).toBeNull();
-    });
+/** The contract on the stage `query` opens: a replay drawn the same twice, by its probe and its pictures, and moved by beats only. */
+async function holdsContract(page: Page, query: string, ownStage: boolean): Promise<void> {
+  await open(page, query);
+  const from = await fightFrame(page);
+  await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), from.save);
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  const drawn = await drawnBy(page);
+  if (ownStage) expect(drawn, `${query} draws a 3D stage`).toBe("theatre");
+  const first = await replay(page, from.save, null);
+  const cues = await page.evaluate(() => (window as unknown as Win).__yard.cues());
+  const second = await replay(page, from.save, first.key);
+  const t: StageTrack = { drawn, query, from: from.id, key: first.key, stepMs: STEP_MS, first: first.frames, second: second.frames, cues };
+  expect(cues.length, "cues the replay delivered").toBeGreaterThan(0);
+  expect(first.rest, `the page rests within ${MAX_FRAMES} frames of ${first.key} (at the last: ${first.why})`).not.toBeNull();
+  expect(replayDiffers(t)).toBeNull();
+  expect(shotsDiffer(first.shots, second.shots)).toBeNull();
+  expect(unbeatenMoves(t)).toEqual([]);
+  expect(first.rest![0].equals(first.rest![1]), `the stage's picture moved in ${REST_FRAMES} frames at rest`).toBe(true);
 }
 
-// The contract's plant, on the frame's fixture: its boxes turned by the browser's own clock (`?theatre=wobble`). A spec
-// that passes it is blind to a stage that draws what no beat moved.
-test("the plant: a 3D stage turned by the browser's clock draws a replay differently, and is caught", async ({ page }) => {
-  test.skip(GAME !== "stub-frame", "the plant is the frame fixture's");
+/** The 2D stage drawn in its place, with no WebGL2 and with `?nowebgl`, on the page `query` opens. */
+async function fallsBack(page: Page, query: string): Promise<void> {
+  for (const how of ["nowebgl", "nowebgl2"] as const) {
+    await open(page, query);
+    const from = await fightFrame(page);
+    expect(fallbackFaults(await fallback(page, how, query, from.save))).toBeNull();
+  }
+}
+
+/**
+ * The stages a game's page opens by its address beside its own (the frame fixture's 3D stage of boxes) and its plant
+ * (boxes turned by the browser's clock), as its hooks name them: `stageTheatres` and `stagePlant`, each a value of
+ * `?theatre=`. The shell names no game, so a fixture says what it holds.
+ */
+async function named(page: Page): Promise<{ readonly theatres: readonly string[]; readonly plant: string | null }> {
+  await open(page, "");
+  return page.evaluate(() => {
+    const g = (window as unknown as Win).__yard.game;
+    const theatres = g["stageTheatres"];
+    const plant = g["stagePlant"];
+    return { theatres: Array.isArray(theatres) ? theatres.map(String) : [], plant: typeof plant === "string" ? plant : null };
+  });
+}
+
+test("the game's stage: a replay draws the same twice, and no figure moves without a beat", async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, "&theatre=wobble");
+  await holdsContract(page, "", false);
+});
+
+test("the game's stage, with no WebGL2 and opened with ?nowebgl: the 2D stage draws every figure", async ({ page }) => {
+  test.setTimeout(180_000);
+  await fallsBack(page, "");
+});
+
+test("each 3D stage the game's page opens by its address holds the contract, and falls back to the 2D stage", async ({ page }) => {
+  test.setTimeout(400_000);
+  const { theatres } = await named(page);
+  test.skip(theatres.length === 0, "the game's page opens no other stage");
+  for (const t of theatres) {
+    await holdsContract(page, `&theatre=${t}`, true);
+    await fallsBack(page, `&theatre=${t}`);
+  }
+});
+
+// The contract's plant: a 3D stage whose boxes turn by the browser's own clock. A spec that passes it is blind to a
+// stage that draws what no beat moved.
+test("the plant: a 3D stage turned by the browser's clock draws a replay differently, and is caught", async ({ page }) => {
+  test.setTimeout(180_000);
+  const { plant } = await named(page);
+  test.skip(plant === null, "the game names no plant of the stage's contract");
+  await open(page, `&theatre=${plant}`);
   const from = await fightFrame(page);
   const first = await replay(page, from.save, null);
   const second = await replay(page, from.save, first.key);

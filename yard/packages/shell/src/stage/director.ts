@@ -653,14 +653,16 @@ export class Director {
 
   /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */
   sampleOf(r: Rig, t: number, o: SampleOpts): Sample {
-    return sample(r, t, { ...o, carry: this.carry(r, t, o, 0) });
+    const carry = this.carry(r, t, o, 0);
+    return sample(r, t, carry === undefined ? o : { ...o, carry });
   }
 
   /** How far a rider's carrier stands from its place at `t`, its own carrier's carry included (a few deep at most). */
   private carry(r: Rig, t: number, o: SampleOpts, depth: number): { readonly dx: number; readonly dy: number } | undefined {
     const c = r.rides === null || depth > 3 ? undefined : this.rigs.get(r.rides);
     if (c === undefined) return undefined;
-    const s = sample(c, t, { ...o, carry: this.carry(c, t, o, depth + 1) });
+    const carry = this.carry(c, t, o, depth + 1);
+    const s = sample(c, t, carry === undefined ? o : { ...o, carry });
     return { dx: s.x - c.slot.final(), dy: s.y - c.feetY };
   }
 
