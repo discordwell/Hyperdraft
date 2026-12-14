@@ -256,6 +256,38 @@ def test_a_pre_market_liquidity_asset_gives_its_liquidity_after_the_refill(asset
     assert (first["liquidity"][t.owner.id], first["max_liquidity"][t.owner.id]) == (5 + gain, 5)
 
 
+def test_exposure_manager_gains_a_liquidity_above_the_maximum_when_a_leverage_counter_leaves():
+    """Exposure Manager: "When any Leverage counter is removed from a Trader you
+    control, gain 1 Liquidity." Theta Decay Trader sheds one at the start of the
+    Pre-Market, after the refill to 5 of 5: the gain goes to 6."""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Exposure Manager", "Theta Decay Trader"))
+    _, theta = floors[t.owner.id]
+    theta.state.counters["leverage"] = 2
+
+    t.turn(t.owner)
+
+    first = t.owner_seat.seen[0]
+    assert (first["liquidity"][t.owner.id], first["max_liquidity"][t.owner.id]) == (6, 5)
+
+
+def test_signal_processing_rigs_arbitrage_gains_a_liquidity_above_the_maximum_and_heals_its_host():
+    """Signal Processing Rig: "Attach to a Trader: it gains Arbitrage 1. When
+    Arbitrage triggers, remove 1 damage from it." Leading in Traders at the start
+    of the Pre-Market, after the refill to 5 of 5, the gain goes to 6, and the
+    host loses 1 damage."""
+    t, _, floors = _table(order="Tick Sniper",
+                          owner_floor=("Signal Processing Rig", "Statistical Arb Clerk", "Risk Manager"))
+    rig, clerk, _ = floors[t.owner.id]
+    rig.state.attached_to = clerk.id
+    clerk.state.damage = 1
+
+    t.turn(t.owner)
+
+    first = t.owner_seat.seen[0]
+    assert (first["liquidity"][t.owner.id], first["max_liquidity"][t.owner.id]) == (6, 5)
+    assert clerk.state.damage == 0
+
+
 def test_dark_pool_architect_sends_the_order_it_pushes_out_to_its_owners_graveyard():
     """Dark Pool Architect: "When this enters, you may play a Dark Pool Order
     from your hand at no cost." The staged Order it replaces in the one slot
