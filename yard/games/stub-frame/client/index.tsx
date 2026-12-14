@@ -21,7 +21,7 @@ import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
 import { game } from "../../../harness/scaffold/content/index.ts";
 import { audioOf } from "./audio.ts";
 import { FACE, skins } from "./skin.tsx";
-import { BoxTheatre } from "./theatre.tsx";
+import { BoxTheatre, WobbleTheatre } from "./theatre.tsx";
 
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -174,7 +174,10 @@ export const planted = { "own-cost": ownCost, "own-ops": ownOps } as const;
  * outside its round draws it; the stage's contract is held there (packages/shell/gfx/input/stage-contract.spec.ts).
  */
 const boxes: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: BoxTheatre } };
+/** `?theatre=wobble`: the contract's plant, the boxes turned by the browser's own clock (theatre.tsx). */
+const wobble: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: WobbleTheatre } };
+const THEATRES: Readonly<Record<string, GameClient<Shape>>> = { boxes, wobble };
 
-const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : params?.get("theatre") === "boxes" ? boxes : null;
+const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : (THEATRES[params?.get("theatre") ?? ""] ?? null);
 
 export default defineGame<Shape>(plantedByAddress ?? client);

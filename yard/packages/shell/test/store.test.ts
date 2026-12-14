@@ -42,6 +42,22 @@ describe("the store", () => {
     expect(store.press(next)).toBeNull();
   });
 
+  it("says the page is still again once the still moment lapses on a held clock, whatever the timer did", () => {
+    // Regression (HX-7's contract spec, 2026-12-14): on a frozen page the still moment's timer fired before the held
+    // clock had passed it, so the page said inert for ever and `idle()` never came back.
+    const { store, clock } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.press("end")).toBeNull();
+    const next = store.getSnapshot().legal[0]!.key;
+    store.press(next);
+    store.press(next);
+    expect(store.getSnapshot().shell.inert).toBe(true);
+    clock.advance(INERT_MS + 1);
+    expect(store.getSnapshot().shell.inert).toBe(true);
+    store.lapse();
+    expect(store.getSnapshot().shell.inert).toBe(false);
+  });
+
   it("ends the player's own replay at a new press, which is taken", () => {
     const { store } = testStore({ speed: "normal" });
     store.newRun("regular", { seed: 1, mode: "fixture" });

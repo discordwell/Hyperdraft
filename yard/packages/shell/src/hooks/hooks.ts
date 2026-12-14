@@ -205,6 +205,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       freeze: () => clock.freeze(),
       advance: async (ms) => {
         clock.advance(ms);
+        store.lapse();
         await frame();
       },
       release: () => clock.release(),
