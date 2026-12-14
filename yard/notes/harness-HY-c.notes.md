@@ -69,3 +69,13 @@ T5-land-match; T4-wiki-rules-at; then T5-lead-id, T5-cinder-name and the 2s as t
 - 46384f0fe: T6-map-shut (MapFacts.shut, MapStopFacts.lifted, drawn by RunMap). Test run-map.test.tsx.
 - 511a97a52: T2-away-span (Person.away; rule 1 fails a piece an away person speaks in; the sampler deals a row's stop
   after a fightless row scene). Lint test red before on the sampler half; plant story.away-speaks caught.
+
+### Finish
+
+- 76edc6205: G1's text (500 words): art another model paints is handed over with `pnpm art:handoff`; the art tables
+  carry logos, lifts and pieces. Commands file run twice on copies of the four run folders: the second changed nothing.
+- Box at 76edc6205: typecheck 45 projects clean; scaffold client 10 files, 20 tests; screen checks 30 files, 264; story
+  checks and lint 2 files, 56. Shell 413 of 414: names.test.ts read "painted" in my pose-lift test's comment (the
+  stage's copy names no game's words); reworded at de5d60701, green on the Mac.
+- Not reached: HX-NH1 (needs a gate record kind, builder A's), T6-moving-ground (a ground that moves at rest needs a
+  ruling against the contract's "nothing moves at rest"), T6-train-stage's rest, and the 2s and 1s listed in the report.
