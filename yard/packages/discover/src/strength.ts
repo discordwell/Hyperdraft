@@ -475,18 +475,44 @@ export function creditNamedLoss(game: Game, before: GameState, log: readonly Log
     if (by.src === "relic") return relics[by.relic ?? ""]?.name ?? null;
     return null;
   };
-  const walk = (entries: readonly LogNode[]): LogNode[] =>
-    entries.flatMap((x): LogNode[] => {
-      if (x.children !== undefined) return [{ ...x, children: walk(x.children) }];
-      if (x.e !== "hp" || x["by"] === undefined) return [x];
+  const cardName = (uid: number): string | null => cards[before.run.deck[uid as CardUid]?.card ?? ""]?.name ?? null;
+  // A module's event that names the cards behind what it lands, by share (MechAbout.shares; ask only-skating
+  // T5-strength-credit): the enemy losses after it in its step that name no card are theirs by share (a hit, or a loss
+  // the module names as its own), until a card is played or another event names a source.
+  type Shares = readonly { readonly name: string; readonly share: number }[];
+  const sharesOf = (x: LogNode): Shares | null => {
+    const about = x["about"] as { readonly shares?: readonly { readonly card: number; readonly share: number }[] } | undefined;
+    const named = (about?.shares ?? []).flatMap((s) => {
+      const name = cardName(s.card);
+      return name === null || !(s.share > 0) ? [] : [{ name, share: s.share }];
+    });
+    return named.length === 0 ? null : named;
+  };
+  const split = (shares: Shares, n: number): void => {
+    const total = shares.reduce((a, s) => a + s.share, 0);
+    for (const s of shares) onDamage(s.name, (n * s.share) / total);
+  };
+  const walk = (entries: readonly LogNode[], inherited: Shares | null): LogNode[] => {
+    let shares = inherited;
+    return entries.flatMap((x): LogNode[] => {
+      if (x.children !== undefined) {
+        if (x["block"] === "play") shares = null;
+        return [{ ...x, children: walk(x.children, shares) }];
+      }
+      if (x.e === "mech") shares = sharesOf(x);
+      else if (x.e === "triggered") shares = null;
+      if (x.e !== "hp") return [x];
       const unit = x["unit"] as { readonly unit: string };
       const delta = x["delta"] as number;
-      const name = nameOf(x["by"] as { readonly src: string });
-      if (unit.unit !== "enemy" || delta >= 0 || name === null) return [x];
-      onDamage(name, -delta);
+      if (unit.unit !== "enemy" || delta >= 0) return [x];
+      const name = x["by"] === undefined ? null : nameOf(x["by"] as { readonly src: string });
+      if (name !== null) onDamage(name, -delta);
+      else if (shares !== null) split(shares, -delta);
+      else return [x];
       return [];
     });
-  return walk(log);
+  };
+  return walk(log, null);
 }
 
 export function starterWork(x: { readonly game: Game; readonly bot: Bot; readonly starter: Build; readonly gauntlet: Gauntlet; readonly credit: Credit }): StarterWork {

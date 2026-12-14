@@ -6,7 +6,7 @@
 
 import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
-import { actionNames, narrate, parseCommand } from "@yard/protocol";
+import { actionNames, nameActions, narrate, parseCommand } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { sceneStory } from "./story.ts";
 
@@ -140,7 +140,9 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     const result = step(game, current, parsed.legal.action);
     // The module's words for a row it refuses, where it gives them (T5 r1 finding F6: "illegal" alone).
     if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? "illegal") : result.rejected.reason}`);
-    const name = named.find((n) => n.legal.key === parsed.legal.key)?.name ?? parsed.legal.key;
+    // A payload the player typed that is none of the listed actions (two lays and a highball) is named by the module's
+    // own name for it, never its key (ask last-train T5-typed-whistle-name: "endTurn:12@1,13@2" in the log).
+    const name = named.find((n) => n.legal.key === parsed.legal.key)?.name ?? nameActions(game, current, [parsed.legal])[0]?.name ?? parsed.legal.key;
     lines.push({
       line: nextLine + lines.length,
       command,
