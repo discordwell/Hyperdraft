@@ -15,7 +15,7 @@
  *   No gradients, hard edges, stark shadows — flat-shaded luxury geometry.
  */
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import type { CardData, GameState, PlayerData } from '../types';
 import type { GameModule } from './types';
 import type { DeckStats } from '../types/deckbuilder';
@@ -153,6 +153,21 @@ function cardTypeLabel(card: CardData): string {
   return card.types[0] || 'CARD';
 }
 
+/**
+ * The type word and the subtypes that do not repeat it. FINM cards carry
+ * their type as a subtype ("Activist", "Asset"), so the line reads
+ * "ASSET — Activist", not "ASSET — Activist Asset".
+ */
+function cardTypeLine(card: CardData): string {
+  const label = cardTypeLabel(card);
+  const typeWords = new Set([
+    label.toLowerCase(),
+    ...card.types.filter((t) => t.startsWith('FIN_')).map((t) => t.slice('FIN_'.length).toLowerCase()),
+  ]);
+  const subtypes = (card.subtypes ?? []).filter((s) => !typeWords.has(s.toLowerCase()));
+  return subtypes.length ? `${label} — ${subtypes.join(' ')}` : label;
+}
+
 function isTrader(card: CardData) {
   return card.types.some((t) => t === 'FIN_TRADER');
 }
@@ -163,7 +178,64 @@ function liquidityCost(card: CardData): number {
   return isNaN(n) ? 0 : n;
 }
 
+/**
+ * Why a hand card cannot be played now, in the engine's words
+ * (FinanceTurnManager._play_cost), or null when it can.
+ *
+ * A guess from the printed cost: the client is not sent a card's cost after
+ * reductions (Dark Flow Engine, the Derivatives cost query), so a reduced card
+ * reads as unaffordable when it is not.
+ */
+export function playRefusal(card: CardData, isMyTurn: boolean, liquidity: number): string | null {
+  if (!isMyTurn) return 'Not your turn';
+  const cost = liquidityCost(card);
+  if (liquidity < cost) return `Need ${cost} Liquidity, you have ${liquidity}`;
+  return null;
+}
+
+// ---- A Trader's numbers -------------------------------------------------
+//
+// One form everywhere a Trader shows: Aggression, then the Defense it has
+// left. Damage stays on a Trader across turns, so a damaged Trader's second
+// number is below its Defense Rating, and is marked.
+
+/** Aggression, the Defense left after damage, the Defense Rating, and whether it is damaged. */
+function traderNumbers(card: CardData) {
+  const power = card.power ?? 0;
+  const toughness = card.toughness ?? 0;
+  const defense = Math.max(0, toughness - (card.damage ?? 0));
+  return { power, defense, toughness, damaged: defense < toughness };
+}
+
+/** What the two numbers are, for a tooltip. */
+function traderNumbersTitle(card: CardData): string {
+  const n = traderNumbers(card);
+  return `Aggression ${n.power} · Defense ${n.defense}${n.damaged ? ` of ${n.toughness}` : ''}`;
+}
+
+/** The numbers as plain text, where no element can hold the mark (a select's option). */
+function traderNumbersText(card: CardData): string {
+  const n = traderNumbers(card);
+  return `${n.power}/${n.defense}`;
+}
+
+/** A Trader's numbers, `3/2`, the second marked when the Trader is damaged. */
+function TraderNumbers({ card, className }: { card: CardData; className?: string }) {
+  const n = traderNumbers(card);
+  return (
+    <span className={className} title={traderNumbersTitle(card)}>
+      {n.power}/
+      {n.damaged ? (
+        <span data-damaged="" className="text-rose-400 underline decoration-dotted">{n.defense}</span>
+      ) : n.defense}
+    </span>
+  );
+}
+
 // ---- Card art (real PNG with candlestick fallback) ----------------------
+
+/** A Tailwind position class: a caller that passes one places the art itself. */
+const POSITIONED = /(^|\s)(static|fixed|absolute|relative|sticky)(\s|$)/;
 
 /**
  * Card art slot. Tries the server-supplied `image_url` first (already a
@@ -216,10 +288,14 @@ function CardArt({
   );
   const stickColor = isBearish ? '#ef4444' : '#00ff88';
   const wickColor = isBearish ? '#7a1a1a' : '#0d4a30';
+  // The caller places the art: a tile passes `absolute inset-0` to lay it
+  // under the name and numbers. Adding `relative` beside it would win in
+  // Tailwind's output and push the tile's text below its clipped edge.
+  const position = POSITIONED.test(className ?? '') ? '' : 'relative';
 
   return (
     <div
-      className={`relative overflow-hidden ${rounded ? 'rounded-sm' : ''} ${className ?? ''}`}
+      className={`${position} overflow-hidden ${rounded ? 'rounded-sm' : ''} ${className ?? ''}`}
       style={{
         background: '#020810',
         border: '1px solid #0a1f30',
@@ -340,10 +416,45 @@ function LiquidityPips({ current, max }: { current: number; max: number }) {
   );
 }
 
-/** Trader tile on the Trading Floor. */
-function TraderTile({
+/**
+ * The Derivatives attached to a Trader, as badges on its tile: one per
+ * Derivative name, an icon with a count for more than one copy. Hover names
+ * it; right-click opens its card box, not the Trader's.
+ */
+function DerivativeBadges({
+  derivatives,
+  onShowDetail,
+}: {
+  derivatives: CardData[];
+  onShowDetail?: (card: CardData) => void;
+}) {
+  const byName = new Map<string, CardData[]>();
+  for (const d of derivatives) byName.set(d.name, [...(byName.get(d.name) ?? []), d]);
+  return (
+    <>
+      {[...byName.entries()].map(([name, copies]) => (
+        <span
+          key={name}
+          title={name}
+          onContextMenu={onShowDetail ? (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onShowDetail(copies[0]);
+          } : undefined}
+          className="inline-flex items-center border border-teal-500/70 bg-black/80 px-1 font-mono text-[10px] font-bold text-teal-300"
+        >
+          ◆{copies.length > 1 ? copies.length : ''}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Trader tile on the Trading Floor, and a Trader option in a choice. */
+export function TraderTile({
   card,
   isMe,
+  derivatives = [],
   selected = false,
   selectable = false,
   isAttacker = false,
@@ -352,6 +463,8 @@ function TraderTile({
 }: {
   card: CardData;
   isMe: boolean;
+  /** The Derivatives attached to this Trader. */
+  derivatives?: CardData[];
   selected?: boolean;
   selectable?: boolean;
   isAttacker?: boolean;
@@ -369,12 +482,13 @@ function TraderTile({
       onClick={onClick}
       onContextMenu={onShowDetail ? (e => { e.preventDefault(); onShowDetail(card); }) : undefined}
       disabled={!selectable && !selected}
+      aria-pressed={selectable || selected ? selected : undefined}
       className={`group relative border-2 bg-[#050d1a] text-left transition overflow-hidden
         ${selected ? selectedBorder : borderColor}
         ${selectable ? 'cursor-pointer hover:border-yellow-200' : 'cursor-default'}
         ${tapped ? 'opacity-60 rotate-6' : ''}
       `}
-      title="Right-click to inspect"
+      title={onShowDetail ? 'Right-click to inspect' : undefined}
       style={{
         minWidth: 100,
         maxWidth: 130,
@@ -397,9 +511,10 @@ function TraderTile({
           <div className="min-w-0 text-[11px] font-black leading-tight text-slate-100 uppercase tracking-wide truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
             {card.name}
           </div>
-          <div className="shrink-0 border border-amber-500/50 bg-black/80 px-1 text-[10px] font-bold text-amber-200 font-mono">
-            {card.power ?? 0}/{card.toughness ?? 0}
-          </div>
+          <TraderNumbers
+            card={card}
+            className="shrink-0 border border-amber-500/50 bg-black/80 px-1 text-[10px] font-bold text-amber-200 font-mono"
+          />
         </div>
         {(card.damage ?? 0) > 0 && (
           <div className="mt-0.5 h-1 w-full bg-black/60 border border-rose-800">
@@ -411,8 +526,11 @@ function TraderTile({
             />
           </div>
         )}
-        {/* Pushdown so the type/status row sits in the lower vignette */}
-        <div className="h-8" />
+        {/* Pushdown so the type/status row sits in the lower vignette; the
+            attached Derivatives' badges sit at its foot */}
+        <div className="flex h-8 items-end gap-1">
+          <DerivativeBadges derivatives={derivatives} onShowDetail={onShowDetail} />
+        </div>
         <div className="flex items-center justify-between text-[9px] uppercase tracking-wider">
           <span className="text-sky-300/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">TRADER</span>
           {sick && <span className="text-slate-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">FRESH</span>}
@@ -424,7 +542,7 @@ function TraderTile({
 }
 
 /** Asset / Structure tile — no power/toughness, tap-to-activate. */
-function PermanentTile({
+export function PermanentTile({
   card,
   isMe,
   onClick,
@@ -449,7 +567,7 @@ function PermanentTile({
         ${!isMe ? 'opacity-80' : ''}
       `}
       style={{ minWidth: 90, maxWidth: 120 }}
-      title="Right-click to inspect"
+      title={onShowDetail ? 'Right-click to inspect' : undefined}
     >
       {/* Art slot */}
       <CardArt card={card} className="absolute inset-0 h-full w-full" />
@@ -482,9 +600,17 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
     FIN_STRATEGY: '#fb923c',
   }[card.types.find(t => t.startsWith('FIN_')) || ''] ?? '#64748b';
 
-  const typeLabel = cardTypeLabel(card);
   const cost = liquidityCost(card);
   const hasStats = isTrader(card) || card.power != null;
+
+  // Escape closes the box, as it closes the left-click inspector.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <div
@@ -532,15 +658,15 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
 
         {/* Type */}
         <div className="mt-1 text-[10px] uppercase tracking-widest" style={{ color: borderColor }}>
-          {typeLabel}
-          {card.subtypes?.length ? ` — ${card.subtypes.join(' ')}` : ''}
+          {cardTypeLine(card)}
         </div>
 
-        {/* P/T */}
+        {/* Numbers */}
         {hasStats && (
-          <div className="mt-2 inline-block border border-sky-700/60 bg-black/60 px-3 py-0.5 text-sm font-bold text-sky-200">
-            {card.power ?? 0} / {card.toughness ?? 0}
-          </div>
+          <TraderNumbers
+            card={card}
+            className="mt-2 inline-block border border-sky-700/60 bg-black/60 px-3 py-0.5 text-sm font-bold text-sky-200"
+          />
         )}
 
         {/* Keywords */}
@@ -565,11 +691,6 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
         <div className="mt-3 flex gap-2 text-[9px] uppercase tracking-widest">
           {card.tapped && <span className="border border-amber-600 px-1.5 py-0.5 text-amber-400">COMMITTED</span>}
           {card.summoning_sickness && <span className="border border-slate-600 px-1.5 py-0.5 text-slate-500">FRESH</span>}
-          {(card.damage ?? 0) > 0 && (
-            <span className="border border-rose-700 px-1.5 py-0.5 text-rose-400">
-              {card.damage} DMG
-            </span>
-          )}
         </div>
 
         <div className="mt-3 text-[9px] text-slate-600 uppercase tracking-widest">
@@ -584,6 +705,7 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
 function HandCard({
   card,
   playable,
+  refusal,
   selected,
   liquidity,
   onClick,
@@ -591,6 +713,8 @@ function HandCard({
 }: {
   card: CardData;
   playable: boolean;
+  /** Why it cannot be played now; shown on hover. */
+  refusal: string | null;
   selected: boolean;
   liquidity: number;
   onClick: () => void;
@@ -601,9 +725,7 @@ function HandCard({
     : playable
       ? cardBorderClass(card)
       : 'border-slate-800';
-  const cost = liquidityCost(card);
-  const canAfford = liquidity >= cost;
-  const typeLabel = cardTypeLabel(card);
+  const canAfford = liquidity >= liquidityCost(card);
 
   // Cards are only legal drop sources when they're actually playable AND
   // affordable — otherwise the Trading Floor stays dim instead of lighting
@@ -631,21 +753,29 @@ function HandCard({
         onClick();
       }}
       onContextMenu={e => { e.preventDefault(); onShowDetail(card); }}
-      disabled={!playable}
       className={`relative border-2 ${border} bg-[#050d1a] text-left transition overflow-hidden
-        ${playable ? 'hover:brightness-125 cursor-pointer' : 'cursor-default opacity-50'}
+        ${playable ? 'hover:brightness-125' : 'opacity-50'}
         ${selected ? 'shadow-[0_0_10px_#ffd70066]' : ''}
       `}
-      title="Right-click to inspect"
+      title={refusal ?? 'Right-click to inspect'}
       style={{
         minWidth: 120,
         maxWidth: 160,
-        cursor: handCard.draggable ? 'grab' : (playable ? 'pointer' : 'default'),
+        cursor: handCard.draggable ? 'grab' : 'pointer',
         transform: handCard.isPrimed ? 'translateY(-6px)' : undefined,
         filter: handCard.isPrimed ? `drop-shadow(0 0 8px ${FIN_ACCENT})` : undefined,
         transition: 'transform 120ms ease, filter 120ms ease',
       }}
     >
+      <HandFace card={card} canAfford={canAfford} />
+    </button>
+  );
+}
+
+/** A hand card's face: art strip, name, cost, type, printed numbers and rules text. */
+export function HandFace({ card, canAfford = true }: { card: CardData; canAfford?: boolean }) {
+  return (
+    <>
       {/* Art header */}
       <CardArt card={card} className="h-16 w-full" />
 
@@ -663,23 +793,24 @@ function HandCard({
               background: '#0d0a00',
             }}
           >
-            {cost}L
+            {liquidityCost(card)}L
           </div>
         </div>
         {/* Type badge */}
-        <div className="mt-1 text-[9px] uppercase tracking-widest text-slate-500">{typeLabel}</div>
-        {/* P/T for Traders */}
+        <div className="mt-1 text-[9px] uppercase tracking-widest text-slate-500">{cardTypeLabel(card)}</div>
+        {/* Printed numbers, for a Trader */}
         {isTrader(card) && (card.power !== null || card.toughness !== null) && (
-          <div className="mt-1 border border-sky-800/60 bg-black/50 px-1 text-center font-mono text-[10px] text-sky-200 font-bold">
-            {card.power ?? 0} / {card.toughness ?? 0}
-          </div>
+          <TraderNumbers
+            card={card}
+            className="mt-1 block border border-sky-800/60 bg-black/50 px-1 text-center font-mono text-[10px] text-sky-200 font-bold"
+          />
         )}
         {/* Rules text snippet */}
         {card.text && (
           <div className="mt-1 line-clamp-2 text-[9px] leading-snug text-slate-400">{card.text}</div>
         )}
       </div>
-    </button>
+    </>
   );
 }
 
@@ -754,9 +885,7 @@ function BlockerPanel({
             <div key={atk.attacker_id} className="grid gap-2 border border-rose-800 bg-black/30 p-2 sm:grid-cols-[1fr_1fr]">
               <div className="text-[11px]">
                 <div className="font-bold text-rose-100 uppercase">{card.name}</div>
-                <div className="text-rose-300/80">
-                  {card.power ?? 0} AGG / {card.toughness ?? 0} DEF
-                </div>
+                <TraderNumbers card={card} className="text-rose-300/80" />
               </div>
               <select
                 value={assignments[atk.attacker_id] || ''}
@@ -768,8 +897,8 @@ function BlockerPanel({
               >
                 <option value="">No block</option>
                 {eligible.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.power ?? 0}/{t.toughness ?? 0})
+                  <option key={t.id} value={t.id} title={traderNumbersTitle(t)}>
+                    {t.name} {traderNumbersText(t)}
                   </option>
                 ))}
               </select>
@@ -791,6 +920,7 @@ function TradingFloorRow({
   assets,
   structures,
   isMe,
+  derivativesByHost,
   attackerIds,
   selectableIds,
   onClickTrader,
@@ -803,6 +933,8 @@ function TradingFloorRow({
   assets: CardData[];
   structures: CardData[];
   isMe: boolean;
+  /** The attached Derivatives, by host id. */
+  derivativesByHost: Map<string, CardData[]>;
   /** Traders marked ATK; a marked Trader stays clickable so it can be taken back. */
   attackerIds: string[];
   selectableIds: Set<string>;
@@ -871,6 +1003,7 @@ function TradingFloorRow({
                 key={c.id}
                 card={c}
                 isMe={isMe}
+                derivatives={derivativesByHost.get(c.id)}
                 selected={marked}
                 selectable={selectableIds.has(c.id)}
                 isAttacker={marked}
@@ -996,6 +1129,18 @@ export function FinanceGameBoard({
     return m;
   }, [gameState.battlefield]);
 
+  // The attached Derivatives, by host: mode_state maps each Derivative's id
+  // to its host's while any is attached.
+  const attachments = gameState.mode_state?.finance_attachments as Record<string, string> | undefined;
+  const derivativesByHost = useMemo(() => {
+    const m = new Map<string, CardData[]>();
+    for (const [derivId, hostId] of Object.entries(attachments ?? {})) {
+      const deriv = cardsById.get(derivId);
+      if (deriv) m.set(hostId, [...(m.get(hostId) ?? []), deriv]);
+    }
+    return m;
+  }, [attachments, cardsById]);
+
   const selectableMyTraders = useMemo(
     () => new Set(isMyTurn && !isCombatBlockStep && inTradingSession ? myTraders.filter(canAttack).map((c) => c.id) : []),
     [isMyTurn, isCombatBlockStep, inTradingSession, myTraders, canAttack],
@@ -1021,6 +1166,11 @@ export function FinanceGameBoard({
     );
   };
 
+  // Why a hand card cannot be played now. A caller whose canPlayCard says no
+  // for a reason the board cannot see gets a plain one.
+  const refusalOf = (card: CardData): string | null =>
+    playRefusal(card, isMyTurn, myLiquidity) ?? (canPlayCard(card) ? null : 'Cannot play right now');
+
   const handleHandCardClick = (card: CardData) => {
     // Route the play confirmation through the shared CardInspector. The
     // inspector's Play action is what actually fires onPlayCard — this
@@ -1030,16 +1180,7 @@ export function FinanceGameBoard({
     // are unaffected.
     const playable = canPlayCard(card);
     const cost = liquidityCost(card);
-    const canAfford = myLiquidity >= cost;
-
-    let disabledReason: string | undefined;
-    if (!isMyTurn) disabledReason = 'Not your turn';
-    else if (!canAfford) disabledReason = `Need ${cost}L (have ${myLiquidity})`;
-    else if (!playable) disabledReason = 'Cannot play right now';
-
-    const statsLine = isTrader(card)
-      ? `${card.power ?? 0} AGG / ${card.toughness ?? 0} DEF`
-      : undefined;
+    const statsLine = isTrader(card) ? traderNumbersText(card) : undefined;
 
     inspector.open(
       {
@@ -1056,7 +1197,7 @@ export function FinanceGameBoard({
           label: 'Play',
           variant: 'primary',
           disabled: !playable,
-          disabledReason,
+          disabledReason: refusalOf(card) ?? undefined,
           onClick: () => {
             onPlayCard(card.id);
             setSelectedHandCardId(null);
@@ -1208,8 +1349,93 @@ export function FinanceGameBoard({
         {/* === MAIN BOARD === */}
         <main className="grid grid-cols-1 gap-2 overflow-y-auto xl:grid-cols-[minmax(200px,240px)_1fr_minmax(200px,240px)] xl:overflow-hidden">
 
+          {/* Center: Trading Floor. First in the document, so below xl (one
+              column) it follows the header and CLOSE MARKET; at xl the rails
+              take their side columns. */}
+          <div className="flex min-w-0 flex-col gap-2 xl:col-start-2 xl:row-start-1">
+
+            {/* Blocker prompt */}
+            {isCombatBlockStep && (
+              <BlockerPanel
+                attackers={pendingAttackers}
+                myTraders={myTraders}
+                onConfirm={onDeclareBlockers}
+                onPass={() => onDeclareBlockers([])}
+                cardsById={cardsById}
+              />
+            )}
+
+            {/* Attack hint */}
+            {attackerIds.length > 0 && !isCombatBlockStep && (
+              <div
+                className="border p-2 text-[11px] font-bold uppercase tracking-wider text-center"
+                style={{ borderColor: '#ffd700', color: '#ffd700', background: '#0d0a00' }}
+              >
+                Combat runs when you press CLOSE MARKET
+              </div>
+            )}
+
+            {/* Trading Floor center label */}
+            <div
+              className="border px-3 py-1.5 text-center"
+              style={{
+                borderColor: '#0d2a45',
+                background: 'repeating-linear-gradient(90deg, #020b16 0px, #020b16 39px, #040f1c 39px, #040f1c 40px), repeating-linear-gradient(0deg, #020b16 0px, #020b16 19px, #040f1c 19px, #040f1c 20px)',
+              }}
+            >
+              <div className="text-[9px] uppercase tracking-[0.4em] text-slate-600">
+                ─── TRADING FLOOR ───
+              </div>
+            </div>
+
+            {/* Opponent's side */}
+            <TradingFloorRow
+              label={`${opponentPlayer?.name ?? 'OPPONENT'}'s TRADING FLOOR`}
+              traders={oppTraders}
+              assets={oppAssets}
+              structures={(gameState.battlefield || []).filter(
+                (c) => c.controller === opponentId && c.types.some((t) => t === 'FIN_STRUCTURE'),
+              )}
+              isMe={false}
+              derivativesByHost={derivativesByHost}
+              attackerIds={[]}
+              selectableIds={NO_TRADERS}
+              onShowDetail={setDetailCard}
+              flipped
+            />
+
+            {/* Divider */}
+            <div className="flex items-center gap-2 px-3">
+              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
+              <div className="text-[9px] uppercase tracking-[0.3em] text-slate-600">v s</div>
+              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
+            </div>
+
+            {/* My side */}
+            <TradingFloorRow
+              label="YOUR TRADING FLOOR"
+              traders={myTraders}
+              assets={myAssets}
+              structures={myStructures}
+              isMe
+              derivativesByHost={derivativesByHost}
+              attackerIds={attackerIds}
+              selectableIds={selectableMyTraders}
+              onClickTrader={handleMyTraderClick}
+              onShowDetail={setDetailCard}
+              onPlayDroppedCard={(cardId) => {
+                // Drop fires the same action the inspector's Play button
+                // does — onPlayCard dispatches the engine play. The local
+                // selection state for combat targeting is unaffected.
+                onPlayCard(cardId);
+                setSelectedHandCardId(null);
+              }}
+            />
+
+          </div>
+
           {/* Left rail: Liquidity + Derivatives Desk + Dark Pool */}
-          <aside className="space-y-3 overflow-y-auto">
+          <aside className="space-y-3 overflow-y-auto xl:col-start-1 xl:row-start-1">
 
             {/* Liquidity panel */}
             <section
@@ -1315,89 +1541,8 @@ export function FinanceGameBoard({
             </section>
           </aside>
 
-          {/* Center: Trading Floor */}
-          <div className="flex min-w-0 flex-col gap-2">
-
-            {/* Blocker prompt */}
-            {isCombatBlockStep && (
-              <BlockerPanel
-                attackers={pendingAttackers}
-                myTraders={myTraders}
-                onConfirm={onDeclareBlockers}
-                onPass={() => onDeclareBlockers([])}
-                cardsById={cardsById}
-              />
-            )}
-
-            {/* Attack hint */}
-            {attackerIds.length > 0 && !isCombatBlockStep && (
-              <div
-                className="border p-2 text-[11px] font-bold uppercase tracking-wider text-center"
-                style={{ borderColor: '#ffd700', color: '#ffd700', background: '#0d0a00' }}
-              >
-                Combat runs when you press CLOSE MARKET
-              </div>
-            )}
-
-            {/* Trading Floor center label */}
-            <div
-              className="border px-3 py-1.5 text-center"
-              style={{
-                borderColor: '#0d2a45',
-                background: 'repeating-linear-gradient(90deg, #020b16 0px, #020b16 39px, #040f1c 39px, #040f1c 40px), repeating-linear-gradient(0deg, #020b16 0px, #020b16 19px, #040f1c 19px, #040f1c 20px)',
-              }}
-            >
-              <div className="text-[9px] uppercase tracking-[0.4em] text-slate-600">
-                ─── TRADING FLOOR ───
-              </div>
-            </div>
-
-            {/* Opponent's side */}
-            <TradingFloorRow
-              label={`${opponentPlayer?.name ?? 'OPPONENT'}'s TRADING FLOOR`}
-              traders={oppTraders}
-              assets={oppAssets}
-              structures={(gameState.battlefield || []).filter(
-                (c) => c.controller === opponentId && c.types.some((t) => t === 'FIN_STRUCTURE'),
-              )}
-              isMe={false}
-              attackerIds={[]}
-              selectableIds={NO_TRADERS}
-              onShowDetail={setDetailCard}
-              flipped
-            />
-
-            {/* Divider */}
-            <div className="flex items-center gap-2 px-3">
-              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
-              <div className="text-[9px] uppercase tracking-[0.3em] text-slate-600">v s</div>
-              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
-            </div>
-
-            {/* My side */}
-            <TradingFloorRow
-              label="YOUR TRADING FLOOR"
-              traders={myTraders}
-              assets={myAssets}
-              structures={myStructures}
-              isMe
-              attackerIds={attackerIds}
-              selectableIds={selectableMyTraders}
-              onClickTrader={handleMyTraderClick}
-              onShowDetail={setDetailCard}
-              onPlayDroppedCard={(cardId) => {
-                // Drop fires the same action the inspector's Play button
-                // does — onPlayCard dispatches the engine play. The local
-                // selection state for combat targeting is unaffected.
-                onPlayCard(cardId);
-                setSelectedHandCardId(null);
-              }}
-            />
-
-          </div>
-
           {/* Right rail: Game log */}
-          <aside className="space-y-3 overflow-y-auto">
+          <aside className="space-y-3 overflow-y-auto xl:col-start-3 xl:row-start-1">
             <section
               className="border p-3"
               style={{ borderColor: '#0e2030', background: '#020810' }}
@@ -1458,7 +1603,7 @@ export function FinanceGameBoard({
                     return (
                       <li key={id} className="flex justify-between gap-2 text-[11px] font-black uppercase text-slate-100">
                         <span className="truncate">{c?.name ?? id}</span>
-                        <span className="font-mono text-amber-200">{c?.power ?? 0}/{c?.toughness ?? 0}</span>
+                        {c && <TraderNumbers card={c} className="font-mono text-amber-200" />}
                       </li>
                     );
                   })}
@@ -1509,6 +1654,7 @@ export function FinanceGameBoard({
                   key={card.id}
                   card={card}
                   playable={canPlayCard(card)}
+                  refusal={refusalOf(card)}
                   selected={selectedHandCardId === card.id}
                   liquidity={myLiquidity}
                   onClick={() => handleHandCardClick(card)}

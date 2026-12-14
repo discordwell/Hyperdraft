@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
+import { playRefusal } from '../games/finance';
 import type { ActionType, CardData, PlayerData } from '../types';
 
 export function useFinanceGame() {
@@ -134,7 +135,7 @@ export function useFinanceGame() {
   // ---- Capability helpers ----------------------------------------------
 
   const canPlayCard = useCallback(
-    (card: CardData) => isMyTurn() && (card.mana_cost === null || myLiquidity >= parseInt(card.mana_cost?.replace(/\D/g, '') || '0', 10)),
+    (card: CardData) => playRefusal(card, isMyTurn(), myLiquidity) === null,
     [isMyTurn, myLiquidity],
   );
 
