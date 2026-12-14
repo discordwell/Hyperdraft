@@ -59,7 +59,7 @@ const check: Check = {
           path: `${c.kind}s:${c.group}`,
           message: `a player can count on a given ${what}: one is shown in ${pc(x.chance)} of runs (${x.chanceMin === x.chanceMax ? "" : `${pc(x.chanceMin)} to ${pc(x.chanceMax)} by ${c.kind}, `}${x.offers} shown a run from a pool of ${x.pool}; an even draw gives ${pc(x.closed)}${gap === null ? "" : `, ${gap}`}), over the line of ${pc(line)} (pool.count-on-line†); the reference game shows a given ${what} in ${ref[0] === ref[1] ? pc(ref[0]) : `${pc(ref[0])} to ${pc(ref[1])}`} of runs`,
           row: c.kind === "relic" ? "LN340" : "LN334",
-          fix: `widen the ${what}s to ${x.poolForLine ?? "more"} or more (the smallest pool that reaches the line at these offers; no wider is asked, LN334), or show fewer a run (at the pool of ${x.pool}, ${fewer} a run reach it); then run ${cmd}`,
+          fix: `${x.poolForLine === null ? `widen the ${what}s` : `widen the ${what}s to ${x.poolForLine} or more (the smallest pool that reaches the line at these offers; no wider is asked, LN334)`}, or show fewer a run (at the pool of ${x.pool}, ${fewer} a run reach it); then run ${cmd}`,
         });
       }
     }

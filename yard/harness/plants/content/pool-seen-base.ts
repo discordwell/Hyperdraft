@@ -6,12 +6,14 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import type { PoolSeenMeasured, SeenReading, SeenSlot } from "../../../packages/discover/src/pool-seen.ts";
+import { poolFor } from "../../../packages/discover/src/pool-seen.ts";
+import { LIMITS } from "../../targets.ts";
 import type { Ctx, Game } from "../../checks/types.ts";
 
 /** A group's reading at a chance of `chance` from a pool of `pool`, the rest following from an even draw. */
 export function readingAt(pool: number, chance: number): SeenReading {
   const offers = Math.round((Math.log(1 - chance) / Math.log(1 - 1 / pool)) * 100) / 100;
-  return { pool, offers, bySource: { normal: offers }, distinct: Math.round(pool * chance * 100) / 100, chance, chanceMin: Math.max(0, chance - 0.05), chanceMax: Math.min(1, chance + 0.05), chanceAct1: Math.round(chance * 0.45 * 1000) / 1000, closed: chance, closedByOffer: chance, repeats: 0.3, twice: 0.9, alike: Math.round(chance * chance * 1000) / 1000, poolForLine: null, poolForReference: null };
+  return { pool, offers, bySource: { normal: offers }, distinct: Math.round(pool * chance * 100) / 100, chance, chanceMin: Math.max(0, chance - 0.05), chanceMax: Math.min(1, chance + 0.05), chanceAct1: Math.round(chance * 0.45 * 1000) / 1000, closed: chance, closedByOffer: chance, repeats: 0.3, twice: 0.9, alike: Math.round(chance * chance * 1000) / 1000, poolForLine: poolFor(offers, LIMITS["pool.count-on-line"].value), poolForReference: null };
 }
 
 export type PoolSeenPlant = { readonly cards?: Partial<Record<"common" | "uncommon" | "rare", number>>; readonly relics?: Partial<Record<"other" | "boss", number>>; readonly slots?: readonly SeenSlot[] };
