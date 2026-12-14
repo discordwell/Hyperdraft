@@ -99,6 +99,8 @@ const STRS = { type: 'array', items: STR }
 // An item left open says what else it waits on by two fields, never by its words: `ask`, the ids of filed asks only
 // another lane or the harness can answer; `band`, the id of a band check whose own fault it is. Both empty: the lane's
 // own. Both are required in `open`, so a fixer cannot leave them to be read from the words (harness/run/state.ts).
+// `fault`: beside a band and asks to the harness, the band's faults the item covers, each by its code or its code and
+// path; the stage waits on the harness only when every fault of the band is named (harness unit HX, HW-NH3).
 // A referee marks each finding `of`: "gate" when it fails the gate's own words (several.js mends it in the round, a
 // fixer then a second reader), "tuning" when it is data for a later stage, named in `stage` (a late note placed there at
 // the stage's end), "owner" when it is a reading of an owner row he should see (the next stop page asks it): run/referee.ts.
