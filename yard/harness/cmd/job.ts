@@ -34,7 +34,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setPriority } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { COVER_ENV, KIND_ENV, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
@@ -533,7 +533,7 @@ export function awayOf(cwd: string, game: string, out: string, chunks: string, p
   }
   const git = (args: readonly string[]) => spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
   const sha = git(["rev-parse", "HEAD"]).stdout.trim();
-  const runs = runsOf(out) ?? new RegExp(`^(.*)[/\\]${game}[/\\]jobs[/\\]`).exec(resolve(chunks))?.[1] ?? null;
+  const runs = runsOf(out) ?? runsOfChunks(game, chunks);
   if (!/^[0-9a-f]{40}$/.test(sha) || runs === null) {
     print(`  the measures run here: ${runs === null ? "the job's chunks are not in a game's runs folder" : "the folder the job runs in has no commit"}, which the other machine checks out`);
     return null;
@@ -541,6 +541,17 @@ export function awayOf(cwd: string, game: string, out: string, chunks: string, p
   const dirty = git(["status", "--porcelain", "--untracked-files=no", "--", "."]).stdout.split("\n").filter(Boolean).length;
   print(`  the measures run on ${at.machine.name} at ${sha.slice(0, 12)}, on at most ${at.machine.workers} of its workers${dirty > 0 ? `; ${dirty} file${dirty === 1 ? "" : "s"} changed here and not committed ${dirty === 1 ? "is" : "are"} not measured there` : ""}`);
   return { machine: at.machine, sha, runs };
+}
+
+/**
+ * The runs folder of a gate job's chunks folder at <runs>/<game>/jobs/..., or null. Read by the path's parts: the
+ * pattern written here before was not a valid one, so every gate's job crashed at its start once a machines file named
+ * a second machine (the fourth game's T5 gate, 2026-12-14).
+ */
+export function runsOfChunks(game: string, chunks: string): string | null {
+  const parts = resolve(chunks).split(/[/\\]/);
+  const i = parts.findLastIndex((p, k) => p === game && parts[k + 1] === "jobs");
+  return i <= 0 ? null : parts.slice(0, i).join(sep);
 }
 
 /** The runs folder of a result file at <runs>/<game>/results/<stage>/r<n>/p<k>.json, or null. */
