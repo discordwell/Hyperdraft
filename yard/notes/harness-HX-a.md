@@ -96,6 +96,12 @@ Gaps that are no ask, answered by commit above: HX-1, HX-2, HX-4, HW-NH3, HW-NH7
   the delve ask's answer needs C's `registry.test.ts` guard. Merge C before running that answer.
 - **Brief tests**: the open-item line in `brief/generate.ts` gains `fault`; a brief snapshot that pins the old line,
   if any, takes the new one.
+- **`docs/yard/harness/DESIGN.md`** (no builder's): 2.5's loop row says the bench scales "only for load from outside
+  the harness's own process tree" and "A machine the harness itself loaded does not earn a longer budget"; now it
+  scales for every load but the stage's own lanes', other games' jobs among it, and a loop slowed by its own tests
+  earns none. 2.8's halt list names "a stage's end refused by the machine alone": that one now holds the stage at its
+  gate with no halt, read again by an advance ten minutes later or by the regate; a gate that examined nothing still
+  halts.
 
 ## The first game
 
@@ -110,8 +116,9 @@ harness changes decide who runs when and how a failure is read, not what any gam
 - **HV-NH5** (a recorded run replayed on its own build): what is left is in `harness/checks/fights` (no file of A's)
   and the protocol's replay (C's); `run/on-build.ts` needs nothing new.
 - **HW-NH2's job fence**: a job still draws no fence over its own chunks (B's item names it).
-- A job started before the merge keeps covering its chunks and writes its progress file in the old place, so
-  `yard status` shows it as "no progress file yet" until it ends.
+- A job started before the merge (the third game's T5 gate measures run now) keeps covering its chunks and writes
+  its progress file in the old place, so `yard status` shows it as "no progress file yet" and a measure of it that
+  stops on a stuck chunk starts once more before it halts. A job started after the merge reads right.
 - Measures run on the box only from the T5 job and a gate's measures; the ladder (A5, F2) and other jobs run here.
 
 ## What each live game's session does at the merge
