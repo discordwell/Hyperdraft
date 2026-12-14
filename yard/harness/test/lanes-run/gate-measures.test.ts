@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { gateSpecOf } from "../../cmd/advance.ts";
+import { gateSpecOf, jobHaltOf } from "../../cmd/advance.ts";
 import { measuresOf } from "../../cmd/status.ts";
 import { waitForJob } from "../../cmd/wait.ts";
 import { gateJobPlanFile, jobAlive, readJobPlan } from "../../run/job-start.ts";
@@ -50,7 +50,8 @@ if (mode === "stuck") {
 } else if (mode === "held") {
   // Runs until the test lets it go (a file beside its progress), so what an advance does under a running job is read.
   const { existsSync } = await import("node:fs");
-  const t = setInterval(() => { if (!existsSync(prog + ".go")) return; clearInterval(t); put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 100);
+  // It ends itself too once its run's folder is gone, so a job the test stopped leaves no process behind it.
+  const t = setInterval(() => { if (!existsSync(dirname(prog))) process.exit(0); if (!existsSync(prog + ".go")) return; clearInterval(t); put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 100);
 } else setTimeout(() => { put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 3000);
 `;
 
@@ -139,6 +140,65 @@ describe("a gate whose checks read a long measure", () => {
     expect(measures().length).toBe(1);
     const t1 = run.state().stages["T1"]!;
     expect([t1.status, t1.outcome, t1.round, t1.hold]).toEqual(["done", "passed", 1, null]);
+  });
+
+  // The fourth game's T5 gate, 2026-12-14: the machine halted its measures' job for its slots, the job left the result
+  // a halted job writes (not complete, with what halted it), and the next advance read that file as the job's end. The
+  // gate's checks then made every measure the job lacked in line, hours inside one `pnpm yard advance`.
+  it("starts a job the machine halted again with no check read on its half result, and halts the run for the machine when the disk halted it", async () => {
+    const run = new DryRun({ name: "a gate's measures halted by the machine", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    const prog = plantMeasures(run, "held", "0123456789ab");
+    const measures = () => ofKind(run.journal(), "gate").filter((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|"));
+    const cells = () => ofKind(run.journal(), "cell").filter((r) => r.stage === "T1");
+    const haltedBy = (plan: { readonly pid?: number; readonly out: string }, reason: string, message: string): void => {
+      process.kill(plan.pid!);
+      writeFileSync(plan.out, JSON.stringify({ job: { stage: "T1", round: 1, game: "probe", complete: false, done: 0, of: 1 }, halt: { reason, message }, decisions: [] }));
+    };
+    try {
+      await drive(run, () => undefined, () => measures().length > 0);
+      const first = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+      await until(() => measuresOf(run.dir).join("\n").includes("3 of 4 chunks"));
+      haltedBy(first, "over-slots", "the harness's own processes held 8.1 cores against 8 slots for 20 minutes");
+      await until(() => !jobAlive(first));
+      expect(jobHaltOf(first.out)?.reason).toBe("over-slots");
+      await run.advance();
+      // The job is started again under the same name, and nothing read the gate.
+      expect(measures().map((r) => r.key)).toEqual(["measures|T1|r1|0123456789ab|1", "measures|T1|r1|0123456789ab|2"]);
+      expect(cells()).toEqual([]);
+      expect(run.state().stages["T1"]!.hold).toBe(MEASURES_HOLD);
+      expect(run.state().halt).toBeNull();
+      const second = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+      expect(second.pid).not.toBe(first.pid);
+      await until(() => jobAlive(second) && measuresOf(run.dir).join("\n").includes("3 of 4 chunks"));
+      // A full disk is not mended by another start: the run halts for the machine, with no round and no check.
+      haltedBy(second, "disk-floor", "job T1's output needs 5.0 GiB and this volume has 1.2 GiB free");
+      await until(() => !jobAlive(second));
+      const halted = await run.advance();
+      expect(measures().length).toBe(2);
+      expect(cells()).toEqual([]);
+      const t1 = run.state().stages["T1"]!;
+      expect([t1.status, t1.hold, t1.round, t1.loop.fix]).toEqual(["gating", STUCK_HOLD, 1, 0]);
+      expect(run.state().halt?.reason).toBe("machine");
+      expect(run.state().halt?.message).toContain("Its gate's measures were halted by the machine, 2 starts in all, so no check reads them: job T1's output needs 5.0 GiB and this volume has 1.2 GiB free.");
+      expect(halted.lines.join("\n")).toContain("pnpm yard advance --game probe --regate T1");
+      expect(run.journal().some((r) => r.key === "round|T1|r2")).toBe(false);
+    } finally {
+      // A stand-in a stopped job left running ends itself.
+      writeFileSync(`${prog}.go`, "");
+    }
+  });
+
+  it("reads what halted a job from its result, and none from a finished job's or a broken file", () => {
+    const dir = join(CONFIG_DIR, "halt-of");
+    mkdirSync(dir, { recursive: true });
+    const put = (name: string, text: string): string => { writeFileSync(join(dir, name), text); return join(dir, name); };
+    expect(jobHaltOf(put("halted.json", JSON.stringify({ job: { complete: false }, halt: { reason: "over-slots", message: "m" } })))).toEqual({ reason: "over-slots", message: "m" });
+    expect(jobHaltOf(put("bare.json", JSON.stringify({ job: { complete: false } })))).toEqual({ reason: "halted", message: "its result says it did not finish" });
+    expect(jobHaltOf(put("done.json", JSON.stringify({ job: { complete: true }, decisions: [] })))).toBeNull();
+    expect(jobHaltOf(put("lab.json", JSON.stringify({ tool: "discover:growth" })))).toBeNull();
+    expect(jobHaltOf(put("half.json", "{"))).toBeNull();
+    expect(jobHaltOf(join(dir, "none.json"))).toBeNull();
   });
 
   it("starts it as a job and returns at once, says where it stands, and gates once the job's process is gone", async () => {

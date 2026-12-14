@@ -46,9 +46,9 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- T5's gate's measures (round 7) (process 34812, since 2026-12-14T08:40:11.149Z; its log jobs/T5/r7/gate/f5ecd96df6dd.log)
+- T5's gate's measures (round 7) (process 39385, since 2026-12-14T08:41:39.347Z; its log jobs/T5/r7/gate/f5ecd96df6dd.log)
   no progress file yet
-- discover:census: 233 of 2040 chunks done; oldest running census 233 (strongest:card:beast_selfie, seeds 1000913 to 1000976) for 20 s (lab/census.progress.json)
+- discover:census: 233 of 2040 chunks done; oldest running census 233 (strongest:card:beast_selfie, seeds 1000913 to 1000976) for 108 s; STOPPED WITHOUT A WORD: process 40684 is gone, last heard 94 s ago (lab/census.progress.json)
     a chunk is stuck past 41 s (the fence over 233 finished chunks, Q3 14 s), and stopped past 5 min
 
 ## Open asks: 20 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
