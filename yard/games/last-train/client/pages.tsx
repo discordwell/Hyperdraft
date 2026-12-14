@@ -288,8 +288,9 @@ export function Shop(props: Props) {
   // Her pick of Daisy's deck at the hand's size where the page has room, so a long card's words fit its face (the Ash
   // Hopper's ran 45 px past a 96 px face at 1024 by 768, screen.clipping).
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
-  // Her line's captions, her crate with its prices, the removal's price, and LEAVE in the corner below the deck.
-  const above = BAR_H + said.length * 38 + card.h + 40 + 44;
+  // Her line's captions, her crate with its prices, the page's gaps, the removal's own row (its glyph and price), and
+  // LEAVE in the corner below the deck.
+  const above = BAR_H + said.length * 38 + card.h + 40 + 44 + 34;
   const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - above - 76), SLOT);
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
