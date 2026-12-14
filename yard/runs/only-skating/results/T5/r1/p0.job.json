@@ -15,5 +15,7 @@
     "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/only-skating/results/T5/r1/p0.json"
   ],
   "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/only-skating/results/T5/r1/p0.json",
-  "log": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/only-skating/results/T5/r1/p0.job.log"
+  "log": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/only-skating/results/T5/r1/p0.job.log",
+  "pid": 62078,
+  "started": "2026-12-14T05:58:23.093Z"
 }

@@ -418,3 +418,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Can you hand the slice off to Codex? For visuals when it's ready
 - mark: instruction, kept
 - placed: T7
+
+## LN373
+
+- at: 2026-12-14T05:58:22.592Z
+- by: maintainer
+- rule: T4's verifier found the weighing refuses nearly every gift (Act 1 90 of 100, Act 2 56 of 58, Act 3 10 of 10; runs/only-skating/results/T4/r1/p0/verifier.md finding 2): T5 reads why a gift is never worth taking and tunes the gifts or the weighing so a strong player takes some.
+- placed: T5
