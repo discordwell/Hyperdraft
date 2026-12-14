@@ -13,7 +13,6 @@ from .types import (
     CardType,
     Event,
     EventType,
-    GameObject,
     GameState,
     Interceptor,
     InterceptorAction,

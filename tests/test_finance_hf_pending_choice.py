@@ -122,9 +122,10 @@ def _fin_stack_depth(game):
 
 
 def _fire_dark_effect(game, order_obj, effect_fn, *, controller_id=None):
-    """For ``_make_dark_pool_setup``-style cards: synthesize a
-    FIN_MARKET_EVENT and call the inner effect_fn(event, state, obj)
-    directly. Returns the list of events the inner fn produced.
+    """For a Dark Pool Order whose effect is ``effect_fn(event, state, obj)``
+    (the effect its ``dark_pool_setup`` trigger runs): synthesize a
+    FIN_MARKET_EVENT and call the effect directly. Returns the list of
+    events it produced.
     """
     ev = Event(
         type=EventType.FIN_MARKET_EVENT,

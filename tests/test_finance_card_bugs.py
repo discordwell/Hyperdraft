@@ -2590,17 +2590,6 @@ class TestEquipmentCleanup:
     override + the Synthetic Collar self-exclude / +3 cap nerf.
     """
 
-    def _wire_system_interceptors(self, game):
-        """Register the Finance system interceptors on the test game.
-
-        The tests in this file use ``_make_finance_game`` which spins up a
-        bare Game without firing FinanceModeAdapter.on_game_start.  The
-        Derivative-host-death-cleanup interceptor lives on that adapter, so
-        we wire it manually here.
-        """
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
-
     # ---- Change 1: general Equipment-style cleanup -----------------------
 
     def test_derivative_returns_to_desk_when_host_dies(self):
@@ -2613,7 +2602,6 @@ class TestEquipmentCleanup:
         from src.engine.finance import get_deriv_desk
 
         game, p1, _ = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         host = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
         tdc = _put_on_battlefield(game, p1.id, THETA_DECAY_COLLAR)
@@ -2663,7 +2651,6 @@ class TestEquipmentCleanup:
         from src.engine.finance import get_deriv_desk, remove_from_deriv_desk
 
         game, p1, _ = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         host_x = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
         tdc = _put_on_battlefield(game, p1.id, THETA_DECAY_COLLAR)
@@ -2740,7 +2727,6 @@ class TestEquipmentCleanup:
         )
 
         game, p1, _ = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Deploy HFPM AFTER creating the desk derivatives so its ETB can grab
         # them.  We use _put_on_battlefield (create_object) which does NOT
@@ -2914,7 +2900,6 @@ class TestEquipmentCleanup:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # HFPM (2/4) on P1's side, attach PROTECTIVE_PUT to it.
         host = _put_on_battlefield(game, p1.id, HEDGE_FUND_PM)
@@ -3080,11 +3065,6 @@ class TestNewMetaCards:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        # Wire system interceptors so the host-death cleanup fires the
-        # detached Derivatives back onto the desk (proves the destroy went
-        # through the pipeline, not a bypass).
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
 
         host_a = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
         host_b = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3168,8 +3148,7 @@ class TestNewMetaCards:
         )
 
         game, p1, p2 = _make_finance_game()
-        from src.engine.finance import FinanceModeAdapter, get_deriv_desk
-        FinanceModeAdapter().register_system_interceptors(game)
+        from src.engine.finance import get_deriv_desk
 
         # P1 board: 1 Trader + 1 attached Derivative + 1 on-Desk Derivative.
         p1_host = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
@@ -3235,8 +3214,6 @@ class TestNewMetaCards:
         )
 
         game, p1, p2 = _make_finance_game()
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
 
         # Setup: 4 Derivatives (2 opp-attached, 1 opp-desk, 1 own-attached).
         # Priority should pick: opp-attached(2) > opp-desk(1) > own-attached(1).
@@ -3392,10 +3369,6 @@ class TestAntiVoltronAI:
             card_def=card_def,
         )
 
-    def _wire_system_interceptors(self, game):
-        from src.engine.finance import FinanceModeAdapter
-        FinanceModeAdapter().register_system_interceptors(game)
-
     def _hard_ai(self):
         from src.ai.finance_adapter import FinanceAIAdapter
         return FinanceAIAdapter(difficulty="hard")
@@ -3415,7 +3388,6 @@ class TestAntiVoltronAI:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp (p2) deploys HFPM with 2 attached Derivatives.
         host = _put_on_battlefield(game, p2.id, HEDGE_FUND_PM)
@@ -3478,7 +3450,6 @@ class TestAntiVoltronAI:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp board: 1 host + 2 attached + 3 on Desk = 5 total derivs.
         host = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3546,7 +3517,6 @@ class TestAntiVoltronAI:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp has 3 Derivatives in Desk.  _put_on_battlefield uses
         # create_object which doesn't fire the auto-stage interceptor —
@@ -3614,7 +3584,6 @@ class TestAntiVoltronAI:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp board: Spoofing Algo (non-HFPM) with 2 attached derivs.
         host = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3668,7 +3637,6 @@ class TestAntiVoltronAI:
         )
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp: 1 host + 1 attached (TDC) + 3 on Desk = 4 total derivs.
         host = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3721,7 +3689,6 @@ class TestAntiVoltronAI:
         from src.engine.finance import remove_from_deriv_desk
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp: HFPM + 1 attached Synthetic Collar (gives effective power ≥4).
         host = _put_on_battlefield(game, p2.id, HEDGE_FUND_PM)
@@ -3782,7 +3749,6 @@ class TestAntiVoltronAI:
         from src.ai.finance_adapter import FinanceAIAdapter
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp: 1 vanilla Trader, NO Derivatives (non-voltron).
         opp_trader = _put_on_battlefield(game, p2.id, SPOOFING_ALGO)
@@ -3849,7 +3815,6 @@ class TestAntiVoltronAI:
         from src.ai.finance_adapter import FinanceAIAdapter
 
         game, p1, p2 = _make_finance_game()
-        self._wire_system_interceptors(game)
 
         # Opp board: voltron-shaped (host + 2 attached).
         host = _put_on_battlefield(game, p2.id, HEDGE_FUND_PM)

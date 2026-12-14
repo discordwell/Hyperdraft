@@ -1506,8 +1506,6 @@ DERIVATIVES_DESK_CONSOLE = make_structure(
 #     of Leverage counters on one Trader by 1 (minimum 0 per counter).
 def _risk_waterfall_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     # TRANSFORM on FIN_LEVERAGE_TICK: reduce cost for one Trader by 1.
-    # Track which Trader we've already discounted this Market Close.
-    discount_key = f"risk_waterfall_discounted_{obj.id}"
 
     def tick_filter(event: Event, state: GameState) -> bool:
         return (

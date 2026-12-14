@@ -24,6 +24,7 @@ from typing import Callable, Optional
 
 import pytest
 
+from src.cards.finance import FINANCE_CARDS
 from src.cards.finance.fina import FINA_CARDS
 from src.engine.finance import get_dark_pool, setup_finance_player
 from src.engine.finance_combat import FinanceCombatManager
@@ -84,7 +85,7 @@ class _Table:
         return self.game.state
 
     def card(self, player, name: str, zone: ZoneType) -> GameObject:
-        cd = FINA_CARDS[name]
+        cd = FINANCE_CARDS[name]
         return self.game.create_object(
             name=cd.name, owner_id=player.id, zone=zone,
             characteristics=cd.characteristics, card_def=cd,
@@ -133,7 +134,6 @@ def _table(*, order: str, owner_plays_first: tuple[str, ...] = (),
     opp = game.add_player("Opponent")
     for p in (owner, opp):
         setup_finance_player(game, p)
-    game.mode_adapter.register_system_interceptors(game)
     tm = FinanceTurnManager(game.state)
     game.turn_manager = tm
     tm.pipeline = game.pipeline
