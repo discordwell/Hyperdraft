@@ -29,11 +29,17 @@ from tests.server import snapshot_recorder as recorder
 @pytest.mark.parametrize("mode", recorder.MODES)
 def test_client_state_matches_recording(mode):
     expected = recorder.load_fixture(mode)
-    assert expected["max_points"] == recorder.MAX_POINTS
-    assert expected["difficulty"] == recorder.DIFFICULTY
-
     actual = recorder.record(mode, expected["seed"])
 
+    # A recording that reached game over keeps its end screen; checked before
+    # the fixture, so a change that inserts decision points shows here first.
+    if mode in recorder.ENDS:
+        assert any(s["kind"] == "end" for s in actual), (
+            f"{mode}: no end snapshot within the cap of {recorder.max_points(mode)} decision points; "
+            f"raise its entry in snapshot_recorder.POINT_CAPS"
+        )
+    assert expected["max_points"] == recorder.max_points(mode)
+    assert expected["difficulty"] == recorder.DIFFICULTY
     for want, got in zip(expected["snapshots"], actual):
         difference = recorder.first_difference(want, got)
         assert difference is None, (

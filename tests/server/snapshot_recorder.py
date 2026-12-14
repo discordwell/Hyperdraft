@@ -4,7 +4,7 @@ checked against the client's view of whole games.
 
 Each mode plays one game through a real ``GameSession`` built by the match
 route's ``create_match``: a scripted human seat against the mode's medium bot,
-to the game's end or ``MAX_POINTS`` decision points. A decision point is a
+to the game's end or the mode's cap of decision points (``max_points``). A decision point is a
 moment the server waits on the human. At each one both seats'
 ``get_client_state(viewer)`` are recorded; when the game ends, the final state
 is recorded for both seats too. A state that cannot be serialized is recorded
@@ -72,6 +72,21 @@ MODES = (
 SEED = 20261212
 MAX_POINTS = 80
 DIFFICULTY = "medium"
+
+# A mode whose seeded game needs more than MAX_POINTS decision points to reach
+# game over: the points it took when measured, plus half again for the prompts
+# later changes insert (DEP-5's detection prompts once pushed Depths' end past 80).
+POINT_CAPS = {
+    "depths": 132,  # game over after 88 points (turn 20), measured 2026-12-13
+}
+
+# The modes whose recording reaches game over. The recording test fails when
+# one of them records no ``end`` snapshot within its cap.
+ENDS = ("hearthstone", "pokemon", "yugioh", "minecraft", "cats", "clankers", "scp", "depths")
+
+
+def max_points(mode: str) -> int:
+    return POINT_CAPS.get(mode, MAX_POINTS)
 
 # Every wall-clock field in a client state, written as "<t>".
 BLANKED = ("game_log[].timestamp",)
@@ -511,7 +526,7 @@ async def _play_future_mode(mode, session, human, recorder) -> None:
     loop_task = asyncio.ensure_future(_run_session(session))
     points = 0
     try:
-        while points < MAX_POINTS:
+        while points < max_points(mode):
             waiting = await _settle(session, human, loop_task)
             if waiting is None:
                 break
@@ -553,7 +568,7 @@ async def _play_transactional_mode(mode, session, human, recorder) -> None:
     candidates_for = _TRANSACTIONAL_MOVES[mode]
     tried = _Tried()
     points = 0
-    while points < MAX_POINTS and not session.is_finished and not session.game.is_game_over():
+    while points < max_points(mode) and not session.is_finished and not session.game.is_game_over():
         recorder.snap("decision")
         points += 1
         turn_key, candidates = candidates_for(session, human)
@@ -1040,7 +1055,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     payload = {
         "mode": args.mode,
         "seed": args.seed,
-        "max_points": MAX_POINTS,
+        "max_points": max_points(args.mode),
         "difficulty": DIFFICULTY,
         "blanked": list(BLANKED),
         "snapshots": snapshots,
