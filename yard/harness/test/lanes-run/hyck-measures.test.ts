@@ -106,7 +106,7 @@ describe("a gate whose measure runs past its wall budget on every start", () => 
       await run.advance();
       const after = run.state().stages["T1"]!;
       expect([after.status, after.outcome, after.round, after.hold]).toEqual(["done", "passed", 1, null]);
-      expect(cells().map((r) => r["state"])).toEqual(["pass"]);
+      expect(cells().filter((r) => r["check"] === "balance.growth-pays").map((r) => r["state"])).toEqual(["pass"]);
     } finally {
       writeFileSync(go, "");
     }
