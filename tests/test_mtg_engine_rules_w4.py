@@ -17,9 +17,11 @@ from src.engine import ActionType, AttackDeclaration, BlockDeclaration, Event, E
 from src.engine.activated import register_activated_ability
 from src.engine.queries import has_ability
 from src.engine.turn import Phase, Step
+from src.engine.mana import ManaCost
+from src.engine.queries import is_creature
 from src.engine.turn_state import creatures_died_this_turn
 from src.engine.types import (
-    CardDefinition, CardType, Characteristics, Interceptor, InterceptorAction, InterceptorPriority,
+    CardDefinition, CardType, Characteristics, Color, Interceptor, InterceptorAction, InterceptorPriority,
     InterceptorResult, ZoneType, new_id,
 )
 
@@ -270,3 +272,121 @@ async def test_an_attack_on_a_planeswalker_asks_its_controller_to_block_and_the_
     assert asked == [(b.id, [attacker.id], [wall.id])]
     assert vivien.state.counters["loyalty"] == 5
     assert wall.state.damage == 2
+
+
+# Step 4. Auto-pay's costs happen as events.
+
+def _spell(name, mana_cost, colors, resolve=None):
+    return CardDefinition(
+        name=name, mana_cost=mana_cost, text="", resolve=resolve,
+        characteristics=Characteristics(types={CardType.SORCERY}, colors=set(colors), mana_cost=mana_cost),
+    )
+
+
+def _logged(game, since, kind):
+    """The events of ``kind`` the pipeline logged since index ``since``."""
+    return [e for e in game.state.event_log[since:] if e.type == kind]
+
+
+def _taps(game, since):
+    return [(game.state.objects[e.payload["object_id"]].name, e.payload.get("for_mana", False), e.source)
+            for e in _logged(game, since, EventType.TAP)]
+
+
+async def test_gene_pollinator_auto_paid_for_a_blue_spell_taps_by_events():
+    game, a, _ = _game()
+    _begin_turn(game, a)
+    pollinator = _put(game, a, ALL_CARDS["Gene Pollinator"])
+    _put(game, a, ALL_CARDS["Leonin Skyhunter"])
+    spell = _put(game, a, _spell("Blue Sorcery", "{U}", {Color.BLUE}), ZoneType.HAND)
+    since = len(game.state.event_log)
+
+    await _take(game, a, _legal(game, a, ActionType.CAST_SPELL, spell))
+
+    assert spell.zone == ZoneType.STACK
+    assert _taps(game, since) == [
+        ("Gene Pollinator", True, pollinator.id),
+        ("Leonin Skyhunter", False, pollinator.id),
+    ]
+
+
+def test_starting_town_auto_paid_for_green_pays_one_life_by_one_event():
+    game, a, _ = _game()
+    town = _put(game, a, ALL_CARDS["Starting Town"])
+    since = len(game.state.event_log)
+
+    assert game.mana_system.pay_cost(a.id, ManaCost.parse("{G}"))
+
+    assert a.life == 19
+    assert [(e.payload, e.source) for e in _logged(game, since, EventType.LIFE_CHANGE)] == [
+        ({"player": a.id, "amount": -1}, town.id)]
+    assert _taps(game, since) == [("Starting Town", True, town.id)]
+
+
+def test_a_creature_tapped_for_mana_by_auto_pay_is_heard_and_a_land_is_not():
+    """The engine half of Badgermole Cub's "Whenever you tap a creature for
+    mana": a listener built here hears each TAP with ``for_mana`` of a
+    creature its controller controls."""
+    game, a, _ = _game()
+    elves = _put(game, a, ALL_CARDS["Llanowar Elves"])
+    forest = _put(game, a, ALL_CARDS["Forest"])
+    heard = []
+
+    def hear(event, state):
+        heard.append(event.payload["object_id"])
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(), source="TEST", controller=a.id, priority=InterceptorPriority.REACT,
+        filter=lambda event, state: (
+            event.type == EventType.TAP and event.payload.get("for_mana")
+            and state.objects[event.payload["object_id"]].controller == a.id
+            and is_creature(state.objects[event.payload["object_id"]], state)),
+        handler=hear, duration="forever",
+    ))
+
+    assert game.mana_system.pay_cost(a.id, ManaCost.parse("{G}{G}"))
+
+    assert elves.state.tapped and forest.state.tapped
+    assert heard == [elves.id]
+
+
+def test_a_land_animated_this_turn_pays_a_tap_an_untapped_creature_cost():
+    from src.cards.interceptor_helpers import becomes_creature
+    game, a, _ = _game()
+    grove = _put(game, a, _definition(
+        "Grove", types=(CardType.LAND,), power=None, toughness=None,
+        text="{T}, Tap an untapped creature you control: Add {G}."))
+    rock = _put(game, a, _definition("Rock", types=(CardType.LAND,), power=None, toughness=None))
+    becomes_creature(rock, game.state, power=0, toughness=0, keywords=["haste"], duration="end_of_turn")
+    since = len(game.state.event_log)
+
+    assert game.mana_system.pay_cost(a.id, ManaCost.parse("{G}"))
+
+    assert grove.state.tapped and rock.state.tapped
+    assert _taps(game, since) == [("Grove", True, grove.id), ("Rock", False, grove.id)]
+
+
+async def test_a_cost_auto_paid_while_a_spell_resolves_logs_each_event_once():
+    """Nested emission: a spell's resolve pays a cost (auto-pay emits through
+    the pipeline from inside the resolution); each event is logged once."""
+    game, a, _ = _game()
+    _begin_turn(game, a)
+    town = _put(game, a, ALL_CARDS["Starting Town"])
+    _put(game, a, ALL_CARDS["Island"])
+    paid = []
+
+    def resolve(targets, state):
+        paid.append(state._game.mana_system.pay_cost(a.id, ManaCost.parse("{G}")))
+        return []
+
+    spell = _put(game, a, _spell("Paying Sorcery", "{U}", {Color.BLUE}, resolve=resolve), ZoneType.HAND)
+    await _take(game, a, _legal(game, a, ActionType.CAST_SPELL, spell))
+    since = len(game.state.event_log)
+    await _resolve_stack(game)
+
+    assert paid == [True]
+    assert spell.zone == ZoneType.GRAVEYARD
+    assert a.life == 19
+    assert _taps(game, since) == [("Starting Town", True, town.id)]
+    assert len(_logged(game, since, EventType.LIFE_CHANGE)) == 1

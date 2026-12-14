@@ -13,7 +13,7 @@ from itertools import combinations_with_replacement, islice, product
 from typing import Any, Callable, NamedTuple, Optional
 from enum import Enum
 
-from .types import CardType, Color, GameState, ZoneType
+from .types import CardType, Color, Event, EventType, GameState, ZoneType
 
 # Type alias: a restriction is a predicate over a "card-like" object (typically
 # a CardDefinition or GameObject). It returns True if this card may be paid for
@@ -1124,15 +1124,32 @@ class _Made:
 
 
 @dataclass
+class _SourceCost:
+    """What tapping one source for mana costs besides {T}: the life it pays
+    and the other permanents it taps."""
+    source_id: str
+    life: int = 0
+    taps: list[str] = field(default_factory=list)
+
+
+@dataclass
 class _Payment:
     """How a cost is paid: the floating units spent, the sources tapped, the
-    mana those taps make beyond the cost (it goes to the pool), and what the
-    taps cost besides {T}: the life paid and the other permanents tapped."""
+    mana those taps make beyond the cost (it goes to the pool), and what each
+    tapped source costs besides {T}."""
     spent: list[ManaUnit]
     tapped: list[LandManaSource]
     left_over: list[_Made]
-    life: int = 0
-    cost_taps: list[str] = field(default_factory=list)
+    beyond: list[_SourceCost] = field(default_factory=list)
+
+    @property
+    def life(self) -> int:
+        return sum(cost.life for cost in self.beyond)
+
+    @property
+    def cost_taps(self) -> list[str]:
+        """The permanents the sources' costs tap."""
+        return [obj_id for cost in self.beyond for obj_id in cost.taps]
 
 
 # The most combinations of ways to tap the sources that can be tapped in
@@ -1223,16 +1240,19 @@ class ManaSystem:
 
     def _tap_candidates(self, player_id: str, step, exclude: set) -> list[str]:
         """The permanents a "Tap an untapped <type> you control" cost may tap:
-        the player's untapped permanents of the step's types (any, when it
-        names none) outside ``exclude``. A creature that came under the
-        player's control this turn may be tapped this way."""
+        the player's untapped permanents of the step's types now (any, when it
+        names none) outside ``exclude``, so a land animated this turn is a
+        creature. A creature that came under the player's control this turn
+        may be tapped this way: CR 302.6 stops only its own {T}."""
+        from .queries import get_types
+
         battlefield = self.state.zones.get('battlefield')
         return [
             obj_id for obj_id in (battlefield.objects if battlefield else [])
             if obj_id not in exclude
             and (obj := self.state.objects.get(obj_id)) is not None
             and obj.controller == player_id and not obj.state.tapped
-            and (not step.allowed_types or obj.characteristics.types & step.allowed_types)
+            and (not step.allowed_types or get_types(obj, self.state) & step.allowed_types)
         ]
 
     def get_untapped_mana_sources(self, player_id: str) -> list[LandManaSource]:
@@ -1423,13 +1443,11 @@ class ManaSystem:
                 beyond = self._beyond_tap(player_id, [(s, made[id(s)][0].ability) for s in tapped], source_ids)
                 if beyond is None:
                     continue
-                life, cost_taps = beyond
                 return _Payment(
                     spent=[unit for unit in filled if isinstance(unit, ManaUnit)],
                     tapped=tapped,
                     left_over=[unit for s in tapped for unit in made[id(s)] if id(unit) not in used],
-                    life=life,
-                    cost_taps=cost_taps,
+                    beyond=beyond,
                 )
         return None
 
@@ -1444,26 +1462,31 @@ class ManaSystem:
 
     def _beyond_tap(
         self, player_id: str, tapped: list[tuple[LandManaSource, AutoPayAbility]], mana_sources: set,
-    ) -> Optional[tuple[int, list[str]]]:
+    ) -> Optional[list[_SourceCost]]:
         """What tapping each source for its ability costs besides {T}: the
-        life to pay and the permanents to tap, or None when the player cannot
-        pay it. A permanent a payment taps for a cost is untapped, is none of
-        the tapped sources, and is one auto-pay cannot tap for mana (outside
-        ``mana_sources``) when there is one."""
+        life to pay and the permanents to tap, one entry per source that costs
+        either, or None when the player cannot pay it. A permanent a payment
+        taps for a cost is untapped, is none of the tapped sources, and is one
+        auto-pay cannot tap for mana (outside ``mana_sources``) when there is
+        one."""
         life = sum(ability.life for _, ability in tapped)
         player = self.state.players.get(player_id)
         if life and (player is None or player.life < life):
             return None
         taken = {source.land_id for source, _ in tapped}
-        cost_taps: list[str] = []
-        for _, ability in tapped:
+        costs: list[_SourceCost] = []
+        for source, ability in tapped:
+            if ability.free:
+                continue
+            cost = _SourceCost(source.land_id, life=ability.life)
             for step in ability.taps:
                 candidates = sorted(self._tap_candidates(player_id, step, taken), key=lambda oid: oid in mana_sources)
                 if len(candidates) < step.amount:
                     return None
-                cost_taps += candidates[:step.amount]
+                cost.taps += candidates[:step.amount]
                 taken.update(candidates[:step.amount])
-        return life, cost_taps
+            costs.append(cost)
+        return costs
 
     @staticmethod
     def _fill_slots(units: list[tuple], slots: list[tuple]) -> Optional[list]:
@@ -1518,10 +1541,8 @@ class ManaSystem:
         Mana a tapped source makes beyond the cost goes to the pool, which
         empties when the step ends.
 
-        A tapped source's cost beyond {T} is paid on the state, as the sources
-        are tapped: the player's life goes down by the life paid, and the other
-        permanents the costs tap are tapped. No TAP or LIFE_CHANGE event is
-        emitted for them.
+        The sources are tapped, and each one's cost beyond {T} is paid
+        (``_tap_and_pay_life``): its life, and the other permanents it taps.
 
         ``for_card`` is the card whose cost is being paid; restricted mana,
         in the pool or from a source, is only spent when its predicate matches.
@@ -1536,14 +1557,51 @@ class ManaSystem:
             return False
         spent_ids = {id(unit) for unit in plan.spent}
         pool.mana = [unit for unit in pool.mana if id(unit) not in spent_ids]
-        for obj_id in [source.land_id for source in plan.tapped] + plan.cost_taps:
-            self.state.objects[obj_id].state.tapped = True
-        if plan.life:
-            self.state.players[player_id].life -= plan.life
+        self._tap_and_pay_life(player_id, plan)
         for unit in plan.left_over:
             pool.add(unit.colour, snow=unit.source.is_snow, source_id=unit.source.land_id,
                      restriction=unit.ability.restriction, restriction_text=unit.ability.restriction_text)
         return True
+
+    def _tap_and_pay_life(self, player_id: str, plan: _Payment) -> None:
+        """Tap a payment's sources and the permanents their costs tap, and pay
+        its life.
+
+        In a Magic game each is an event through the game's pipeline
+        (``state._pipeline``), so triggers hear it:
+
+        - each source, ``TAP`` ``{'object_id', 'for_mana': True}``;
+        - each permanent a source's cost taps, ``TAP`` ``{'object_id'}``;
+        - each source's life, ``LIFE_CHANGE`` ``{'player', 'amount': -life}``,
+          which lowers the life (it is not lowered here too).
+
+        Each event's source is the tapped source (for a cost tap, the source
+        whose cost it pays), its controller the paying player. Every
+        permanent is marked tapped before any event, as the hand path does,
+        so nothing later in the payment reuses it. With no pipeline (a bare
+        ``ManaSystem``), or in another game, the state is changed directly.
+        """
+        cost_taps = {cost.source_id: cost.taps for cost in plan.beyond}
+        taps = []  # (permanent, the source whose payment taps it, for_mana)
+        for source in plan.tapped:
+            taps.append((source.land_id, source.land_id, True))
+            taps += [(obj_id, source.land_id, False) for obj_id in cost_taps.get(source.land_id, [])]
+        for obj_id, _, _ in taps:
+            self.state.objects[obj_id].state.tapped = True
+
+        pipeline = getattr(self.state, "_pipeline", None)
+        if pipeline is None or self.state.game_mode != "mtg":
+            if plan.life:
+                self.state.players[player_id].life -= plan.life
+            return
+
+        for obj_id, source_id, for_mana in taps:
+            payload = {'object_id': obj_id, 'for_mana': True} if for_mana else {'object_id': obj_id}
+            pipeline.emit(Event(type=EventType.TAP, payload=payload, source=source_id, controller=player_id))
+        for cost in plan.beyond:
+            if cost.life:
+                pipeline.emit(Event(type=EventType.LIFE_CHANGE, payload={'player': player_id, 'amount': -cost.life},
+                                    source=cost.source_id, controller=player_id))
 
     def produce_mana(
         self,
