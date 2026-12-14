@@ -9,7 +9,6 @@ from __future__ import annotations
 import ast
 import asyncio
 import dataclasses
-import hashlib
 import json
 import os
 import random
@@ -20,7 +19,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from src.ai.core.fork import fork, game_ids, redeal_pools, renumber, state_digest
+from src.ai.core.fork import fork, game_ids, redeal_pools, state_digest
+from src.ai.scp.port import PORT
 from src.ai.scp_adapter import DispatchSCPAIAdapter, SCPAIAdapter
 from src.cards.scp import decks as D
 from src.cards.scp import foundation as F
@@ -136,8 +136,8 @@ def act(g, seat, kind, card=None, place=None):
 
 
 def scp_digest(g) -> str:
-    value = [state_digest(g), renumber(A.state_facts(g), game_ids(g))]
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    """The digest the planner merges SCP positions by: the shared state with SCP's facts, one walk."""
+    return state_digest(g, PORT.facts(g))
 
 
 def enabled(g, seat):
@@ -564,6 +564,18 @@ def test_one_rng_seed_replays_the_same_games_under_any_hash_seed_and_global_rand
 
 
 # --------------------------------------------------------------------------- 2f fork
+def test_scp_digest_tells_which_seat_is_active():
+    """A fork that differs only in the active seat digests differently: the facts' player ids are
+    renumbered in the same walk as the players', so each keeps its seat."""
+    g, _fid, iid = new_game(rng_seed=3)
+    A.start(g)
+    other = fork(g)
+    other.state.active_player = iid
+
+    assert g.state.active_player != iid
+    assert scp_digest(g) != scp_digest(other)
+
+
 def _object_ids(g):
     s = g.state
     return ({id(o) for o in s.objects.values()} | {id(z) for z in s.zones.values()}
