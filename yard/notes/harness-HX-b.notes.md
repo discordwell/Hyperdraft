@@ -43,3 +43,23 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   stuck under 60 s nor stopped under 600 s, and with fewer than 3 played no fence: nothing stopped, named stuck only
   past 1 h. Red on 9aaef01af (6 of 6 fail on the box), green at the fix commit; stuck-chunk.test.ts keeps the
   relative rule with the least ages at 0.
+
+- 2026-12-14 05:15 Item 2, the pool census (gap 5). Data shape (packages/discover/src/pool-seen.ts `PoolSeenMeasured`):
+  `runs/<g>/lab/pool-seen.json` = the lab stamp (tool, game, content/engine/player hashes, difficulty, players, seeds)
+  + `help` (floor, fight turns, revives and closes a run) + `whole`, `ends`, `acts` + `cards: {common, uncommon, rare}`
+  and `relics: {other, boss}`, each a `SeenReading` {pool, offers, bySource, distinct, chance, chanceMin, chanceMax,
+  chanceAct1, closed (1-(1-1/P)^N), closedByOffer (each offer's drawn different), repeats, twice, alike, poolForLine,
+  poolForReference} + `slots` (named slots: a source showing the same list in every run, read apart) + perCard,
+  perRelic + spent. The reference is `harness/targets.ts POOL_REFERENCE` (source: notes/pool-seen/sts.md, status.md).
+  Checks: `balance.pool-seen` band at A3, A6 (LN332, LN334, LN340, LN233, LN235; game rows LN335, LN234) and
+  `content.pool-seen-census` advisory at T5, F3 (LN333). Line `pool.count-on-line` 0.67† (two runs in three).
+  Repeats are a reading, never a fault: the reference repeats its commons 63% and LN332 says "again and again".
+  Set aside: a relic shown once is gone for the run (the reference's rule) would be a core rule change and move the
+  first game's trace; named-slot detection by position inside an offer (Her Mark's elite choice leads with a power).
+  THEORY before the runs (300 Hard runs, greedy rung, floor 0.3, dev seeds; the hand measure in status.md):
+  four-dollars 84/49/63, relics 44/54: passes. delve (trunk, after the join): the 22-card pool if the join kept it,
+  90/89/98 with opening and Bench named slots in 100% and ~60% of runs: fails uncommon, rare and the opening slot;
+  no relics. last-train 94/70/98, relics 46%: fails uncommons (70 > 67) and rares. beast 61/37/16, relics 41%, its
+  opening relics a named slot in 100% of runs: fails on the slot alone. mothlight 96/92/98, relics 83/100 and its
+  opening lanterns: fails everything but commons. only-skating: its trunk has no mechanic; I expect errors or a thin
+  reading.
