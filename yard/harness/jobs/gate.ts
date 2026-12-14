@@ -12,16 +12,16 @@
 
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { LIMITS } from "../targets.ts";
-import { causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
+import { type ToolChunk, causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
 import { measuringRung } from "./ladder.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "census" | "growth" | "boss" | "fight-ends";
+export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "census" | "pool-seen" | "growth" | "boss" | "fight-ends";
 
 /** The order the measures run in: the player's reading first, then the census before the growth measure that reads it
  * (ask T5-growth-table: the growth table read the census of the old content at a gate). */
-export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "census", "growth", "boss", "fight-ends"];
+export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "census", "pool-seen", "growth", "boss", "fight-ends"];
 
 /**
  * The measures each gate check reads, and makes in line when they are not the tree's: read from the checks' own calls
@@ -35,6 +35,9 @@ export const GATE_MEASURES: Readonly<Record<string, readonly MeasureId[]>> = {
   "balance.growth-pays": ["player-cause", "census", "growth"],
   "content.boss-threatens": ["player-cause", "boss"],
   "fights.every-fight-ends": ["fight-ends"],
+  "balance.pool-seen": ["pool-seen"],
+  "content.pool-seen-census": ["pool-seen"],
+  "balance.no-cruise": ["player-cause", "census"],
 };
 
 /** The measures a gate of these checks reads, in the order they run. */
@@ -43,7 +46,7 @@ export function measuresFor(checks: readonly string[]): readonly MeasureId[] {
   return MEASURE_ORDER.filter((m) => wanted.has(m));
 }
 
-type Chunk = { readonly id: string; readonly cmd: readonly string[] };
+type Chunk = ToolChunk;
 
 /** The job spec that makes `measures` for `game` where its gate reads them (`runs`), or null when there are none. */
 export function gateJobSpec(game: string, runs: string, stage: string, measures: readonly MeasureId[]): Record<string, unknown> | null {
@@ -57,6 +60,7 @@ export function gateJobSpec(game: string, runs: string, stage: string, measures:
     "strength-tiers": () => tiersChunk(game, runs),
     "player-cause": () => (flags === null ? null : causeChunk(game, runs, flags)),
     census: () => lab.get("census") ?? null,
+    "pool-seen": () => lab.get("pool-seen") ?? null,
     growth: () => lab.get("growth") ?? null,
     boss: () => lab.get("boss") ?? null,
     "fight-ends": () => (flags === null ? null : endsChunk(game, runs, flags, yard)),

@@ -323,6 +323,8 @@ export type CountSeen = {
   readonly standIns: Readonly<Record<string, { readonly gave: number; readonly of: number }>>;
   /** The cards put in the starting deck for it to be met (it stood in no plain run), when it was read again so. */
   readonly with?: readonly string[];
+  /** The cases whose fights alone it stands in, as its module declares (core CountDef.standsIn). */
+  readonly standsIn?: readonly string[];
 };
 
 export type CountsReading = {
@@ -562,6 +564,7 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
       tried: t.tried,
       moved: t.moved.size,
       standIns: Object.fromEntries(t.standIns),
+      ...(c.def.standsIn === undefined ? {} : { standsIn: c.def.standsIn }),
     };
   });
   return { tool: "counts", contentHash: contentHash(game.content), arm, runs: o.seeds.length, fights, counts };

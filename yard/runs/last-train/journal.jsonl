@@ -211,3 +211,13 @@
 {"at":"2026-12-14T05:53:22.656Z","key":"ready|T5|r1|p1","event":"ready","stage":"T5","round":1,"part":1,"work":"play","role":"first"}
 {"at":"2026-12-14T05:53:22.656Z","key":"trunk|T5|r1|p1|launch","event":"trunk","stage":"T5","round":1,"part":1,"when":"launch","from":"e908270885549af2cfef19bdb990641582b5782e","to":"f4a2596ddd34ad5f7dd47b5d18ee60ddcd4b5f9b"}
 {"at":"2026-12-14T05:53:57.790Z","key":"started|T5|r1|p1|wf_68be8205-c54","event":"started","stage":"T5","round":1,"part":1,"work":"play","run":"wf_68be8205-c54"}
+{"at":"2026-12-14T07:45:50.010Z","key":"note|LN374","event":"note","row":"LN374","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-14T07:45:50.010Z","key":"intake|2026-12-14T07:45:50.010Z","event":"note","what":"intake","rows":["LN374"],"fixes":[]}
+{"at":"2026-12-14T07:59:11.586Z","key":"note|LN375","event":"note","row":"LN375","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-14T07:59:12.016Z","key":"result|T5|r1|p1","event":"result","stage":"T5","round":1,"part":1,"work":"play","result":"results/T5/r1/p1.json"}
+{"at":"2026-12-14T07:59:12.016Z","key":"hours|T5|r1|p1","event":"agent-hours","stage":"T5","round":1,"hours":2.0763116666666668,"from":"the workflow's wall time"}
+{"at":"2026-12-14T07:59:12.016Z","key":"model-runs|T5|r1|p1","event":"model-runs","stage":"T5","round":1,"runs":7}
+{"at":"2026-12-14T07:59:12.016Z","key":"measures|T5|r1|b35525f6450d|1","event":"gate","stage":"T5","round":1,"pid":62045,"measures":["player-cause","strength","strength-tiers","census","growth","boss","fight-ends"],"then":"its checks run once the job's process is gone"}
+{"at":"2026-12-14T07:59:12.016Z","key":"note-taken|LN288","event":"note","row":"LN288","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T07:59:12.016Z","key":"note-taken|LN289","event":"note","row":"LN289","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T07:59:12.016Z","key":"note-taken|LN363","event":"note","row":"LN363","state":"taken","by":["T5 r1 p1"]}

@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -363,7 +363,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart.
   const standing = v.standing?.length ?? 0;
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
+  // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
+  // the chassis's "Exhaust", the game's own as it gives it ("Used up").
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -687,6 +689,17 @@ function sceneLine(l: EndingPanel["lines"][number]): string {
   // A narrated line is printed plain, as an ending's is (endingLine; ask delve A1-scene-narration: a map scene's
   // second-person narration read as the hero's speech, "Wren: “Your pick breaks into an old tunnel.”").
   return l.narrated === true || l.name === undefined || l.name === "" ? l.says : `${capital(l.name)}: “${l.says}”`;
+}
+
+/**
+ * The run's introduction as the text game prints it before its first screen (core `Content.intro`; asks delve
+ * A1-text-intro, beast T5-text-intro): screen by screen, as the shell draws it picture by picture, each screen's lines
+ * a paragraph, a person's line quoted with their name, the telling's own plain. Null for a pack with none.
+ */
+export function renderIntro(intro: IntroData | undefined): string | null {
+  if (intro === undefined) return null;
+  const screens = intro.screens ?? [{ picture: "", lines: intro.lines }];
+  return screens.map((s) => s.lines.map((l) => (typeof l === "string" ? l : `${l.by}: “${l.text}”`)).join("\n")).join("\n\n");
 }
 
 /** One line of an ending picture: a speaker's quoted with the name, the hero's narration plain (core EndingPanel). */

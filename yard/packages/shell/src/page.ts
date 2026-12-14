@@ -383,6 +383,15 @@ export type StageProbe = {
   readonly renders: number;
 };
 
+/** A cue the stage was given (game.ts `StageCue`), as the page's hooks keep it. */
+export type StageCueRecord = {
+  readonly beats: readonly { readonly beat: string; readonly who?: string | null; readonly at?: readonly string[]; readonly pose?: string; readonly as?: string }[];
+  readonly at: number;
+  readonly dur: number;
+  readonly snap: boolean;
+  readonly replay: number;
+};
+
 /** What became of a sound a cue asked for (packages/shell/src/audio/player.ts). */
 export type SoundOutcome =
   | "played"
@@ -457,6 +466,12 @@ export type ShellHooks = {
   /** How many steps and undos the page's run has taken: a gesture the page took moves it, one it refused does not. */
   revision(): number;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
+  /**
+   * Presses a legal action and returns once it is taken, its replay left to play on the page's clock: on a held clock
+   * (`&frozen=1`) each `clock.advance` plays it that far, the same every time, as a step held at its moment of action
+   * does (MOMENT_TAG). Held time lapses first, so what the stage keeps of earlier moments is gone.
+   */
+  press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
@@ -468,6 +483,12 @@ export type ShellHooks = {
   errors(): readonly string[];
   /** What the stage shows now, or null with no stage on the page. */
   stage(): StageProbe | null;
+  /**
+   * The cues the replay has delivered since the last `loadSave`, as a stage is given them (their beats and their place on
+   * the replay's clock, never the game's event; game.ts `StageCue`): a spec holds a stage's moves to them
+   * (gfx/input/stage-contract.spec.ts).
+   */
+  cues(): readonly StageCueRecord[];
   /** What the page's sound is doing, its log drained; null for a game the shell does not hear (no table it can play). */
   audio(): AudioProbe | null;
   /** The game's own hooks (game.ts GameHooks), apart so they never shadow the shell's. */

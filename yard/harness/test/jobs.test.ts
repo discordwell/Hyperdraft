@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { type JobSpec, billLines, loadSpec, parseSpec } from "../cmd/job.ts";
 import { fold, styleJob } from "../jobs/T6.job.ts";
-import { forksJob } from "../jobs/T5.job.ts";
+import { forksJob, t5Chunks } from "../jobs/T5.job.ts";
 import { cardUse, pilotJob } from "../jobs/A2.job.ts";
 import { joinJob } from "../jobs/J1.job.ts";
 import { variantsJob } from "../jobs/F4.job.ts";
@@ -116,6 +116,16 @@ describe("T5's job", () => {
     expect(() => forksJob({ forks: [{ id: "a", measure: "m" }], job: spec }, "forks.json")).toThrow(/fork a: 'direction' is written before anything is measured/);
     expect(() => forksJob({ forks: [], job: spec }, "forks.json")).toThrow(/'forks' lists the forks/);
     expect(() => forksJob({ forks: [{ id: "a", measure: "m", direction: "d" }] }, "forks.json")).toThrow(/'job' is the spec/);
+  });
+
+  // Asks T4-forks-lift (last-train, only-skating): the game's fork chunks ran before the census chunk that writes the
+  // selective drafter's table, so on the job's first start every arm drafted by the reference player's run policy.
+  it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", () => {
+    const own = [{ id: "door-a", cmd: ["node", "games/stub/players/forks.ts"] }, { id: "door-b", cmd: ["node", "games/stub/players/forks.ts"] }];
+    const chunks = parseSpec({ ...spec, chunks: t5Chunks("stub", join(YARD, "runs"), own, ["--bot", "p4"]) }, "T5").chunks;
+    expect(chunks.map((c) => c.id)).toEqual(["census", "door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "pool-seen", "fight-ends"]);
+    expect(chunks.filter((c) => c.id.startsWith("door")).map((c) => [c.slots, c.measure])).toEqual([[undefined, true], [undefined, true]]);
+    expect(chunks.filter((c) => !c.id.startsWith("door")).every((c) => c.slots === "tool" && c.measure === true)).toBe(true);
   });
 
   it("is defined, and says what T4 owes when the game has no forks file", async () => {

@@ -141,7 +141,7 @@ describe("a failed band that waits on asks to the harness", () => {
     { id: "T7-answered", status: "closed", to: "harness" },
     { id: "T7-a-lane", status: "open", to: "graphics" },
   ];
-  const item = { what: "the screens read busy until the harness reads the stamp", worst: 2, ask: ["T7-reading"], band: "art.screens" };
+  const item = { what: "the screens read busy until the harness reads the stamp", worst: 2, ask: ["T7-reading"], band: "art.screens", fault: ["art.busy"] };
 
   it("holds the stage at its gate: no round, no band round counted, the band and its asks recorded", async () => {
     const { s, t } = await gate([item, { ...item, what: "a second", ask: ["T7-other-reading", "T7-reading"] }], { filed: TO, band: 14 });
@@ -158,6 +158,28 @@ describe("a failed band that waits on asks to the harness", () => {
     const answered = await gate([{ ...item, ask: ["T7-answered"] }], { filed: TO, band: 14 });
     expect([answered.s.stages[ID]!.round, answered.s.stages[ID]!.role]).toEqual([2, "band"]);
     expect(answered.s.stages[ID]!.why).toContain(`(the fixer: ${item.what})`);
+  });
+
+  // The HW check's "not held" 3 (harness unit HX, HW-NH3): the hold trusted the items, so a band fault no item named
+  // waited on asks that could not mend it. Here the band read two kinds of fault, and the fixer's item names one.
+  it("opens the band round at once for a fault of the band that no item waiting on the harness names", async () => {
+    const two = (n: number): VerdictFile => {
+      const v = verdicts(n);
+      const screens = v.verdicts[1]!;
+      return { ...v, verdicts: [v.verdicts[0]!, { ...screens, faults: [...screens.faults!.slice(0, 1), { code: "art.clip", path: "hand", message: "a card clipped", row: null, fix: null }] }] } as VerdictFile;
+    };
+    const s = initState(run, run.created);
+    s.stages[ID]!.status = "running";
+    const t = new Tx("2026-12-09T01:00:00.000Z");
+    await afterGate(s, t, { run, id: ID, file: two(2), gateError: null, results: [parseResult({ open: [item] })], asks: [], filed: TO, lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" });
+    const st = s.stages[ID]!;
+    expect([st.round, st.role, st.hold]).toEqual([2, "band", null]);
+    expect(st.why).toContain("art.screens's art.clip hand, which no item that waits on the harness names");
+    // Named by code and path, the same band holds.
+    const s2 = initState(run, run.created);
+    s2.stages[ID]!.status = "running";
+    await afterGate(s2, new Tx("2026-12-09T01:00:00.000Z"), { run, id: ID, file: two(2), gateError: null, results: [parseResult({ open: [{ ...item, fault: ["art.busy", "art.clip hand"] }] })], asks: [], filed: TO, lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" });
+    expect([s2.stages[ID]!.round, s2.stages[ID]!.hold]).toEqual([1, ASKS_HOLD]);
   });
 
   it("fails the round for an ask to a lane beside the band: one defect an item", async () => {

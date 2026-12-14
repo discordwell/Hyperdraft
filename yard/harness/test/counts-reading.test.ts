@@ -110,3 +110,36 @@ describe("a count the turn's end raises and the same step spends", () => {
     expect(codes(v), v.evidence).toEqual([]);
   }, 120_000);
 });
+
+describe("a count the turn raises and a card the plain draft never takes raises too", () => {
+  // Spark (asks last-train T4-counts-reading, only-skating T4-counts-payers): every turn's start raises it by one and it
+  // hurts every foe by itself as each turn starts; six Stokes raise it too, rares the scaffold's rewards never offer, so
+  // the plain player never holds one (only-skating's Hold, made by grabs and, under a gift, by the turn; last-train's free
+  // flatcars, raised by the turn and by Cut Loose). Its true sentence says a card raises it. The reading read it again
+  // with its makers only when no turn raised it, so it said "a card raises it, and no card did".
+  const SPARK = watchCount("spark", "Every turn and every Stoke raise it, and as each turn starts every foe loses as much health as there is spark.", { raisedBy: ["card", "turn"], loweredBy: [], does: [{ move: "hurts", when: "turn-start" }] });
+  function sparkGame(): Game {
+    const rare = stokers("spark").map((c) => ({ ...c, rarity: "rare" as const }));
+    const g = withWatch(scaffold as unknown as Game, [SPARK], ["spark"], [], ["spark"]);
+    return { ...g, content: { ...g.content, cards: { ...g.content.cards, ...Object.fromEntries(rare.map((c) => [c.id, c])) } } } as Game;
+  }
+
+  it("is read again with the cards that make it, whatever the turn raised, and passes", async () => {
+    const v = await explained.run(sparkGame(), ctx);
+    expect(v.evidence).toMatch(/spark \(watch\.spark\): stood in \d+ fights, raised by [1-9]\d* fights' cards and [1-9]\d* fights' turns.*\(with scaffold_stoke_spark_\d/);
+    expect(codes(v), v.evidence).toEqual([]);
+  }, 300_000);
+});
+
+describe("a boss's own count no run reached", () => {
+  // The hardest car's damage last run (ask last-train T4-counts-reading): read only while the Devil stands, and no plain
+  // run reached him. Declared as standing in one case's fight alone (core CountDef.standsIn), it is listed apart.
+  const DUE = { ...watchCount("due", "Read only in the last fight: it hurts every foe as each turn starts.", { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "turn-start" }] }), standsIn: ["scaffold_nowhere"] };
+  it("is listed apart, never failed as raised by nothing", async () => {
+    const g = withWatch(scaffold as unknown as Game, [DUE], ["due"], []);
+    const v = await explained.run(g, ctx);
+    expect(codes(v), v.evidence).toEqual([]);
+    expect(v.entries).toEqual([{ path: "mechanic watch.due" }]);
+    expect(v.evidence).toMatch(/due \(watch\.due\): stands only in scaffold_nowhere's fight, which none of the 24 runs reached: not read here/);
+  }, 300_000);
+});

@@ -295,7 +295,7 @@ describe("writing a round's briefs", () => {
     expect(text("fixer")).not.toContain("No stage text exists yet");
     expect(text("confirm")).toContain("You are the second reader.");
     expect(a.files.length).toBeGreaterThan(0);
-    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
+    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, fault: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
   });
 
   it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {

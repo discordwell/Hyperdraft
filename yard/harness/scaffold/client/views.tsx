@@ -5,14 +5,16 @@
 // control on its page.
 
 import type { ReactNode } from "react";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
+import { onMap } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -222,6 +224,17 @@ function Reward(props: Dressed) {
   );
 }
 
+/**
+ * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
+ * `leaveIfOneWay`: on a map, and on a lead board that goes straight on). The removal says so before it is pressed (ask
+ * beast T5-shop-remove-ends: the visit ended with no word, the player meaning to buy after).
+ */
+export function removalEnds(f: FenceView, gold: number): boolean {
+  if (f.removalUsed || !(onMap(game) || game.content.oneWay === "on")) return false;
+  const left = gold - f.removalPrice;
+  return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
+}
+
 function Fence(props: Dressed) {
   const o = pageObs(props.model);
   const legal = props.model.legal;
@@ -236,7 +249,7 @@ function Fence(props: Dressed) {
         {/* A card of the deck taken out for gold: the deck drawn small, each card the button that removes it. */}
         {removing && o.screen.view === "fence" && (
           <div className="col" style={{ alignItems: "center", gap: 8 }}>
-            <Price n={o.screen.removalPrice} />
+            <Price n={o.screen.removalPrice} ends={removalEnds(o.screen, o.run.gold)} />
             <Offered zone="remove" small cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
           </div>
         )}
@@ -246,14 +259,17 @@ function Fence(props: Dressed) {
   );
 }
 
-/** What a removal costs: the gold glyph and the number. */
-function Price(props: { readonly n: number }) {
-  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: "Pick a card of your deck to take it out." });
+/** What a removal costs: the gold glyph and the number, and, where it leaves nothing to pay for, that it ends the visit. */
+function Price(props: { readonly n: number; readonly ends: boolean }) {
+  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: props.ends ? "Pick a card of your deck to take it out. Then nothing here is left that you can pay for, so your visit ends." : "Pick a card of your deck to take it out." });
   return (
-    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
-      <Glyph name="junk" size={22} />
-      <Glyph name="gold" size={22} />
-      <span>{props.n}</span>
+    <span className="col" style={{ alignItems: "center", gap: 2 }}>
+      <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
+        <Glyph name="junk" size={22} />
+        <Glyph name="gold" size={22} />
+        <span>{props.n}</span>
+      </span>
+      {props.ends && <span data-removal-ends="true">Ends your visit</span>}
     </span>
   );
 }
@@ -318,6 +334,26 @@ function SceneOver(props: Dressed) {
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
 }
 
+/**
+ * A rest the run went straight on from (slice.tsx `healedBefore`): over the page it came to, what the rest healed, until
+ * it is pressed, so the stop the player chose is seen to happen before the next one's page (ask beast T7-rest-seen).
+ */
+function RestedOver(props: Dressed) {
+  const heal = props.model.rest?.heal ?? 0;
+  const { w, h } = props.box.size;
+  const rect = windowOf(props) ?? { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  const tip = useTip({ title: "Go on", line: `You rested and healed ${heal}. Go on to what comes next.` });
+  return (
+    <UiButton control="go-on" tip={tip} label={`You rest and heal ${heal}. Go on`} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", zIndex: "var(--z-dialog)" }}>
+      <span data-region="rested" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)" }}>
+        <Glyph name="rest" size={64} />
+        <span>+{heal}</span>
+      </span>
+      <span style={{ fontSize: "var(--fs-lg)" }}>You rest. Go on.</span>
+    </UiButton>
+  );
+}
+
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
@@ -373,7 +409,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     drawers: { deck: Deck, map: MapDrawer },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
-    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
     stage: (m, box) => scene(m, box, dress),
     keys,
   };
