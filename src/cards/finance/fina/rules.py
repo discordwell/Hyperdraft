@@ -1,4 +1,4 @@
-"""Two card questions every FINA card answers the same way.
+"""The card rules every FINA card answers the same way.
 
 - ``gain_liquidity_this_turn``: "gain N Liquidity this turn". The gain is not
   capped at the Liquidity maximum; the next Pre-Market refill sets the
@@ -6,11 +6,13 @@
 - ``has_alpha_strike``: "a Trader with Alpha Strike". A Trader has it when its
   text prints it, a Derivative that grants it is attached to it, or a card
   granted it this turn.
+- ``alpha_strike_bonus``: Alpha Strike itself, "+3/+0 when this is your only
+  attacker", and Direct Market Access's "+4/+0 instead of +3/+0".
 """
 
 from __future__ import annotations
 
-from src.engine.types import GameObject, GameState
+from src.engine.types import CardType, Event, EventType, GameObject, GameState
 
 
 def gain_liquidity_this_turn(state: GameState, player_id: str, n: int) -> None:
@@ -45,3 +47,55 @@ def has_alpha_strike(obj: GameObject, state: GameState) -> bool:
                 and getattr(other.card_def, "_grants_alpha_strike", False)):
             return True
     return False
+
+
+def count_attacking_traders(controller: str, state: GameState) -> int:
+    """How many of ``controller``'s Traders are attacking now."""
+    battlefield = state.zones.get("battlefield")
+    return sum(
+        1 for oid in (battlefield.objects if battlefield else ())
+        if (o := state.objects.get(oid)) is not None
+        and o.controller == controller
+        and getattr(o.state, "attacking", False)
+        and CardType.FIN_TRADER in o.characteristics.types
+    )
+
+
+def _direct_market_access_in_play(controller: str, state: GameState) -> bool:
+    battlefield = state.zones.get("battlefield")
+    return any(
+        (o := state.objects.get(oid)) is not None
+        and o.controller == controller
+        and getattr(o.card_def, "_raises_alpha_strike_bonus", False)
+        for oid in (battlefield.objects if battlefield else ())
+    )
+
+
+def alpha_strike_bonus(obj: GameObject, state: GameState, printed: int = 3) -> list[Event]:
+    """The Alpha Strike bonus ``obj`` gets as it attacks: +``printed``/+0 when
+    it is its controller's only attacker, else nothing.
+
+    A +3 bonus is +4 while its controller has a Direct Market Access on the
+    battlefield, at the time of the attack ("+4/+0 instead of +3/+0"; one or
+    more, not +1 each). Attacking alone also marks
+    ``fin_alpha_struck_alone_<controller>`` for Tick Data Archive. The
+    PT_MODIFICATION is tagged ``alpha_strike`` so the combat manager revokes it
+    if a later declaration makes the attacker no longer alone.
+    """
+    if count_attacking_traders(obj.controller, state) != 1:
+        return []
+    state.turn_data[f"fin_alpha_struck_alone_{obj.controller}"] = True
+    bonus = printed
+    if printed == 3 and _direct_market_access_in_play(obj.controller, state):
+        bonus = 4
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={
+            "object_id": obj.id,
+            "power_mod": bonus,
+            "toughness_mod": 0,
+            "duration": "end_of_turn",
+            "_tag": "alpha_strike",
+        },
+        source=obj.id,
+    )]

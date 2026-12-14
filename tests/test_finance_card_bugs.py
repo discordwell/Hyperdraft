@@ -42,12 +42,13 @@ from src.cards.finance.fina.high_frequency import (             # noqa: E402
     DIRECT_MARKET_ACCESS,
     SPEED_AMPLIFIER,
     TICK_DATA_ARCHIVE,
-    _alpha_strike_bonus,
-    _count_attacking_traders,
     _low_latency_strike_apply,
 )
 from src.cards.finance.fina.dark_arbitrage import (             # noqa: E402
-    _make_alpha_strike_plus4,
+    _make_alpha_strike,
+)
+from src.cards.finance.fina.rules import (                      # noqa: E402
+    alpha_strike_bonus as _alpha_strike_bonus,
 )
 
 
@@ -160,7 +161,7 @@ def test_bug18_alpha_plus4_no_solo_buff_in_multi_attack():
     b = _put_on_battlefield(game, p1.id, RETAIL_FLOW_CHASER)
 
     # Manually register a +4 alpha-strike interceptor on `a` (mimics OEF).
-    plus4_icp = _make_alpha_strike_plus4(a)
+    plus4_icp = _make_alpha_strike(a, printed=4)
     game.register_interceptor(plus4_icp, a)
 
     cm = game.turn_manager.finance_combat_manager
@@ -247,53 +248,35 @@ def test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack():
 
 
 # ---------------------------------------------------------------------------
-# Bug #4 — Direct Market Access alpha upgrade flag wired
+# Bug #4 — Direct Market Access: "your Alpha Strike bonus is +4/+0 instead of +3/+0"
 # ---------------------------------------------------------------------------
 
 def test_bug4_dma_upgrades_alpha_bonus_to_plus4():
-    """When DMA's flag is set, _alpha_strike_bonus emits +4 (not +3)."""
+    """With a Direct Market Access on its controller's battlefield, the Alpha
+    Strike bonus is +4, not +3. It was once a flag its entry set and the next
+    turn end wiped, so it worked for one turn only."""
     game, p1, p2 = _make_finance_game()
     a = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
     a.state.attacking = True
 
-    # Without DMA flag: +3 bonus.
-    evts_pre = _alpha_strike_bonus(a, game.state, power_mod=3)
-    assert len(evts_pre) == 1
-    assert evts_pre[0].payload["power_mod"] == 3, (
-        "Bug #4 baseline: alpha bonus is +3 without DMA flag"
-    )
+    evts_pre = _alpha_strike_bonus(a, game.state, printed=3)
+    assert [e.payload["power_mod"] for e in evts_pre] == [3]
 
-    # Set the DMA upgrade flag.
-    game.state.turn_data[f"fin_alpha_strike_upgrade_{p1.id}"] = True
-    evts_post = _alpha_strike_bonus(a, game.state, power_mod=3)
-    assert len(evts_post) == 1
-    assert evts_post[0].payload["power_mod"] == 4, (
-        f"Bug #4: alpha bonus should be +4 with DMA flag set, got "
-        f"{evts_post[0].payload['power_mod']}"
-    )
-    print("test_bug4_dma_upgrades_alpha_bonus_to_plus4  PASS")
+    _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
+    evts_post = _alpha_strike_bonus(a, game.state, printed=3)
+    assert [e.payload["power_mod"] for e in evts_post] == [4]
 
 
-def test_bug4_dma_etb_sets_upgrade_flag():
-    """DMA's ETB trigger must set fin_alpha_strike_upgrade_<controller>."""
+def test_bug4_dma_bonus_is_four_with_two_in_play_and_none_for_the_opponent():
+    """"instead of +3/+0": two in play still give +4; the opponent's does nothing."""
     game, p1, p2 = _make_finance_game()
-    # Directly run setup + ETB.
-    dma_obj = _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
-
-    # Manually fire the ETB trigger by emitting a ZONE_CHANGE→BATTLEFIELD.
-    # The finance pipeline runs ETB triggers via the pipeline; for this
-    # unit test we just call the etb_fn inside the setup directly.
-    # Easier: invoke setup_interceptors again (it's idempotent for ETB).
-    icps = DIRECT_MARKET_ACCESS.setup_interceptors(dma_obj, game.state)
-    # The first interceptor is the ETB trigger; effect_fn sets the flag.
-    etb_icp = icps[0]
-    etb_icp.effect_fn(None, game.state)
-
-    flag_key = f"fin_alpha_strike_upgrade_{p1.id}"
-    assert game.state.turn_data.get(flag_key) is True, (
-        "Bug #4: DMA's ETB trigger must set the alpha-strike-upgrade flag"
-    )
-    print("test_bug4_dma_etb_sets_upgrade_flag  PASS")
+    a = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
+    a.state.attacking = True
+    _put_on_battlefield(game, p2.id, DIRECT_MARKET_ACCESS)
+    assert [e.payload["power_mod"] for e in _alpha_strike_bonus(a, game.state, printed=3)] == [3]
+    _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
+    _put_on_battlefield(game, p1.id, DIRECT_MARKET_ACCESS)
+    assert [e.payload["power_mod"] for e in _alpha_strike_bonus(a, game.state, printed=3)] == [4]
 
 
 # ---------------------------------------------------------------------------
@@ -378,7 +361,7 @@ def test_bug6_solo_alpha_sets_struck_alone_flag():
     flag_key = f"fin_alpha_struck_alone_{p1.id}"
     assert not game.state.turn_data.get(flag_key), "flag must start unset"
 
-    _alpha_strike_bonus(a, game.state, power_mod=3)
+    _alpha_strike_bonus(a, game.state, printed=3)
     assert game.state.turn_data.get(flag_key) is True, (
         "Bug #6: solo alpha attack must set fin_alpha_struck_alone_<controller>"
     )
@@ -394,8 +377,8 @@ def test_bug6_multi_attack_does_not_set_struck_alone_flag():
     b.state.attacking = True
 
     flag_key = f"fin_alpha_struck_alone_{p1.id}"
-    _alpha_strike_bonus(a, game.state, power_mod=3)
-    _alpha_strike_bonus(b, game.state, power_mod=3)
+    _alpha_strike_bonus(a, game.state, printed=3)
+    _alpha_strike_bonus(b, game.state, printed=3)
 
     assert not game.state.turn_data.get(flag_key), (
         "Bug #6: multi-attack must NOT set the solo-alpha flag"
@@ -3871,7 +3854,7 @@ class TestAggroBurnBuffCards:
         # a +3 PT_MODIFICATION carrying _tag='alpha_strike'.  Mark sniper
         # as solo attacker and verify the bonus fires.
         sniper.state.attacking = True
-        events = _alpha_strike_bonus(sniper, game.state, power_mod=3)
+        events = _alpha_strike_bonus(sniper, game.state, printed=3)
         assert events, (
             "Tick Sniper must emit alpha-strike bonus when attacking alone"
         )

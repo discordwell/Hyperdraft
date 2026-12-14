@@ -618,10 +618,13 @@ def test_capital_skimmer_registers_activated_ability():
     )
 
 
-def test_direct_market_access_registers_alpha_query_static():
+def test_direct_market_access_makes_a_lone_attackers_bonus_four():
+    """Direct Market Access: "your Alpha Strike bonus is +4/+0 instead of +3/+0." """
     game, p1, _ = _make_game()
-    obj = _place(game, p1.id, DIRECT_MARKET_ACCESS)
-    assert obj.interceptor_ids
+    _place(game, p1.id, DIRECT_MARKET_ACCESS)
+    algo = _place(game, p1.id, SPOOFING_ALGO)
+    events = _fire_attack(game, algo)
+    assert [e.payload["power_mod"] for e in events if e.type == EventType.PT_MODIFICATION] == [4]
 
 
 def test_hft_feed_colocation_registers_lord_static():

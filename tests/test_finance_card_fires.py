@@ -21,7 +21,7 @@ from src.cards.finance.fina.rules import (
     prints_alpha_strike,
 )
 from src.engine.finance import get_dark_pool
-from src.engine.types import CardDefinition, CardType, Characteristics, EventType, ZoneType
+from src.engine.types import CardDefinition, CardType, Characteristics, Event, EventType, ZoneType
 from tests.test_finance_dark_pool_orders import _Seat, _table
 from tests.test_finance_human_prompts import (
     Scripted,
@@ -302,3 +302,84 @@ def test_dark_pool_architect_sends_the_order_it_pushes_out_to_its_owners_graveya
     moved = [e for e in events if e.type == EventType.ZONE_CHANGE and e.payload["object_id"] == iceberg.id]
     assert [e.payload["reason"] for e in moved] == ["dark_pool_pushed_out"]
     assert t.state.turn_data[f"fin_dp_played_{t.owner.id}"] == 2
+
+
+# ---------------------------------------------------------------------------
+# "With Alpha Strike": HFT Feed Colocation, Low-Latency Strike, Ticker Tape
+# Derivative, Direct Market Access
+# ---------------------------------------------------------------------------
+
+def test_hft_feed_colocation_boosts_only_traders_with_alpha_strike():
+    """HFT Feed Colocation: "Static: your Traders with Alpha Strike get +1/+0." """
+    t, _, floors = _table(order="Tick Sniper",
+                          owner_floor=("HFT Feed Colocation", "Market Maker", "Retail Flow Chaser"))
+    _, maker, chaser = floors[t.owner.id]
+
+    t.turn(t.owner)
+
+    first = t.owner_seat.seen[0]["power"]
+    assert (first[maker.id], first[chaser.id]) == (2, 1 + 1)
+
+
+def test_low_latency_strike_readies_only_traders_with_alpha_strike():
+    """Low-Latency Strike: "Each of your Traders with Alpha Strike may attack
+    this turn even if they have summoning sickness." Both enter this turn."""
+    t, strike, _ = _table(order="Low-Latency Strike", owner_hand=("Retail Flow Chaser", "Market Maker"))
+    chaser, maker = (t.state.objects[i] for i in t.owner_seat.plays[:2])
+    _seat(t, t.owner, plays=[chaser.id, maker.id, strike.id], attack=[chaser.id, maker.id])
+
+    events = t.turn(t.owner)
+
+    declared = [e.payload["attacker_id"] for e in events if e.type == EventType.ATTACK_DECLARED]
+    assert declared == [chaser.id]
+
+
+def test_ticker_tape_derivative_does_not_double_alpha_strike():
+    """Ticker Tape Derivative: "Attach to a Trader: it gains Alpha Strike."
+    Flash Crash Bot (2/1, Alpha Strike) carrying it attacks alone for 2 + 3."""
+    t, derivative, floors = _table(order="Ticker Tape Derivative", owner_floor=("Flash Crash Bot",))
+    bot = floors[t.owner.id][0]
+    _seat(t, t.owner, plays=[derivative.id], attack=[bot.id])
+    life = t.opp.life
+
+    t.turn(t.owner)
+
+    assert derivative.state.attached_to == bot.id
+    assert life - t.opp.life == 5
+
+
+def test_ticker_tape_derivative_gives_a_trader_without_alpha_strike_its_bonus():
+    """On Market Maker (2/2, no Alpha Strike) it gains Alpha Strike: 2 + 3 alone."""
+    t, derivative, floors = _table(order="Ticker Tape Derivative", owner_floor=("Market Maker",))
+    maker = floors[t.owner.id][0]
+    _seat(t, t.owner, plays=[derivative.id], attack=[maker.id])
+    life = t.opp.life
+
+    t.turn(t.owner)
+
+    assert derivative.state.attached_to == maker.id
+    assert has_alpha_strike(maker, t.state)
+    assert life - t.opp.life == 5
+
+
+def test_direct_market_access_lasts_while_it_is_in_play():
+    """Direct Market Access: "Static: your Alpha Strike bonus is +4/+0 instead
+    of +3/+0." The turn after it entered, Retail Flow Chaser (1/2) alone deals
+    1 + 4; after it left, 1 + 3."""
+    t, access, floors = _table(order="Direct Market Access", owner_floor=("Retail Flow Chaser",))
+    chaser = floors[t.owner.id][0]
+    t.turn(t.owner)
+    t.turn(t.opp)
+    assert access.zone == ZoneType.BATTLEFIELD
+    _seat(t, t.owner, attack=[chaser.id])
+
+    life = t.opp.life
+    t.turn(t.owner)
+    assert life - t.opp.life == 5
+
+    t.turn(t.opp)
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": access.id}))
+    assert access.zone == ZoneType.GRAVEYARD
+    life = t.opp.life
+    t.turn(t.owner)
+    assert life - t.opp.life == 4

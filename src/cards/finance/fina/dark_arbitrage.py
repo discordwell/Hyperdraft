@@ -27,7 +27,7 @@ from src.engine.types import (
 )
 from src.cards.interceptor_helpers import make_etb_trigger, make_attack_trigger
 from src.engine.finance import get_dark_pool, set_dark_pool, stage_dark_pool_order
-from src.cards.finance.fina.rules import gain_liquidity_this_turn
+from src.cards.finance.fina.rules import alpha_strike_bonus, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     dark_pool_setup,
     make_asset,
@@ -114,94 +114,9 @@ def _make_arbitrage_etb(obj: GameObject, n: int) -> Interceptor:
     return make_etb_trigger(obj, etb_fn)
 
 
-def _make_alpha_strike(obj: GameObject) -> Interceptor:
-    """ATTACK trigger: if attacking alone (+3/+0 or archetype variant), grant PT bonus.
-
-    Bug #2/#18 fix: relies on finance_combat.declare_attackers() marking ALL
-    attackers as attacking BEFORE emitting per-attacker ATTACK_DECLARED events
-    so the count below reflects the final attacker set.
-
-    Bug #4 fix: Direct Market Access upgrade flag bumps the bonus by +1.
-    Bug #6 fix: solo-alpha attack sets fin_alpha_struck_alone_<controller>.
-    Bug #2 sequential-call fix: emitted PT_MOD carries ``_tag='alpha_strike'``
-    so finance_combat can revoke it if a later declare_attackers call raises
-    the attacker count past 1.
-    """
-    def atk_fn(event: Event, state: GameState) -> list[Event]:
-        bf = state.zones.get("battlefield")
-        if not bf:
-            return []
-        attacking_count = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and o.controller == obj.controller
-            and getattr(o.state, "attacking", False)
-            and CardType.FIN_TRADER in o.characteristics.types
-        )
-        if attacking_count == 1:
-            # Bug #6: mark that an alpha-striker attacked alone this turn.
-            state.turn_data[f"fin_alpha_struck_alone_{obj.controller}"] = True
-            # Bug #4: Direct Market Access upgrades the bonus by +1.
-            upgrade_key = f"fin_alpha_strike_upgrade_{obj.controller}"
-            bonus = 3 + (1 if state.turn_data.get(upgrade_key) else 0)
-            return [Event(
-                type=EventType.PT_MODIFICATION,
-                payload={
-                    "object_id": obj.id,
-                    "power_mod": bonus,
-                    "toughness_mod": 0,
-                    "duration": "end_of_turn",
-                    "_tag": "alpha_strike",
-                },
-                source=obj.id,
-            )]
-        return []
-    return make_attack_trigger(obj, atk_fn)
-
-
-def _make_alpha_strike_plus4(obj: GameObject) -> Interceptor:
-    """ATTACK trigger: Alpha Strike with +4/+0 bonus (variant for special cards).
-
-    Bug #2/#18 fix: relies on finance_combat.declare_attackers() marking ALL
-    attackers as attacking BEFORE emitting per-attacker ATTACK_DECLARED events.
-    Multi-attack now correctly fails the count==1 check for ALL attackers
-    (not just the first declared).
-
-    Bug #4 fix: Direct Market Access upgrade flag bumps the bonus by +1.
-    Bug #6 fix: solo-alpha attack sets fin_alpha_struck_alone_<controller>.
-    Bug #2 sequential-call fix: emitted PT_MOD carries ``_tag='alpha_strike'``
-    so finance_combat can revoke it (see ``_make_alpha_strike`` above).
-    """
-    def atk_fn(event: Event, state: GameState) -> list[Event]:
-        bf = state.zones.get("battlefield")
-        if not bf:
-            return []
-        attacking_count = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and o.controller == obj.controller
-            and getattr(o.state, "attacking", False)
-            and CardType.FIN_TRADER in o.characteristics.types
-        )
-        if attacking_count == 1:
-            # Bug #6: mark that an alpha-striker attacked alone this turn.
-            state.turn_data[f"fin_alpha_struck_alone_{obj.controller}"] = True
-            # Bug #4: Direct Market Access upgrades the bonus by +1.
-            upgrade_key = f"fin_alpha_strike_upgrade_{obj.controller}"
-            bonus = 4 + (1 if state.turn_data.get(upgrade_key) else 0)
-            return [Event(
-                type=EventType.PT_MODIFICATION,
-                payload={
-                    "object_id": obj.id,
-                    "power_mod": bonus,
-                    "toughness_mod": 0,
-                    "duration": "end_of_turn",
-                    "_tag": "alpha_strike",
-                },
-                source=obj.id,
-            )]
-        return []
-    return make_attack_trigger(obj, atk_fn)
+def _make_alpha_strike(obj: GameObject, printed: int = 3) -> Interceptor:
+    """Alpha Strike: +``printed``/+0 when this attacks alone (``rules.alpha_strike_bonus``)."""
+    return make_attack_trigger(obj, lambda event, state: alpha_strike_bonus(obj, state, printed=printed))
 
 
 def _count_dark_pool_played(state: GameState, controller: str) -> int:
@@ -663,7 +578,7 @@ def _off_exchange_finisher_setup(obj: GameObject, state: GameState) -> list[Inte
         _add_leverage_etb(obj, 2),
         _make_leverage_power_query(obj),
         _make_arbitrage_etb(obj, 2),
-        _make_alpha_strike_plus4(obj),
+        _make_alpha_strike(obj, printed=4),
     ]
 
 OFF_EXCHANGE_FINISHER = make_trader(
