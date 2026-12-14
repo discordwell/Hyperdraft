@@ -126,3 +126,16 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   T4-fell-to-win (the contract holds fellToWin, cardWorth and hub.leave.worth to functions; X4-contract.md section
   "What HX-b added"), T3-fixture (T3.draft.md: one population). T5.md and A3.md read the pool census and the cruise.
 - Merged origin/yard-trunk at 312dfe0f6 (no conflict; rows LN371, LN372 came in).
+
+- 2026-12-14 07:30 The pool census read (box, greedy rung, Hard, carried at 0.3; 150 runs a live game; re-read from
+  the same cache after the slot-only fix), C/U/R and relics (other/boss):
+  delve 89/88/96, no relics, slots: opening 100% (fault), Bench 67% (at the line, not over): fails U, R, opening.
+  last-train 93/69/97, relics 45%: fails U (69 > 67) and R. My theory (94/70/98, 46%) held.
+  beast 62/35/16, relics 26% with one opening relic only the slot shows left out of the pool (24% before the fix):
+  fails on the opening slot alone. Theory held; the hand measure's 41% relics counted the opening in.
+  mothlight 96/91/98, relics 71% / boss 100%, opening lanterns slot 100%: fails U, R, relics, boss relics, the slot.
+  Before the slot-only fix its relics read 62% (I was wrong there for a moment: one lantern only the slot shows sat in
+  the pool at 0%).
+  only-skating: the trunk's pack has 3 cards and one fight and no mechanic: a thin reading, as said.
+  four-dollars: 6 runs read 84/49/62, relics 42/53 (the hand measure's 300 runs 84/49/63, 45/54); the 300-run job was
+  stopped to free the box's worker slots for the suites: it passes on both.
