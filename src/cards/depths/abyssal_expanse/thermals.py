@@ -21,7 +21,6 @@ from ._mechanics import (
     make_depth_end_charge_setup,
     make_pressure_setup,
     make_same_depth_lord_setup,
-    make_simple_activated_setup,
     make_vent_setup,
 )
 

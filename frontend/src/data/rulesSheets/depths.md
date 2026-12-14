@@ -4,7 +4,7 @@ Sink the enemy Flagship. Each Flagship has hull 25, sits at Periscope, never mov
 
 ## A turn
 
-Dive: your Vessels untap, you gain 1 Torpedo and 1 Sonar charge, and draw 1. The first player skips the first draw. Maneuver, Engagement, Regroup (a second main phase) and Surface follow. At Surface you discard down to 8 cards, and detection ends. You start with 5 cards and no mulligan.
+Dive: your Vessels untap, you gain 1 Torpedo and 1 Sonar charge, and draw 1. The first player skips the first draw. Maneuver, Engagement, Regroup (a second main phase) and Surface follow. At Surface you discard down to 8 cards, and detection from combat ends; a card's detection lasts through the next turn. You start with 5 cards and no mulligan.
 
 ## Charges
 
@@ -12,7 +12,7 @@ Unspent charges stay. The Dive gain stops at the turn number, counting both play
 
 ## Depth
 
-The bands are Surface, Periscope, Mid, Deep and Crush. Diving one band costs 1 Sonar; surfacing one band is free. A Mine at a band hits the first enemy Vessel that dives or surfaces into it, never one deployed there, then is gone.
+The bands are Surface, Periscope, Mid, Deep and Crush. Diving one band costs 1 Sonar; surfacing one band is free. Deploying a Vessel below its own band costs 1 Sonar a band. A Crush-Dive ability works when its Vessel dives or surfaces, once each turn. A Mine at a band hits the first enemy Vessel that dives or surfaces into it, never one deployed there and never a Bottom-crawler, then is gone.
 
 ## Combat
 
