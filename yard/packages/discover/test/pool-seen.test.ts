@@ -14,7 +14,7 @@ describe("an even draw", () => {
   it("gives the reference game's own chance at its own offers", () => {
     // Slay the Spire's Ironclad, middle case (yard/notes/pool-seen/sts.md): 36 uncommons, 34.5 shown a run, 62% measured.
     expect(drawChance(36, 34.5)).toBeCloseTo(0.62, 2);
-    expect(drawChance(16, 10.4)).toBeCloseTo(0.48, 2);
+    expect(drawChance(16, 10.4)).toBeCloseTo(0.49, 2);
     // The smallest pool that brings 10 offers a run to half the runs: 15 (14 gives 52%).
     expect(poolFor(10, 0.5)).toBe(15);
     expect(drawChance(14, 10)).toBeGreaterThan(0.5);
@@ -43,7 +43,9 @@ describe("whole runs of the fixture", () => {
     for (const r of ["common", "uncommon", "rare"] as const) {
       const x = m.cards[r];
       if (x.pool === 0 || x.offers < 1) continue;
-      expect(Math.abs(x.chance - x.closed)).toBeLessThan(0.15);
+      // The stub's pools are a handful of cards, so a choice of three shows a good part of one at once: the plain form
+      // misses that, the form that draws each offer's cards different does not.
+      expect(Math.abs(x.chance - x.closedByOffer)).toBeLessThan(0.1);
     }
     // The same seeds play the same offers.
     const again = playSeenRun(game, bot, { difficulty: "hard", floor: 0.3, fightTurns: 60 }, 1_000_000);

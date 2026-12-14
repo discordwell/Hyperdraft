@@ -32,12 +32,12 @@ const range = (x: readonly [number, number], f: (v: number) => string): string =
 export function gapSaid(m: PoolSeenMeasured, kind: "card" | "relic", group: string, x: SeenReading): string | null {
   const gap = x.chance - x.closed;
   if (Math.abs(gap) <= 0.03) return null;
+  // Each offer's ones are drawn different from each other: with that, an even draw meets the played chance.
+  if (Math.abs(x.chance - x.closedByOffer) <= 0.03) return `${pc(Math.abs(gap))} ${gap > 0 ? "over" : "under"} the plain even draw, and within three points of one that draws each offer's ${kind}s different from each other (${pc(x.closedByOffer)}): a choice of a pool of ${x.pool} shows several of it at once`;
   const things = (kind === "card" ? m.perCard : m.perRelic).filter((t) => t.group === group).sort((a, b) => b.runs - a.runs);
   const top = things[0];
   const lean = top === undefined ? "" : `; most shown: ${top.name} in ${pc(top.runs)} of runs, least ${things.at(-1)!.name} in ${pc(things.at(-1)!.runs)}`;
-  return gap < 0
-    ? `${pc(-gap)} under an even draw: the draw is not even across the group (a slot that leads with named ones, or one offer showing several at once)${lean}`
-    : `${pc(gap)} over an even draw: offers spread wider than independent draws (one offer shows different ones)${lean}`;
+  return `${pc(Math.abs(gap))} ${gap > 0 ? "over" : "under"} an even draw (${pc(x.closedByOffer)} drawing each offer's different): the draw is not even across the group (a slot that leads with named ones, or an offer that falls back to another rarity when its own runs short)${lean}`;
 }
 
 const row = (name: string, x: SeenReading, ref: { readonly pool: readonly [number, number]; readonly chance: readonly [number, number]; readonly chanceAct1?: readonly [number, number]; readonly repeats: readonly [number, number]; readonly alike?: readonly [number, number] }): string =>

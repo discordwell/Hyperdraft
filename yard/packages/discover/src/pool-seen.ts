@@ -188,6 +188,12 @@ export type SeenReading = {
   readonly chanceAct1: number;
   /** What an even draw of each run's offers from the pool would give: 1 - (1 - 1/P)^N, averaged over runs. */
   readonly closed: number;
+  /**
+   * The same with each offer's ones drawn different from each other, as a choice and a shop draw them: 1 - the product
+   * over the run's offers of (1 - k/P), k of the group in the offer. Where this meets the played chance and the plain
+   * form does not, the gap is the choices' own (a small pool shown several at once).
+   */
+  readonly closedByOffer: number;
   /** The share of a run's drawn offers that show one already shown in the run, and the share of runs shown one twice. */
   readonly repeats: number;
   readonly twice: number;
@@ -299,6 +305,7 @@ function readGroup(runs: readonly SeenRun[], of: "cards" | "relics", group: stri
     chanceMax: r3(chance.length === 0 ? 0 : Math.max(...chance)),
     chanceAct1: r3(mean(g.ids.map((id) => act1.filter((x) => x.has(id)).length / Math.max(1, n)))),
     closed: r3(mean(per.map((x) => drawChance(P, x.length)))),
+    closedByOffer: r3(mean(drawn.map((os) => (P === 0 ? 0 : 1 - os.reduce((q, o) => q * Math.max(0, 1 - o.ids.filter(inGroup).length / P), 1))))),
     repeats: r3(mean(per.filter((x) => x.length > 0).map((x) => (x.length - new Set(x).size) / x.length))),
     twice: r3(per.filter((x) => x.length > new Set(x).size).length / Math.max(1, n)),
     alike: r3(pairs === 0 ? 0 : jac / pairs),
