@@ -75,3 +75,21 @@ counting rounds in `loop` (the fix and band counters mean other things and are r
 
 Theory before the run: T7 pending on T5 (the edge T5>T7); band rounds 2, 3 and 4 (T2's fix ladder has three rungs);
 each round a new job key, since the stand-in prints no stamp. Right on all three.
+
+## Built (2026-12-14, 18:00 to 19:00 UTC)
+
+- (1) graph: T7 needs T4 and T6 (`onContract: ["T4"]`, `docs: "style"`); T5 no longer `clientFollows`;
+  `dependentsOf` skips a contract edge from its own source. A T4 merge reads the contract (`jobs/contract.ts`) against
+  the one the slice's round launched on, and sends the slice round only when it changed (`contractFollows`). Briefs: T7
+  reads the content as it stands; every gameplay stage after T4 the client does not follow is told a tuned or new card
+  asks the graphics lane, and a core change is a step back to T3 (`brief/generate.ts screenPart`). Stage texts sit at
+  their 500-word cap, so the words went into the generator, not into `stages/*.md`.
+- (2) rounds: `LoopState.read`, `StageState.measured`, `endCarried`, `run/measured.ts`, `--full` from `asking`.
+  A round keeps the flag its job started with (no live job is started again).
+- (6) playable first: `copyInLane` builds the newest copy again at a stage end that changed the game's folder;
+  `playNowLine` opens STATUS.md.
+- Rows: LN377 default `harness/run/measured.ts`, LN381 edge T4>T7, LN382 default `harness/run/play-copy.ts`.
+
+Tests green on the box: hz-rounds (dry run, 3), hz-contract (4), hz-measured (5), hz-play-now (1), play-copy (new
+case), stage.test (new T7 docs case; 53 alone), client-follows, brief suite, ledger.test. `stage.test.ts:400`
+(machine.loaded) failed once beside play-copy at 2 workers and passed alone: load, not code.
