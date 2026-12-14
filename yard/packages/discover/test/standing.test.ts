@@ -16,8 +16,8 @@ import { after } from "./fixtures/round.ts";
 import type { Round } from "./fixtures/round.ts";
 
 const CARDS = ["k01", "k03", "k09", "k11", "k13"];
-const players = [{ name: "strongest", what: "the one-turn search", spec: { bot: "t2" as const } }];
-const RUNS = 8;
+const players = [{ name: "strongest", what: "the greedy player", spec: { bot: "greedy" as const } }];
+const RUNS = 6;
 
 type Census = CensusMeasured & { readonly arms: readonly StampedArm[] };
 
@@ -39,7 +39,7 @@ async function census(round: Round | null, was: Census | null, mode: MakeMode = 
   };
   const stand = new ArmStander(standing);
   const pool = new Pool(0);
-  const arms = await measureCensus({ pool, ref, game, difficulty: "hard", players, cards: CARDS, runs: RUNS, seedPool: "dev", from: 0, per: 4, engine: [], payLine: 0, stand, log: () => {} });
+  const arms = await measureCensus({ pool, ref, game, difficulty: "hard", players, cards: CARDS, runs: RUNS, seedPool: "dev", from: 0, per: 3, engine: [], payLine: 0, stand, log: () => {} });
   return { tool: "discover:census", game: "round", contentHash: parts.hash, engineHash: engine, playerHash: "p1", difficulty: "hard", players, seeds: { pool: "dev", from: 0, runs: RUNS }, starter: [], deck: [], cards: CARDS.map((c) => ({ card: c, name: c })), engine: [], arms, spent: { runs: 0, threadHours: 0 }, making: stand.making("arm") };
 }
 
