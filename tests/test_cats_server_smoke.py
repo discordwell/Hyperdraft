@@ -1,11 +1,10 @@
 """Smoke test for the Cats server route + per-action dispatch.
 
 Asserts:
-  1. POST /api/match/create with game_mode='cats' creates a session.
-  2. The session has 2 players, one human + one AI, and both have 30-card libraries
-     (well, ~25 — 5 cards moved into HAND during setup).
-  3. The cats state is serialized into the GameStateResponse.cats dict.
-  4. A CATS_PLAY_CARD action succeeds and advances the round.
+  1. POST /api/match/create with game_mode='cats' creates a session with each
+     seat's deck; the start deals 5 cards to each hand from 30-card decks.
+  2. The cats state is serialized into the GameStateResponse.cats dict.
+  3. A CATS_PLAY_CARD action succeeds and advances the round.
 """
 
 from __future__ import annotations
@@ -21,11 +20,13 @@ from fastapi import BackgroundTasks
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
+import src.engine.cats_core as C  # noqa: E402
 from src.server.models import CreateMatchRequest, PlayerActionRequest  # noqa: E402
+from src.server.modes.cats import cats_state  # noqa: E402
 from src.server.routes import match as match_routes  # noqa: E402
 from src.server.routes.match import create_match  # noqa: E402
 from src.server.session import session_manager  # noqa: E402
-from tests.test_cats_softlock import _human_action  # noqa: E402
+from tests.test_cats_softlock import _human_moves  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -57,27 +58,18 @@ def test_create_cats_match():
         assert session is not None
         assert session.game.state.game_mode == "cats"
         assert len(session.player_ids) == 2
+        human, bot = session.player_ids
+        assert session.deck_id_by_player == {human: "Couch Empire", bot: "Naptime Tyrants"}
+        assert cats_state(session) is None
 
-        # Both players should have hand=5 (CATS_HAND_SIZE) + ~25 library + commander.
-        for pid in session.player_ids:
-            hand_zone = session.game.state.zones.get(f"HAND_{pid}")
-            assert hand_zone is not None
-            assert len(hand_zone.objects) == 5, f"Player {pid} hand: {len(hand_zone.objects)}"
-            library_zone = session.game.state.zones.get(f"LIBRARY_{pid}")
-            assert library_zone is not None
-            # 30 deck cards - 5 in hand = 25 in library
-            assert len(library_zone.objects) == 25
-
-        # Commanders attached.
-        commanders = getattr(session.game.state, "cats_commanders", {})
-        assert len(commanders) == 2
-
-        # Piles initialized to empty.
-        piles = getattr(session.game.state, "cats_piles", {})
-        for pid in session.player_ids:
-            assert pid in piles
-            assert piles[pid]["pile_territory"] == []
-            assert piles[pid]["pile_nap"] == []
+        await session.mode_adapter.setup_game(session)
+        state = cats_state(session)
+        assert state.round == 1
+        # Seat 1 (the bot) Pounced round 1 from its 5 cards; 25 cards stay in each library.
+        assert [len(s.hand) for s in state.seats] == [5, 4]
+        assert [len(s.library) for s in state.seats] == [25, 25]
+        assert all(s.commander is not None for s in state.seats)
+        assert all(not cards for s in state.seats for cards in s.piles)
 
         await session_manager.remove_session(response.match_id)
 
@@ -253,15 +245,6 @@ def test_cats_choose_pile_action():
 def test_knock_over_request_is_refused_and_changes_nothing():
     """No Cats card has a knock-over ability, so the server refuses the action."""
 
-    def _table(state):
-        return {
-            "hands": {pid: list(state.zones[f"HAND_{pid}"].objects) for pid in state.players},
-            "piles": {pid: {name: list(ids) for name, ids in piles.items()}
-                      for pid, piles in state.cats_piles.items()},
-            "trick": dict(state.cats_current_trick),
-            "round": state.cats_round_number,
-        }
-
     async def _run():
         random.seed(0)
         response = await create_match(
@@ -275,20 +258,18 @@ def test_knock_over_request_is_refused_and_changes_nothing():
         )
         session = session_manager.get_session(response.match_id)
         human = response.player_id
-        state = session.game.state
         try:
             await session.start_game()
             await session.run_until_human_input()
             # Play until the human has claimed a trick into one of its piles.
             for _ in range(40):
-                pile_cards = [c for ids in state.cats_piles[human].values() for c in ids]
+                pile_cards = [c for cards in cats_state(session).seats[0].piles for c in cards]
                 if pile_cards or session.is_finished:
                     break
-                ok, msg = await session.handle_action(_human_action(state, human))
-                assert ok, msg
+                assert await _human_moves(session, human)
             assert pile_cards, "the human never claimed a trick"
 
-            before = _table(state)
+            before = C.to_json(cats_state(session))
             ok, reason = await session.handle_action(PlayerActionRequest(
                 action_type="CATS_KNOCK_OVER",
                 player_id=human,
@@ -296,7 +277,7 @@ def test_knock_over_request_is_refused_and_changes_nothing():
             ))
             assert not ok
             assert reason
-            assert _table(state) == before
+            assert C.to_json(cats_state(session)) == before
         finally:
             await session_manager.remove_session(response.match_id)
 
