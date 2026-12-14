@@ -15,7 +15,7 @@ import { runJobs } from "../../sim/src/pool.ts";
 import { NO_OVERRIDES } from "../../sim/src/overrides.ts";
 import { runTask } from "../../sim/src/task.ts";
 import type { Task } from "../../sim/src/task.ts";
-import { holders, lease } from "../src/index.ts";
+import { holders, lease, withSlots } from "../src/index.ts";
 
 const FIX = fileURLToPath(new URL("./fixtures/", import.meta.url));
 let dir = "";
@@ -132,6 +132,21 @@ describe("the lab's pool under the lock", () => {
     const here = new Pool(0);
     expect(out).toEqual(await here.all("harvest", harvests));
   });
+
+  // Harness unit HX, gap 1: a measuring job's lab pool held the slots, and a stage's end started on what its older
+  // least left (one of two here; one of seven on 2026-12-13). The lock's grant alone moves it: the stage end's least
+  // goes first, the pool is above its share at once and ends a thread at its next job's end.
+  it("gives a stage end every slot it asks for while a measuring lab pool holds them all, within a few jobs", async () => {
+    const child = spawn(process.execPath, [join(FIX, "pool-child.ts"), "lab", "4000"], { env: { ...process.env, YARD_LOCK_KIND: "measure" } });
+    started.push(child);
+    await new Promise<void>((r) => child.stdout.once("data", () => r()));
+    child.stdin.write("go\n");
+    await until(() => holders().held === 2 && holders().holders.every((h) => h.kind === "measure"));
+    const t0 = performance.now();
+    const got = await withSlots(2, ({ slots }) => slots, { what: "a stage end's tests", kind: "stage-end" });
+    expect(got).toBe(2);
+    expect(performance.now() - t0).toBeLessThan(10_000);
+  }, 60_000);
 
   it("ends idle threads when another job waits for its share, and still runs its jobs", async () => {
     const pool = new Pool(2);

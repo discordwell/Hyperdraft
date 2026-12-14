@@ -14,15 +14,15 @@ import { basename, join } from "node:path";
 import { threadId } from "node:worker_threads";
 import { STALE_MS, lockDir, readHolders, removeHolder, withMutex, writeHolder } from "./folder.ts";
 import type { Holder } from "./folder.ts";
-import { shares } from "./shares.ts";
+import { type ClaimKind, kindOf, shares } from "./shares.ts";
 import type { Share } from "./shares.ts";
 
 export { STALE_MS, lockDir } from "./folder.ts";
 export type { Holder } from "./folder.ts";
-export { shares } from "./shares.ts";
+export { CLAIM_KINDS, kindOf, shares } from "./shares.ts";
 export { BROWSER_COVER_ENV, browserDir, browserHolders, browserSlots, openInSlot, withBrowser } from "./browsers.ts";
 export type { Closes } from "./browsers.ts";
-export type { Claim, Share } from "./shares.ts";
+export type { Claim, ClaimKind, Share } from "./shares.ts";
 
 /** How often a lease reads the folder. A dead holder's slots go to a waiter within one poll. */
 export const POLL_MS = 100;
@@ -41,6 +41,12 @@ const patience = (): number => {
 };
 /** The env var that tells a process its parent's lease covers it (withSlots). */
 export const COVER_ENV = "YARD_LOCK_COVER";
+/** The env var that says what a process's claims are for (shares.ts ClaimKind): `stage-end` from a stage's end,
+ * `measure` from a measuring job; absent, `other`. Its children inherit it. */
+export const KIND_ENV = "YARD_LOCK_KIND";
+
+/** What this process's claims are for, from the env. */
+export const envKind = (): ClaimKind => kindOf(process.env[KIND_ENV]);
 
 let fast: number | null = null;
 
@@ -119,6 +125,8 @@ export type LeaseOptions = {
   readonly min?: number;
   /** What the job is, for the folder and the waiting line. Default: the script's name. */
   readonly what?: string;
+  /** What the claim is for (shares.ts ClaimKind). Default: `YARD_LOCK_KIND`, else `other`. */
+  readonly kind?: ClaimKind;
   /** Called with the number of slots each time the lease takes more. Start a worker for each. */
   readonly onGrant?: (added: number) => void;
   /** Called after a poll that finds the lease above its share while another job waits. End idle workers now. */
@@ -165,7 +173,7 @@ export function lease(want: number, opts: LeaseOptions = {}): Lease {
 }
 
 /** Holds `n` slots (its share, at least 1) while `fn` runs, and gives them back after, however `fn` ends. */
-export async function withSlots<T>(n: number, fn: (grant: { readonly slots: number; readonly env: Readonly<Record<string, string>> }) => T | Promise<T>, opts: Pick<LeaseOptions, "what" | "onWait"> = {}): Promise<T> {
+export async function withSlots<T>(n: number, fn: (grant: { readonly slots: number; readonly env: Readonly<Record<string, string>> }) => T | Promise<T>, opts: Pick<LeaseOptions, "what" | "onWait" | "kind"> = {}): Promise<T> {
   const l = lease(n, { ...opts, min: n });
   try {
     const slots = await l.ready();
@@ -199,6 +207,7 @@ function waitingLine(l: Held, hs: readonly Holder[], cap: number): string {
 class Held implements Lease {
   readonly id: string;
   readonly what: string;
+  readonly kind: ClaimKind;
   private wanted: number;
   private readonly min: number;
   private holding = 0;
@@ -223,6 +232,7 @@ class Held implements Lease {
     this.opts = opts;
     this.id = `${process.pid}-${threadId}-${++seq}-${Math.random().toString(36).slice(2, 8)}`;
     this.what = opts.what ?? basename(process.argv[1] ?? "node");
+    this.kind = opts.kind ?? envKind();
     this.wanted = want;
     this.min = Math.max(1, Math.min(Math.floor(opts.min ?? 1), want));
     try {
@@ -318,7 +328,7 @@ class Held implements Lease {
   }
 
   private holder(): Holder {
-    return { id: this.id, pid: process.pid, thread: threadId, want: this.wanted, min: this.min, held: this.holding, since: this.since, what: this.what };
+    return { id: this.id, pid: process.pid, thread: threadId, want: this.wanted, min: this.min, held: this.holding, since: this.since, what: this.what, kind: this.kind };
   }
 
   /**
