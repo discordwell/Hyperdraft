@@ -66,7 +66,8 @@ describe("which stages go round, and how", () => {
     ]);
     expect(plan.to).toEqual(["T2", "T6"]);
     expect(plan.notYet).toContain("A1");
-    expect(launchOrder(plan)).toEqual([["T2"], ["T6"], ["T3"], ["T4"], ["T5"], ["T7"], ["T8"]]);
+    // The slice needs the mechanic in text and the style, not the probes (LN381): the two launch side by side.
+    expect(launchOrder(plan)).toEqual([["T2"], ["T6"], ["T3"], ["T4"], ["T5", "T7"], ["T8"]]);
   });
 
   it("refuses a named stage that never ran, a kept stage nothing sends round, and a send-back that keeps everything", () => {
