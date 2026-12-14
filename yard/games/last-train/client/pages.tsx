@@ -102,17 +102,26 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number;
   );
 }
 
-/** A card's size to fit `n` cards in a box of `w` by `h`, rows of as many as fit, no larger than `most`. */
-export function fitCards(n: number, w: number, h: number, most: { readonly w: number; readonly h: number }, gap = 8): { readonly w: number; readonly h: number } {
+/** The most cards a row of a page's deck holds. */
+const PER_ROW = 10;
+
+/**
+ * A card's size, and the cards a row holds, to fit `n` cards in a box of `w` by `h`, no larger than `most`. The rows
+ * depend on `n` alone and the size moves with the box a pixel at a time, so a resize never sends a card to another row
+ * (screen.resize-sweep: rows of as many as fit sent a card of the Cash Cow's 575 px up a row in one frame of a drag).
+ */
+export function fitCards(n: number, w: number, h: number, most: { readonly w: number; readonly h: number }, gap = 8): { readonly w: number; readonly h: number; readonly per: number } {
   const ratio = most.h / most.w;
-  for (let cw = most.w; cw >= 48; cw -= 4) {
-    const ch = Math.round(cw * ratio);
-    const per = Math.max(1, Math.floor((w + gap) / (cw + gap)));
-    const rows = Math.ceil(n / per);
-    if (rows * (ch + gap) - gap <= h) return { w: cw, h: ch };
-  }
-  return { w: 48, h: Math.round(48 * ratio) };
+  const rows = Math.max(1, Math.ceil(n / PER_ROW));
+  const per = Math.max(1, Math.ceil(n / rows));
+  const byW = (w - (per - 1) * gap) / per;
+  const byH = ((h + gap) / rows - gap) / ratio;
+  const cw = Math.floor(Math.max(40, Math.min(most.w, byW, byH)));
+  return { w: cw, h: Math.round(cw * ratio), per };
 }
+
+/** A page's deck in rows of `per`: a grid, so the rows hold what `fitCards` says at every width. */
+const rowsOf = (size: { readonly w: number; readonly per: number }, gap = 8): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${size.per}, ${size.w}px)`, justifyContent: "center", gap });
 
 /** A line said on a page, by who says it: the bible's words, drawn as captions are. */
 function Lines(props: { readonly lines: readonly Said[] }) {
@@ -273,7 +282,7 @@ export function Shop(props: Props) {
             <Glyph name="junk" size={20} title="Take a card off your hands" />
             <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice} ${MONEY}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
           </span>
-          <div className="row" data-zone={ZONE.remove} style={{ justifyContent: "center", gap: 8, maxWidth: props.box.size.w - 64 }}>
+          <div data-zone={ZONE.remove} style={rowsOf(deckSize)}>
             {removals.map(({ c, k }) => (
               <OfferedCard key={c.uid} face={c} uid={c.uid as unknown as number} actionKey={k} zone={ZONE.remove} w={deckSize.w} h={deckSize.h} tip={{ title: `Remove ${c.name} for ${s.removalPrice} ${MONEY}`, line: "Gone from your deck for good." }} why={{ title: c.name, line: "She can't take this one." }} />
             ))}
@@ -323,7 +332,7 @@ export function Shed(props: Props) {
   const size = fitCards(ups.length, props.box.size.w - 64, props.box.size.h - BAR_H - 120, CARD);
   return (
     <Page {...props} region="shed">
-      <div className="row" data-zone={ZONE.shed} style={{ justifyContent: "center", gap: 8, maxWidth: props.box.size.w - 48 }}>
+      <div data-zone={ZONE.shed} style={rowsOf(size)}>
         {ups.map((c) => (
           <OfferedCard key={c.uid} face={c} uid={c.uid as unknown as number} actionKey={key(c.uid as unknown as number)} zone={ZONE.shed} w={size.w} h={size.h} tip={{ title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }} why={{ title: c.name, line: "Not now." }} />
         ))}

@@ -317,11 +317,19 @@ const outside = (a: Rect, within: Rect): number => a.w * a.h - overlap(a, within
 const signBox = (at: Point, side: "right" | "left"): Rect => ({ x: side === "right" ? at.x - DISC / 2 : at.x - DISC / 2 - GAP - LABEL_W, y: at.y - DISC / 2, w: DISC + GAP + LABEL_W, h: DISC });
 
 /**
- * Where everything on the chart stands, in design px of the page (pure: the same size and input give the same plan).
- * Today's stretch of line is three times as long as any other, so its sidings have room; each sign stands clear of
- * every station, label, the boss, the key and every other sign where the paper has room for it.
+ * The design boxes the shell draws a page in run from 1024 by 768 to 1440 by 900 (shell layout/screens.ts `NARROW`,
+ * `WIDE`): its corners and middle. The sidings' spacing, shift and sides are chosen once over these, from the input alone,
+ * so a sign moves only as far as the window does (screen.resize-sweep: chosen again at each size, a sign jumped 173 px
+ * across its station between two frames of a drag, when a nearer size picked another shift or side).
  */
-export function chartPlan(size: { readonly w: number; readonly h: number }, input: ChartInput): ChartPlan {
+const BOXES: readonly { readonly w: number; readonly h: number }[] = [1024, 1128, 1232, 1280, 1336, 1440].flatMap((w) => [768, 834, 900].map((h) => ({ w, h })));
+/** Room kept round each sign when the sidings are chosen, so a choice clear at every box of `BOXES` is clear between them. */
+const SIGN_ROOM = 4;
+
+/** The chart's line and fixed parts at one size: everything but today's sidings. */
+type Frame = Omit<ChartPlan, "lanes"> & { readonly mid: Point; readonly fixed: readonly Rect[]; readonly inner: Rect };
+
+function frameOf(size: { readonly w: number; readonly h: number }, input: ChartInput): Frame {
   const paper: Rect = { x: PAD, y: input.top + PAD / 2, w: size.w - 2 * PAD, h: size.h - input.top - input.bottom - PAD };
   const n = Math.max(2, input.days);
   const today = Math.max(1, Math.min(n, input.today));
@@ -361,37 +369,81 @@ export function chartPlan(size: { readonly w: number; readonly h: number }, inpu
   const keyZone: Rect = { x: key.x, y: key.y - 2 * DISC - 8, w: key.w, h: key.h + 2 * DISC + 8 };
   const fixed: Rect[] = [...stations.map((s) => around(s, STATION + 8, STATION + 8)), ...labels.map((l) => l.box), boss, bossLabel, keyZone, title, engine];
   const inner: Rect = { x: paper.x + 6, y: paper.y + 6, w: paper.w - 12, h: paper.h - 12 };
-  const k = input.lanes;
-  const lanesAt = (spacing: number, shift: number): Lane[] =>
-    Array.from({ length: k }, (_, i) => {
-      const offset = (input.runOn ? -i * spacing : ((k - 1) / 2 - i) * spacing) + (input.runOn && i === 0 ? 0 : shift);
-      const at = add(mid, v, offset);
-      const prefer: "right" | "left" = offset >= 0 ? "right" : "left";
-      const other: "right" | "left" = prefer === "right" ? "left" : "right";
-      const side = outside(signBox(at, prefer), inner) > 0 && outside(signBox(at, other), inner) === 0 ? other : prefer;
-      return { at, side, box: signBox(at, side), offset };
-    });
-  const cost = (lanes: readonly Lane[]): number => {
-    let c = 0;
-    for (const [i, l] of lanes.entries()) {
-      c += outside(l.box, inner) * 4;
-      for (const f of fixed) c += overlap(l.box, f);
-      for (const o of lanes.slice(i + 1)) c += overlap(l.box, o.box) * 2;
-    }
-    return c;
-  };
-  let best: { lanes: Lane[]; cost: number; rank: number } | null = null;
-  for (const spacing of [104, 92, 80, 70, 62]) {
-    for (const step of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10, 12, -12]) {
-      const lanes = lanesAt(spacing, step * 20);
-      const c = cost(lanes);
-      const rank = Math.abs(step) + (104 - spacing) / 6;
-      if (best === null || c < best.cost || (c === best.cost && rank < best.rank)) best = { lanes, cost: c, rank };
-      if (c === 0) break;
-    }
-    if (best !== null && best.cost === 0) break;
+  return { paper, stations, labels, boss, bossLabel, key, engine, title, u, v, mid, fixed, inner };
+}
+
+/** Today's sidings at one size, by the choice made for every size: each lane's offset off the line and the side of its label. */
+function lanesAt(f: Frame, offsets: readonly number[], sides: readonly ("right" | "left")[]): Lane[] {
+  return offsets.map((offset, i) => {
+    const at = add(f.mid, f.v, offset);
+    const side = sides[i]!;
+    return { at, side, box: signBox(at, side), offset };
+  });
+}
+
+/** How far today's sidings at one size fall off the paper or over the chart's other parts and each other. */
+function costAt(f: Frame, lanes: readonly Lane[]): number {
+  const roomy = (r: Rect): Rect => ({ x: r.x - SIGN_ROOM, y: r.y - SIGN_ROOM, w: r.w + 2 * SIGN_ROOM, h: r.h + 2 * SIGN_ROOM });
+  let c = 0;
+  for (const [i, l] of lanes.entries()) {
+    const box = roomy(l.box);
+    c += outside(l.box, f.inner) * 4;
+    for (const x of f.fixed) c += overlap(box, x);
+    for (const o of lanes.slice(i + 1)) c += overlap(box, o.box) * 2;
   }
-  return { paper, stations, lanes: best?.lanes ?? [], labels, boss, bossLabel, key, engine, title, u, v };
+  return c;
+}
+
+type Sidings = { readonly offsets: readonly number[]; readonly sides: readonly ("right" | "left")[] };
+const popcount = (m: number): number => (m === 0 ? 0 : (m & 1) + popcount(m >> 1));
+const CHOSEN = new Map<string, Sidings>();
+
+/**
+ * Today's sidings for an input, chosen over every design box at once (`BOXES`): the widest spacing and the least shift
+ * that keeps every sign clear at all of them, each label on the side its offset prefers unless that side leaves the
+ * paper at some box and the other does not. Pure, and the same at every size of the window.
+ */
+function sidingsOf(input: ChartInput): Sidings {
+  const memo = JSON.stringify(input);
+  const had = CHOSEN.get(memo);
+  if (had !== undefined) return had;
+  const frames = BOXES.map((b) => frameOf(b, input));
+  const k = input.lanes;
+  const offsetsOf = (spacing: number, shift: number): number[] =>
+    Array.from({ length: k }, (_, i) => (input.runOn ? -i * spacing : ((k - 1) / 2 - i) * spacing) + (input.runOn && i === 0 ? 0 : shift));
+  // Each label on the side its offset prefers; then, where that is not clear everywhere, each lane's label turned in
+  // turn, then every turn of them, until the sidings stand clear at every box.
+  const preferred = (offsets: readonly number[]): ("right" | "left")[] => offsets.map((offset) => (offset >= 0 ? "right" : "left"));
+  const turned = (sides: readonly ("right" | "left")[], mask: number): ("right" | "left")[] => sides.map((x, i) => ((mask >> i) & 1 ? (x === "right" ? "left" : "right") : x));
+  const masks = Array.from({ length: 1 << k }, (_, m) => m).sort((a, b) => popcount(a) - popcount(b) || a - b);
+  let best: { s: Sidings; cost: number; rank: number } | null = null;
+  search: for (const spacing of [104, 92, 80, 70, 62, 56, 50, 116, 128]) {
+    for (const step of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
+      const offsets = offsetsOf(spacing, step * 10);
+      for (const mask of masks) {
+        const sides = turned(preferred(offsets), mask);
+        const c = frames.reduce((sum, f) => sum + costAt(f, lanesAt(f, offsets, sides)), 0);
+        const rank = Math.abs(step) / 2 + (104 - spacing) / 6 + popcount(mask);
+        if (best === null || c < best.cost || (c === best.cost && rank < best.rank)) best = { s: { offsets, sides }, cost: c, rank };
+        if (c === 0) break search;
+      }
+    }
+  }
+  const s = best?.s ?? { offsets: [], sides: [] };
+  CHOSEN.set(memo, s);
+  return s;
+}
+
+/**
+ * Where everything on the chart stands, in design px of the page (pure: the same size and input give the same plan).
+ * Today's stretch of line is three times as long as any other, so its sidings have room; each sign stands clear of
+ * every station, label, the boss, the key and every other sign where the paper has room for it, at every design box.
+ */
+export function chartPlan(size: { readonly w: number; readonly h: number }, input: ChartInput): ChartPlan {
+  const f = frameOf(size, input);
+  const { offsets, sides } = sidingsOf(input);
+  const { paper, stations, labels, boss, bossLabel, key, engine, title, u, v } = f;
+  return { paper, stations, lanes: lanesAt(f, offsets, sides), labels, boss, bossLabel, key, engine, title, u, v };
 }
 
 // ---- the chart, drawn ------------------------------------------------------------------------------------------------

@@ -238,6 +238,43 @@ describe("the chart's plan", () => {
         }
   });
 
+  // The early slice's resize sweep (2026-12-14): the sidings were chosen again at each size, so between two frames of a
+  // window dragged from 1382 to 1396 wide a way's sign jumped 173 px across its station (another shift, another side).
+  // Every sign moves only as far as the box does, over every design box the shell draws, and stays clear at each.
+  it("moves each way's sign only as far as the window, and keeps it clear at every design box", () => {
+    const sizes: { w: number; h: number }[] = [];
+    for (let t = 0; t <= 1; t += 1 / 104) sizes.push({ w: Math.round(1024 + 416 * t), h: Math.round(768 + 132 * t) });
+    for (let w = 1024; w <= 1440; w += 8) sizes.push({ w, h: 768 }, { w, h: 900 });
+    for (let today = 1; today <= 5; today++)
+      for (let lanes = 1; lanes <= 5; lanes++)
+        for (const runOn of [false, true]) {
+          // One way on is the cold open's day (its stops shut, 2 lanes) or a day a lead must be followed (its other leads
+          // shut too): at most 3 lanes on a later day.
+          if (runOn && (lanes < 2 || lanes > (today === 1 ? 2 : 3))) continue;
+          const input = { days: 6, today, lanes, runOn, named: today + 1 < 6 ? [today + 1] : [], keyRows: 6, top: 36, bottom: 0 };
+          let was: ReturnType<typeof chartPlan> | null = null;
+          let wasSize = sizes[0]!;
+          for (const size of sizes) {
+            const p = chartPlan(size, input);
+            const where = `${size.w}x${size.h} day ${today}, ${lanes} ways${runOn ? ", one way on" : ""}`;
+            if (was !== null && Math.abs(size.w - wasSize.w) + Math.abs(size.h - wasSize.h) <= 16) {
+              const room = Math.abs(size.w - wasSize.w) + Math.abs(size.h - wasSize.h) + 2;
+              for (const [i, l] of p.lanes.entries()) {
+                const o = was.lanes[i]!.box;
+                expect(Math.abs(l.box.x - o.x) + Math.abs(l.box.y - o.y), `${where}: sign ${i} jumped`).toBeLessThanOrEqual(room);
+              }
+            }
+            const stops = p.stations.map((s) => ({ x: s.x - 16, y: s.y - 16, w: 32, h: 32 }));
+            for (const [i, l] of p.lanes.entries()) {
+              for (const t of [...stops, ...p.labels.map((x) => x.box), p.boss, p.bossLabel, p.key, p.engine, p.title]) expect(overlap(l.box, t), `${where}: sign ${i} over ${JSON.stringify(t)}`).toBe(0);
+              for (const o of p.lanes.slice(i + 1)) expect(overlap(l.box, o.box), `${where}: signs overlap`).toBe(0);
+            }
+            was = p;
+            wasSize = size;
+          }
+        }
+  });
+
   it("climbs from the bottom right to the top left, one station a day (T6 referee finding 5)", () => {
     const p = chartPlan(box(1440, 900).size, { days: 6, today: 2, lanes: 3, runOn: false, named: [], keyRows: 4, top: 36, bottom: 0 });
     expect(p.stations).toHaveLength(6);

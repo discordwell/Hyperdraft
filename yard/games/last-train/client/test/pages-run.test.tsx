@@ -20,7 +20,7 @@ import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { RunPage } from "../chart.tsx";
-import { Ending, Rest, Reward, Shed, Shop, over, panelKey, route } from "../pages.tsx";
+import { Ending, Rest, Reward, Shed, Shop, fitCards, over, panelKey, route } from "../pages.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
@@ -282,5 +282,26 @@ describe("the act seam", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
     expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
     expect(panelKey("scene/a1-close")).toBe("panel/a1_close");
+  });
+});
+
+// The early slice's resize sweep (2026-12-14): the Cash Cow's deck was laid in rows of as many cards as fit, so a window
+// dragged a few pixels wider sent a card 575 px up a row in one frame, and the card's size stepped 4 px at a time. The
+// rows now hold a count set by the deck alone, and the size follows the box a pixel at a time.
+describe("a page's deck as the window is dragged", () => {
+  it("keeps every card in its row and grows each card no faster than the box", () => {
+    for (const n of [3, 8, 10, 11, 16, 23, 31]) {
+      let was: ReturnType<typeof fitCards> | null = null;
+      for (let w = 900; w <= 1400; w += 2) {
+        const got = fitCards(n, w, 380, { w: 96, h: 134 });
+        if (was !== null) {
+          expect(Math.abs(got.w - was.w), `${n} cards at ${w}: the card jumped a size`).toBeLessThanOrEqual(2);
+          expect(got.per, `${n} cards at ${w}: a card changed rows`).toBe(was.per);
+        }
+        expect(got.per * got.w + (got.per - 1) * 8, `${n} cards at ${w}: the row is wider than the box`).toBeLessThanOrEqual(w);
+        expect(Math.ceil(n / got.per) * (got.h + 8) - 8, `${n} cards at ${w}: the rows are taller than the box`).toBeLessThanOrEqual(380 + 1);
+        was = got;
+      }
+    }
   });
 });
