@@ -31,8 +31,10 @@ would send). The person's ``player_id`` is in every body.
 How the walk waits: ``/start`` runs as a task beside the walk, because the transport answers a request
 only once its background task is done, and in most games that task runs the game loop until the game
 ends. The walk yields to it until it has ended (Cats, Clankers, SCP: requests drive the game) or the
-session waits on the person (a pending action, choice or mulligan future); a game's ``settle`` then
-returns once the person decides again, for SCP by awaiting the bot turn End Turn leaves running. A loop
+session waits on the person (``waits_on_person``: a pending action, choice or mulligan future); a game's
+``settle`` then returns once the person decides again: for SCP by awaiting the bot turn End Turn leaves
+running, for a game whose loop runs in ``/start``'s task by yielding until ``waits_on_person`` or the
+session is finished. Neither waits on a clock, so a walk orders its events the same way each run. A loop
 still running at the end is cancelled. In a game whose loop ends inside ``/start``'s task, that task
 archives the finished match's replay under ``storage/replays``: its ``running`` turns that off.
 
@@ -312,7 +314,7 @@ class _Walk:
         self.start_task = asyncio.ensure_future(self.client.post(f"/api/match/{self.session.id}/start"))
         loop = asyncio.get_running_loop()
         deadline = loop.time() + START_TIMEOUT_S
-        while not self.start_task.done() and not _waits_on_person(self.session, self.person):
+        while not self.start_task.done() and not waits_on_person(self.session, self.person):
             if loop.time() > deadline:
                 raise self.fault("exception", f"POST /start neither ended nor waited on the person in "
                                  f"{START_TIMEOUT_S:.0f} s")
@@ -394,7 +396,7 @@ class _Walk:
                 "person": body["person"], "states": body["states"], "end": body["end"]}
 
 
-def _waits_on_person(session: Any, person: str) -> bool:
+def waits_on_person(session: Any, person: str) -> bool:
     """The server's game loop waits on the person: an action, a choice or a keep-or-mulligan answer."""
     pending = ((session._pending_action_future, session._pending_player_id),
                (session._pending_choice_future, session._pending_choice_player_id),
