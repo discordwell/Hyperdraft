@@ -39,6 +39,25 @@ from src.cards.hearthstone.warrior import ARMORSMITH
 from src.cards.hearthstone.paladin import SWORD_OF_JUSTICE
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -83,12 +102,13 @@ def play_from_hand(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -96,7 +116,8 @@ def activate_hero_power(game, player, hp_effect):
     """Activate a hero power by calling its effect and emitting events."""
     hp_obj = game.state.objects.get(player.hero_power_id)
     if hp_obj:
-        events = hp_effect(hp_obj, game.state)
+        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
+            events = hp_effect(hp_obj, game.state)
         for e in events:
             game.emit(e)
     return hp_obj
@@ -174,7 +195,7 @@ class TestLesserHeal:
         hp_obj = game.state.objects.get(p1.hero_power_id)
         events = lesser_heal_effect(hp_obj, game.state)
 
-        # Effect returns empty list when at max HP
+        # With no target named, the effect does nothing.
         assert len(events) == 0
 
     def test_lesser_heal_with_auchenai(self):
@@ -468,7 +489,8 @@ class TestTotemicCall:
 
         # Only Wrath of Air Totem should be available
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        events = totemic_call_effect(hp_obj, game.state)
+        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
+            events = totemic_call_effect(hp_obj, game.state)
 
         assert len(events) == 1
         assert events[0].payload['token']['name'] == 'Wrath of Air Totem'
@@ -486,7 +508,8 @@ class TestTotemicCall:
         make_obj(game, WRATH_OF_AIR_TOTEM, p1)
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        events = totemic_call_effect(hp_obj, game.state)
+        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
+            events = totemic_call_effect(hp_obj, game.state)
 
         assert len(events) == 0
 
@@ -521,7 +544,9 @@ class TestTotemicCall:
             name=FROSTBOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=FROSTBOLT.characteristics, card_def=FROSTBOLT
         )
-        events = FROSTBOLT.spell_effect(spell_obj, game.state, [p2.hero_id])
+        named, choice = _named(game.state, spell_obj, [p2.hero_id])
+        with playing(game.state, spell_obj.id, named, choice):
+            events = FROSTBOLT.spell_effect(spell_obj, game.state, named)
         for e in events:
             game.emit(e)
 
@@ -541,14 +566,14 @@ class TestHeroPowerEdgeCases:
 
         p1.hero_power_used = False
         result = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result is True
         assert p1.hero_power_used is True
 
         # Second use should fail
         result2 = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result2 is False
 
@@ -559,7 +584,7 @@ class TestHeroPowerEdgeCases:
         p1.mana_crystals_available = 1  # Not enough (costs 2)
 
         result = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result is False
 
@@ -571,6 +596,6 @@ class TestHeroPowerEdgeCases:
         p1.hero_power_used = False
 
         asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert p1.mana_crystals_available == 8  # 10 - 2

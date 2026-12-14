@@ -64,6 +64,25 @@ from src.cards.hearthstone.priest import (
 )
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -152,7 +171,9 @@ def test_kill_command_deals_3_without_beast():
         name=KILL_COMMAND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
     )
-    events = KILL_COMMAND.spell_effect(kc_obj, game.state, targets=[p2.hero_id])
+    named, choice = _named(game.state, kc_obj, targets=[p2.hero_id])
+    with playing(game.state, kc_obj.id, named, choice):
+        events = KILL_COMMAND.spell_effect(kc_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -170,7 +191,9 @@ def test_kill_command_deals_5_with_beast():
         name=KILL_COMMAND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
     )
-    events = KILL_COMMAND.spell_effect(kc_obj, game.state, targets=[p2.hero_id])
+    named, choice = _named(game.state, kc_obj, targets=[p2.hero_id])
+    with playing(game.state, kc_obj.id, named, choice):
+        events = KILL_COMMAND.spell_effect(kc_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -194,7 +217,9 @@ def test_mortal_coil_draws_on_kill():
         name=MORTAL_COIL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=MORTAL_COIL.characteristics, card_def=MORTAL_COIL
     )
-    events = MORTAL_COIL.spell_effect(mc_obj, game.state, targets=None)
+    named, choice = _named(game.state, mc_obj, targets=None)
+    with playing(game.state, mc_obj.id, named, choice):
+        events = MORTAL_COIL.spell_effect(mc_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -215,7 +240,9 @@ def test_mortal_coil_no_draw_on_survive():
         name=MORTAL_COIL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=MORTAL_COIL.characteristics, card_def=MORTAL_COIL
     )
-    events = MORTAL_COIL.spell_effect(mc_obj, game.state, targets=None)
+    named, choice = _named(game.state, mc_obj, targets=None)
+    with playing(game.state, mc_obj.id, named, choice):
+        events = MORTAL_COIL.spell_effect(mc_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -235,7 +262,9 @@ def test_execute_only_works_on_damaged():
         name=EXECUTE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=EXECUTE.characteristics, card_def=EXECUTE
     )
-    events = EXECUTE.spell_effect(ex_obj, game.state, targets=None)
+    named, choice = _named(game.state, ex_obj, targets=None)
+    with playing(game.state, ex_obj.id, named, choice):
+        events = EXECUTE.spell_effect(ex_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -257,7 +286,9 @@ def test_execute_destroys_damaged_minion():
         name=EXECUTE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=EXECUTE.characteristics, card_def=EXECUTE
     )
-    events = EXECUTE.spell_effect(ex_obj, game.state, targets=None)
+    named, choice = _named(game.state, ex_obj, targets=None)
+    with playing(game.state, ex_obj.id, named, choice):
+        events = EXECUTE.spell_effect(ex_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -284,12 +315,13 @@ def test_big_game_hunter_destroys_7plus_attack():
         name=BIG_GAME_HUNTER.name, owner_id=p1.id, zone=ZoneType.HAND,
         characteristics=BIG_GAME_HUNTER.characteristics, card_def=BIG_GAME_HUNTER
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': bgh.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-        source=bgh.id
-    ))
+    with playing(game.state, bgh.id, *_named(game.state, game.state.objects[bgh.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': bgh.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=bgh.id
+        ))
 
     # Check for destroy events targeting the golem
     destroy_events = [e for e in game.state.event_log
@@ -316,7 +348,9 @@ def test_soulfire_deals_damage_and_discards():
         name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
     )
-    events = SOULFIRE.spell_effect(sf_obj, game.state, targets=None)
+    named, choice = _named(game.state, sf_obj, targets=None)
+    with playing(game.state, sf_obj.id, named, choice):
+        events = SOULFIRE.spell_effect(sf_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -344,7 +378,9 @@ def test_soulfire_empty_hand_no_discard():
         name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
     )
-    events = SOULFIRE.spell_effect(sf_obj, game.state, targets=None)
+    named, choice = _named(game.state, sf_obj, targets=None)
+    with playing(game.state, sf_obj.id, named, choice):
+        events = SOULFIRE.spell_effect(sf_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -364,7 +400,9 @@ def test_hellfire_damages_all_including_own():
         name=HELLFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=HELLFIRE.characteristics, card_def=HELLFIRE
     )
-    events = HELLFIRE.spell_effect(hf_obj, game.state, targets=None)
+    named, choice = _named(game.state, hf_obj, targets=None)
+    with playing(game.state, hf_obj.id, named, choice):
+        events = HELLFIRE.spell_effect(hf_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -388,7 +426,9 @@ def test_equality_sets_all_minions_to_1_hp():
         name=EQUALITY.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=EQUALITY.characteristics, card_def=EQUALITY
     )
-    events = EQUALITY.spell_effect(eq_obj, game.state, targets=None)
+    named, choice = _named(game.state, eq_obj, targets=None)
+    with playing(game.state, eq_obj.id, named, choice):
+        events = EQUALITY.spell_effect(eq_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -411,7 +451,9 @@ def test_equality_plus_consecration_board_clear():
         name=EQUALITY.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=EQUALITY.characteristics, card_def=EQUALITY
     )
-    events = EQUALITY.spell_effect(eq_obj, game.state, targets=None)
+    named, choice = _named(game.state, eq_obj, targets=None)
+    with playing(game.state, eq_obj.id, named, choice):
+        events = EQUALITY.spell_effect(eq_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -420,7 +462,9 @@ def test_equality_plus_consecration_board_clear():
         name=CONSECRATION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=CONSECRATION.characteristics, card_def=CONSECRATION
     )
-    events = CONSECRATION.spell_effect(con_obj, game.state, targets=None)
+    named, choice = _named(game.state, con_obj, targets=None)
+    with playing(game.state, con_obj.id, named, choice):
+        events = CONSECRATION.spell_effect(con_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -476,7 +520,9 @@ def test_holy_nova_heals_and_damages():
         name=HOLY_NOVA.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=HOLY_NOVA.characteristics, card_def=HOLY_NOVA
     )
-    events = HOLY_NOVA.spell_effect(hn_obj, game.state, targets=None)
+    named, choice = _named(game.state, hn_obj, targets=None)
+    with playing(game.state, hn_obj.id, named, choice):
+        events = HOLY_NOVA.spell_effect(hn_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -497,7 +543,9 @@ def test_shadow_word_pain_destroys_low_attack():
         name=SHADOW_WORD_PAIN.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=SHADOW_WORD_PAIN.characteristics, card_def=SHADOW_WORD_PAIN
     )
-    events = SHADOW_WORD_PAIN.spell_effect(swp_obj, game.state, targets=None)
+    named, choice = _named(game.state, swp_obj, targets=None)
+    with playing(game.state, swp_obj.id, named, choice):
+        events = SHADOW_WORD_PAIN.spell_effect(swp_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -517,7 +565,9 @@ def test_shadow_word_death_destroys_high_attack():
         name=SHADOW_WORD_DEATH.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=SHADOW_WORD_DEATH.characteristics, card_def=SHADOW_WORD_DEATH
     )
-    events = SHADOW_WORD_DEATH.spell_effect(swd_obj, game.state, targets=None)
+    named, choice = _named(game.state, swd_obj, targets=None)
+    with playing(game.state, swd_obj.id, named, choice):
+        events = SHADOW_WORD_DEATH.spell_effect(swd_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -542,7 +592,9 @@ def test_bloodlust_buffs_all_friendly_minions():
         name=BLOODLUST.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=BLOODLUST.characteristics, card_def=BLOODLUST
     )
-    events = BLOODLUST.spell_effect(bl_obj, game.state, targets=None)
+    named, choice = _named(game.state, bl_obj, targets=None)
+    with playing(game.state, bl_obj.id, named, choice):
+        events = BLOODLUST.spell_effect(bl_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -568,12 +620,13 @@ def test_knife_juggler_triggers_on_summon():
         name=WISP.name, owner_id=p1.id, zone=ZoneType.HAND,
         characteristics=WISP.characteristics, card_def=WISP
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': wisp.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-        source=wisp.id
-    ))
+    with playing(game.state, wisp.id, *_named(game.state, game.state.objects[wisp.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': wisp.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=wisp.id
+        ))
 
     # KJ should have thrown a knife (1 damage)
     damage_events = [e for e in game.state.event_log
@@ -598,7 +651,9 @@ def test_armorsmith_multiple_damage_events():
         name=WHIRLWIND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=WHIRLWIND.characteristics, card_def=WHIRLWIND
     )
-    events = WHIRLWIND.spell_effect(ww_obj, game.state, targets=None)
+    named, choice = _named(game.state, ww_obj, targets=None)
+    with playing(game.state, ww_obj.id, named, choice):
+        events = WHIRLWIND.spell_effect(ww_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -624,7 +679,9 @@ def test_frothing_berserker_grows_from_any_damage():
         name=WHIRLWIND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=WHIRLWIND.characteristics, card_def=WHIRLWIND
     )
-    events = WHIRLWIND.spell_effect(ww_obj, game.state, targets=None)
+    named, choice = _named(game.state, ww_obj, targets=None)
+    with playing(game.state, ww_obj.id, named, choice):
+        events = WHIRLWIND.spell_effect(ww_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -654,7 +711,9 @@ def test_battle_rage_draws_per_damaged_friendly():
         name=BATTLE_RAGE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=BATTLE_RAGE.characteristics, card_def=BATTLE_RAGE
     )
-    events = BATTLE_RAGE.spell_effect(br_obj, game.state, targets=None)
+    named, choice = _named(game.state, br_obj, targets=None)
+    with playing(game.state, br_obj.id, named, choice):
+        events = BATTLE_RAGE.spell_effect(br_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -675,12 +734,13 @@ def test_cruel_taskmaster_damages_and_buffs():
         name=CRUEL_TASKMASTER.name, owner_id=p1.id, zone=ZoneType.HAND,
         characteristics=CRUEL_TASKMASTER.characteristics, card_def=CRUEL_TASKMASTER
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': ct.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-        source=ct.id
-    ))
+    with playing(game.state, ct.id, *_named(game.state, game.state.objects[ct.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': ct.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=ct.id
+        ))
 
     # The battlecry should have triggered - check for damage event
     damage_events = [e for e in game.state.event_log
@@ -754,12 +814,13 @@ def test_leeroy_summons_whelps_for_opponent():
         name=LEEROY_JENKINS.name, owner_id=p1.id, zone=ZoneType.HAND,
         characteristics=LEEROY_JENKINS.characteristics, card_def=LEEROY_JENKINS
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': leeroy.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-        source=leeroy.id
-    ))
+    with playing(game.state, leeroy.id, *_named(game.state, game.state.objects[leeroy.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': leeroy.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=leeroy.id
+        ))
 
     # Should have created Whelp tokens for the opponent
     token_events = [e for e in game.state.event_log

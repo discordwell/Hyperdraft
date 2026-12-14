@@ -44,6 +44,25 @@ from src.cards.hearthstone.warlock import (
 from src.cards.hearthstone.mage import ARCANE_EXPLOSION, FIREBALL
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -88,12 +107,13 @@ def play_from_hand(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -140,7 +160,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets)
+    named, choice = _named(game.state, obj, targets)
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     return obj
@@ -327,7 +349,9 @@ def test_divine_spirit_inner_fire_combo():
         name=INNER_FIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=INNER_FIRE.characteristics, card_def=INNER_FIRE
     )
-    events = INNER_FIRE.spell_effect(inner_obj, game.state, targets=None)
+    named, choice = _named(game.state, inner_obj, targets=None)
+    with playing(game.state, inner_obj.id, named, choice):
+        events = INNER_FIRE.spell_effect(inner_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -592,7 +616,9 @@ def test_malygos_spell_damage_five():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj, targets=None)
+    with playing(game.state, ae_obj.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
     for e in events:
         game.emit(e)
 

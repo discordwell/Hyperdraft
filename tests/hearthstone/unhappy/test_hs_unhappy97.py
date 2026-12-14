@@ -42,6 +42,25 @@ from src.cards.hearthstone.mage import POLYMORPH
 from src.cards.hearthstone.priest import SILENCE_SPELL
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -77,7 +96,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -188,7 +209,8 @@ class TestHoundmasterBeastTargeting:
         # Create houndmaster and trigger battlecry
         houndmaster_obj = make_obj(game, HOUNDMASTER, p1)
         if HOUNDMASTER.battlecry:
-            events = HOUNDMASTER.battlecry(houndmaster_obj, game.state)
+            with playing(game.state, houndmaster_obj.id, *_named(game.state, houndmaster_obj)):
+                events = HOUNDMASTER.battlecry(houndmaster_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -206,7 +228,8 @@ class TestHoundmasterBeastTargeting:
 
         houndmaster_obj = make_obj(game, HOUNDMASTER, p1)
         if HOUNDMASTER.battlecry:
-            events = HOUNDMASTER.battlecry(houndmaster_obj, game.state)
+            with playing(game.state, houndmaster_obj.id, *_named(game.state, houndmaster_obj)):
+                events = HOUNDMASTER.battlecry(houndmaster_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -310,11 +333,12 @@ class TestStarvingBuzzardDrawTrigger:
 
         # Summon a Beast and emit ZONE_CHANGE event
         raptor = make_obj(game, BLOODFEN_RAPTOR, p1)
-        game.emit(Event(
-            type=EventType.ZONE_CHANGE,
-            payload={'object_id': raptor.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
-            source=raptor.id
-        ))
+        with playing(game.state, raptor.id, *_named(game.state, game.state.objects[raptor.id])):
+            game.emit(Event(
+                type=EventType.ZONE_CHANGE,
+                payload={'object_id': raptor.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
+                source=raptor.id
+            ))
 
         # Check event log for new draw event
         draw_count_after = len([e for e in game.state.event_log if e.type == EventType.DRAW])
@@ -392,11 +416,12 @@ class TestMurlocTidecallerSummonTrigger:
 
         # Summon another Murloc and emit ZONE_CHANGE event
         raider = make_obj(game, MURLOC_RAIDER, p1)
-        game.emit(Event(
-            type=EventType.ZONE_CHANGE,
-            payload={'object_id': raider.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
-            source=raider.id
-        ))
+        with playing(game.state, raider.id, *_named(game.state, game.state.objects[raider.id])):
+            game.emit(Event(
+                type=EventType.ZONE_CHANGE,
+                payload={'object_id': raider.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
+                source=raider.id
+            ))
 
         # Tidecaller should have gained +1 Attack (1 -> 2)
         assert get_power(tidecaller, game.state) == 2
@@ -416,7 +441,8 @@ class TestHungryCrabMurlocTargeting:
 
         crab_obj = make_obj(game, HUNGRY_CRAB, p1)
         if HUNGRY_CRAB.battlecry:
-            events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
+            with playing(game.state, crab_obj.id, *_named(game.state, crab_obj)):
+                events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -439,7 +465,8 @@ class TestHungryCrabMurlocTargeting:
 
         crab_obj = make_obj(game, HUNGRY_CRAB, p1)
         if HUNGRY_CRAB.battlecry:
-            events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
+            with playing(game.state, crab_obj.id, *_named(game.state, crab_obj)):
+                events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -566,7 +593,8 @@ class TestPirateSynergies:
 
         raider_obj = make_obj(game, BLOODSAIL_RAIDER, p1)
         if BLOODSAIL_RAIDER.battlecry:
-            events = BLOODSAIL_RAIDER.battlecry(raider_obj, game.state)
+            with playing(game.state, raider_obj.id, *_named(game.state, raider_obj)):
+                events = BLOODSAIL_RAIDER.battlecry(raider_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -606,7 +634,8 @@ class TestPirateSynergies:
 
         corsair_obj = make_obj(game, BLOODSAIL_CORSAIR, p1)
         if BLOODSAIL_CORSAIR.battlecry:
-            events = BLOODSAIL_CORSAIR.battlecry(corsair_obj, game.state)
+            with playing(game.state, corsair_obj.id, *_named(game.state, corsair_obj)):
+                events = BLOODSAIL_CORSAIR.battlecry(corsair_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -637,7 +666,8 @@ class TestDragonSynergies:
 
         drake_obj = make_obj(game, TWILIGHT_DRAKE, p1)
         if TWILIGHT_DRAKE.battlecry:
-            events = TWILIGHT_DRAKE.battlecry(drake_obj, game.state)
+            with playing(game.state, drake_obj.id, *_named(game.state, drake_obj)):
+                events = TWILIGHT_DRAKE.battlecry(drake_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -650,7 +680,8 @@ class TestDragonSynergies:
 
         drake_obj = make_obj(game, AZURE_DRAKE, p1)
         if AZURE_DRAKE.battlecry:
-            events = AZURE_DRAKE.battlecry(drake_obj, game.state)
+            with playing(game.state, drake_obj.id, *_named(game.state, drake_obj)):
+                events = AZURE_DRAKE.battlecry(drake_obj, game.state)
             for e in events:
                 game.emit(e)
 

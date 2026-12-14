@@ -38,6 +38,25 @@ from src.cards.hearthstone.hunter import (
 )
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -69,7 +88,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -140,7 +161,9 @@ class TestSoulfireDiscard:
             name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
         )
-        events = SOULFIRE.spell_effect(soulfire_obj, game.state, [])
+        named, choice = _named(game.state, soulfire_obj, [])
+        with playing(game.state, soulfire_obj.id, named, choice):
+            events = SOULFIRE.spell_effect(soulfire_obj, game.state, named)
 
         # Find the DAMAGE event
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
@@ -162,7 +185,9 @@ class TestSoulfireDiscard:
             name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
         )
-        events = SOULFIRE.spell_effect(soulfire_obj, game.state, [])
+        named, choice = _named(game.state, soulfire_obj, [])
+        with playing(game.state, soulfire_obj.id, named, choice):
+            events = SOULFIRE.spell_effect(soulfire_obj, game.state, named)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) == 1, (
@@ -183,7 +208,9 @@ class TestSoulfireDiscard:
             name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
         )
-        events = SOULFIRE.spell_effect(soulfire_obj, game.state, [])
+        named, choice = _named(game.state, soulfire_obj, [])
+        with playing(game.state, soulfire_obj.id, named, choice):
+            events = SOULFIRE.spell_effect(soulfire_obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         discard_events = [e for e in events if e.type == EventType.DISCARD]
@@ -207,7 +234,8 @@ class TestDoomguardDiscard:
         random.seed(0)
 
         doomguard = make_obj(game, DOOMGUARD, p1)
-        events = DOOMGUARD.battlecry(doomguard, game.state)
+        with playing(game.state, doomguard.id, *_named(game.state, doomguard)):
+            events = DOOMGUARD.battlecry(doomguard, game.state)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) == 2, (
@@ -227,7 +255,8 @@ class TestDoomguardDiscard:
         random.seed(0)
 
         doomguard = make_obj(game, DOOMGUARD, p1)
-        events = DOOMGUARD.battlecry(doomguard, game.state)
+        with playing(game.state, doomguard.id, *_named(game.state, doomguard)):
+            events = DOOMGUARD.battlecry(doomguard, game.state)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) == 1, (
@@ -239,7 +268,8 @@ class TestDoomguardDiscard:
         game, p1, p2 = new_hs_game()
 
         doomguard = make_obj(game, DOOMGUARD, p1)
-        events = DOOMGUARD.battlecry(doomguard, game.state)
+        with playing(game.state, doomguard.id, *_named(game.state, doomguard)):
+            events = DOOMGUARD.battlecry(doomguard, game.state)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) == 0, (
@@ -266,7 +296,8 @@ class TestFlameImpSelfDamage:
         """Flame Imp battlecry should produce a 3-damage event targeting own hero."""
         game, p1, p2 = new_hs_game()
         flame_imp = make_obj(game, FLAME_IMP, p1)
-        events = FLAME_IMP.battlecry(flame_imp, game.state)
+        with playing(game.state, flame_imp.id, *_named(game.state, flame_imp)):
+            events = FLAME_IMP.battlecry(flame_imp, game.state)
 
         assert len(events) == 1, f"Should produce 1 DAMAGE event, got {len(events)}"
         assert events[0].type == EventType.DAMAGE
@@ -281,7 +312,8 @@ class TestFlameImpSelfDamage:
         flame_imp = make_obj(game, FLAME_IMP, p1)
         life_before = p1.life
 
-        events = FLAME_IMP.battlecry(flame_imp, game.state)
+        with playing(game.state, flame_imp.id, *_named(game.state, flame_imp)):
+            events = FLAME_IMP.battlecry(flame_imp, game.state)
         for e in events:
             game.emit(e)
 
@@ -311,7 +343,8 @@ class TestDreadInfernalBattlecry:
         yeti = make_obj(game, CHILLWIND_YETI, p2)
 
         infernal = make_obj(game, DREAD_INFERNAL, p1)
-        events = DREAD_INFERNAL.battlecry(infernal, game.state)
+        with playing(game.state, infernal.id, *_named(game.state, infernal)):
+            events = DREAD_INFERNAL.battlecry(infernal, game.state)
 
         # Should damage both wisp and yeti (but not self)
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
@@ -325,7 +358,8 @@ class TestDreadInfernalBattlecry:
         """Dread Infernal battlecry deals 1 damage to both heroes."""
         game, p1, p2 = new_hs_game()
         infernal = make_obj(game, DREAD_INFERNAL, p1)
-        events = DREAD_INFERNAL.battlecry(infernal, game.state)
+        with playing(game.state, infernal.id, *_named(game.state, infernal)):
+            events = DREAD_INFERNAL.battlecry(infernal, game.state)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         damaged_targets = {e.payload['target'] for e in damage_events}
@@ -338,7 +372,8 @@ class TestDreadInfernalBattlecry:
         game, p1, p2 = new_hs_game()
         wisp = make_obj(game, WISP, p2)
         infernal = make_obj(game, DREAD_INFERNAL, p1)
-        events = DREAD_INFERNAL.battlecry(infernal, game.state)
+        with playing(game.state, infernal.id, *_named(game.state, infernal)):
+            events = DREAD_INFERNAL.battlecry(infernal, game.state)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         for de in damage_events:
@@ -433,7 +468,8 @@ class TestPitLordSelfDamage:
         """Pit Lord battlecry should produce a 5-damage event targeting own hero."""
         game, p1, p2 = new_hs_game()
         pit_lord = make_obj(game, PIT_LORD, p1)
-        events = PIT_LORD.battlecry(pit_lord, game.state)
+        with playing(game.state, pit_lord.id, *_named(game.state, pit_lord)):
+            events = PIT_LORD.battlecry(pit_lord, game.state)
 
         assert len(events) == 1, f"Should produce 1 DAMAGE event, got {len(events)}"
         assert events[0].type == EventType.DAMAGE
@@ -448,7 +484,8 @@ class TestPitLordSelfDamage:
         pit_lord = make_obj(game, PIT_LORD, p1)
         life_before = p1.life
 
-        events = PIT_LORD.battlecry(pit_lord, game.state)
+        with playing(game.state, pit_lord.id, *_named(game.state, pit_lord)):
+            events = PIT_LORD.battlecry(pit_lord, game.state)
         for e in events:
             game.emit(e)
 
@@ -480,7 +517,9 @@ class TestKillCommandBeastConditional:
             name=KILL_COMMAND.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
         )
-        events = KILL_COMMAND.spell_effect(kc_obj, game.state, [target_yeti.id])
+        named, choice = _named(game.state, kc_obj, [target_yeti.id])
+        with playing(game.state, kc_obj.id, named, choice):
+            events = KILL_COMMAND.spell_effect(kc_obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -499,7 +538,9 @@ class TestKillCommandBeastConditional:
             name=KILL_COMMAND.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
         )
-        events = KILL_COMMAND.spell_effect(kc_obj, game.state, [target_yeti.id])
+        named, choice = _named(game.state, kc_obj, [target_yeti.id])
+        with playing(game.state, kc_obj.id, named, choice):
+            events = KILL_COMMAND.spell_effect(kc_obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -518,7 +559,9 @@ class TestKillCommandBeastConditional:
             name=KILL_COMMAND.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
         )
-        events = KILL_COMMAND.spell_effect(kc_obj, game.state, [target_yeti.id])
+        named, choice = _named(game.state, kc_obj, [target_yeti.id])
+        with playing(game.state, kc_obj.id, named, choice):
+            events = KILL_COMMAND.spell_effect(kc_obj, game.state, named)
 
         assert events[0].payload['amount'] == 3, (
             f"Enemy Beast should not count: expected 3 damage, got {events[0].payload['amount']}"
@@ -590,7 +633,8 @@ class TestHoundmasterBeastBuff:
         houndmaster = make_obj(game, HOUNDMASTER, p2)
         random.seed(0)
 
-        events = HOUNDMASTER.battlecry(houndmaster, game.state)
+        with playing(game.state, houndmaster.id, *_named(game.state, houndmaster)):
+            events = HOUNDMASTER.battlecry(houndmaster, game.state)
 
         pt_events = [e for e in events if e.type == EventType.PT_MODIFICATION]
         kw_events = [e for e in events if e.type == EventType.KEYWORD_GRANT]
@@ -611,7 +655,8 @@ class TestHoundmasterBeastBuff:
         yeti = make_obj(game, CHILLWIND_YETI, p2)
         houndmaster = make_obj(game, HOUNDMASTER, p2)
 
-        events = HOUNDMASTER.battlecry(houndmaster, game.state)
+        with playing(game.state, houndmaster.id, *_named(game.state, houndmaster)):
+            events = HOUNDMASTER.battlecry(houndmaster, game.state)
         assert len(events) == 0, (
             f"Houndmaster with no Beast should produce 0 events, got {len(events)}"
         )
@@ -623,7 +668,8 @@ class TestHoundmasterBeastBuff:
         enemy_raptor = make_obj(game, BLOODFEN_RAPTOR, p1)
         houndmaster = make_obj(game, HOUNDMASTER, p2)
 
-        events = HOUNDMASTER.battlecry(houndmaster, game.state)
+        with playing(game.state, houndmaster.id, *_named(game.state, houndmaster)):
+            events = HOUNDMASTER.battlecry(houndmaster, game.state)
         assert len(events) == 0, (
             "Houndmaster should not buff enemy Beast"
         )
@@ -647,7 +693,9 @@ class TestUnleashTheHoundsScaling:
             name=UNLEASH_THE_HOUNDS.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=UNLEASH_THE_HOUNDS.characteristics, card_def=UNLEASH_THE_HOUNDS
         )
-        events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, [])
+        named, choice = _named(game.state, uth_obj, [])
+        with playing(game.state, uth_obj.id, named, choice):
+            events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, named)
 
         token_events = [e for e in events if e.type == EventType.CREATE_TOKEN]
         assert len(token_events) == 3, (
@@ -662,7 +710,9 @@ class TestUnleashTheHoundsScaling:
             name=UNLEASH_THE_HOUNDS.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=UNLEASH_THE_HOUNDS.characteristics, card_def=UNLEASH_THE_HOUNDS
         )
-        events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, [])
+        named, choice = _named(game.state, uth_obj, [])
+        with playing(game.state, uth_obj.id, named, choice):
+            events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, named)
 
         token_events = [e for e in events if e.type == EventType.CREATE_TOKEN]
         assert len(token_events) == 0, (
@@ -678,7 +728,9 @@ class TestUnleashTheHoundsScaling:
             name=UNLEASH_THE_HOUNDS.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=UNLEASH_THE_HOUNDS.characteristics, card_def=UNLEASH_THE_HOUNDS
         )
-        events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, [])
+        named, choice = _named(game.state, uth_obj, [])
+        with playing(game.state, uth_obj.id, named, choice):
+            events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, named)
 
         for e in events:
             token = e.payload['token']
@@ -695,7 +747,9 @@ class TestUnleashTheHoundsScaling:
             name=UNLEASH_THE_HOUNDS.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=UNLEASH_THE_HOUNDS.characteristics, card_def=UNLEASH_THE_HOUNDS
         )
-        events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, [])
+        named, choice = _named(game.state, uth_obj, [])
+        with playing(game.state, uth_obj.id, named, choice):
+            events = UNLEASH_THE_HOUNDS.spell_effect(uth_obj, game.state, named)
 
         token = events[0].payload['token']
         assert token['power'] == 1
@@ -719,7 +773,9 @@ class TestAnimalCompanionRandom:
             name=ANIMAL_COMPANION.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=ANIMAL_COMPANION.characteristics, card_def=ANIMAL_COMPANION
         )
-        events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, [])
+        named, choice = _named(game.state, ac_obj, [])
+        with playing(game.state, ac_obj.id, named, choice):
+            events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, named)
 
         token_events = [e for e in events if e.type == EventType.CREATE_TOKEN]
         assert len(token_events) == 1, (
@@ -737,7 +793,9 @@ class TestAnimalCompanionRandom:
                 name=ANIMAL_COMPANION.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
                 characteristics=ANIMAL_COMPANION.characteristics, card_def=ANIMAL_COMPANION
             )
-            events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, [])
+            named, choice = _named(game.state, ac_obj, [])
+            with playing(game.state, ac_obj.id, named, choice):
+                events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, named)
             if events:
                 token_name = events[0].payload['token']['name']
                 names_seen.add(token_name)
@@ -758,7 +816,9 @@ class TestAnimalCompanionRandom:
                 name=ANIMAL_COMPANION.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
                 characteristics=ANIMAL_COMPANION.characteristics, card_def=ANIMAL_COMPANION
             )
-            events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, [])
+            named, choice = _named(game.state, ac_obj, [])
+            with playing(game.state, ac_obj.id, named, choice):
+                events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, named)
             if events and events[0].payload['token']['name'] == 'Huffer':
                 token = events[0].payload['token']
                 assert token['power'] == 4
@@ -778,7 +838,9 @@ class TestAnimalCompanionRandom:
                 name=ANIMAL_COMPANION.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
                 characteristics=ANIMAL_COMPANION.characteristics, card_def=ANIMAL_COMPANION
             )
-            events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, [])
+            named, choice = _named(game.state, ac_obj, [])
+            with playing(game.state, ac_obj.id, named, choice):
+                events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, named)
             if events and events[0].payload['token']['name'] == 'Misha':
                 token = events[0].payload['token']
                 assert token['power'] == 4
@@ -798,7 +860,9 @@ class TestAnimalCompanionRandom:
                 name=ANIMAL_COMPANION.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
                 characteristics=ANIMAL_COMPANION.characteristics, card_def=ANIMAL_COMPANION
             )
-            events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, [])
+            named, choice = _named(game.state, ac_obj, [])
+            with playing(game.state, ac_obj.id, named, choice):
+                events = ANIMAL_COMPANION.spell_effect(ac_obj, game.state, named)
             if events:
                 token = events[0].payload['token']
                 assert 'Beast' in token['subtypes'], (
@@ -907,7 +971,9 @@ class TestMultiShot:
             name=MULTI_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MULTI_SHOT.characteristics, card_def=MULTI_SHOT
         )
-        events = MULTI_SHOT.spell_effect(ms_obj, game.state, [])
+        named, choice = _named(game.state, ms_obj, [])
+        with playing(game.state, ms_obj.id, named, choice):
+            events = MULTI_SHOT.spell_effect(ms_obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         assert len(damage_events) == 2, (
@@ -925,7 +991,9 @@ class TestMultiShot:
             name=MULTI_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MULTI_SHOT.characteristics, card_def=MULTI_SHOT
         )
-        events = MULTI_SHOT.spell_effect(ms_obj, game.state, [])
+        named, choice = _named(game.state, ms_obj, [])
+        with playing(game.state, ms_obj.id, named, choice):
+            events = MULTI_SHOT.spell_effect(ms_obj, game.state, named)
 
         for e in events:
             if e.type == EventType.DAMAGE:
@@ -942,7 +1010,9 @@ class TestMultiShot:
             name=MULTI_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MULTI_SHOT.characteristics, card_def=MULTI_SHOT
         )
-        events = MULTI_SHOT.spell_effect(ms_obj, game.state, [])
+        named, choice = _named(game.state, ms_obj, [])
+        with playing(game.state, ms_obj.id, named, choice):
+            events = MULTI_SHOT.spell_effect(ms_obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         assert len(damage_events) == 1, (
@@ -958,7 +1028,9 @@ class TestMultiShot:
             name=MULTI_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MULTI_SHOT.characteristics, card_def=MULTI_SHOT
         )
-        events = MULTI_SHOT.spell_effect(ms_obj, game.state, [])
+        named, choice = _named(game.state, ms_obj, [])
+        with playing(game.state, ms_obj.id, named, choice):
+            events = MULTI_SHOT.spell_effect(ms_obj, game.state, named)
 
         assert len(events) == 0, (
             f"Multi-Shot with no enemies should produce 0 events, got {len(events)}"
@@ -975,7 +1047,9 @@ class TestMultiShot:
             name=MULTI_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MULTI_SHOT.characteristics, card_def=MULTI_SHOT
         )
-        events = MULTI_SHOT.spell_effect(ms_obj, game.state, [])
+        named, choice = _named(game.state, ms_obj, [])
+        with playing(game.state, ms_obj.id, named, choice):
+            events = MULTI_SHOT.spell_effect(ms_obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         targets = [e.payload['target'] for e in damage_events]
@@ -1000,7 +1074,9 @@ class TestArcaneShot:
             name=ARCANE_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=ARCANE_SHOT.characteristics, card_def=ARCANE_SHOT
         )
-        events = ARCANE_SHOT.spell_effect(as_obj, game.state, [yeti.id])
+        named, choice = _named(game.state, as_obj, [yeti.id])
+        with playing(game.state, as_obj.id, named, choice):
+            events = ARCANE_SHOT.spell_effect(as_obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -1015,7 +1091,9 @@ class TestArcaneShot:
             name=ARCANE_SHOT.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=ARCANE_SHOT.characteristics, card_def=ARCANE_SHOT
         )
-        events = ARCANE_SHOT.spell_effect(as_obj, game.state, [p1.hero_id])
+        named, choice = _named(game.state, as_obj, [p1.hero_id])
+        with playing(game.state, as_obj.id, named, choice):
+            events = ARCANE_SHOT.spell_effect(as_obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].payload['target'] == p1.hero_id
@@ -1051,7 +1129,9 @@ class TestTracking:
             name=TRACKING.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=TRACKING.characteristics, card_def=TRACKING
         )
-        events = TRACKING.spell_effect(tr_obj, game.state, [])
+        named, choice = _named(game.state, tr_obj, [])
+        with playing(game.state, tr_obj.id, named, choice):
+            events = TRACKING.spell_effect(tr_obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].type == EventType.DRAW
@@ -1065,7 +1145,9 @@ class TestTracking:
             name=TRACKING.name, owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
             characteristics=TRACKING.characteristics, card_def=TRACKING
         )
-        events = TRACKING.spell_effect(tr_obj, game.state, [])
+        named, choice = _named(game.state, tr_obj, [])
+        with playing(game.state, tr_obj.id, named, choice):
+            events = TRACKING.spell_effect(tr_obj, game.state, named)
 
         assert events[0].payload.get('count') == 1, (
             f"Tracking should draw 1 card, got count={events[0].payload.get('count')}"

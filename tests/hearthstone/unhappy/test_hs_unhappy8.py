@@ -51,6 +51,25 @@ from src.cards.hearthstone.warrior import (
 from src.cards.hearthstone.paladin import EQUALITY
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -95,12 +114,13 @@ def play_from_hand(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -373,7 +393,9 @@ def test_whirlwind_into_execute_combo():
         name=WHIRLWIND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=WHIRLWIND.characteristics, card_def=WHIRLWIND
     )
-    events = WHIRLWIND.spell_effect(ww_obj, game.state, targets=None)
+    named, choice = _named(game.state, ww_obj, targets=None)
+    with playing(game.state, ww_obj.id, named, choice):
+        events = WHIRLWIND.spell_effect(ww_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -384,7 +406,9 @@ def test_whirlwind_into_execute_combo():
         name=EXECUTE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=EXECUTE.characteristics, card_def=EXECUTE
     )
-    events = EXECUTE.spell_effect(ex_obj, game.state, targets=None)
+    named, choice = _named(game.state, ex_obj, targets=None)
+    with playing(game.state, ex_obj.id, named, choice):
+        events = EXECUTE.spell_effect(ex_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -403,7 +427,9 @@ def test_frostbolt_into_fireball_lethal():
         name=FROSTBOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FROSTBOLT.characteristics, card_def=FROSTBOLT
     )
-    events = FROSTBOLT.spell_effect(fb_obj, game.state, targets=[p2.hero_id])
+    named, choice = _named(game.state, fb_obj, targets=[p2.hero_id])
+    with playing(game.state, fb_obj.id, named, choice):
+        events = FROSTBOLT.spell_effect(fb_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -412,7 +438,9 @@ def test_frostbolt_into_fireball_lethal():
         name=FIREBALL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FIREBALL.characteristics, card_def=FIREBALL
     )
-    events = FIREBALL.spell_effect(fire_obj, game.state, targets=[p2.hero_id])
+    named, choice = _named(game.state, fire_obj, targets=[p2.hero_id])
+    with playing(game.state, fire_obj.id, named, choice):
+        events = FIREBALL.spell_effect(fire_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -432,7 +460,9 @@ def test_equality_plus_whirlwind_clears_board():
         name=EQUALITY.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=EQUALITY.characteristics, card_def=EQUALITY
     )
-    events = EQUALITY.spell_effect(eq_obj, game.state, targets=None)
+    named, choice = _named(game.state, eq_obj, targets=None)
+    with playing(game.state, eq_obj.id, named, choice):
+        events = EQUALITY.spell_effect(eq_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -445,7 +475,9 @@ def test_equality_plus_whirlwind_clears_board():
         name=WHIRLWIND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=WHIRLWIND.characteristics, card_def=WHIRLWIND
     )
-    events = WHIRLWIND.spell_effect(ww_obj, game.state, targets=None)
+    named, choice = _named(game.state, ww_obj, targets=None)
+    with playing(game.state, ww_obj.id, named, choice):
+        events = WHIRLWIND.spell_effect(ww_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -469,7 +501,9 @@ def test_spell_damage_then_silence_then_spell():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj1, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj1, targets=None)
+    with playing(game.state, ae_obj1.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj1, game.state, named)
     for e in events:
         game.emit(e)
     assert yeti.state.damage == 2, f"First AE should deal 2 (1+1), got {yeti.state.damage}"
@@ -486,7 +520,9 @@ def test_spell_damage_then_silence_then_spell():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj2, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj2, targets=None)
+    with playing(game.state, ae_obj2.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj2, game.state, named)
     for e in events:
         game.emit(e)
     assert yeti.state.damage == 3, f"Second AE should deal 1 (no spell dmg), total 3, got {yeti.state.damage}"
@@ -504,7 +540,9 @@ def test_knife_juggler_with_mirror_image():
         characteristics=WISP.characteristics  # Just need an object for the spell
     )
     from src.cards.hearthstone.mage import MIRROR_IMAGE
-    events = MIRROR_IMAGE.spell_effect(mi_obj, game.state, targets=None)
+    named, choice = _named(game.state, mi_obj, targets=None)
+    with playing(game.state, mi_obj.id, named, choice):
+        events = MIRROR_IMAGE.spell_effect(mi_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -552,7 +590,9 @@ def test_flamestrike_kills_multiple_minions():
         name=FLAMESTRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FLAMESTRIKE.characteristics, card_def=FLAMESTRIKE
     )
-    events = FLAMESTRIKE.spell_effect(fs_obj, game.state, targets=None)
+    named, choice = _named(game.state, fs_obj, targets=None)
+    with playing(game.state, fs_obj.id, named, choice):
+        events = FLAMESTRIKE.spell_effect(fs_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -573,7 +613,9 @@ def test_arcane_explosion_hits_only_enemies():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj, targets=None)
+    with playing(game.state, ae_obj.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
     for e in events:
         game.emit(e)
 

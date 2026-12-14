@@ -49,6 +49,25 @@ from src.cards.hearthstone.warrior import (
 )
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -136,12 +155,13 @@ def test_mirror_entity_copies_opponent_minion():
     yeti = make_obj(game, CHILLWIND_YETI, p2)
 
     # Simulate the ZONE_CHANGE that triggers the secret
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p2.id},
-        source=yeti.id
-    ))
+    with playing(game.state, yeti.id, *_named(game.state, game.state.objects[yeti.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p2.id},
+            source=yeti.id
+        ))
 
     # P1 should now have a copy of the Yeti on battlefield
     bf = game.state.zones.get('battlefield')
@@ -162,12 +182,13 @@ def test_mirror_entity_does_not_trigger_on_own_turn():
 
     # P1 plays a minion on own turn - secret should not trigger
     yeti = make_obj(game, CHILLWIND_YETI, p1)
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-        source=yeti.id
-    ))
+    with playing(game.state, yeti.id, *_named(game.state, game.state.objects[yeti.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=yeti.id
+        ))
 
     # P1 should only have the one Yeti, no extra copy
     bf = game.state.zones.get('battlefield')
@@ -255,12 +276,13 @@ def test_snipe_damages_played_minion():
 
     # P2 plays Chillwind Yeti (4/5)
     yeti = make_obj(game, CHILLWIND_YETI, p2)
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p2.id},
-        source=yeti.id
-    ))
+    with playing(game.state, yeti.id, *_named(game.state, game.state.objects[yeti.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p2.id},
+            source=yeti.id
+        ))
 
     # Snipe should deal 4 damage to the Yeti
     damage_events = [e for e in game.state.event_log
@@ -379,7 +401,9 @@ def test_spell_damage_boosts_arcane_explosion():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj, targets=None)
+    with playing(game.state, ae_obj.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -398,7 +422,9 @@ def test_spell_damage_boosts_fireball():
         name=FIREBALL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FIREBALL.characteristics, card_def=FIREBALL
     )
-    events = FIREBALL.spell_effect(fb_obj, game.state, targets=[p2.hero_id])
+    named, choice = _named(game.state, fb_obj, targets=[p2.hero_id])
+    with playing(game.state, fb_obj.id, named, choice):
+        events = FIREBALL.spell_effect(fb_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -421,7 +447,9 @@ def test_multiple_spell_damage_sources_stack():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj, targets=None)
+    with playing(game.state, ae_obj.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -465,7 +493,9 @@ def test_bloodmage_thalnos_spell_damage_and_deathrattle():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj, targets=None)
+    with playing(game.state, ae_obj.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -491,7 +521,9 @@ def test_lightning_bolt_sets_overload():
         name=LIGHTNING_BOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=LIGHTNING_BOLT.characteristics, card_def=LIGHTNING_BOLT
     )
-    events = LIGHTNING_BOLT.spell_effect(lb_obj, game.state, targets=None)
+    named, choice = _named(game.state, lb_obj, targets=None)
+    with playing(game.state, lb_obj.id, named, choice):
+        events = LIGHTNING_BOLT.spell_effect(lb_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -507,14 +539,18 @@ def test_overload_stacks_across_spells():
         name=LIGHTNING_BOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=LIGHTNING_BOLT.characteristics, card_def=LIGHTNING_BOLT
     )
-    LIGHTNING_BOLT.spell_effect(lb_obj, game.state, targets=None)
+    named, choice = _named(game.state, lb_obj, targets=None)
+    with playing(game.state, lb_obj.id, named, choice):
+        LIGHTNING_BOLT.spell_effect(lb_obj, game.state, named)
 
     # Cast Lava Burst (Overload: 2)
     lv_obj = game.create_object(
         name=LAVA_BURST.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=LAVA_BURST.characteristics, card_def=LAVA_BURST
     )
-    LAVA_BURST.spell_effect(lv_obj, game.state, targets=None)
+    named, choice = _named(game.state, lv_obj, targets=None)
+    with playing(game.state, lv_obj.id, named, choice):
+        LAVA_BURST.spell_effect(lv_obj, game.state, named)
 
     assert p1.overloaded_mana == 3, f"Overload should stack (1+2=3), got {p1.overloaded_mana}"
 
@@ -553,7 +589,9 @@ def test_feral_spirit_creates_wolves_with_overload():
         name=FERAL_SPIRIT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FERAL_SPIRIT.characteristics, card_def=FERAL_SPIRIT
     )
-    events = FERAL_SPIRIT.spell_effect(fs_obj, game.state, targets=None)
+    named, choice = _named(game.state, fs_obj, targets=None)
+    with playing(game.state, fs_obj.id, named, choice):
+        events = FERAL_SPIRIT.spell_effect(fs_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -585,12 +623,13 @@ def test_board_limit_prevents_8th_minion():
         name=WISP.name, owner_id=p1.id, zone=ZoneType.HAND,
         characteristics=WISP.characteristics, card_def=WISP
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': extra.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-        source=extra.id
-    ))
+    with playing(game.state, extra.id, *_named(game.state, game.state.objects[extra.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': extra.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=extra.id
+        ))
 
     # Should still be 7
     assert count_bf(game, p1.id) == 7, f"Board should cap at 7, got {count_bf(game, p1.id)}"
@@ -624,7 +663,9 @@ def test_board_limit_blocks_token_creation():
         name=MIRROR_IMAGE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=MIRROR_IMAGE.characteristics, card_def=MIRROR_IMAGE
     )
-    events = MIRROR_IMAGE.spell_effect(mi_obj, game.state, targets=None)
+    named, choice = _named(game.state, mi_obj, targets=None)
+    with playing(game.state, mi_obj.id, named, choice):
+        events = MIRROR_IMAGE.spell_effect(mi_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -771,7 +812,9 @@ def test_frost_nova_freezes_all_enemy_minions():
         name=FROST_NOVA.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FROST_NOVA.characteristics, card_def=FROST_NOVA
     )
-    events = FROST_NOVA.spell_effect(fn_obj, game.state, targets=None)
+    named, choice = _named(game.state, fn_obj, targets=None)
+    with playing(game.state, fn_obj.id, named, choice):
+        events = FROST_NOVA.spell_effect(fn_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -788,7 +831,9 @@ def test_mirror_image_summons_two_taunts():
         name=MIRROR_IMAGE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=MIRROR_IMAGE.characteristics, card_def=MIRROR_IMAGE
     )
-    events = MIRROR_IMAGE.spell_effect(mi_obj, game.state, targets=None)
+    named, choice = _named(game.state, mi_obj, targets=None)
+    with playing(game.state, mi_obj.id, named, choice):
+        events = MIRROR_IMAGE.spell_effect(mi_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -816,7 +861,9 @@ def test_whirlwind_triggers_multiple_reactions():
         name=WHIRLWIND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=WHIRLWIND.characteristics, card_def=WHIRLWIND
     )
-    events = WHIRLWIND.spell_effect(ww_obj, game.state, targets=None)
+    named, choice = _named(game.state, ww_obj, targets=None)
+    with playing(game.state, ww_obj.id, named, choice):
+        events = WHIRLWIND.spell_effect(ww_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -838,7 +885,9 @@ def test_spell_damage_with_flamestrike():
         name=FLAMESTRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=FLAMESTRIKE.characteristics, card_def=FLAMESTRIKE
     )
-    events = FLAMESTRIKE.spell_effect(fs_obj, game.state, targets=None)
+    named, choice = _named(game.state, fs_obj, targets=None)
+    with playing(game.state, fs_obj.id, named, choice):
+        events = FLAMESTRIKE.spell_effect(fs_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -890,7 +939,9 @@ def test_silence_removes_spell_damage():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
+    named, choice = _named(game.state, ae_obj, targets=None)
+    with playing(game.state, ae_obj.id, named, choice):
+        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -914,7 +965,9 @@ def test_mind_control_on_full_board():
         name=MIND_CONTROL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=MIND_CONTROL.characteristics, card_def=MIND_CONTROL
     )
-    events = MIND_CONTROL.spell_effect(mc_obj, game.state, targets=[yeti.id])
+    named, choice = _named(game.state, mc_obj, targets=[yeti.id])
+    with playing(game.state, mc_obj.id, named, choice):
+        events = MIND_CONTROL.spell_effect(mc_obj, game.state, named)
     for e in events:
         game.emit(e)
 
@@ -933,7 +986,9 @@ def test_hex_on_already_damaged_minion():
         name=HEX.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=HEX.characteristics, card_def=HEX
     )
-    events = HEX.spell_effect(hex_obj, game.state, targets=[yeti.id])
+    named, choice = _named(game.state, hex_obj, targets=[yeti.id])
+    with playing(game.state, hex_obj.id, named, choice):
+        events = HEX.spell_effect(hex_obj, game.state, named)
     for e in events:
         game.emit(e)
 

@@ -12,14 +12,19 @@ and paid for.
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
-from src.cards.hearthstone import classic, hunter, mage, paladin, riftclash, rogue, stormrift
+from src.cards.hearthstone import classic, hunter, mage, paladin, riftclash, rogue, stormrift, warrior
 from src.engine.hearthstone_cost import effective_cost
-from src.engine.hearthstone_legal_actions import legal_hearthstone_actions
+from src.engine.hearthstone_legal_actions import apply_hearthstone_action, legal_hearthstone_actions
 from src.engine.hearthstone_play import attack, play_card
 from src.engine.types import CardType, Event, EventType, ZoneType
 
+from src.server.models import PlayerActionRequest
+from tests.server.test_mode_loop import put_on_battlefield
+from tests.test_hearthstone_human_path import _hand, _in_hand, _run
 from tests.test_hearthstone_play import _activate, _game, _make, _set_mana, _zone
 
 
@@ -220,3 +225,75 @@ def test_freezing_trap_returns_the_attacker_costing_2_more():
 
     assert yeti.zone == ZoneType.HAND
     assert effective_cost(yeti, b.id, game.state) == 4
+
+
+# --- Execute: a person names its target; no legal target, no play ----------------------
+
+def test_a_human_execute_names_its_target_or_is_refused():
+    async def test(session, human, bot):
+        yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+        yeti.state.damage = 1
+        execute = _in_hand(session, human, warrior.EXECUTE)
+        player = session.game.state.players[human]
+        player.mana_crystals_available = 1
+        hand = _hand(session, human)
+
+        answer = await session.handle_action(PlayerActionRequest(
+            action_type="HS_PLAY_CARD", player_id=human, card_id=execute.id))
+        assert answer == (False, "Choose a target")
+        assert player.mana_crystals_available == 1
+        assert _hand(session, human) == hand
+        assert session.game.state.pending_choice is None
+
+        ok, message = await session.handle_action(PlayerActionRequest(
+            action_type="HS_PLAY_CARD", player_id=human, card_id=execute.id, targets=[[yeti.id]]))
+        assert ok, message
+        assert yeti.zone == ZoneType.GRAVEYARD
+        assert session.game.state.pending_choice is None
+
+    _run(test)
+
+
+def test_a_spell_with_no_legal_target_is_not_offered_and_costs_nothing():
+    game, a, b = _game(("Warrior", "Mage"))
+    _make(game, classic.CHILLWIND_YETI, b.id, ZoneType.BATTLEFIELD)
+    execute = _make(game, warrior.EXECUTE, a.id, ZoneType.HAND)
+    _set_mana(a, 1)
+    hand = list(_zone(game, "hand", a.id))
+
+    assert _listed_plays(game, a.id, execute) == []
+    answer = play_card(game, a.id, execute.id)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
+    assert a.mana_crystals_available == 1
+    assert _zone(game, "hand", a.id) == hand
+
+
+def _two_damaged_enemies():
+    game, a, b = _game(("Warrior", "Mage"))
+    yeti = _make(game, classic.CHILLWIND_YETI, b.id, ZoneType.BATTLEFIELD)
+    ogre = _make(game, classic.BOULDERFIST_OGRE, b.id, ZoneType.BATTLEFIELD)
+    yeti.state.damage = ogre.state.damage = 1
+    execute = _make(game, warrior.EXECUTE, a.id, ZoneType.HAND)
+    _set_mana(a, 1)
+    return game, a, {"yeti": yeti, "ogre": ogre}, execute
+
+
+def test_the_legal_list_offers_execute_at_each_damaged_enemy_minion_for_any_seat():
+    game, a, minions, execute = _two_damaged_enemies()
+    assert not game.turn_manager.ai_players
+    listed = _listed_plays(game, a.id, execute)
+    named = {name for name, minion in minions.items() for action in listed
+             if action["payload"]["targets"] == [minion.id]}
+    assert len(listed) == 2 and named == {"yeti", "ogre"}
+
+    for name in ("yeti", "ogre"):
+        game, a, minions, execute = _two_damaged_enemies()
+        (action,) = [x for x in _listed_plays(game, a.id, execute)
+                     if x["payload"]["targets"] == [minions[name].id]]
+        ok, reason, _ = asyncio.run(apply_hearthstone_action(game, a.id, action))
+        assert ok, reason
+        assert minions[name].zone == ZoneType.GRAVEYARD
+        other = minions["ogre" if name == "yeti" else "yeti"]
+        assert other.zone == ZoneType.BATTLEFIELD
+        assert game.state.pending_choice is None

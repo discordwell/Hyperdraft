@@ -35,7 +35,7 @@ from src.engine.hearthstone_cost import (
 )
 from src.engine.hearthstone_legal_actions import apply_hearthstone_action, legal_hearthstone_actions
 from src.engine.hearthstone_play import play_card
-from src.engine.hearthstone_targets import legal_targets
+from src.engine.hearthstone_targets import legal_targets, spec_of
 from src.engine.types import (
     CardType, Event, EventType, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType,
     new_id,
@@ -114,12 +114,15 @@ def _offer(game, card, player):
 
 
 def _human_plays(game, card, player, mana) -> bool:
-    """What the person's turn calls; a spell that needs a target is aimed at the enemy hero."""
+    """What the person's turn calls; a card that names a target is aimed at the enemy hero
+    when it may be, and a Choose One card takes its first option."""
     _set_mana(player, mana)
     enemy = next(p for pid, p in game.state.players.items() if pid != player.id)
-    legal = legal_targets(game.state, player.id, card)
+    spec = spec_of(card)
+    choice = 0 if spec and spec.options else None
+    legal = legal_targets(game.state, player.id, card, choice)
     targets = [enemy.hero_id if enemy.hero_id in legal else legal[0]] if legal else []
-    play_card(game, player.id, card.id, targets)
+    play_card(game, player.id, card.id, targets, choice)
     return card.zone != ZoneType.HAND
 
 

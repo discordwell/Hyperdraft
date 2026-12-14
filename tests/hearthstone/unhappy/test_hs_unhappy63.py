@@ -37,6 +37,25 @@ from src.cards.hearthstone.classic import (
 )
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -72,7 +91,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -150,7 +171,9 @@ class TestExecute:
             name=EXECUTE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=EXECUTE.characteristics, card_def=EXECUTE
         )
-        events = EXECUTE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = EXECUTE.spell_effect(obj, game.state, named)
 
         assert events == [], (
             f"Execute should produce no events when no damaged enemy exists, got {events}"
@@ -180,7 +203,9 @@ class TestExecute:
             name=EXECUTE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=EXECUTE.characteristics, card_def=EXECUTE
         )
-        events = EXECUTE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = EXECUTE.spell_effect(obj, game.state, named)
 
         assert events == [], (
             "Execute should not target friendly damaged minions"
@@ -203,7 +228,9 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SHIELD_SLAM.spell_effect(obj, game.state, named)
 
         assert len(events) == 1, f"Shield Slam should produce 1 damage event, got {len(events)}"
         assert events[0].type == EventType.DAMAGE
@@ -221,7 +248,9 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SHIELD_SLAM.spell_effect(obj, game.state, named)
 
         assert events == [], (
             "Shield Slam with 0 armor should produce no events"
@@ -238,7 +267,9 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SHIELD_SLAM.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 10, (
@@ -259,7 +290,9 @@ class TestShieldBlock:
             name=SHIELD_BLOCK.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_BLOCK.characteristics, card_def=SHIELD_BLOCK
         )
-        events = SHIELD_BLOCK.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SHIELD_BLOCK.spell_effect(obj, game.state, named)
 
         assert len(events) == 2, f"Shield Block should produce 2 events, got {len(events)}"
 
@@ -292,7 +325,9 @@ class TestMortalStrike:
             name=MORTAL_STRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_STRIKE.characteristics, card_def=MORTAL_STRIKE
         )
-        events = MORTAL_STRIKE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = MORTAL_STRIKE.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -310,7 +345,9 @@ class TestMortalStrike:
             name=MORTAL_STRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_STRIKE.characteristics, card_def=MORTAL_STRIKE
         )
-        events = MORTAL_STRIKE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = MORTAL_STRIKE.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 6, (
@@ -327,7 +364,9 @@ class TestMortalStrike:
             name=MORTAL_STRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_STRIKE.characteristics, card_def=MORTAL_STRIKE
         )
-        events = MORTAL_STRIKE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = MORTAL_STRIKE.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 6, (
@@ -353,7 +392,9 @@ class TestBrawl:
             name=BRAWL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=BRAWL.characteristics, card_def=BRAWL
         )
-        events = BRAWL.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = BRAWL.spell_effect(obj, game.state, named)
 
         # Should destroy 3 out of 4 minions
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
@@ -377,7 +418,9 @@ class TestBrawl:
             name=BRAWL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=BRAWL.characteristics, card_def=BRAWL
         )
-        events = BRAWL.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = BRAWL.spell_effect(obj, game.state, named)
 
         assert events == [], (
             "Brawl with 1 or fewer minions should produce no events"
@@ -391,7 +434,9 @@ class TestBrawl:
             name=BRAWL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=BRAWL.characteristics, card_def=BRAWL
         )
-        events = BRAWL.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = BRAWL.spell_effect(obj, game.state, named)
 
         assert events == [], "Brawl with no minions should produce no events"
 
@@ -406,7 +451,9 @@ class TestBrawl:
             name=BRAWL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=BRAWL.characteristics, card_def=BRAWL
         )
-        events = BRAWL.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = BRAWL.spell_effect(obj, game.state, named)
 
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
         assert len(destroy_events) == 1, "With 2 minions, Brawl should destroy exactly 1"
@@ -430,7 +477,9 @@ class TestSlam:
             name=SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SLAM.characteristics, card_def=SLAM
         )
-        events = SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SLAM.spell_effect(obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         assert len(damage_events) >= 1, "Slam should deal damage"
@@ -448,7 +497,9 @@ class TestSlam:
             name=SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SLAM.characteristics, card_def=SLAM
         )
-        events = SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SLAM.spell_effect(obj, game.state, named)
 
         draw_events = [e for e in events if e.type == EventType.DRAW]
         assert len(draw_events) == 1, (
@@ -465,7 +516,9 @@ class TestSlam:
             name=SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SLAM.characteristics, card_def=SLAM
         )
-        events = SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SLAM.spell_effect(obj, game.state, named)
 
         draw_events = [e for e in events if e.type == EventType.DRAW]
         assert len(draw_events) == 0, (
@@ -483,7 +536,9 @@ class TestSlam:
             name=SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SLAM.characteristics, card_def=SLAM
         )
-        events = SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SLAM.spell_effect(obj, game.state, named)
 
         draw_events = [e for e in events if e.type == EventType.DRAW]
         assert len(draw_events) == 0, (
@@ -503,7 +558,8 @@ class TestCruelTaskmaster:
 
         random.seed(42)
         taskmaster = make_obj(game, CRUEL_TASKMASTER, p1)
-        events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
+        with playing(game.state, taskmaster.id, *_named(game.state, taskmaster)):
+            events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
 
         assert len(events) == 2, (
             f"Cruel Taskmaster battlecry should produce 2 events, got {len(events)}"
@@ -522,7 +578,8 @@ class TestCruelTaskmaster:
         """Cruel Taskmaster with no other minions should return empty list."""
         game, p1, p2 = new_hs_game()
         taskmaster = make_obj(game, CRUEL_TASKMASTER, p1)
-        events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
+        with playing(game.state, taskmaster.id, *_named(game.state, taskmaster)):
+            events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
 
         assert events == [], (
             "Cruel Taskmaster with no valid targets should produce no events"
@@ -533,7 +590,8 @@ class TestCruelTaskmaster:
         game, p1, p2 = new_hs_game()
         taskmaster = make_obj(game, CRUEL_TASKMASTER, p1)
         # No other minions on board - only the taskmaster itself
-        events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
+        with playing(game.state, taskmaster.id, *_named(game.state, taskmaster)):
+            events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
 
         assert events == [], (
             "Cruel Taskmaster should exclude itself from targets"
@@ -823,7 +881,8 @@ class TestAlexstrasza:
         p2.life = 30  # Enemy at 30 HP
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        events = ALEXSTRASZA.battlecry(alex, game.state)
+        with playing(game.state, alex.id, *_named(game.state, alex)):
+            events = ALEXSTRASZA.battlecry(alex, game.state)
 
         assert len(events) >= 1, "Alexstrasza should produce events when enemy > 15 HP"
         # Should deal 15 damage (30 - 15 = 15)
@@ -839,7 +898,8 @@ class TestAlexstrasza:
         p2.life = 10  # Enemy already below 15
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        events = ALEXSTRASZA.battlecry(alex, game.state)
+        with playing(game.state, alex.id, *_named(game.state, alex)):
+            events = ALEXSTRASZA.battlecry(alex, game.state)
 
         assert len(events) >= 1, "Alexstrasza should produce heal event when self < 15"
         assert events[0].type == EventType.LIFE_CHANGE
@@ -854,7 +914,8 @@ class TestAlexstrasza:
         p2.life = 15
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        events = ALEXSTRASZA.battlecry(alex, game.state)
+        with playing(game.state, alex.id, *_named(game.state, alex)):
+            events = ALEXSTRASZA.battlecry(alex, game.state)
 
         assert events == [], (
             "Alexstrasza should produce no events when both heroes at 15"
@@ -867,7 +928,8 @@ class TestAlexstrasza:
         p2.life = 25  # Enemy above 15
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        events = ALEXSTRASZA.battlecry(alex, game.state)
+        with playing(game.state, alex.id, *_named(game.state, alex)):
+            events = ALEXSTRASZA.battlecry(alex, game.state)
 
         assert len(events) >= 1
         # Should damage enemy hero (priority over self heal)
@@ -896,7 +958,8 @@ class TestLeeroyJenkins:
         """Leeroy's battlecry summons 2x 1/1 Whelps for the opponent."""
         game, p1, p2 = new_hs_game()
         leeroy = make_obj(game, LEEROY_JENKINS, p1)
-        events = LEEROY_JENKINS.battlecry(leeroy, game.state)
+        with playing(game.state, leeroy.id, *_named(game.state, leeroy)):
+            events = LEEROY_JENKINS.battlecry(leeroy, game.state)
 
         assert len(events) == 2, (
             f"Leeroy battlecry should produce 2 CREATE_TOKEN events, got {len(events)}"
@@ -939,7 +1002,8 @@ class TestDeathwing:
         e2 = make_obj(game, BLOODFEN_RAPTOR, p2)
 
         deathwing = make_obj(game, DEATHWING, p1)
-        events = DEATHWING.battlecry(deathwing, game.state)
+        with playing(game.state, deathwing.id, *_named(game.state, deathwing)):
+            events = DEATHWING.battlecry(deathwing, game.state)
 
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
         destroyed_ids = {e.payload['object_id'] for e in destroy_events}
@@ -968,7 +1032,8 @@ class TestDeathwing:
         )
 
         deathwing = make_obj(game, DEATHWING, p1)
-        events = DEATHWING.battlecry(deathwing, game.state)
+        with playing(game.state, deathwing.id, *_named(game.state, deathwing)):
+            events = DEATHWING.battlecry(deathwing, game.state)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         discarded_ids = {e.payload['object_id'] for e in discard_events}
@@ -980,7 +1045,8 @@ class TestDeathwing:
         """Deathwing with no other minions should not produce destroy events."""
         game, p1, p2 = new_hs_game()
         deathwing = make_obj(game, DEATHWING, p1)
-        events = DEATHWING.battlecry(deathwing, game.state)
+        with playing(game.state, deathwing.id, *_named(game.state, deathwing)):
+            events = DEATHWING.battlecry(deathwing, game.state)
 
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
         assert len(destroy_events) == 0, (
@@ -991,7 +1057,8 @@ class TestDeathwing:
         """Deathwing with empty hand should not produce discard events."""
         game, p1, p2 = new_hs_game()
         deathwing = make_obj(game, DEATHWING, p1)
-        events = DEATHWING.battlecry(deathwing, game.state)
+        with playing(game.state, deathwing.id, *_named(game.state, deathwing)):
+            events = DEATHWING.battlecry(deathwing, game.state)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) == 0, (
@@ -1013,7 +1080,8 @@ class TestDeathwing:
         game, p1, p2 = new_hs_game()
         enemy = make_obj(game, WISP, p2)
         deathwing = make_obj(game, DEATHWING, p1)
-        events = DEATHWING.battlecry(deathwing, game.state)
+        with playing(game.state, deathwing.id, *_named(game.state, deathwing)):
+            events = DEATHWING.battlecry(deathwing, game.state)
 
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
         assert len(destroy_events) >= 1

@@ -35,6 +35,25 @@ from src.cards.hearthstone.classic import (
 )
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -66,12 +85,13 @@ def play_from_hand(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -80,7 +100,9 @@ def cast_spell_full(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -102,9 +124,9 @@ class TestCrazedAlchemist:
         target = make_obj(game, CHILLWIND_YETI, p2)  # 4/5
 
         # Trigger battlecry manually
-        events = CRAZED_ALCHEMIST.battlecry(
-            make_obj(game, CRAZED_ALCHEMIST, p1), game.state
-        )
+        played = make_obj(game, CRAZED_ALCHEMIST, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = CRAZED_ALCHEMIST.battlecry(played, game.state)
 
         # After swap, target should be 5/4
         assert target.characteristics.power == 5
@@ -114,7 +136,8 @@ class TestCrazedAlchemist:
         """Crazed Alchemist on empty board (only self) should not crash."""
         game, p1, p2 = new_hs_game()
         alch = make_obj(game, CRAZED_ALCHEMIST, p1)
-        events = CRAZED_ALCHEMIST.battlecry(alch, game.state)
+        with playing(game.state, alch.id, *_named(game.state, alch)):
+            events = CRAZED_ALCHEMIST.battlecry(alch, game.state)
         assert events == []
 
 
@@ -129,7 +152,8 @@ class TestMadBomber:
         bomber = make_obj(game, MAD_BOMBER, p1)
         target = make_obj(game, CHILLWIND_YETI, p2)
 
-        events = MAD_BOMBER.battlecry(bomber, game.state)
+        with playing(game.state, bomber.id, *_named(game.state, bomber)):
+            events = MAD_BOMBER.battlecry(bomber, game.state)
         assert len(events) == 3
         for e in events:
             assert e.type == EventType.DAMAGE
@@ -141,7 +165,8 @@ class TestMadBomber:
         bomber = make_obj(game, MAD_BOMBER, p1)
 
         random.seed(42)  # Set seed for reproducibility
-        events = MAD_BOMBER.battlecry(bomber, game.state)
+        with playing(game.state, bomber.id, *_named(game.state, bomber)):
+            events = MAD_BOMBER.battlecry(bomber, game.state)
 
         all_targets = {e.payload['target'] for e in events}
         # At minimum, both heroes are valid targets
@@ -159,9 +184,9 @@ class TestHarrisonJones:
         p2.weapon_attack = 4
         p2.weapon_durability = 2
 
-        events = HARRISON_JONES.battlecry(
-            make_obj(game, HARRISON_JONES, p1), game.state
-        )
+        played = make_obj(game, HARRISON_JONES, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = HARRISON_JONES.battlecry(played, game.state)
 
         assert p2.weapon_attack == 0
         assert p2.weapon_durability == 0
@@ -175,9 +200,9 @@ class TestHarrisonJones:
         assert p2.weapon_attack == 0
         assert p2.weapon_durability == 0
 
-        events = HARRISON_JONES.battlecry(
-            make_obj(game, HARRISON_JONES, p1), game.state
-        )
+        played = make_obj(game, HARRISON_JONES, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = HARRISON_JONES.battlecry(played, game.state)
         assert events == []
 
     def test_opponent_hero_state_cleared(self):
@@ -189,9 +214,9 @@ class TestHarrisonJones:
         hero.state.weapon_attack = 3
         hero.state.weapon_durability = 2
 
-        HARRISON_JONES.battlecry(
-            make_obj(game, HARRISON_JONES, p1), game.state
-        )
+        played = make_obj(game, HARRISON_JONES, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            HARRISON_JONES.battlecry(played, game.state)
 
         assert hero.state.weapon_attack == 0
         assert hero.state.weapon_durability == 0
@@ -208,9 +233,9 @@ class TestCaptainGreenskin:
         p1.weapon_attack = 3
         p1.weapon_durability = 2
 
-        CAPTAIN_GREENSKIN.battlecry(
-            make_obj(game, CAPTAIN_GREENSKIN, p1), game.state
-        )
+        played = make_obj(game, CAPTAIN_GREENSKIN, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            CAPTAIN_GREENSKIN.battlecry(played, game.state)
 
         assert p1.weapon_attack == 4
         assert p1.weapon_durability == 3
@@ -220,9 +245,9 @@ class TestCaptainGreenskin:
         game, p1, p2 = new_hs_game()
         assert p1.weapon_attack == 0
 
-        events = CAPTAIN_GREENSKIN.battlecry(
-            make_obj(game, CAPTAIN_GREENSKIN, p1), game.state
-        )
+        played = make_obj(game, CAPTAIN_GREENSKIN, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = CAPTAIN_GREENSKIN.battlecry(played, game.state)
         assert events == []
 
 
@@ -238,7 +263,8 @@ class TestAncientMage:
         mage = make_obj(game, ANCIENT_MAGE, p1)
         right = make_obj(game, WISP, p1)
 
-        ANCIENT_MAGE.battlecry(mage, game.state)
+        with playing(game.state, mage.id, *_named(game.state, mage)):
+            ANCIENT_MAGE.battlecry(mage, game.state)
 
         # Check that spell damage interceptors were registered for adjacent minions
         left_ints = [i for i in game.state.interceptors.values() if i.source == left.id]
@@ -250,7 +276,8 @@ class TestAncientMage:
         """Ancient Mage with no adjacent minions shouldn't crash."""
         game, p1, p2 = new_hs_game()
         mage = make_obj(game, ANCIENT_MAGE, p1)
-        events = ANCIENT_MAGE.battlecry(mage, game.state)
+        with playing(game.state, mage.id, *_named(game.state, mage)):
+            events = ANCIENT_MAGE.battlecry(mage, game.state)
         assert events == []
 
 
@@ -264,9 +291,9 @@ class TestEarthenRingFarseer:
         game, p1, p2 = new_hs_game()
         p1.life = 20
 
-        events = EARTHEN_RING_FARSEER.battlecry(
-            make_obj(game, EARTHEN_RING_FARSEER, p1), game.state
-        )
+        played = make_obj(game, EARTHEN_RING_FARSEER, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = EARTHEN_RING_FARSEER.battlecry(played, game.state)
 
         assert len(events) >= 1
         heal = events[0]
@@ -279,9 +306,9 @@ class TestEarthenRingFarseer:
         game, p1, p2 = new_hs_game()
         assert p1.life == 30
 
-        events = EARTHEN_RING_FARSEER.battlecry(
-            make_obj(game, EARTHEN_RING_FARSEER, p1), game.state
-        )
+        played = make_obj(game, EARTHEN_RING_FARSEER, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = EARTHEN_RING_FARSEER.battlecry(played, game.state)
         assert len(events) >= 1
 
 
@@ -416,15 +443,15 @@ class TestCrossMechanicBatch31:
         p2.weapon_attack = 4
         p2.weapon_durability = 2
 
-        HARRISON_JONES.battlecry(
-            make_obj(game, HARRISON_JONES, p1), game.state
-        )
+        played = make_obj(game, HARRISON_JONES, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            HARRISON_JONES.battlecry(played, game.state)
         assert p2.weapon_attack == 0
 
         # Greenskin with no weapon should be a no-op
-        events = CAPTAIN_GREENSKIN.battlecry(
-            make_obj(game, CAPTAIN_GREENSKIN, p2), game.state
-        )
+        played = make_obj(game, CAPTAIN_GREENSKIN, p2)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            events = CAPTAIN_GREENSKIN.battlecry(played, game.state)
         assert events == []
         assert p2.weapon_attack == 0
 
@@ -461,9 +488,9 @@ class TestCrossMechanicBatch31:
         big.characteristics.power = 1
         big.characteristics.toughness = 7
 
-        CRAZED_ALCHEMIST.battlecry(
-            make_obj(game, CRAZED_ALCHEMIST, p1), game.state
-        )
+        played = make_obj(game, CRAZED_ALCHEMIST, p1)
+        with playing(game.state, played.id, *_named(game.state, played)):
+            CRAZED_ALCHEMIST.battlecry(played, game.state)
 
         assert big.characteristics.power == 7
         assert big.characteristics.toughness == 1
@@ -476,7 +503,8 @@ class TestCrossMechanicBatch31:
 
         # Seed so bomber always hits acolyte
         random.seed(0)
-        events = MAD_BOMBER.battlecry(bomber, game.state)
+        with playing(game.state, bomber.id, *_named(game.state, bomber)):
+            events = MAD_BOMBER.battlecry(bomber, game.state)
         for e in events:
             game.emit(e)
 

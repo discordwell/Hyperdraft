@@ -46,6 +46,25 @@ from src.cards.hearthstone.rogue import (
 )
 
 import pytest
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
 pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
 
 
@@ -81,12 +100,13 @@ def play_from_hand(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -108,7 +128,9 @@ def cast_spell_full(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -530,7 +552,8 @@ class TestComboMechanics:
         p1.cards_played_this_turn = 0
 
         edwin = make_obj(game, EDWIN_VANCLEEF, p1)
-        events = EDWIN_VANCLEEF.battlecry(edwin, game.state)
+        with playing(game.state, edwin.id, *_named(game.state, edwin)):
+            events = EDWIN_VANCLEEF.battlecry(edwin, game.state)
 
         # No cards played, no combo bonus
         assert events == []
@@ -541,7 +564,8 @@ class TestComboMechanics:
         p1.cards_played_this_turn = 3
 
         edwin = make_obj(game, EDWIN_VANCLEEF, p1)
-        events = EDWIN_VANCLEEF.battlecry(edwin, game.state)
+        with playing(game.state, edwin.id, *_named(game.state, edwin)):
+            events = EDWIN_VANCLEEF.battlecry(edwin, game.state)
 
         assert len(events) >= 1
         pt_event = events[0]
@@ -556,7 +580,8 @@ class TestComboMechanics:
         p1.cards_played_this_turn = 1
 
         edwin = make_obj(game, EDWIN_VANCLEEF, p1)
-        events = EDWIN_VANCLEEF.battlecry(edwin, game.state)
+        with playing(game.state, edwin.id, *_named(game.state, edwin)):
+            events = EDWIN_VANCLEEF.battlecry(edwin, game.state)
 
         assert len(events) >= 1
         assert events[0].payload['power_mod'] == 2
@@ -768,7 +793,8 @@ class TestBloodKnight:
         assert s2.state.divine_shield is True
 
         bk = make_obj(game, BLOOD_KNIGHT, p1)
-        events = BLOOD_KNIGHT.battlecry(bk, game.state)
+        with playing(game.state, bk.id, *_named(game.state, bk)):
+            events = BLOOD_KNIGHT.battlecry(bk, game.state)
 
         # Both shields should be stripped
         assert s1.state.divine_shield is False
@@ -786,7 +812,8 @@ class TestBloodKnight:
         m1 = make_obj(game, CHILLWIND_YETI, p1)
 
         bk = make_obj(game, BLOOD_KNIGHT, p1)
-        events = BLOOD_KNIGHT.battlecry(bk, game.state)
+        with playing(game.state, bk.id, *_named(game.state, bk)):
+            events = BLOOD_KNIGHT.battlecry(bk, game.state)
 
         assert events == []
 
@@ -802,7 +829,8 @@ class TestYouthfulBrewmaster:
         target = make_obj(game, CHILLWIND_YETI, p1)
         bm = make_obj(game, YOUTHFUL_BREWMASTER, p1)
 
-        events = YOUTHFUL_BREWMASTER.battlecry(bm, game.state)
+        with playing(game.state, bm.id, *_named(game.state, bm)):
+            events = YOUTHFUL_BREWMASTER.battlecry(bm, game.state)
 
         assert len(events) >= 1
         assert events[0].type == EventType.RETURN_TO_HAND
@@ -813,7 +841,8 @@ class TestYouthfulBrewmaster:
         game, p1, p2 = new_hs_game()
         bm = make_obj(game, YOUTHFUL_BREWMASTER, p1)
 
-        events = YOUTHFUL_BREWMASTER.battlecry(bm, game.state)
+        with playing(game.state, bm.id, *_named(game.state, bm)):
+            events = YOUTHFUL_BREWMASTER.battlecry(bm, game.state)
 
         # Should return empty (no valid targets)
         assert events == []
@@ -824,7 +853,8 @@ class TestYouthfulBrewmaster:
         enemy = make_obj(game, CHILLWIND_YETI, p2)
         bm = make_obj(game, YOUTHFUL_BREWMASTER, p1)
 
-        events = YOUTHFUL_BREWMASTER.battlecry(bm, game.state)
+        with playing(game.state, bm.id, *_named(game.state, bm)):
+            events = YOUTHFUL_BREWMASTER.battlecry(bm, game.state)
 
         # No friendly targets besides self — should be empty
         assert events == []
@@ -888,7 +918,8 @@ class TestCrossMechanicBatch35:
         assert squire.state.divine_shield is False
 
         bk = make_obj(game, BLOOD_KNIGHT, p1)
-        events = BLOOD_KNIGHT.battlecry(bk, game.state)
+        with playing(game.state, bk.id, *_named(game.state, bk)):
+            events = BLOOD_KNIGHT.battlecry(bk, game.state)
 
         # No shields to strip
         assert events == []
