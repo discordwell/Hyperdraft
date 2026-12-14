@@ -116,9 +116,18 @@ def choose(world: C.CatsState, me: int) -> tuple[str, str]:
 def play_values(world: C.CatsState, me: int) -> dict[str, float]:
     """At a Pounce or a Counter: each hand card's worth to the policy (the first of each name), its trick now plus
     the plan of the rest of the hand, in trick wins. The Hard bot ranks its candidates by it."""
-    values: dict[str, float] = {}
-    (counter if world.phase == C.COUNTER else pounce)(world, me, values)
-    return values
+    keys: dict[str, tuple[float, float]] = {}
+    (counter if world.phase == C.COUNTER else pounce)(world, me, keys)
+    return {cid: key[0] for cid, key in keys.items()}
+
+
+def play_choices(world: C.CatsState, me: int) -> list[str]:
+    """At a Pounce or a Counter: the cards (the first of each name) the policy plays under some order of the hand.
+    The Hard bot reads the other seat's plays against them, since it cannot see that seat's hand order."""
+    keys: dict[str, tuple[float, float]] = {}
+    (counter if world.phase == C.COUNTER else pounce)(world, me, keys)
+    best = max(keys.values())
+    return [cid for cid, key in keys.items() if key == best]
 
 
 # ── Reading the world ────────────────────────────────────────────────────────
@@ -322,7 +331,7 @@ def _pick(world: C.CatsState, me: int, hand: list[tuple[str, C.CardSpec]], names
           p: dict[str, float], c: dict[str, float], forced: Callable[[str, C.CardSpec, float], float],
           out: dict | None = None) -> str:
     """The card whose trick now plus the plan of the rest of the hand is worth most; ties to the one worth least now.
-    `out`, when given, receives each card's worth as the pick is made.
+    `out`, when given, receives each card's (worth, minus its trick now) as the pick is made.
 
     Only the winner's own Snack forces its claim (rule 4), and a forced claim only ever lowers a trick's
     worth. So `forced` re-prices an own Snack's trick now only once it would be played, and the pick is made
@@ -335,7 +344,7 @@ def _pick(world: C.CatsState, me: int, hand: list[tuple[str, C.CardSpec]], names
         for cid, spec in hand:
             value = (round(now[spec.name] + rest[names.index(spec.name)], 9), -now[spec.name])  # equal sums tie
             if out is not None:
-                out[cid] = value[0]
+                out[cid] = value
             if best is None or value > best:
                 best, pick = value, (cid, spec)
         cid, spec = pick

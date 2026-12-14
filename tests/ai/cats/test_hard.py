@@ -6,7 +6,7 @@ import random
 
 import pytest
 
-from src.ai.cats import hard
+from src.ai.cats import hard, plans
 from src.ai.cats.bot import Bot
 from src.ai.cats.port import PORT, SEATS, CatsGame, canonical
 from src.ai.core.bench import RandomLegal
@@ -84,3 +84,53 @@ def test_every_world_hard_weighs_is_one_fork_for_seat_deals():
     for w in worlds:
         assert w == fork_for_seat(g, "p1", PORT, random.Random(seeds.getrandbits(32))).state
         assert canonical(w, 0) == canonical(g.state, 0)
+
+
+def test_each_play_hard_records_is_one_regular_makes_from_the_true_hand_it_rebuilds():
+    # The test reads the true hands; Hard does not. Against Regular, the position Hard rebuilds for each play of the
+    # other seat, given that seat's true hand then, makes Regular play that card: the record is the right position.
+    checked = 0
+    for i in range(20):
+        g = game(3000 + i)
+        hard_bot, other = Bot("p1", "hard", bot_rng(i)), Bot("p2", "regular", bot_rng(0))
+        true_hands = []
+        while (d := PORT.decision(g)) is not None:
+            if d.seat == "p2" and g.state.phase != C.CLAIM:
+                true_hands.append(g.state.seats[1].hand)
+            if d.seat == "p1":
+                before = len(hard_bot.hard.memory.plays)
+                action = hard_bot.decide(g, d, PORT)
+                for play in hard_bot.hard.memory.plays[before:]:
+                    if play.position is None:
+                        continue
+                    hand = next(h for h in reversed(true_hands) if play.card in h)
+                    position = hard._with_hand(play.position, 1, list(hand))
+                    choices = plans.play_choices(canonical(position, 1), 1)
+                    assert play.card in choices or any(position.spec(c).name == position.spec(play.card).name
+                                                       for c in choices)
+                    checked += 1
+            else:
+                action = other.decide(g, d, PORT)
+            assert PORT.apply(g, action).ok
+    assert checked >= 100
+
+
+def test_hard_searches_against_a_seat_that_plays_as_regular_and_mostly_plays_regular_against_random_play():
+    # The search's rollouts play the other seat as Regular, which costs games against a seat that does not (CATS-7's
+    # tuning: 0.937 against random-legal with no check, 0.968 with it, Regular 0.965), so Hard searches only while
+    # the other seat's plays read as Regular's.
+    def searching(opponent) -> float:
+        allowed = []
+        for i in range(8):
+            g = game(3100 + i)
+            bots = {"p1": Bot("p1", "hard", bot_rng(i)), "p2": opponent(i)}
+            while (d := PORT.decision(g)) is not None:
+                action = bots[d.seat].decide(g, d, PORT)
+                if d.seat == "p1" and g.state.round >= 3:
+                    allowed.append(bots["p1"].hard.memory.evidence >= 0)
+                assert PORT.apply(g, action).ok
+        return sum(allowed) / len(allowed)
+
+    against_regular = searching(lambda i: Bot("p2", "regular", bot_rng(0)))
+    against_random = searching(lambda i: RandomLegal("p2", random.Random(i)))
+    assert against_regular >= 0.85 and against_random <= against_regular - 0.25, (against_regular, against_random)
