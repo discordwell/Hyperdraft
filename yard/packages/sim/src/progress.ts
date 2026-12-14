@@ -126,11 +126,48 @@ export class ChunkStuck extends Error {
   }
 }
 
+/**
+ * What a finished measure took (harness unit HY-b, gap 1b): written beside its progress file as `<base>.timing.json`
+ * when the tool ends done having played a chunk whole, and committed with the lab's results, so the next job of the same
+ * tool for the same game is priced by it rather than by one flat figure (block world's gate said 0.9 h of wall time where
+ * its first chunk alone ran 85 minutes). `machine` is where the chunks ran (the tool's YARD_MACHINE, absent: here), so a
+ * reader scales the times by that machine's speed; the chunk times are the same reading wherever they ran.
+ */
+export type Timing = {
+  readonly version: 1;
+  readonly tool: string;
+  readonly game: string;
+  /** When the tool ended. */
+  readonly at: string;
+  readonly machine: string;
+  /** The worker threads the tool ran on, or null where it did not say. */
+  readonly workers: number | null;
+  readonly wallSeconds: number;
+  /** `played` chunks played whole (the times below), `partial` played only what a cache lacked, `cached` answered whole. */
+  readonly chunks: { readonly total: number; readonly played: number; readonly partial: number; readonly cached: number };
+  /** The seconds of the chunks played whole, summed. */
+  readonly threadSeconds: number;
+  readonly perChunk: { readonly mean: number; readonly q1: number; readonly median: number; readonly q3: number; readonly max: number };
+};
+
+/** The timing file beside a progress file: `x.progress.json` -> `x.timing.json`. */
+export function timingPath(progress: string): string {
+  return progress.endsWith(".progress.json") ? `${progress.slice(0, -".progress.json".length)}.timing.json` : `${progress}.timing.json`;
+}
+
+/** The machine a tool runs on, as its timing names it: YARD_MACHINE (a machines file's name), or here. */
+export function machineHere(): string {
+  const m = process.env["YARD_MACHINE"];
+  return m === undefined || m === "" ? "here" : m;
+}
+
 export type ProgressOptions = {
   /** The file, or null to keep the reading in memory only (a test, a tool with no --out). */
   readonly file: string | null;
   readonly tool: string;
   readonly game: string;
+  /** The worker threads the tool runs on, for its timing. */
+  readonly workers?: number;
   readonly heartbeatMs?: number;
   readonly now?: () => number;
   /** The least ages the fence names and stops at; FENCE_LEAST_S unless a test of the fence's own rule sets them. */
@@ -245,6 +282,41 @@ export class ProgressFile {
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     this.write();
+    if (this.state === "done") this.writeTiming();
+  }
+
+  /** What the run took, or null where it played no chunk whole (a cache's answer prices nothing). */
+  timing(): Timing | null {
+    if (this.times.length === 0) return null;
+    const sorted = [...this.times].sort((a, b) => a - b);
+    const sum = sorted.reduce((a, b) => a + b, 0);
+    const now = this.now();
+    return {
+      version: 1,
+      tool: this.o.tool,
+      game: this.o.game,
+      at: new Date(now).toISOString(),
+      machine: machineHere(),
+      workers: this.o.workers ?? null,
+      wallSeconds: (now - this.startedAt) / 1000,
+      chunks: { total: this.total, played: sorted.length, partial: this.partial, cached: this.cached },
+      threadSeconds: sum,
+      perChunk: { mean: sum / sorted.length, q1: quantile(sorted, 0.25), median: quantile(sorted, 0.5), q3: quantile(sorted, 0.75), max: sorted[sorted.length - 1]! },
+    };
+  }
+
+  /** The timing file, written whole; an earlier run's stays where this one played nothing whole. */
+  private writeTiming(): void {
+    const t = this.timing();
+    if (t === null || this.o.file === null) return;
+    const file = timingPath(this.o.file);
+    const tmp = `${file}.${process.pid}.tmp`;
+    try {
+      writeFileSync(tmp, `${JSON.stringify(t, null, 1)}\n`);
+      renameSync(tmp, file);
+    } catch {
+      rmSync(tmp, { force: true });
+    }
   }
 
   read(): Progress {

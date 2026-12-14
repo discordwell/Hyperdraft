@@ -51,6 +51,8 @@ export function pilotJob(m: Manifest): Record<string, unknown> {
     from: b.from,
     to: b.to,
     cmd: [process.execPath, "packages/sim/bin/sim-runs.ts", "--game", m.id, "--bot", "t2", ...policy, "--seeds", "dev", "--from", String(b.from), "--runs", String(b.to - b.from), "--workers", "{workers}", "--out", "{out}"],
+    // Whole runs, no picture: it may run on the machine that would finish first (harness unit HY, HX's not-held 2).
+    measure: true as const,
   }));
   const [lo, hi] = wilson(RUNS / 2, RUNS);
   return {

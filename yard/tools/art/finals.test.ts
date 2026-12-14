@@ -339,8 +339,10 @@ describe("pnpm art:finals on painted images", () => {
   mkdirSync(raw, { recursive: true });
   mkdirSync(out, { recursive: true });
   py(PAINT, raw);
-  // A final left from an earlier run with no raw image now, and a file that is not a final.
+  // A final left from an earlier run whose raw image a looker has since set aside, and a file that is not a final.
   writeFileSync(join(out, "char.goon.idle.webp"), "stale");
+  mkdirSync(join(root, "rejected", "T"), { recursive: true });
+  writeFileSync(join(root, "rejected", "T", "char.goon.idle.a1.png"), "");
   writeFileSync(join(out, "notes.txt"), "keep me");
   writeFileSync(join(out, RAINING_OVERRIDE), JSON.stringify({ "bg/case/night_court": true }));
   const rep = makeFinals({ style: "T", from: raw, out, j: 1 });

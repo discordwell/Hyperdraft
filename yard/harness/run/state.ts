@@ -17,6 +17,7 @@ import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
 import { type JournalEvent, type JournalRow, readJournal } from "./journal.ts";
 import { HARNESS_UNREAD, NOTHING_EXAMINED, UNREAD, type VerdictFile } from "./verdict.ts";
+import { treePath } from "./record-path.ts";
 
 // ---- run.json ---------------------------------------------------------------------------------------------------
 
@@ -486,7 +487,8 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
     stepBack: typeof sb["to"] === "string" ? { to: sb["to"], why: String(sb["why"] ?? "") } : null,
     halt: typeof h["reason"] === "string" && h["reason"] in HALTS ? { reason: h["reason"] as HaltReason, message: String(h["message"] ?? "") } : null,
     decisions,
-    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: x["path"].replace(/^\.\//, ""), why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
+    // A path in any of a record's forms, the old absolute one included, read as the tree names it (record-path.ts).
+    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: treePath(x["path"]) ?? x["path"], why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
   };
 }
 
@@ -1005,6 +1007,14 @@ export const MEASURES_HOLD = "its gate's measures: a job makes them before its c
 export const STUCK_HOLD = "a stuck measure: its gate's measure stopped on a chunk far past its fellows";
 
 /**
+ * The hold of a stage whose gate's measures job ended with no result on each of its starts (MEASURE_STARTS): no check
+ * makes a measure in line inside `advance` (a census of 1,200 chunks ran five hours there on 2026-12-14, printing
+ * nothing, seen by no `yard status`, with no clean stop), and no round is opened; the run halts naming the job's log,
+ * and `--regate` starts the job again once the measure is mended.
+ */
+export const MEASURES_FAILED_HOLD = "its gate's measures failed: their job ended with no result on every start, and no check makes them in line";
+
+/**
  * The hold of a stage whose end was refused only for tests that are not the game's (stage.ts `harness.test-failing`: a
  * test of the harness or of another game, failing at the merged head): no round of the game mends them, so none is
  * opened; the run halts naming each test, and is read again once the trunk mends them.
@@ -1012,7 +1022,7 @@ export const STUCK_HOLD = "a stuck measure: its gate's measure stopped on a chun
 export const TEST_HOLD = "a test that is not the game's: its end was refused for a failing test of the harness or of another game";
 
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
-export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD || hold === TEST_HOLD;
+export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD || hold === MEASURES_FAILED_HOLD || hold === TEST_HOLD;
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 

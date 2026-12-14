@@ -11,7 +11,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, nobodyWins, readLab, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "../content/lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readLab, readOrMake, readOrMakeTrust, trustFaults, trustSaid, trustedState } from "../content/lab-result.ts";
 
 /** Whether a growth result's table drafter ran with no census of its content (bin/growth.ts `tableSaid`). */
 export const tableWithoutCensus = (table: string): boolean => table.startsWith("none: no census") || table.startsWith("none: the census");
@@ -59,6 +59,7 @@ const check: Check = {
         fix: `make growing worth it by design (LN77): the starter's cards weak basic attacks and blocks any deck holds, so a card taken is better than the cards it sits among, and a means in the game that lessens what a larger deck costs; never fail or cut a route because more copies of its own card do not lift it (LN75). Then run ${labCommand(ctx, "growth")} again`,
       });
     const trust = await readOrMakeTrust(ctx, game);
+    faults.push(...trustFaults(trust));
     // The growth measure reads at its act's boss: where no drafter's runs beat it, every arm is a loss there.
     const best = j === null ? null : Math.max(...j.drafters.map((d) => d.beaten));
     const runs = m?.seeds.runs ?? 0;

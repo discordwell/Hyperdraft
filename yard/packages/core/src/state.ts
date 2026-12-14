@@ -614,7 +614,12 @@ export type Screen =
       readonly opening?: true;
     }
   | { readonly screen: "fence"; stock: FenceStock }
-  | { readonly screen: "study"; left: number }
+  /**
+   * `back`: opened at a stop that offers one thing or another (run/map.ts choosingAt) with a card to make better; until
+   * one is, finishing goes back to the stop's choices (ask only-skating T5-fix-back: a player who opened the fix list to
+   * look lost both the fix and the rest). Absent everywhere else.
+   */
+  | { readonly screen: "study"; left: number; readonly back?: true }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

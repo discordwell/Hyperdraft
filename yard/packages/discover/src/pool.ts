@@ -64,7 +64,7 @@ export class Pool {
     this.cache = cache;
     this.salt = `${CACHE_VERSION}|${salt}`;
     this.progressFile = progress?.file ?? null;
-    this.progress = progress === null ? null : new ProgressFile(progress);
+    this.progress = progress === null ? null : new ProgressFile({ ...progress, workers });
     if (this.progress !== null) this.progress.onStop = (id) => this.stopChunk(id);
     this.slots =
       workers === 0

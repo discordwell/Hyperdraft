@@ -50,6 +50,36 @@ describe("which scenes a run sees", () => {
   });
 });
 
+// Ask last-train T2-away-span: Buck is lifted away with the back car in the row-10 scene and back at the boss's close,
+// and four pool pieces had him speak; a pool piece's day is only the first row it may stand on, and the sampler took
+// the row scene's whole day, so no run dealt a piece on its row after it, as the core plays it.
+describe("someone away", () => {
+  const away = (more: Partial<Scene> = {}) =>
+    fromBible({
+      ...toy([
+        scene("open", { slot: "intro", day: 0, meets: [{ person: "ann", by: "narrator" }, { person: "bo", by: "narrator" }] }),
+        scene("lifted", { slot: "late", day: 10, fight: false, lines: [{ by: "bo", text: "Keep going!" }], ...more }),
+        scene("boss", { slot: "boss", day: 11, fight: true }),
+        scene("close", { slot: "cutscene", day: 13, lines: [{ by: "bo", text: "I'm back." }] }),
+        scene("chat", { day: 10, lines: [{ by: "bo", text: "Fine night for it." }] }),
+      ]),
+      cast: [{ id: "ann", name: "Ann", role: "ally" }, { id: "bo", name: "Bo", role: "minor", away: [{ from: "lifted", back: "close" }] }],
+    });
+
+  it("is dealt a row's stop after that row's scene, as the core plays it, where the scene has no fight", () => {
+    const at = (s: ReturnType<typeof away>) => sampleRuns(s, 200).filter((r) => r.scenes.findIndex((x) => x.key === "chat") > r.scenes.findIndex((x) => x.key === "lifted")).length;
+    expect(at(away())).toBeGreaterThan(0);
+    // A scene that is the day's fight takes the day: nothing is dealt on its row after it.
+    expect(at(away({ fight: true }))).toBe(0);
+  });
+
+  it("speaking while away fails rule 1, never in the scene that takes them or the one that brings them back", () => {
+    const r = ruleById("pieces-read-as-intended").read(away());
+    expect(r.read && r.found.map((f) => `${f.code} ${f.path}`)).toEqual(["story.away-speaks chat"]);
+    expect(r.read && r.found[0]!.message).toMatch(/^Bo speaks in chat while away \(from lifted until close\), in \d+ of 1000 sampled runs/);
+  });
+});
+
 describe("rule 1 on a toy story", () => {
   it("finds a pool case that leans on a person only another pool case introduces", () => {
     const s = fromBible(toy([scene("meet-bo", { meets: [{ person: "bo", by: "narrator" }] }), scene("uses-bo", { names: { people: ["bo"] } })]));

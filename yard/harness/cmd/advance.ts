@@ -55,19 +55,20 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, loadavg } from "node:os";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Verdict } from "../checks/types.ts";
 import { openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
-import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, logTail, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { measuresFor } from "../jobs/gate.ts";
 import { jobProgressAt, measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
+import { type RecordRoots, recordJson, recordRootsOf } from "../run/record-path.ts";
 import {
   API_GONE,
   FRESH_DRAFTS,
@@ -77,6 +78,7 @@ import {
   ASKS_HOLD,
   HARNESS_HOLD,
   MACHINE_HOLD,
+  MEASURES_FAILED_HOLD,
   MEASURES_HOLD,
   PROCESS_HOLD,
   RECORDS_HOLD,
@@ -988,7 +990,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       }
       if (!fileWork) {
         mkdirSync(join(dir, "results", g.id, `r${st.round}`), { recursive: true });
-        writeFileSync(file, `${JSON.stringify(raw, null, 2)}\n`);
+        // The workflow's result as the run's record writes it: no folder of this machine (record-path.ts).
+        writeFileSync(file, `${JSON.stringify(await resultRecord(o, dir, raw), null, 2)}\n`);
       }
       const agentHours = res.agentHours ?? (fileWork ? 0 : wall);
       st.started ??= o.now;
@@ -1114,7 +1117,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : s.stages[s.halt.stage]!.hold === TEST_HOLD ? `Once the trunk mends the test: ${regateLine(o.game, s.halt.stage, "what mended the test")}` : s.stages[s.halt.stage]!.hold === STUCK_HOLD ? `Once the measure is mended: ${regateLine(o.game, s.halt.stage, "what mended the measure")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : s.stages[s.halt.stage]!.hold === TEST_HOLD ? `Once the trunk mends the test: ${regateLine(o.game, s.halt.stage, "what mended the test")}` : s.stages[s.halt.stage]!.hold === STUCK_HOLD || s.stages[s.halt.stage]!.hold === MEASURES_FAILED_HOLD ? `Once the measure is mended: ${regateLine(o.game, s.halt.stage, "what mended the measure")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
@@ -1416,10 +1419,11 @@ function gatedResult(dir: string, id: StageId, round: number, part: number): Sta
  * player and the measures' commands, read in the lane as it stands), so a lane that takes a trunk which moved in none
  * of those keeps its measures, and one that takes new rules before its job starts measures those. Once the job has
  * ended the gate is read on the tree it measured (`measuresStand`), and the lane takes no trunk till its end. A lane whose harness gives
- * no stamp is keyed by its head, as before. "go" when the gate reads none, or this key's job has written its result, or
- * its job ended with no result twice (the checks then make what they lack in line, as before); "started" when the job
- * was started now; "waiting" while it runs; "stuck" when a measure stopped on a chunk far past its fellows, which halts
- * the run with the chunk named and no round opened.
+ * no stamp is keyed by its head, as before. "go" when the gate reads none, or this key's job has written its result;
+ * "started" when the job was started now; "waiting" while it runs; "stuck" when a measure stopped on a chunk far past
+ * its fellows, or its job ended with no result on every start (`measuresFailed`), which halts the run with the chunk
+ * or the job's log named and no round opened. No measure is ever made in line inside `advance`: its checks run with
+ * NO_INLINE_MEASURE set, so a check that finds its measure missing reads nothing rather than making it.
  */
 /** The last line `harness/jobs/gate.ts --stamp` printed: the job's spec with its stamp, or a bare spec (an older lane's). */
 export function gateSpecOf(stdout: string): { readonly spec: unknown; readonly stamp: string | null } {
@@ -1448,11 +1452,15 @@ function seedChunks(dir: string, id: StageId, round: number, key: string): void 
   }
 }
 
-/** The gate job's spec and stamp as the stage's lane gives them now (`harness/jobs/gate.ts --stamp`, run there). */
-function gateSpecIn(o: AdvanceOptions, id: StageId, checks: readonly string[]): { readonly spec: unknown; readonly stamp: string | null } {
+/**
+ * The gate job's spec and stamp as the stage's lane gives them now (`harness/jobs/gate.ts --stamp`, run there), and,
+ * where the lane has that file and it failed, what it printed: no job can be made, and none is made in line instead.
+ */
+function gateSpecIn(o: AdvanceOptions, id: StageId, checks: readonly string[]): { readonly spec: unknown; readonly stamp: string | null; readonly error: string | null } {
   const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
   const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", "--", ...checks], { cwd: lane, encoding: "utf8" });
-  return gateSpecOf(made.status === 0 ? made.stdout : "");
+  const failed = made.status !== 0 && existsSync(join(lane, "harness", "jobs", "gate.ts"));
+  return { ...gateSpecOf(made.status === 0 ? made.stdout : ""), error: failed ? `${made.stderr ?? ""}${made.stdout ?? ""}`.trim() || `exit ${String(made.status)}` : null };
 }
 
 /** Whether the finished measures at `out` were made for the lane as it stands: its stamp now is the one they are named by. */
@@ -1468,11 +1476,18 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   // Every check of the stage's gate, whatever its class: an advisory makes what it reads too (content.player-cause).
   const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
   if (measuresFor(checks).length === 0) return "go";
-  const { spec, stamp } = gateSpecIn(o, id, checks);
-  // A lane whose harness has no gate job (an older one), or a game with no measure to make: the checks make them.
+  const { spec, stamp, error } = gateSpecIn(o, id, checks);
+  const folder = gateJobFolder(dir, id, st.round);
+  // The lane's gate job threw: no job can be made, so the gate holds with what it printed (never the checks in line).
+  if (spec === null && error !== null) {
+    mkdirSync(folder, { recursive: true });
+    const log = join(folder, "spec.log");
+    writeFileSync(log, `${error}\n`);
+    return measuresFailed(o, s, t, id, "spec", log, 0, false, "the lane's harness/jobs/gate.ts could not give its job");
+  }
+  // A lane whose harness has no gate job (an older one), or a game with no measure to make: no job.
   if (spec === null) return "go";
   const key = stamp ?? head.slice(0, 12);
-  const folder = gateJobFolder(dir, id, st.round);
   const out = join(folder, `${key}.json`);
   const planFile = gateJobPlanFile(dir, id, st.round);
   const plan = readJobPlan(planFile);
@@ -1486,10 +1501,11 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
     st.hold = MEASURES_HOLD;
     return "waiting";
   }
+  // The starts of this key's job since the gate was last read again by hand: a regate starts its count afresh.
+  const rows = readJournal(dir);
+  const since = rows.findLastIndex((r) => String(r.key).startsWith(`by-hand|regate|${id}|r${st.round}|`));
+  const starts = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
   if (halted !== null) {
-    const rows = readJournal(dir);
-    const since = rows.findLastIndex((r) => String(r.key).startsWith(`by-hand|regate|${id}|r${st.round}|`));
-    const starts = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
     if (halted.reason === "disk-floor" || starts >= HALTED_STARTS) {
       st.hold = STUCK_HOLD;
       t.log("gate", `measures-halted|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, halt: halted });
@@ -1505,13 +1521,10 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
       haltRun(s, t, "machine", id, `Its gate's measures stopped on a chunk far past its fellows, so no check reads them: ${stuck.join(" ")} No fix round is opened, since the work was not at fault.`, false, `Once the measure is mended, the session reads the gate again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
       return "stuck";
     }
-    const tries = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
     // A start that ran past its wall budget stopped itself with its chunks kept, and says to start it again: it is
     // no failed start. Counted as one, a long census's second start sent its measures in line (2026-12-14).
-    if (tries >= (jobPastBudget(plan.log) ? HALTED_STARTS : 2)) {
-      t.log("gate", `measures-gave-up|${id}|r${st.round}|${key}`, { stage: id, round: st.round, log: relative(dir, plan.log), what: "the gate's measures ended with no result twice: the checks make what they lack in line" });
-      return "go";
-    }
+    const past = jobPastBudget(plan.log);
+    if (starts >= (past ? HALTED_STARTS : MEASURE_STARTS)) return measuresFailed(o, s, t, id, key, plan.log, starts, past);
   }
   mkdirSync(folder, { recursive: true });
   // Chunks an earlier round's job made under this key are the same measures: the job counts each whose signature and
@@ -1523,15 +1536,62 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
 `);
   planJob(planFile, { stage: id, round: st.round, part: -1, cwd: lane, argv: [join(lane, "harness", "bin", "yard.ts"), "job", id, "--game", o.game, "--round", String(st.round), "--out", out, "--spec", specFile, "--chunks", join(folder, key)], out, log: join(folder, `${key}.log`) });
   const started = startJob(planFile, o.now);
-  if (started === null || started.pid === undefined) return "go";
+  if (started === null || started.pid === undefined) return measuresFailed(o, s, t, id, key, join(folder, `${key}.log`), starts, false);
   const n = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length + 1;
   t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), then: "its checks run once the job's process is gone" });
   st.hold = MEASURES_HOLD;
   return "started";
 }
 
-/** How many times a gate's measures job the machine halted is started before the run halts for the machine. */
+/** How many times a gate's measures job the machine halted, or one that ran past its wall budget, is started before
+ * the run halts for the machine. */
 export const HALTED_STARTS = 6;
+
+/** How many times a gate's measures job that ended with no result for any other reason is started before its gate holds. */
+export const MEASURE_STARTS = 2;
+
+/**
+ * A gate whose measures' job ended with no result on every start it is given (MEASURE_STARTS, or HALTED_STARTS for
+ * starts past the wall budget): the stage holds at its gate (MEASURES_FAILED_HOLD) and the run halts naming the job's log
+ * and its last lines, with no check read and no round opened. Its checks made every measure they lacked in line before,
+ * inside `pnpm yard advance`: a census of 1,200 chunks ran five hours there on 2026-12-14, printing nothing, seen by no
+ * `yard status`, with no clean way to stop it. The regate line starts the job again, its starts counted afresh.
+ */
+function measuresFailed(o: AdvanceOptions, s: RunState, t: Tx, id: StageId, key: string, log: string, starts: number, past: boolean, said: string | null = null): "stuck" {
+  const st = s.stages[id]!;
+  st.hold = MEASURES_FAILED_HOLD;
+  const shown = fromRepo(o.repo, log);
+  const tail = logTail(log, 3).map(scrubber(o));
+  t.log("gate", `measures-failed|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, log: shown, last: tail, pastBudget: past });
+  const why = said !== null ? said : starts === 0 ? "its job could not be started" : past ? `its job ran past its wall budget ${starts} times` : `its job ended with no result ${starts} times`;
+  haltRun(s, t, "machine", id, `Its gate's measures were not made: ${why} (its log: ${shown}${tail.length > 0 ? `; it ends: ${tail.join(" / ")}` : ""}). No check makes them in line, and no fix round is opened, since the gate has read nothing.`, false, `Once the measure is mended, the session starts its job again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
+  return "stuck";
+}
+
+/**
+ * A workflow's result as the run's record writes it (record-path.ts): every path of this machine in its record form,
+ * and each seat's `report`, which the brief names from the run folder (`run/results/...`), from the repository's root.
+ * Seats returned their report paths as this machine's folders, which the public record kept (2026-12-14).
+ */
+async function resultRecord(o: AdvanceOptions, dir: string, raw: unknown): Promise<unknown> {
+  let roots: RecordRoots;
+  try {
+    roots = await recordRootsOf(o.repo);
+  } catch {
+    return raw;
+  }
+  const runRel = fromRepo(o.repo, dir);
+  const report = (v: unknown): unknown => (typeof v === "string" && v.startsWith("run/") && !isAbsolute(runRel) ? `${runRel}/${v.slice(4)}` : v);
+  const r = recordJson(raw, roots) as Record<string, unknown>;
+  if (typeof r !== "object" || r === null || Array.isArray(r)) return r;
+  return { ...r, ...("report" in r ? { report: report(r["report"]) } : {}), ...(Array.isArray(r["agents"]) ? { agents: (r["agents"] as unknown[]).map((a) => (typeof a === "object" && a !== null && "report" in a ? { ...a, report: report((a as Record<string, unknown>)["report"]) } : a)) } : {}) };
+}
+
+/** A path as a run record and a line to the session name it: from the repository's root where it lies inside. */
+function fromRepo(repo: string, p: string): string {
+  const r = relative(repo, p);
+  return r !== "" && !r.startsWith("..") && !isAbsolute(r) ? r : p;
+}
 
 /** Whether a job's last start ended past its wall budget: its log's last line says so (cmd/job.ts, exit 3). */
 export function jobPastBudget(log: string): boolean {

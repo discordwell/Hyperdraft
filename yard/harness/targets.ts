@@ -329,6 +329,18 @@ export const TARGETS = {
     on: { player: "reference", difficulty: "hard" },
     note: "Read by `balance.no-cruise` at T5, A3 and A6 from the dud census's arms (packages/discover/src/cruise.ts). A census arm takes no card after its own, so its runs won are the run with that pick and no later card choice: where they win far over the band, the rest of the run's choices do not matter; where its later fights also cost a small share of its first, the run is a cruise once the pick is online. A strong card that does not carry lifts the runs and leaves later fights costing what rising foes cost. Not read: whether each later turn still holds a choice (the turn search's own best against ending the turn), set aside for its cost in every measure's turns.",
   },
+  "offers.judged": {
+    what: "Whether taking every offer a module lets the player leave (core HubActs.leave) beats judging each: the strongest player's whole runs on Hard taking every such offer against the same player judging, paired by seed (`pnpm discover:census`, its `offers:take` arm against its base arm)",
+    line: "taking every offer wins no more runs, and no more fights a run, than judging beyond the noise",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    rows: ["LN324"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `balance.taking-everything-loses` at T5, A3 and A6 (harness unit HY-b). A judging player that played every run as the one taking everything weighs nothing, and the band is untrusted (LN323, `content.players-weigh-an-offer-census`). A game whose modules offer nothing to leave is not read.",
+  },
   "pool.seen": {
     what: "What a run shows of its pool, by rarity and relic kind (`pnpm discover:pool-seen`): the pool, offers a run by source, different ones a run shows, the chance a given one is shown in a run and by the end of Act 1, repeats, runs shown one twice, two runs alike, and the smallest pool that reaches the reference chance at the game's own offers, each beside the reference game's",
     line: "none: a census held beside the reference game's numbers (POOL_REFERENCE); the band is `pool.count-on`",

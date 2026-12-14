@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -105,7 +105,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "upgrade":
       return `upgrade ${look.card(a.card)}`;
     case "finishStudy":
-      return w.finishUpgrades;
+      // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
+      return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
     case "mech": {
       // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
@@ -420,7 +421,19 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   // says why in the module's words.
   const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);
   if (typed !== null && "refused" in typed) return { ok: false, error: `"${s}" cannot be done now: ${typed.refused}` };
-  if (typed !== null) return { ok: true, legal: typed };
+  if (typed !== null) {
+    // A module reads its words loosely: "Land on Bailiff 1 for 75" was read as the listed "Land on Bailiff 1 for 55", and
+    // "Land on Long Mask 2 for 26" as "Land on Long Mask for 26" (ask only-skating T5-land-match). A typed number the
+    // listed end of the same payload does not say (a sum, a foe's number) is refused with the ends offered.
+    const listed = named.find((n) => n.legal.key === typed.key);
+    const numbers = (t: string): ReadonlySet<string> => new Set(t.match(/\d+/g) ?? []);
+    const stray = listed === undefined ? [] : [...numbers(s)].filter((x) => !numbers(listed.name).has(x));
+    if (listed !== undefined && stray.length > 0) {
+      const ends = named.filter((n) => n.legal.action.t === "endTurn").map((n) => n.name);
+      return { ok: false, error: `"${s}" is not offered now: its ${stray.join(" and ")} ${stray.length === 1 ? "is" : "are"} not in "${listed.name}". Offered: ${ends.join("; ")}` };
+    }
+    return { ok: true, legal: typed };
+  }
   const byName = obs === undefined ? null : playByName(targetNumbered(s, obs), obs, named);
   if (byName !== null) return { ok: true, legal: byName };
   const why = obs === undefined ? null : whyNot(targetNumbered(s, obs), obs);
