@@ -10,11 +10,18 @@ the lines that set the active player and the turn number, stamp
 ``turn_start_timestamp`` and clear the new active player's flags), so a test
 can stop in a main phase without running a whole turn.
 """
+import pytest
+
 from src.cards import ALL_CARDS
 from src.engine import ActionType, Event, EventType, Game, PlayerAction
 from src.engine.activated import register_activated_ability
+from src.engine.queries import has_ability
 from src.engine.turn import Phase, Step
-from src.engine.types import CardDefinition, CardType, Characteristics, ZoneType
+from src.engine.turn_state import creatures_died_this_turn
+from src.engine.types import (
+    CardDefinition, CardType, Characteristics, Interceptor, InterceptorAction, InterceptorPriority,
+    InterceptorResult, ZoneType, new_id,
+)
 
 
 def _game():
@@ -53,8 +60,59 @@ def _enter(game, player, card_def):
     return obj
 
 
+def _put(game, player, card_def, zone=ZoneType.BATTLEFIELD):
+    """``card_def`` put in ``zone``; on the battlefield, since before this turn."""
+    obj = game.create_object(name=card_def.name, owner_id=player.id, zone=zone,
+                             characteristics=card_def.characteristics, card_def=card_def)
+    if zone == ZoneType.BATTLEFIELD:
+        obj.entered_zone_at = -1
+        obj.state.summoning_sickness = False
+    return obj
+
+
 def _offered(game, player, source):
     return [la.ability_id for la in game.priority_system.get_legal_actions(player.id) if la.source_id == source.id]
+
+
+def _legal(game, player, kind, obj, words=""):
+    """The one legal action of ``kind`` on ``obj`` whose description holds ``words``."""
+    [action] = [
+        la for la in game.priority_system.get_legal_actions(player.id)
+        if la.type == kind and obj.id in (la.card_id, la.source_id) and words in (la.description or "")
+    ]
+    return action
+
+
+async def _take(game, player, action, *targets):
+    """``player`` takes a legal action (the call a session or a bot makes)."""
+    return await game.priority_system._execute_action(PlayerAction(
+        type=action.type, player_id=player.id, card_id=action.card_id, source_id=action.source_id,
+        ability_id=action.ability_id, targets=[list(t) for t in targets],
+    ))
+
+
+async def _resolve_stack(game):
+    """Both players pass until the stack is empty."""
+    async def passes(player_id, legal):
+        return PlayerAction(type=ActionType.PASS, player_id=player_id)
+    game.priority_system.get_human_action = passes
+    await game.priority_system.run_priority_loop()
+
+
+def _creature_deaths_heard(game):
+    """A "whenever a creature dies" listener: the id of every creature an
+    OBJECT_DESTROYED event resolves on."""
+    heard = []
+
+    def hear(event, state):
+        heard.append(event.payload["object_id"])
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(), source="TEST", controller="TEST", priority=InterceptorPriority.REACT,
+        filter=lambda event, state: event.type == EventType.OBJECT_DESTROYED, handler=hear, duration="forever",
+    ))
+    return heard
 
 
 def _tapper_setup(obj, state):
@@ -121,3 +179,61 @@ def test_mtg8_hand_stamped_probe_is_offered_its_tap_ability():
 
     assert tapper.state.summoning_sickness
     assert _offered(game, a, tapper) == ["activated:0"]
+
+
+# Step 2. Indestructible on every destroy path (CR 702.12b).
+
+SHIELDED = _definition("Shielded", abilities=[{"keyword": "indestructible"}])
+
+
+@pytest.mark.parametrize("kind", ["DESTROY", "OBJECT_DESTROYED"])
+def test_an_indestructible_creature_survives_a_destroy_event_and_nothing_hears_it_die(kind):
+    game, a, _ = _game()
+    shield = _put(game, a, SHIELDED)
+    heard = _creature_deaths_heard(game)
+
+    game.emit(Event(type=getattr(EventType, kind), payload={"object_id": shield.id}))
+
+    assert shield.zone == ZoneType.BATTLEFIELD
+    assert heard == []
+    assert creatures_died_this_turn(game.state) == 0
+
+
+def test_an_indestructible_creature_with_zero_toughness_still_dies():
+    """Guard: toughness 0 is not destruction (CR 704.5f), at the base and now."""
+    game, a, _ = _game()
+    shield = _put(game, a, SHIELDED)
+    heard = _creature_deaths_heard(game)
+
+    game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": shield.id, "reason": "zero_toughness"}))
+
+    assert shield.zone == ZoneType.GRAVEYARD
+    assert heard == [shield.id]
+
+
+async def test_sapling_nurserys_indestructible_treefolk_survives_shoot_the_sheriff():
+    """Sapling Nursery (Mono-Green Landfall) grants indestructible with its own
+    ability, activated through the priority loop; the opponent's Shoot the
+    Sheriff (served) is cast and resolves through it too."""
+    game, a, b = _game()
+    _begin_turn(game, a)
+    nursery = _put(game, a, ALL_CARDS["Sapling Nursery"])
+    for _ in range(2):
+        _put(game, a, ALL_CARDS["Forest"])
+    treefolk = _put(game, a, _definition("Treefolk", power=3, toughness=4, subtypes={"Treefolk"}))
+    sheriff = _put(game, b, ALL_CARDS["Shoot the Sheriff"], ZoneType.HAND)
+    for _ in range(2):
+        _put(game, b, ALL_CARDS["Swamp"])
+    heard = _creature_deaths_heard(game)
+
+    await _take(game, a, _legal(game, a, ActionType.ACTIVATE_ABILITY, nursery, "Exile this enchantment"))
+    await _resolve_stack(game)
+    assert nursery.zone == ZoneType.EXILE
+    assert has_ability(treefolk, "indestructible", game.state)
+
+    await _take(game, b, _legal(game, b, ActionType.CAST_SPELL, sheriff), [treefolk.id])
+    await _resolve_stack(game)
+
+    assert sheriff.zone == ZoneType.GRAVEYARD
+    assert treefolk.zone == ZoneType.BATTLEFIELD
+    assert heard == []
