@@ -91,6 +91,7 @@ def test_a_modal_spell_whose_every_mode_targets_is_not_offered_with_nothing_to_t
 
 @pytest.mark.parametrize(("module", "name"), _EVERY_MODE_TARGETS)
 def test_a_modal_spell_is_offered_once_one_mode_has_a_target(module, name):
+    """A guard (the base offered it always): the other side of the rule."""
     t, spell = _modal_table(module, name)
     t.any_card("Grizzly Bears")  # a creature you own and control
     assert [la.description for la in _casts(t, spell)] == [f"Cast {name}"]
@@ -434,6 +435,7 @@ def test_a_land_tersa_exiles_can_be_played_that_turn():
 
 
 def test_a_land_tersa_exiled_is_not_offered_the_next_turn():
+    """A guard (the base never offered it): the permission lasts the turn."""
     t = Table()
     land = _tersa_exiles_a_land(t)
     t.state.turn_number += 1
@@ -441,6 +443,7 @@ def test_a_land_tersa_exiled_is_not_offered_the_next_turn():
 
 
 def test_a_land_tersa_exiles_is_not_offered_once_the_turns_land_is_played():
+    """A guard (the base never offered it): it takes the turn's land play."""
     t = Table()
     land = _tersa_exiles_a_land(t)
     t.play_land(t.any_card("Mountain", ZoneType.HAND))
