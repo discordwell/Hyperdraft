@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
+import { gateJobSpec } from "../jobs/gate.ts";
 import { gateJobFolder, gateJobPlanFile, planJob } from "../run/job-start.ts";
 import { asking, fullRound, measuredLines, recordRead, toldOf } from "../run/measured.ts";
 import { type GateInput, Tx, afterGate, firstRead, initState, tuningOwner } from "../run/state.ts";
@@ -62,6 +63,17 @@ describe("how a round's gate job is asked", () => {
     expect(s.stages["T5"]!.measured?.reads.length).toBe(1);
     expect(t.rows.map((r) => r.key)).toEqual(["measured|T5|r2|census", "measured|T5|r2|growth"]);
     expect(measuredLines(s)).toEqual(["- T5 measured round 2 changed only (census: 2 made, 1 stood; growth: not said)"]);
+  });
+});
+
+describe("the gate job's spec", () => {
+  it("asks each lab tool `--full` at the first full measure and none after; a tool that refuses an unknown flag never", () => {
+    const runs = join(root, "spec-runs");
+    const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["census", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
+    const full = cmds(true);
+    expect(full.filter(([id]) => id === "census" || id === "strength")).toEqual([["strength", true], ["census", true]]);
+    expect(full.filter(([id]) => id === "player-cause" || id === "fight-ends").every(([, f]) => !f)).toBe(true);
+    expect(cmds(false).every(([, f]) => !f)).toBe(true);
   });
 });
 

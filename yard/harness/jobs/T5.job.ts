@@ -20,7 +20,16 @@ const YARD = resolve(import.meta.dirname, "..", "..");
 
 /** A chunk the harness makes for a measuring tool: its pools take their own slots of the worker lock (job.ts `slots`),
  * and it plays games and reads no picture, so a machines file may run it on another machine (job.ts `measure`). */
-export type ToolChunk = { readonly id: string; readonly cmd: readonly string[]; readonly slots: "tool"; readonly measure: true; /** Its result's base name in the game's lab folder: its job is priced by its last finished run there (cmd/job.ts `lab`). */ readonly lab: string };
+export type ToolChunk = {
+  readonly id: string;
+  readonly cmd: readonly string[];
+  readonly slots: "tool";
+  readonly measure: true;
+  /** Its result's base name in the game's lab folder: its job is priced by its last finished run there (cmd/job.ts `lab`). */
+  readonly lab: string;
+  /** Its tool takes `--full` (a stage's first full measure, LN377; jobs/gate.ts): the lab tools do; a tool that refuses an unknown flag is not given it. */
+  readonly full?: true;
+};
 
 export type Fork = { readonly id: string; readonly measure: string; readonly direction: string };
 
@@ -87,7 +96,7 @@ export function endsChunk(game: string, runs: string | null, flags: readonly str
  */
 export function strengthChunk(game: string, runs: string | null): ToolChunk {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
-  return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool", measure: true, lab: "strength" };
+  return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool", measure: true, lab: "strength", full: true };
 }
 
 /**
@@ -96,7 +105,7 @@ export function strengthChunk(game: string, runs: string | null): ToolChunk {
  */
 export function tiersChunk(game: string, runs: string | null): ToolChunk {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength-tiers.json")];
-  return { id: "strength-tiers", cmd: [process.execPath, "packages/discover/bin/tiers.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool", measure: true, lab: "strength-tiers" };
+  return { id: "strength-tiers", cmd: [process.execPath, "packages/discover/bin/tiers.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool", measure: true, lab: "strength-tiers", full: true };
 }
 
 /**
@@ -122,5 +131,6 @@ export function labChunks(game: string, runs: string | null): readonly ToolChunk
     slots: "tool",
     measure: true,
     lab: tool,
+    full: true,
   }));
 }

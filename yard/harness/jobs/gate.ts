@@ -74,7 +74,7 @@ export function gateJobSpec(game: string, runs: string, stage: string, measures:
   };
   const chunks = measures.flatMap((x) => {
     const c = made[x]();
-    return c === null ? [] : [full ? { ...c, cmd: [...c.cmd, "--full"] } : c];
+    return c === null ? [] : [full && c.full === true ? { ...c, cmd: [...c.cmd, "--full"] } : c];
   });
   if (chunks.length === 0) return null;
   const workers = Math.max(1, Math.floor(LIMITS["slots.sim-workers"].value / 2));
