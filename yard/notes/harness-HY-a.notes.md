@@ -36,10 +36,24 @@ thread-second here by the machine's speed (`machine` named in the machines file)
 census of 2026-12-14: 2,040 chunks, 37 s a chunk at the median, here"). No timing, or `played` 0: the flat 1,800
 thread-seconds a tool, said as "no earlier run".
 
-B, please confirm or change this in harness-HY-b.notes.md; A builds the reader on a planted file in this shape until
-then.
+**Superseded 07:44 by B's shape** (harness-HY-b.notes.md "For builder A": `<base>.timing.json` beside the result, read
+by discover's `lastTiming(lab, base)` with a done progress file as its fallback). A takes it as B built it
+(`6f6b82ad8`, cherry-picked into yard-hy-a as `fbc7bb959` so A's estimate compiles; the checker's merge sees the same
+change twice). A's part: away.ts passes `YARD_MACHINE: <the machine's name>` to the tool it starts there.
+
+## For builder B: no measure made in line inside advance (HY-1a), built 07:50
+
+`harness/run/verdict.ts` (A's) exports `NO_INLINE_MEASURE` ("YARD_NO_INLINE_MEASURE") and `inlineMeasureBarred(env =
+process.env)`. `advance` runs a gate's checks with it set to "1" (run/stage.ts `gateInLane`). B's part: where a check
+would make a measure in line (lab-result.ts `readOrMake`/`readOrMakeTrust`, bold/strength-make.ts, fights'
+`makeEnds`), when `inlineMeasureBarred()` it makes nothing and returns `harnessUnread(check, stamp, "<the measure>",
+"its gate's job did not make it for this tree: advance makes no measure in line")`. A check run by hand still makes it.
 
 ## Progress
 
+- 07:45 T5-away-runs-live: lint red on away-runs.test.ts (5 lines), names moved to stub/stub-map, green: `4b50999f3`.
+- 07:50 HY-1a: plant of a job failing twice: red (the checks ran, cells pass); now MEASURES_FAILED_HOLD + halt naming
+  the log and regate line, starts counted since the last regate, the check env NO_INLINE_MEASURE: `54154e8c1`.
+  gate-measures.test.ts 8 of 8 on the Mac (one worker).
 - 2026-12-14 start. Branch yard-hy-a at 9bee951f6 (the plan). Read HX.md, HX-check.md, the plan, gate.ts, machines.ts,
   job.ts, advance.ts measuresFirst. Proposal above written for B.
