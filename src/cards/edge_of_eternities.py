@@ -4625,8 +4625,8 @@ CODECRACKER_HOUND = make_creature(
 def consult_the_star_charts_resolve(targets: list, state: GameState) -> list[Event]:
     """Look at the top X (X = lands you control); one to hand, two if kicked;
     the rest to the bottom in a random order."""
-    import random
     from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.turn_state import _get_rng
 
     spell = resolving(state, "Consult the Star Charts")
     if spell is None:
@@ -4643,7 +4643,7 @@ def consult_the_star_charts_resolve(targets: list, state: GameState) -> list[Eve
         library = st.zones[f"library_{caster}"]
         kept = [oid for oid in selected if oid in top][:keep]
         rest = [oid for oid in top if oid not in kept and oid in library.objects]
-        random.shuffle(rest)
+        _get_rng(st).shuffle(rest)
         for oid in rest:
             library.objects.remove(oid)
         library.objects.extend(rest)

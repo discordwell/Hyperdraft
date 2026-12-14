@@ -348,9 +348,32 @@ def _tersa_exiles(global_seed: int) -> list[str]:
     return [c.name for c in grave if c.zone == ZoneType.EXILE]
 
 
+def _consult_bottoms(global_seed: int) -> list[str]:
+    import random
+    t = Table()
+    t.state.rng_seed = 7
+    deck = [t.any_card(name, ZoneType.LIBRARY) for name in ("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes")]
+    library = t.state.zones[f"library_{t.you.id}"]
+    library.objects[:] = [c.id for c in deck]
+    charts = t.card(EOE, "Consult the Star Charts", ZoneType.HAND)
+    t.lands("Island", 6)
+    for land in t.battlefield(t.you)[2:]:
+        land.state.tapped = True  # two open: no kicker
+    t.cast(charts)
+    random.seed(global_seed)
+    t.resolve(answers=[[deck[0].id]])
+    return [t.state.objects[oid].name for oid in library.objects]
+
 
 def test_tersas_random_card_repeats_under_one_seed():
     """Tersa Lightshatter's "exile a card at random" drew from the global random."""
     first = _tersa_exiles(1)
     assert len(first) == 1
     assert _tersa_exiles(2) == first
+
+
+def test_consult_the_star_charts_random_order_repeats_under_one_seed():
+    """Consult the Star Charts' "in a random order" drew from the global random."""
+    first = _consult_bottoms(1)
+    assert len(first) == 5
+    assert _consult_bottoms(2) == first
