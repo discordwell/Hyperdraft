@@ -102,3 +102,9 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
   open ask T5-away-runs-live); gate-measures-cover.test.ts 1 failed (GATE_MEASURES lacks HY-b's two checks: the
   base's, HY-b's line for the checker). Neither file is B's.
 - 4e6640894: a dud on a kept arm names the content it was read on (dud-census), the making in its evidence.
+- Box, c480ec0c5: typecheck clean (35 s). pnpm game --game stub --workers 2: 4 of 37 steps failed in 2,013 s, none
+  in B's files: fast tests 2 of 6,463 (lock.test.ts "a folder it cannot write": the box runs as root; runlog-read: a
+  115 s timeout under load); harness tests 9 (gate-measures-cover and live-games: the base's; runs.test.ts a 120 s hook
+  timeout, 24 of 24 alone on the Mac; research.test.ts 7: the research tools' Python on the box); intake and stop
+  (bind.test.ts a 10 s hook timeout, 13 of 13 alone on the Mac; stop story.test.ts: an art run's pictures); art check
+  tests (pictures, LFS pointers on the box). Story and art tool steps passed run again alone.
