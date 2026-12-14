@@ -45,3 +45,12 @@
     their intervals on kept arms (Probe 11 +50 [26, 74] kept, +5 fresh; Probe 08 +45 to +10; Probe 04 +40 to +10;
     Probe 07 +95 to +70). The sample weighed pay alone; no-cruise and the dud census read runs won. Fixed: the sample
     weighs runs won too (hzck-sample.test.ts, red before on the Mac at 34 s, green after).
+- 00:05 UTC: the rats round again at d64b0398b (the fix): the sample (8 readings, 15 runs) moved k07 (runs won) by -20
+  against 10.45 and k11 (runs won) by -53.3 against 23.97, so all 19 arms made again, 91 chunks (76 and the sample's
+  15), 178 s; the page's runs won are now the fresh census's (Probe 11 +5, Probe 08 +10, Probe 07 +70). The box's
+  scratch folder removed.
+- No way on at all: a map's dead end is content.map-made's (gate, T4 on); a lead board with no legal action is the
+  engine's invariant in tier 0 (sim bot.ts, inside pnpm game at T4's gate) and content.fire-census (A3); board-ways'
+  own walk stops there silently (board-walk.ts `if (legal.length === 0) break`). Named, not mended: no plant of a lead
+  board with no way could be made in the time (an act with no pool threw in the reward step first).
+- 00:10 UTC: final suites on the box at the final head (check/box-suites-2.txt).
