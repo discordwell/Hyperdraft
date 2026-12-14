@@ -1006,8 +1006,8 @@ def summoning_sick(obj, state: GameState) -> bool:
     The engine keeps the parts of the rule:
 
     - ``state.turn_start_timestamp``, stamped as each turn begins.
-    - ``obj.entered_zone_at``, and ``obj.state._controlled_since``, stamped
-      by a change of control (``pipeline/handlers/control.py``).
+    - ``obj.entered_zone_at``, and ``obj.state._controlled_since``, which a
+      change of control stamps (``pipeline/handlers/control.py``).
     - ``obj.state.summoning_sickness``, set by a battlefield entry or a
       change of control and cleared for the active player's permanents as
       their turn begins.
