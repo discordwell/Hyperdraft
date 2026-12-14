@@ -301,7 +301,7 @@ class YugiohTurnManager(TurnManager):
         """Run the Battle Phase with sub-steps."""
         events = []
         opponent_id = self._get_opponent(player_id)
-        is_ai = player_id in self.ai_players
+        is_bot = player_id in self.ai_players and self.ygo_ai_handler is not None
 
         # Battle Start Step
         events.extend(self._enter_phase(player_id, YGOPhase.BATTLE_START))
@@ -313,7 +313,7 @@ class YugiohTurnManager(TurnManager):
 
             self.ygo_turn_state.phase = YGOPhase.BATTLE_STEP
 
-            if is_ai and self.ygo_ai_handler:
+            if is_bot:
                 action = self.ygo_ai_handler.get_battle_action(
                     player_id, self.state, self.ygo_turn_state
                 )
@@ -327,6 +327,7 @@ class YugiohTurnManager(TurnManager):
                     self._end_turn_requested = True
                 break
 
+            attack_events: list[Event] = []
             if action.get('action_type') == 'declare_attack':
                 attack_events = self._resolve_attack(
                     player_id,
@@ -354,6 +355,11 @@ class YugiohTurnManager(TurnManager):
                             dmg_player = evt.payload.get('player')
                             if amount > 0:
                                 self.action_log_callback(f"{amount} battle damage!", "damage", dmg_player)
+
+            if is_bot and not attack_events:
+                # The engine refused the bot's move. The bot is a function of the
+                # board, which did not change, so it would ask the same again forever.
+                break
 
         # Battle End Step
         events.extend(self._enter_phase(player_id, YGOPhase.BATTLE_END))

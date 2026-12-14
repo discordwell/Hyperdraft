@@ -471,3 +471,35 @@ def test_a_monster_summoned_on_an_earlier_turn_changes_position_once():
     assert _position_change(g, a.id, luster) == (True, True)
     assert luster.state.ygo_position == "face_up_def"
     assert _position_change(g, a.id, luster) == (False, False)
+
+
+# ---------------------------------------------------------------------------
+# Step 6: a bot's refused declaration ends its Battle Phase
+# ---------------------------------------------------------------------------
+
+class _RepeatsARefusedAttack(_EndsEveryPhase):
+    """Declares one attack every time it is asked in the Battle Phase (it gives up after 50)."""
+
+    def __init__(self, attacker_id):
+        self.attacker_id, self.battle_asks, self.main_phases = attacker_id, 0, []
+
+    def get_main_phase_action(self, pid, state, turn_state):
+        self.main_phases.append(turn_state.phase)
+        return {"action_type": "end_phase"}
+
+    def get_battle_action(self, pid, state, turn_state):
+        self.battle_asks += 1
+        if self.battle_asks > 50:
+            return {"action_type": "end_phase"}
+        return {"action_type": "declare_attack", "attacker_id": self.attacker_id, "target_id": None}
+
+
+def test_a_bot_whose_attack_is_refused_ends_its_battle_phase():
+    g, a, b = _game()
+    ghost = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    ghost.zone = ZoneType.GRAVEYARD  # as Premature Burial left it: still listed in the Monster Zone
+    bot = _RepeatsARefusedAttack(ghost.id)
+    _run_turn(g, a, b, bot)
+    assert bot.battle_asks <= 2
+    assert YGOPhase.MAIN2 in bot.main_phases
+    assert b.lp == 8000
