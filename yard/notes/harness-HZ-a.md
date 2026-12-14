@@ -127,6 +127,27 @@ Lines for the checker's merge with B:
 - `run/measured.ts toldOf` parses `making` itself; B's `makingOf` (@yard/discover) can replace it.
 - B's bands that become readings (`bold.far-stronger`) need nothing here: a check that passes is not carried.
 
+## Suites
+
+On the second machine, two workers, the box shared. At `c1716ffa9` (every change but the last test edits):
+`pnpm typecheck` 45 projects clean; `pnpm yard ledger check` ok; `harness/test/machine` 67 of 67; `harness/brief/test`
+89 (6 skipped); `harness/test/stage` 89 of 89; `harness/test/dryrun` 43 of 43; `harness/test/lanes-run` 59 of 62;
+`harness/intake/test` 140 of 142; `harness/test` 616 of 624. The reds, each read:
+
+- `lanes-run/back.test.ts` (3) and `test/back.test.ts` (1): they sent the run back to the probes to catch the slice
+  running, and expected the slice after the probes in the launch order. Both are the old graph; the tests now send it
+  back to the mechanic and launch the probes and the slice side by side (`fa0aa53bf`, the last commit's parent).
+- `intake/test/apply.test.ts` (1): my first binding of LN377, LN381 and LN382 edited `rows.json` alone and left their
+  intake carry. The rows are now bound at the merge by `yard note --bind`, as HX did (`4510f98fd`).
+- `stop/test/story.test.ts` and `research.test.ts` (7): they read pictures or run the research tools' Python picture
+  library, which the box cannot (as at HX and HY). Not run on the Mac: they need the pictures pulled.
+
+At the final head `85b983322`: typecheck clean, ledger check ok, `harness/test` back.test, hz-contract, hz-measured,
+hz-play-now, ledger, client-suite 63 of 63 (hz-measured's spec case fixed for the order the chunks were asked in, then
+6 of 6 alone), `harness/brief/test` 89 (6 skipped), `intake/test/apply.test.ts` 14 of 14, `lanes-run` back.test and
+hz-rounds 11 of 11. `stage.test.ts` once failed `machine.loaded` beside play-copy at two workers and passed alone, 53
+of 53: the box's load.
+
 ## The first game
 
 No file under `yard/games`, `yard/packages`, `yard/tools` or `yard/runs` changed in HZ-a's commits (`git diff --stat
