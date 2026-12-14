@@ -251,7 +251,9 @@ def test_dark_flow_aggregator_asks_which_of_two_orders():
 # --- The Black-Scholes Model -----------------------------------------------
 
 
-def test_the_black_scholes_model_asks_at_pre_market_and_none_spends_nothing():
+def _black_scholes(answer):
+    """The human controls The Black-Scholes Model and two Traders with 2 Leverage counters each; at the
+    human's Pre-Market the card's question is answered with ``answer(traders)``."""
     seen: dict = {}
 
     def setup(session, human, bot):
@@ -266,14 +268,26 @@ def test_the_black_scholes_model_asks_at_pre_market_and_none_spends_nothing():
         choice = await _asked_a_choice(session, human, loop_task)
         seen["labels"] = _labels(choice)
         seen["phase"] = session.game.turn_manager.fin_turn_state.phase.name
-        ok, message, _ = await session.handle_choice(choice.id, human, ["none"])
+        ok, message, _ = await session.handle_choice(choice.id, human, answer(seen["traders"]))
         assert ok, message
         await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
         seen["liquidity"] = session.game.state.players[human].mana_crystals_available
         seen["counters"] = [t.state.counters.get("leverage", 0) for t in seen["traders"]]
 
     _play(setup, body)
+    return seen
+
+
+def test_the_black_scholes_model_asks_at_pre_market_and_none_spends_nothing():
+    seen = _black_scholes(lambda traders: ["none"])
     assert seen["labels"] == ["Long Desk", "Short Desk", "None"]
     assert seen["phase"] == "PRE_MARKET"
     assert seen["liquidity"] == 1
     assert seen["counters"] == [2, 2]
+
+
+def test_the_black_scholes_model_pays_one_and_removes_one_counter_from_the_trader_picked():
+    """The pay branch: the second Trader, not the first leveraged one the card used to take."""
+    seen = _black_scholes(lambda traders: [traders[1].id])
+    assert seen["liquidity"] == 0
+    assert seen["counters"] == [2, 1]
