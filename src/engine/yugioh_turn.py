@@ -610,17 +610,18 @@ class YugiohTurnManager(TurnManager):
             controller=player_id,
         ))
 
-        # Trigger flip effect
+        # Every flip face-up says why it happened; then the FLIP effect, if any, resolves.
+        events.append(Event(
+            type=EventType.YGO_FLIP,
+            payload={
+                'card_id': card_id,
+                'card_name': obj.name,
+                'cause': 'flip_summon',
+            },
+            source=card_id,
+            controller=player_id,
+        ))
         if obj.card_def and getattr(obj.card_def, 'flip_effect', None):
-            events.append(Event(
-                type=EventType.YGO_FLIP,
-                payload={
-                    'card_id': card_id,
-                    'card_name': obj.name,
-                },
-                source=card_id,
-                controller=player_id,
-            ))
             events.extend(obj.card_def.flip_effect(obj, self.state) or [])
 
         return events

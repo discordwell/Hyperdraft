@@ -14,7 +14,7 @@ from src.cards.yugioh.decks import YGO_DECKS
 from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON, MARSHMALLON
 from src.cards.yugioh.ygo_optimized import (
     AIRKNIGHT_PARSHATH, GIANT_GERM, LAVA_GOLEM, MASKED_DRAGON, MESSENGER_OF_PEACE, MYSTIC_TOMATO,
-    SANGAN, SPIRIT_REAPER, WAVE_MOTION_CANNON, ZABORG_THE_THUNDER_MONARCH,
+    SANGAN, SPIRIT_REAPER, STEALTH_BIRD, WAVE_MOTION_CANNON, ZABORG_THE_THUNDER_MONARCH,
 )
 from src.cards.yugioh.ygo_starter import DARK_HOLE, LUSTER_DRAGON, MAN_EATER_BUG
 from src.engine.game import Game, make_ygo_monster
@@ -381,3 +381,37 @@ def test_a_flip_effect_resolves_after_damage_calculation():
     assert destroys[0].payload["target_ids"] == [bug.id]
     assert destroys[1].payload["card_id"] == luster.id
     assert bug.zone == luster.zone == ZoneType.GRAVEYARD
+
+
+# ---------------------------------------------------------------------------
+# Step 4: Marshmallon burns the attacker, not on a Flip Summon
+# ---------------------------------------------------------------------------
+
+def _flip_summon(g, pid, card):
+    return g.turn_manager._execute_action(pid, {"action_type": "flip_summon", "card_id": card.id})
+
+
+def test_a_flip_summoned_marshmallon_burns_nobody():
+    g, a, b = _game()
+    mallow = _place(g, a.id, MARSHMALLON, ZoneType.MONSTER_ZONE, "face_down_def")
+    _flip_summon(g, a.id, mallow)
+    assert mallow.state.ygo_position == "face_up_atk"
+    assert (a.lp, b.lp) == (8000, 8000)
+    (flip,) = _logged(g, EventType.YGO_FLIP)
+    assert flip.payload["cause"] == "flip_summon"
+
+
+def test_attacking_a_face_down_marshmallon_costs_the_attacking_player_1000():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    mallow = _place(g, b.id, MARSHMALLON, ZoneType.MONSTER_ZONE, "face_down_def")
+    _attack(g, a, luster, mallow)
+    assert (a.lp, b.lp) == (7000, 8000)
+    assert mallow.zone == ZoneType.MONSTER_ZONE
+
+
+def test_a_flip_summoned_stealth_bird_still_burns_the_opponent():
+    g, a, b = _game()
+    bird = _place(g, a.id, STEALTH_BIRD, ZoneType.MONSTER_ZONE, "face_down_def")
+    _flip_summon(g, a.id, bird)
+    assert (a.lp, b.lp) == (8000, 7000)
