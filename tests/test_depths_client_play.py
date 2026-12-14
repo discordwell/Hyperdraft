@@ -119,6 +119,7 @@ async def _play_from_hand(name: str, *, band: Optional[str] = None, aim: Optiona
         player = game.state.players[human]
         player.tc, player.sc = pools
         lines, events = len(session._game_log), len(game.state.event_log)
+        abilities = len(host.state.activated_abilities) if host else 0
 
         answer = await session.handle_action(PlayerActionRequest(
             action_type="DEPTHS_PLAY_CARD", player_id=human, card_id=card.id,
@@ -136,6 +137,7 @@ async def _play_from_hand(name: str, *, band: Optional[str] = None, aim: Optiona
             lines=[entry.text for entry in session._game_log[lines:]],
             casts=casts,
             host=host,
+            host_abilities=(abilities, len(host.state.activated_abilities) if host else 0),
         )
 
 
@@ -194,25 +196,16 @@ def test_a_crew_is_attached_to_the_vessel_sent():
     assert played.lines == ["Human attached Veteran Squadron Lead to Coastal Raider."]
 
 
-async def _attach_weapon():
-    async with _running() as (session, human, _bot, loop_task):
-        assert await _prompt(session, human, loop_task)
-        game = session.game
-        tube = _put(game, human, "Forward Torpedo Tube")
-        host = _vessel(game, human, "Coastal Raider")
-        game.state.players[human].tc = 3
-        before = len(host.state.activated_abilities)
-        answer = await session.handle_action(PlayerActionRequest(
-            action_type="DEPTHS_PLAY_CARD", player_id=human, card_id=tube.id, targets=[[host.id]],
-        ))
-        return answer, tube.state.attached_to == host.id, before, len(host.state.activated_abilities)
-
-
 def test_a_weapon_attached_gives_its_host_an_ability():
-    answer, attached, before, after = _run(_attach_weapon())
+    """Forward Torpedo Tube ({1T}) played on the person's Coastal Raider: it is
+    attached, its cost is paid, one log line says so, and the host gains the
+    Tube's ability."""
+    played = _run(_play_from_hand("Forward Torpedo Tube", aim="mine"))
 
-    assert answer == (True, "Attached") and attached
-    assert (before, after) == (0, 1)
+    assert played.answer == (True, "Attached") and played.running
+    assert (played.zone, played.attached_to, played.paid) == (ZoneType.BATTLEFIELD, played.host.id, (1, 0))
+    assert played.lines == ["Human attached Forward Torpedo Tube to Coastal Raider."]
+    assert played.host_abilities == (0, 1)
 
 
 def test_a_crew_with_no_vessel_named_is_refused_and_costs_nothing():
