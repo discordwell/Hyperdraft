@@ -15,6 +15,11 @@ import { levelOf } from "./level.ts";
 import { stageResolution } from "./resolution.ts";
 
 export function Stage(props: StageProps) {
+  const Renderer = props.table.renderer ?? StandardStage;
+  return <Renderer {...props} />;
+}
+
+export function StandardStage(props: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const app = useRef<StageApp | null>(null);
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));

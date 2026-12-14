@@ -72,9 +72,3 @@ export function useShelf(): Shelf {
 
 /** "Regular · Hard". */
 export const difficultiesLine = (g: ShelfGame): string => g.difficulties.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(' · ');
-
-/** What the game needs of the screen, shown before the visitor taps Play (a phone may not do). */
-export function screenLine(g: ShelfGame): string | null {
-  if (g.screen === null) return null;
-  return `Needs a window at least ${g.screen.width} by ${g.screen.height}: a laptop, a desktop or a tablet`;
-}

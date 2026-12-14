@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 66.5 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 11.3 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 68.2 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 13 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 113 rows; 96 taken, 17 placed, 0 open, 0 red.
+Late notes: 114 rows; 100 taken, 14 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | running | 7 | look-fix |  |  | - 16:30Z gate done (32 min; scratch gate.log, gate-T5.json): every gate check passes; counts-explain |
+| T5 | gating | 7 | look-fix | 5.9 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,14 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 23 to the harness, 12 a stage must close, 8 with no stage named, 1 to the owner
+## Measures running
+
+- T5's gate's measures (round 7) (process 34930, since 2026-12-14T05:39:33.860Z; its log jobs/T5/r7/gate/41e691f9ec3d.log)
+  no progress file yet
+- discover:census: 202 of 2040 chunks done; oldest running census 202 (strongest:card:beast_hold_still, seeds 1000143 to 1000206) for 26 s (lab/census.progress.json)
+    a chunk is stuck past 41 s (the fence over 202 finished chunks, Q3 14 s), and stopped past 5 min
+
+## Open asks: 28 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -73,6 +80,11 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-end-turn-full-hand (to harness, about yard/packages/sim/src/turn-search.ts): The measuring player (sim:cause, --bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --prob
 - T5-kept-page (to harness, about yard/packages/shell): The shop's page names the cards whose last copy Nan never takes, with the game's why (beast promise 14, 'her page says why'; T5 r5 finding F11). C
 - T5-fence-from-cache (to harness): The stuck-chunk fence is drawn over finished chunks that came from the cache in 0 s. Seen at the third game's T5 gate job (round 6, 2026-12-13): 'a chunk is stuck pas
+- T5-run-blind (to harness, about yard/packages/sim/src/policy.ts): The run policy gives no feature to a mech operation (packages/sim/src/policy.ts effectFeatures has no case for it), and firedByModule 
+- T5-boss-map-pay (to harness, about yard/packages/protocol/src/text.ts): The map's 'Ahead:' line says 'Boss, a card' on the last act's boss, whose door ends the run with 'The run is won.' and no reward
+- T5-used-up-pile (to harness, about yard/packages/protocol/src/text.ts): The text game's pile line prints a fixed 'Exhausted: 1' (beast T5 r7, looker-first-timer, run 2 [26]) where the game's cards say
+- T5-shop-remove-ends (to harness, about yard/packages/core/src/run/fence.ts): Taking a card out at the shop ends the shop visit with no warning: no buy after it, and no line says so (beast T5 r7, looke
+- T5-wait-boss-tier (to harness, about yard/harness/checks/fights/safe-wait.check.ts): fights.safe-wait leaves beast's boss tier unread: its plain player (greedy G1, the expert's draft) won 1 boss fight
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
@@ -87,6 +99,9 @@ A stage must close (each blocks that stage's end):
 - T7-cell-nine-line (to gameplay, for A1, about yard/games/beast/bible/story.ts): The class of T7-room-lines: Cell Nine's row scene says 'The Counting Man. Do not hide from it.', but the fight dealt the
 - T3-cage-screen (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): The fight's screen for beast's new mechanic, the cage (docs/yard/beast/mechanic/synthesis.md sections 2.4 to 2.6, 2.9
 - T3-noise-count (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): Adds to T3-cage-screen (beast's mechanic, T3 round 5; docs/yard/beast/mechanic/synthesis.md sections 2.2, 2.9 and 13.
+- T5-block-job (to gameplay, for A4, about yard/games/beast/mechanics/cage/words.ts): The run line's block ('9 cells, the biggest of four things') has no job a player can find: no card, trophy or screen
+- T5-second-route (to gameplay, for A3, about yard/games/beast/mechanics/cage/cards.ts): Synthesis 25, open item 2: 'A3 owes a second route' if the Volume does not clear Act 2 on the trusted player. It 
+- T5-larger-deck (to gameplay, for A2, about yard/games/beast/content/index.ts): LN77 as built (beast T5 r7, looker-rules finding 4; lab/lift.json, the trusted census): 24 of the 49 offered cards lower 
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an

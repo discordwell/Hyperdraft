@@ -7,10 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_SETTINGS } from "../../src/shared/session/save.ts";
 import { SPOT_VARS, skinCss, skinVars } from "../../src/shared/theme/css.ts";
 import type { Skin } from "../../src/shared/theme/skin.ts";
-import { DEFAULT_SKIN, SKINS, chooseSkin } from "../../src/shared/theme/skin.ts";
+import { DEFAULT_SKIN, SKINS, skin } from "../../src/shared/theme/skin.ts";
 
 const SRC = new URL("../../src/", import.meta.url).pathname;
 const THEME = join(SRC, "shared/theme");
@@ -52,14 +51,9 @@ function over(top: string, bg: string): string {
 }
 
 describe("the skin binding", () => {
-  it("draws B unless the page or the settings name A", () => {
+  it("always uses the pulp art for the 3D stage", () => {
+    expect(skin).toBe(SKINS.B);
     expect(DEFAULT_SKIN).toBe("B");
-    expect(DEFAULT_SETTINGS.skin).toBe(DEFAULT_SKIN);
-    expect(chooseSkin("", null)).toBe("B");
-    expect(chooseSkin("?hooks=1", JSON.stringify({ skin: "A" }))).toBe("A");
-    expect(chooseSkin("?skin=B", JSON.stringify({ skin: "A" }))).toBe("B");
-    expect(chooseSkin("?skin=A&hooks=1", null)).toBe("A");
-    expect(chooseSkin("?skin=Z", "not json")).toBe("B");
   });
 });
 

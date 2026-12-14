@@ -17,7 +17,7 @@ const SIZES: readonly Size[] = [
 
 type Figure = { readonly id: string; readonly who: string | number; readonly x: number; readonly y: number; readonly top: number };
 
-/** Opens in the run's skin (B, or YARD_E2E_SKIN's), or in the one named: END ANYWAY's pennant is skin B's alone. */
+/** Opens in skin B, the one the client draws (README "Skins"): END ANYWAY's pennant is skin B's alone. */
 async function open(page: Page, size: Size, spec: unknown, save = false, skin?: "B"): Promise<string[]> {
   const errors = watchErrors(page);
   await page.setViewportSize(size);

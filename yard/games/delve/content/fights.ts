@@ -1,7 +1,7 @@
 // The probe pack's fights: the simulation's twenty (docs/yard/delve/mechanic/synthesis/sim.ts `FIGHTS`), seven on the
 // meadow (`fell`), seven in the caves (`salt`) and six in the Old Country (`hall`), numbered as there (`--trace 7` is
 // the Great Tor here too). Each says its place on `mech.course` and the kind the place's noise sends on `mech.noise`
-// (the meadow a wolf, the caves a lake eel, the Old Country the King's folk). A fight's name is the story's (section
+// (the meadow a wolf, the caves a lake eel, the Old Country the King's miners). A fight's name is the story's (section
 // 12: the fights the owner played keep theirs where it fits, the others take the story's; T3 round 3, LN48). Every
 // seam is the place's plain one (the course's tuning).
 //
@@ -59,7 +59,7 @@ export const FIGHTS: readonly Fight[] = [
   { n: 14, place: "salt", kind: "boss", name: "The Mason", foes: ["maren"] },
   // The Old Country. 2026-12-10, T4 round 3: each piece moved to the fight whose new name says it (story 7.3), so no
   // fight called the Shield-bearer gives the menders' bucket. Before: 16 warmth, 17 song, 18 colour, 19 dew.
-  { n: 15, place: "hall", kind: "normal", name: "His Folk", foes: ["household", "household", "household"] },
+  { n: 15, place: "hall", kind: "normal", name: "The Miners", foes: ["household", "household", "household"] },
   { n: 16, place: "hall", kind: "normal", name: "A Mender at the Wall", foes: ["tender"], gives: "song" },
   { n: 17, place: "hall", kind: "normal", name: "Lamp-eaters", foes: ["hungry", "hungry"], gives: "colour" },
   { n: 18, place: "hall", kind: "normal", name: "The Menders' Yard", foes: ["tender", "household", "household"], gives: "dew" },

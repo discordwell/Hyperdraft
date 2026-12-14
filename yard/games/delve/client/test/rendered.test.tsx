@@ -508,18 +508,14 @@ describe("the ore on the run bar", () => {
 });
 
 describe("the ending", () => {
-  // G2 (the pages unit, 2026-12-12): while a won run's last pictures play, the ending page draws nothing under them; its
-  // way back to the title stands once the player has gone on past them.
+  // With no pictures played over it (the owner's ask, 2026-12-13, through Codex), the way back to the title stands as the
+  // ending opens.
   it("has a way back to the title, won or lost (M42)", () => {
     for (const id of ["ending-lost", FRAME.summary]) {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant" });
       store.loadFixture(frame(id));
-      let page = renderStore(store);
-      for (let i = 0; i < 12 && tagsWith(page, { "data-control": CONTROL.toTitle }).length === 0; i++) {
-        store.send({ kind: "local", msg: { t: "scene" } });
-        page = renderStore(store);
-      }
+      const page = renderStore(store);
       const back = tagsWith(page, { "data-control": CONTROL.toTitle });
       expect(back, id).toHaveLength(1);
       expect(back[0]!.startsWith("<button")).toBe(true);
@@ -545,21 +541,14 @@ describe("a winning Work's replay", () => {
   });
 });
 
-describe("the keys under the run's introduction", () => {
-  // T7 r2 fixer, 2026-12-09 (looker-rules 2): W pressed while a new run's introduction stood over the fight worked the
-  // first turn behind it, a turn the player never saw (70 to 54 health), and Undo could not take it back.
-  it("work nothing while the intro is up, and W works the row once it is closed", () => {
+describe("first fight", () => {
+  it("accepts Work immediately without a cutscene", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.loadFixture(firstFight());
     store.openIntro();
-    expect(store.getSnapshot().model.shell.intro).toBe(true);
+    expect(store.getSnapshot().model.shell.intro).toBe(false);
     const w = { key: "w", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent;
     const send = (i: Parameters<typeof store.send>[0]) => store.send(i);
-    const before = store.obs()!;
-    expect(client.views.keys(w, store.getSnapshot().model, send)).toBe(false);
-    store.settleNow();
-    expect(store.obs()).toBe(before);
-    store.closeIntro();
     expect(client.views.keys(w, store.getSnapshot().model, send)).toBe(true);
   });
 });

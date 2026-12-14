@@ -18,13 +18,8 @@ export const words: Partial<Words> = {
   foeNumbers: "twins",
   // LN40: a foe's intent names Rise or Ravenous before either stands on anyone, so its note is printed from the intent.
   notesOnIntent: true,
-  // LN40: the story between fights first speaks halfway down the first act's map, as the run comes to its middle row
-  // (map.ts SCENES, `a1.mid`): the act's call is the intro's last picture, so no row above it has a scene.
-  storyStarts: "halfway through the first act",
   // LN120 (harness HT, asks T5-take-partial and T5-status-zero): a hit says what reached health, and a status at 0 is over.
   hits: "reached",
   statusEnds: "ends",
-  // LN122 (harness HT, ask T5-first-morning): the run's own first choice, after the intro's last screen (the king's
-  // things coming down the hill toward your door) and before the first night's fight at that door.
-  opening: "Take one before they reach your door:",
+  opening: "Choose a starting card",
 };

@@ -5,16 +5,14 @@
 import { describe, expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
-import { introScreens } from "../../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import { STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { engine } from "../engine.tsx";
-import { CREDITS_TAG, PEEK_TAG, PRESS_TAG, RUN_SEED, SCENE_TAG, SEAM_SCENE, facts, frames, script } from "../facts.tsx";
+import { CREDITS_TAG, PEEK_TAG, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import { KEEPSAKES, PIECE } from "../fixtures.ts";
-import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
@@ -64,21 +62,8 @@ describe("the scripted frames", () => {
     for (const id of Object.values(FRAME)) expect(all.filter((f) => f.id === id), id).toHaveLength(1);
   });
 
-  // screen.intro-pictured (B5.24-intro-pictured): one frame of each of the intro's screens, in order, tagged with it.
-  // A1 r2 (2026-12-12, LN122): a new run opens on its first choice, so the intro is drawn over that.
-  it("open the run on its introduction, one frame a screen in order, over the run's first choice", () => {
-    const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
-    const n = introScreens(INTRO).length;
-    expect(intro.map((f) => f.tags.find((t) => t.startsWith(`${INTRO_SCREEN_TAG}:`)))).toEqual(Array.from({ length: n }, (_, i) => `${INTRO_SCREEN_TAG}:${i + 1}`));
-    expect(intro[0]!.id).toBe("intro");
-    for (const f of intro) {
-      expect(f.tags, f.id).toContain("page:reward");
-      expect(f.save, f.id).toEqual(byId(FRAME.opening).save);
-    }
-  });
-
   // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`).
-  it("draw first the fullest page of each kind: the fight bare of the intro, the reward with the forge, the run page", () => {
+  it("draw first the fullest page of each kind: the fight, the reward with the forge, the run page", () => {
     expect(all.find((f) => f.tags.includes("page:fight"))?.id).toBe("fight");
     expect(all.find((f) => f.tags.includes("page:reward"))?.id).toBe("reward");
     expect(all.find((f) => f.tags.includes("page:run"))?.id).toBe("run");
@@ -205,8 +190,6 @@ describe("the scripted frames", () => {
     });
     expect(ways).toContain(true);
     expect(ways).toContain(false);
-    // A1 r2 (2026-12-12, LN162): the run's first choice; the stops that are no fight, each the page it opens; a row's
-    // scene over its page; an act's seam, pressed from the act's last reward; a won run's ending with its pictures.
     expect(screenOf(FRAME.opening)).toMatchObject({ view: "reward", opening: true });
     expect(screenOf(FRAME.bench)).toMatchObject({ view: "reward", choice: { choice: "card" } });
     const bench = screenOf(FRAME.bench);
@@ -216,18 +199,10 @@ describe("the scripted frames", () => {
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
     expect(Number(byId(FRAME.rest).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
-    expect(obsOf(FRAME.rowScene).inner.run.map?.scenes?.length ?? 0).toBeGreaterThan(0);
-    // Every other frame is its page drawn past the scenes it plays, but the seam's, which plays them after the act's.
-    for (const f of all.filter((y) => y.id !== FRAME.rowScene && y.id !== FRAME.seam && y.save !== null)) expect((x(f).inner.run.map?.scenes ?? []).length, `${f.id} is drawn past its scenes`).toBe(0);
-    // The seam's frame is the next act's first fight, the act's closing and opening kept by the state (DelveState.seam).
     const seam = stateOf(FRAME.seam);
     expect(seam.inner.screen.screen).toBe("encounter");
     expect(seam.inner.run.act).toBe(stateOf(FRAME.rewardActEnd).inner.run.act + 1);
-    expect(seam.seam?.length ?? 0).toBeGreaterThan(1);
-    const ending = screenOf(FRAME.ending);
-    expect(ending.view === "over" && ending.result === "won" && ending.ending.length > 0).toBe(true);
-    const summary = screenOf(FRAME.summary);
-    expect(byId(FRAME.summary).tags).toContain(`scene:${summary.view === "over" ? summary.ending.length : 0}`);
+    expect(seam.inner.run.map?.scenes).toBeUndefined();
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
     // The widest course: the cap's blocks and the hand's cap of cards.
@@ -367,11 +342,10 @@ describe("the screen list's frames", () => {
     expect(o.view === "encounter" && o.stage.line?.says).toBe(PIECE.says);
   });
 
-  it("end a whole run won: its summary past the ending's pictures, then the credits", () => {
+  it("end a whole run won: its summary, then the credits", () => {
     for (const id of [FRAME.summary, FRAME.credits]) {
       const o = screenOf(id);
       expect(o.view === "over" && o.result, id).toBe("won");
-      expect(tag(id, SCENE_TAG), id).toBe(String(o.view === "over" ? o.ending.length : -1));
       // A run walked to its end, every act's last fight closed on the way, not a new run put into the King's fight.
       expect(stateOf(id).inner.run.closed.length, id).toBeGreaterThan(game.content.acts.length);
     }
@@ -379,14 +353,14 @@ describe("the screen list's frames", () => {
     expect(byId(FRAME.summary).tags).not.toContain(CREDITS_TAG);
   });
 
-  // Regression (G2 r1 p1, looker-screen 8): the frame `ending-won` drew the page under a won run's pictures for a run put
-  // straight into the King's fight, "You got 0 rows down its map" with 0 keepers beaten, a summary no won run shows.
+  // Regression (G2 r1 p1, looker-screen 8): the frame `ending-won` drew a won run's ending for a run put straight into the
+  // King's fight, "You got 0 rows down its map" with 0 keepers beaten, a summary no won run shows.
   it("draw a won run's ending only as a won run reaches it: on the last act's last row", () => {
     const last = Math.max(...game.content.acts.map((a) => a.act));
     const over = (f: FrameRecord) => engine.observe(x(f)).inner.screen;
     const won = all.filter((f) => f.save !== null && over(f).view === "over" && (over(f) as { readonly result?: string }).result === "won");
-    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.ending, FRAME.summary].sort());
-    for (const f of won.filter((y) => y.tags.some((t) => t.startsWith(`${SCENE_TAG}:`)))) {
+    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary].sort());
+    for (const f of won) {
       const o = engine.observe(x(f));
       const map = o.inner.run.map!;
       const counts = runCounts(o);
@@ -395,7 +369,7 @@ describe("the screen list's frames", () => {
     }
   });
 
-  it("place a frame's peek after its presses, and its credits after its pictures", () => {
+  it("place a frame's peek after its presses, and its credits", () => {
     const sent = (id: string): unknown[] => {
       const out: unknown[] = [];
       frames.place(byId(id).tags, (x) => void out.push(x));
@@ -405,8 +379,7 @@ describe("the screen list's frames", () => {
     expect(presses("reward-raised")).toHaveLength(1);
     expect(sent("reward-raised")).toEqual(presses("reward-raised").map((key) => ({ kind: "act", key })));
     const credits = sent(FRAME.credits);
-    expect(credits.at(-1)).toEqual({ kind: "local", msg: { t: "credits" } satisfies Msg });
-    expect(credits.filter((x) => (x as { msg?: Msg }).msg?.t === "scene")).toHaveLength(Number(tag(FRAME.credits, SCENE_TAG)));
+    expect(credits).toEqual([{ kind: "local", msg: { t: "credits" } satisfies Msg }]);
   });
 });
 
@@ -535,17 +508,6 @@ describe("the facts", () => {
     expect(hidden, "a hidden intent").toBeGreaterThan(0);
     expect(numbers, "an intent's numbers").toBeGreaterThan(0);
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
-  });
-
-  // G2 (2026-12-12): screen.scene-shown read the seam's frame and found none of the stated scene's lines drawn: the facts
-  // stated the next act's row scene alone, while the page draws the act's closing first. The seam is a scene playing now.
-  it("state an act's seam as a scene playing now, before the row's scenes, and no scene on a frame drawn past them", () => {
-    const scenes = facts.scenes!(obsOf(FRAME.seam));
-    expect(scenes[0]?.id).toBe(SEAM_SCENE);
-    expect(scenes[0]!.lines).toEqual(stateOf(FRAME.seam).seam!.flatMap((p) => p.lines.map((l) => l.says)));
-    expect(scenes[0]!.lines.length).toBeGreaterThan(0);
-    expect(scenes.slice(1).map((x) => x.id)).toEqual((obsOf(FRAME.seam).inner.run.map?.scenes ?? []).map((x) => x.id));
-    for (const f of all) if (f.save !== null && f.id !== FRAME.seam && f.id !== FRAME.rowScene) expect(facts.scenes!(engine.observe(f.save as DelveState)), f.id).toEqual([]);
   });
 
   it("name no pending choice on any frame", () => {

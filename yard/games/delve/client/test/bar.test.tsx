@@ -22,6 +22,8 @@ import { game } from "../../content/index.ts";
 import { KIT, KIT_FLAGS } from "../../content/kit.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
+import { engine } from "../engine.tsx";
+import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
@@ -106,16 +108,21 @@ function storeOf(s: DelveState): Store<Shape> {
 
 /** A page as the shell renders it over delve's client, at a window size. */
 function page(s: GameState, w = 1440, h = 900): string {
+  return pageOfState({ inner: s, row: [] }, w, h);
+}
+
+/** A page as the shell renders it over delve's client, from a whole state (its row and fixture kept), at a window size. */
+function pageOfState(s: DelveState, w = 1440, h = 900): string {
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  const store = storeOf({ inner: s, row: [] });
+  const store = storeOf(s);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
 
 /** The run bar alone, drawn from a model the test hands it (an observation changed where the pack has no content yet). */
 function barOf(o: DelveObs): string {
   const store = storeOf({ inner: RUN[0]!, row: [] });
-  const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, scene: 0, rested: 0, shell: {} as ShellState };
+  const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState };
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(TopBar, { model, send: () => undefined, rect: { x: 0, y: 0, w: 1440, h: 36 } })));
 }
 
@@ -217,6 +224,21 @@ describe("the run bar's numbers", () => {
     }
     // The run went down its maps: the bar said more than the top row.
     expect(Math.max(...rows)).toBeGreaterThan(3);
+  });
+
+  // The owner could not find his money anywhere (LN294, BRIEF 5.40): the build he played, from Codex's line, drew no gold
+  // on its bar. Every page a run shows draws the run's gold on the bar, the engine's number: each scripted frame of a
+  // run, the opening, the map, a fight, a reward, the trader, a rest, the bench and both endings among them.
+  it("draws the run's gold on every page a run shows, the engine's number (LN294)", () => {
+    const frames = script(null).frames.filter((f) => f.save !== null);
+    const pages = new Set<string>();
+    for (const f of frames) {
+      const s = f.save as DelveState;
+      const got = barNumbers(pageOfState(s));
+      expect(got[VALUE.gold], f.id).toBe(engine.observe(s).inner.run.gold);
+      pages.add(f.tags.find((t) => t.startsWith("page:")) ?? "");
+    }
+    for (const kind of ["page:fight", "page:reward", "page:run", "page:service", "page:rest", "page:ending"]) expect([...pages], kind).toContain(kind);
   });
 
   it("draws the gold the run holds once the trader can take it, with what it is for", () => {

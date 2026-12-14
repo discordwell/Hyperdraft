@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { hesitate, observe, variantsOf } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
-import { noStoryYet } from "../../../packages/players/src/story.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -76,16 +75,9 @@ describe("the fight's screen, in delve's words", () => {
   });
 });
 
-describe("the story and the run's own first choice, in delve's words", () => {
-  it("LN40: before the story speaks, the text game says when it starts, and the first act's map holds it to that", () => {
-    expect(noStoryYet(pack)).toBe("No story yet: it starts halfway through the first act.");
-    // The first act's first scene stands on the middle row of its map, and no row above it has one.
-    const map = pack.content.map!;
-    expect(Math.min(...(map.scenes ?? []).filter((x) => x.act === 1).map((x) => x.row))).toBe(map.rows / 2);
-  });
-
+describe("the first choice", () => {
   it("LN122: the run's own first choice has its own title line, never a fight's reward's", () => {
-    expect(pack.words?.opening).toBe("Take one before they reach your door:");
+    expect(pack.words?.opening).toBe("Choose a starting card");
   });
 });
 

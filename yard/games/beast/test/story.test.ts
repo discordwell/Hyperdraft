@@ -57,10 +57,11 @@ describe("the story's names", () => {
 });
 
 describe("the hook's home", () => {
-  it("is the manifest, beside the title, as one sentence", () => {
+  // The owner's hook (2026-12-13, through Codex) is two sentences, the second ending on a quoted title.
+  it("is the manifest, beside the title, in whole sentences", () => {
     const m = readManifest("beast");
     expect(m.title).toBe(manifest.title);
-    expect(m.hook).toMatch(/^[A-Z][^.]*\.$/);
+    expect(m.hook).toMatch(/^[A-Z].*[.!?][”"]?$/);
   });
 });
 

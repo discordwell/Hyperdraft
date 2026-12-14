@@ -227,6 +227,39 @@ describe("a hint done stays done over a reload", () => {
   });
 });
 
+// The join of block world's two lines (2026-12-13; ask G2-device-flags, answered by harness HV-c, dfadb46ca): the hints
+// done rode the save, which a new run replaces, so every new run showed every first-fight hint again. They are the
+// device's now (Slice.device).
+describe("a hint done stays done on the device", () => {
+  it("in the next run: the lay hint done in one run is not shown in the next run's first fight", () => {
+    const storage = memoryStore();
+    const fresh = () => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      return store;
+    };
+    const toFirstFight = (store: Store<Shape>, seed: number) => {
+      store.newRun("regular", { seed });
+      store.closeIntro();
+      const skip = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard");
+      if (skip !== undefined) expect(store.press(skip.key)).toBeNull();
+      store.settleNow();
+      expect(store.obs()!.inner.screen.view).toBe("encounter");
+    };
+    const first = fresh();
+    toFirstFight(first, 1);
+    expect(pageOf(first)).toContain('data-hint="lay"');
+    expect(first.press(first.obs()!.legal.find((l) => l.action.t === "lay")!.key)).toBeNull();
+    first.settleNow();
+    expect((first.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
+    // Another page on this device, a new run: its first fight does not show the lay's hint again.
+    const next = fresh();
+    toFirstFight(next, 2);
+    expect((next.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
+    expect(pageOf(next)).not.toContain('data-hint="lay"');
+  });
+});
+
 describe("where a hint stands", () => {
   for (const { name, box } of boxes)
     it(`stands right of Work, inside the window and clear of every block, card, plate and control at ${name}`, () => {

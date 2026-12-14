@@ -37,4 +37,7 @@ export const audio: AudioTable = {
   bedDir: BED_DIR,
   sourceDir: SOURCE_DIR,
   sourceFile,
+  // The beds' build where the report reads them and none is built (asks G5-bed-build; harness HV-a, 3de26368e): from the
+  // downloads kept in cache/, else downloading them against their pinned hashes.
+  bedBuild: { offline: ["node", "games/delve/audio/build.ts", "--offline"], online: ["node", "games/delve/audio/build.ts"] },
 };

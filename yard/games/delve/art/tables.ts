@@ -134,8 +134,8 @@ export const art: GameArt = {
       poses: { contact: `the bar thrust out level at a foe's chest, the body lunging after it, ${LEFT}` },
     },
     delve_household: {
-      name: "King's Folk",
-      kind: "one of the King's folk",
+      name: "King's Miner",
+      kind: "one of the King's miners",
       noun: "figure",
       look: "Tall and narrow, dark violet-grey stone, a hood and a sash of moss green, a pale mask with two pale gold lit eyes, a stone maul on a dark haft",
       poses: { contact: `the maul brought down in front of it, the body bent into the blow, ${LEFT}` },

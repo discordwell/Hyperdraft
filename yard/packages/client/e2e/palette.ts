@@ -8,7 +8,7 @@
 
 import type { Page } from "@playwright/test";
 
-/** The skin the page draws in (`html[data-skin]`): a spec's own `?skin=`, else YARD_E2E_SKIN's (e2e/serve.ts), else B. */
+/** The skin the page draws in (`html[data-skin]`): B, the one the client draws (README "Skins"). */
 export async function skinOf(page: Page): Promise<"A" | "B"> {
   return (await page.locator("html").getAttribute("data-skin")) === "A" ? "A" : "B";
 }
