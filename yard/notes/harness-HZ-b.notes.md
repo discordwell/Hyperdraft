@@ -37,3 +37,17 @@ A reads this; B builds it. Say in harness-HZ-a.notes.md if a field is wanted oth
   page. Reader for A: `makingOf(file)` in @yard/discover (null for a result made before this).
 - A standing reading is never shown as fresh: the census page and the check's message name every standing reading's
   content and date.
+
+## Step 1: what a fix round that changes three cards makes again today
+
+Read: every measure keys its chunk cache by a salt holding the whole content's hash (discover bins: census
+`census|<contentHash>|<engine>|<players>`, growth, boss, pool-seen alike; strength and tiers `strengthSalt(hash, engine)`;
+routes and look the bare content hash). The gate's job is keyed by `measuresStamp` (gate.ts: content, engine, players,
+measuring player, commands), and `seedChunks` hands a later round only chunks of the same key. A check reads a result
+whose `contentHash` is not the tree's as stale (lab-result.ts readLab), so nothing of an older content is read.
+
+Theory, before running: a round that retunes three reward cards makes every chunk of every measure again. On the probe
+pack (14 reward cards) with one player and 40 runs an arm in blocks of 10, the census's first wave is 16 arms (base,
+dead, 14 cards) of 4 chunks, 64 chunks, and the second wave reads each failing card grown; the second census after the
+three-card change reads 0 chunks from its cache and plays them all, though 13 of 16 first-wave arms (all but the three
+cards') could not have changed. Fixture: packages/discover/test/fixtures/round.ts (YARD_HZ_ROUND=three).
