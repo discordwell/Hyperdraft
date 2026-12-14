@@ -777,14 +777,14 @@ function benchBefore(c: GameConfig, lanes: readonly Lane[]): Promise<Reading> {
 
 /**
  * The client suite's fault at a stage's end, read with the bench's reading before it: past its time on a machine the
- * bench read as loaded from outside at the most a budget is scaled, it is the machine's fault (`machine.loaded`), which
+ * bench read as loaded at the most a budget is scaled, it is the machine's fault (`machine.loaded`), which
  * holds the stage at its gate and opens no round; any other fault, or the same on a machine with room, is the stage's.
  */
 export function clientFaultAt(f: Fault, reading: { readonly capped: boolean; readonly lines: readonly string[]; readonly short?: boolean; readonly memory?: Memory }): Fault {
   if (f.code !== "client.over-budget") return f;
   if (reading.short === true && !reading.capped) return { code: "machine.memory", path: "client suite", message: `${f.message}, on a machine its system reported as short of memory before the suite began (${reading.memory === undefined ? "" : (memoryLine(reading.memory) ?? "")}): the machine's fault, not the stage's` };
   if (!reading.capped) return f;
-  return { code: "machine.loaded", path: "client suite", message: `${f.message}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+  return { code: "machine.loaded", path: "client suite", message: `${f.message}, while the bench read the machine as loaded past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
 }
 
 const duration = (ms: number): string => (ms < 120_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 60_000)} min`);
