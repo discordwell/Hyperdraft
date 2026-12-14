@@ -130,9 +130,19 @@ export function progressLines(p: Progress, now: string, isAlive: (pid: number) =
  */
 export const jobProgressOf = (chunks: string): string => `${chunks.replace(/[/\\]+$/, "")}.progress.json`;
 
+/**
+ * The job's progress file a reader finds: beside the chunks, or, for a job started by a runner from before harness
+ * unit HX (2026-12-14) and still running across its merge, inside them. Remove once no such job runs.
+ */
+export const jobProgressAt = (chunks: string): string => {
+  const now = jobProgressOf(chunks);
+  const before = join(chunks, "progress.json");
+  return !existsSync(now) && existsSync(before) ? before : now;
+};
+
 /** The progress files a job's chunks write, from their commands, and the job's own; each that exists. */
 export function jobProgressFiles(chunks: string, cmds: readonly (readonly string[])[], cwd: string): readonly string[] {
-  const own = jobProgressOf(chunks);
+  const own = jobProgressAt(chunks);
   const tools = cmds.map((c) => progressOf(c, cwd)).filter((f): f is string => f !== null);
   return [own, ...new Set(tools)].filter((f) => existsSync(f));
 }
@@ -152,7 +162,7 @@ export function measuresNow(dir: string, watched: readonly Watched[], now: strin
   for (const w of watched) {
     if (!isAlive(w.job)) continue;
     lines.push(`- ${w.label} (process ${w.job.plan.pid}, since ${w.job.plan.started ?? "its start"}; its log ${shown(w.job.plan.log)})`);
-    const own = jobProgressOf(w.chunks);
+    const own = jobProgressAt(w.chunks);
     const p = readProgress(own);
     seen.add(own);
     if (p === null) {
@@ -179,7 +189,7 @@ export function measuresNow(dir: string, watched: readonly Watched[], now: strin
 
 /** Each stuck or stopped chunk named by the files of the watched jobs and the lab folder, as `<file>|<key>`. */
 export function stuckKeys(dir: string, watched: readonly Watched[]): ReadonlySet<string> {
-  const files = [...watched.flatMap((w) => [jobProgressOf(w.chunks), ...(readProgress(jobProgressOf(w.chunks))?.parts ?? [])]), ...(existsSync(join(dir, "lab")) ? readdirSync(join(dir, "lab")).filter((x) => x.endsWith(".progress.json")).map((x) => join(dir, "lab", x)) : [])];
+  const files = [...watched.flatMap((w) => [jobProgressAt(w.chunks), ...(readProgress(jobProgressAt(w.chunks))?.parts ?? [])]), ...(existsSync(join(dir, "lab")) ? readdirSync(join(dir, "lab")).filter((x) => x.endsWith(".progress.json")).map((x) => join(dir, "lab", x)) : [])];
   const out = new Set<string>();
   for (const f of new Set(files.map((x) => resolve(x)))) {
     const p = readProgress(f);

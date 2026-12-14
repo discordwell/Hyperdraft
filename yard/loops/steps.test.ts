@@ -168,7 +168,7 @@ describe("a stage's end: what failed for the machine is run again alone", () => 
     const ran: Step[] = [];
     const run = async (s: Step) => (ran.push(s), { step: s, ok: true, seconds: 3, output: "" });
     const theirs = "packages/discover/test/stuck-chunk.test.ts";
-    const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 140, output: failed(theirs) }], new Set(["yard/games/only-skating/content/cards.ts"]), run, yes);
+    const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 140, output: failed(theirs) }], new Set(["yard/games/stub/content/cards.ts"]), run, yes);
     expect(d!.ok).toBe(true);
     expect(ran.map((s) => s.args)).toEqual([["run", "--project", "game*", "--maxWorkers=1", theirs]]);
     ran.length = 0;

@@ -64,7 +64,7 @@ import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "..
 import { LIMITS } from "../targets.ts";
 import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { measuresFor } from "../jobs/gate.ts";
-import { jobProgressOf, measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
+import { jobProgressAt, measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
@@ -1462,7 +1462,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
 
 /** The lines of a gate measures job's tools that stopped on a stuck chunk: its own progress file names their files. */
 function stuckLines(chunks: string): readonly string[] {
-  const own = readProgress(jobProgressOf(chunks));
+  const own = readProgress(jobProgressAt(chunks));
   const parts = (own?.parts ?? []).map(readProgress).filter((p) => p !== null);
   return parts.filter((p) => p!.stopped !== null).flatMap((p) => progressLines(p!, new Date().toISOString()));
 }

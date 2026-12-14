@@ -49,16 +49,21 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const f = join(m.root, shown);
   if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
   const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
-  const flags = measuringRung(m)?.flags ?? null;
-  const cause = flags === null ? [] : [causeChunk(m.id, ctx.runs ?? null, flags)];
-  const ends = flags === null ? null : endsChunk(m.id, ctx.runs ?? null, flags, YARD);
-  // The census first: it writes the selective drafter's table (`<runs>/<game>/lab/lift.json`) that a game's fork chunks
-  // draft whole runs by, so no fork arm drafts by the reference player's run policy on the job's first start (asks
-  // T4-forks-lift, last-train and only-skating); the growth measure reads it after.
-  const [census, ...lab] = labChunks(m.id, ctx.runs ?? null);
-  // A game's fork chunks play whole runs and read no picture: measures, which a machines file may run elsewhere.
-  const forks = ((spec["chunks"] as readonly unknown[] | undefined) ?? []).map((c) => (typeof c === "object" && c !== null ? { ...c, measure: true } : c));
-  return { ...spec, chunks: [census!, ...forks, strengthChunk(m.id, ctx.runs ?? null), tiersChunk(m.id, ctx.runs ?? null), ...cause, ...lab, ...(ends === null ? [] : [ends])] };
+  return { ...spec, chunks: t5Chunks(m.id, ctx.runs ?? null, (spec["chunks"] as readonly unknown[] | undefined) ?? [], measuringRung(m)?.flags ?? null) };
+}
+
+/**
+ * T5's chunks in the order they run: the census first, since it writes the selective drafter's table
+ * (`<runs>/<game>/lab/lift.json`) that a game's fork chunks draft whole runs by, so no fork arm drafts by the reference
+ * player's run policy on the job's first start (asks T4-forks-lift, last-train and only-skating); then the game's own
+ * chunks, each a measure (it plays whole runs and reads no picture); then the harness's other measures.
+ */
+export function t5Chunks(game: string, runs: string | null, own: readonly unknown[], flags: readonly string[] | null): readonly unknown[] {
+  const [census, ...lab] = labChunks(game, runs);
+  const forks = own.map((c) => (typeof c === "object" && c !== null ? { ...c, measure: true } : c));
+  const cause = flags === null ? [] : [causeChunk(game, runs, flags)];
+  const ends = flags === null ? null : endsChunk(game, runs, flags, YARD);
+  return [census!, ...forks, strengthChunk(game, runs), tiersChunk(game, runs), ...cause, ...lab, ...(ends === null ? [] : [ends])];
 }
 
 /**

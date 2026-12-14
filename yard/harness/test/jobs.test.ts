@@ -6,14 +6,14 @@
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts jobs   (from yard/)
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { type JobSpec, billLines, loadSpec, parseSpec } from "../cmd/job.ts";
 import { fold, styleJob } from "../jobs/T6.job.ts";
-import { forksJob } from "../jobs/T5.job.ts";
+import { forksJob, t5Chunks } from "../jobs/T5.job.ts";
 import { cardUse, pilotJob } from "../jobs/A2.job.ts";
 import { joinJob } from "../jobs/J1.job.ts";
 import { variantsJob } from "../jobs/F4.job.ts";
@@ -120,18 +120,12 @@ describe("T5's job", () => {
 
   // Asks T4-forks-lift (last-train, only-skating): the game's fork chunks ran before the census chunk that writes the
   // selective drafter's table, so on the job's first start every arm drafted by the reference player's run policy.
-  it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", async () => {
-    const games = readdirSync(join(YARD, "games")).filter((g) => existsSync(join(YARD, "games", g, "bible", "forks.json")));
-    expect(games.length).toBeGreaterThan(0);
-    for (const game of games) {
-      const s = (await loadSpec({ game, stage: "T5", round: 1, yard: YARD, runs: join(YARD, "runs") }, null))!;
-      const own = (JSON.parse(readFileSync(join(YARD, "games", game, "bible", "forks.json"), "utf8")) as { job: { chunks: { id: string }[] } }).job.chunks.map((c) => c.id);
-      const ids = s.chunks.map((c) => c.id);
-      expect(ids[0], game).toBe("census");
-      expect(ids.slice(1, 1 + own.length), game).toEqual(own);
-      expect(s.chunks.filter((c) => !own.includes(c.id)).every((c) => c.slots === "tool"), game).toBe(true);
-      expect(s.chunks.filter((c) => own.includes(c.id)).every((c) => c.slots === undefined), game).toBe(true);
-    }
+  it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", () => {
+    const own = [{ id: "door-a", cmd: ["node", "games/stub/players/forks.ts"] }, { id: "door-b", cmd: ["node", "games/stub/players/forks.ts"] }];
+    const chunks = parseSpec({ ...spec, chunks: t5Chunks("stub", join(YARD, "runs"), own, ["--bot", "p4"]) }, "T5").chunks;
+    expect(chunks.map((c) => c.id)).toEqual(["census", "door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "fight-ends"]);
+    expect(chunks.filter((c) => c.id.startsWith("door")).map((c) => [c.slots, c.measure])).toEqual([[undefined, true], [undefined, true]]);
+    expect(chunks.filter((c) => !c.id.startsWith("door")).every((c) => c.slots === "tool" && c.measure === true)).toBe(true);
   });
 
   it("is defined, and says what T4 owes when the game has no forks file", async () => {
