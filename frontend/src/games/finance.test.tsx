@@ -531,6 +531,18 @@ describe('A card you cannot play says why', () => {
   });
 });
 
+describe('The attack controls come first', () => {
+  it('puts CLOSE MARKET, then your Trading Floor, before the side panels', () => {
+    render(<FinanceGameBoard {...props()} />);
+    const before = (a: string, b: string) =>
+      !!(screen.getByText(a).compareDocumentPosition(screen.getByText(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(before('CLOSE MARKET', 'YOUR TRADING FLOOR')).toBe(true);
+    expect(before('YOUR TRADING FLOOR', 'LIQUIDITY POOL')).toBe(true);
+    expect(before('YOUR TRADING FLOOR', 'MARKET FEED')).toBe(true);
+  });
+});
+
 // ---- The board at rest, mid-game: the word count may not rise ------------
 
 const REST_HAND_TEXT = [

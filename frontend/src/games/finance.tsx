@@ -1284,8 +1284,91 @@ export function FinanceGameBoard({
         {/* === MAIN BOARD === */}
         <main className="grid grid-cols-1 gap-2 overflow-y-auto xl:grid-cols-[minmax(200px,240px)_1fr_minmax(200px,240px)] xl:overflow-hidden">
 
+          {/* Center: Trading Floor. First in the document, so below xl (one
+              column) it follows the header and CLOSE MARKET; at xl the rails
+              take their side columns. */}
+          <div className="flex min-w-0 flex-col gap-2 xl:col-start-2 xl:row-start-1">
+
+            {/* Blocker prompt */}
+            {isCombatBlockStep && (
+              <BlockerPanel
+                attackers={pendingAttackers}
+                myTraders={myTraders}
+                onConfirm={onDeclareBlockers}
+                onPass={() => onDeclareBlockers([])}
+                cardsById={cardsById}
+              />
+            )}
+
+            {/* Attack hint */}
+            {attackerIds.length > 0 && !isCombatBlockStep && (
+              <div
+                className="border p-2 text-[11px] font-bold uppercase tracking-wider text-center"
+                style={{ borderColor: '#ffd700', color: '#ffd700', background: '#0d0a00' }}
+              >
+                Combat runs when you press CLOSE MARKET
+              </div>
+            )}
+
+            {/* Trading Floor center label */}
+            <div
+              className="border px-3 py-1.5 text-center"
+              style={{
+                borderColor: '#0d2a45',
+                background: 'repeating-linear-gradient(90deg, #020b16 0px, #020b16 39px, #040f1c 39px, #040f1c 40px), repeating-linear-gradient(0deg, #020b16 0px, #020b16 19px, #040f1c 19px, #040f1c 20px)',
+              }}
+            >
+              <div className="text-[9px] uppercase tracking-[0.4em] text-slate-600">
+                ─── TRADING FLOOR ───
+              </div>
+            </div>
+
+            {/* Opponent's side */}
+            <TradingFloorRow
+              label={`${opponentPlayer?.name ?? 'OPPONENT'}'s TRADING FLOOR`}
+              traders={oppTraders}
+              assets={oppAssets}
+              structures={(gameState.battlefield || []).filter(
+                (c) => c.controller === opponentId && c.types.some((t) => t === 'FIN_STRUCTURE'),
+              )}
+              isMe={false}
+              attackerIds={[]}
+              selectableIds={NO_TRADERS}
+              onShowDetail={setDetailCard}
+              flipped
+            />
+
+            {/* Divider */}
+            <div className="flex items-center gap-2 px-3">
+              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
+              <div className="text-[9px] uppercase tracking-[0.3em] text-slate-600">v s</div>
+              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
+            </div>
+
+            {/* My side */}
+            <TradingFloorRow
+              label="YOUR TRADING FLOOR"
+              traders={myTraders}
+              assets={myAssets}
+              structures={myStructures}
+              isMe
+              attackerIds={attackerIds}
+              selectableIds={selectableMyTraders}
+              onClickTrader={handleMyTraderClick}
+              onShowDetail={setDetailCard}
+              onPlayDroppedCard={(cardId) => {
+                // Drop fires the same action the inspector's Play button
+                // does — onPlayCard dispatches the engine play. The local
+                // selection state for combat targeting is unaffected.
+                onPlayCard(cardId);
+                setSelectedHandCardId(null);
+              }}
+            />
+
+          </div>
+
           {/* Left rail: Liquidity + Derivatives Desk + Dark Pool */}
-          <aside className="space-y-3 overflow-y-auto">
+          <aside className="space-y-3 overflow-y-auto xl:col-start-1 xl:row-start-1">
 
             {/* Liquidity panel */}
             <section
@@ -1391,89 +1474,8 @@ export function FinanceGameBoard({
             </section>
           </aside>
 
-          {/* Center: Trading Floor */}
-          <div className="flex min-w-0 flex-col gap-2">
-
-            {/* Blocker prompt */}
-            {isCombatBlockStep && (
-              <BlockerPanel
-                attackers={pendingAttackers}
-                myTraders={myTraders}
-                onConfirm={onDeclareBlockers}
-                onPass={() => onDeclareBlockers([])}
-                cardsById={cardsById}
-              />
-            )}
-
-            {/* Attack hint */}
-            {attackerIds.length > 0 && !isCombatBlockStep && (
-              <div
-                className="border p-2 text-[11px] font-bold uppercase tracking-wider text-center"
-                style={{ borderColor: '#ffd700', color: '#ffd700', background: '#0d0a00' }}
-              >
-                Combat runs when you press CLOSE MARKET
-              </div>
-            )}
-
-            {/* Trading Floor center label */}
-            <div
-              className="border px-3 py-1.5 text-center"
-              style={{
-                borderColor: '#0d2a45',
-                background: 'repeating-linear-gradient(90deg, #020b16 0px, #020b16 39px, #040f1c 39px, #040f1c 40px), repeating-linear-gradient(0deg, #020b16 0px, #020b16 19px, #040f1c 19px, #040f1c 20px)',
-              }}
-            >
-              <div className="text-[9px] uppercase tracking-[0.4em] text-slate-600">
-                ─── TRADING FLOOR ───
-              </div>
-            </div>
-
-            {/* Opponent's side */}
-            <TradingFloorRow
-              label={`${opponentPlayer?.name ?? 'OPPONENT'}'s TRADING FLOOR`}
-              traders={oppTraders}
-              assets={oppAssets}
-              structures={(gameState.battlefield || []).filter(
-                (c) => c.controller === opponentId && c.types.some((t) => t === 'FIN_STRUCTURE'),
-              )}
-              isMe={false}
-              attackerIds={[]}
-              selectableIds={NO_TRADERS}
-              onShowDetail={setDetailCard}
-              flipped
-            />
-
-            {/* Divider */}
-            <div className="flex items-center gap-2 px-3">
-              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
-              <div className="text-[9px] uppercase tracking-[0.3em] text-slate-600">v s</div>
-              <div className="h-px flex-1" style={{ background: '#1a3a5c' }} />
-            </div>
-
-            {/* My side */}
-            <TradingFloorRow
-              label="YOUR TRADING FLOOR"
-              traders={myTraders}
-              assets={myAssets}
-              structures={myStructures}
-              isMe
-              attackerIds={attackerIds}
-              selectableIds={selectableMyTraders}
-              onClickTrader={handleMyTraderClick}
-              onShowDetail={setDetailCard}
-              onPlayDroppedCard={(cardId) => {
-                // Drop fires the same action the inspector's Play button
-                // does — onPlayCard dispatches the engine play. The local
-                // selection state for combat targeting is unaffected.
-                onPlayCard(cardId);
-                setSelectedHandCardId(null);
-              }}
-            />
-
-          </div>
-
           {/* Right rail: Game log */}
-          <aside className="space-y-3 overflow-y-auto">
+          <aside className="space-y-3 overflow-y-auto xl:col-start-3 xl:row-start-1">
             <section
               className="border p-3"
               style={{ borderColor: '#0e2030', background: '#020810' }}
