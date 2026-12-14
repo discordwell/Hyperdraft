@@ -57,6 +57,6 @@ describe("a module's member as each card is drawn (cardDrawn)", () => {
     const b = fight(withDefining({ ...cairn }));
     expect(JSON.stringify(read(a, fixture).enc.piles)).toBe(JSON.stringify(read(b, fixture).enc.piles));
     const l = legalAction(fixture, a, `endTurn:${fixture.rules.mechanics.defining.endTurn!.none(read(a, fixture))}`)!;
-    expect(step(fixture, a, l.action, {}).ok).toBe(true);
+    expect(step(fixture, a, l.action, { events: false }).ok).toBe(true);
   });
 });

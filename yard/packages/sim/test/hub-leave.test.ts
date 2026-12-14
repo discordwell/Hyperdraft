@@ -5,7 +5,7 @@
 // health, and both players leave it. A module that does not say so is played as before: its first offer taken.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState, Json, Mechanic } from "@yard/core";
+import type { Game, GameState, Json, Mechanic, RunState, Sim } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, LookaheadBot, makeBot, publicModel, runChoice } from "../src/index.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
@@ -22,8 +22,8 @@ function withGift(leave: boolean): Game {
     init: () => null,
     hooks: {},
     hub: {
-      menu: (_g, run) => (run.hp > 1 ? [{ payload: "curse", name: "A Curse", price: "all but 1 health" }] : []),
-      apply: (sim) => {
+      menu: (_g: Game, run: RunState) => (run.hp > 1 ? [{ payload: "curse", name: "A Curse", price: "all but 1 health" }] : []),
+      apply: (sim: Sim) => {
         sim.state.run.hp = 1;
         return null as unknown as Json;
       },
@@ -41,7 +41,7 @@ function atOffer(game: Game): GameState {
     const obs = observe(game, s);
     if (obs.legal.some((l) => l.action.t === "mech")) return s;
     const d = bot.decide(obs, publicModel(game, s));
-    const r = step(game, s, legalAction(game, s, d.key)!.action, {});
+    const r = step(game, s, legalAction(game, s, d.key)!.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     s = r.state;
   }
