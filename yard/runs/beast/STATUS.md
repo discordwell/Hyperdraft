@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 7 | look-fix | 5.5 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
+| T5 | gating | 7 | look-fix | 5.9 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -46,8 +46,10 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- T5's gate's measures (round 7) (process 45016, since 2026-12-14T05:18:15.481Z; its log jobs/T5/r7/gate/e61710874fd7.log)
+- T5's gate's measures (round 7) (process 34930, since 2026-12-14T05:39:33.860Z; its log jobs/T5/r7/gate/41e691f9ec3d.log)
   no progress file yet
+- discover:census: 202 of 2040 chunks done; oldest running census 202 (strongest:card:beast_hold_still, seeds 1000143 to 1000206) for 26 s (lab/census.progress.json)
+    a chunk is stuck past 41 s (the fence over 202 finished chunks, Q3 14 s), and stopped past 5 min
 
 ## Open asks: 28 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
 
