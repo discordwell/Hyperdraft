@@ -97,3 +97,8 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
 - Live games (fates.ts, scratch): beast r7 to r8 6 own arms and 100 shared; last-train T4 r1 to T5 r1 25 own and 84
   shared; only-skating r1 to r2 7 own and 58 shared. Every round changed shared content (tuning, foes, words).
 - Box suites at c480ec0c5: typecheck clean; pnpm game --game stub running (picture tests fail there, as said).
+- Local single files (Mac, one worker): board-ways 4/4, bold-far-stronger 14/14, hzb-rows 3/3, no-cruise 4/4,
+  ledger 31/31, registry 11/11. live-games.test.ts 1 failed (away-runs.test.ts names beast: the base's, only-skating's
+  open ask T5-away-runs-live); gate-measures-cover.test.ts 1 failed (GATE_MEASURES lacks HY-b's two checks: the
+  base's, HY-b's line for the checker). Neither file is B's.
+- 4e6640894: a dud on a kept arm names the content it was read on (dud-census), the making in its evidence.
