@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2193" height="426" viewBox="0 0 2193 426"><defs><g id="type" fill-rule="evenodd"><path d="M4 59L73 7H121L71 46H120L28 112H2L49 72H4ZM52 61H85L45 91L67 67H45Z"/>
+<path transform="translate(145 24) skewX(-13)" d="M0 0H22V55H55V74H0Z"/>
+<path transform="translate(204 24) skewX(-13)" d="M0 74L17 0H47L64 74H41L39 62H24L22 74Z M27 45H36L32 18Z"/>
+<path transform="translate(272 24) skewX(-13)" d="M57 23H36Q36 14 29 14Q22 14 22 20Q22 24 39 30Q59 36 59 52Q59 75 29 75Q0 75 0 50H21Q21 60 30 60Q37 60 37 54Q37 50 20 44Q1 38 1 22Q1 -1 30 -1Q57 -1 57 23Z"/>
+<path transform="translate(335 24) skewX(-13)" d="M0 0H60V19H41V74H19V19H0Z"/>
+<path transform="translate(415 24) skewX(-13)" d="M0 0H60V19H41V74H19V19H0Z"/>
+<path transform="translate(479 24) skewX(-13)" d="M0 0H35Q60 0 60 24Q60 40 48 44L63 74H38L27 49H22V74H0Z M22 16V33H30Q38 33 38 24Q38 16 30 16Z"/>
+<path transform="translate(546 24) skewX(-13)" d="M0 74L17 0H47L64 74H41L39 62H24L22 74Z M27 45H36L32 18Z"/>
+<path transform="translate(614 24) skewX(-13)" d="M0 0H22V74H0Z"/>
+<path transform="translate(640 24) skewX(-13)" d="M0 0H22L41 37V0H61V74H39L20 37V74H0Z"/></g></defs>
+<g transform="scale(3) translate(10 6)" stroke-linejoin="round">
+<use href="#type" fill="#372351" stroke="#372351" stroke-width="12" transform="translate(-2 5)"/>
+<use href="#type" fill="#372351" stroke="#372351" stroke-width="11"/>
+<use href="#type" fill="#ffed53"/>
+</g></svg>
