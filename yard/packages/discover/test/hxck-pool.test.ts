@@ -1,4 +1,4 @@
-// The HX check's own plants for the pool census (BRIEF 5.43; LN340: "A run does not show the player the same cards again
+// The HX check's own plants for the pool census (BRIEF 5.43; LN332: "A run does not show the player the same cards again
 // and again"). An offer rule that picks two uncommons a run and shows them in every offer shows a given uncommon in few
 // runs, so the count-on line never sees it, though every run is the same two cards again and again. It shows far fewer
 // different cards a run than an even draw from its pool at its offers would: the played measure under its closed form.

@@ -63,13 +63,13 @@ const check: Check = {
         });
       }
     }
-    // A run shown the same ones again and again where an even draw from the pool would show far more (LN340; the HX
+    // A run shown the same ones again and again where an even draw from the pool would show far more (LN332, LN340; the HX
     // check): an offer rule that picks a few a run, which the count-on line cannot see.
     const share = LIMITS["pool.same-again-share"].value;
     for (const x of m === null ? [] : sameAgain(m, share)) {
       const what = x.kind === "card" ? `${x.group} card` : x.group === "boss" ? "boss relic" : "relic";
       const r0 = x.reading;
-      faults.push({ code: "balance.pool-same-again", path: `${x.kind}s:${x.group}`, message: `a run is shown the same ${what}s again and again: ${r0.distinct.toFixed(1)} different of ${r0.offers.toFixed(1)} shown a run from a pool of ${r0.pool}, where an even draw from the pool shows ${x.even.toFixed(1)}; a given one is shown in ${pc(r0.chance)} of runs against ${pc(r0.closedByOffer)} by an even draw, under ${share} of it (pool.same-again-share†)`, row: "LN340", fix: `draw each ${what} offer from the pool as the run goes (a rule may lean, never show a run the same few over and over); then run ${cmd}` });
+      faults.push({ code: "balance.pool-same-again", path: `${x.kind}s:${x.group}`, message: `a run is shown the same ${what}s again and again: ${r0.distinct.toFixed(1)} different of ${r0.offers.toFixed(1)} shown a run from a pool of ${r0.pool}, where an even draw from the pool shows ${x.even.toFixed(1)}; a given one is shown in ${pc(r0.chance)} of runs against ${pc(r0.closedByOffer)} by an even draw, under ${share} of it (pool.same-again-share†)`, row: x.kind === "relic" ? "LN340" : "LN332", fix: `draw each ${what} offer from the pool as the run goes (a rule may lean, never show a run the same few over and over); then run ${cmd}` });
     }
     const groups = m === null ? [] : [...(["common", "uncommon", "rare"] as const).map((g) => `${g}s ${pc(m.cards[g].chance)} (${m.cards[g].offers} a run from ${m.cards[g].pool}; reference ${pc(POOL_REFERENCE.cards[g].chance[0])} to ${pc(POOL_REFERENCE.cards[g].chance[1])}; repeats ${pc(m.cards[g].repeats)}, runs shown one twice ${pc(m.cards[g].twice)}, two runs alike ${pc(m.cards[g].alike)})`), ...(["other", "boss"] as const).flatMap((k) => (m.relics[k] === undefined ? [] : [`${k === "boss" ? "boss relics" : "relics"} ${pc(m.relics[k]!.chance)} (${m.relics[k]!.offers} a run from ${m.relics[k]!.pool}; reference ${pc(POOL_REFERENCE.relics[k].chance[0])}; runs shown one twice ${pc(m.relics[k]!.twice)})`]))];
     return {

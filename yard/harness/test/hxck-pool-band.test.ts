@@ -1,4 +1,4 @@
-// The HX check: the pool band fails a run shown the same cards again and again (LN340), which the count-on line cannot
+// The HX check: the pool band fails a run shown the same cards again and again (LN332), which the count-on line cannot
 // see when the offers pick different ones each run (plant balance.pool-same-again).
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -26,7 +26,7 @@ describe("balance.pool-seen, the HX check's plant", () => {
     const made = await sameAgain.make(stub, ctxOf());
     const v = await band.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
-    expect(v.faults!.map((f) => `${f.code} ${f.path} ${f.row}`)).toEqual(["balance.pool-same-again cards:uncommon LN340"]);
+    expect(v.faults!.map((f) => `${f.code} ${f.path} ${f.row}`)).toEqual(["balance.pool-same-again cards:uncommon LN332"]);
     expect(v.faults![0]!.message).toMatch(/^a run is shown the same uncommon cards again and again: 2\.2 different of .* shown a run from a pool of 36, where an even draw from the pool shows 16\.2; a given one is shown in 6% of runs against 45% by an even draw, under 0\.6 of it \(pool\.same-again-share†\)$/);
   });
 });

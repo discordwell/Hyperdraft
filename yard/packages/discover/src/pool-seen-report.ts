@@ -27,7 +27,7 @@ export type SameAgain = { readonly kind: "card" | "relic"; readonly group: Rarit
 
 /**
  * The groups (every rarity of cards, every kind of relics) whose runs show far fewer different ones than an even draw
- * from the pool at the same offers: the played chance under `share` of the closed form (the HX check; LN340, "A run does
+ * from the pool at the same offers: the played chance under `share` of the closed form (the HX check; LN332, "A run does
  * not show the player the same cards again and again"). An offer rule that picks a few each run and shows them again
  * and again keeps a given one's chance low, so the count-on line never sees it.
  */
