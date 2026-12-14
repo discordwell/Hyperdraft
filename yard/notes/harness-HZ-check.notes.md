@@ -22,3 +22,11 @@
   beast and only-skating comments were from an older trunk (T5 r8 and r2 gating): mended. Step 0 on copies of the
   ledger and carry map: each bind "rebound", twice the same; ledger check ok, apply.test 14 of 14 with them; LN378
   added (default at packages/discover/src/standing.ts).
+- 22:50 UTC theory, before the census run (check/census.sh, box, probe pack, strongest player, 20 runs an arm in
+  blocks of 5, 2 workers, no chunk cache): full0 makes every arm (16 first-wave arms: base, dead, 14 cards, plus any
+  grown arms). Three cards retuned (k04, k07, k12, none of B's): those three arms made again with any grown arm (they
+  draft the whole pool), two kept arms replayed on one block and the same; every other arm kept and marked with
+  full0's content; time about a quarter of full0's. The same content asked --full with no earlier result: every arm,
+  about full0's time. Rats +10 health (the first fight of every run): shared, the paired sample runs; I expect it to
+  move (every run meets the rats early), so every shared arm is made again, and the log says which reading moved.
+  The earlier result's engine stamp changed: every arm made, "the engine changed".
