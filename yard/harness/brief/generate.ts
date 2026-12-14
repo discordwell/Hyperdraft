@@ -354,8 +354,8 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
   const duty = dutyOf(seat.duty);
   const fills = new Set(duty.fills ?? []);
   const lines = [
-    `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. Then return the result your StructuredOutput tool asks for:`,
-    "- `report`: that path.",
+    `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. In it, in your notes and in your result, name a file from the lane's root (${code("yard/games/...")}) or the run folder (${code("run/...")}), never by a folder of this machine (${code("/Users/...")}, ${code("~")}, a temp folder): the run's record is public, and its commit refuses one. Then return the result your StructuredOutput tool asks for:`,
+    "- `report`: that path, as written here (`run/...`).",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
       ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`

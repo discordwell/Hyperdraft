@@ -68,6 +68,7 @@ import { jobProgressAt, measuresNow, progressLines, readProgress, watchedOf } fr
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
+import { type RecordRoots, recordJson, recordRootsOf } from "../run/record-path.ts";
 import {
   API_GONE,
   FRESH_DRAFTS,
@@ -989,7 +990,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       }
       if (!fileWork) {
         mkdirSync(join(dir, "results", g.id, `r${st.round}`), { recursive: true });
-        writeFileSync(file, `${JSON.stringify(raw, null, 2)}\n`);
+        // The workflow's result as the run's record writes it: no folder of this machine (record-path.ts).
+        writeFileSync(file, `${JSON.stringify(await resultRecord(o, dir, raw), null, 2)}\n`);
       }
       const agentHours = res.agentHours ?? (fileWork ? 0 : wall);
       st.started ??= o.now;
@@ -1553,6 +1555,25 @@ function measuresFailed(o: AdvanceOptions, s: RunState, t: Tx, id: StageId, key:
   const why = starts === 0 ? "its job could not be started" : past ? `its job ran past its wall budget ${starts} times` : `its job ended with no result ${starts} times`;
   haltRun(s, t, "machine", id, `Its gate's measures were not made: ${why} (its log: ${shown}${tail.length > 0 ? `; it ends: ${tail.join(" / ")}` : ""}). No check makes them in line, and no fix round is opened, since the gate has read nothing.`, false, `Once the measure is mended, the session starts its job again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
   return "stuck";
+}
+
+/**
+ * A workflow's result as the run's record writes it (record-path.ts): every path of this machine in its record form,
+ * and each seat's `report`, which the brief names from the run folder (`run/results/...`), from the repository's root.
+ * Seats returned their report paths as this machine's folders, which the public record kept (2026-12-14).
+ */
+async function resultRecord(o: AdvanceOptions, dir: string, raw: unknown): Promise<unknown> {
+  let roots: RecordRoots;
+  try {
+    roots = await recordRootsOf(o.repo);
+  } catch {
+    return raw;
+  }
+  const runRel = fromRepo(o.repo, dir);
+  const report = (v: unknown): unknown => (typeof v === "string" && v.startsWith("run/") && !isAbsolute(runRel) ? `${runRel}/${v.slice(4)}` : v);
+  const r = recordJson(raw, roots) as Record<string, unknown>;
+  if (typeof r !== "object" || r === null || Array.isArray(r)) return r;
+  return { ...r, ...("report" in r ? { report: report(r["report"]) } : {}), ...(Array.isArray(r["agents"]) ? { agents: (r["agents"] as unknown[]).map((a) => (typeof a === "object" && a !== null && "report" in a ? { ...a, report: report((a as Record<string, unknown>)["report"]) } : a)) } : {}) };
 }
 
 /** A path as a run record and a line to the session name it: from the repository's root where it lies inside. */
