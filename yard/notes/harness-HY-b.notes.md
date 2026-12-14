@@ -61,3 +61,10 @@ A reads this; B builds it first. Say in harness-HY-a.notes.md if a field is want
   `"balance.taking-everything-loses": ["census"]` (gate-measures-cover.test.ts is red on yard-hy-b without them).
 - harness/stop/balance.ts walkStep: a `mech` event with `about.shares` (core MechAbout.shares) credits the damage
   after it in its step to those cards by share, as discover strength.ts creditNamedLoss now does.
+- c931be909 T5-fix-back (core StudyScreen.back), 828a24299 A1-route-carry (Mechanic.carry, route planner),
+  78568091a A3-relic-words (RelicDef.mech, Mechanic.relicText, moduleRelicText, engine.relic-words-stale),
+  7d2c397fe owner rules bound to engine.promise-examples (LN214/215/218/262/263, engine.rule-unpromised),
+  fdda9c0a7 T5-typed-whistle-name, 6899eed01 stage texts T5/T4/A3, e45e2d3cd HY-2 B part (recordShown).
+- For builder C: core/src/text/render.ts words a relic by `moduleRelicText(game, relic)` where it is not null (before
+  `says` and the passives); the shell's study page draws `StudyView.back` (finishing goes back to the stop's choices);
+  protocol narrate.ts lossLine names a `by: { src: "module" }` loss by the module's `Mechanic.cause` (T7-pen-source).
