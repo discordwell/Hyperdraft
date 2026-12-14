@@ -130,3 +130,16 @@ describe("a count the turn raises and a card the plain draft never takes raises 
     expect(codes(v), v.evidence).toEqual([]);
   }, 300_000);
 });
+
+describe("a boss's own count no run reached", () => {
+  // The hardest car's damage last run (ask last-train T4-counts-reading): read only while the Devil stands, and no plain
+  // run reached him. Declared as standing in one case's fight alone (core CountDef.standsIn), it is listed apart.
+  const DUE = { ...watchCount("due", "Read only in the last fight: it hurts every foe as each turn starts.", { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "turn-start" }] }), standsIn: ["scaffold_nowhere"] };
+  it("is listed apart, never failed as raised by nothing", async () => {
+    const g = withWatch(scaffold as unknown as Game, [DUE], ["due"], []);
+    const v = await explained.run(g, ctx);
+    expect(codes(v), v.evidence).toEqual([]);
+    expect(v.entries).toEqual([{ path: "mechanic watch.due" }]);
+    expect(v.evidence).toMatch(/due \(watch\.due\): stands only in scaffold_nowhere's fight, which none of the 24 runs reached: not read here/);
+  }, 300_000);
+});

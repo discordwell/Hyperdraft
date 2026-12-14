@@ -418,6 +418,12 @@ export type CountDef<S extends Json = Json> = {
    * nothing empties it by rule.
    */
   readonly empties?: "turn-end";
+  /**
+   * The cases whose fights alone it stands in, where that is a few cases' (a boss's own count: last-train's hardest car's
+   * damage last run, read only while the Devil stands). A reading whose runs reach none of them lists it apart, never as
+   * raised by nothing or showing nothing (ask last-train T4-counts-reading). Absent: it can stand in any fight.
+   */
+  readonly standsIn?: readonly string[];
 };
 
 /** A game's modules: one defining, at most one risk. */
