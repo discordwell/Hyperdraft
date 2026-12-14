@@ -2556,6 +2556,10 @@ class PrioritySystem:
                 effective_mana_cost=effective_cost,
             ):
                 continue
+            # CR 602.2b: an ability whose required targets cannot be chosen
+            # is not activated (its activation would change nothing).
+            if not self._targets_can_be_chosen(getattr(ability, 'target_requirements', None), obj, player_id):
+                continue
             # X-cost activated abilities (e.g. Mirror Entity "{X}: ...").
             # The AI never chooses an X (it has no x-picker for activated
             # abilities), so it would execute at the default x_value=0 — a free
@@ -2618,6 +2622,8 @@ class PrioritySystem:
                 stack_empty=stack_empty,
                 effective_mana_cost=effective_cost,
             ):
+                continue
+            if not self._targets_can_be_chosen(getattr(mirror_view, 'target_requirements', None), obj, player_id):
                 continue
             # Same free-X=0 priority-loop guard as the primary loop, for X-cost
             # MIRRORED abilities (e.g. Marvin, Murderous Mimic copying Mirror

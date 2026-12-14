@@ -563,3 +563,23 @@ def test_a_bot_waterbends_with_what_makes_no_mana_first():
     assert t.state.pending_choice is None, "a bot seat is answered at once"
     assert all(b.state.tapped for b in bears) and not elves.state.tapped
     assert len(t.game.priority_system.stack.get_items()) == 1
+
+
+# ---------------------------------------------------------------------------
+# Found by proof 4: an ability with nothing to target
+# ---------------------------------------------------------------------------
+
+BLB = "src.cards.bloomburrow"
+
+
+def test_an_ability_whose_target_cannot_be_chosen_is_not_offered():
+    """Keen-Eyed Curator's "{1}: Exile target card from a graveyard." was
+    offered with every graveyard empty, and its activation then changed
+    nothing and was refused (the bot games of proof 4 hit it)."""
+    t = Table()
+    curator = t.card(BLB, "Keen-Eyed Curator")
+    t.lands("Forest", 2)
+    assert [la for la in t.offered(curator) if "Exile target card" in la.description] == []
+    t.any_card("Forest", ZoneType.GRAVEYARD, owner=t.opp)
+    assert [la.description for la in t.offered(curator) if "Exile target card" in la.description] == [
+        "Activate Keen-Eyed Curator: Exile target card from a graveyard"]
