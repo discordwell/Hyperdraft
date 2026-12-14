@@ -295,7 +295,8 @@ def test_a_minecraft_cleanup_discards_nothing_even_over_its_hand_size():
     """A guard (it passes at the base too): only a Magic game discards to hand size here, and
     Minecraft's turn manager runs this step."""
     game = Game(mode="minecraft")
-    a, b = game.add_player("A"), game.add_player("B")
+    a = game.add_player("A")
+    game.add_player("B")
     game.turn_manager.turn_state.active_player_id = a.id
     game.state.max_hand_size = 7
     for i in range(9):
