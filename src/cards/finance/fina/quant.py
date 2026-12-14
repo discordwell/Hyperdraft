@@ -838,9 +838,13 @@ def _rebalancing_halt_resolve(event: Event, state: GameState) -> list[Event]:
     if not traders:
         return draw
 
-    # A bot taps the opponent's untapped Trader with the highest power.
+    # A bot taps the opponent's untapped Trader with the highest power. With no
+    # opposing Trader the target is one of its own: one already tapped loses
+    # nothing, else the weakest.
     def rank(o: GameObject):
-        return (o.controller != controller, not o.state.tapped, get_power(o, state))
+        if o.controller != controller:
+            return (1, not o.state.tapped, get_power(o, state))
+        return (0, o.state.tapped, -get_power(o, state))
     best = max(traders, key=rank)
 
     def _resolve_handler(choice, selected, st):

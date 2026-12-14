@@ -163,6 +163,36 @@ def test_a_bots_rebalancing_halt_taps_the_opponents_strongest_untapped_trader():
     assert len(t.zone_ids("hand", t.owner)) == hand + 1
 
 
+def test_a_bots_rebalancing_halt_with_no_opposing_trader_taps_its_own_weakest():
+    """With no opposing Trader, the target must be one of the bot's own: it taps
+    its weakest and keeps its strongest ready, and draws. (FIN-6's verifier: the
+    bot tapped its own strongest untapped Trader.)"""
+    t, halt, floors = _table(order="Rebalancing Halt", owner_floor=("Nanosecond Assassin", "Market Maker"))
+    assassin, maker = floors[t.owner.id]
+    hand = len(t.zone_ids("hand", t.owner))
+
+    t.turn(t.owner)
+
+    assert t.state.pending_choice is None and halt.zone == ZoneType.GRAVEYARD
+    assert maker.state.tapped and not assassin.state.tapped
+    assert len(t.zone_ids("hand", t.owner)) == hand + 1
+
+
+def test_a_bots_rebalancing_halt_with_no_opposing_trader_picks_its_own_tapped_trader():
+    """A Trader that is already tapped loses nothing to the tap, so a bot with
+    no opposing Trader to aim at picks its own tapped one first."""
+    from src.cards.finance.fina.quant import REBALANCING_HALT
+
+    t, _halt, floors = _table(order="Rebalancing Halt", owner_floor=("Market Maker", "Nanosecond Assassin"))
+    maker, assassin = floors[t.owner.id]
+    assassin.state.tapped = True
+    t.tm.set_ai_player(t.owner.id)
+    cast = Event(type=EventType.FIN_PLAY_CARD, payload={"controller": t.owner.id, "source_id": "halt"},
+                 source="halt", controller=t.owner.id)
+    taps = [e.payload["object_id"] for e in REBALANCING_HALT.resolve(cast, t.state) if e.type == EventType.TAP]
+    assert taps == [assassin.id]
+
+
 def test_rebalancing_halts_target_cannot_attack_that_turn():
     """The plan's proof, through a person's session. The bot casts an Order;
     the person responds with Rebalancing Halt; the choice lists the Traders;
