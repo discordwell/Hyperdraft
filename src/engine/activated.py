@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from .casting_costs import CostPlan, CostStep, _parse_int, _parse_permanent_type_list, parse_cost_expression
-from .mana import ManaCost
+from .mana import ManaCost, summoning_sick
 from .types import (
     CardType,
     Event,
@@ -277,8 +277,9 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
         if _is_mana_sequence(part):
             mana_parts.append(part)
             continue
-        # Self-exile (Adventure-style "Exile this card").
-        if re.match(r"^exile\s+this\s+card\b", lower):
+        # Self-exile: "Exile this card" (Adventure-style) or "Exile this
+        # <type>" (Sapling Nursery's "Exile this enchantment").
+        if re.match(r"^exile\s+this\s+(?:card|enchantment|artifact|creature|land|permanent)\b", lower):
             exile_self = True
             continue
         # Self-discard (cycling-style "Discard this card").
@@ -563,16 +564,10 @@ def can_pay_activation(
     # Tap requirement
     if ability.requires_tap and obj.state.tapped:
         return False
-    # Summoning sickness blocks tap on creatures (unless they have haste)
-    if ability.requires_tap and CardType.CREATURE in obj.characteristics.types:
-        if obj.state.summoning_sickness:
-            try:
-                from .queries import has_keyword
-                if not has_keyword(obj, "haste", state):
-                    return False
-            except Exception:
-                # If has_keyword unavailable, be conservative and block.
-                return False
+    # {T} on a creature its controller has not controlled since their most
+    # recent turn began (CR 302.6).
+    if ability.requires_tap and summoning_sick(obj, state):
+        return False
     # Mana
     if ability.mana_cost and mana_system is not None:
         cost_to_pay = effective_mana_cost if effective_mana_cost is not None else ability.mana_cost
