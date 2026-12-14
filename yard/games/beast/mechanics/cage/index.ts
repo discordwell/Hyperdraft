@@ -32,7 +32,7 @@ import { cagePort } from "./port.ts";
 import { applyCardEv, canHold, emptyCage, endOfTurn, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
-import { cageValue } from "./value.ts";
+import { cageRelicWorth, cageValue } from "./value.ts";
 import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
@@ -90,6 +90,12 @@ function openingBlock(es: EncSim, on: boolean): void {
  * (`problem`).
  */
 const payloadOf = (payload: string): DoorPayload => (payload === "hold" ? "hold" : "press");
+
+/**
+ * A bare "End turn" typed with nothing after it (`endTurn.read`): `press`, but refused where the control offers two ends,
+ * a burst and a hold, so it names both (T5 r7, looker-screen S1: it played the burst; round 4's S29).
+ */
+const BARE = "end";
 
 /**
  * Why a press typed as what it does is refused now, or null where press does it (promise 10): `shut` while the bars hold
@@ -159,6 +165,8 @@ export const cage: Mechanic = {
       if (es.enc.outcome === "victory") {
         const mixed = trophiesOf(es).mixed_bag;
         const pay = cells.reduce((sum, c) => sum + c.heads * c.heads * (mixed && new Set(c.classes).size >= 2 ? 2 : 1), 0);
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2).
+        if (pay > 0) cagePort(es, null).emit("paid", pay);
         if (pay > 0) gainGold(es, pay);
       }
       return { cells: [...blockOf(r).cells, ...cells] } satisfies CageRun;
@@ -209,6 +217,10 @@ export const cage: Mechanic = {
     menu: menuOf,
     problem: (es: EncSim, payload: string): string | null => {
       if (payload === "press") return null;
+      if (payload === BARE) {
+        const s = stateIn(es);
+        return s !== null && menuOf(es).includes("hold") ? REFUSED.bare(doorForecast(s, cagePort(es, null), ruleCtx(es))) : null;
+      }
       if (payload === "shut" || payload === "burst") return pressRefusal(es, payload);
       if (payload !== "hold") return REFUSED.unknown(payload);
       return menuOf(es).includes("hold") ? null : holdRefusal(es);
@@ -221,7 +233,8 @@ export const cage: Mechanic = {
     read: (typed: string): string | null => {
       const w = typed.trim().toLowerCase().replace(/^end turn\b:?\s*/, "");
       if (/^hold\b/.test(w)) return "hold";
-      if (w === "" || /^press\b/.test(w)) return "press";
+      if (w === "") return BARE;
+      if (/^press\b/.test(w)) return "press";
       if (/^(shut|the door shuts)\b/.test(w)) return "shut";
       if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
@@ -240,6 +253,8 @@ export const cage: Mechanic = {
     return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
   },
   value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth),
+  // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).
+  relicWorth: cageRelicWorth,
   scales: cageScales,
   counts: cageCounts(),
   cardText: cageCardText,

@@ -167,6 +167,9 @@ const content: Content = {
   // Nan's three things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run
   // offers them there, after the first fight's own rewards, under `words.opening`.
   firstChoice: { at: "firstFight", relics: NAN_THREE.map(trophyId) },
+  // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
+  // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
+  leaveRelics: "any",
 };
 
 /**
@@ -194,7 +197,8 @@ const words: Partial<Words> = {
   notesOnIntent: true,
   junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
-  dayOffAction: { rest: "rest", study: "read", fence: "shop" },
+  // T5 r7, looker-first-timer F8: "read" beside "rest" did not say it makes a card better, as the map's stop says.
+  dayOffAction: { rest: "rest", study: "read: make a card better", fence: "shop" },
   // Said as what SKIP does on the Read page (the looker-screen, T7 r6, 2026-12-12: its tooltip said "Close the book").
   finishUpgrades: "leave without making a card better",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).

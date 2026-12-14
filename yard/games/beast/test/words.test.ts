@@ -97,7 +97,7 @@ describe("a card's words, read from its operations", () => {
   });
 
   it("an aimed card names its thing once: the first aimed word says a thing, the words after it say it", () => {
-    expect(textAt("selfie", 0)).toBe("Frighten a thing 4. It is Starstruck: its next hit is a quarter softer. Quiet.");
+    expect(textAt("selfie", 0)).toBe("Frighten a thing 4. It is Starstruck: its next attack is a quarter softer. Quiet.");
     expect(textAt("creepy_mask", 1)).toBe("Frighten a thing 6. It is Spooked: every Loud number lands on it twice. Loud 1.");
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Pick a thing and double its Fright. Loud 1.");
@@ -107,7 +107,7 @@ describe("a card's words, read from its operations", () => {
   it("a reader with a floor reads as one clause: the floor, and so much more for each point of what it reads", () => {
     expect(textAt("unboxing", 0)).toBe("Frighten a thing 6, and 3 more for each Hype. Loud 1.");
     expect(textAt("crowd_barrier", 1)).toBe("Put up 9 bars, and 2 more for each Hype. Loud 1.");
-    expect(textAt("air_horn", 0)).toBe("Frighten every loose thing 3, and 4 more for each point of big noise this turn. Loud 2.");
+    expect(textAt("air_horn", 0)).toBe("Frighten every loose thing 3, and 4 more for each point of big noise this turn. Quiet.");
     expect(textAt("wall_of_sound", 0)).toBe("Put up 6 bars, and 3 more for each point of big noise this turn. Quiet.");
   });
 
@@ -123,12 +123,12 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile. Quiet.");
     expect(textAt("take_cover", 1)).toBe("Gain 14 Block. Quiet.");
     expect(textAt("last_to_leave", 0)).toBe("Dare: the next door shuts on 2 or more. Put up 10 bars. Used up. Quiet.");
-    expect(textAt("double_dare", 0)).toBe("Dare: the next door shuts on 3 or more. Gain 4 Hype. Used up. Loud 2.");
+    expect(textAt("double_dare", 0)).toBe("Dare: the next door shuts on 2 or more. Gain 4 Hype. Used up. Loud 2.");
   });
 
   it("Starstruck says how much softer by the game's deals-less factor", () => {
     const plain = { ...game, content: { ...game.content, tuning: scaffold.content.tuning } } as Game;
-    expect(textAt("selfie", 0, plain)).toBe("Frighten a thing 4. It is Starstruck: its next hit is a third softer. Quiet.");
+    expect(textAt("selfie", 0, plain)).toBe("Frighten a thing 4. It is Starstruck: its next attack is a third softer. Quiet.");
   });
 
   it("A Hundred Days says the owner's hundred from the tuning (LN7), and that the bars stay up (LN249)", () => {
@@ -220,7 +220,7 @@ describe("the narration's lines and the end-turn control's names", () => {
   it("the lines of 13.1: a thing runs in, the door shuts, you hold the door, the cage bursts", () => {
     expect(cageTell({ by: CAGE, ev: "ran", n: 7, about: { foe: 1 as never } }, CHASSIS_WORDS)).toBe("A thing runs into the cage.");
     expect(cageTell({ by: CAGE, ev: "shut", n: 3 }, CHASSIS_WORDS)).toBe("The door shuts on three.");
-    expect(cageTell({ by: CAGE, ev: "held", n: 4 }, CHASSIS_WORDS)).toBe("You hold the door, and lose 4 health.");
+    expect(cageTell({ by: CAGE, ev: "held", n: 4 }, CHASSIS_WORDS)).toBe("You hold the door.");
     expect(cageTell({ by: CAGE, ev: "burst", n: 2 }, CHASSIS_WORDS)).toBe("The cage bursts, and two get out.");
     expect(cageTell({ by: CAGE, ev: "burst", n: 1 }, CHASSIS_WORDS)).toBe("The cage bursts, and one gets out.");
   });
@@ -234,7 +234,7 @@ describe("the narration's lines and the end-turn control's names", () => {
   });
 
   it("the control says what the end of the turn does (LN17, LN24): off a fight, and on each forecast", () => {
-    const f = (o: Partial<DoorForecast>): DoorForecast => ({ heads: 0, short: 0, press: "none", hold: null, ...o });
+    const f = (o: Partial<DoorForecast>): DoorForecast => ({ heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0, ...o });
     expect(payloadName("press")).toBe("End turn");
     expect(payloadName("hold")).toBe("End turn: hold the door");
     expect(doorName("press", f({}))).toBe("End turn");
@@ -247,16 +247,18 @@ describe("the narration's lines and the end-turn control's names", () => {
   it("a refusal says why in a sentence", () => {
     for (const why of ["not-short", "would-end-run", "no-held-door"] as const) expect(REFUSED.hold(why)).toMatch(/^[A-Z"].*\.$/);
     expect(REFUSED.unknown("grow")).toContain('"grow"');
-    expect(REFUSED.lockEmpty()).toMatch(/^The cage is empty/);
-    expect(REFUSED.runNone()).toBe("No loose thing is at half its nerve or more.");
+    // A card's refusal follows "cannot play:", lower case as core's (T5 r7, looker-screen S11).
+    expect(REFUSED.lockEmpty()).toMatch(/^the cage is empty: [^.]*[^.]$/);
+    expect(REFUSED.runNone()).toBe("no loose thing is at half its nerve or more");
   });
 
   it("the run line says the block: how many cells, and the biggest", () => {
     const cell = (heads: number) => ({ heads, kinds: [], classes: [], row: 1, hundred: false });
     expect(carriedText(game, { cells: [] })).toBeNull();
-    expect(carriedText(game, { cells: [cell(2)] })).toBe("cells 1, of two");
-    expect(carriedText(game, { cells: [cell(1), cell(4), cell(2)] })).toBe("cells 3, the biggest of four");
-    expect(carriedText(game, { cells: [cell(1), cell(1)] })).toBe("cells 2, each of one");
+    // T5 r7, looker-screen S11: "cells 1, of two" read as one of two, and "the biggest of three" named no unit.
+    expect(carriedText(game, { cells: [cell(2)] })).toBe("1 cell, of two things");
+    expect(carriedText(game, { cells: [cell(1), cell(4), cell(2)] })).toBe("3 cells, the biggest of four things");
+    expect(carriedText(game, { cells: [cell(1), cell(1)] })).toBe("2 cells, each of one thing");
   });
 
   it("an enemy's words in its intent: a guard cuts the bars, a boss calls one in; an unknown word is said as its name", () => {
@@ -316,7 +318,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
   it("the owner's moth with 8 bars: push 7 against 8, the door shuts on one", () => {
     const s = cageWith({ bars: 8, inCage: [1], panic: { "1": 3 } });
     const v = cageView([moth], names, s, board([moth]), ctx(), new Set());
-    expect([v.bars, v.push, v.door]).toEqual([8, 7, { heads: 1, short: 0, press: "shut", hold: null }]);
+    expect([v.bars, v.push, v.door]).toEqual([8, 7, { heads: 1, short: 0, press: "shut", hold: null, holdOff: null, takes: 8 }]);
     expect(v.things[0]).toMatchObject({ name: "Hall Moth 1", fright: 11, panic: 3, push: 7, inCage: true, marks: [] });
     expect(doorName("press", v.door)).toBe("End turn: shut the door on one");
   });
@@ -325,7 +327,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const s = cageWith({ bars: 4, inCage: [1], panic: { "1": 3 } });
     const port = board([moth]);
     const f = doorForecast(s, port, ctx());
-    expect(f).toEqual({ heads: 1, short: 3, press: "burst", hold: 3 * CAGE_TUNING.doorPrice });
+    expect(f).toEqual({ heads: 1, short: 3, press: "burst", hold: 3 * CAGE_TUNING.doorPrice, holdOff: null, takes: 0 });
     expect([doorName("hold", f), doorName("press", f)]).toEqual([`End turn: hold the door (take ${3 * CAGE_TUNING.doorPrice})`, "End turn: the cage bursts (1 gets out)"]);
     // Spare Key: the door's price is the key's a bar; a price that would end the run is not offered (promise 6).
     expect(doorForecast(s, port, ctx({ spare_key: true })).hold).toBe(3 * CAGE_TUNING.spareKey);
@@ -335,7 +337,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
   it("an empty cage: nothing happens at the turn's end and the control says plain End turn", () => {
     const s = cageWith({ bars: 12 });
     const v = cageView([moth].map((x) => ({ ...x, left: 3 })), names, s, board([{ ...moth, left: 3 }]), ctx(), new Set());
-    expect(v.door).toEqual({ heads: 0, short: 0, press: "none", hold: null });
+    expect(v.door).toEqual({ heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 });
     expect(doorName("press", v.door)).toBe("End turn");
     expect(v.things[0]).toMatchObject({ fright: 5, inCage: false, push: 4 });
   });
@@ -380,18 +382,21 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
-    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null }, hype: null, noise: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
+    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
     picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [] };
 
   it("the cage, what the end of the turn does, and each thing", () => {
-    const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
+    const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
-      "  End of turn: hold the door (take 6), or the cage bursts (1 gets out).",
-      "  Hall Moth 1 (Safe): Fright 11 of nerve 8, 3 past it; in the cage, pushing 7.",
+      "  End of turn: hold the door (take 6), or the cage bursts: 1 gets out at half its nerve, Cornered.",
+      "  Hall Moth 1 (class Safe): Fright 11 of nerve 8, panic 3; in the cage, pushing 7.",
     ]);
+    // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
+    const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
+    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half its nerve, Cornered; holding the door would cost 6, the last of your health.");
   });
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
@@ -406,7 +411,7 @@ describe("the text game's lines for the view", () => {
       "  This turn: every Loud number counts twice.",
       "  Last One In would run Hall Moth 1 into the cage.",
       "  Shut in this fight: 3, in two cells.",
-      "  Hall Moth 1 (Safe): Fright 5 of nerve 8; loose; in the cage it would push 4. It got out once. Spooked: every Loud number lands on it twice.",
+      "  Hall Moth 1 (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4. It got out once. Spooked: every Loud number lands on it twice.",
     ]);
   });
 
@@ -415,10 +420,12 @@ describe("the text game's lines for the view", () => {
     expect(cageNarrate(view({}) as never, CHASSIS_WORDS).some((l) => l.includes("Chalk"))).toBe(false);
   });
 
-  it("a door that shuts says so, and The Old Padlock's door says what it leaves", () => {
-    const shut = { heads: 2, short: 0, press: "shut" as const, hold: null };
+  // T5 r7, looker-first-timer F1: a door takes every bar, and the forecast said only "the door shuts on one".
+  it("a door that shuts says so and what bars its cell takes, and The Old Padlock's door says what it leaves", () => {
+    const shut = { heads: 2, short: 0, press: "shut" as const, hold: null, holdOff: null, takes: 0 };
     expect(cageNarrate(view({ door: shut }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two.");
-    expect(cageNarrate(view({ door: shut, padlock: true }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and The Old Padlock leaves the bars it does not need.");
+    expect(cageNarrate(view({ bars: 16, door: { ...shut, takes: 16 } }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and the cell takes every bar.");
+    expect(cageNarrate(view({ bars: 16, door: { ...shut, takes: 7 }, padlock: true }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and the cell takes 7 bars (The Old Padlock leaves the bars it does not need).");
   });
 });
 

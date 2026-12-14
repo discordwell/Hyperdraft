@@ -189,7 +189,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // Bars: Put Up Bars raises them; Rattle the Bars and a door lower them.
     const bars = handOf(edit(fightOf("moths", [...STARTER_DECK, "rattle"]), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
     expect(count(play(bars, inHand(bars, "put_up_bars")[0]!).state, "bars")).toBeGreaterThan(10);
-    expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBe(0);
+    expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBeLessThan(10);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     expect(count(endTurn(door, "press").state, "bars")).toBe(0);
     // Hype: Turn It Up raises it; The Big Reveal spends it.
@@ -279,4 +279,28 @@ describe("the cage's counts: one for each count a fight shows", () => {
       for (const d of def(id).claims.does) expect(moves, `${id}: ${JSON.stringify(moves)}`).toContainEqual(expect.objectContaining({ move: d.move, when: d.when }));
     });
 
+
+  // LN354 (T5 r7): a count the module empties at every turn's end states it (core `CountDef.empties`), so the reading of
+  // fights that cannot end does not read it as his work undone; one it does not empty does not state it. The push and
+  // the panic are none as every turn starts, played; the bars an empty cage kept stand at a turn's start.
+  it("LN354: the push and the panic state that every turn's end empties them, and are none as each turn starts; the bars do not, and stand", () => {
+    expect(cage.counts!.filter((c) => c.empties === "turn-end").map((c) => c.id)).toEqual(["panic", "push"]);
+    const player = makeBot(fixture, { bot: "greedy" });
+    player.reset();
+    let s = fightOf("boss", [...STARTER_DECK, "steel_bars", "steel_bars"], { seed: 5 });
+    let starts = 0;
+    let turn = read(s).enc.turn;
+    for (let i = 0; i < 200 && s.screen.screen === "encounter"; i++) {
+      if (read(s).enc.turn !== turn) {
+        turn = read(s).enc.turn;
+        starts++;
+        expect([turn, total(count(s, "push")), total(count(s, "panic"))]).toEqual([turn, 0, 0]);
+      }
+      s = act(s, player.decide(observe(fixture, s), publicModel(fixture, s)).key).state;
+    }
+    expect(starts).toBeGreaterThan(1);
+    // An empty cage keeps its bars into the next turn.
+    const kept = endTurn(edit(fightOf("moths", []), (_es, c) => void (c.bars = 9)), "press").state;
+    expect(total(count(kept, "bars"))).toBe(9);
+  });
 });

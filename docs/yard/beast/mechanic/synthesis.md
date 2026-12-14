@@ -238,7 +238,7 @@ how many the cage takes.
 | Makers, from another count | The Unboxing and Megaphone (Hype); Air Horn (the turn's big noise); Peer Pressure (the push in the cage); Rattle the Bars (bars) | Crowd Barrier (Hype); Wall of Sound (the turn's big noise); Squeeze In (the push in the cage); Mixed Company (classes in the cage) |
 | Makers, on a run-in | Everybody Back In | |
 | Multiplier | Double Take (one thing's Fright); Spooked (every Loud twice on it); Make Some Noise! and Louder! (Loud itself) | Double Up |
-| Converters, each spending what it reads (LN141) | Reaction Shot (panic into Hype, and the cage is calmed) | Rattle the Bars (every bar down, into Fright); Behind the Bars (half the bars down, into Block) |
+| Converters, each spending what it reads (LN141) | Reaction Shot (panic into Hype, and the cage is calmed) | Rattle the Bars (half the bars down, into Fright on every loose thing; T5 r7); Behind the Bars (half the bars down, into Block) |
 | Protects | Duck and Hold Still (calm the cage) | Scaffolding (a shut door takes only the bars it needs) |
 | Cash-in the player times | the run-in; Last One In | the end of the turn; Slam the Door (a shut in the middle of the turn); holding the door; A Hundred Days (the hardest pusher in the cage, whatever the bars) |
 | Reads it | Never Seen Anything Like It; Head Count | Check the Locks |
@@ -266,7 +266,8 @@ named cards that turn it into numbers the screen already shows (the reference's 
 | Makers, once, each with a plain half or a card drawn | Turn It Up (+3, and a card drawn), Hype Man (+5, Loud 3), Wait For It (+2, Block 4), Double Dare (+4, with a bet) |
 | Makers, from another count | The Crowd Goes Wild (a power: +1 for each thing a door shuts on); Reaction Shot (+ the panic in the cage) |
 | Multiplier | Go Viral (double it; used up) |
-| Converters | Crowd Barrier (bars 6, and 2 more for each Hype); Cool Down (spend it all: Block 3 for each) |
+| Reader with a floor, that keeps the Hype | Crowd Barrier (bars 6, and 2 more for each Hype; T5 r5's F7 made it read without spending) |
+| Converter | Cool Down (spend it all: Block 3 for each) |
 | Cash-ins | The Unboxing (frighten one thing 6, and 3 more for each Hype); The Big Reveal (spend it all: every loose thing 3 for each); Megaphone (this turn, every card he aims frightens its target by his Hype too) |
 | Trophies | The Biscuit Tin (start each fight at Hype 3); Ring Light (+1 Hype each time a door shuts); Confetti Cannon (The Big Reveal and Cool Down spend half); Crowd Pleaser (each dare taken gives Hype +2) |
 
@@ -337,7 +338,7 @@ list under the table.
 | Plain | Lights Out | hide and seek at scale | nothing but the noise | 5 |
 | Plain | Lean on It | his back against the door | Block 5, bars 4 | quiet |
 | Plain | Hold Still | last to move | Calm the cage. Bars 4 | quiet |
-| Plain | Selfie | the fan photo | Frighten one thing 4; it is Starstruck (its next hit a quarter softer) | quiet |
+| Plain | Selfie | the fan photo | Frighten one thing 4; it is Starstruck (its next attack a quarter softer) | quiet |
 | The scare | Bump in the Night | the overnight challenge | Frighten every loose thing 3 | quiet |
 | The scare | Double Take* | the second look | Double one thing's Fright | 1 |
 | The scare | Creepy Mask | the costume reveal | Frighten one thing 4; it is Spooked (every Loud number lands on it twice) | 1 |
@@ -347,7 +348,7 @@ list under the table.
 | The prize | A Prize Nobody Asked For† | a prize nobody asked for | A thing holds the prize: it loses its next move. Used up | 1 |
 | The prize | You Won a House!* | giving a stranger something absurd | Every loose thing holds a prize: each loses its next move. Used up | 4 |
 | The cage | **Double Up** (bars) | double or nothing | Double the bars | quiet |
-| The cage | **Rattle the Bars** (bars) | showing them the cage | Take every bar down; every loose thing takes Fright equal to half of them | quiet |
+| The cage | **Rattle the Bars** (bars) | showing them the cage | Take down half your bars, and every loose thing takes that much Fright (T5 r7: it took every bar down for half of them) | quiet |
 | The cage | **Behind the Bars** (bars) | the safe room | Take half the bars down; Block equal to them | quiet |
 | The cage | **Check the Locks** (bars) | the safety check | Draw a card for every 8 bars | quiet |
 | The cage | Scaffolding (power) | the build montage | Bars 4. A shut door takes only the bars it needs | quiet |
@@ -369,14 +370,14 @@ list under the table.
 | The Show | **Cool Down** (Hype) | the break between takes | Spend all his Hype: Block 3 for each Hype spent | quiet |
 | The Show | **Megaphone**† (Hype) | the host who cannot be quiet | This turn, each card he aims at a thing frightens it by his Hype too | 1 |
 | The Volume | **Make Some Noise!** (loud cards of 3 or more; power) | "make some noise!" | Every Loud number of 3 or more counts twice | 1 |
-| The Volume | **Air Horn**† (the big noise this turn) | the air horn | Frighten every loose thing 3, and 4 more for each point of big noise this turn | 2 |
+| The Volume | **Air Horn**† (the big noise this turn) | the air horn | Frighten every loose thing 3, and 4 more for each point of big noise this turn | quiet (T5 r7: at Loud 2 it panicked the cage the big cards had filled, LN354) |
 | The Volume | **Wall of Sound**† (the big noise this turn) | | Bars 6, and 3 more for each point of big noise this turn | quiet |
 | The Volume | Louder! | "louder!" | The rest of this turn, every Loud number counts twice | 1 |
 | The Volume | Encore† | the encore | Draw a card | 3 |
 | The owner's example | A Hundred Days† (used up) | a hundred days in a box | The thing in the cage that pushes hardest is shut in a cell of its own now, whatever the bars, with a hundred days chalked on its door. The bars stay up | quiet |
 | Dares | Last to Leave*† | last to leave wins | Bars 10. Dare: the next door shuts on two or more. Used up | quiet |
 | Dares | I Bet I Can*† | "I bet I can" | Bars 8. Dare: the next door shuts on three or more. Used up | 4 |
-| Dares | Double Dare*† | the double dare | Hype +4. Dare: the next door shuts on three or more. Used up | 2 |
+| Dares | Double Dare*† | the double dare | Hype +4. Dare: the next door shuts on two or more (T5 r7: on three it lost most bets in rooms of one to three) | 2 |
 
 A card's tier (Ruth's page) raises its first number by about a half; a power's tier is A3's to write.
 
@@ -622,6 +623,12 @@ bars into Fright at a half, so twenty bars are less than one Jump Scare. Its tes
 for one; the bank's deck with two plain scares. The crowd's theory (its fuel is its own bill) has no test yet; its
 tests, for T5: the crowd's deck with the push lighter, and with no panic. Neither is run in this round.
 
+**Read at T5 r7** (the fixer's census probes, the strongest player, 200 Hard runs an arm). Rattle the Bars at one for
+one read worse than at a half (-0.45 against -0.18 fights a run over a dead card), so the rate was not the cause. The
+cause the probe shows: it took every bar down as its Fright ran things into the cage, which then burst. It now takes
+down half the bars and frightens every loose thing that much, as Behind the Bars turns half into Block, and it pays
+(+0.08, runs won +9.5 points). The bank's deck with two plain scares and the crowd's tests are not run.
+
 ### 8.4 Trophies (L21, L28, B1.4)
 
 - **Lift a limit of the cage, keeping a price** (L21): *Earplugs* (noise does not reach the cage: no panic from Loud,
@@ -654,7 +661,7 @@ count. Netted is A4's.
 |---|---|---|---|---|
 | Cornered | a thing | its hits land half again as hard until it is caged; once more for each time it gets out | a burst | Never Seen Anything Like It; The Padded Cage |
 | Spooked | a thing | every Loud number lands on it twice | Creepy Mask | Never Seen Anything Like It; every loud card |
-| Starstruck | a thing | its next hit lands a quarter softer | Selfie | Never Seen Anything Like It |
+| Starstruck | a thing | its next attack lands a quarter softer, every hit of it (T5 r7) | Selfie | Never Seen Anything Like It |
 | A prize | a thing | it loses its next move; a boss that counts still counts it | A Prize Nobody Asked For, You Won a House! (each used up) | Never Seen Anything Like It |
 | Hiding | a thing | its intent shows a question mark | the hiders (10) | Found You!, any aimed card |
 | Hype | the Beast | read by the Show's cards | 3.2 | 3.2 |
@@ -851,7 +858,7 @@ The cage sells nothing between fights and has no `hub`. The scarce services are 
 room (sleep, or Ruth reads a card its page: one or the other, the map's `either` stop, LN125) and a Shop room (Nan's
 hatch, the same in every act). Each is a stop taken at the cost of another stop, timed by the route (12.6). Nan never
 takes out Put Up Bars, Duck or Hello, Everybody!, and her page says why ("He needs those."). The block is run state: its cells, each with
-its head count and its days. The run line carries it ("cells 9, the biggest of four").
+its head count and its days. The run line carries it ("9 cells, the biggest of four things").
 
 ### 12.4 The bosses, as the rules hold them (LN74, LN196 to LN198)
 
@@ -890,7 +897,7 @@ Directions for A4. The first is simulated.
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
 | A room's things: nerve and push | as 16.1 writes them | 1.5 times | 1.7 times |
-| The act's boss: nerve and push | as 16.1 writes him | 2.0 times | 2.2 times |
+| The act's boss: nerve and push | as 16.1 writes him | 1.5 times, as his rooms (fork `gate`, closed on boss-as-rooms at T5 r7; was 2.0) | 1.7 times (was 2.2) |
 | The boss's count | 1 harder each move | 2 harder | 2 harder |
 | Hits | as written | a sixth harder | three tenths harder |
 | Heads in a room | two or three | three or four | four to six, and one for each Hard room walked past at the gate |
@@ -977,7 +984,7 @@ round 5 wrote it:
 | `tuning`, `rules` | panic a point a point; a cell takes every bar; the door's 2 health a bar; a burst's half nerve and its Cornered; Cornered's half again; the hand's five and the three kept cards. One rule an entry, as section 2. The numbers and switches are `CageTuning`, under `content.tuning.mech.cage`, so a fork's arm reaches each by path |
 | `check` | every enemy has a class and a push in its `mech.cage` data; every card carries `mech.cage` and ends with the cage's `loud`, its `n` the card's Loud; every card's `mech` operation names an event the cage knows; every aimed card carries `aimed`; no card or status lowers a thing's health but as Fright; every power and used-up card says so; Put Up Bars, Duck and Hello, Everybody! are `kept`; every card that takes a thing's move and every dare card is used up; no card may be played on one loose thing and not on another (13.5); no enemy move mends more nerve or cuts more bars than section 9 allows, and none uses a word A4 has not built (`open`, `forget`); no status counts turns |
 | `init` | an empty cage: no bars, Hype 0 (The Biscuit Tin's where he holds it), no power down, the things the fight writes counted from the case's enemies, its written waves and the things its boss can call (the case's `mech.cage.calls`); the first hand's quiet Block card (it orders the draw pile and changes no card). The run's trophies are read at each call (`trophiesOf`) |
-| `run` | `init`: an empty block. `close`, on a win and on a loss (LN229): the fight's cells to the block, each with its heads, its kinds, its classes, the plan's row and whether A Hundred Days shut it; on a win, prize money by the square of each head count (`gainGold`), a cell of two classes or more doubled under Mixed Bag. `carried`: "cells 9, the biggest of four" |
+| `run` | `init`: an empty block. `close`, on a win and on a loss (LN229): the fight's cells to the block, each with its heads, its kinds, its classes, the plan's row and whether A Hundred Days shut it; on a win, prize money by the square of each head count (`gainGold`), a cell of two classes or more doubled under Mixed Bag. `carried`: "9 cells, the biggest of four things" |
 | `hub` | none (B5.14-office) |
 | `hooks.turnStart` | the turn's big noise, Louder!, Megaphone, the cards drawn and the loud cards played back to none; the turn's marks emptied; a Cornered thing's stacks sized again from its new intent; the count (12.4: once for each move of the turn before, made or lost to a prize). SCP-3125's forgetting is A4's `forget` |
 | a card's word to it | `{ op: "mech", id: "cage", ev, n, target? }` (`cardOp`), `ev` one of `CageCardEv` (each word's meaning in its comment). Aimed, on the card's target: `aimed` (leads every aimed card: it finds a hider and carries Megaphone), `scare`, `spook`, `star`, `prize`, `scareByHype`, `scareByPush`, `scareByStatuses`, `doubleFright`. Not aimed: `loud` (last on every card, 0 for a quiet one), `scareLoose`, `bars`, `hype`, `draw`, `calm`, `prizeAll`; the powers `scaffold`, `echo`, `wild`, `amp`; for the turn, `megaphone` and `louder`; the readers `barsByHype`, `reveal`, `cooldown`, `doubleHype`, `hypeByPanic`, `scareByNoise`, `barsByNoise`, `double`, `rattle`, `behind`, `drawByBars`, `barsByPush`, `drawByHeads`, `barsByClasses`, `drawByDrawn`; the cash-ins the module aims, `runNow` (Last One In), `shutNow` (Slam the Door) and `lockOne` (A Hundred Days); and `dared` (a dare card's own word to the cage: one more dare taken). A reader with a floor is two operations, the floor first (The Unboxing: `scare` 6, then `scareByHype` 3). Block and the card put back are the chassis's (`block`, `topdeck`). Every draw a card makes is the cage's `draw`, so the cage counts them for Previously On. **The run-in happens inside `cardOp.apply`**: at each card's last operation, `loud`, the noise lands, and then every loose thing at its nerve runs in, with Everybody Back In's Fright, until no one else runs |
@@ -988,7 +995,7 @@ round 5 wrote it:
 | `draw` | none: the chassis's five |
 | `intentHidden` | a hider no card has been aimed at this fight; SCP-3125, any turn no card has been aimed at it (A4's) |
 | `progress` | things caged over every thing the fight writes: the case's things, its written waves and its call list, all counted as the fight starts, so an arrival does not lower it; a burst takes back no cage, so it never falls |
-| `value` | in health, at the leaf: each caged thing worth more than the room that walks in after it (HR-A's note, LN38); Fright on a loose thing by its share of its nerve; bars as far as they cover what is near its nerve; a Cornered thing by its worse hits; Hype by the readers the deck holds; a power down by the turns left. Health paid at a door is health, so a short cage's worth falls a little for each bar short and not off an edge (19, the third decision). Only the cells' prize money is multiplied by the game's `runWorth` |
+| `value` | in health, at the leaf, which the search reads after the turn's end and the things' turn with the hand discarded and the cage empty (core `Mechanic.value`; LN354, T5 r7): each caged thing worth more than the room that walks in after it (HR-A's note, LN38); Fright on a loose thing by its share of its nerve; bars standing, half a bar for each point of push of what is loose; a Cornered thing by its worse hits; Hype by the readers the deck holds; a power down by the turns left. Health paid at a door is the chassis's health at the leaf after it. Only the cells' prize money is multiplied by the game's `runWorth` |
 | `scales` | 8.7, read from the card's own operations at either face (`mechanics/cage/scales.ts`) |
 | `counts` | seven, each a `CountDef` with its sentence, its claims and its core mechanic, "the cage" or "the show" (`mechanics/cage/counts.ts`; 2.9) |
 | `cardText`, `tierWord` | the words of every card, for every card carries `mech.cage`: its act, "Used up." where it is, and its Loud last, "Loud N." or "Quiet."; no tier word |
@@ -1169,7 +1176,8 @@ again, number for number (checked on the plain mix, the Show and the Volume at r
   (Keter). Hits are v0.5's less a fifth. The Counting Man hits 6, 8, 4 twice, 14, and 1 harder each move.
 - **Acts**: six fights in order with health carried (three moths to the eyes), a rest of three tenths, the boss.
   **Grown fights** (12.5): at Act 2's sizes a room's nerve and push 1.5 times, the boss's 2.0 times and his count 2 a
-  move, every hit 1.15 times; at Act 3's 1.7 times, 2.2 times, 2 a move, 1.3 times. A deck's reading by fights is
+  move, every hit 1.15 times; at Act 3's 1.7 times, 2.2 times, 2 a move, 1.3 times. (T5 r7 closed fork `gate` on the
+  boss grown as his rooms, 1.5 and 1.7 times; this round's readings were made at 2.0 and 2.2.) A deck's reading by fights is
   each of the eight fights from full health; its reading by acts is the act with health carried.
 - **Decks** (8.0). The starter. Seven plain decks of seventeen: round 4's four (mix, draw, fright, bars) and three
   built round a Read Me the Rules and two Take Covers (cover, scares, aimed). A route's deck of seventeen: the
@@ -1816,7 +1824,7 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 14 | Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why. | A run played to a shop: no last copy of the three is on the take-out list, and the page's line is there. A deck of the kept cards alone frightens and cages a room of moths |
 | 15 | A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it. | Lights Out: still hidden. Surprise! on it: shown, and it stays shown |
 | 16 | Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up. | Ten turns with no Hype card: Hype as it was. Megaphone played at Hype 5: Surprise! frightens its target 5 more this turn and Put Up Bars frightens nothing; next turn Surprise! frightens 5, and Megaphone is in the discard pile |
-| 17 | A converter spends what it reads, and a reader has a floor. | Rattle the Bars on 20 bars: every loose thing takes 10, bars 0. Behind the Bars on 20: Block 10, bars 10. The Big Reveal and Cool Down at Hype 6: Hype 0. The Unboxing at Hype 0 frightens 6 and Crowd Barrier puts up 6 bars. Air Horn after four Surprise! reads no big noise: its own act is 3 on every loose thing; after Hello, Everybody! its act is 19 |
+| 17 | A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud (T5 r7). | Rattle the Bars on 20 bars: every loose thing takes 10, bars 10. Behind the Bars on 20: Block 10, bars 10. The Big Reveal and Cool Down at Hype 6: Hype 0. The Unboxing at Hype 0 frightens 6 and Crowd Barrier puts up 6 bars. Air Horn after four Surprise! reads no big noise: its own act is 3 on every loose thing; after Hello, Everybody! its act is 19. Every route reader at no count: The Unboxing, Crowd Barrier, Air Horn and Wall of Sound do their floor of 6; The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing but their Loud |
 | 18 | A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another. | A Keter and a moth in the cage with no bars: the Keter is caged, the cell reads a hundred days, and the moth is still in the cage. With bars up, the bars stand as they were. With the cage empty: `cannotPlay`. Last One In with a moth at half its nerve and the boss under half: the moth runs in, and the card names no thing. `cage.check` on the pack |
 | 19 | A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health. | Nine fights: a dare met by a shut; one met by a held door; one lost to a burst; one met as the room clears at the turn's end; one missed as it clears, whose forfeit is the first thing the next fight does; one met by Slam the Door on three in the middle of the turn, where the end of turn's door then shuts on one; one taken after Slam the Door in the same turn, which that door does not judge; one lost to A Hundred Days' cell of one; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged as the fight closes, before the case pays. Slam the Door on an empty cage judges nothing. A dare open over three turns with an empty cage is still open |
 | 20 | Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up. | Three dares in one turn: their forfeits rise by the step, and all three are open. A deck with one Last to Leave, played ten turns behind a held room: one bet taken |
@@ -1983,7 +1991,7 @@ Round 5's, each on a finding of round 4's referee or on a cause found under T1:
 
 | Decision | The alternative | Evidence | To overrule |
 |---|---|---|---|
-| An act's boss is a gate: bigger than his rooms, counting 2 from Act 2 (rooms 1.5 and 1.7 times, bosses 2.0 and 2.2) | every thing of an act grown alike and a boss counting by one (round 4) | with either alternative the plain cover deck clears as many acts as the routes or more (16.5); with the gate the routes clear 17 (24) and 16 (14) of 40 and the best plain decks 10 (8) and 3 (11) | fork `gate`; A4 and A6 size the acts and keep the shape |
+| An act's boss is a gate: counting 2 from Act 2, grown as his rooms (1.5 and 1.7 times; T5 r7 closed fork `gate` on boss-as-rooms, where round 5 had him at 2.0 and 2.2: on the trusted reference only the smaller boss let a route clear three acts in ten) | every thing of an act grown alike and a boss counting by one (round 4) | with either alternative the plain cover deck clears as many acts as the routes or more (16.5); with the gate the routes clear 17 (24) and 16 (14) of 40 and the best plain decks 10 (8) and 3 (11) | fork `gate`; A4 and A6 size the acts and keep the shape |
 | A plain draw of two puts a card back on the draw pile | used up when played; a card to the discard pile; left free | free, three in a plain deck pass the gate 19 (18) times in 20; used up, three still cleared 19 (19) acts in an early pass; a chosen discard is no card operation of core's, and `topdeck` is | fork `draw-back`; a discard needs an ask to the harness |
 | A maker pays now and a reader has a floor of a starter card | makers and readers that do nothing alone (round 4) | 8.0, cause 1; in the starter each such card now reads with the plain finds (16.6) | take the floors off: the cards are round 4's |
 | A route's deck is two readers, two makers, a Read Me the Rules and two Take Covers | round 4's three scalers, two partners, Steel Bars, Take Cover | every four-card build of each route was read on dev seeds; a third reader with no floor made each worse | name another build; `sim.py`'s `ROUTES` holds it |

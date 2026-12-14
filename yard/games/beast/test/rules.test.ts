@@ -8,6 +8,9 @@ import { describe, expect, it } from "vitest";
 import { applyCardEv, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunner, short, turnStartRules } from "../mechanics/cage/rules.ts";
 import type { CagePort, CageState, RuleCtx, ThingView } from "../mechanics/types.ts";
 import { ctxOf, fakeRoom, playKind, tuning } from "./helpers/fake-room.ts";
+import { KINDS } from "../mechanics/cage/cards.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { PROMISES } from "../bible/plan.ts";
 import type { ApplyFn, Room, ThingSpec } from "./helpers/fake-room.ts";
 
 const T = tuning();
@@ -163,11 +166,15 @@ function promise8(end: EndFn, start: TurnStartFn): void {
   expect(r.s.cornered).toEqual({});
 }
 
-/** Promise 17: a converter spends what it reads, and a reader has a floor. */
+/**
+ * Promise 17: a converter spends what it reads, and a route's reader has a floor, but for the four a boss's cards (T5 r7,
+ * looker-rules finding 7: the example never played them at no count, so it passed while they broke the promise).
+ */
 function promise17(apply: ApplyFn): void {
+  // T5 r7: Rattle the Bars spends the half it reads, as Behind the Bars does.
   const rattle = fakeRoom([BIG, BIG], { s: { bars: 20 } });
   playKind(rattle, "rattle", null, apply);
-  expect([rattle.fright(1), rattle.fright(2), rattle.s.bars]).toEqual([10, 10, 0]);
+  expect([rattle.fright(1), rattle.fright(2), rattle.s.bars]).toEqual([10, 10, 10]);
   const behind = fakeRoom([BIG], { s: { bars: 20 } });
   playKind(behind, "behind", null, apply);
   expect([behind.hero.block, behind.s.bars]).toEqual([10, 10]);
@@ -190,13 +197,26 @@ function promise17(apply: ApplyFn): void {
   expect(horn.s.noise).toBe(0);
   const a = horn.fright(2);
   playKind(horn, "air_horn", null, apply);
-  expect(horn.fright(2) - a - 2).toBe(3);
+  expect(horn.fright(2) - a - KINDS.air_horn.base.loud).toBe(3);
   turnStartRules(horn.s, horn.port, horn.ctx, 2);
   playKind(horn, "hello", null, apply);
   expect(horn.s.noise).toBe(4);
   const b = horn.fright(2);
   playKind(horn, "air_horn", null, apply);
-  expect(horn.fright(2) - b - 2).toBe(19);
+  expect(horn.fright(2) - b - KINDS.air_horn.base.loud).toBe(19);
+  // Every route reader the pack holds, played at no count, on a cage of one thing past its nerve and a loose one: the
+  // floored do their floor, and the boss's four do nothing but their Loud (and, for Make Some Noise!, put down its rule).
+  const readers = (Object.keys(KINDS) as KindKey[]).filter((k) => (KINDS[k] as { readonly role?: string }).role === "reader");
+  expect(readers.sort()).toEqual(["air_horn", "big_reveal", "cool_down", "crowd_barrier", "make_noise", "megaphone", "unboxing", "wall_of_sound"]);
+  const did = (k: KindKey): number => {
+    const r = fakeRoom([BIG, BIG]);
+    const before = r.fright(1) + r.fright(2);
+    playKind(r, k, 1, apply);
+    return r.fright(1) + r.fright(2) - before - 2 * KINDS[k].base.loud + r.s.bars + r.hero.block;
+  };
+  const floors = Object.fromEntries(readers.map((k) => [k, did(k)]));
+  expect(floors).toEqual({ air_horn: 6, big_reveal: 0, cool_down: 0, crowd_barrier: 6, make_noise: 0, megaphone: 0, unboxing: 6, wall_of_sound: 6 });
+  expect(PROMISES[16]).toMatch(/The Big Reveal, Cool Down, Megaphone and Make Some Noise!/);
 }
 
 /** Promise 24, section 9's fixture as the owner met it: one hall moth, frightened 3 past its nerve. */
@@ -268,7 +288,7 @@ describe("the cage's promises on a fake room", () => {
   it("promise 6: a held door costs health past Block, and is not offered when it would end the run", () => promise6(canHold, endOfTurn));
   it("promise 7: a burst takes the bars and lets everything out at half its nerve, Cornered, with nothing back in", () => promise7(endOfTurn, applyCardEv));
   it("promise 8: Cornered stacks half again of the shown hit for each time it got out, sized from each new intent", () => promise8(endOfTurn, turnStartRules));
-  it("promise 17: a converter spends what it reads, and a reader has a floor", () => promise17(applyCardEv));
+  it("promise 17: a converter spends what it reads, and a route's reader has a floor, but for a boss's four", () => promise17(applyCardEv));
   it("promise 24: the owner's fight, held at 8 bars, bursts at 4 to half its nerve and is caged the next turn", () => promise24(endOfTurn, applyCardEv, turnStartRules));
   it("promise 16: Hype never falls over ten turns of doors, holds and bursts with no card that spends it", () => promise16hype(turnStartRules, endOfTurn, applyCardEv));
   it("promise 9: a boss that counts counts the move a prize takes, and a thing just in counts nothing", () => promise9count(turnStartRules, applyCardEv));

@@ -149,6 +149,9 @@ export function cageCounts(): readonly CountDef[] {
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
+      // Only a thing in the cage holds panic (a loose thing at its nerve runs in), and every turn's end empties the cage:
+      // the door forgets it, a burst lets it out with none (LN354).
+      empties: "turn-end",
     },
     {
       id: "push",
@@ -160,6 +163,8 @@ export function cageCounts(): readonly CountDef[] {
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
+      // Every turn's end empties the cage, by a door or a burst, so the push is none as each turn starts (LN354).
+      empties: "turn-end",
     },
     {
       id: "bars",
@@ -173,6 +178,10 @@ export function cageCounts(): readonly CountDef[] {
       // hits him; a door he holds costs more.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }, { move: "guards", when: "turn-end" }] },
       mechanic: "the cage",
+      // No `empties` (T5 r7, a decision on LN354, which named the bars with the push): an empty cage keeps its bars
+      // (promise 5), so a turn spent building is kept, and the bars are not back where they began each turn whatever he
+      // did. Stated, the fight-ends reading would no longer see bars piled over turns and then cut by a guard's Cut the
+      // Bars, the undoing LN154 asks it to find.
     },
     {
       id: "hype",
@@ -206,7 +215,8 @@ export function cageCounts(): readonly CountDef[] {
       id: "noise",
       name: "big noise",
       on: "fight",
-      // Shown only while a card in his hand reads it (2.9; words.ts `cageView`, T5 r6): 0 while not shown.
+      // Shown only while a card in his hand reads it and can use it now (2.9; words.ts `cageView`, T5 r6 and r7): 0 while
+      // not shown.
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
       says: "The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends.",

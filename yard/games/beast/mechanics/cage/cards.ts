@@ -131,7 +131,10 @@ export const KINDS = {
 
   // ---- the Volume: the turn's big noise (8.2) ----
   make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "reader", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("amp")), upgraded: face(0, c("amp")) },
-  air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(2, c("scareLoose", 3), c("scareByNoise", 4)), upgraded: face(2, c("scareLoose", up(3)), c("scareByNoise", 4)) },
+  // T5 r7 (LN354): quiet, so its Fright reaches only what is loose. At Loud 2 it panicked a cage the big cards had
+  // filled, and the reading's players held it in hand on 35 of the 71 turns the big noise stood: a reader the cage could
+  // not afford to play.
+  air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 4)), upgraded: face(0, c("scareLoose", up(3)), c("scareByNoise", 4)) },
   wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 3)), upgraded: face(0, c("bars", up(6)), c("barsByNoise", 3)) },
   louder: { name: "Louder!", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "uncommon", base: face(1, c("louder")), upgraded: face(0, c("louder")) },
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(5, c("draw", 1)) },
@@ -143,7 +146,9 @@ export const KINDS = {
   // ---- dares (section 6): the cage fires the bars or the Hype and counts the dare, the dare fires the bet; each used up ----
   last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, usedUp: true, rarity: "common", base: face(0, c("bars", 10), c("dared"), bet(2)), upgraded: face(0, c("bars", up(10)), c("dared"), bet(2)) },
   bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, usedUp: true, rarity: "uncommon", base: face(4, c("bars", 8), c("dared"), bet(3)), upgraded: face(4, c("bars", up(8)), c("dared"), bet(3)) },
-  double_dare: { name: "Double Dare", group: "dare", aimed: false, usedUp: true, rarity: "uncommon", base: face(2, c("hype", 4), c("dared"), bet(3)), upgraded: face(2, c("hype", up(4)), c("dared"), bet(3)) },
+  // T5 r7 (the dud census, LN85): it bet on a cell of three in rooms of one to three, so it lost most of its bets (-0.16
+  // fights a run against a dead card); on two it pays +0.16 [+0.04, +0.29] (fixer's census probe, strongest, 200 runs).
+  double_dare: { name: "Double Dare", group: "dare", aimed: false, usedUp: true, rarity: "uncommon", base: face(2, c("hype", 4), c("dared"), bet(2)), upgraded: face(2, c("hype", up(4)), c("dared"), bet(2)) },
 } as const satisfies Record<string, Kind>;
 
 export type KindKey = keyof typeof KINDS;

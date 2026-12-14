@@ -13,6 +13,11 @@
 // against a line of their own direction, each written in its `why`: cell-bars, whose every raises the reference player's
 // health lost a won fight by 2.0, and gate, where no arm lets a route clear three acts of Act 2 in ten.
 //
+// T5 r7's fixer read gate again on the reference the gate trusts (players/forks.ts `REFERENCE`) and closed it on
+// boss-as-rooms: an act's boss grows as his rooms (players/sizes.ts), the one arm at which a route clears three acts of
+// Act 2 in ten (the Show 13 of 40) and two routes clear acts (the Volume 5), the best plain deck 2. No promise changes:
+// the boss still counts, twice his own from Act 2.
+//
 // Counts are what the plan itself promises, and the probe pack's sizes (21, "What a check counts"), which
 // test/plan.test.ts holds equal to the pack. The game's pool, relics and encounters are A3's and A4's to write here when
 // they write them (LN246: the pack's 53 kinds and 15 trophies are the floor, not the game's pool). The harness's
@@ -30,7 +35,8 @@ import { story } from "./story.ts";
  *
  * T5 r5's fixer worded two more on its findings (results/T5/r5/p1/fixer.md): promise 19's forfeit lost in the run's last
  * fight lands as that fight closes (F2: it was owed at a fight that never came), and promise 14 keeps the last copy of
- * each kept card (F11, LN255: the remover could thin only the four Surprise!).
+ * each kept card (F11, LN255: the remover could thin only the four Surprise!). T5 r7's fixer worded promise 17 with the
+ * four readers synthesis 8.0 names as having no floor (results/T5/r7/p0/fixer.md; the looker-rules' finding 7).
  */
 export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
@@ -49,7 +55,8 @@ export const PROMISES = [
   "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
   "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
-  "A converter spends what it reads, and a reader has a floor.",
+  // T5 r7 (looker-rules finding 7): four readers have no floor, as synthesis 8.0 and 17 say, so the promise names them.
+  "A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud.",
   "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
   "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",

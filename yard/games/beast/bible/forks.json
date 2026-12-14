@@ -232,9 +232,13 @@
    ],
    "settled": {
     "state": "closed",
-    "arm": "as-decided",
-    "by": "T5 r5 triage",
-    "why": "The best plain deck's acts over each route's: as decided 0 (best plain 0, the Show 5, the Volume 0), boss-as-rooms 0.33 (plain-scares 2, the Show 6, the Volume 1), count-one 0.125 (plain-cover 1, the Show 8, the Volume 0). Lower is better: as decided. No arm meets the floor of a route clearing three acts in ten (the Show 0.125, 0.15, 0.2): a smaller boss lifts the plain decks with the routes, so the miss is the routes' (the triage's finding on the routes; LN250, LN252), not the gate's size. The text game cannot play a size arm, so no player read it; Act 1's boss threatened every turn in every seat's runs (hits 6, 9, 12, 17 as his count rose)."
+    "arm": "boss-as-rooms",
+    "by": "T5 r7 fixer",
+    "why": "Read again on the reference the gate trusts (the turn search with probes and distinct, the boss searched four turns ahead, LN293), 40 dev seeds, decks of seventeen, health carried, on the lane's cards of T5 r7: the best plain deck's acts over each route's: as decided the Show 6, the Volume 0, the best plain 0, with no route at the floor of three acts in ten; boss-as-rooms the Show 13 (0.33), the Volume 5, the best plain 2 (plain-fright): 0.15 over the Show and 0.4 over the Volume; count-one the Show 15 (0.38), the Volume 1, the best plain 2 (plain-scares): 0.13 over the Show and 2.0 over the Volume. Only the two smaller bosses meet the floor; of them boss-as-rooms leaves two routes that clear acts, where count-one leaves the Show alone (the brief: an arm that leaves one route winning is the weaker), and its Show differs from count-one's by 2 acts, under the measure's noise of five. T5 r5's triage closed as decided on the default reference, at which no arm met the floor (results/T5/r7/p0/fixer.md).",
+    "was": {
+     "arm": "as-decided",
+     "by": "T5 r5 triage"
+    }
    }
   }
  ],

@@ -208,7 +208,9 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
       putIn(es, c, es.enc.enemies[1]!.uid);
     });
     const after = play(s, uid).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([Math.floor((20 * num("rattle", t, "rattle")) / 100), 0, {}]);
+    // T5 r7: its share of the bars comes down, and every loose thing takes that much Fright; the rest stand.
+    const down = Math.floor((20 * num("rattle", t, "rattle")) / 100);
+    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([down, 20 - down, {}]);
   },
   behind: (t) => {
     const { s, uid } = one("eyes", "behind", t, (_es, c) => void (c.bars = 20));

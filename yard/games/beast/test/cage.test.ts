@@ -274,7 +274,7 @@ function turnEndEvents(events: readonly LogEntry[]): string[] {
       if ("block" in x) {
         if ((x as EventBlock).block === "enemyTurn") return false;
         if (!go(x.children)) return false;
-      } else if (x.e === "mech" && x.by === CAGE) out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
+      } else if (x.e === "mech" && x.by === CAGE && x.ev !== "paid") out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
     }
     return true;
   };
@@ -752,11 +752,12 @@ describe("the cage over the engine: the end-turn control, the opening state, the
   });
 
   // T5 r5 triage F1: a typed shut and a typed burst are their own payloads, which `problem` takes only where press does
-  // that (probes-r5.test.ts holds the refusal).
+  // that (probes-r5.test.ts holds the refusal). T5 r7: a bare "End turn" is its own too, refused where the control offers
+  // two ends (probes-r7.test.ts holds it).
   it("a typed end of the turn is read in the control's words", () => {
     const r = cage.endTurn!.read!;
     const none = () => null;
-    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "press", "shut", "burst", null]);
+    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: press", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "end", "press", "shut", "burst", null]);
   });
 
   it("a fight starts with an empty cage, every thing it writes counted, and The Biscuit Tin's Hype", () => {

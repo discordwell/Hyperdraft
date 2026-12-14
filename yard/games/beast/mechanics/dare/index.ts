@@ -26,11 +26,12 @@
 // comes first): the dare has no member that runs as the cage shuts a door. Until then the screen shows it met or lost,
 // and it no longer counts as open, for the count and for the step a new dare's forfeit takes.
 
-import type { Amount, CardDef, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RelicId, Words } from "../../../../packages/core/src/index.ts";
 import { caseDef, dealHit, emitMech, gainGold, isLastAct, moneyWord } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareRun, DareState, DareTuning, OpenDare, TrophyKey, Verdict } from "../types.ts";
 import { CAGE, DARE, turnMarks } from "../types.ts";
+import { endForecast } from "../cage/words.ts";
 import { judge } from "./judge.ts";
 import { DARE_TUNING, dareTuning } from "./tuning.ts";
 
@@ -48,14 +49,6 @@ export type DareEvent = "taken" | "won" | "lost" | "owed" | "last" | "forfeit" |
  * it to the leaf's.
  */
 export const GOLD_WORTH = 0.1;
-/**
- * The share of an open dare's forfeit `value` takes off when the cage already holds as many as its bet (a thing at 0 is
- * in the cage, under `atZero: "stays"`): the door that judges it is the player's own, so half the forfeit stands for bars
- * that may not hold. A draft weight, round 1's (sim.py prices the same dare at 0.7 of its forfeit near and 1.3 far); the
- * dares are not simulated (16.8).
- */
-export const NEAR_OFF = 0.5;
-
 // The run's money is prize money in this game's words (LN124), never gold: one money with two names read as two (the
 // lookers, T7 r1 p1, 2026-12-11). A card's words and the rules are given no game, so they say it here; the narration
 // reads the game's own word (`moneyWord`).
@@ -190,25 +183,43 @@ function cardFaults(def: CardDef): MechFault[] {
  * What the dare's state is worth where a search stops (13.2 `value`), in the leaf's unit, one point of the Beast's
  * health: each dare the turn's marks have met, its pay (prize money at the leaf's price of a dollar, times `runWorth`,
  * the players' price of what the fight carries into the run); each they have lost, and every forfeit booked, minus its
- * forfeit, but the first to land when the Stunt Mat will take it; each still open, minus its forfeit, half of it off
- * when the cage already holds as many as its bet. At a won leaf every dare the marks did not meet is lost (the room's
- * clear judges it so), and the Stunt Mat is the next fight's. It reads and writes nothing else.
+ * forfeit, but the first to land when the Stunt Mat will take it; each still open, minus its forfeit. At a won leaf every
+ * dare the marks did not meet is lost (the room's clear judges it so), and the Stunt Mat is the next fight's. It reads
+ * and writes nothing else.
+ *
+ * The search reads it after the turn's end and the things' turn, with the cage empty (core `Mechanic.value`; LN354): T5
+ * r7 took out the half of an open dare's forfeit it forgave while the cage held as many as its bet, a cage no leaf sees.
  */
 export function dareValue(es: EncSim, d: DareState, runWorth = 1): number {
   const won = es.enc.outcome === "victory";
   const marks = turnMarks(es);
   const twice = has(es, "double") ? 2 : 1;
-  const near = es.enc.enemies.filter((e) => e.hp <= 0).length;
   const bills = [...d.due];
   let v = 0;
   for (const x of d.open) {
     const verdict = judge(x, marks);
     if (verdict === "won") v += x.pays * twice * GOLD_WORTH * runWorth;
     else if (verdict === "lost" || won) bills.push(x.forfeit);
-    else v -= x.forfeit * (1 - NEAR_OFF * Math.min(1, near / x.bet));
+    else v -= x.forfeit;
   }
   const free = has(es, "stunt_mat") && bills.length > 0 && (won || !d.mat) ? bills[0]! : 0;
   return v - bills.reduce((a, n) => a + n, 0) + free;
+}
+
+/** Dares a fight takes, and the share a door wins: the probe's fight, as the cage's trophy worths size it (cage/value.ts). */
+const DARES_A_FIGHT = 0.3;
+const WON_SHARE = 0.5;
+
+/**
+ * What a trophy the dare reads by its id is worth to a run, in health a fight (core `Mechanic.relicWorth`; T5 r7,
+ * looker-rules finding 6): the Stunt Mat the forfeit it takes, Double or Nothing the pay it adds at the leaf's price of a
+ * dollar. 0 for any other relic.
+ */
+export function dareRelicWorth(game: Game, relic: RelicId): number {
+  const t = dareTuning(game);
+  if (relic === trophyId("stunt_mat")) return Math.round(t.forfeit * DARES_A_FIGHT * (1 - WON_SHARE) * 10) / 10;
+  if (relic === trophyId("double")) return Math.round(t.paysPerHead * 2 * DARES_A_FIGHT * WON_SHARE * GOLD_WORTH * 10) / 10;
+  return 0;
 }
 
 // ---- its count (BRIEF 5.33; LN172, LN229, LN232) -----------------------------------------------------------------
@@ -247,8 +258,9 @@ export const DARE_COUNTS: readonly CountDef[] = [
     },
     // T5 r5 (triage O3): a dare acts where it is judged, as the turn ends, and the engine reads its cost there (sim
     // counts.ts: where the two copies first part); the forfeit it books lands as the next turn starts, as the words say.
+    // T5 r7 (LN354; ask T5-count-money): a won dare pays the run its prize money there too, which the sentence says.
     says: "A dare card opens one. As my turn ends, money if my door shut on that many, or a forfeit of health that lands next turn. The card is gone for the fight.",
-    claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-end" }] },
+    claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "pays", when: "turn-end" }, { move: "costs", when: "turn-end" }] },
   },
 ];
 
@@ -260,10 +272,33 @@ export const DARE_COUNTS: readonly CountDef[] = [
  * turn, paid or billed as the turn ends); each forfeit booked (it lands at the next turn's start); and the Stunt Mat.
  */
 export type DareView = {
-  readonly open: readonly { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly now: Verdict }[];
+  readonly open: readonly { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly now: Verdict; readonly end?: DareEnd }[];
   readonly due: readonly number[];
   /** The Stunt Mat: null without it, true while it will take this fight's first forfeit. */
   readonly mat: boolean | null;
+};
+
+/**
+ * What the door at this turn's end does to a dare still open, as the cage forecasts it (promise 10; T5 r7, looker-screen
+ * S6: the screen said the door shuts on one beside two dares on three, and not that it loses both): `won` or `lost` by
+ * a door that shuts, `burst` lost by a burst, `held` won if he holds the door and lost if he lets the cage burst; null
+ * where no door shuts as the turn ends (an empty cage judges nothing).
+ */
+export type DareEnd = "won" | "lost" | "burst" | "held" | null;
+
+/** A dare's fate at this turn's end, from the cage's forecast (`endForecast`). */
+function dareEnd(es: EncSim, bet: number): DareEnd {
+  const f = endForecast(es);
+  if (f === null || f.press === "none") return null;
+  if (f.press === "shut") return f.heads >= bet ? "won" : "lost";
+  return f.hold !== null && f.heads >= bet ? "held" : "burst";
+}
+
+const END_SAID: Readonly<Record<Exclude<DareEnd, null>, string>> = {
+  won: "The door at this turn's end wins it.",
+  lost: "The door at this turn's end shuts on too few, and loses it.",
+  burst: "The cage bursts at this turn's end, and loses it.",
+  held: "Hold the door at this turn's end and it is won; let the cage burst and it is lost.",
 };
 
 /** The text game's lines for the dare's view. */
@@ -274,7 +309,7 @@ export function dareNarrate(view: Json, words: Words): readonly string[] {
   for (const d of v.open) {
     if (d.now === "won") lines.push(`Dare met: it pays ${d.pays} ${money} as the turn ends.`);
     else if (d.now === "lost") lines.push(`Dare lost: a forfeit of ${d.forfeit} health lands at the start of next turn.`);
-    else lines.push(`Dare: the next door shuts on ${headWord(d.bet)} or more. Won, it pays ${d.pays} ${money}. Lost, a forfeit of ${d.forfeit} health.`);
+    else lines.push(`Dare: the next door shuts on ${headWord(d.bet)} or more. Won, it pays ${d.pays} ${money}. Lost, a forfeit of ${d.forfeit} health.${d.end === undefined || d.end === null ? "" : ` ${END_SAID[d.end]}`}`);
   }
   for (const n of v.due) lines.push(`A forfeit of ${n} health lands at the start of next turn.`);
   // Said only while a dare is open or a forfeit is due (T5 r3, S20: it stood on fights whose deck held no dare).
@@ -414,6 +449,7 @@ export const dare: Mechanic = {
     text: betText,
   },
   value: (es, s, runWorth) => dareValue(es, dareOf(s), runWorth),
+  relicWorth: dareRelicWorth,
   // What a dare's part of a card grows with (LN38: `scales` on both modules): nothing. A bet is its own head count and a
   // won dare pays by the bet alone; what a dare card's cage operations grow with is the cage's to state.
   scales: () => [],
@@ -424,7 +460,10 @@ export const dare: Mechanic = {
     const marks = turnMarks(es);
     const twice = has(es, "double") ? 2 : 1;
     const view: DareView = {
-      open: d.open.map((x) => ({ bet: x.bet, forfeit: x.forfeit, pays: x.pays * twice, now: judge(x, marks) })),
+      open: d.open.map((x) => {
+        const now = judge(x, marks);
+        return { bet: x.bet, forfeit: x.forfeit, pays: x.pays * twice, now, ...(now === "open" ? { end: dareEnd(es, x.bet) } : {}) };
+      }),
       due: [...d.due],
       mat: has(es, "stunt_mat") ? !d.mat : null,
     };
