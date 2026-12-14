@@ -6423,9 +6423,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "default",
-      "path": "harness/run/measured.ts",
-      "example": "a measured gate's first round asks its measures in full (`--full`); one fix round follows, asked as changed only; a band or advisory still failing after it is carried as a late note to the tuning stage that owns it and the stage passes, while a gate check still failing holds it (harness/test/lanes-run/hz-rounds.test.ts, 2026-12-14)"
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data."
     },
     "proposed": []
   },
@@ -6481,9 +6481,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "edge",
-      "from": "T4",
-      "to": "T7"
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, T5's players and G1's art lookers read their stage's result against it, row by row",
+      "told": "The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art."
     },
     "proposed": [],
     "otherReading": "Or an example: \"Generally\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -6497,9 +6497,10 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "default",
-      "path": "harness/run/play-copy.ts",
-      "example": "every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by `pnpm yard play --build`, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts, 2026-12-14)"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.playable-first-then-iterate",
+      "told": "A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back."
     },
     "proposed": []
   }

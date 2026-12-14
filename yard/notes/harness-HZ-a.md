@@ -81,7 +81,9 @@ each round. Right on all three.
   the newest copy, or the trunk's client by `pnpm yard play --game <id> --build`, or the text game. `--build` already
   served a game with a client at any point; nothing else in the runner held a build back for a measure.
 - Rows: LN377 `default` at `harness/run/measured.ts`; LN381 `edge` T4>T7; LN382 `default` at
-  `harness/run/play-copy.ts`. No other row touched.
+  `harness/run/play-copy.ts`. Bound at the merge by step 0 of `harness-HZ.commands.sh`, as HX bound its rows (`yard note
+  --bind` writes the ledger row and drops its intake carry, which `intake/test/apply.test.ts` holds together; tried in
+  this worktree, each printed "rebound", then put back). No other row touched.
 - Docs: DESIGN.md 2.2 (the graph, the screen following the mechanic) and 2.5 (a measured gate measured in full once,
   playable first); the yard skill's loop table (`Play now`, the carried open tuning).
 - Migration: `yard/notes/harness-HZ.commands.sh`.

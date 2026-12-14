@@ -15,6 +15,12 @@ set -euo pipefail
 #   gate a gate check still failing holds it, and every band or advisory still failing is carried as a late note to
 #   the tuning stage that owns it (A6, or F3 for a check only F3 reads), and the stage passes.
 
+# 0. The rows builder A's work holds, bound as units HX and HY bound theirs (each command writes the ledger row and the
+#    intake carry, and is safe to run twice). Run once, for any one game: the rows are every game's.
+pnpm yard note --game delve --bind LN377 --held "default:harness/run/measured.ts | example:a measured gate's first round asks its measures in full (--full); one fix round follows, asked as changed only; a band or advisory still failing after it is carried as a late note to the tuning stage that owns it and the stage passes, while a gate check still failing holds it (harness/test/lanes-run/hz-rounds.test.ts)"
+pnpm yard note --game delve --bind LN381 --held "edge:T4>T7"
+pnpm yard note --game delve --bind LN382 --held "default:harness/run/play-copy.ts | example:every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
+
 # 1. delve: A3 round 1 is gating on its running measures job. That job is A3's full measure. When it ends, the gate is
 #    read; a failing check opens one fix round, after which what still fails (but a gate check) is carried to A6.
 #    Nothing is run again; T7 and T8 are done.
