@@ -32,11 +32,12 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import { aspectOf } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { SLOT } from "./layout.tsx";
 import type { Lost, Shape } from "./shape.tsx";
-import { CONTROL, DROP, VALUE, ZONE, faceOf, pageObs, paintToken } from "./shape.tsx";
+import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
 import { dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, heroPlate, laysOf, layoutOfModel, playsOf, presentedHand } from "./table.tsx";
 
@@ -187,7 +188,7 @@ function PlayButton(props: { readonly name: string; readonly line: string; reado
  * hand (early slice, verifier r1 finding 2: a flatcar had no tooltip, and with one foe a card's flatcars were never shown).
  */
 function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly lit: boolean }) {
-  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: "Drag a card from your hand onto it. The card couples on when you end the turn and fires by itself every turn, from the engine back." }, { focusable: false });
+  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: "Drag a card from your hand onto it. The card couples on when you end the turn, then fires by itself as each turn starts, from the engine back." }, { focusable: false });
   return <span {...tip} data-free-flatcar={props.flatcar} data-lit={props.lit ? "true" : undefined} style={{ ...at(props.rect), borderRadius: 4, border: props.lit ? "2px dashed var(--game-ring)" : "2px solid transparent", boxShadow: props.lit ? "0 0 8px var(--game-ring)" : undefined }} />;
 }
 
@@ -332,9 +333,23 @@ function TrainCount(props: { readonly glyph: string; readonly n: number; readonl
 
 // ---- the ends of the turn ------------------------------------------------------------------------------------------
 
+/** Whether a card coupled at the whistle fires there once (the train's tuning, whistle.ts step 2). */
+const FIRES_AT_COUPLING = trainTuning(game).firesAtCoupling;
+
+/**
+ * What END TURN does, in the whistle's own order (whistle.ts; mechanic synthesis 3.3 and 3.4): the laid cards couple on
+ * (and fire once), the foes act, and the whole train runs when the next turn starts, after the draw. Regression (early
+ * slice, verifier r3 finding 2): it said the cars fire in order and then the foes act, so a Brace car's Block was looked
+ * for before a hit that came first.
+ */
+export const END_TURN_LINE = `Blow the whistle: the cards you laid couple on${FIRES_AT_COUPLING ? " and fire once" : ""}, then the foes act. The whole train runs as your next turn starts, after the draw.`;
+
+/** What HIGHBALL does, in the same order: the lays, then the whole train again now, ignoring the Drag and clearing it, then the foes. */
+export const HIGHBALL_LINE = `End the turn flat out: the cards you laid couple on${FIRES_AT_COUPLING ? " and fire" : ""}, then the whole train runs again before the foes act, and the Drag is gone. It can throw Cinders onto your next draw.`;
+
 /** END TURN: the engine's whistle on a flat disc, its plain words under it (L61). */
 function EndTurn(props: { readonly actionKey: ActionKey | null }) {
-  const tip = useTip({ title: "End turn", line: "Blow the whistle: the cards you marked couple on, the cars fire in order from the engine back, and then the foes act.", key: "E" });
+  const tip = useTip({ title: "End turn", line: END_TURN_LINE, key: "E" });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} moveOn="end-turn" control={CONTROL.endTurn} style={{ minWidth: 120, minHeight: 104, padding: "6px 10px", display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: "var(--fs-lg)" }}>
       <span aria-hidden="true" style={{ width: 58, height: 58, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--game-whistle)", color: "var(--paper)", border: "3px solid var(--game-whistle-rim)" }}>
@@ -347,7 +362,7 @@ function EndTurn(props: { readonly actionKey: ActionKey | null }) {
 
 /** HIGHBALL beside END TURN while the engine offers it: its glyph and its cost in energy. */
 function Highball(props: { readonly actionKey: ActionKey; readonly cost: number }) {
-  const tip = useTip({ title: `Highball: ${props.cost} energy`, line: "End the turn flat out: the train runs, then runs again with every car, and the Drag is gone. It can throw Cinders onto your next draw." });
+  const tip = useTip({ title: `Highball: ${props.cost} energy`, line: HIGHBALL_LINE });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.highball} style={{ minWidth: 96, minHeight: 52, padding: "4px 10px", display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
       <Glyph name="highball" size={26} />
@@ -380,6 +395,8 @@ export function Fight(props: Props) {
   if (o === null || enc === null || l === null || held === null) return null;
   const v = m.view?.inner.encounter ?? null;
   const run = o.inner.run;
+  /** The deck the run keeps: the Cinders a highball throws are gone when the fight ends. */
+  const deck = keptDeck(run.deck).length;
   const fight = o.fight;
   const aim = m.aim;
   const aimPlays = aim === null ? [] : playsOf(m.legal, aim);
@@ -438,7 +455,7 @@ export function Fight(props: Props) {
         }
         right={
           <>
-            <BarItem glyph="deck" n={run.deck.length} valueOf={VALUE.deck} label={`Deck ${run.deck.length}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
             <Held o={o.inner} />
           </>
         }

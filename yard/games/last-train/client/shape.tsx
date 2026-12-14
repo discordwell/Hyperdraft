@@ -12,7 +12,7 @@
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
 import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, PayloadFire, Profile, View } from "../../../packages/core/src/index.ts";
-import { cardLabel } from "../../../packages/core/src/index.ts";
+import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -20,6 +20,7 @@ import type { TrainView } from "../mechanics/train/words.ts";
 import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { game } from "../content/index.ts";
+import { BERTHS } from "../content/keys.ts";
 
 export type { AshView, Lay, Paint, TrainView, Trouble };
 
@@ -100,7 +101,15 @@ export type LtObs = {
   readonly fight: FightObs | null;
   /** The legal actions, in the order the page draws them: the pack's, then the lays, then the lifts. */
   readonly legal: readonly Legal<Shape>[];
+  /**
+   * Each Berth fitting's card, where one is set and still in the deck, by the flatcar it rides (the train module's
+   * `berthCards`), so the run bar can say which card rides it. Absent: none.
+   */
+  readonly berths?: readonly Berthed[];
 };
+
+/** A Berth's card: the flatcar it rides and the card's uid in the deck. */
+export type Berthed = { readonly flatcar: number; readonly card: number };
 
 /**
  * The presented view: every number that animates, folded event by event as the replay plays. The pack's, and the
@@ -124,7 +133,10 @@ export type Taken = { readonly act: number; readonly day: number; readonly actio
 export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
-  /** A water stop just taken: what it healed, shown on its own page until the next step. */
+  /**
+   * A water stop just taken: what it healed, shown on its own page until the next step, or over the fight it ran
+   * straight into (the next day's fight fixed) until the player goes on (`restSeen`).
+   */
   readonly rest: { readonly heal: number } | null;
   /** The pictures of the seam the last step played that the player has gone on from (views `over`). */
   readonly seamAt: number;
@@ -133,7 +145,34 @@ export type Local = {
   readonly won?: Won;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
+  /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
+  readonly berthed?: BerthSet;
 };
+
+/** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
+export type BerthSet = { readonly flatcar: number; readonly name: string };
+
+/**
+ * The deck a run keeps: every card of the run's deck but those that leave it when the fight ends (a card whose
+ * definition `leaves` at the encounter: the Cinders a highball throws). Regression (early slice, verifier r3 finding
+ * 7): the fight's deck count said 15 for a deck of 12 and three Cinders.
+ */
+export function keptDeck<C extends { readonly card: CardFaceView["card"] }>(deck: readonly C[]): readonly C[] {
+  return deck.filter((c) => {
+    const def = cardDef(game.content, c.card);
+    return def.type !== "junk" || def.leaves !== "encounter";
+  });
+}
+
+/**
+ * A Berth's act read off its payload (the train module's hub, runstate.ts `berthHub`: `berth_2:14`): its fitting, the
+ * flatcar the fitting holds (content keys.ts `BERTHS`) and the card's uid; null for any other payload.
+ */
+export function berthOfPayload(payload: string): { readonly fitting: string; readonly flatcar: number; readonly card: number } | null {
+  const m = /^(berth_[0-9]+):([1-9][0-9]*)$/.exec(payload);
+  const flatcar = m === null ? undefined : BERTHS[m[1] as keyof typeof BERTHS];
+  return m === null || flatcar === undefined ? null : { fitting: m[1]!, flatcar, card: Number(m[2]) };
+}
 
 /**
  * A car the last step took off the train: its flatcar, its card, how (knocked loose by a hit past Block, pulled off,
@@ -149,7 +188,7 @@ export type Lost = { readonly flatcar: number; readonly card: number | null; rea
  */
 export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly pickUp: number | null };
 
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "seam" } | { readonly t: "won"; readonly won: Won };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "seam" } | { readonly t: "won"; readonly won: Won } | { readonly t: "berthed"; readonly berthed: BerthSet };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -162,6 +201,7 @@ export type Model = {
   readonly taken: readonly Taken[];
   readonly won?: Won;
   readonly lost?: readonly Lost[];
+  readonly berthed?: BerthSet;
   readonly shell: ShellState;
 };
 

@@ -27,7 +27,9 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { NARROW } from "../../../packages/shell/src/layout/screens.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -36,8 +38,10 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { GlyphName, Model, Shape, Stop, StopKind } from "./shape.tsx";
-import { CONTROL, FIG, VALUE, faceOf, pageObs } from "./shape.tsx";
+import type { BerthSet, GlyphName, LtObs, Model, Shape, Stop, StopKind } from "./shape.tsx";
+import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { SLOT } from "./layout.tsx";
+import { BERTHS } from "../content/keys.ts";
 
 type Props = ViewProps<Shape>;
 type Board = Extract<Observation["screen"], { readonly view: "board" }>;
@@ -245,6 +249,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const o = pageObs(props.model)?.inner;
   if (o === undefined) return null;
   const hp = props.model.view?.inner.hp ?? o.run.hp;
+  const deck = keptDeck(o.run.deck).length;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
@@ -256,15 +261,27 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
       }
       right={
         <>
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck ${o.run.deck.length}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
+          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
           {o.run.relics.map((r) => (
-            <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} size={FITTING} />
+            <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
           ))}
         </>
       }
       variant={o.run.tuning?.name ?? null}
     />
   );
+}
+
+/**
+ * A fitting as the bars draw it: its picture, its name and what it does; a Berth with its card names the card it holds
+ * ("Second Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
+ * page said which card rode its flatcar.
+ */
+export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly relic: string; readonly name: string; readonly text: string }): Thing {
+  const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
+  const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
+  const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides flatcar ${flatcar}. ${r.text}` };
 }
 
 // ---- the chart's plan --------------------------------------------------------------------------------------------------
@@ -607,7 +624,7 @@ const pointsOf = (ps: readonly Point[]): string => ps.map((p) => `${p.x},${p.y}`
 type Today = {
   readonly open: readonly { readonly key: string; readonly place: Stop; readonly action: Action }[];
   readonly shut: readonly { readonly glyphs: readonly GlyphName[]; readonly tip: TipWords; readonly name: string | null }[];
-  readonly berth: readonly { readonly key: string; readonly place: Stop; readonly card: number }[];
+  readonly berth: readonly BerthItem[];
 };
 
 /**
@@ -631,8 +648,9 @@ function todayOf(o: Observation, layer: RunLayer<Stop>, legal: readonly Legal<Sh
   for (const w of layer.open) {
     const a = actionOf(w.key);
     if (a === null) continue;
-    if (a.t === "mech") berth.push({ key: w.key, place: w.place, card: Number(/:(\d+)$/.exec(a.payload)?.[1] ?? 0) });
-    else open.push({ key: w.key, place: w.place, action: a });
+    const b = a.t === "mech" ? berthOfPayload(a.payload) : null;
+    if (b !== null) berth.push({ key: w.key, ...b });
+    else if (a.t !== "mech") open.push({ key: w.key, place: w.place, action: a });
   }
   const shut: Today["shut"][number][] = [];
   const board = o.screen.view === "board" ? o.screen : null;
@@ -686,7 +704,7 @@ function waysLine(w: DayWays): string {
 }
 
 /** The chart: the act's line, its stations, today's ways, the days ahead and the boss, the key. */
-export function Chart(props: { readonly model: Model; readonly box: DesignBox; readonly top: number }) {
+export function Chart(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly berthed?: BerthSet | undefined }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
@@ -710,8 +728,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
     if (tr !== null) marks.add(tr);
   }
   const keyed = [...(["hit", "elite", "water", "shed", "shop", "on"] as const).filter((g) => signs.has(g)), ...(["ahead", "alongside", "aboard"] as const).filter((g) => marks.has(g))];
-  const berthRows = t.berth.length === 0 ? 0 : berthRowsOf(props.box.size.w, t.berth.length);
-  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length, top: props.top, bottom: berthRows === 0 ? 0 : berthRows * (BERTH.h + 8) + 44 });
+  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length, top: props.top, bottom: t.berth.length > 0 ? berthLayout(t.berth.length).h : props.berthed === undefined ? 0 : BERTH_SET_H });
   const st = (d: number): Point => plan.stations[d - 1]!;
   const stretchTo = Math.min(today + 1, days);
   const soot = plan.stations.slice(0, today);
@@ -835,40 +852,80 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
         </div>
       )}
 
-      {t.berth.length > 0 && <BerthRow box={props.box} berth={t.berth} o={o} />}
+      {t.berth.length > 0 ? <BerthRow berth={t.berth} o={o} /> : props.berthed !== undefined && <BerthDone set={props.berthed} o={o} />}
     </div>
   );
 }
 
 // ---- a Berth's card ----------------------------------------------------------------------------------------------------
 
-const BERTH = { w: 72, h: 100 } as const;
+/** A Berth's offer: the action's key, its fitting, the flatcar the fitting holds and the card of the deck it would take. */
+export type BerthItem = { readonly key: string; readonly fitting: string; readonly flatcar: number; readonly card: number };
 
-/** How many rows a Berth's cards take at a page's width. */
-function berthRowsOf(w: number, n: number): number {
-  const per = Math.max(1, Math.floor((w - 2 * PAD - 60) / (BERTH.w + 8)));
-  return Math.ceil(n / per);
+/**
+ * The face a Berth's cards are drawn at: the hand's, which holds every card's words with its title whole
+ * (test/faces.test.tsx; a smaller face cuts the picture to nothing or the words). The row is one row at that size,
+ * which scrolls sideways where the page is too narrow for every card offered, so the face never changes with the
+ * window. Regression (early slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC
+ * PLATE" and its words stopped at "4 BLOCK for each car a".
+ */
+export const BERTH_FACE = { w: SLOT.w, h: SLOT.h } as const;
+const BERTH_GAP = 8;
+/** The Berth's heading row: its fitting's picture and what it asks. */
+const BERTH_HEAD = 40;
+/** A Berth's card set, said in the row's place: its height. */
+export const BERTH_SET_H = BERTH_HEAD + 16;
+/** The cards a row shows whole at the narrowest page, inside the paper's insets: past it the row scrolls. */
+const BERTH_PER = Math.floor((NARROW.w - 2 * PAD + BERTH_GAP) / (BERTH_FACE.w + BERTH_GAP));
+/** Room under a row that may scroll, for a scrollbar the browser draws beside its body. */
+const SCROLLBAR = 14;
+
+/** A Berth's row for `n` cards: whether it may scroll, and the height it takes off the bottom of the page. */
+export function berthLayout(n: number): { readonly scrolls: boolean; readonly h: number } {
+  const scrolls = n > BERTH_PER;
+  return { scrolls, h: n === 0 ? 0 : BERTH_HEAD + 6 + BERTH_FACE.h + (scrolls ? SCROLLBAR : 0) + 16 };
+}
+
+/** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
+function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
+  return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
+}
+
+/** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
+function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  return (
+    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+      <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
+        <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
+      </span>
+      {props.children}
+    </span>
+  );
 }
 
 /**
- * A Berth fitting's choice (the train's act between fights): each card of the deck it can take, the control that
- * berths it. Drawn under the chart, or under a reward, so every card offered is in reach at once.
+ * A Berth fitting's choice (the train's act between fights): its heading, the fitting's picture and the flatcar it
+ * asks a card for, and each card of the deck it can take, whole, the control that berths it. Drawn under the chart, or
+ * under a reward, so every card offered is in reach at once. Regression (early slice, verifier r3 finding 4): a bed's
+ * glyph and three small tiles said nothing of what the row was for.
  */
-export function BerthRow(props: { readonly box: DesignBox; readonly berth: readonly { readonly key: string; readonly place: Stop; readonly card: number }[]; readonly o: Observation; readonly style?: CSSProperties }) {
-  const rows = berthRowsOf(props.box.size.w, props.berth.length);
-  const h = rows * (BERTH.h + 8) + 36;
-  const tip = useTip({ title: "Berth", line: "Pick the card that rides this flatcar: it couples on free at the start of every fight." });
+export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly style?: CSSProperties }) {
+  const lay = berthLayout(props.berth.length);
+  const first = props.berth[0]!;
+  const fitting = fittingOf(props.o, first.fitting);
   return (
-    <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: h, display: "flex", flexDirection: "column", gap: 6, ...props.style }}>
-      <span {...tip} role="img" aria-label="Berth" style={{ display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
-        <Glyph name="berth" size={24} />
-      </span>
-      <div className="row" data-zone="berth" style={{ gap: 8, justifyContent: "center" }}>
+    <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
+      <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
+        <span>Pick a card to ride flatcar {first.flatcar}</span>
+      </BerthHead>
+      <div data-zone="berth" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
         {props.berth.map((b) => {
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
+          const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={b.place.tip}>
-              {c !== undefined && <Card face={faceOf(c)} w={BERTH.w} h={BERTH.h} zone="berth" kindWord={false} />}
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Berth ${name}`, line: `It rides flatcar ${b.flatcar} in every fight from now on.` }}>
+              {c !== undefined && <Card face={faceOf(c)} w={BERTH_FACE.w} h={BERTH_FACE.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );
         })}
@@ -886,13 +943,28 @@ function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; 
   );
 }
 
+/** A Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
+export function BerthDone(props: { readonly set: BerthSet; readonly o: Observation }) {
+  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.set.flatcar)?.[0] ?? "";
+  const f = fittingOf(props.o, fitting);
+  return (
+    <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center" }}>
+      <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
+        <span>
+          {props.set.name} rides flatcar {props.set.flatcar}
+        </span>
+      </BerthHead>
+    </div>
+  );
+}
+
 // ---- the run page ----------------------------------------------------------------------------------------------------
 
 /** The run page: the bar, and the Devil's chart of the act's line under it. */
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      <Chart model={props.model} box={props.box} top={BAR_H} />
+      <Chart model={props.model} box={props.box} top={BAR_H} berthed={props.model.berthed} />
       <TrainBar model={props.model} send={props.send} />
     </div>
   );

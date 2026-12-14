@@ -7,7 +7,8 @@
 import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { Local, Lost, LtEvent, Shape, Taken, Won } from "./shape.tsx";
+import type { BerthSet, Local, Lost, LtEvent, Shape, Taken, Won } from "./shape.tsx";
+import { berthOfPayload } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0, taken: [] };
 
@@ -83,9 +84,21 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
   return out;
 }
 
+/**
+ * The Berth's card a step set (the train's hub act `berth_<n>:<uid>`), by its flatcar and the card's name in the deck
+ * after it; null for any other step. Regression (early slice, verifier r3 finding 4): the Berth's row vanished on a
+ * pick, and nothing said which card would ride the flatcar.
+ */
+export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | null {
+  const b = a === null || a.t !== "mech" ? null : berthOfPayload(a.payload);
+  if (b === null) return null;
+  const card = after.inner.run.deck.find((c) => (c.uid as unknown as number) === b.card);
+  return card === undefined ? null : { flatcar: b.flatcar, name: card.name };
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -94,10 +107,14 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "rested":
         return { ...local, rest: { heal: msg.heal } };
+      case "restSeen":
+        return { ...local, rest: null };
       case "seam":
         return { ...local, seamAt: local.seamAt + 1 };
       case "won":
         return { ...local, won: msg.won };
+      case "berthed":
+        return { ...local, berthed: msg.berthed };
     }
   },
   // A way taken on the board is kept for the chart; a water stop opens its page with what it healed; the seam the step
@@ -113,7 +130,8 @@ export const slice: Slice<Shape> = {
     const fresh = lostBy(step.shown);
     const whistle = a !== null && a.t === "endTurn";
     const lost = step.after.inner.screen.view !== "encounter" ? [] : fresh.length > 0 || whistle ? fresh : (local.lost ?? []);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, taken: [...local.taken, ...took], ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }) };
+    const berthed = berthSetBy(a, step.after);
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, taken: [...local.taken, ...took], ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }) };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === local.aim) ? local : { ...local, aim: null }),
   cancel,

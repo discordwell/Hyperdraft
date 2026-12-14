@@ -22,6 +22,7 @@ import { TARGETS } from "../../../../harness/targets.ts";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
 import client from "../index.tsx";
+import { wonOfTag } from "../slice.tsx";
 
 /** A scripted frame loaded as the graphics loop loads it (the title's pages too), and its page's markup at a size. */
 function drawn(id: string, w = 1440, h = 900): string {
@@ -66,6 +67,18 @@ describe("the reward's page", () => {
     expect(m).toContain('data-region="haul"');
     expect(m).toMatch(/<h2[^>]*>[^<]+: beaten<\/h2>/);
     expect(m).toMatch(/aria-label="\+\d+ scrip"/);
+  });
+
+  // Early slice, verifier r3 finding 4: the health healed could be left off the page and no test saw it.
+  it("draws every part of what the fight paid: the scrip, the health healed and a flatcar picked up", () => {
+    const f = client.frames.scripted().find((x) => x.id === "reward")!;
+    const won = wonOfTag(f.tags.find((t) => t.startsWith("won:"))?.slice("won:".length));
+    expect(won).not.toBeNull();
+    expect(won!.heal).toBeGreaterThan(0);
+    const m = drawn("reward");
+    expect(m).toContain(`aria-label="+${won!.gold} scrip"`);
+    expect(m).toContain(`aria-label="Healed ${won!.heal}"`);
+    if (won!.pickUp !== null && won!.pickUp > 0) expect(m).toContain(`aria-label="A flatcar picked up: ${won!.pickUp} now"`);
   });
 });
 

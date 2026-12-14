@@ -13,7 +13,7 @@ import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { aspectOf } from "../art.tsx";
-import { BAND, EDGE, FEET_OVER_BAND, FLATCARS_MOST, intentRect, spread, trainLayout } from "../layout.tsx";
+import { ALONG_FROM, ALONG_SEEN, BAND, EDGE, FEET_OVER_BAND, FLATCARS_MOST, intentRect, spread, trainLayout } from "../layout.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG } from "../shape.tsx";
 import { dropsOf } from "../table.tsx";
@@ -180,6 +180,26 @@ describe("the train's layout", () => {
     expect(l.foes[0]!.feet.y).toBeCloseTo(car.box.y, 6);
     expect(l.foes[0]!.feet.x).toBeGreaterThan(car.box.x - 1);
     expect(l.foes[1]!.place).toEqual({ at: "alongside" });
+  });
+
+  // Early slice, verifier r3 finding 6: two Heelers alongside stood one plate's step apart and showed little more than
+  // one dog. Each foe alongside stands clear of the one before by ALONG_SEEN of its width, or by as much as the ground
+  // holds: from ALONG_FROM of the width, or the engine's end where that is nearer, to the right edge.
+  it("stands foes alongside apart, each as clear of the one before as the ground lets it", () => {
+    for (const { name, box } of boxes)
+      for (const kinds of [["heeler", "heeler"], ["heeler", "heeler", "heeler"], ["outrider", "committee_man"]]) {
+        const foes = kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "alongside" } as FoePlace }));
+        const l = trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf);
+        const along = l.foes.filter((f) => f.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
+        const W = box.size.w;
+        const ground = W - EDGE - Math.min(ALONG_FROM * W, l.engine.box.x + l.engine.box.w + 8);
+        const widest = Math.max(...along.map((f) => f.box.w));
+        const room = (ground - widest) / (along.length - 1);
+        for (let i = 1; i < along.length; i++) {
+          const step = along[i]!.feet.x - along[i - 1]!.feet.x;
+          expect(step, `${name} ${kinds.join(", ")}: foe ${i + 1}`).toBeGreaterThanOrEqual(Math.min(ALONG_SEEN * along[i]!.box.w, room) - 1);
+        }
+      }
   });
 });
 

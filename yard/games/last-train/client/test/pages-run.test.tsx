@@ -20,7 +20,10 @@ import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { RunPage } from "../chart.tsx";
-import { Ending, Rest, Reward, Shed, Shop, fitCards, over, panelKey, route } from "../pages.tsx";
+import { Ending, REST_OVER, Rest, Reward, Shed, Shop, fitCards, over, panelKey, route } from "../pages.tsx";
+import { BERTH_FACE } from "../chart.tsx";
+import { engine } from "../engine.tsx";
+import { slice } from "../slice.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
@@ -99,6 +102,8 @@ type Seen = {
   shop?: GameState;
   shed?: GameState;
   rest?: { readonly before: GameState; readonly after: GameState };
+  /** A water stop that runs straight into a fight: the next day's fight fixed (verifier r3 finding 3). */
+  restIntoFight?: { readonly before: GameState; readonly after: GameState };
   seam?: { readonly after: GameState; readonly panels: EndingPanel[] };
   won?: GameState;
   encounter?: GameState;
@@ -133,6 +138,13 @@ function walk(n: number): Seen {
       seen.shed ??= s;
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
+      // Every water stop offered is tried aside; the first that runs straight into a fight is kept.
+      const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
+      if (drink !== undefined && seen.restIntoFight === undefined) {
+        const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
+        const r = step(game, before, drink.action, { events: false });
+        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight = { before, after: r.state };
+      }
       const hard = legal.find((l) => l.action.t === "follow" && o.screen.view === "board" && o.screen.leads.find((x) => x.lead === (l.action as { lead: string }).lead)?.harder === true);
       const pick = (what: "fence" | "study" | "rest") => (tried.has(what) ? undefined : find("offDuty", (x) => x.t === "offDuty" && x.what === what));
       const way = hard ?? pick("fence") ?? pick("study") ?? pick("rest") ?? find("follow") ?? find("offDuty") ?? legal[0]!;
@@ -328,5 +340,81 @@ describe("a page's deck as the window is dragged", () => {
         was = got;
       }
     }
+  });
+});
+
+describe("a water stop that runs straight into a fight (verifier r3 finding 3)", () => {
+  it("draws its note over the fight, what it healed and Clinker's line, until the player goes on", () => {
+    const { before, after } = seen.restIntoFight!;
+    const heal = after.run.hp - before.run.hp;
+    expect(heal).toBeGreaterThan(0);
+    // The slice keeps what the drink healed on the step that took it, and the page the step lands on is the fight.
+    const local = slice.onStep!({ before: { inner: observe(game, before) }, after: { inner: observe(game, after) }, action: { t: "inner", action: { t: "offDuty", what: "rest" } }, shown: [] } as never, slice.init());
+    expect(local.rest).toEqual({ heal });
+    const m = modelOf(after, { rest: local.rest });
+    expect(route(m)).toEqual({ view: "fight" });
+    const o = over(m);
+    expect(o?.name).toBe(REST_OVER);
+    const html = draw(m, o!.view);
+    expect(html).toContain(`+${heal}`);
+    saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
+    expect(html).toContain('data-control="rest-continue"');
+    // CONTINUE lets it go, and the fight is the player's.
+    const seenIt = slice.update(local, { t: "restSeen" }, null);
+    expect(over(modelOf(after, { rest: seenIt.rest }))).toBeNull();
+  });
+});
+
+describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
+  /** A card reward with the Second Berth held and no card in it yet: the train's hub offers it each card of the deck. */
+  const withBerth = (() => {
+    const s = structuredClone(seen.cardReward!);
+    s.run.relics.push("berth_2" as never);
+    return s;
+  })();
+  const berthKeys = (m: Model): string[] => m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload.startsWith("berth_2:") ? [l.key] : []));
+
+  it("draws each card it can take whole, at the face that holds every card's words, under a heading that says what it asks", () => {
+    const m = modelOf(withBerth);
+    const keys = berthKeys(m);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
+      const html = draw(m, Reward, w, h);
+      expectPage(m, html);
+      // Each card at the Berth's face, which the faces test holds to every card's words (test/faces.test.tsx).
+      const faces = [...html.matchAll(/data-card-zone="berth"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)];
+      expect(faces.length, `${w}x${h}`).toBe(keys.length);
+      for (const f of faces) expect({ w: Number(f[1]), h: Number(f[2]) }, `${w}x${h}`).toEqual(BERTH_FACE);
+      // What the row asks, in words, and each card's control names the card and the flatcar.
+      expect(html.replace(/<[^>]*>/g, "")).toContain("Pick a card to ride flatcar 2");
+      for (const k of keys) {
+        const uid = Number(/:(\d+)$/.exec(k)![1]);
+        const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
+        expect(html, k).toMatch(new RegExp(`data-tip="Berth ${name.replace(/[+]/g, "\\+")}"[^>]*data-tip-line="It rides flatcar 2 `));
+      }
+    }
+  });
+
+  it("says which card rides the flatcar once one is picked: in the row's place, and on the fitting in the bar", () => {
+    const m0 = modelOf(withBerth);
+    const key = berthKeys(m0)[0]!;
+    const action = m0.legal.find((l) => l.key === key)!.action;
+    if (action.t !== "inner") throw new Error("not the pack's");
+    const r = step(game, withBerth, action.action);
+    if (!r.ok) throw new Error("the Berth was refused");
+    // The client's own observation, which names each Berth's card.
+    const after = engine.observe({ inner: r.state, lays: [], seam: [] });
+    const local = slice.onStep!({ before: { inner: observe(game, withBerth) }, after, action, shown: [] } as never, slice.init());
+    const name = m0.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === Number(/:(\d+)$/.exec(key)![1]))!.name;
+    expect(local.berthed).toEqual({ flatcar: 2, name });
+    const m = { ...modelOf(r.state, { berthed: local.berthed! }), obs: after, legal: after.legal };
+    const html = draw(m, Reward);
+    expect(html).not.toContain('data-zone="berth"');
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`${name} rides flatcar 2`);
+    // The fitting on the bar names its card, with the note and once the note is gone.
+    const { berthed: _gone, ...noted } = m;
+    for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="Second Berth: ${name}" data-held="relic/berth_2"`);
+    // The next step lets the note go; the bar keeps naming the card.
+    expect(slice.onStep!({ before: after, after, action: { t: "inner", action: { t: "skipCard" } }, shown: [] } as never, local).berthed).toBeUndefined();
   });
 });

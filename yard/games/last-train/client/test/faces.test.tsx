@@ -16,6 +16,8 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { KEYWORD_WORDS, WIDTHS, faceTexts, padOf } from "../../art/faces.ts";
 import { SHOP_CARD, drawerFace } from "../faces.ts";
+import { BERTH_FACE } from "../chart.tsx";
+import { REWARD_CARD } from "../pages.tsx";
 import { SLOT } from "../layout.tsx";
 import { KEYWORDS } from "../words.tsx";
 
@@ -56,6 +58,9 @@ const SIZES = [
   { where: "the hand", w: SLOT.w, h: SLOT.h },
   { where: "the deck drawer", ...drawerFace(box.box) },
   { where: "the Cash Cow's crate", ...SHOP_CARD },
+  { where: "the reward", ...REWARD_CARD },
+  // A Berth's row (early slice, verifier r3, its blocker: at 72 by 100 Armour Plate's name read "ARMC PLATE").
+  { where: "a Berth's row", ...BERTH_FACE },
 ];
 
 describe("a card's face, at every size the client draws one", () => {
@@ -70,7 +75,7 @@ describe("a card's face, at every size the client draws one", () => {
 
   // The hand's 214 px band holds a face no taller than 196: a title on two lines there leaves half the picture.
   it.each(SIZES)("keeps half the picture or more in $where ($w by $h), and three quarters off the hand", ({ where, w, h }) => {
-    const least = where === "the hand" ? 2 : 1;
+    const least = where === "the hand" || where === "a Berth's row" ? 2 : 1;
     const cut = FIXTURE.faces.filter((f) => stepOf(f, w, h) > least).map((f) => `${f.title}: step ${stepOf(f, w, h)}`);
     expect(cut).toEqual([]);
   });

@@ -37,6 +37,12 @@ export const BOSS = 1.12;
 export const FEET_OVER_BAND = 96;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
 export const ALONG_FROM = 0.42;
+/**
+ * The least of its own width a foe alongside shows clear of the one before it: where the ground from ALONG_FROM is too
+ * short for that, the foes take the ground further left, as far as the engine's end. Regression (early slice, verifier
+ * r3 finding 6): two Heelers stood one plate's width apart, each 416 px wide, and showed little more than one dog.
+ */
+export const ALONG_SEEN = 0.8;
 /** The most of the width the foes ahead take before they stand closer, one in front of another. */
 export const AHEAD_MOST = 0.36;
 /** Between two foes ahead, and between the last of them and the cowcatcher; the least each stands clear of the one before. */
@@ -171,13 +177,32 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 
-  // ---- foes alongside: side by side over the open ground's right part, each plate under its feet
+  // ---- foes alongside: side by side over the open ground's right part, each plate under its feet. The figures spread
+  // over the ground so each shows ALONG_SEEN of itself clear of the one before, the ground reaching left of ALONG_FROM
+  // where it must, never past the engine's end; one foe stands over the middle of its plate's place.
   const feetAlong = bandTop - FEET_OVER_BAND;
-  const from = ALONG_FROM * W;
   const to = W - EDGE;
+  const alongW = alongside.map((f) => f.h * wide(f.art));
+  const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
+  const from = alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(engine.box.x + engine.box.w + PLATE_GAP, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
   const alongPlateW = Math.min(PLATE.w, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
-  const firstAlong = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
+  /**
+   * Each foe alongside's middle: its figure's, from the ground's left to its right, the steps between them equal; where
+   * the figures are too wide for that to keep a plate's step between them, one plate's step apart in the ground's middle.
+   */
+  const alongCentres: number[] = (() => {
+    if (alongside.length < 2) return [from + (to - from) / 2];
+    const first = from + alongW[0]! / 2;
+    const last = to - alongW.at(-1)! / 2;
+    const step = (last - first) / (alongside.length - 1);
+    const plateStep = alongPlateW + PLATE_GAP;
+    if (step >= plateStep) return alongW.map((_, i) => first + step * i);
+    const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
+    return alongW.map((_, i) => left + plateStep * i);
+  })();
+  // Each plate under its foe's middle, held inside the ground and clear of the next.
+  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), from, to, PLATE_GAP);
 
   // ---- a car's chip: a small face of its card, as wide as a share of the car's length
   const chipW = Math.max(CHIP.least, Math.min(CHIP.most, Cl * CHIP.share));
@@ -235,7 +260,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     }
     if (p.at === "alongside") {
       const i = alongside.indexOf(f);
-      const at = firstAlong + i * (alongPlateW + PLATE_GAP);
+      const at = alongCentres[i]!;
+      const plate = alongPlates[i]!;
       const w = f.h * wide(f.art);
       // Over its plate, held whole inside the box (a wide one stands a little in from its plate's middle).
       const feet = { x: inside(at, w), y: feetAlong };
@@ -243,7 +269,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       // Its intent over its head; lifted over the row under the rail where a plate there would stand under it.
       let bottom = feet.y - f.h - INTENT.gap;
       if (rowPlates.some((r) => meets(r, intentAt(x, bottom)))) bottom = Math.min(bottom, rowY - 4);
-      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: { x: at - alongPlateW / 2, y: feet.y + PLATE.gap, w: alongPlateW, h: PLATE.h }, intent: { x, y: bottom } };
+      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: { x: plate.x, y: feet.y + PLATE.gap, w: plate.w, h: PLATE.h }, intent: { x, y: bottom } };
     }
     // On the line past the cowcatcher, its feet on the rail.
     const i = ahead.indexOf(f);

@@ -13,7 +13,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
-import { createLog, encSim, legalAction, newRun, observe, payloadForecast, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { createCard, createLog, encSim, legalAction, newRun, observe, payloadForecast, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { CINDER } from "../../content/keys.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape, Legal } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
@@ -522,5 +523,59 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
     // Drawn so on the hand's card.
     const html = drawn(storeOf(s), boxes[2]!.box).replace(/<!-- -->/g, "");
     expect(html.replace(/<[^>]*>/g, "")).toContain(`lay it for ${cost}`);
+  });
+});
+
+describe("the whistle's words (verifier r3 finding 2)", () => {
+  /** Each train `fire` of a step's log by its flatcar, split at the foes' first act: before it, and after it. */
+  function firesAround(events: readonly unknown[]): { readonly before: number[]; readonly after: number[] } {
+    const before: number[] = [];
+    const after: number[] = [];
+    let foes = false;
+    const walk = (xs: readonly unknown[]): void => {
+      for (const x of xs) {
+        const b = x as { block?: string; children?: readonly unknown[] };
+        if (b.children !== undefined) {
+          if (b.block === "enemyAct") foes = true;
+          walk(b.children);
+          continue;
+        }
+        const e = x as { e: string; by?: string; ev?: string; about?: { block?: number } };
+        if (e.e === "mech" && e.by === "train" && e.ev === "fire" && e.about?.block !== undefined) (foes ? after : before).push(e.about.block + 1);
+      }
+    };
+    walk(events);
+    return { before, after };
+  }
+
+  it("says what the engine's whistle does, in its order: the lays couple on and fire, the foes act, the whole train runs next turn", () => {
+    // Two cars coupled at the last whistle, a third laid on flatcar 3: the whistle fires flatcar 3 alone before the foes
+    // act; the train's run, from flatcar 1 back (less what the Drag holds), comes when the next turn starts.
+    const l = legalAction(game, whistled, endKey([{ card: third, flatcar: 3 }], false));
+    if (l === null) throw new Error("no end turn with the third card laid");
+    const r = step(game, whistled, l.action);
+    if (!r.ok) throw new Error("the whistle was refused");
+    const { before, after } = firesAround(r.events);
+    expect(before).toEqual([3]);
+    expect(after[0]).toBe(1);
+    const end = select(elements(drawn(storeOf(coupledAndMarked), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
+    const line = end.attrs["data-tip-line"] ?? "";
+    expect(line).toMatch(/laid couple on and fire once, then the foes act\./);
+    expect(line).toMatch(/whole train runs as your next turn starts/);
+    expect(line).not.toMatch(/fire in order.*then the foes act/);
+  });
+});
+
+describe("the deck's count in a fight (verifier r3 finding 7)", () => {
+  it("counts the deck the run keeps: the Cinders a highball throws leave it when the fight ends", () => {
+    const g = structuredClone(first);
+    const before = Object.keys(g.run.deck).length;
+    for (let i = 0; i < 3; i++) createCard(g.run, CINDER, 0, "encounter", "start");
+    const store = storeOf({ inner: g, lays: [], seam: [] });
+    const o = store.getSnapshot().model.obs!;
+    expect(o.inner.run.deck.length).toBe(before + 3);
+    const n = select(elements(drawn(store, boxes[2]!.box)), `[data-value-of="${VALUE.deck}"]`);
+    expect(n.length).toBe(1);
+    expect(n[0]!.text).toBe(String(before));
   });
 });

@@ -6,7 +6,7 @@
 // and Daisy's at a loss.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -24,10 +24,11 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { BAR_H, BerthRow, Chart, TrainBar, bible, wayOf } from "./chart.tsx";
+import type { BerthItem } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, Chart, TrainBar, berthLayout, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
-import { CONTROL, ZONE, faceOf, pageObs } from "./shape.tsx";
+import { CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { DRAWER_GAP, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 
@@ -142,23 +143,30 @@ export function breaths(by: string, text: string): Said[] {
 }
 
 /** An offered card: large enough that its name and words read whole. */
-const CARD = { w: 188, h: 262 } as const;
+export const REWARD_CARD = { w: 188, h: 262 } as const;
+const CARD = REWARD_CARD;
 
-/** The hub's acts on a page (a Berth's card), from the legal actions, each with its card. */
-function berthOf(m: Model, o: Observation): { readonly key: string; readonly place: NonNullable<ReturnType<typeof wayOf>>; readonly card: number }[] {
+/** A Berth's offers on a page, from the legal actions (the train's hub acts), each with its fitting, flatcar and card. */
+function berthOf(m: Model): BerthItem[] {
   return m.legal.flatMap((l) => {
     if (l.action.t !== "inner" || l.action.action.t !== "mech") return [];
-    const place = wayOf(o, l.action.action);
-    return place === null ? [] : [{ key: l.key, place, card: Number(/:(\d+)$/.exec(l.action.action.payload)?.[1] ?? 0) }];
+    const b = berthOfPayload(l.action.action.payload);
+    return b === null ? [] : [{ key: l.key, ...b }];
   });
 }
 
-/** How tall a Berth's row of cards stands on a page of this width (chart.tsx `BerthRow`). */
-function berthHeight(box: DesignBox, n: number): number {
-  if (n === 0) return 0;
-  const per = Math.max(1, Math.floor((box.size.w - 32 - 60) / 80));
-  return Math.ceil(n / per) * 108 + 44;
+/**
+ * The reward's offered card: the largest face of the three the client draws whole (the reward's, the crate's, the
+ * hand's; test/faces.test.tsx) that the page's height holds over the Berth's row. Regression (early slice, verifier r3,
+ * its blocker): the Berth's row kept its cards at 72 by 100 to leave the reward its room.
+ */
+export function rewardCard(box: DesignBox, below: number): { readonly w: number; readonly h: number } {
+  const room = box.size.h - BAR_H - below - REWARD_AROUND;
+  return [CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT;
 }
+
+/** The reward page's height besides its card: the heading and what the fight paid, SKIP, the gaps and the padding. */
+const REWARD_AROUND = 210;
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
 
@@ -203,8 +211,9 @@ export function Reward(props: Props) {
   const keyOf = (t: string, id: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && ((l.action.action as { card?: string; relic?: string }).card ?? (l.action.action as { relic?: string }).relic) === id)?.key ?? null;
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
-  const berth = berthOf(m, o);
-  const room = berthHeight(props.box, berth.length);
+  const berth = berthOf(m);
+  const room = berth.length > 0 ? berthLayout(berth.length).h : m.berthed !== undefined ? BERTH_SET_H : 0;
+  const card = rewardCard(props.box, room);
   const won = m.won ?? null;
   return (
     <>
@@ -213,7 +222,7 @@ export function Reward(props: Props) {
       {choice.choice === "card" ? (
         <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
           {choice.options.map((f, i) => (
-            <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf("takeCard", f.card)} zone={ZONE.reward} w={CARD.w} h={CARD.h} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
+            <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf("takeCard", f.card)} zone={ZONE.reward} w={card.w} h={card.h} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
           ))}
         </div>
       ) : (
@@ -236,7 +245,7 @@ export function Reward(props: Props) {
         )}
       </div>
     </Page>
-    {berth.length > 0 && <BerthRow box={props.box} berth={berth} o={o} />}
+    {berth.length > 0 ? <BerthRow berth={berth} o={o} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />}
     </>
   );
 }
@@ -494,7 +503,7 @@ export function DeckDrawer(props: Props) {
   const face = drawerFace(props.box);
   return (
     <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${face.w}px)`, gap: DRAWER_GAP, marginTop: 8 }}>
-      {(o?.run.deck ?? []).map((c) => (
+      {keptDeck(o?.run.deck ?? []).map((c) => (
         <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
       ))}
     </div>
@@ -550,5 +559,42 @@ function SeamOver(props: Props) {
   return <ScenePanel at={{ rect: { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 }, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
 }
 
-/** The act seam over the page while it has pictures the player has not gone on from (`scene:<n>`, from 1). */
-export const over: Views<Shape>["over"] = (m) => (m.seamAt < seamPictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver } : null);
+/** The rest's note over a page: its name as the page says it (`data-page-over`). */
+export const REST_OVER = "rest";
+
+/** The note's box over the fight: under the bar, over the open ground between the train and the hand. */
+const REST_NOTE = { w: 560, h: 210 } as const;
+
+/**
+ * A water stop that ran straight into a fight (the next day's fight fixed): what the water tower healed and Clinker's
+ * line, over the fight until the player goes on. Regression (early slice, verifier r3 finding 3): on Hard, the water
+ * tower taken on day 3 went straight into the Brand Inspector on day 4, and the rest's note was never drawn; the heal
+ * showed only on Daisy's plate.
+ */
+function RestOver(props: Props) {
+  const heal = props.model.rest?.heal ?? 0;
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  const { w } = props.box.size;
+  return (
+    <div data-region="rest-over" className="col" style={{ position: "absolute", left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)" }}>
+      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
+        <Glyph name="water" size={40} />
+        <span>+{heal}</span>
+      </span>
+      <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
+      <TipButton words={{ title: "Continue", line: "On to the fight." }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
+        CONTINUE
+      </TipButton>
+    </div>
+  );
+}
+
+/**
+ * Over the page: the act seam while it has pictures the player has not gone on from (`scene:<n>`, from 1); then a water
+ * stop's note where the stop ran straight into a fight, until the player goes on.
+ */
+export const over: Views<Shape>["over"] = (m) => {
+  if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver };
+  if (m.rest !== null && route(m).view === "fight") return { name: REST_OVER, view: RestOver };
+  return null;
+};

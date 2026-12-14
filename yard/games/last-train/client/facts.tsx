@@ -23,9 +23,9 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
 import { INTRO } from "./intro.ts";
-import type { Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
-import { wonBy, wonOfTag, wonTag } from "./slice.tsx";
-import { FIG, VALUE, ZONE } from "./shape.tsx";
+import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
+import { berthSetBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
+import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ export const facts: FactsTable<Shape> = {
   },
   truth: (o) => {
     const run = o.inner.run;
-    const t: Record<string, number> = { [valueField.hp(FIG.hero)]: run.hp, [valueField.maxHp(FIG.hero)]: run.maxHp, [VALUE.gold]: run.gold, [VALUE.deck]: run.deck.length };
+    const t: Record<string, number> = { [valueField.hp(FIG.hero)]: run.hp, [valueField.maxHp(FIG.hero)]: run.maxHp, [VALUE.gold]: run.gold, [VALUE.deck]: keptDeck(run.deck).length };
     const sc = o.inner.screen;
     if (sc.view === "board") t[VALUE.restHeal] = sc.restHeals;
     if (sc.view !== "encounter") return t;
@@ -425,15 +425,27 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       // read nothing while the only run frames offered one lead each).
       if (o.legal.filter((l) => l.action.t === "follow").length >= 2) push("run-ways", lt(own(s)));
       for (const [what, id] of [["rest", "rest"], ["fence", "shop"], ["study", "shed"]] as const) {
-        if (has(id)) continue;
+        if (has(id) && (what !== "rest" || has("rest-fight"))) continue;
         const l = o.legal.find((x) => x.action.t === "offDuty" && x.action.what === what);
         const from = what === "rest" ? withHealth(s, Math.ceil(maxHp * 0.6), maxHp) : own(s);
         const t = l === undefined ? null : go(g, from, l.action);
         if (t === null) continue;
-        push(id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`] : []);
+        // A water stop that runs straight into a fight (the next day's fixed) is its own frame: its note over the fight.
+        push(what === "rest" && t.s.screen.screen === "encounter" ? "rest-fight" : id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`] : []);
       }
+      // The chart with a Berth's card to pick under it (the Second Berth held, no card in it yet).
+      if (!has("run-berth")) push("run-berth", lt(own(withBerth(s))));
     } else if (sc.view === "reward" && sc.choice.choice === "card") {
       push("reward", lt(own(s)), won === null ? [] : [wonTag(won)]);
+      // The reward with a Berth's card to pick under it, and the page once one is picked (`berthed:`).
+      if (!has("reward-berth")) {
+        const b = own(withBerth(s));
+        push("reward-berth", lt(b), won === null ? [] : [wonTag(won)]);
+        const pick = legalActions(g, b).find((l) => l.action.t === "mech" && l.action.payload.startsWith(`${SECOND_BERTH}:`));
+        const t = pick === undefined ? null : go(g, b, pick.action);
+        const set = t === null || pick === undefined || pick.action.t !== "mech" ? null : berthSetBy(pick.action, { inner: observe(g, t.s) } as LtObs);
+        if (t !== null && set !== null) push("reward-berth-set", lt(t.s), [...(won === null ? [] : [wonTag(won)]), berthTag(set)]);
+      }
     } else if (sc.view === "reward") {
       // A fitting offered (a hard fight's, a boss's), and the page the run goes on to once one is taken.
       if (!has("reward-relic")) {
@@ -514,6 +526,25 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   return out;
 }
 
+/** The Second Berth (content keys.ts `BERTHS`): the frames' Berth, held with no card in it yet. */
+const SECOND_BERTH = "berth_2";
+
+/** The state with the Second Berth bolted on and no card in it: the train's hub then offers it each card of the deck. */
+function withBerth(s: GameState): GameState {
+  const b = structuredClone(s);
+  if (!b.run.relics.includes(SECOND_BERTH as never)) b.run.relics.push(SECOND_BERTH as never);
+  return b;
+}
+
+/** A Berth's card just set, as a frame's tag (`berthed:<flatcar>:<the card's name>`), which `frames.place` opens. */
+const berthTag = (b: BerthSet): string => `berthed:${b.flatcar}:${encodeURIComponent(b.name)}`;
+
+/** A `berthed` tag's value read back, or null. */
+function berthOfTag(v: string | undefined): BerthSet | null {
+  const m = v === undefined ? null : /^(\d+):(.*)$/.exec(v);
+  return m === null ? null : { flatcar: Number(m[1]), name: decodeURIComponent(m[2]!) };
+}
+
 /** A tag's value (`rest:7` → "7"), or undefined. */
 const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
@@ -521,8 +552,9 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `rest:<n>` opens the water tower's page a stop that healed n opens; `seam:<n>` goes on from n pictures of the act
-  // seam the step played; `aim:<uid>` picks up that card, waiting for its foe.
+  // `rest:<n>` opens the water tower's page a stop that healed n opens (its note over the fight, where the stop ran
+  // straight into one); `seam:<n>` goes on from n pictures of the act seam the step played; `aim:<uid>` picks up that
+  // card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set.
   place: (tags, send) => {
     const rest = tagValue(tags, "rest");
     if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest) } });
@@ -531,5 +563,7 @@ export const frames: FrameSource<Shape> = {
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });
     const won = wonOfTag(tagValue(tags, "won"));
     if (won !== null) send({ kind: "local", msg: { t: "won", won } });
+    const berthed = berthOfTag(tagValue(tags, "berthed"));
+    if (berthed !== null) send({ kind: "local", msg: { t: "berthed", berthed } });
   },
 };
