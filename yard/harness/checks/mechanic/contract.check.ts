@@ -518,7 +518,29 @@ async function probe(game: Game): Promise<Fault[]> {
       return { t: "endTurn", payload: none };
     };
   };
-  const walks: { readonly runSeed: number; readonly steps: number; readonly choose: (s: GameState) => Action | undefined; readonly start?: Game }[] = [
+  /**
+   * Ask last-train T4-l62-probe-heat: every walk played decks whose defining module's counts stayed at their start (the
+   * train's Heat, which no starter card makes), so a risk module that writes the defining module's state only when it is
+   * above its start (the verifier's ash, taking 1 Heat only while Heat was above 0) passed, caught only by the engine's
+   * own L62 comparison inside another check. A walk raises each count the defining module declares (core CountDef.set)
+   * by RAISED above what it reads as each of its turns starts, so a write made only from a raised state is made here.
+   */
+  const RAISED = 3;
+  const raise = (from: GameState): GameState => {
+    const counts = defining.counts ?? [];
+    if (counts.length === 0 || from.screen.screen !== "encounter" || from.screen.enc.outcome !== null) return from;
+    const s = core.cloneState(from);
+    const es = core.encSim({ game, state: s, log: core.createLog(false) });
+    const st = core.mechState(es, defining);
+    if (st === null) return from;
+    for (const c of counts) {
+      const now = c.read(es, st as never);
+      if (typeof now === "number") c.set(es, st as never, now + RAISED);
+      else for (const e of es.enc.enemies) c.set(es, st as never, (now[e.uid as number] ?? 0) + RAISED, e.uid);
+    }
+    return s;
+  };
+  const walks: { readonly runSeed: number; readonly steps: number; readonly choose: (s: GameState) => Action | undefined; readonly start?: Game; readonly raised?: true }[] = [
     ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
     { runSeed: 1, steps: 300, choose: greedily() },
     { runSeed: 2, steps: 80, choose: loudly },
@@ -527,10 +549,12 @@ async function probe(game: Game): Promise<Fault[]> {
     // Three runs each: on the third game one run in three met a fight it could let go of with a foe still standing.
     ...[8, 9, 10].map((runSeed) => ({ runSeed, steps: 160, choose: heldThenLet() })),
     ...(riskCards.length === 0 ? [] : [11, 12, 13].map((runSeed) => ({ runSeed, steps: 160, choose: heldThenLet(), start: risky }))),
+    ...((defining.counts ?? []).length === 0 ? [] : [14, 15].map((runSeed) => ({ runSeed, steps: 160, choose: greedily(), raised: true as const }))),
   ];
   try {
-    for (const { runSeed, steps, choose, start } of walks) {
+    for (const { runSeed, steps, choose, start, raised } of walks) {
       let s = core.newRun(start ?? game, { seed: core.seed(runSeed), difficulty: "regular" });
+      let turnSeen = "";
       const hubbed = hubFault(s);
       if (hubbed !== null) return [hubbed];
       for (let i = 0; i < steps && s.screen.screen !== "over"; i++) {
@@ -538,6 +562,11 @@ async function probe(game: Game): Promise<Fault[]> {
         if (s.screen.screen === "board") {
           const h = hubFault(s);
           if (h !== null) return [h];
+        }
+        if (raised === true && s.screen.screen === "encounter" && s.screen.enc.phase === "player") {
+          const at = `${s.screen.enc.key}:${s.screen.enc.turn}`;
+          if (at !== turnSeen) s = raise(s);
+          turnSeen = at;
         }
         const before = progressOf(s);
         const valued = valueFault(s) ?? clearedFault(s) ?? carriedFault(s);
