@@ -226,6 +226,7 @@ class GameSession:
         self.game.set_attack_handler(self._declare_attackers)
         self.game.set_block_handler(self._declare_blockers)
         self.game.set_mulligan_handler(self._get_mulligan_decision)
+        self.game.get_mulligan_bottom = self._get_mulligan_bottom
         # Set up action processed callback for synchronization
         self.game.priority_system.on_action_processed = self._on_action_processed
 
@@ -1990,7 +1991,7 @@ class GameSession:
                     return False, f"{self._combat_name(aid)} can't attack now"
             return True, ""
 
-        picked = await self._await_combat_choice(
+        picked = await self._await_choice(
             player_id, "declare_attackers", "Choose your attackers", options,
             max_choices=len(legal_attackers), validator=validator,
         )
@@ -2041,7 +2042,7 @@ class GameSession:
                 return False, refused[0][1]
             return True, ""
 
-        picked = await self._await_combat_choice(
+        picked = await self._await_choice(
             player_id, "declare_blockers", "Choose your blockers", options,
             max_choices=len({o["blocker_id"] for o in options}), validator=validator,
         )
@@ -2067,33 +2068,40 @@ class GameSession:
             for o in options
         ]
 
-    async def _await_combat_choice(
+    async def _await_choice(
         self,
         player_id: str,
         choice_type: str,
         prompt: str,
         options: list[dict],
         *,
+        min_choices: int = 0,
         max_choices: int,
-        validator: Callable,
+        validator: Optional[Callable] = None,
+        timeout_answer: tuple = (),
     ) -> list[dict]:
-        """Ask ``player_id`` a combat choice and wait for /choice (300 s; on
-        timeout nothing is declared). Returns the option dicts picked."""
+        """Ask a person a choice the server opens (combat, the mulligan) and
+        wait for /choice. The choice goes out in every client state; after
+        300 s ``timeout_answer`` is submitted (nothing declared, a keep).
+        Returns the option dicts picked."""
         picked: list[dict] = []
 
         def handler(choice, selected, _state):
             picked.extend(self._picked_options(choice, selected))
             return []
 
+        callback_data = {"handler": handler}
+        if validator is not None:
+            callback_data["validator"] = validator
         choice = self.game.create_choice(
             choice_type=choice_type,
             player_id=player_id,
             prompt=prompt,
             options=options,
             source_id=player_id,
-            min_choices=0,
+            min_choices=min_choices,
             max_choices=max_choices,
-            callback_data={"handler": handler, "validator": validator},
+            callback_data=callback_data,
         )
         loop = asyncio.get_event_loop()
         self._pending_choice_future = loop.create_future()
@@ -2108,11 +2116,53 @@ class GameSession:
         try:
             await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
         except asyncio.TimeoutError:
-            self.game.submit_choice(choice.id, player_id, [])
+            self.game.submit_choice(choice.id, player_id, list(timeout_answer))
             self._pending_choice_future = None
             self._pending_choice_player_id = None
             self._pending_choice_id = None
         return picked
+
+    # --- The opening hand ---------------------------------------------------
+    # In a Magic game a person keeps or mulligans (a ``mulligan`` choice) and,
+    # after N mulligans, picks the N cards that go to the bottom (a
+    # ``mulligan_bottom`` choice). ``Game._resolve_mulligans`` awaits both.
+
+    async def _ask_mulligan(self, player_id: str, mulligan_count: int) -> bool:
+        """A person's keep or mulligan: True keeps."""
+        keeps = self.game.state.opening_hand_size - mulligan_count
+        if keeps <= 1:
+            return True
+        picked = await self._await_choice(
+            player_id, "mulligan", "Keep this hand?",
+            [{"id": "keep", "label": f"Keep {keeps}"}, {"id": "mulligan", "label": f"Mulligan to {keeps - 1}"}],
+            min_choices=1, max_choices=1, timeout_answer=("keep",),
+        )
+        return not picked or picked[0]["id"] == "keep"
+
+    def _get_mulligan_bottom(self, player_id: str, count: int):
+        """The cards a seat puts on the bottom after ``count`` mulligans: a
+        Magic person picks them (a coroutine the engine awaits), any other
+        seat gets the default pick."""
+        if self.game.state.game_mode == "mtg" and player_id in self.human_players:
+            return self._ask_mulligan_bottom(player_id, count)
+        return self.game._mulligan_default_bottom(player_id, count)
+
+    async def _ask_mulligan_bottom(self, player_id: str, count: int) -> list[str]:
+        hand = self.game.get_hand(player_id)
+        cards_word = "a card" if count == 1 else f"{count} cards"
+
+        def validator(choice, selected):
+            if len({o["id"] for o in self._picked_options(choice, selected)}) != count:
+                return False, f"Choose {cards_word}"
+            return True, ""
+
+        picked = await self._await_choice(
+            player_id, "mulligan_bottom", f"Put {cards_word} on the bottom of your library",
+            [{"id": card.id, "label": card.name} for card in hand],
+            min_choices=count, max_choices=count, validator=validator,
+            timeout_answer=tuple(self.game._mulligan_default_bottom(player_id, count)),
+        )
+        return [o["id"] for o in picked]
 
     def _get_mulligan_decision(
         self,
@@ -2128,8 +2178,11 @@ class GameSession:
 
         - Minecraft + human → returns coroutine, waits for the client
         - Minecraft + any other seat → True (keeps at once)
-        - Other modes → MTG land-count heuristic (existing behaviour)
+        - Magic + human → returns coroutine: a ``mulligan`` choice
+        - Any other seat → the land-count rule below
         """
+        if self.game.state.game_mode == "mtg" and player_id in self.human_players:
+            return self._ask_mulligan(player_id, mulligan_count)
         if self.game.state.game_mode == "minecraft":
             if player_id in self.human_players:
                 # Coroutine: the engine awaits this and the UI resolves it.
