@@ -4,7 +4,7 @@
 // process left in it (L83), a round spent on nothing. A stand-in job here: a node script that writes its result and
 // lingers, in a scratch lane. No real job runs.
 
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -84,5 +84,31 @@ describe("a job the runner starts", () => {
     expect(jobStanding(null, true)).toBe("done");
     expect(jobStanding(null, false)).toBe("unplanned");
     expect(jobStanding({ stage: "T5", round: 1, part: 0, cwd: root, argv: [], out: "x", log: "y" }, true)).toBe("done");
+  });
+});
+
+// The HW check's "not held" 7 (harness unit HX, HW-NH7): a stage job's plan lies in the run's record, which the public
+// repository tracks, and named this machine's folders (the account's home folder among them).
+describe("a job's plan as its file holds it", () => {
+  it("names no folder of this machine, reads back whole, and runs from there", async () => {
+    const j = standIn("plain", { before: 50, after: 100 });
+    const text = readFileSync(j.file, "utf8");
+    expect(text).not.toContain(root);
+    expect(text).not.toMatch(/"\/(?:Users|home|private|var|tmp)\//);
+    const plan = readJobPlan(j.file)!;
+    expect(plan.cwd).toBe(join(root, "plain", "lane", "yard"));
+    expect(plan.out).toBe(j.out);
+    expect(plan.argv).toEqual([join(root, "plain", "lane", "yard", "job.mjs"), j.out]);
+    const started = startJob(j.file, "2026-12-14T00:00:00.000Z")!;
+    expect(readFileSync(j.file, "utf8")).not.toContain(root);
+    expect(await waitGone(started, 10_000)).toBe(true);
+    expect(existsSync(j.out)).toBe(true);
+  });
+
+  it("reads a plan an older runner wrote with whole paths the same", () => {
+    const file = join(root, "old.job.json");
+    const plan = { stage: "T5", round: 1, part: 0, cwd: "/a/lane/yard", argv: ["/a/lane/yard/harness/bin/yard.ts", "job"], out: "/a/run/p0.json", log: "/a/run/p0.job.log", pid: 7 };
+    writeFileSync(file, JSON.stringify(plan));
+    expect(readJobPlan(file)).toEqual(plan);
   });
 });
