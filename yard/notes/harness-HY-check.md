@@ -147,4 +147,42 @@ stage: in `harness-HY.md`.
 
 ## Suites
 
-PENDING
+On the second machine, two workers at most, one call at a time, the box shared with the other program's suites.
+
+- At `481d57560` (the merge and the four lines left for the checker): `pnpm typecheck` 45 projects clean; `pnpm yard
+  ledger check` ok (427 rows, 114 checks, 208 plants); `harness/test` 92 of 93 files, red only in `research.test.ts`
+  (the box has no Python picture library); `harness/brief/test` 8 files (1 skipped); `harness/checks/story/test` 2;
+  `harness/intake/test` 18 of 19, red only in `stop/test/story.test.ts` (pictures); `harness/test/stage` 7;
+  `harness/test/machine` 9; `harness/test/lanes-run` 14; `harness/test/dryrun` 5.
+- My plants at the head, and each fix taken out on a commit beside HEAD (never on the branch): `b48c6a116` out, the
+  halted-job test red (one start, not two); `5f2a584fa` out, the full lock's own load test red; `ab4cdf0ea` out, both
+  past-budget tests red (two starts, not three); HY-1a out (two failed starts going on to the checks), A's held-gate
+  test and mine red (cells read in line). With each in, all green: gate-measures 9, job and estimate 15, records 14,
+  the census's route tests 5.
+- At `64ad3fead` (the final code; later commits are notes): typecheck 45 clean; ledger ok; `hyck-measures` 1;
+  `harness/test` 92 of 93 (research.test.ts alone); brief 8; story 2; intake 18 of 19 (story.test.ts alone); stage 8;
+  machine 10; lanes-run 15; dryrun 5. GAME_LINE
+- On this machine, one file and one worker under the worker lock: `tools/art/handoff.test.ts` 10 and my
+  `hyck-handoff.test.ts` 1 (the art tests need the picture library the box lacks); my protocol, players, brief and
+  relic tests, each red before its mend.
+- Not run by me: the first game's trace gate (B read it at `a5d55559f`: 101 items, 0 differ; since then the sim is
+  unchanged, and core changed only in a relic's words where a module words it, which the first game's modules never
+  do, and in an optional word); the picture-reading tests on the box; a whole advance on the rewritten records.
+
+## Still not held, for a new game
+
+1. The census reads a route card in its route's deck only where the game states the route (`players/census.ts`) or a
+   module states a scaler; a partner card of a route no one states is still read a dud (only-skating's Ask Them and
+   Borrowed Air today). T5's text tells the seats to state each route first.
+2. The stage contract of the 3D stage is read only by `pnpm gfx:input`, not at T7's gate (HX-NH1, built by nobody).
+3. A job's plan names its lane by a path from the plan's own folder that climbs out of the repository: no account and
+   no host, but the lanes' folder by name (A's note).
+4. Two jobs started in the same moment may both choose a machine whose cap is one: a job counts at its place only
+   once it starts there.
+5. The commit check knows this machine's names and each machines file's ssh alias, not the second machine's own host
+   name; a log line copied from there that prints it would be committed.
+6. A gate held for its measures halts the run with the machine halt's general words, which list causes that do not
+   apply, before the measure's own reason (the session's words, not a player's).
+7. A job's own fence over its chunks (HX-NH3's part A), and a measure with few chunks still stopped only at 3 h.
+8. 68 asks to the harness stay open (above), the narration of a module's own loss (T7-pen-source) and a forecast for
+   each payload (T4-incoming-hold) among them.
