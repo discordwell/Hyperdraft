@@ -163,6 +163,45 @@ function liquidityCost(card: CardData): number {
   return isNaN(n) ? 0 : n;
 }
 
+// ---- A Trader's numbers -------------------------------------------------
+//
+// One form everywhere a Trader shows: Aggression, then the Defense it has
+// left. Damage stays on a Trader across turns, so a damaged Trader's second
+// number is below its Defense Rating, and is marked.
+
+/** Aggression, the Defense left after damage, the Defense Rating, and whether it is damaged. */
+export function traderNumbers(card: CardData) {
+  const power = card.power ?? 0;
+  const toughness = card.toughness ?? 0;
+  const defense = Math.max(0, toughness - (card.damage ?? 0));
+  return { power, defense, toughness, damaged: defense < toughness };
+}
+
+/** What the two numbers are, for a tooltip. */
+function traderNumbersTitle(card: CardData): string {
+  const n = traderNumbers(card);
+  return `Aggression ${n.power} · Defense ${n.defense}${n.damaged ? ` of ${n.toughness}` : ''}`;
+}
+
+/** The numbers as plain text, where no element can hold the mark (a select's option). */
+function traderNumbersText(card: CardData): string {
+  const n = traderNumbers(card);
+  return `${n.power}/${n.defense}`;
+}
+
+/** A Trader's numbers, `3/2`, the second marked when the Trader is damaged. */
+export function TraderNumbers({ card, className }: { card: CardData; className?: string }) {
+  const n = traderNumbers(card);
+  return (
+    <span className={className} title={traderNumbersTitle(card)}>
+      {n.power}/
+      {n.damaged ? (
+        <span data-damaged="" className="text-rose-400 underline decoration-dotted">{n.defense}</span>
+      ) : n.defense}
+    </span>
+  );
+}
+
 // ---- Card art (real PNG with candlestick fallback) ----------------------
 
 /**
@@ -403,9 +442,10 @@ function TraderTile({
           <div className="min-w-0 text-[11px] font-black leading-tight text-slate-100 uppercase tracking-wide truncate drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
             {card.name}
           </div>
-          <div className="shrink-0 border border-amber-500/50 bg-black/80 px-1 text-[10px] font-bold text-amber-200 font-mono">
-            {card.power ?? 0}/{card.toughness ?? 0}
-          </div>
+          <TraderNumbers
+            card={card}
+            className="shrink-0 border border-amber-500/50 bg-black/80 px-1 text-[10px] font-bold text-amber-200 font-mono"
+          />
         </div>
         {(card.damage ?? 0) > 0 && (
           <div className="mt-0.5 h-1 w-full bg-black/60 border border-rose-800">
@@ -542,11 +582,12 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
           {card.subtypes?.length ? ` — ${card.subtypes.join(' ')}` : ''}
         </div>
 
-        {/* P/T */}
+        {/* Numbers */}
         {hasStats && (
-          <div className="mt-2 inline-block border border-sky-700/60 bg-black/60 px-3 py-0.5 text-sm font-bold text-sky-200">
-            {card.power ?? 0} / {card.toughness ?? 0}
-          </div>
+          <TraderNumbers
+            card={card}
+            className="mt-2 inline-block border border-sky-700/60 bg-black/60 px-3 py-0.5 text-sm font-bold text-sky-200"
+          />
         )}
 
         {/* Keywords */}
@@ -571,11 +612,6 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
         <div className="mt-3 flex gap-2 text-[9px] uppercase tracking-widest">
           {card.tapped && <span className="border border-amber-600 px-1.5 py-0.5 text-amber-400">COMMITTED</span>}
           {card.summoning_sickness && <span className="border border-slate-600 px-1.5 py-0.5 text-slate-500">FRESH</span>}
-          {(card.damage ?? 0) > 0 && (
-            <span className="border border-rose-700 px-1.5 py-0.5 text-rose-400">
-              {card.damage} DMG
-            </span>
-          )}
         </div>
 
         <div className="mt-3 text-[9px] text-slate-600 uppercase tracking-widest">
@@ -674,11 +710,12 @@ function HandCard({
         </div>
         {/* Type badge */}
         <div className="mt-1 text-[9px] uppercase tracking-widest text-slate-500">{typeLabel}</div>
-        {/* P/T for Traders */}
+        {/* Printed numbers, for a Trader */}
         {isTrader(card) && (card.power !== null || card.toughness !== null) && (
-          <div className="mt-1 border border-sky-800/60 bg-black/50 px-1 text-center font-mono text-[10px] text-sky-200 font-bold">
-            {card.power ?? 0} / {card.toughness ?? 0}
-          </div>
+          <TraderNumbers
+            card={card}
+            className="mt-1 block border border-sky-800/60 bg-black/50 px-1 text-center font-mono text-[10px] text-sky-200 font-bold"
+          />
         )}
         {/* Rules text snippet */}
         {card.text && (
@@ -760,9 +797,7 @@ function BlockerPanel({
             <div key={atk.attacker_id} className="grid gap-2 border border-rose-800 bg-black/30 p-2 sm:grid-cols-[1fr_1fr]">
               <div className="text-[11px]">
                 <div className="font-bold text-rose-100 uppercase">{card.name}</div>
-                <div className="text-rose-300/80">
-                  {card.power ?? 0} AGG / {card.toughness ?? 0} DEF
-                </div>
+                <TraderNumbers card={card} className="text-rose-300/80" />
               </div>
               <select
                 value={assignments[atk.attacker_id] || ''}
@@ -774,8 +809,8 @@ function BlockerPanel({
               >
                 <option value="">No block</option>
                 {eligible.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.power ?? 0}/{t.toughness ?? 0})
+                  <option key={t.id} value={t.id} title={traderNumbersTitle(t)}>
+                    {t.name} {traderNumbersText(t)}
                   </option>
                 ))}
               </select>
@@ -1043,9 +1078,7 @@ export function FinanceGameBoard({
     else if (!canAfford) disabledReason = `Need ${cost}L (have ${myLiquidity})`;
     else if (!playable) disabledReason = 'Cannot play right now';
 
-    const statsLine = isTrader(card)
-      ? `${card.power ?? 0} AGG / ${card.toughness ?? 0} DEF`
-      : undefined;
+    const statsLine = isTrader(card) ? traderNumbersText(card) : undefined;
 
     inspector.open(
       {
@@ -1464,7 +1497,7 @@ export function FinanceGameBoard({
                     return (
                       <li key={id} className="flex justify-between gap-2 text-[11px] font-black uppercase text-slate-100">
                         <span className="truncate">{c?.name ?? id}</span>
-                        <span className="font-mono text-amber-200">{c?.power ?? 0}/{c?.toughness ?? 0}</span>
+                        {c && <TraderNumbers card={c} className="font-mono text-amber-200" />}
                       </li>
                     );
                   })}

@@ -7,7 +7,7 @@
  */
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
 // The board's sounds are stubbed, except where a test turns the real hook on.
@@ -22,6 +22,8 @@ vi.mock('../hooks/useFinanceSounds', async (importOriginal) => {
 
 import { FinanceGameBoard } from './finance';
 import type { FinanceGameBoardProps } from './finance';
+import CardInspector from '../components/cards/CardInspector';
+import { useCardInspectorStore } from '../hooks/useCardInspector';
 import { countWords } from '../test/wordsAtRest';
 import { SettingsPopover } from './finance/SettingsPopover';
 
@@ -348,10 +350,19 @@ function props(overrides: Partial<FinanceGameBoardProps> = {}): FinanceGameBoard
 const faceOf = (name: string): HTMLElement =>
   screen.getAllByText(name).map((el) => el.closest('[title]')).find((el) => el !== null) as HTMLElement;
 
+/** The open right-click card box: the panel its ✕ button sits in. */
+const cardBox = () => screen.queryByText('✕')?.parentElement ?? null;
+
 /** The tiles of one Trading Floor row, found from the row's label. */
 const rowTiles = (label: string): HTMLElement[] =>
   Array.from(screen.getByText(label).parentElement!.lastElementChild!.children) as HTMLElement[];
 
+afterEach(() => {
+  useCardInspectorStore.getState().close();
+});
+
+// Damage stays on a Trader across turns: this one is printed 3/4 and has taken 2.
+const hurt = card('h', 'Market Maker', 'p1', { power: 3, toughness: 4, damage: 2 });
 
 describe('Finance board tiles', () => {
   it('lay the art under the name and numbers, and a hand card keeps its art strip', () => {
@@ -371,6 +382,69 @@ describe('Finance board tiles', () => {
       expect(art).not.toContain('relative');
     }
     expect(artRoot(faceOf('Hand Desk')).className.split(/\s+/)).toContain('relative');
+  });
+});
+
+describe('A Trader reads one set of numbers', () => {
+  const numbersIn = (scope: HTMLElement) => within(scope).getByTitle('Aggression 3 · Defense 2 of 4');
+  const markedIn = (numbers: HTMLElement) => numbers.querySelector('[data-damaged]')?.textContent;
+
+  it('on its tile, in its card box and in the attack list: its remaining Defense, marked', () => {
+    render(<FinanceGameBoard {...props({
+      gameState: { ...gameState(), battlefield: [traderA, hurt, enemy] },
+      myTraders: [traderA, hurt],
+    })} />);
+
+    const onTile = numbersIn(faceOf('Market Maker'));
+    expect(onTile).toHaveTextContent(/^3\/2$/);
+    expect(markedIn(onTile)).toBe('2');
+
+    fireEvent.click(faceOf('Market Maker'));
+    const panel = screen.getByText('ATTACK').closest('section') as HTMLElement;
+    expect(numbersIn(panel)).toHaveTextContent(/^3\/2$/);
+
+    fireEvent.contextMenu(faceOf('Market Maker'));
+    const inBox = numbersIn(cardBox()!);
+    expect(inBox).toHaveTextContent(/^3\/2$/);
+    expect(markedIn(inBox)).toBe('2');
+    expect(cardBox()).not.toHaveTextContent(/DMG/);
+  });
+
+  it('in the block panel, for an attacker and for a blocker', () => {
+    const raider = card('r', 'Market Maker', 'p2', { power: 3, toughness: 4, damage: 2 });
+    const wall = card('w', 'Hedged Desk', 'p1', { power: 1, toughness: 5, damage: 1 });
+    render(<FinanceGameBoard {...props({
+      gameState: {
+        ...gameState(),
+        active_player: 'p2',
+        battlefield: [wall, raider],
+        mode_state: { finance_combat: {
+          phase: 'declare_blockers', attacking_player: 'p2', defending_player: 'p1', attackers: [{ attacker_id: 'r' }],
+        } },
+      },
+      myTraders: [wall],
+      oppTraders: [raider],
+      isMyTurn: false,
+    })} />);
+
+    const panel = screen.getByText('DECLARE BLOCKERS').closest('.border-rose-500') as HTMLElement;
+    expect(numbersIn(panel)).toHaveTextContent(/^3\/2$/);
+    expect(within(panel).getByRole('option', { name: 'Hedged Desk 1/4' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/AGG|DEF|P\/T/);
+  });
+
+  it('in the hand and the inspector: its printed numbers, with no AGG or DEF', () => {
+    const inHand = card('k', 'Retail Flow Chaser', 'p1', { power: 1, toughness: 2 });
+    render(<>
+      <FinanceGameBoard {...props({ gameState: { ...gameState(), hand: [inHand] }, myHand: [inHand], canPlayCard: () => true })} />
+      <CardInspector />
+    </>);
+
+    expect(within(faceOf('Retail Flow Chaser')).getByTitle('Aggression 1 · Defense 2')).toHaveTextContent(/^1\/2$/);
+    fireEvent.click(faceOf('Retail Flow Chaser'));
+    const inspector = screen.getByRole('dialog');
+    expect(inspector).toHaveTextContent('1/2');
+    expect(document.body.textContent).not.toMatch(/AGG|DEF|P\/T/);
   });
 });
 
