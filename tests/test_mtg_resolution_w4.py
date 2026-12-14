@@ -71,6 +71,26 @@ def test_vivien_reid_enters_with_her_loyalty_and_destroys_nothing():
     assert flyer.zone == ZoneType.BATTLEFIELD
 
 
+def test_unholy_annex_and_sentinel_make_no_token_as_they_resolve():
+    """The text resolver made a stray token as each resolved: Unholy Annex a
+    Demon (its unlocked door's text) and Sentinel of the Nameless City a
+    second Map beside its own enters trigger's."""
+    t = Table()
+    annex = t.card("src.cards.duskmourn", "Unholy Annex", ZoneType.HAND)
+    t.lands("Swamp", 3)
+    t.cast(annex)
+    t.resolve()
+    assert annex.zone == ZoneType.BATTLEFIELD
+    assert [o.name for o in t.battlefield() if "Token" in o.name] == []
+
+    t = Table()
+    sentinel = t.card("src.cards.lost_caverns_ixalan", "Sentinel of the Nameless City", ZoneType.HAND)
+    t.lands("Forest", 3)
+    t.cast(sentinel)
+    t.resolve()
+    assert [o.name for o in t.battlefield() if "Token" in o.name] == ["Map Token"]  # its enters trigger's
+
+
 def test_an_instant_with_no_resolve_still_resolves_by_its_text():
     """A guard, passing at the base and after: only permanent spells lost the
     stack's text resolver; an instant with no resolve of its own keeps it."""
