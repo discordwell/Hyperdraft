@@ -3142,9 +3142,9 @@ def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Intercep
     """Enters: discard up to two, then draw that many. Attacks, with seven or
     more cards in your graveyard: exile one at random; you may play it this
     turn (a spell; the engine offers no land play from exile)."""
-    import random
     from src.cards.interceptor_helpers import make_attack_trigger
     from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.turn_state import _get_rng
 
     def enters(event: Event, st: GameState) -> list[Event]:
         hand = st.zones.get(f"hand_{obj.controller}")
@@ -3176,7 +3176,7 @@ def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Intercep
         grave = st.zones.get(f"graveyard_{obj.controller}")
         if not grave or len(grave.objects) < 7:
             return []
-        card = st.objects[random.choice(list(grave.objects))]
+        card = st.objects[_get_rng(st).choice(list(grave.objects))]
         card.state._playable_from_exile_by = obj.controller
         card.state._playable_from_exile_through_turn = st.turn_number
         return [Event(type=EventType.ZONE_CHANGE,

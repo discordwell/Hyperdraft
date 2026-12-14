@@ -329,3 +329,28 @@ def test_hexing_squelchers_2_life_ward_is_asked_through_the_helper():
     t.resolve(answers=[["pay"]])
     assert [c.player for c in _ward_asked(t)] == [t.opp.id]
     assert (t.life(t.opp), bear.zone) == (18, ZoneType.GRAVEYARD)
+
+
+# --- Served cards draw from the game's RNG ----------------------------------
+
+def _tersa_exiles(global_seed: int) -> list[str]:
+    import random
+    from src.engine import Event
+    t = Table()
+    t.state.rng_seed = 7
+    tersa = t.card(TDM, "Tersa Lightshatter")
+    grave = [t.any_card(name, ZoneType.GRAVEYARD) for name in
+             ("Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Shock", "Bear Cub")]
+    random.seed(global_seed)
+    t.game.emit(Event(type=EventType.ATTACK_DECLARED,
+                      payload={"attacker_id": tersa.id, "defending_player": t.opp.id}))
+    t.resolve()
+    return [c.name for c in grave if c.zone == ZoneType.EXILE]
+
+
+
+def test_tersas_random_card_repeats_under_one_seed():
+    """Tersa Lightshatter's "exile a card at random" drew from the global random."""
+    first = _tersa_exiles(1)
+    assert len(first) == 1
+    assert _tersa_exiles(2) == first
