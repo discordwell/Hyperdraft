@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from src.engine.game import Game
+from src.engine.pokemon_choices import choice_kind, chosen_ids, default_answer
 from src.engine.types import Event, EventType
 from src.engine.pokemon_legal_actions import (
     apply_pokemon_action,
@@ -221,6 +222,43 @@ def end_turn(referee: CodexPokemonRefereeState) -> list[Event]:
     return events
 
 
+# The most choices answered after one move (Ultra Ball asks two, a knockout
+# of both Actives asks two promotions).
+_CHOICES_CAP = 16
+
+
+def answer_open_choices(game: Game) -> tuple[list[Event], list[dict[str, Any]]]:
+    """Answer every open choice with its default: the card's own pick.
+
+    The referee's players choose moves, not a Trainer's target or a
+    promotion, so each choice gets the pick the card or the rule makes for a
+    seat that does not choose. Returns the answers' events and, per answer,
+    the seat, the kind, the prompt and the chosen cards' names.
+    """
+    events: list[Event] = []
+    answers: list[dict[str, Any]] = []
+    for _ in range(_CHOICES_CAP):
+        if game.state.pending_choice is None:
+            events.extend(game.combat_manager.open_owed_promotion())
+        choice = game.state.pending_choice
+        if choice is None:
+            break
+        picked = default_answer(choice)
+        ok, _reason, answered = game.submit_choice(choice.id, choice.player, picked)
+        if not ok:
+            break
+        labels = {option["id"]: option.get("label") for option in choice.options if isinstance(option, dict)}
+        kind = choice_kind(choice)
+        answers.append({
+            "player": choice.player,
+            "kind": kind.value if kind else choice.choice_type,
+            "prompt": choice.prompt,
+            "chosen": [labels.get(i, i) for i in chosen_ids(choice, picked)],
+        })
+        events.extend(answered)
+    return events, answers
+
+
 def current_packet(referee: CodexPokemonRefereeState) -> dict[str, Any]:
     begin_turn_if_needed(referee)
     if _game_over(referee):
@@ -302,8 +340,14 @@ async def apply_action_id(
     action = validation["action"]
     action_type = action["type"]
     ok, _reason, events = apply_pokemon_action(game, player_id, dict(action["payload"]))
+    choice_events, choices = answer_open_choices(game)
+    events = [*events, *choice_events]
     if action_type == "PKM_END_TURN" or (ok and action_type == "PKM_ATTACK"):
         events = [*events, *end_turn(referee)]
+        # The checkup can knock out an Active.
+        choice_events, more = answer_open_choices(game)
+        events = [*events, *choice_events]
+        choices += more
 
     entry["action"] = {
         "id": action["id"],
@@ -312,6 +356,7 @@ async def apply_action_id(
         "tags": list(action.get("tags", [])),
     }
     entry["engine_ok"] = ok
+    entry["choices"] = choices
     entry["events"] = [event.type.name for event in events]
     entry["public_summary"] = public_summary(referee)
     referee.transcript.append(entry)
