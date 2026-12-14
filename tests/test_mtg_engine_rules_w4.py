@@ -524,3 +524,94 @@ def test_a_life_change_still_counts_as_life_lost():
     game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": b.id, "amount": -2}))
 
     assert life_lost_this_turn(b.id, game.state) == 2
+
+
+# Step 8. A Magic DISCARD with an amount and no card asks its player.
+
+def _hand(game, player, *cards):
+    """Cards put in ``player``'s hand, each (name, mana cost, types)."""
+    return [
+        _put(game, player, CardDefinition(name=name, mana_cost=cost, text="",
+                                          characteristics=Characteristics(types=set(types), mana_cost=cost)),
+             ZoneType.HAND)
+        for name, cost, types in cards
+    ]
+
+
+THREE = (("Shock", "{R}", {CardType.INSTANT}), ("Ogre", "{3}{R}", {CardType.CREATURE}),
+         ("Mountain", "", {CardType.LAND}))
+
+
+def test_a_person_told_to_discard_a_card_chooses_it():
+    game, a, _ = _game()
+    shock, ogre, mountain = _hand(game, a, *THREE)
+
+    game.emit(Event(type=EventType.DISCARD, payload={"player": a.id, "amount": 1}))
+
+    choice = game.state.pending_choice
+    assert (choice.choice_type, choice.player, choice.min_choices, choice.max_choices) == ("discard", a.id, 1, 1)
+    assert choice.options == [{"id": c.id, "label": c.name} for c in (shock, ogre, mountain)]
+    assert len(game.state.zones[f"hand_{a.id}"].objects) == 3
+
+    ok, error, _ = game.submit_choice(choice.id, a.id, [ogre.id])
+
+    assert ok, error
+    assert ogre.zone == ZoneType.GRAVEYARD
+    assert shock.zone == mountain.zone == ZoneType.HAND
+
+
+def test_a_bot_told_to_discard_a_card_discards_one_at_once():
+    game, a, _ = _game()
+    game.set_ai_player(a.id)
+    shock, ogre, mountain = _hand(game, a, *THREE)
+
+    game.emit(Event(type=EventType.DISCARD, payload={"player": a.id, "amount": 1}))
+
+    assert game.state.pending_choice is None
+    assert ogre.zone == ZoneType.GRAVEYARD  # its highest mana value, with no lands in play
+    assert shock.zone == mountain.zone == ZoneType.HAND
+
+
+def test_two_cards_told_to_discard_two_go_without_asking():
+    game, a, _ = _game()
+    shock, ogre = _hand(game, a, *THREE[:2])
+
+    game.emit(Event(type=EventType.DISCARD, payload={"player": a.id, "amount": 2}))
+
+    assert game.state.pending_choice is None
+    assert shock.zone == ogre.zone == ZoneType.GRAVEYARD
+
+
+def test_a_random_discard_follows_the_games_seed_not_the_global_random():
+    import random
+    discarded = []
+    for global_seed in (1, 2):
+        random.seed(global_seed)
+        game, a, _ = _game()
+        game.state.rng_seed = 7
+        cards = _hand(game, a, *THREE, ("Bear", "{1}{G}", {CardType.CREATURE}), ("Swamp", "", {CardType.LAND}))
+        random.random()
+
+        game.emit(Event(type=EventType.DISCARD, payload={"player": a.id, "amount": 1, "random": True}))
+
+        assert game.state.pending_choice is None
+        [gone] = [c.name for c in cards if c.zone == ZoneType.GRAVEYARD]
+        discarded.append(gone)
+    assert discarded[0] == discarded[1]
+
+
+def test_a_discard_chosen_by_another_player_asks_that_player():
+    game, a, b = _game()
+    shock, ogre, mountain = _hand(game, a, *THREE)
+
+    game.emit(Event(type=EventType.DISCARD,
+                    payload={"player": a.id, "amount": 1, "chosen_by": b.id, "nonland_only": True}))
+
+    choice = game.state.pending_choice
+    assert choice.player == b.id
+    assert [o["id"] for o in choice.options] == [shock.id, ogre.id]
+
+    ok, error, _ = game.submit_choice(choice.id, b.id, [shock.id])
+
+    assert ok, error
+    assert shock.zone == ZoneType.GRAVEYARD and ogre.zone == ZoneType.HAND
