@@ -1,4 +1,9 @@
-"""Depths' rules path (DEP-8): the combat rules a person and a bot meet.
+"""Depths' rules path (DEP-8): ``src/engine/depths_actions.py`` and the rules a person and a bot meet.
+
+The model: the legal list agrees with the engine at positions of seeded legacy
+games, in both directions; random play through ``apply`` never stalls, every
+listed action it takes is accepted, and one seed plays one game, in this
+process and in two others under other string-hash seeds.
 
 Regressions:
 
@@ -26,13 +31,24 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import hashlib
+import itertools
+import json
+import os
+import random
+import subprocess
+import sys
+from collections import Counter
 
 import pytest
 
+from src.ai.core.fork import fork, state_digest
 from src.engine import depths, depths_combat
+from src.engine import depths_actions as A
 from src.engine.depths import DepthBand
+from src.engine.depths_actions import DepthsAction
 from src.engine.depths_combat import AttackerSpec, DepthsCombatManager, can_intercept, mark_detected
-from src.engine.types import EventType, ZoneType
+from src.engine.types import CardType, EventType, ZoneType
 
 from tests.test_depths_human_combat import _Attacker, _detect, _engine_game, _seated, _vessel
 
@@ -357,3 +373,217 @@ def test_an_adapter_given_no_rng_draws_a_fixed_stream():
 
     first, second = DepthsAIAdapter("easy"), DepthsAIAdapter("easy")
     assert [first.rng.random() for _ in range(3)] == [second.rng.random() for _ in range(3)]
+
+
+# ---------------------------------------------------------------------------
+# The model: seeded games
+# ---------------------------------------------------------------------------
+
+DECKS = ("SUBS_wolfpack", "SUBS_silent_hunter", "SUBS_carrier", "SUBS_deep_strike")
+PAIRINGS = [(a, b) for a in DECKS for b in DECKS]
+MAX_TURNS = 80
+
+
+def new_game(seed: int, deck_a: str, deck_b: str):
+    """A game ``setup_game`` dealt with ``rng_seed`` = ``seed``, at its first decision."""
+    from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship
+    from src.engine.game import Game
+
+    game = Game(mode="depths")
+    game.add_player("A")
+    game.add_player("B")
+    game.state.rng_seed = seed
+    asyncio.run(game.turn_manager.setup_game(game, SUBS_STARTER_DECKS[deck_a](), SUBS_STARTER_DECKS[deck_b](),
+                                             make_subs_flagship("A Flagship"), make_subs_flagship("B Flagship")))
+    A.start(game)
+    return game
+
+
+def digest(game) -> str:
+    return state_digest(game, A.state_facts(game))
+
+
+def legacy_step(game, bot, d, asks: Counter) -> None:
+    """``bot``'s answer at ``d`` through ``apply``. A main move the engine refuses changes nothing
+    and the bot is asked again, as ``run_turn`` asks it, until its phase's asks run out."""
+    key = (game.state.turn_number, d.seat, d.phase)
+    asks[key] += 1
+    actions = A.legacy_answer(game, bot, d)
+    if d.kind == A.MAIN and (not actions or asks[key] > 200):
+        actions = actions if asks[key] <= 200 else [DepthsAction("end_phase", d.seat)]
+    for action in actions:
+        A.apply(game, action)
+
+
+def legacy_positions(seeds, pairings=PAIRINGS):
+    """Each decision of seeded legacy games through ``apply``: medium against easy, the medium seat
+    alternating by game, as ``(game, decision)`` before the answer (fork before you change it)."""
+    from src.ai.depths_adapter import DepthsAIAdapter
+
+    for seed in seeds:
+        for k, (deck_a, deck_b) in enumerate(pairings):
+            game = new_game(seed, deck_a, deck_b)
+            seats = list(game.state.players)
+            medium = seats[(seed + k) % 2]
+            bots = {pid: DepthsAIAdapter("medium") if pid == medium else DepthsAIAdapter("easy", rng=random.Random(seed))
+                    for pid in seats}
+            asks: Counter = Counter()
+            while (d := A.decision(game)) is not None and game.state.turn_number <= MAX_TURNS:
+                yield game, d
+                legacy_step(game, bots[d.seat], d, asks)
+
+
+# ---------------------------------------------------------------------------
+# The legal list agrees with the engine
+# ---------------------------------------------------------------------------
+
+def candidates(game, d) -> list[DepthsAction]:
+    """A brute-force set at ``d``: each hand card at each band, on each host, with each target set
+    and X from 0 to 3; each own permanent's dive, surface and each ability with each target set;
+    each own Vessel firing at each Vessel and Flagship from each band; each detection; each
+    interceptor-attacker pair; each discard."""
+    state, seat = game.state, d.seat
+    battlefield = [state.objects[oid] for oid in state.zones["battlefield"].objects]
+    vessels = [obj.id for obj in battlefield if depths.is_vessel(obj)]
+    own = [obj for obj in battlefield if obj.controller == seat]
+    if d.kind == A.DISCARD:
+        return [DepthsAction(A.DISCARD, seat, oid) for oid in state.zones[f"hand_{seat}"].objects]
+    if d.kind == A.DETECT:
+        return [DepthsAction("detect", seat, s.vessel_id) for s in game.combat_manager.combat.attackers]
+    if d.kind == A.INTERCEPT:
+        return [DepthsAction("intercept", seat, v.id, (s.vessel_id,))
+                for s in game.combat_manager.combat.attackers for v in own if depths.is_vessel(v)]
+    if d.kind == A.ATTACK:
+        return [DepthsAction("fire", seat, v.id, (t,), band.name)
+                for v in own if depths.is_vessel(v) for t in vessels for band in DepthBand]
+    out = []
+    for oid in state.zones[f"hand_{seat}"].objects:
+        card = state.objects[oid]
+        types = card.characteristics.types
+        if depths.is_vessel(card):
+            out += [DepthsAction("deploy", seat, oid, band=band.name) for band in DepthBand]
+        elif depths.is_mine(card):
+            out += [DepthsAction("mine", seat, oid, band=band.name) for band in DepthBand]
+        elif types & {CardType.INSTANT, CardType.SORCERY, CardType.ENCHANTMENT}:
+            spec = getattr(card.card_def, "depths_target", None)
+            count = spec.get("count", 1) if spec else 0
+            sets = [t for n in range(count + 1) for t in itertools.combinations(vessels, n)]
+            xs = range(4) if depths.parse_charge_cost(card.characteristics.mana_cost).x_pool else [0]
+            out += [DepthsAction("cast", seat, oid, t, x=x) for t in sets for x in xs]
+        elif types & {CardType.DEPTHS_CREW, CardType.DEPTHS_WEAPON}:
+            out += [DepthsAction("attach", seat, oid, (host,)) for host in vessels]
+    for obj in own:
+        out += [DepthsAction("dive", seat, obj.id), DepthsAction("surface", seat, obj.id)]
+        for index, ability in enumerate(obj.state.activated_abilities or []):
+            out += [DepthsAction("activate", seat, obj.id, t, index=index)
+                    for t in itertools.combinations(vessels, ability.targets_required)]
+    return out
+
+
+def detected_on_a_fork(game, d, a: DepthsAction) -> bool:
+    """Whether the combat manager's ``resolve_detection`` detects ``a``'s attacker on a fork, at its
+    price, with the detections already chosen. (A fire or an interception is the manager's own
+    check, ``_validate_attacker`` or ``can_intercept``, which ``apply`` calls itself.)"""
+    copy = fork(game)
+    state = copy.state
+    price = depths_combat.detection_cost(state.objects[a.card], state)
+    return bool(copy.combat_manager.resolve_detection(state, d.seat, {**A._turn(copy).spends, a.card: price})
+                .get(a.card))
+
+
+def differential(positions) -> Counter:
+    """At each position: every listed enabled action applies on a fork; every listed disabled one is
+    refused with exactly its reason and changes nothing; every brute-force candidate the engine takes
+    is listed enabled. For fires, detections and interceptions the combat manager is asked too."""
+    seen: Counter = Counter()
+    for game, d in positions:
+        listed = A.legal_actions(game, d.seat)
+        enabled = {a.id for a in listed if a.disabled_reason is None}
+        assert enabled, (d, listed)
+        probe = fork(game)
+        before = digest(probe)
+        for a in listed:
+            if a.disabled_reason is not None:
+                assert A.apply(probe, a)[:2] == (False, a.disabled_reason), (d, a)
+                assert digest(probe) == before, (d, a)
+                seen["disabled"] += 1
+            else:
+                ok, reason, _events = A.apply(fork(game), a)
+                assert ok, (d, a, reason)
+                seen["enabled"] += 1
+            if a.kind == "detect":
+                assert detected_on_a_fork(game, d, a) == (a.disabled_reason is None), (d, a)
+        for c in candidates(game, d):
+            seen["candidates"] += 1
+            if c.kind == "detect" and detected_on_a_fork(game, d, c):
+                assert c.id in enabled, (d, c, "detected by the combat manager but not listed enabled")
+            elif c.id not in enabled:
+                ok, reason, _events = A.apply(probe, c)
+                assert not ok, (d, c, "accepted but not listed enabled")
+        assert digest(probe) == before, d
+        seen["positions"] += 1
+        seen[d.kind] += 1
+    return seen
+
+
+def sampled_positions(seeds=(1,), every: int = 75):
+    """Every ``every``-th decision of the legacy games of ``seeds``."""
+    return itertools.islice(legacy_positions(seeds), 0, None, every)
+
+
+def test_the_legal_list_agrees_with_the_engine():
+    """A sample: every 75th of the 3,620 decisions of 16 seeded legacy games (seed 1, one per
+    pairing), 49 positions of every kind. The full run is the same code over more of them
+    (``differential(sampled_positions(seeds, every))``)."""
+    seen = differential(sampled_positions())
+    print("\ndifferential:", dict(seen))
+    assert seen["positions"] >= 40
+    assert all(seen[kind] for kind in (A.MAIN, A.ATTACK, A.DETECT, A.INTERCEPT, A.DISCARD)), seen
+
+
+# ---------------------------------------------------------------------------
+# Random play through apply, and one game per seed
+# ---------------------------------------------------------------------------
+
+PROPERTY_SEEDS = range(32)
+
+
+def random_games(seeds=PROPERTY_SEEDS) -> list[str]:
+    """Each seed's random-legal game through ``apply`` (a chooser seeded per game over the enabled
+    actions, pairing by seed): one sha256 per game over the digests at every decision."""
+    out = []
+    for seed in seeds:
+        deck_a, deck_b = PAIRINGS[seed % len(PAIRINGS)]
+        game, rng = new_game(seed, deck_a, deck_b), random.Random(seed)
+        chain = hashlib.sha256()
+        while (d := A.decision(game)) is not None and game.state.turn_number <= MAX_TURNS:
+            chain.update(digest(game).encode())
+            enabled = [a for a in A.legal_actions(game, d.seat) if a.disabled_reason is None]
+            assert enabled, d
+            action = rng.choice(enabled)
+            ok, reason, _events = A.apply(game, action)
+            assert ok, (d, action, reason)
+        assert game.is_game_over() or game.state.turn_number > MAX_TURNS
+        out.append(chain.hexdigest())
+    return out
+
+
+_RANDOM_GAMES = """
+import json
+import tests.test_depths_actions as t
+print(json.dumps(t.random_games()))
+"""
+
+
+def test_random_play_never_stalls_and_one_seed_plays_one_game():
+    """32 seeds across the pairings in this process, and the same in two child processes under
+    PYTHONHASHSEED 1 and 2 (started first, so the three run side by side): equal digests at every
+    decision."""
+    from tests.test_depths_event_log_unchanged import _code_root
+
+    children = [subprocess.Popen([sys.executable, "-c", _RANDOM_GAMES], stdout=subprocess.PIPE, text=True,
+                                 env=dict(os.environ, PYTHONHASHSEED=str(h), PYTHONPATH=_code_root()))
+                for h in (1, 2)]
+    here = random_games()
+    there = [json.loads(child.communicate(timeout=600)[0].strip().splitlines()[-1]) for child in children]
+    assert there[0] == here and there[1] == here
