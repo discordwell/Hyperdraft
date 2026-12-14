@@ -30,3 +30,6 @@ screen/page/words/art/audio checks and the research tools. Plan: yard/notes/harn
   client layout at its T7). Contract spec now reads stageTheatres/stagePlant from game hooks (no-game test).
 - Box: typecheck 45 clean; shell 71 files/408 tests; scaffold client 8/17; protocol 46 files with properties.test 2
   failing under 3 workers, passing alone (load).
+- e835ce390 T5-shop-remove-ends; fd5b9463e scaffold drop-to-play (hand.spec red on the trunk's fixture, read on a scratch
+  build); c8261d9a5 T7-rest-seen (RestedOver); pile word commit. gfx frames 43/43 + facts ok; gfx:input green 58.
+- Report written: yard/notes/harness-HX-c.md. Remaining: merge trunk, push.
