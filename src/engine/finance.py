@@ -97,6 +97,56 @@ def set_dark_pool(state: GameState, obj_id: Optional[str]) -> None:
     state.turn_data["finance_dark_pool"] = obj_id
 
 
+def _to_owners_graveyard(state: GameState, obj_id: str, reason: str) -> Event:
+    """The ZONE_CHANGE that takes a card waiting face-down (in EXILE, in no
+    zone's list) to its owner's graveyard."""
+    return Event(
+        type=EventType.ZONE_CHANGE,
+        payload={
+            "object_id": obj_id,
+            "from_zone": "exile",
+            "from_zone_type": ZoneType.EXILE,
+            "to_zone_type": ZoneType.GRAVEYARD,
+            "reason": reason,
+        },
+        source=obj_id,
+    )
+
+
+def stage_dark_pool_order(state: GameState, card_id: str) -> list[Event]:
+    """Stage ``card_id``, a Dark Pool Order in its controller's hand, face-down
+    in the shared Dark Pool slot, and count it in ``fin_dp_played_<controller>``.
+
+    The card leaves the hand and waits in EXILE, in no zone's list, until it
+    fires. Returns the events the caller emits: the ZONE_CHANGE that takes the
+    card it pushed out of the slot, if any, to its owner's graveyard.
+    """
+    obj = state.objects[card_id]
+    pushed_out = get_dark_pool(state)
+    hand = state.zones.get(f"hand_{obj.controller}")
+    if hand is not None and card_id in hand.objects:
+        hand.objects.remove(card_id)
+    obj.zone = ZoneType.EXILE
+    set_dark_pool(state, card_id)
+    key = f"fin_dp_played_{obj.controller}"
+    state.turn_data[key] = state.turn_data.get(key, 0) + 1
+    if pushed_out is None or pushed_out not in state.objects:
+        return []
+    return [_to_owners_graveyard(state, pushed_out, "dark_pool_pushed_out")]
+
+
+def retire_fired_dark_pool_order(state: GameState, staged_before: Optional[str]) -> list[Event]:
+    """The card ``staged_before`` (in the slot when the Trading Session began)
+    fired at its start. If it did not stage itself again, it goes to its
+    owner's graveyard: returns that ZONE_CHANGE for the caller to emit."""
+    if staged_before is None or get_dark_pool(state) == staged_before:
+        return []
+    obj = state.objects.get(staged_before)
+    if obj is None or obj.zone != ZoneType.EXILE:
+        return []
+    return [_to_owners_graveyard(state, staged_before, "dark_pool_fired")]
+
+
 # =============================================================================
 # Derivatives Desk helpers  (per-player staging list in turn_data)
 # =============================================================================

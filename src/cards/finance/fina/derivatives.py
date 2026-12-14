@@ -34,6 +34,7 @@ from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_activated_ability,
 )
+from src.cards.finance.fina.rules import gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
     make_derivative,
@@ -696,11 +697,7 @@ def _lbo_specialist_setup(obj: GameObject, state: GameState) -> list[Interceptor
         lev = 4  # Leverage count at ETB time
         if current:
             lev = int(current.state.counters.get("leverage", 4))
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + lev
-            )
+        gain_liquidity_this_turn(state, obj.controller, lev)
         return []
 
     return leverage_interceptors + [make_etb_trigger(obj, etb_effect)]
@@ -736,11 +733,7 @@ def _exposure_manager_setup(obj: GameObject, state: GameState) -> list[Intercept
             return InterceptorResult(action=InterceptorAction.PASS)
         if CardType.FIN_TRADER not in target.characteristics.types:
             return InterceptorResult(action=InterceptorAction.PASS)
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + 1
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
 
     removal_interceptor = Interceptor(
@@ -997,9 +990,7 @@ def _capital_call_resolve(event: Event, state: GameState) -> list[Event]:
     )]
 
     if found_leverage > 0:
-        player.mana_crystals_available = min(
-            player.mana_crystals, player.mana_crystals_available + found_leverage
-        )
+        gain_liquidity_this_turn(state, player.id, found_leverage)
 
     return events
 
@@ -1087,9 +1078,7 @@ def _carry_trade_resolve(event: Event, state: GameState) -> list[Event]:
 
     gain = min(5, total_leverage)
     if gain > 0:
-        player.mana_crystals_available = min(
-            player.mana_crystals, player.mana_crystals_available + gain
-        )
+        gain_liquidity_this_turn(state, player.id, gain)
 
     return []
 
@@ -1976,11 +1965,7 @@ def _covered_call_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         )
 
     def unblocked_effect(event: Event, state: GameState) -> InterceptorResult:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + 1
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
 
     # Alternative: listen to ATTACK_DECLARED on host and check is_unblocked

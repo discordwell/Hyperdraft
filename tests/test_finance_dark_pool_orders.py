@@ -303,10 +303,7 @@ CASES = [
     _Case("Hidden Aggression", _owner_trader_power(3 + 2), owner_floor=(HITTER,)),
     _Case("Internalization Order", _damage(3), opp_floor=(WALL,)),
     _Case("Payment for Order Flow", _owner_gained_liquidity(3),
-          lands_on_owners_next_turn=True,
-          unapplied="FIN-6: Payment for Order Flow adds 1 Liquidity capped at the "
-                    "turn's maximum, which the refill already reached; its text "
-                    "says gain 3"),
+          lands_on_owners_next_turn=True),
     _Case("Pre-Positioned Strike", _opp_capital_lost(2)),
     _Case("Coordinated Block Strategy", _both(_damage(1, each=True), _owner_drew),
           opp_floor=(WALL, WALL)),
@@ -346,7 +343,6 @@ def test_dark_pool_order_effect_as_printed(case: _Case):
     case.effect(_play(case))
 
 
-@pytest.mark.xfail(strict=True, reason="FIN-6: a fired Dark Pool Order is in no zone")
 def test_fired_dark_pool_order_goes_to_its_owners_graveyard():
     r = _play(CASES[0])
     assert r.fires_at_opponent == 1

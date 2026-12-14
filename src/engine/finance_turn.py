@@ -33,7 +33,14 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Optional
 
-from .finance import get_deriv_desk, remove_from_deriv_desk, reset_liquidity_for_turn
+from .finance import (
+    get_dark_pool,
+    get_deriv_desk,
+    remove_from_deriv_desk,
+    reset_liquidity_for_turn,
+    retire_fired_dark_pool_order,
+    stage_dark_pool_order,
+)
 from .turn import TurnManager, Phase, Step
 from .types import (
     CardType,
@@ -419,10 +426,16 @@ class FinanceTurnManager(TurnManager):
         - Emit PHASE_END
         """
         events: list[Event] = []
+        staged = get_dark_pool(self.state)
         events.extend(self._emit_phase("trading_session", "start", player_id))
         # The Dark Pool fires at this phase start; its Order may ask its
-        # controller for a target before anyone acts.
+        # controller for a target before anyone acts. Then the Order goes to
+        # its owner's graveyard, unless it staged itself again.
         await self._await_human_choices()
+        for ev in retire_fired_dark_pool_order(self.state, staged):
+            if (pl := self._emit_pipeline):
+                pl.emit(ev)
+            events.append(ev)
 
         # Pre-combat action loop.
         events.extend(await self._action_loop(player_id))
@@ -792,10 +805,8 @@ class FinanceTurnManager(TurnManager):
         if cd_pre is not None:
             consumer = getattr(cd_pre, "_dark_pool_consumer", False)
             prereq_fn = getattr(cd_pre, "cast_prerequisite", None)
-            if consumer:
-                from .finance import get_dark_pool as _get_dp
-                if _get_dp(self.state) is None:
-                    return None, f"{obj.name} needs a staged Dark Pool Order"
+            if consumer and get_dark_pool(self.state) is None:
+                return None, f"{obj.name} needs a staged Dark Pool Order"
             if callable(prereq_fn) and not prereq_fn(obj, self.state):
                 return None, f"{obj.name} cannot be played now"
 
@@ -943,39 +954,17 @@ class FinanceTurnManager(TurnManager):
                 )
 
         elif is_oneshot:
-            # bug #15: route Dark Pool Orders to the DP slot via set_dark_pool
-            # instead of straight-to-graveyard. The card object stays alive in
-            # ZoneType.EXILE as a hidden staging zone (mirrors Dark Flow Aggregator).
+            # A Dark Pool Order stages face-down in the shared slot instead of
+            # going on the stack; it fires at the next Trading Session.
             card_def = getattr(obj, "card_def", None)
             is_dp = bool(card_def and getattr(card_def, "_dark_pool", False))
             if is_dp:
-                from .finance import get_dark_pool, set_dark_pool
-
-                # If DP slot occupied, the new card overwrites the old (last-in wins).
-                # Move the displaced order to graveyard so it doesn't leak.
-                existing = get_dark_pool(self.state)
-                if existing is not None:
-                    old = self.state.objects.get(existing)
-                    if old is not None:
-                        old.zone = ZoneType.GRAVEYARD
-                        gz = self.state.zones.get(f"graveyard_{old.controller}")
-                        if gz is not None and existing not in gz.objects:
-                            gz.objects.append(existing)
-                    set_dark_pool(self.state, None)
-
-                # Move the staged card out of hand into hidden staging (EXILE proxy).
-                hand_zone = self.state.zones.get(f"hand_{player_id}")
-                if hand_zone and card_id in hand_zone.objects:
-                    hand_zone.objects.remove(card_id)
-                obj.zone = ZoneType.EXILE
-                set_dark_pool(self.state, card_id)
-                # Track DP play count (used by Liquidity Event etc.)
-                key = f"fin_dp_played_{player_id}"
-                self.state.turn_data[key] = self.state.turn_data.get(key, 0) + 1
+                for ev in stage_dark_pool_order(self.state, card_id):
+                    if (pl := self._emit_pipeline):
+                        pl.emit(ev)
+                    events.append(ev)
                 # Lit-Market Decoy's free Dark Pool Order is used.
                 self.state.turn_data.pop(f"fin_free_dark_pool_{player_id}", None)
-                # No graveyard event for staged DP Orders — they leave the slot
-                # only when the system interceptor fires FIN_MARKET_EVENT.
             else:
                 # Non-DP Orders/Strategies push onto the FinanceStack and
                 # the opponent gets a priority window before resolution.

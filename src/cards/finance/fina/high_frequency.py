@@ -31,7 +31,7 @@ from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_activated_ability,
 )
-from src.cards.finance.fina.rules import has_alpha_strike
+from src.cards.finance.fina.rules import gain_liquidity_this_turn, has_alpha_strike
 from src.cards.finance.fina.factories import (
     dark_pool_setup,
     make_asset,
@@ -166,12 +166,7 @@ def _make_pre_market_setup(effect_fn_inner, *, controller_only: bool = True):
 # Alpha Strike. When this enters, gain 1 Liquidity this turn.
 def _flash_crash_bot_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals,
-                player.mana_crystals_available + 1,
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return []
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:
@@ -293,12 +288,7 @@ def _tape_painter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def attack_fn(event: Event, state: GameState) -> list[Event]:
         evts = _alpha_strike_bonus(obj, state)
         if _count_attacking_traders(obj.controller, state) == 1:
-            player = state.players.get(obj.controller)
-            if player:
-                player.mana_crystals_available = min(
-                    player.mana_crystals,
-                    player.mana_crystals_available + 1,
-                )
+            gain_liquidity_this_turn(state, obj.controller, 1)
         return evts
 
     return [make_attack_trigger(obj, attack_fn)]
@@ -502,12 +492,7 @@ def _fill_or_kill_executor_setup(obj: GameObject, state: GameState) -> list[Inte
                 and event.payload.get("target_player") is not None)
 
     def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals,
-                player.mana_crystals_available + 2,
-            )
+        gain_liquidity_this_turn(state, obj.controller, 2)
         return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
 
     dmg_icp = Interceptor(
@@ -626,12 +611,7 @@ def _microwave_relay_setup(obj: GameObject, state: GameState) -> list[Intercepto
             and CardType.FIN_TRADER in o.characteristics.types
         )
         if other_trader_count == 0:
-            player = state.players.get(obj.controller)
-            if player:
-                player.mana_crystals_available = min(
-                    player.mana_crystals,
-                    player.mana_crystals_available + 2,
-                )
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return []
 
     def attack_fn(event: Event, state: GameState) -> list[Event]:

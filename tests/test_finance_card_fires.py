@@ -20,6 +20,7 @@ from src.cards.finance.fina.rules import (
     has_alpha_strike,
     prints_alpha_strike,
 )
+from src.engine.finance import get_dark_pool
 from src.engine.types import CardDefinition, CardType, Characteristics, EventType, ZoneType
 from tests.test_finance_dark_pool_orders import _Seat, _table
 from tests.test_finance_human_prompts import (
@@ -264,3 +265,40 @@ def test_rebalancing_halts_target_cannot_attack_that_turn():
         assert len(state.zones[f"hand_{human}"].objects) == hand - 1 + 1 + 1
 
     _play(setup, body)
+
+
+# ---------------------------------------------------------------------------
+# "Gain N Liquidity this turn" goes above the maximum
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("asset,gain", [
+    ("Sharpe Ratio Monitor", 1), ("Systematic Alpha Engine", 2), ("Quant Lab", 2),
+])
+def test_a_pre_market_liquidity_asset_gives_its_liquidity_after_the_refill(asset, gain):
+    """"At the start of your Pre-Market, if you control more Traders than your
+    opponent, gain N Liquidity this turn." The refill comes first; the gain
+    was once capped at the maximum it had just reached."""
+    t, _, _ = _table(order="Tick Sniper", owner_floor=(asset, "Statistical Arb Clerk", "Risk Manager"))
+
+    t.turn(t.owner)
+
+    first = t.owner_seat.seen[0]
+    assert (first["liquidity"][t.owner.id], first["max_liquidity"][t.owner.id]) == (5 + gain, 5)
+
+
+def test_dark_pool_architect_sends_the_order_it_pushes_out_to_its_owners_graveyard():
+    """Dark Pool Architect: "When this enters, you may play a Dark Pool Order
+    from your hand at no cost." The staged Order it replaces in the one slot
+    goes to its owner's graveyard through a ZONE_CHANGE."""
+    t, architect, _ = _table(order="Dark Pool Architect", owner_hand=("Iceberg Order", "Dark Pool Flash Order"))
+    iceberg, flash = (t.state.objects[i] for i in t.owner_seat.plays[:2])
+    t.owner_seat.plays = [iceberg.id, architect.id]
+    t.owner.mana_crystals = 9  # 10 Liquidity: Iceberg {1}, Architect {5}
+
+    events = t.turn(t.owner)
+
+    assert get_dark_pool(t.state) == flash.id
+    assert iceberg.id in t.zone_ids("graveyard", t.owner) and iceberg.zone == ZoneType.GRAVEYARD
+    moved = [e for e in events if e.type == EventType.ZONE_CHANGE and e.payload["object_id"] == iceberg.id]
+    assert [e.payload["reason"] for e in moved] == ["dark_pool_pushed_out"]
+    assert t.state.turn_data[f"fin_dp_played_{t.owner.id}"] == 2

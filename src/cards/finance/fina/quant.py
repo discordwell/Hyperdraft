@@ -32,6 +32,7 @@ from src.engine.types import (
     new_id,
 )
 from src.cards.interceptor_helpers import make_etb_trigger
+from src.cards.finance.fina.rules import gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
     make_derivative,
@@ -84,21 +85,6 @@ def _player_leads_traders_strict(state: GameState, player_id: str) -> bool:
     return True
 
 
-# ---------------------------------------------------------------------------
-# Gain Liquidity helper
-# ---------------------------------------------------------------------------
-
-def _gain_liquidity(state: GameState, player_id: str, amount: int) -> None:
-    """Directly increment player's available Liquidity, capped at maximum."""
-    player = state.players.get(player_id)
-    if not player:
-        return
-    player.mana_crystals_available = min(
-        player.mana_crystals_available + amount,
-        player.mana_crystals,
-    )
-
-
 # =============================================================================
 # ARBITRAGE setup factory
 # =============================================================================
@@ -108,7 +94,7 @@ def _make_arbitrage_setup(n: int):
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
             if _player_leads_traders_strict(state, obj.controller):
-                _gain_liquidity(state, obj.controller, n)
+                gain_liquidity_this_turn(state, obj.controller, n)
             return []
 
         return [make_etb_trigger(obj, effect_fn)]
@@ -311,7 +297,7 @@ def _make_arbitrage_draw_setup(n_arb: int, draw_count: int = 1):
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
             if _player_leads_traders_strict(state, obj.controller):
-                _gain_liquidity(state, obj.controller, n_arb)
+                gain_liquidity_this_turn(state, obj.controller, n_arb)
                 return [Event(
                     type=EventType.DRAW,
                     payload={"player": obj.controller, "count": draw_count},
@@ -348,7 +334,7 @@ STATISTICAL_ARB_CLERK = make_trader(
 def _factor_model_analyst_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def effect_fn(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
             return [Event(
                 type=EventType.DRAW,
                 payload={"player": obj.controller, "count": 1},
@@ -463,7 +449,7 @@ def _pairs_trader_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         # ramp-engine on a creature. Smart Beta Strategist's +1 card on
         # attack is the peer benchmark.
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
 
     attack_interceptor = Interceptor(
@@ -686,9 +672,9 @@ def _cross_sectional_alpha_machine_setup(obj: GameObject, state: GameState) -> l
                 max_opp = max(max_opp, _count_traders(state, pid))
         leads = my_count > max_opp
         if leads:
-            _gain_liquidity(state, obj.controller, 3)  # Arbitrage 3
+            gain_liquidity_this_turn(state, obj.controller, 3)  # Arbitrage 3
             surplus = my_count - max_opp
-            _gain_liquidity(state, obj.controller, surplus)
+            gain_liquidity_this_turn(state, obj.controller, surplus)
         return []
 
     return [make_etb_trigger(obj, effect_fn)]
@@ -710,7 +696,7 @@ def _machine_learning_optimizer_setup(obj: GameObject, state: GameState) -> list
     def effect_fn(event: Event, state: GameState) -> list[Event]:
         # Arbitrage 3 fires first
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 3)
+            gain_liquidity_this_turn(state, obj.controller, 3)
         # Draw equal to Arbitrage triggers this game; tracked in turn_data
         trigger_count = int(state.turn_data.get(f"fin_arb_triggers_{obj.controller}", 0))
         draw_count = min(4, trigger_count)
@@ -1044,7 +1030,10 @@ def _liquidity_provision_resolve(event: Event, state: GameState) -> list[Event]:
     if rng is None:
         rng = random
     amount = 3 if rng.random() < 0.5 else 2
-    _gain_liquidity(state, controller, amount)
+    # Its text caps it: "(Cannot exceed your Liquidity maximum.)"
+    player = state.players.get(controller)
+    if player is not None:
+        player.mana_crystals_available = min(player.mana_crystals_available + amount, player.mana_crystals)
     return []
 
 
@@ -1073,7 +1062,7 @@ def _risk_adjusted_return_resolve(event: Event, state: GameState) -> list[Event]
     )
     gain = max(0, min(4, my_count - max_opp))
     if gain > 0:
-        _gain_liquidity(state, controller, gain)
+        gain_liquidity_this_turn(state, controller, gain)
     return []
 
 
@@ -1229,7 +1218,7 @@ PORTFOLIO_DIVERSIFIER = make_asset(
 def _sharpe_ratio_monitor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def pm_effect(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
         return []
 
     return [_make_pre_market_interceptor(obj, pm_effect)]
@@ -1303,7 +1292,7 @@ BACKTESTING_ENGINE = make_asset(
 def _systematic_alpha_engine_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def pm_effect(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 2)
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return []
 
     return [_make_pre_market_interceptor(obj, pm_effect)]
@@ -1363,7 +1352,7 @@ LIVE_PL_DASHBOARD = make_asset(
 def _quant_lab_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def pm_effect(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 2)
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return []
 
     return [_make_pre_market_interceptor(obj, pm_effect)]
@@ -1501,7 +1490,7 @@ def _signal_processing_rig_setup(obj: GameObject, state: GameState) -> list[Inte
             return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
         if _player_leads_traders_strict(state, obj.controller):
             # Arbitrage 1: gain 1 Liquidity
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
             # Remove 1 damage from host
             host = state.objects.get(host_id)
             if host:

@@ -1450,12 +1450,11 @@ class TestDPTimingAndCardBugs:
 
     def test_bug29_pfof_fires_on_controller_ts(self):
         """Stage PFOF (controller=P1). Firing on opp's TS gives no Liquidity;
-        firing on controller's TS gives +1 Liquidity (cyc3 nerf)."""
+        firing on controller's TS gives the 3 Liquidity it prints."""
         from src.engine.finance import get_dark_pool, set_dark_pool
         from src.engine.types import Event as _E
         game, p1, p2 = _make_finance_game()
         order, ics = self._stage_dark_pool(game, p1.id, PAYMENT_FOR_ORDER_FLOW)
-        # Give P1 some Liquidity headroom so the +1 isn't capped at the max.
         p1.mana_crystals = 5
         p1.mana_crystals_available = 2
         assert get_dark_pool(game.state) == order.id
@@ -1489,8 +1488,8 @@ class TestDPTimingAndCardBugs:
             controller=p1.id,
         )
         ic.handler(ev_ctrl, game.state)
-        assert p1.mana_crystals_available == avail_before_ctrl + 1, (
-            f"Bug #29: PFOF must grant +1 Liquidity on controller's TS "
+        assert p1.mana_crystals_available == avail_before_ctrl + 3, (
+            f"Bug #29: PFOF must grant +3 Liquidity on controller's TS "
             f"(was {avail_before_ctrl}, now {p1.mana_crystals_available})"
         )
         print("test_bug29_pfof_fires_on_controller_ts  PASS")
