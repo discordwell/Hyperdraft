@@ -98,7 +98,7 @@ const STRS = { type: 'array', items: STR }
 // `worst`: higher is worse; its top value is a defect a player cannot go on past, which the runner reads as a gate at
 // the look rounds' ceiling (harness/run/state.ts BLOCKS_PLAY, the same number).
 const WORST = { type: 'number', minimum: 1, maximum: 4, description: '1 to 3, higher is worse; 4 only for a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on)' }
-const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }
+const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, fault: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }
 const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }
 const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask', 'band'], properties: ITEM } }
 const RESULT = {
