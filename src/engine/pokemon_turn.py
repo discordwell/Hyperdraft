@@ -193,7 +193,7 @@ class PokemonTurnManager(TurnManager):
             events.extend(ai_events)
             # The bot's attack may have knocked out a person's Active: the
             # promotion is answered before the checkup acts on the Active.
-            await self._await_human_choices()
+            events.extend(await self._await_human_choices())
         elif not is_ai and self.human_action_handler:
             human_events = await self._run_human_turn()
             events.extend(human_events)
@@ -206,7 +206,7 @@ class PokemonTurnManager(TurnManager):
         # Check KOs from checkup
         if not self._is_game_over():
             events.extend(self._check_pokemon_knockouts())
-            await self._await_human_choices()
+            events.extend(await self._await_human_choices())
 
         # End turn
         if not self._is_game_over():
@@ -270,13 +270,13 @@ class PokemonTurnManager(TurnManager):
             ok, reason, action_events = apply_pokemon_action(self.state._game, player_id, action)
             self.human_action_result = (ok, reason)
             events.extend(action_events)
-            await self._await_human_choices()
+            events.extend(await self._await_human_choices())
             if ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK'):
                 break
 
         return events
 
-    async def _await_human_choices(self) -> None:
+    async def _await_human_choices(self) -> list[Event]:
         """Wait while a seat that is not a bot owes ``state.pending_choice``.
 
         Awaits ``human_choice_handler`` for each such choice, the next one
@@ -284,22 +284,25 @@ class PokemonTurnManager(TurnManager):
         while another choice was open follows that choice). Stops when no
         handler is set, the game is over, or the same choice is still open
         after the handler returns (it was not answered).
+
+        Returns the events of an owed promotion that resolved at once (a
+        bot's, or one with a single Benched Pokemon). A person's answers
+        emit their own events through ``game.submit_choice``.
         """
+        events: list[Event] = []
+        game = getattr(self.state, '_game', None)
+        combat = getattr(game, 'combat_manager', None)
         for _ in range(_CHOICE_ROUNDS_CAP):
-            if self.state.pending_choice is None:
-                self._open_owed_promotion()
+            if self.state.pending_choice is None and combat is not None:
+                events.extend(combat.open_owed_promotion())
             choice = self.state.pending_choice
             if (choice is None or self.human_choice_handler is None
                     or self._is_ai_player(choice.player) or self._is_game_over()):
-                return
+                break
             await self.human_choice_handler(choice.player, self.state)
             if self.state.pending_choice is choice:
-                return
-
-    def _open_owed_promotion(self) -> list[Event]:
-        game = getattr(self.state, '_game', None)
-        combat = getattr(game, 'combat_manager', None)
-        return combat.open_owed_promotion() if combat is not None else []
+                break
+        return events
 
     def _play_basic(self, player_id: str, card_id: str) -> list[Event]:
         """Play a Basic Pokemon from hand to bench."""

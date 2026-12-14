@@ -271,6 +271,44 @@ def test_two_people_promote_one_after_the_other():
     assert table.game.state.pending_choice is None
 
 
+def test_a_promotion_owed_behind_a_persons_choice_keeps_its_events():
+    """A bot's Active knocked out while a person's choice is open waits in
+    ``promotions_owed``. Once the person answers, the bot's promotion is
+    answered at once, and its PKM_PROMOTE_ACTIVE is among the turn's events.
+    (No starter play knocks out an Active while a choice is open; the test
+    forces it from inside the person's answer.)"""
+    table = Table()
+    table.card(SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    lapras = table.card(LAPRAS, ZoneType.BENCH)
+    table.card(PIDGEY, ZoneType.BENCH)
+    switch = table.card(SWITCH, ZoneType.HAND)
+    their_active = table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    table.card(LAPRAS, ZoneType.BENCH, owner=table.them)
+    their_pidgey = table.card(PIDGEY, ZoneType.BENCH, owner=table.them)
+    bot = table.bot(table.them)
+    bot.choose_promote = lambda pid, state: their_pidgey.id
+    actions = iter([{"action_type": "PKM_PLAY_ITEM", "card_id": switch.id}, {"action_type": "PKM_END_TURN"}])
+
+    async def act(pid, state):
+        return next(actions)
+
+    async def answer(pid, state):
+        their_active.state.damage_counters = CHARMANDER.hp // 10
+        table.game.combat_manager.check_knockouts()
+        table.answer(pid, [lapras.id])
+
+    table.turns.human_action_handler = act
+    table.turns.human_choice_handler = answer
+
+    events = asyncio.run(table.turns._run_human_turn())
+
+    assert table.zone("active_spot") == [lapras.id]
+    assert table.zone("active_spot", table.them) == [their_pidgey.id]
+    promoted = [e.payload.get("pokemon_id") for e in events if e.type == EventType.PKM_PROMOTE_ACTIVE]
+    assert promoted == [their_pidgey.id]
+    assert table.game.state.pending_choice is None
+
+
 def test_no_promotion_once_the_last_prize_is_taken():
     table = Table()
     lethal(table, SQUIRTLE, ZoneType.ACTIVE_SPOT)
