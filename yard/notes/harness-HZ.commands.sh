@@ -19,6 +19,7 @@ set -euo pipefail
 #    intake carry, and is safe to run twice). Run once, for any one game: the rows are every game's.
 pnpm yard note --game delve --bind LN377 --held "default:harness/run/measured.ts | example:a measured gate's first round asks its measures in full (--full); one fix round follows, asked as changed only; a band or advisory still failing after it is carried as a late note to the tuning stage that owns it and the stage passes, while a gate check still failing holds it (harness/test/lanes-run/hz-rounds.test.ts)"
 pnpm yard note --game delve --bind LN381 --held "edge:T4>T7"
+pnpm yard note --game delve --bind LN378 --held "default:packages/discover/src/standing.ts | example:after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again (packages/discover/test/standing.test.ts)"
 pnpm yard note --game delve --bind LN382 --held "default:harness/run/play-copy.ts | example:every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
 
 # 1. delve: A3 round 1 is gating on its running measures job. That job is A3's full measure. When it ends, the gate is
@@ -26,11 +27,13 @@ pnpm yard note --game delve --bind LN382 --held "default:harness/run/play-copy.t
 #    Nothing is run again; T7 and T8 are done.
 pnpm yard advance --game delve
 
-# 2. beast: T5 round 8 is gating on its running measures job (round 6's and 7's results exist, so it is past its full
-#    measure, and its job is read as changed only). At round 8's gate a failing gate check holds T5; the bands that
-#    failed at round 7 (content.counts-explained, content.dud-census) are carried to A6, the advisories
-#    content.pool-seen-census to F3 and players.growth-use to A6, if they still fail, and T5 passes. T7 round 10
-#    (following the owner's send-back) is launchable now: this advance prints its launch line beside T5's wait.
+# 2. beast: T5 round 9 (a fix round, launched at 17:48 UTC on 2026-12-14) is at work; round 6's gate job made its full
+#    measure, so round 9's gate job is asked as changed only (the trunk's merge of unit HY moved the engine's stamp, so
+#    its measures make every reading once and say "the engine changed"). Its loop has spent rounds, so it is past its
+#    first reading: at round 9's gate a failing gate check holds T5, and each band or advisory still failing is carried
+#    (content.counts-explained, content.dud-census, players.growth-use to A6; content.pool-seen-census and
+#    content.boss-threatens to F3) and T5 passes. T7 round 10 (following the owner's send-back) is launchable now: this
+#    advance prints its launch line beside T5's work.
 pnpm yard advance --game beast
 
 # 3. last-train: T5 round 1's measures job has finished: this advance reads its gate (its full measure). A failing
@@ -40,11 +43,12 @@ pnpm yard advance --game beast
 pnpm yard note --game last-train --by maintainer --placed T7 "T7's first agent starts the slice from the branch last-train-early-slice, which holds an early slice built by hand: in the slice's lane it takes from that branch's head (named by its commit in decisions) every file in the slice's own paths (the client, the game's art and audio folders, its art run, docs/yard/last-train/style), runs the drawing loop on it, and files each other part of that branch (mechanics, core, sim, content, players, bible, tests of those) as an ask to gameplay naming the commit, never merging it into the graphics lane."
 pnpm yard advance --game last-train
 
-# 4. only-skating: T5 round 2 is gating on its running measures job (round 1's result exists: past its full measure,
-#    read as changed only). At round 2's gate the bands that failed at round 1 are carried if they still fail:
-#    content.counts-explained, content.dud-census and fights.safe-wait to A6, content.boss-threatens to F3, and
-#    bold.far-stronger to A6 unless builder B's change has made it a reading that does not fail; the advisories
-#    content.pool-seen-census to F3 and players.growth-use to A6. A failing gate check holds T5. T7 is launchable now.
+# 4. only-skating: T5 round 3 (a look-fix round after round 2's gate) is ready; round 1's gate job made its full
+#    measure, so round 3's gate job is asked as changed only, and the stage is past its first reading. At round 3's gate
+#    the bands that failed before are carried if they still fail:
+#    content.counts-explained, content.dud-census and fights.safe-wait to A6, content.boss-threatens to F3; the
+#    advisories content.pool-seen-census to F3 and players.growth-use to A6. bold.far-stronger is an advisory that lists
+#    a far stronger card and passes (LN380), so it is not carried. A failing gate check holds T5. T7 is launchable now.
 pnpm yard advance --game only-skating
 
 # Each advance that starts or waits on a job says so; run `pnpm yard wait --game <id>` in the background for each.

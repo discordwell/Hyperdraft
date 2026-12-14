@@ -12,3 +12,13 @@
   round from the probes' rounds. A gate check failing every round ends in the probes' step back to T3 and the slice's
   round 2, with no second full measure. First draft's "beside" probe was mine and wrong (it looked for T7 busy at a
   step where T5 measured; the slice ended within the steps before), mended to the statuses.
+- 22:40 UTC: harness/test/hzck-strength.test.ts 2 of 2 on the Mac: on stub-map a pool card that wins every Hard run
+  with flat later costs fails balance.no-cruise, named; an as strong card whose costs climb passes; a starter card far
+  stronger (the starter plant on the strength fixture) is listed for tuning and fails nothing; the check is advisory.
+- 22:45 UTC: the four live runs' records copied (state, journal, job plans and specs; read only) to check/live; the
+  merged runner reads them: delve A3 r1 asked full (flag false: its running job stands), beast T5 r9 changed, past
+  its first reading (full at r6), T7 r10 launchable; last-train T5 r1 full (flag false: its finished job b35525f6450d
+  stands), T7 r1 launchable; only-skating T5 r3 changed, past (full at r1), T7 r1 launchable. The commands file's
+  beast and only-skating comments were from an older trunk (T5 r8 and r2 gating): mended. Step 0 on copies of the
+  ledger and carry map: each bind "rebound", twice the same; ledger check ok, apply.test 14 of 14 with them; LN378
+  added (default at packages/discover/src/standing.ts).
