@@ -146,6 +146,12 @@ export function readState(m: Machine, p: AwayPlaces): { readonly state: "exited"
   return line === "alive" ? { state: "alive" } : { state: "gone" };
 }
 
+/** Whether every error rsync printed is a file that was gone when it came to copy it. */
+export function goneOnly(err: string): boolean {
+  const lines = err.split("\n").map((l) => l.trim()).filter((l) => l !== "");
+  return lines.length > 0 && lines.every((l) => /No such file or directory|vanished|some files\/attrs were not transferred|some files vanished|receiver has empty file list|^sent \d|^total size/.test(l));
+}
+
 /**
  * Step 4: what has come back since the last beat. The progress files and their kept chunks are written here with the
  * machine's folders made this machine's and the process this runner's (the tool there is this runner's work); each
@@ -160,11 +166,18 @@ export function bringBack(m: Machine, p: AwayPlaces, here: { readonly yard: stri
   // check).
   const kinds = all ? "" : ` \\( -name '*.progress.json' -o -path '*.chunks/*' -o -path '*-cache/cache.jsonl' \\)`;
   const since = `"$(if [ -e ${q(`${p.job}/since`)} ]; then echo ${q(`${p.job}/since`)}; else echo ${q(`${p.job}/run`)}; fi)"`;
-  const list = sh(m, `cd ${q(`${p.runs}/${game}/lab`)} && find . -type f -newer ${since}${kinds} -print`);
-  if (list.code !== 0) return { ok: false, added: 0, differ: [], why: (list.err || `ssh exited ${list.code}`).trim() };
-  const made = list.out.split("\n").map((l) => l.trim().replace(/^\.\//, "")).filter((l) => l !== "");
-  const r = made.length === 0 ? { code: 0, out: "", err: "" } : rsync(m, ["--files-from=-", `${m.ssh}:${p.runs}/${game}/lab/`, `${staging}/`], `${made.join("\n")}\n`);
-  if (r.code !== 0) return { ok: false, added: 0, differ: [], why: r.err.trim() };
+  // A running chunk's kept job is removed as the chunk ends, often between the listing and the copy, and rsync then
+  // exits non-zero: the beat was thrown away whole, and on the box (2026-12-14) a census's progress came back only at
+  // its end. A file gone since is no failure: the listing is read again and the copy made again without it, and after
+  // three readings the beat keeps what came.
+  for (let tries = 1; ; tries++) {
+    const list = sh(m, `cd ${q(`${p.runs}/${game}/lab`)} && find . -type f -newer ${since}${kinds} -print`);
+    if (list.code !== 0) return { ok: false, added: 0, differ: [], why: (list.err || `ssh exited ${list.code}`).trim() };
+    const made = list.out.split("\n").map((l) => l.trim().replace(/^\.\//, "")).filter((l) => l !== "");
+    const r = made.length === 0 ? { code: 0, out: "", err: "" } : rsync(m, ["--files-from=-", `${m.ssh}:${p.runs}/${game}/lab/`, `${staging}/`], `${made.join("\n")}\n`);
+    if (r.code === 0 || (goneOnly(r.err) && tries === 3)) break;
+    if (!goneOnly(r.err)) return { ok: false, added: 0, differ: [], why: r.err.trim() };
+  }
   let added = 0;
   const differ: string[] = [];
   const walk = (rel: string): void => {
