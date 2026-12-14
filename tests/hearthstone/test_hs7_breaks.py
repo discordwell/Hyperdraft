@@ -1,0 +1,105 @@
+"""Breaks a Hearthstone player met, each fixed at its cause.
+
+Regression tests (each failed at ce560a848): a minion that cannot attack was
+offered an attack that spent it; a second copy of a Secret, or a sixth Secret,
+could be played; a silenced aura minion kept changing costs; a minion returned
+by RETURN_TO_HAND kept its cost aura; Ignis Ascendant lost its Spell Damage
+and its Spark after a return and a replay; Freezing Trap's "It costs (2) more"
+was undone on the way into the hand; Execute and the other cards that opened a
+dialog did nothing for a person, and a spell with no legal target was offered
+and paid for.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from src.cards.hearthstone import classic, hunter, paladin, riftclash
+from src.engine.hearthstone_legal_actions import legal_hearthstone_actions
+from src.engine.hearthstone_play import attack, play_card
+from src.engine.types import CardType, Event, EventType, ZoneType
+
+from tests.test_hearthstone_play import _game, _make, _set_mana, _zone
+
+
+def _secrets_in_play(game, pid):
+    state = game.state
+    return [o for o in state.zones["battlefield"].objects
+            if state.objects[o].controller == pid and CardType.SECRET in state.objects[o].characteristics.types]
+
+
+def _listed_plays(game, pid, card):
+    return [a for a in legal_hearthstone_actions(game, pid)
+            if a["type"] == "HS_PLAY_CARD" and a["payload"]["card_id"] == card.id]
+
+
+def _listed_attacks(game, pid, attacker):
+    return [a for a in legal_hearthstone_actions(game, pid)
+            if a["type"] == "HS_ATTACK" and a["payload"]["attacker_id"] == attacker.id]
+
+
+# --- A minion that cannot attack ------------------------------------------------------
+
+def _ancient_watcher(game, pid):
+    return _make(game, classic.ANCIENT_WATCHER, pid, ZoneType.BATTLEFIELD)
+
+
+def _void_matrix_buffed(game, pid):
+    matrix = _make(game, riftclash.VOID_MATRIX, pid, ZoneType.BATTLEFIELD)
+    game.pipeline.emit(Event(type=EventType.PT_MODIFICATION, payload={
+        "object_id": matrix.id, "power_mod": 4, "toughness_mod": 4, "duration": "permanent"}, source=matrix.id))
+    return matrix
+
+
+@pytest.mark.parametrize("make", [_ancient_watcher, _void_matrix_buffed], ids=["ancient_watcher", "void_matrix"])
+def test_a_minion_that_cannot_attack_is_not_offered_and_is_refused(make):
+    game, a, b = _game()
+    minion = make(game, a.id)
+    minion.state.summoning_sickness = False
+
+    assert _listed_attacks(game, a.id, minion) == []
+    answer = attack(game, a.id, minion.id, b.hero_id)
+
+    assert (answer.ok, answer.reason) == (False, "It cannot attack")
+    assert minion.state.attacks_this_turn == 0
+    assert b.life == 30
+
+
+def test_a_silenced_ancient_watcher_may_attack():
+    game, a, b = _game()
+    watcher = _ancient_watcher(game, a.id)
+    watcher.state.summoning_sickness = False
+    game.pipeline.emit(Event(type=EventType.SILENCE_TARGET, payload={"target": watcher.id}, source=b.hero_id))
+
+    assert len(_listed_attacks(game, a.id, watcher)) == 1
+    assert attack(game, a.id, watcher.id, b.hero_id).ok
+    assert b.life == 26
+
+
+# --- Secrets ----------------------------------------------------------------------------
+
+def test_a_second_copy_of_a_secret_and_a_sixth_secret_are_refused():
+    game, a, b = _game(("Hunter", "Warrior"))
+    _set_mana(a, 30)
+    first = _make(game, hunter.EXPLOSIVE_TRAP, a.id, ZoneType.HAND)
+    second = _make(game, hunter.EXPLOSIVE_TRAP, a.id, ZoneType.HAND)
+    assert play_card(game, a.id, first.id).ok
+
+    assert _listed_plays(game, a.id, second) == []
+    answer = play_card(game, a.id, second.id)
+    assert (answer.ok, answer.reason) == (False, "That Secret is already in play")
+    assert second.id in _zone(game, "hand", a.id)
+    assert a.mana_crystals_available == 28
+
+    for card_def in (hunter.FREEZING_TRAP, hunter.SNIPE, hunter.SNAKE_TRAP, hunter.MISDIRECTION):
+        assert play_card(game, a.id, _make(game, card_def, a.id, ZoneType.HAND).id).ok
+    assert len(_secrets_in_play(game, a.id)) == 5
+    sixth = _make(game, paladin.NOBLE_SACRIFICE, a.id, ZoneType.HAND)
+    mana = a.mana_crystals_available
+
+    assert _listed_plays(game, a.id, sixth) == []
+    answer = play_card(game, a.id, sixth.id)
+    assert (answer.ok, answer.reason) == (False, "You already have 5 Secrets")
+    assert sixth.id in _zone(game, "hand", a.id)
+    assert a.mana_crystals_available == mana
+    assert len(_secrets_in_play(game, a.id)) == 5

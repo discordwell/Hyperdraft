@@ -20,6 +20,9 @@ from .hearthstone_cost import effective_cost, pricing_modifiers, spend_modifiers
 from .types import CardType, Event, EventStatus, EventType, ZoneType
 
 
+MAX_SECRETS = 5
+
+
 class PlayResult(NamedTuple):
     ok: bool
     reason: str  # "" when ok
@@ -68,6 +71,14 @@ def play_refusal(game, player_id: str, card_id: str | None, targets=()) -> str |
         return f"Needs {cost} mana"
     if CardType.MINION in card.characteristics.types and _board_full(game, player_id):
         return "Your board is full"
+    if CardType.SECRET in card.characteristics.types:
+        secrets = [state.objects[oid].name for oid in state.zones["battlefield"].objects
+                   if oid in state.objects and state.objects[oid].controller == player_id
+                   and CardType.SECRET in state.objects[oid].characteristics.types]
+        if card.name in secrets:
+            return "That Secret is already in play"
+        if len(secrets) >= MAX_SECRETS:
+            return f"You already have {MAX_SECRETS} Secrets"
     if getattr(card.card_def, "requires_target", False) and not targets:
         return "Choose a target"
     for target_id in targets:

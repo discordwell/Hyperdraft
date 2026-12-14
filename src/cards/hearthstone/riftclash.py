@@ -27,7 +27,7 @@ from src.engine.types import (
     InterceptorResult,
     new_id,
 )
-from src.cards.interceptor_helpers import get_enemy_hero_id, get_enemy_minions
+from src.cards.interceptor_helpers import get_enemy_hero_id, get_enemy_minions, make_cant_attack
 
 # Reuse stable Stormrift cards as a base chassis.
 from src.cards.hearthstone.stormrift import (
@@ -1079,8 +1079,6 @@ def void_matrix_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     While on the board: your spells cost {1} less.
     When you cast a spell, summon a 1/3 Frost Wraith with Taunt.
     """
-    obj.state.cant_attack = True
-
     def _spell_filter(event: Event, s: GameState) -> bool:
         if event.type not in (EventType.CAST, EventType.SPELL_CAST):
             return False
@@ -1114,6 +1112,7 @@ def void_matrix_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         )
 
     return cost_aura(obj, CardType.SPELL, 1, seats="you", state=state) + [
+        make_cant_attack(obj),
         Interceptor(
             id=new_id(),
             source=obj.id,

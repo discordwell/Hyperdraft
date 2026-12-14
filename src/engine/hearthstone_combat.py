@@ -223,6 +223,7 @@ class HearthstoneCombatManager:
         Requirements:
         - Must be controlled by active player
         - Must not be frozen
+        - Must not have "Can't attack" (``make_cant_attack``)
         - Must not have attacked twice already (Windfury limit)
         - Must have Attack, and no summoning sickness (unless Charge/Rush)
         - A hero needs a weapon with Attack and Durability
@@ -234,6 +235,9 @@ class HearthstoneCombatManager:
         # Can't attack if frozen
         if attacker.state.frozen:
             return "It is Frozen"
+
+        if has_ability(attacker, 'cant_attack', self.state):
+            return "It cannot attack"
 
         # Check windfury limit
         max_attacks = 2 if has_ability(attacker, 'windfury', self.state) else 1
