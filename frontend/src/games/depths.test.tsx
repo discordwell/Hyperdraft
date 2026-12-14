@@ -26,6 +26,7 @@ import { DepthsGameBoard } from './depths';
 import { matchAPI } from '../services/api';
 import { useGameStore } from '../stores/gameStore';
 import { useCardInspectorStore } from '../hooks/useCardInspector';
+import { useCardZoneStore } from '../stores/cardZoneStore';
 
 vi.mock('../services/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../services/api')>();
@@ -526,7 +527,7 @@ describe('DepthsGameBoard numbers', () => {
 
 function makeCard(id: string, name: string, types: string[], overrides: Partial<CardData> = {}): CardData {
   return makeVessel({
-    id, name, types, subtypes: [], power: null, toughness: null, hull: null, image_url: undefined, ...overrides,
+    id, name, types, subtypes: [], power: null, toughness: null, hull: undefined, image_url: undefined, ...overrides,
   });
 }
 
@@ -617,7 +618,9 @@ describe('DepthsGameBoard costs', () => {
   });
 
   it('reads either-pool and X parts', () => {
-    const plan = makeCard('h1', 'Contingency Plan', ['INSTANT'], { depths_cost: { tc: 1, sc: 0, either: 2, x: 'either' } });
+    // game.ts types only tc and sc (SRV-3); the server sends the other two.
+    const cost = { tc: 1, sc: 0, either: 2, x: 'either' } as CardData['depths_cost'];
+    const plan = makeCard('h1', 'Contingency Plan', ['INSTANT'], { depths_cost: cost });
     renderPlay({ hand: [plan] });
 
     const tile = screen.getByText('Contingency Plan', { selector: 'div' }).closest('button')!;
@@ -626,7 +629,10 @@ describe('DepthsGameBoard costs', () => {
 });
 
 describe('DepthsGameBoard plays each card type', () => {
-  afterEach(() => act(() => inspected().close()));
+  afterEach(() => act(() => {
+    inspected().close();
+    useCardZoneStore.getState().clearAll();
+  }));
 
   it('casts an Action with no target at once', () => {
     const strike = makeCard('h1', 'Saturation Strike', ['INSTANT'], { depths_cost: { tc: 2, sc: 0 } });
@@ -713,6 +719,23 @@ describe('DepthsGameBoard plays each card type', () => {
     act(() => inspected().close());
     fireEvent.click(midBand());
     expect(onPlayCard).toHaveBeenCalledWith('h2', 'MID');
+  });
+
+  it('takes a click on a tile as the tile, not as its band', () => {
+    const raider = makeCard('h1', 'Coastal Raider', ['DEPTHS_VESSEL']);
+    const diver = makeVessel({ id: 'v1', name: 'Salvage Diver', depth_band: 'DEEP' });
+    const { onPlayCard } = renderPlay({
+      hand: [raider], mine: [diver], cards: { h1: { play: 'deploy', default_band: 'SURFACE', target: null } },
+    });
+
+    // The hand Vessel stays primed after its inspector closes; a click on a
+    // Vessel in play selects it and deploys nothing there.
+    fireEvent.click(screen.getByText('Coastal Raider', { selector: 'div' }));
+    act(() => inspected().close());
+    fireEvent.click(screen.getByTitle('Salvage Diver — DEEP'));
+
+    expect(onPlayCard).not.toHaveBeenCalled();
+    expect(screen.getByText('Salvage Diver', { selector: '.text-sm' })).toBeTruthy();
   });
 });
 

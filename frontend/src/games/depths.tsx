@@ -428,7 +428,8 @@ function VesselTile({
   return (
     <Tag
       type={onClick ? 'button' : undefined}
-      onClick={onClick && selectable ? onClick : undefined}
+      // A tile's own click is not a click on its band, which plays a primed hand card there.
+      onClick={onClick && selectable ? (e: React.MouseEvent) => { e.stopPropagation(); onClick(); } : undefined}
       onContextMenu={inspectOnRightClick(onInspect)}
       aria-disabled={onClick ? !selectable : undefined}
       data-aimed={aimed || undefined}
