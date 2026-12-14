@@ -201,3 +201,23 @@ def test_the_highest_attack_cards_hit_the_highest_attack_enemy_minion(card_def):
     assert ok, reason
     assert game.state.pending_choice is None
     assert ogre.state.damage > 0 and yeti.state.damage == 0
+
+
+# --- R8. The place ---------------------------------------------------------------------------
+
+def test_a_minion_goes_where_the_move_puts_it():
+    game, a, b = _game()
+    _set_mana(a, 10)
+    wisp = _make(game, classic.WISP, a.id, ZoneType.BATTLEFIELD)
+    yeti = _make(game, classic.CHILLWIND_YETI, a.id, ZoneType.BATTLEFIELD)
+    defender = _make(game, classic.DEFENDER_OF_ARGUS, a.id, ZoneType.HAND)
+
+    ok, reason, _ = _apply(game, a.id, {"card_id": defender.id, "targets": [], "slot": 1})
+
+    assert ok, reason
+    order = [oid for oid in game.state.zones["battlefield"].objects if game.state.objects[oid].controller == a.id
+             and oid in (wisp.id, defender.id, yeti.id)]
+    assert order == [wisp.id, defender.id, yeti.id]
+    for neighbour, power, health in ((wisp, 2, 2), (yeti, 5, 6)):
+        assert has_ability(neighbour, "taunt", game.state)
+        assert (get_power(neighbour, game.state), get_toughness(neighbour, game.state)) == (power, health)

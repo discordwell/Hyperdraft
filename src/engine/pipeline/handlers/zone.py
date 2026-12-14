@@ -356,6 +356,19 @@ def _run_graveyard_setup(obj, state: GameState) -> None:
         obj.interceptor_ids.append(interceptor.id)
 
 
+def _board_index(objects: list[str], controller: Optional[str], slot: int, state: GameState) -> int:
+    """Where in ``objects`` a minion goes to be its controller's ``slot``-th minion
+    (0 is the left end); past the last minion it goes to the end."""
+    seen = 0
+    for index, oid in enumerate(objects):
+        other = state.objects.get(oid)
+        if other is not None and other.controller == controller and CardType.MINION in other.characteristics.types:
+            if seen == slot:
+                return index
+            seen += 1
+    return len(objects)
+
+
 def _handle_zone_change(event: Event, state: GameState):
     """Handle ZONE_CHANGE event."""
     object_id = event.payload.get('object_id')
@@ -473,10 +486,16 @@ def _handle_zone_change(event: Event, state: GameState):
                     obj.entered_zone_at = state.timestamp
                     return
 
-    # Add to new zone
+    # Add to new zone: at the end, or, for a minion entering the battlefield
+    # with a ``slot`` (Hearthstone's place on the board), before its
+    # controller's slot-th minion.
     if to_zone and to_zone in state.zones:
         zone = state.zones[to_zone]
-        zone.objects.append(object_id)
+        slot = event.payload.get('slot')
+        if to_zone_type == ZoneType.BATTLEFIELD and isinstance(slot, int) and not isinstance(slot, bool):
+            zone.objects.insert(_board_index(zone.objects, obj.controller, slot, state), object_id)
+        else:
+            zone.objects.append(object_id)
 
     # Update object's zone
     if to_zone_type is not None:
