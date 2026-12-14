@@ -64,10 +64,10 @@ function Page(props: Props & { readonly region: string; readonly children: React
 }
 
 /** A plain control of a page with its words (LEAVE, SKIP, DONE), its tooltip what it does. */
-function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipWords; readonly moveOn: string; readonly children: ReactNode }) {
+function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipWords; readonly moveOn: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn}>
+    <ActionButton actionKey={props.actionKey} tip={tip} moveOn={props.moveOn} {...(props.style === undefined ? {} : { style: props.style })}>
       {props.children}
     </ActionButton>
   );
@@ -252,11 +252,13 @@ export function Shop(props: Props) {
   const relicW = Math.floor(SHOP_RELIC * fit);
   // Her pick of Daisy's deck at the hand's size where the page has room, so a long card's words fit its face (the Ash
   // Hopper's ran 45 px past a 96 px face at 1024 by 768, screen.clipping).
-  const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - BAR_H - 44 - card.h - 40 - 110), { w: 120, h: 170 });
-  const line = bible(`shop/act-${o.run.act}`);
+  const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
+  // Her line's captions, her crate with its prices, the removal's price, and LEAVE in the corner below the deck.
+  const above = BAR_H + said.length * 38 + card.h + 40 + 44;
+  const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - above - 76), { w: 120, h: 170 });
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
-      <Lines lines={breaths(castName("trader"), line)} />
+      <Lines lines={said} />
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
         {s.cards.map((c, i) => {
           const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
@@ -302,7 +304,7 @@ export function Shop(props: Props) {
         </div>
       )}
       {leave !== null && (
-        <Plain actionKey={leave} tip={{ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` }} moveOn="leave">
+        <Plain actionKey={leave} tip={{ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` }} moveOn="leave" style={{ position: "absolute", right: 16, bottom: 16 }}>
           LEAVE
         </Plain>
       )}

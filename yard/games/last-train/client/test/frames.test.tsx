@@ -99,6 +99,12 @@ describe("this client's scripted frames", () => {
     expect(saveOf("shed").inner.screen.screen).toBe("study");
   });
 
+  // screen.map-shows-ahead (LN22, the early slice's gate, 2026-12-14) read nothing: every run frame offered one lead.
+  it("records a run page with two ways on or more, so the chart's choice is read against the act ahead", () => {
+    const ways = all.filter((f) => f.id.startsWith("run-") && isLt(f.save)).map((f) => observe(game, (f.save as LtState).inner).legal.filter((l) => l.action.t === "follow").length);
+    expect(Math.max(0, ...ways)).toBeGreaterThanOrEqual(2);
+  });
+
   it("crosses the seam after Act 1's boss, a frame of each picture, and ends the run both ways", () => {
     const seam = all.filter((f) => f.id.startsWith("seam-1"));
     expect(seam.length).toBeGreaterThan(0);

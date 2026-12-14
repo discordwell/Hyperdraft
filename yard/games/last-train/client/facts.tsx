@@ -456,6 +456,21 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   }
   if (lost.screen.screen === "over" && lost.screen.result === "lost") push("ending-lost", lt(lost));
 
+  // A board with two ways on or more, when the walk met none (seed 1's boards offer one lead a day): the first seed's run
+  // whose policy, Daisy tough, comes to one in Act 1.
+  for (let k = 2; k <= 40 && !has("run-ways"); k++) {
+    let t: GameState = withHealth(newRun(g, { seed: seed(k), difficulty: "regular", ...(variant === null ? {} : { tuning: variant }) }), TOUGH, TOUGH);
+    for (let i = 0; i < 400 && t.screen.screen !== "over" && t.run.act === 1; i++) {
+      if (t.screen.screen === "board" && legalActions(g, t).filter((l) => l.action.t === "follow").length >= 2) {
+        push("run-ways", lt(own(t)));
+        break;
+      }
+      const r = policyStep(g, t, 1);
+      if (r === null) break;
+      t = r.s;
+    }
+  }
+
   // What the walk may not meet, built on a fight's state: each from the case that deals it, played by the policy.
   if (!has("fight-hand-10")) {
     const at = fightOn(first) === null ? null : withHand(first, 10);
