@@ -6,8 +6,8 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 13.5 of 250 agent-hours planned; 92 model runs (not planned); most: T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 51 rows; 40 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
+Late notes: 52 rows; 40 taken, 12 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
-| T4 | ready | 2 | fix |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | pending | 1 | first |  | needs T4 |  |
+| T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
+| T5 | ready | 1 | first |  |  |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
