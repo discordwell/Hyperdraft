@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -682,6 +682,17 @@ function sceneLine(l: EndingPanel["lines"][number]): string {
   // A narrated line is printed plain, as an ending's is (endingLine; ask delve A1-scene-narration: a map scene's
   // second-person narration read as the hero's speech, "Wren: “Your pick breaks into an old tunnel.”").
   return l.narrated === true || l.name === undefined || l.name === "" ? l.says : `${capital(l.name)}: “${l.says}”`;
+}
+
+/**
+ * The run's introduction as the text game prints it before its first screen (core `Content.intro`; asks delve
+ * A1-text-intro, beast T5-text-intro): screen by screen, as the shell draws it picture by picture, each screen's lines
+ * a paragraph, a person's line quoted with their name, the telling's own plain. Null for a pack with none.
+ */
+export function renderIntro(intro: IntroData | undefined): string | null {
+  if (intro === undefined) return null;
+  const screens = intro.screens ?? [{ picture: "", lines: intro.lines }];
+  return screens.map((s) => s.lines.map((l) => (typeof l === "string" ? l : `${l.by}: “${l.text}”`)).join("\n")).join("\n\n");
 }
 
 /** One line of an ending picture: a speaker's quoted with the name, the hero's narration plain (core EndingPanel). */
