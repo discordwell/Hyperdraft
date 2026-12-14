@@ -34,10 +34,13 @@ from src.engine import scp
 from src.engine.types import CardType
 
 TIERS = ("regular", "hard")
+# SCP's own budgets (PLAN §1.4: a port unit sets them from its measured costs); how each was set is in
+# the module docstring's "Budgets".
 BUDGETS = {
-    scp.FOUNDATION: {"regular": REGULAR, "hard": HARD},
-    scp.INSURGENCY: {"regular": Budget(search_nodes=96, beam=3, worlds=4, replay_lines=3, wall_ceiling_s=1.0),
-                     "hard": Budget(search_nodes=256, beam=6, worlds=8, replay_lines=6, wall_ceiling_s=3.0)},
+    scp.FOUNDATION: {"regular": Budget(search_nodes=24, beam=3, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+                     "hard": Budget(search_nodes=48, beam=4, worlds=4, replay_lines=4, wall_ceiling_s=HARD.wall_ceiling_s)},
+    scp.INSURGENCY: {"regular": Budget(search_nodes=12, beam=2, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+                     "hard": Budget(search_nodes=24, beam=3, worlds=4, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s)},
 }
 EVALUATION = Evaluation.load()
 INSURGENCY_EVALUATION = InsurgencyEvaluation.load()

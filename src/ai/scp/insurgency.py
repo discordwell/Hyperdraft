@@ -14,6 +14,10 @@ the Foundation's evaluation leaves out:
     sentry_breaker  1 when the rig breaks sentries
     sensor_breaker  1 when the rig breaks sensors
     gain_rate       Cells a Gain yields beyond scp.GAIN_AMOUNT (Black Budget's 3)
+    opportunity     while its own turn goes on, what its remaining actions can still take: the Foundation's
+                    threat (``features``) with the Insurgency's actions left, the drop in the Foundation's
+                    evaluation under the Insurgency's best rest of the turn (runs it can afford, events in
+                    hand). It lets a short search see that a breaker just installed opens a run
     supply          the Foundation's reachable Containment above 6, counting back the anomalies in its
                     discard that the Containment Recoveries in its hand and library can re-secure (one each,
                     the best first): "milling a Recovery deck stocks its discard" (scp.md §2.3 item 4)
@@ -32,10 +36,11 @@ from src.engine.types import CardType
 
 PLAN = "insurgency"
 OWN_FEATURES = ("cells", "i_hand", "ap_left", "barrier_breaker", "sentry_breaker", "sensor_breaker", "gain_rate",
-                "supply")
+                "supply", "opportunity")
 FEATURE_NAMES = FT.FEATURE_NAMES + OWN_FEATURES
 CELLS_CAP = 12
 I_HAND_CAP = 6
+FOUNDATION_EVALUATION = FT.Evaluation.load()
 
 
 def project(game: Any) -> FT.Snap:
@@ -74,6 +79,7 @@ def values(game: Any, seat: str) -> dict[str, float]:
     ir = scp.ensure_scp_state(state, seat)
     breaks = {breaks for breaks, _power, _boost in s.rig}
     active = state.active_player == seat and not ir.get("ending_turn")
+    fid = scp.foundation_id(state)
     out.update(
         cells=min(ir["credits"], CELLS_CAP),
         i_hand=min(len(scp.hand_ids(state, seat)), I_HAND_CAP),
@@ -82,7 +88,8 @@ def values(game: Any, seat: str) -> dict[str, float]:
         sentry_breaker=1.0 if "sentry" in breaks else 0.0,
         sensor_breaker=1.0 if "sensor" in breaks else 0.0,
         gain_rate=s.gain_per_ap - scp.GAIN_AMOUNT,
-        supply=max(0.0, s.reach + _recoverable(state, scp.foundation_id(state)) - scp.CONTAINMENT_TARGET),
+        supply=max(0.0, s.reach + _recoverable(state, fid) - scp.CONTAINMENT_TARGET),
+        opportunity=FOUNDATION_EVALUATION.threat(game, fid) if active and ir["ap"] > 0 else 0.0,
     )
     return out
 

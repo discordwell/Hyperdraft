@@ -46,7 +46,8 @@
       "sentry_breaker": 2.0,
       "sensor_breaker": 0.5,
       "gain_rate": 1.5,
-      "supply": -1.0
+      "supply": -1.0,
+      "opportunity": 1.0
     }
   },
   "fit": {
@@ -100,7 +101,8 @@
       "sentry_breaker": "sentries trash breakers or deal damage: a sentry breaker is worth two actions",
       "sensor_breaker": "sensors only expose: half a point, so it is installed only for a run it opens",
       "gain_rate": "Black Budget's extra Cell on each later Gain, a little under two Gains' worth over a game",
-      "supply": "a point of reachable Containment the Foundation keeps, counting the discarded anomalies its Recoveries can re-secure: mills and frees count, and a mill that only stocks a Recovery deck's discard does not"
+      "supply": "a point of reachable Containment the Foundation keeps, counting the discarded anomalies its Recoveries can re-secure: mills and frees count, and a mill that only stocks a Recovery deck's discard does not",
+      "opportunity": "one point per point the Foundation's evaluation loses to the best use of the actions left this turn: the same scale, so a line that stops mid-turn is scored by what it can still take"
     }
   }
 }
