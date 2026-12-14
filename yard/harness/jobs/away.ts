@@ -129,7 +129,7 @@ export function startLine(m: Machine, p: AwayPlaces, runKey: string, argv: reado
     `if [ -n ${pid} ] && kill -0 ${pid} 2>/dev/null; then ` +
     `if [ "$(cat ${q(`${p.job}/run`)} 2>/dev/null)" = ${q(runKey)} ]; then echo attached; exit 0; fi; ` +
     `kill -TERM -- -${pid} 2>/dev/null; sleep 2; kill -KILL -- -${pid} 2>/dev/null; fi; ` +
-    `rm -f ${q(`${p.job}/exit`)}; echo ${q(runKey)} > ${q(`${p.job}/run`)}; ` +
+    `rm -f ${q(`${p.job}/exit`)} ${q(outThere)}; echo ${q(runKey)} > ${q(`${p.job}/run`)}; ` +
     `perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die' -- nohup ${m.priority.map(q).join(" ")} bash -c ${q(body)} > ${q(`${p.job}/log`)} 2>&1 < /dev/null & echo $! > ${q(`${p.job}/pid`)}; echo started`
   );
 }
@@ -229,16 +229,19 @@ async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const m = JSON.parse(raw) as Machine;
+  // The chunk's {out} is a file named for this start's process; there it is one file for the chunk, under the game's
+  // jobs/ as here (a fork tool finds the lab folder from it), so a start after a lost one finds the tool it started.
+  const chunkKey = `${chunk}-${createHash("sha256").update(dirname(out)).digest("hex").slice(0, 8)}`;
+  const p = placesOn(m, game, chunkKey);
+  const outThere = `${p.runs}/${game}/jobs/away/${chunkKey}.out.json`;
   const cmd = argv.slice(dash + 1);
-  const runKey = createHash("sha256").update(JSON.stringify([sha, cmd])).digest("hex").slice(0, 16);
-  const p = placesOn(m, game, `${chunk}-${createHash("sha256").update(dirname(out)).digest("hex").slice(0, 8)}`);
+  const runKey = createHash("sha256").update(JSON.stringify([sha, cmd.map((a) => (a === out ? "{out}" : a))])).digest("hex").slice(0, 16);
   const here = { yard, runs, node: process.execPath };
-  const mapped = awayArgv(cmd, here, p);
+  const mapped = awayArgv(cmd.map((a) => (a === out ? outThere : a)), here, p);
   if (!Array.isArray(mapped)) {
     console.error(`away: ${(mapped as { refused: string }).refused}`);
     return 2;
   }
-  const outThere = awayArgv([out], here, p) as string[];
   const argvThere = covered === undefined ? mapped : ["node", "harness/jobs/slots-run.ts", covered, "--", ...mapped];
   const say = (l: string) => console.log(`away (${m.name}): ${l}`);
 
@@ -258,7 +261,7 @@ async function main(argv: readonly string[]): Promise<number> {
     return 1;
   }
   const start = (): string | null => {
-    const r = sh(m, startLine(m, p, runKey, argvThere, { YARD_JOB_CHUNK: chunk, YARD_JOB_WORKERS: String(m.workers) }, outThere[0]!));
+    const r = sh(m, startLine(m, p, runKey, argvThere, { YARD_JOB_CHUNK: chunk, YARD_JOB_WORKERS: String(m.workers) }, outThere));
     if (r.code !== 0) return `the tool could not be started: ${(r.err || r.out).trim()}`;
     say(`${r.out.trim().split("\n").at(-1)} at ${sha.slice(0, 12)}: ${cmd.slice(1).join(" ").slice(0, 160)}`);
     return null;
@@ -306,7 +309,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const log = sh(m, `tail -c 20000 ${q(`${p.job}/log`)} 2>/dev/null`).out;
     process.stdout.write(hereText(log, here, p));
     if (s.code === 0) {
-      const res = sh(m, `cat ${q(outThere[0]!)} 2>/dev/null`);
+      const res = sh(m, `cat ${q(outThere)} 2>/dev/null`);
       if (res.code === 0 && res.out !== "") {
         mkdirSync(dirname(out), { recursive: true });
         writeFileSync(out, hereText(res.out, here, p));

@@ -166,6 +166,32 @@ describe("a measure on the box", () => {
     expect(cacheRows(join(runs, "toy", "lab", "toy-cache", "cache.jsonl"))).toBe(20);
   }, 120_000);
 
+  // Found on the box (2026-12-14): a start after a killed one restarted the tool there, since its command named this
+  // start's {out} file; it continued from its cache, but played again what it was playing.
+  it("finds the tool a killed start left running there and waits on it, starting nothing again", async () => {
+    rmLab();
+    const out = join(runs, "toy", "results", "T5", "r4", "p0.json");
+    mkdirSync(chunksFor(out), { recursive: true });
+    const wrapper = (pid: number) => {
+      const tmp = join(chunksFor(out), `toy.json.out.${pid}.tmp`);
+      const cmd = specOf(16, 150).chunks[0]!.cmd!.map((a) => (a === "{out}" ? tmp : a));
+      const w = spawn(process.execPath, [join(import.meta.dirname, "..", "..", "jobs", "away.ts"), "--machine", JSON.stringify(machine), "--game", "toy", "--chunk", "toy", "--yard", lane, "--runs", runs, "--sha", sha, "--out", tmp, "--", ...cmd], { cwd: lane, stdio: "ignore", env: process.env });
+      if (w.pid !== undefined) s.track(w.pid);
+      return { w, tmp };
+    };
+    const first = wrapper(111);
+    const jobs = join(machine.root, "jobs", "toy");
+    await until(() => cacheRows(join(machine.root, "runs", "toy", "lab", "toy-cache", "cache.jsonl")) >= 3, 30_000);
+    const pid = runningThere(jobs);
+    first.w.kill("SIGKILL");
+    const second = wrapper(222);
+    const code = await new Promise<number | null>((r) => second.w.on("close", r));
+    expect(code).toBe(0);
+    expect(JSON.parse(readFileSync(second.tmp, "utf8"))).toEqual({ tool: "toy", sum: Array.from({ length: 16 }, (_, i) => i * i).reduce((a, b) => a + b, 0), played: 16, cached: 0 });
+    const dir = readdirSync(jobs).find((d) => existsSync(join(jobs, d, "exit")) && Number(readFileSync(join(jobs, d, "pid"), "utf8")) === pid);
+    expect(dir).toBeDefined();
+  }, 120_000);
+
   it("stops the tool there by the id it recorded when the job's chunk is stopped here", async () => {
     rmLab();
     const out = join(runs, "toy", "results", "T5", "r3", "p0.json");
