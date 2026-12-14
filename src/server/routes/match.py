@@ -5,7 +5,8 @@ Endpoints for creating and managing game matches.
 """
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Request
-from typing import Optional
+from pydantic_core import to_jsonable_python
+from typing import Any, Optional
 import asyncio
 import os
 
@@ -1294,8 +1295,14 @@ async def submit_choice(
         success=True,
         message="Choice submitted",
         new_state=new_state,
-        events=[{'type': e.type.name, 'payload': e.payload} for e in events]
+        events=[{'type': e.type.name, 'payload': to_jsonable_python(e.payload, fallback=_name_of)} for e in events]
     )
+
+
+def _name_of(value: Any) -> str:
+    """A payload value JSON cannot carry, such as the effect function in the card
+    definition an ADD_TO_HAND event holds, sent as its name."""
+    return getattr(value, "__qualname__", type(value).__name__)
 
 
 @router.get("/{match_id}/choice")
