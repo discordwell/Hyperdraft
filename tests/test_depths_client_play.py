@@ -293,10 +293,10 @@ async def _what_the_client_reads():
 def test_the_client_reads_real_costs_and_how_each_card_plays():
     ids, sent, bots_view, *_ = _run(_what_the_client_reads())
     hand = {card.id: card for card in sent.hand}
-    cards = sent.mode_state["depths_cards"]
 
     assert hand[ids.raider].depths_cost == {"tc": 2, "sc": 0}
     assert hand[ids.lead].depths_cost == {"tc": 2, "sc": 1}
+    cards = sent.mode_state["depths_cards"]
     assert cards[ids.raider] == {"play": "deploy", "default_band": "SURFACE", "target": None}
     assert cards[ids.mine] == {"play": "mine", "default_band": "PERISCOPE", "target": None}
     assert cards[ids.lead]["play"] == "attach" and cards[ids.strike]["play"] == "cast"
