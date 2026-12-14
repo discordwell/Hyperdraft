@@ -16,7 +16,7 @@ from src.engine.types import (
     Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, new_id,
 )
 from src.engine.turn_state import _get_rng
-from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare, undamaged
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, heal_event, target_in_play, undamaged
 
 
 # =============================================================================
@@ -218,28 +218,15 @@ def acidic_swamp_ooze_battlecry(obj: GameObject, state: GameState) -> list[Event
 
 
 def shattered_sun_cleric_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Give a friendly minion +1/+1."""
-    # Find a random friendly minion (AI will need to target)
-    battlefield = state.zones.get('battlefield')
-    if not battlefield:
+    """Battlecry: Give the friendly minion the move names +1/+1."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
-
-    friendly_minions = []
-    for minion_id in battlefield.objects:
-        minion = state.objects.get(minion_id)
-        if minion and minion.controller == obj.controller and minion.id != obj.id:
-            if CardType.MINION in minion.characteristics.types:
-                friendly_minions.append(minion_id)
-
-    if friendly_minions:
-        target_id = _get_rng(state).choice(friendly_minions)
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={'object_id': target_id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'permanent'},
-            source=obj.id
-        )]
-
-    return []
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={'object_id': target.id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'permanent'},
+        source=obj.id
+    )]
 
 
 def novice_engineer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
@@ -348,7 +335,7 @@ IRONFORGE_RIFLEMAN = make_minion(
     battlecry=ironforge_rifleman_battlecry
 )
 
-SHATTERED_SUN_CLERIC = make_minion(
+SHATTERED_SUN_CLERIC = declare(make_minion(
     name="Shattered Sun Cleric",
     attack=3,
     health=2,
@@ -356,7 +343,7 @@ SHATTERED_SUN_CLERIC = make_minion(
     text="Battlecry: Give a friendly minion +1/+1.",
     rarity="Common",
     battlecry=shattered_sun_cleric_battlecry
-)
+), PlaySpec(target=TargetSpec(side="friendly")))
 
 WOLFRIDER = make_minion(
     name="Wolfrider",
@@ -1408,15 +1395,13 @@ MAD_SCIENTIST = make_minion(
 # =============================================================================
 
 def earthen_ring_farseer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Restore 3 Health to a random friendly character."""
-    # Simplified: heal friendly hero
-    return [Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'player': obj.controller, 'amount': 3},
-        source=obj.id
-    )]
+    """Battlecry: Restore 3 Health to the character the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [heal_event(target, 3, obj.id)]
 
-EARTHEN_RING_FARSEER = make_minion(
+EARTHEN_RING_FARSEER = declare(make_minion(
     name="Earthen Ring Farseer",
     attack=3,
     health=3,
@@ -1424,7 +1409,7 @@ EARTHEN_RING_FARSEER = make_minion(
     text="Battlecry: Restore 3 Health.",
     rarity="Common",
     battlecry=earthen_ring_farseer_battlecry
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 JUNGLE_PANTHER = make_minion(
     name="Jungle Panther",
@@ -1810,29 +1795,17 @@ SPELLBREAKER = make_minion(
 )
 
 def dark_iron_dwarf_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Give a minion +2 Attack this turn."""
-    battlefield = state.zones.get('battlefield')
-    if not battlefield:
+    """Battlecry: Give the minion the move names +2 Attack this turn."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={'object_id': target.id, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'end_of_turn'},
+        source=obj.id
+    )]
 
-    friendly_minions = []
-    for minion_id in battlefield.objects:
-        minion = state.objects.get(minion_id)
-        if minion and minion.controller == obj.controller and minion.id != obj.id:
-            if CardType.MINION in minion.characteristics.types:
-                friendly_minions.append(minion_id)
-
-    if friendly_minions:
-        target_id = _get_rng(state).choice(friendly_minions)
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={'object_id': target_id, 'power_mod': 2, 'toughness_mod': 0, 'duration': 'end_of_turn'},
-            source=obj.id
-        )]
-
-    return []
-
-DARK_IRON_DWARF = make_minion(
+DARK_IRON_DWARF = declare(make_minion(
     name="Dark Iron Dwarf",
     attack=4,
     health=4,
@@ -1840,7 +1813,7 @@ DARK_IRON_DWARF = make_minion(
     text="Battlecry: Give a minion +2 Attack this turn.",
     rarity="Common",
     battlecry=dark_iron_dwarf_battlecry
-)
+), PlaySpec(target=TargetSpec()))
 
 def defender_of_argus_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     """Battlecry: Give adjacent minions +1/+1 and Taunt."""
