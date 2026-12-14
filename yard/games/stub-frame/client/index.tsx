@@ -21,6 +21,7 @@ import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
 import { game } from "../../../harness/scaffold/content/index.ts";
 import { audioOf } from "./audio.ts";
 import { FACE, skins } from "./skin.tsx";
+import { BoxTheatre, WobbleTheatre } from "./theatre.tsx";
 
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -105,7 +106,9 @@ const client: GameClient<Shape> = {
   // A few sounds and a bed for each kind of place, drawn in code, for the heard check and the browser's sound spec.
   audio: audioOf(game),
   // The dress spec reads this fixture's own dress and its step past the line (packages/shell/gfx/input/dress.spec.ts).
-  hooks: () => ({ dressPlants: true }),
+  // The stage contract spec reads the 3D stages its page opens by `?theatre=` and the plant it must catch
+  // (packages/shell/gfx/input/stage-contract.spec.ts; theatre.tsx).
+  hooks: () => ({ dressPlants: true, stageTheatres: ["boxes"], stagePlant: "wobble" }),
 };
 
 // ---------------------------------------------------------------------------
@@ -168,6 +171,15 @@ const ownOps: GameClient<Shape> = {
 /** The planted pages by name. */
 export const planted = { "own-cost": ownCost, "own-ops": ownOps } as const;
 
-const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : null;
+/**
+ * `?theatre=boxes`: the fight drawn on a 3D stage of the fixture's own (theatre.tsx), as a game whose stage was built
+ * outside its round draws it; the stage's contract is held there (packages/shell/gfx/input/stage-contract.spec.ts).
+ */
+const boxes: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: BoxTheatre } };
+/** `?theatre=wobble`: the contract's plant, the boxes turned by the browser's own clock (theatre.tsx). */
+const wobble: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: WobbleTheatre } };
+const THEATRES: Readonly<Record<string, GameClient<Shape>>> = { boxes, wobble };
+
+const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : (THEATRES[params?.get("theatre") ?? ""] ?? null);
 
 export default defineGame<Shape>(plantedByAddress ?? client);

@@ -101,8 +101,11 @@ now; the board lists each as the action `{ t: "mech", id, payload }` (key `mech:
 actions, and none ends the day. `hub.apply(sim, r, payload)` writes the run (a card's tier with `raiseTier`, gold) and
 returns the module's run state. The board's view carries `hub: [{ key, by, name, price }]` (absent when none), the text
 game lists them ("Between fights") and names each "name (price)", a run log records and replays them as any action, and
-the sim's run policy takes the first listed before anything else. A risk module's menu and apply run under the L62
-comparison of the defining module's run state.
+the sim's run policy takes the first listed before anything else. A module whose offers a player may leave (a gift with
+a price) says so with `hub.leave` (HX-b, ask T3-hub-refuse), optionally with `worth(game, payload)` in health a fight:
+the run policy then takes an offer only where its worth is above 0, the best first, and the lookahead weighs each
+listed offer against leaving it (the run policy's best action that is no module act) on the same futures. A risk
+module's menu and apply run under the L62 comparison of the defining module's run state.
 
 ### A card's words (`cardText`)
 
@@ -527,3 +530,19 @@ Each is absent on the first game's modules, so its play and words are unchanged;
   T3-lose-for-run).
 - **A foe at 0 that stays**: the probe fells a room through `defeatEnemies` where the defining module keeps foes at 0,
   so its walks run on such a game (asks beast T4-cleared-stays, T4-held-falls-masked; `yard/harness/test/contract-stays.test.ts`).
+
+## What HX-b added (harness unit HX, builder B)
+
+Each is absent on the first game's modules, so its play and words are unchanged; `mechanic.contract` holds each to be a
+function where stated.
+
+- **`fellToWin(es, s)`** (built at last-train's T4; ask last-train T4-fell-to-win): the foes whose fall alone wins the
+  fight where the module's rules end it before every foe falls; carried on the observation as `EncounterView.fellToWin`
+  and said by the text game's goal line.
+- **`cardWorth(game, card, upgraded)`** (ask beast T5-run-blind): what one play of a card does through the module's
+  operations, in the leaf's unit; the run policy weighs it as it weighs `relicWorth` (`packages/sim/test/card-worth.test.ts`).
+- **`hub.leave`, with an optional `worth(game, payload)`** (ask only-skating T3-hub-refuse): the module's offers between
+  fights are ones a player may leave; the run policy takes one only where its worth is above 0, and the lookahead weighs
+  each against leaving it (`packages/sim/test/hub-leave.test.ts`).
+- **`CountDef.standsIn`** (ask last-train T4-counts-reading): the cases whose fights alone a count stands in (a boss's own
+  count); `content.counts-explained` lists such a count apart when no run met those fights.

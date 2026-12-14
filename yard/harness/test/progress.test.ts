@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { type Progress, chunksOfOut, measuresNow, progressLines, progressOf, readProgress } from "../run/progress.ts";
+import { type Progress, chunksOfOut, jobProgressAt, measuresNow, progressLines, progressOf, readProgress } from "../run/progress.ts";
 
 const root = mkdtempSync(join(tmpdir(), "yard-hw-progress-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -57,5 +57,19 @@ describe("where a measure stands, in lines", () => {
     const lines = measuresNow(dir, [], NOW);
     expect(lines[0]).toBe("- discover:growth: 199 of 200 chunks done (12 from the cache); oldest running growth:temper:1990-1999 (with Temper, seeds 1990 to 1999) for 5.2 h (lab/growth.progress.json)");
     expect(lines.some((l) => l.includes("census"))).toBe(false);
+  });
+});
+
+// Harness unit HX (HX-4): a job's own progress file moved beside its chunks' folder; a job a runner from before started
+// and still running across the merge is read where it writes.
+describe("a job's own progress file", () => {
+  it("is read beside its chunks, or inside them for a job started before the move", () => {
+    const chunks = join(root, "moved", "jobs", "T5", "r1", "gate", "abc");
+    mkdirSync(chunks, { recursive: true });
+    expect(jobProgressAt(chunks)).toBe(`${chunks}.progress.json`);
+    writeFileSync(join(chunks, "progress.json"), "{}");
+    expect(jobProgressAt(chunks)).toBe(join(chunks, "progress.json"));
+    writeFileSync(`${chunks}.progress.json`, "{}");
+    expect(jobProgressAt(chunks)).toBe(`${chunks}.progress.json`);
   });
 });

@@ -327,8 +327,8 @@ describe("processes", () => {
   });
 });
 
-// The bench before the loop (BUILD.md N4a, DESIGN 2.5, L86): the budget is scaled for load from outside the harness
-// only, at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
+// The bench before the loop (BUILD.md N4a, DESIGN 2.5, L86): the budget is scaled for the machine's load outside the
+// stage's own lanes (other games' jobs among it since harness unit HX), at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
 // and the load split is given; the loop's own tests take 4.5 s against a budget of 3 s.
 describe("the bench before the loop", () => {
   // The memory a test means: the machine these tests run on may itself be short of it.
@@ -347,7 +347,7 @@ describe("the bench before the loop", () => {
     unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
   };
 
-  it("a loop slowed by its own tests, on a machine the harness itself loads, still fails at its own budget", async () => {
+  it("a loop slowed by its own tests, on a machine its own lanes load, still fails at its own budget, read twice", async () => {
     const s = fresh();
     await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 });
     slowStage(s);
@@ -366,7 +366,7 @@ describe("the bench before the loop", () => {
     const r = await end(s, "A3");
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     expect(r.lines.join("\n")).toMatch(/budget scale: 2\.00 \(100% of the busy cores are from outside; capped at 2\)/);
-    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for the machine's load outside this stage\)/);
   });
 
   // HC (2026-12-08): a loop past its budget on a machine others loaded sent the stage to a fix round, whose agents
@@ -379,7 +379,7 @@ describe("the bench before the loop", () => {
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     expect(codes(r.faults)).toEqual(["machine.loaded"]);
-    expect(r.faults[0]!.message).toMatch(/ran past its budget of 6 s \(3 s, scaled for load from outside the harness\).*the machine's fault, not the stage's/);
+    expect(r.faults[0]!.message).toMatch(/ran past its budget of 6 s \(3 s, scaled for the machine's load outside this stage\).*the machine's fault, not the stage's/);
     expect(machineOnly(r)).toBe(true);
     expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
   });
@@ -465,7 +465,11 @@ describe("the bench before the loop", () => {
     slowStage(t);
     const slow = await end(t, "A3");
     expect(slow.state).toBe("failed");
-    expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
+    // Past the stretched budget, and on fewer workers than it asked for when read again: the lock did not grant them,
+    // the machine's fault and no round's (harness unit HX, gap 1).
+    expect(codes(slow.faults)).toEqual(["machine.lock-grant"]);
+    expect(slow.faults[0]!.message).toMatch(/read twice, and the second time a step still ran on 2 times fewer workers than it asked for/);
+    expect(machineOnly(slow)).toBe(true);
   });
 
   it("a play copy's build a killed end left running is stopped by the next end, which leaves no record", async () => {

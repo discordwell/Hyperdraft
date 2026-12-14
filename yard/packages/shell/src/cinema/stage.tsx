@@ -3,7 +3,6 @@ import { type Cinema, unavailable, world } from "./scene.tsx";
 import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
-import { sample } from "../stage/rig.ts";
 import { levelOf } from "../stage/level.ts";
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -39,7 +38,7 @@ export function makeStage(style:Cinema) {
       scene.size(current.scale);
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        const pose = sample(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
+        const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + (pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0));
         let hit = pose.flash ? 1 : 0, guard = 0;

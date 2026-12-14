@@ -10,6 +10,7 @@
 
 import { rmSync } from "node:fs";
 import { Worker } from "node:worker_threads";
+import type { FenceLeast } from "@yard/sim";
 import { ChunkStuck, ProgressFile, chunkNamed, chunksDir, keepChunk } from "@yard/sim";
 import { lease } from "../../lock/src/index.ts";
 import type { Lease } from "../../lock/src/index.ts";
@@ -25,9 +26,10 @@ type Reply = { readonly index: number; readonly ok: true; readonly result: unkno
 export const DEFAULT_WORKERS = 4;
 
 /** What a pool's progress file is: its path (or null to read it in memory), the tool's name and the game's. */
-export type PoolProgress = { readonly file: string | null; readonly tool: string; readonly game: string };
+export type PoolProgress = { readonly file: string | null; readonly tool: string; readonly game: string; readonly least?: FenceLeast };
 
-type Item = { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void; chunk?: number; file?: string };
+/** `part`: the job plays only what a cache lacked of a chunk, so its time is no fellow of a chunk played whole. */
+type Item = { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void; chunk?: number; file?: string; part?: boolean };
 
 export class Pool {
   private readonly threads: Worker[] = [];
@@ -136,7 +138,7 @@ export class Pool {
   private chunkEnded(item: Item, ms: number | null): void {
     if (this.progress === null || item.chunk === undefined) return;
     if (ms === null) this.progress.drop(item.chunk);
-    else this.progress.end(item.chunk, ms / 1000);
+    else this.progress.end(item.chunk, ms / 1000, item.part !== true);
     if (item.file !== undefined) rmSync(item.file, { force: true });
   }
 
@@ -160,10 +162,10 @@ export class Pool {
   }
 
   /** Plays a job on a worker (or here, with no workers): its result and the thread-milliseconds it took. */
-  private playTimed<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<{ result: JobMap[K][1]; ms: number }> {
+  private playTimed<K extends JobKind>(kind: K, input: JobMap[K][0], part = false): Promise<{ result: JobMap[K][1]; ms: number }> {
     const job = { kind, input } as Job;
     if (this.workers === 0) {
-      const item: Item = { job, resolve: () => {}, reject: () => {} };
+      const item: Item = { job, resolve: () => {}, reject: () => {}, part };
       this.chunkStarted(item);
       const t0 = performance.now();
       return runJob(job).then((r) => {
@@ -174,7 +176,7 @@ export class Pool {
       });
     }
     return new Promise<{ result: unknown; ms: number }>((resolve, reject) => {
-      this.queue.push({ job, resolve, reject });
+      this.queue.push({ job, resolve, reject, part });
       this.pump();
     }) as Promise<{ result: JobMap[K][1]; ms: number }>;
   }
@@ -196,9 +198,9 @@ export class Pool {
     const missing = which.filter((_, n) => !cache.has(keys[n]!));
     this.cached += which.length - missing.length;
     for (const k of keys) if (cache.has(k)) this.cachedSeconds += cache.costOf(k) / 1000;
-    if (missing.length === 0) this.progress?.fromCache(keys.reduce((n, k) => n + cache.costOf(k), 0) / 1000);
+    if (missing.length === 0) this.progress?.fromCache();
     if (missing.length > 0) {
-      const played = await this.playTimed("lab", { ...job, only: missing });
+      const played = await this.playTimed("lab", { ...job, only: missing }, missing.length < which.length);
       missing.forEach((idx, n) => cache.put(keyOf(idx), played.result[n], played.ms / missing.length));
     }
     return keys.map((k) => cache.get(k) as FightOut);
@@ -212,7 +214,7 @@ export class Pool {
     const key = Cache.key([this.salt, kind, input]);
     if (cache.has(key)) {
       this.cachedSeconds += cache.costOf(key) / 1000;
-      this.progress?.fromCache(cache.costOf(key) / 1000);
+      this.progress?.fromCache();
       return Promise.resolve(cache.get(key) as JobMap[K][1]);
     }
     return this.playTimed(kind, input).then((x) => {

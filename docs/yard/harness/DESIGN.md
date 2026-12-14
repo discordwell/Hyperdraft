@@ -979,7 +979,7 @@ No stage has a token budget (L3).
 
 | Budget | Value | Held by |
 |---|---|---|
-| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
+| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, for every load but the stage's own lanes' (other games' measuring jobs among it; harness unit HX), and by at most 2†. | The loop fails over its budget (L86). A loop slowed by its own tests earns no longer budget. A loop past its budget on a machine the bench did not read as loaded past its cap is read once more; past it twice on fewer workers than it asked for, or a step whose worker died with no failing test, is the machine's (`machine.lock-grant`, `machine.worker-signal`) and holds the stage (2.8). |
 | A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |
@@ -1100,14 +1100,17 @@ floor; more than 20%† of image requests failing in a batch (art pauses, and
 the game goes on with drawn stand-ins for cards and relics only); the
 harness's own process tree holding the machine above its slots for 20
 minutes†; an API that does not come back after the prefix's probes; a deploy
-or other confirmed action; a stage's end refused by the machine alone (a loop
-past its budget while the bench reads the machine as loaded from outside at
-its cap, or past the wait for the worker lock a budget forgives; a lane whose
-packages do not install), or a gate whose checks examined nothing for records
-it could not make (2.6). That last opens no fix round, since the work was not
-at fault: the stage waits at its gate, and the halt names the one command that
+or other confirmed action; or a gate whose checks examined nothing for records
+it could not make (2.6). That opens no fix round, since the work was not at
+fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
---regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a
+--regate <stage> --why "<what freed the machine>"`. A stage's end refused by the
+machine alone (a loop past its budget while the bench reads the machine as
+loaded at its cap, or twice on a thin grant; a worker that died with no failing
+test; past the wait for the worker lock a budget forgives; a lane whose packages
+do not install) halts nothing and opens no round: the stage holds at its gate
+with the reason, and the next advance ten minutes or more later reads its end
+again by itself (harness unit HX); the regate reads it at once. Twice the game's plan in agent-hours sends a
 message and does not halt (2.5).
 
 **The restart job.** Only a session can launch a workflow, and a wake-up set

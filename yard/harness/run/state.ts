@@ -291,7 +291,14 @@ const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v
  * Both empty: a defect of the lane's own, for a look round. The shapes' result schema (brief/common.js `OPEN`) requires
  * both fields; a result written before they existed reads as the lane's own.
  */
-export type OpenItem = { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: string | null };
+export type OpenItem = {
+  readonly what: string;
+  readonly worst: number;
+  readonly asks: readonly string[];
+  readonly band: string | null;
+  /** The band's faults it covers, each by its code or its code and path (`content.count-shows-nothing dares`). */
+  readonly faults?: readonly string[];
+};
 
 /**
  * The `worst` of a defect a player cannot go on past: a fight with no end, a blank page, a control that does nothing
@@ -427,15 +434,27 @@ export function placeOpen(items: readonly OpenItem[], filed: readonly FiledAsk[]
   };
 }
 
+/** A band's fault as an item names it: its code, and its code and path. */
+export type BandFault = { readonly code: string; readonly path: string };
+
+/** Whether an item's `faults` name a fault: by its code alone, or by its code and path. */
+export const namesFault = (named: readonly string[], f: BandFault): boolean => named.some((n) => n === f.code || n === `${f.code} ${f.path}`);
+
 /**
  * The failed bands a gate holds for the harness: each named by at least one item that waits on asks to the harness
- * (`onHarness`) and by no item that is the band's own work (`banded`). Their asks, each once, in the items' order.
+ * (`onHarness`), by no item that is the band's own work (`banded`), and with every fault the band read named by one of
+ * those items' `faults` (`faultsOf`). Today's hold trusted the items (the HW check's "not held" 3): a fault no item
+ * named waited on asks that could not mend it. Such a band is the round's (`unnamed`, with the faults). Their asks,
+ * each once, in the items' order.
  */
-export function bandsOnHarness(placed: Pick<Placed, "onHarness" | "banded">): { readonly bands: readonly string[]; readonly asks: readonly string[] } {
+export function bandsOnHarness(placed: Pick<Placed, "onHarness" | "banded">, faultsOf: (band: string) => readonly BandFault[] = () => []): { readonly bands: readonly string[]; readonly asks: readonly string[]; readonly unnamed: readonly { readonly band: string; readonly faults: readonly BandFault[] }[] } {
   const own = new Set(placed.banded.map((d) => d.band));
-  const bands = [...new Set(placed.onHarness.map((d) => d.band!))].filter((b) => !own.has(b));
+  const named = (b: string): readonly string[] => placed.onHarness.filter((d) => d.band === b).flatMap((d) => d.faults ?? []);
+  const candidates = [...new Set(placed.onHarness.map((d) => d.band!))].filter((b) => !own.has(b));
+  const unnamed = candidates.map((b) => ({ band: b, faults: faultsOf(b).filter((f) => !namesFault(named(b), f)) })).filter((u) => u.faults.length > 0);
+  const bands = candidates.filter((b) => !unnamed.some((u) => u.band === b));
   const asks = [...new Set(placed.onHarness.filter((d) => bands.includes(d.band!)).flatMap((d) => d.asks))];
-  return { bands, asks };
+  return { bands, asks, unnamed };
 }
 
 /** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */
@@ -447,7 +466,8 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
   const open: OpenItem[] = Array.isArray(r["open"])
     ? r["open"].map(obj).map((x) => {
         const band = typeof x["band"] === "string" ? x["band"].trim() : "";
-        return { what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]), band: band === "" ? null : band };
+        const faults = strings(x["fault"]).map((f) => f.trim()).filter((f) => f !== "");
+        return { what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]), band: band === "" ? null : band, ...(faults.length > 0 ? { faults } : {}) };
       })
     : [];
   const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
@@ -1158,9 +1178,11 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // harness's reading (harness unit HW, gap 1). With no other band out, the stage holds at its gate until the asks are
   // answered (below the band ceiling, where a round would otherwise open); beside a band of the lane's own, the round
   // opens for that band alone.
-  const held = bandsOnHarness(placed);
+  const faultsOf = (band: string): readonly BandFault[] => (input.file?.verdicts.find((v) => v.check === band)?.faults ?? []).map((f) => ({ code: f.code, path: f.path ?? "" }));
+  const held = bandsOnHarness(placed, faultsOf);
   const own = reading.bands.filter((b) => !held.bands.includes(b.check));
   if (held.bands.length > 0) tx.log("listed", `on-harness|${id}|r${r}`, { stage: id, round: r, bands: held.bands, asks: held.asks, why: "every open fault of these bands waits on asks to the harness" });
+  if (held.unnamed.length > 0) tx.log("listed", `unnamed-faults|${id}|r${r}`, { stage: id, round: r, bands: held.unnamed.map((u) => ({ band: u.band, faults: u.faults.map((f) => `${f.code}${f.path ? ` ${f.path}` : ""}`) })), why: "a fault of a band no item that waits on the harness names is the band round's work" });
   if (held.bands.length > 0 && own.length === 0 && (g.loop === "tuning" || L.band < g.fix.length)) return holdOnAsks(s, tx, id, held);
   const opens: Reading = { ...reading, bands: own };
   if (opens.bands.length > 0) {
@@ -1168,7 +1190,8 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
     if (L.band < g.fix.length) {
       L.band += 1;
-      return nextRound(s, tx, id, "band", `${bandWhy(opens, placed.banded)}${held.bands.length > 0 ? `; ${held.bands.join(", ")} wait${held.bands.length === 1 ? "s" : ""} on the harness (ask${held.asks.length === 1 ? "" : "s"} ${held.asks.join(", ")}), no round's work` : ""}`);
+      const unnamed = held.unnamed.map((u) => `${u.band}'s ${u.faults.map((f) => `${f.code}${f.path ? ` ${f.path}` : ""}`).join(", ")}, which no item that waits on the harness names`);
+      return nextRound(s, tx, id, "band", `${bandWhy(opens, placed.banded)}${unnamed.length > 0 ? `; ${unnamed.join("; ")}` : ""}${held.bands.length > 0 ? `; ${held.bands.join(", ")} wait${held.bands.length === 1 ? "s" : ""} on the harness (ask${held.asks.length === 1 ? "" : "s"} ${held.asks.join(", ")}), no round's work` : ""}`);
     }
   }
   if (reading.bands.length > 0) {

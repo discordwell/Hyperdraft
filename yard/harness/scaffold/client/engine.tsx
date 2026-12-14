@@ -35,7 +35,7 @@ export type Dug = { readonly col: number; readonly what: CellKind };
  * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step.
  */
 export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "scene" };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
 
 /** What the views draw from (Slice.model). */
 export type Model = {

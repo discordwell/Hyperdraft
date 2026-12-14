@@ -5599,10 +5599,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.pool-feels-limited-census",
-      "told": "A game's card pool is broad enough that a player does not feel its limits within a few runs."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5616,10 +5614,8 @@
     "scope": "game:delve",
     "alone": "A verdict on this game's build.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.miner-pool-tight",
-      "told": "Block world's pool, as played, is well balanced and too small."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5632,10 +5628,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.runs-feel-samey-census",
-      "told": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6047,10 +6041,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-cruise-after-online-census",
-      "told": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online."
+      "kind": "check",
+      "id": "balance.no-cruise"
     },
     "proposed": []
   },
@@ -6318,10 +6310,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.run-does-not-repeat-its-cards-census",
-      "told": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6334,10 +6324,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.pool-seen-per-run-census",
-      "told": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's."
+      "kind": "check",
+      "id": "content.pool-seen-census"
     },
     "proposed": []
   },
@@ -6350,10 +6338,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.cannot-count-on-a-card-census",
-      "told": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6367,10 +6353,8 @@
     "scope": "game:delve",
     "alone": "He names this game as one of the worst; the other two named games have their own runs.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.block-world-pool-too-narrow-census",
-      "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6383,10 +6367,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.relics-vary-as-cards-do-census",
-      "told": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
