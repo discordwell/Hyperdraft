@@ -278,8 +278,8 @@ async def _what_the_client_reads():
 
         sent = session.get_client_state(human)
         bots_view = session.get_client_state(bot)
-        for card_id, host_id in ((reroute.id, None), (crew.id, host.id), (tube.id, host.id)):
-            assert (await session.handle_action(_play(human, card_id, host_id)))[0]
+        played = [await session.handle_action(_play(human, card_id, host_id))
+                  for card_id, host_id in ((reroute.id, None), (crew.id, host.id), (tube.id, host.id))]
         in_play = session.get_client_state(human)
         used = await session.handle_action(PlayerActionRequest(
             action_type="DEPTHS_ACTIVATE_ABILITY", player_id=human, source_id=reroute.id, ability_index=0,
@@ -287,7 +287,7 @@ async def _what_the_client_reads():
         after = session.get_client_state(human)
         ids = SimpleNamespace(raider=raider.id, lead=lead.id, mine=mine.id, strike=strike.id,
                               reroute=reroute.id, crew=crew.id, tube=tube.id, host=host.id)
-        return ids, sent, bots_view, in_play, used, after
+        return ids, sent, bots_view, played, in_play, used, after
 
 
 def test_the_client_reads_real_costs_and_how_each_card_plays():
@@ -308,8 +308,10 @@ def test_the_client_reads_real_costs_and_how_each_card_plays():
 
 
 def test_the_client_reads_abilities_attachments_and_charges():
-    ids, _sent, _bots_view, in_play, used, after = _run(_what_the_client_reads())
+    ids, _sent, _bots_view, played, in_play, used, after = _run(_what_the_client_reads())
     cards = in_play.mode_state["depths_cards"]
+
+    assert [answer[0] for answer in played] == [True, True, True]
 
     assert [(a["index"], a["cost"], a["targets"], a["used"]) for a in cards[ids.reroute]["abilities"]] == [
         (0, {"tc": 2, "sc": 0}, 0, False),
