@@ -338,8 +338,14 @@ export function readSeen(game: Game, played: readonly SeenRun[], stamp: SeenStam
   const relicGroup = (id: string): RelicKind | null => (relicDefs[id] === undefined ? null : relicDefs[id]!.rarity === "boss" ? "boss" : "other");
   const cardSlots = namedSlots(runs, "cards");
   const relicSlots = namedSlots(runs, "relics");
-  const cardIds = Object.keys(defs).filter((id) => cardGroup(id) !== null);
-  const relicIds = Object.keys(relicDefs);
+  // A thing only a named slot ever shows (the third game's opening relics) is the slot's, not the draw's: left out of
+  // its group's pool, so the draw is not read as showing it in no run.
+  const drawnIds = (of: "cards" | "relics", slots: Map<string, Set<string>>) => new Set(runs.flatMap((r) => r[of].filter((o) => !slots.has(o.s)).flatMap((o) => o.ids)));
+  const slotOnly = (slots: Map<string, Set<string>>, drawn: Set<string>) => new Set([...slots.values()].flatMap((ids) => [...ids]).filter((id) => !drawn.has(id)));
+  const cardSlotOnly = slotOnly(cardSlots, drawnIds("cards", cardSlots));
+  const relicSlotOnly = slotOnly(relicSlots, drawnIds("relics", relicSlots));
+  const cardIds = Object.keys(defs).filter((id) => cardGroup(id) !== null && !cardSlotOnly.has(id));
+  const relicIds = Object.keys(relicDefs).filter((id) => !relicSlotOnly.has(id));
   const cards = Object.fromEntries(RARITIES.map((r) => [r, readGroup(runs, "cards", r, { ids: cardIds.filter((id) => cardGroup(id) === r), groupOf: cardGroup }, new Set(cardSlots.keys()), r === "common" ? null : line, reference.cards[r])])) as Record<Rarity, SeenReading>;
   const relics: Partial<Record<RelicKind, SeenReading>> = {};
   for (const k of RELIC_KINDS) {

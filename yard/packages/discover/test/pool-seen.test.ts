@@ -64,3 +64,18 @@ describe("the source of an offer", () => {
     expect(sources.has("boss"), [...sources].join(", ")).toBe(true);
   }, 300_000);
 });
+
+describe("a thing only a named slot shows", () => {
+  it("is the slot's, left out of its group's pool", async () => {
+    const game = await loadGame(gameRefOf("stub"));
+    const relics = Object.keys(game.content.relics);
+    if (relics.length < 3) return;
+    const [a, b, c] = relics as [string, string, string];
+    const run = (seed: number): SeenRun => ({ seed, result: "won", act: 3, cards: [], relics: [{ a: 1, s: "opening", ids: [a] }, { a: 1, s: "eliteRelic", ids: [seed % 2 === 0 ? b : c] }], revived: 0, closed: 0 });
+    const m = readSeen(game, [run(1), run(2), run(3), run(4)], STAMP, 0.67, REF);
+    const kind = (game.content.relics as Record<string, { rarity: string }>)[a]!.rarity === "boss" ? "boss" : "other";
+    expect(m.perRelic.some((t) => t.id === a)).toBe(false);
+    expect(m.relics[kind]!.chanceMin).toBeGreaterThan(0);
+    expect(m.slots.map((x) => x.source)).toEqual(["opening"]);
+  });
+});
