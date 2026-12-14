@@ -1,9 +1,9 @@
 // What the last finished run of a measure took, read from the lab's files without playing anything (harness unit HY-b,
-// gap 1b): the runner prices a job of the same tool for the same game by it (builder A's estimate and wall budget),
-// where before every tool was priced at one flat figure. The timing file is what the tool wrote as it ended done (sim
-// progress.ts `Timing`); a run made before timing files has only its progress file, whose fence keeps the quartiles of
-// the chunks played whole, and is read from them, said as such. The times are the chunks' own wherever they ran: the
-// reading names the machine, and the runner scales by that machine's speed.
+// gap 1b): a gate's job is priced by the last run of the same tool for the same game (builder A's estimate and wall
+// budget), where before every tool was priced at one flat figure. The timing file is what the tool wrote as it ended done
+// (sim progress.ts `Timing`); a run made before timing files has only its progress file, whose fence keeps the quartiles
+// of the chunks played whole, and is read from them, said as such. The times are the chunks' own wherever they ran: the
+// reading names the machine, and the job scales by that machine's speed.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
