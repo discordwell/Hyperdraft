@@ -23,3 +23,10 @@ screen/page/words/art/audio checks and the research tools. Plan: yard/notes/harn
 - registry.test.ts mended (t made first, t?.remove()); plant in yard-hx-scratch/c/slowhook: before = HookTimeoutError +
   TypeError; after = HookTimeoutError alone. loops/steps.ts reads "Hook timed out" (A's part handles a later throw).
 - next: asks T6-train-figure/T6-train-stage, T7-rest-seen etc.
+- d24c9b61b A1-text-intro/T5-text-intro: protocol renderIntro + play.ts prints the pack's intro; scaffold intro moved into
+  its pack (core Content.intro), client/intro.ts reads it. Test protocol/test/intro.test.ts.
+- 5d15dbb85 + fixes: T6-train-stage parts 1,3,5 (riders via StageFigure.rides + director.sampleOf; DefeatLook/EnterLook
+  slides; PlateModel.mark; StageScene.marked brackets). Not built: (2) a blow's y-travel, (4) the row fit (the game's
+  client layout at its T7). Contract spec now reads stageTheatres/stagePlant from game hooks (no-game test).
+- Box: typecheck 45 clean; shell 71 files/408 tests; scaffold client 8/17; protocol 46 files with properties.test 2
+  failing under 3 workers, passing alone (load).
