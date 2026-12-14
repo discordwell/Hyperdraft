@@ -247,13 +247,15 @@ def answer_open_choices(game: Game) -> tuple[list[Event], list[dict[str, Any]]]:
         ok, _reason, answered = game.submit_choice(choice.id, choice.player, picked)
         if not ok:
             break
-        labels = {option["id"]: option.get("label") for option in choice.options if isinstance(option, dict)}
         kind = choice_kind(choice)
+        labels = {option.get("id"): option.get("label") for option in choice.options if isinstance(option, dict)}
         answers.append({
             "player": choice.player,
             "kind": kind.value if kind else choice.choice_type,
             "prompt": choice.prompt,
-            "chosen": [labels.get(i, i) for i in chosen_ids(choice, picked)],
+            # A Pokémon choice names its options; another set's (Beyond
+            # Ravnica's) is recorded as answered.
+            "chosen": [labels.get(i, i) for i in chosen_ids(choice, picked)] if kind else list(picked),
         })
         events.extend(answered)
     return events, answers

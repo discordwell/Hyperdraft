@@ -4,12 +4,13 @@ import subprocess
 import sys
 
 from src.cards.pokemon.sv_starter import LAPRAS, PIDGEY, SWITCH
-from src.engine.types import Characteristics, ZoneType
+from src.engine.types import Characteristics, PendingChoice, ZoneType
 from src.engine.pokemon_legal_actions import (
     legal_pokemon_actions,
     validate_pokemon_action,
 )
 from scripts.play.pokemon_codex_match import (
+    answer_open_choices,
     apply_action_id,
     current_packet,
     initialize_referee,
@@ -162,3 +163,32 @@ def test_the_referee_answers_a_trainers_choice_with_the_cards_pick():
     assert pidgey.id in bench.objects
     assert entry["engine_ok"] is True
     assert [(c["player"], c["kind"], c["chosen"]) for c in entry.get("choices", [])] == [(seat, "switch", ["Lapras"])]
+
+
+def test_the_referee_answers_another_sets_choice_or_leaves_it_open():
+    """A Beyond Ravnica choice carries plain option strings and a single
+    heuristic pick, a target id or an index. The referee answers one it can
+    answer and leaves the other open, as before, and does not stop."""
+    referee = _referee()
+    game = referee.game
+    seat = referee.player_ids[0]
+    answered = []
+
+    def plain_choice(pick):
+        return PendingChoice(
+            choice_type="pkm_target_choice", player=seat, prompt="Choose a target.", options=["t-one", "t-two"],
+            source_id="brv", callback_data={"heuristic_pick": pick,
+                                            "handler": lambda choice, selected, state: answered.append(selected) or []})
+
+    game.state.pending_choice = plain_choice("t-two")
+    _events, answers = answer_open_choices(game)
+
+    assert answered == [["t-two"]]
+    assert game.state.pending_choice is None
+    assert answers == [{"player": seat, "kind": "pkm_target_choice", "prompt": "Choose a target.", "chosen": ["t-two"]}]
+
+    stuck = game.state.pending_choice = plain_choice(1)
+    _events, answers = answer_open_choices(game)
+
+    assert answers == []
+    assert game.state.pending_choice is stuck

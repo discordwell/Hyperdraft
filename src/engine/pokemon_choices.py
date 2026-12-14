@@ -105,7 +105,7 @@ def _each_once(choice: PendingChoice, selected: list[Any]) -> tuple[bool, str]:
 def chosen_ids(choice: PendingChoice, selected: list[Any]) -> list[str]:
     """The option ids an answer names: an option dict by its id, an int by
     its index, an id as it is."""
-    ids = [option["id"] for option in choice.options]
+    ids = [option.get("id") if isinstance(option, dict) else option for option in choice.options]
     out = []
     for item in selected:
         if isinstance(item, dict):
@@ -121,7 +121,7 @@ def default_answer(choice: PendingChoice) -> list[str]:
     """The card's or the rule's own pick; else the first ``min_choices`` options."""
     preset = (choice.callback_data or {}).get("heuristic_pick")
     if preset is not None:
-        return list(preset)
+        return list(preset) if isinstance(preset, list) else [preset]
     return [option["id"] if isinstance(option, dict) else option
             for option in choice.options[:choice.min_choices]]
 
