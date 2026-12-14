@@ -165,6 +165,7 @@ def test_the_optional_cost_is_offered_by_name_beside_the_plain_cast_when_it_can_
 
 
 def test_a_spell_with_no_legal_target_is_offered_neither_way():
+    """A guard (it passes at the base too): the target rule is the plain cast's."""
     t = Table()
     lesson = t.card(TLA, "Firebending Lesson", ZoneType.HAND)
     t.lands("Mountain", 5)
