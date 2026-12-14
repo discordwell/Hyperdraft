@@ -81,11 +81,14 @@ from typing import Any, Optional
 
 from . import depths
 from .depths_combat import (
+    NO_SUCH_VESSEL,
     AttackerSpec,
     BlockerSpec,
     DepthsCombatManager,
     can_intercept,
     detection_cost,
+    detection_refusal,
+    intercept_refusal,
     is_detected,
 )
 from .mode_adapter import get_mode_adapter
@@ -183,13 +186,21 @@ class DepthsTurnManager(TurnManager):
         # ``(ok, message)`` of the last move taken from ``human_action_handler``,
         # stored before the next prompt; the server mode returns it.
         self.human_action_result: tuple[bool, str] | None = None
-        self._combat_mgr = DepthsCombatManager()
         # Set by an End in a main phase; the rest of this turn's main phases
         # then end without asking anyone. ``run_turn`` clears it.
         self._turn_end_requested = False
         # A person's attack declared in Maneuver, for this turn's ENGAGEMENT.
         # ``run_turn`` clears it.
         self._declared_attack: list[AttackerSpec] = []
+
+    @property
+    def _combat(self) -> DepthsCombatManager:
+        """The game's combat manager, ``game.combat_manager``: one per game.
+
+        ``Game._connect_subsystems`` sets it as ``self.combat_manager``; a turn
+        manager set on a game after the game is built reads the game's.
+        """
+        return self.combat_manager or self.state._game.combat_manager
 
     @property
     def _emit_pipeline(self):
@@ -529,7 +540,7 @@ class DepthsTurnManager(TurnManager):
         if defender_id is None:
             return events
 
-        combat_mgr = self._combat_mgr
+        combat_mgr = self._combat
         attacker_ai = self._ai_handler(game, player_id)
         defender_ai = self._ai_handler(game, defender_id)
         asks_defender = self._asks_defence(game, defender_id)
@@ -597,13 +608,14 @@ class DepthsTurnManager(TurnManager):
     async def _ask_detection(self, attacker_id: str, defender_id: str) -> dict[str, int]:
         """The ``{attacker_id: sonar}`` a person spends on detection.
 
-        Asked only when some undetected attacker could then be intercepted
-        by one of their Vessels and they have the Sonar to detect it: Sonar
-        spent on an attacker they cannot block is wasted.
+        Asked only when some undetected attacker can be detected, could then
+        be intercepted by one of their Vessels and they have the Sonar to
+        detect it: Sonar spent on an attacker they cannot block is wasted.
         """
         sonar = self.state.players[defender_id].sc
         worth_asking = any(
             not is_detected(attacker)
+            and detection_refusal(attacker, self.state) is None
             and detection_cost(attacker, self.state) <= sonar
             and self._interceptors_for(spec, defender_id, as_detected=True)
             for spec, attacker in self._attacking()
@@ -644,13 +656,16 @@ class DepthsTurnManager(TurnManager):
         return None
 
     def _read_detection(self, defender_id: str, action: dict) -> tuple[bool, str, Optional[dict[str, int]]]:
-        """``detect_targets`` priced at ``detection_cost``, or why it is refused."""
+        """``detect_targets`` priced at ``detection_cost``, or why it is refused
+        (an attacker that cannot be detected, ``detection_refusal``, among them)."""
         attacking = {spec.vessel_id: attacker for spec, attacker in self._attacking()}
         spends: dict[str, int] = {}
         for attacker_id in action.get("detect_targets") or []:
             attacker = attacking.get(attacker_id)
             if attacker is None:
                 return False, f"{self._name(attacker_id)}: not attacking", None
+            if detection_refusal(attacker, self.state):
+                return False, f"{attacker.name} can't be detected", None
             spends[attacker_id] = detection_cost(attacker, self.state)
         needed, sonar = sum(spends.values()), self.state.players[defender_id].sc
         if needed > sonar:
@@ -668,23 +683,24 @@ class DepthsTurnManager(TurnManager):
             spec = attacking.get(attacker_id)
             if spec is None:
                 return False, f"{self._name(attacker_id)}: not attacking", None
-            if interceptor is None or interceptor.controller != defender_id:
-                return False, f"{self._name(interceptor_id)}: not your Vessel", None
+            if interceptor is None:
+                return False, f"{self._name(interceptor_id)}: {NO_SUCH_VESSEL}", None
             if any(block.interceptor_id == interceptor_id for block in blocks):
                 return False, f"{interceptor.name}: named twice", None
             if any(block.attacker_id == attacker_id for block in blocks):
                 return False, f"{self._name(attacker_id)}: intercepted twice", None
             if not is_detected(self.state.objects.get(attacker_id)):
                 return False, f"{self._name(attacker_id)}: not detected", None
-            if not can_intercept(interceptor, spec, self.state):
-                return False, f"{interceptor.name}: cannot intercept {self._name(attacker_id)}", None
+            refusal = intercept_refusal(interceptor, spec, self.state)
+            if refusal:
+                return False, f"{interceptor.name}: {refusal}", None
             blocks.append(BlockerSpec(interceptor_id=interceptor_id, attacker_id=attacker_id))
         return True, (f"{len(blocks)} intercepting" if blocks else "No interception"), blocks
 
     def _attacking(self) -> list[tuple[AttackerSpec, Any]]:
         """This combat's accepted attackers with their objects."""
         pairs = []
-        for spec in self._combat_mgr.combat.attackers:
+        for spec in self._combat.combat.attackers:
             attacker = self.state.objects.get(spec.vessel_id)
             if attacker is not None:
                 pairs.append((spec, attacker))
@@ -716,9 +732,9 @@ class DepthsTurnManager(TurnManager):
         """What the board shows at a defence prompt (``depths_combat``).
 
         Per attacker: its target and firing band, its power, whether it is
-        detected, the Sonar to detect it now (0 once detected) and the
-        defender's Vessels that can intercept it (at the detection prompt,
-        once it is detected).
+        detected, whether it can be detected (``detection_refusal``), the Sonar
+        to detect it now (0 once detected) and the defender's Vessels that can
+        intercept it (at the detection prompt, once it is detected).
         """
         rows: list[dict] = []
         legal: list[str] = []
@@ -731,6 +747,7 @@ class DepthsTurnManager(TurnManager):
                 "firing_band": getattr(band, "name", None if band is None else str(band)),
                 "power": int(get_power(attacker, self.state) or 0),
                 "detected": is_detected(attacker),
+                "detectable": detection_refusal(attacker, self.state) is None,
                 "cost": detection_cost(attacker, self.state),
                 "interceptors": interceptors,
             })
@@ -937,9 +954,7 @@ class DepthsTurnManager(TurnManager):
             vessel = self.state.objects.get(vessel_id) if vessel_id else None
             name = self._name(vessel_id)
             if vessel is None:
-                return False, f"{name}: no such Vessel", []
-            if vessel.controller != player_id:
-                return False, f"{name}: not your Vessel", []
+                return False, f"{name}: {NO_SUCH_VESSEL}", []
             if vessel_id in named:
                 return False, f"{name}: named twice", []
             named.add(vessel_id)
@@ -963,7 +978,7 @@ class DepthsTurnManager(TurnManager):
                 band = own_band
 
             spec = AttackerSpec(vessel_id=vessel_id, target_id=target_id, firing_depth_band=band)
-            ok, reason = self._combat_mgr._validate_attacker(self.state, spec)
+            ok, reason = self._combat._validate_attacker(self.state, spec)
             if not ok:
                 return False, f"{name}: {reason}", []
             specs.append(spec)
@@ -1084,6 +1099,7 @@ class DepthsTurnManager(TurnManager):
                 "card_id": a.get("card_id"),
                 "targets": _target_list(a),
                 "modes": a.get("modes") or [],
+                "x": int(a.get("x") or a.get("x_value") or 0),
             }),
             ACTION_DEPLOY_VESSEL: (depths.deploy_vessel, lambda a: {
                 "card_id": a.get("card_id"),
