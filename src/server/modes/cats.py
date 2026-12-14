@@ -191,8 +191,8 @@ def log_line(session: "GameSession", event: Any, round: Optional[int] = None) ->
     if isinstance(event, C.TrinketPlayed):
         who, what, pile = name(event.seat), card(event.card), _PILE_WORD[event.pile]
         if event.attached:
-            return line(_fit(f"{who} attached {what} to {pile}.", f"{what} attached to {pile}."),
-                        "set", event.seat, [event.card])
+            return line(_fit(f"{who} attached {what} to {pile}.", f"{who}: {what} on {pile}.",
+                             f"{what} attached to {pile}."), "set", event.seat, [event.card])
         return line(_fit(f"{who} discarded {what}: {pile} holds no more Trinkets.",
                          f"{what} discarded: {pile} holds no more Trinkets."), "discard", event.seat, [event.card])
 
