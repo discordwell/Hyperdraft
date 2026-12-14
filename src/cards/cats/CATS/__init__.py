@@ -11,8 +11,8 @@ The 56-card pool is designed for tournament starter deck construction:
 draft any 30 cards (with replacement allowed for the smoke harness) plus
 one Commander to build a deck.
 
-See ``docs/games/cats.md`` for the engine design. See the individual
-archetype files for card definitions and interceptor patterns.
+See ``docs/games/cats.md`` for the engine design. Each card file declares
+its cards as ``cats_core.CardSpec`` data, which ``card.py`` builds.
 """
 
 from __future__ import annotations

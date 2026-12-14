@@ -642,11 +642,10 @@ async def create_match(
             session.deck_id_by_player[pid] = chosen or fallback
 
     elif request.game_mode == "cats":
-        # Cats: trick-taking + pile-building. Decks are 30-card commander+main
-        # tuples in CATS_DECKS. The cats engine uses its own setup_cats_player
-        # primitive (shuffles deck, draws CATS_HAND_SIZE, installs commander).
+        # Cats: each seat plays one of the decks of CATS_DECKS (a Commander and
+        # 30 cards). This branch records each seat's deck key; the Cats mode's
+        # setup_game deals the game on the core (src/engine/cats_core.py).
         from src.cards.cats.CATS.decks import CATS_DECKS
-        from src.engine.cats import setup_cats_player
         import random
 
         deck_keys = list(CATS_DECKS.keys())
@@ -682,9 +681,8 @@ async def create_match(
                 seat_keys[pid] = deck_keys[idx % len(deck_keys)]
 
         for pid, deck_key in seat_keys.items():
-            commander, deck_cards = CATS_DECKS[deck_key]
-            setup_cats_player(session.game.state, pid, deck_cards, commander=commander)
-            session.deck_card_defs_by_player.setdefault(pid, []).extend(deck_cards)
+            session.deck_id_by_player[pid] = deck_key
+            session.deck_card_defs_by_player.setdefault(pid, []).extend(CATS_DECKS[deck_key][1])
 
     elif request.game_mode == "depths":
         from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship

@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks
 from typing import Optional
 import os
 
-from ..session import session_manager, GameSession, generate_id
+from ..session import session_manager, GameSession
 from ..models import (
     StartBotGameRequest, BotGameResponse, BotGameStatus, BotGameListResponse,
     ReplayResponse, GameStateResponse
@@ -111,12 +111,14 @@ def _turns_played(session: GameSession) -> int:
     """The turn count the spectate page prints as "turn" and "total turns".
 
     A Cats game counts rounds: the Magic turn manager it builds never runs, and
-    the engine leaves the round number at 10 once round 9 is over.
+    the core's round reads 10 once round 9 is over.
     """
-    state = session.game.state
-    if state.game_mode == "cats":
-        from src.engine.cats import CATS_TOTAL_ROUNDS
-        return min(int(getattr(state, "cats_round_number", 0) or 0), CATS_TOTAL_ROUNDS)
+    if session.game.state.game_mode == "cats":
+        from src.engine.cats_core import ROUNDS
+        from ..modes.cats import cats_state
+
+        cats = cats_state(session)
+        return min(cats.round, ROUNDS) if cats is not None else 0
     return session.game.turn_manager.turn_number
 
 
@@ -376,11 +378,10 @@ async def start_bot_game(
             session.deck_id_by_player[player_ids[1]] = b2_key
 
     elif request.mode == "cats":
-        # Cats bot-vs-bot: mirror match.py's cats branch. Each seat gets a
-        # commander + 30-card deck from CATS_DECKS, then setup_cats_player
-        # shuffles + draws CATS_HAND_SIZE + installs commander.
+        # Cats bot-vs-bot: mirror match.py's cats branch. Each seat's deck key
+        # (a Commander and 30 cards of CATS_DECKS) is recorded; the Cats
+        # mode's setup_game deals the game on the core.
         from src.cards.cats.CATS.decks import CATS_DECKS
-        from src.engine.cats import setup_cats_player
         import random
 
         deck_keys = list(CATS_DECKS.keys())
@@ -394,14 +395,9 @@ async def start_bot_game(
         )
 
         player_ids = list(session.game.state.players.keys())
-        deck_keys_by_seat = {player_ids[0]: b1_key}
-        if len(player_ids) >= 2:
-            deck_keys_by_seat[player_ids[1]] = b2_key
-
-        for pid in player_ids[:2]:
-            commander, deck_cards = CATS_DECKS[deck_keys_by_seat[pid]]
-            setup_cats_player(session.game.state, pid, deck_cards, commander=commander)
-            session.deck_card_defs_by_player.setdefault(pid, []).extend(deck_cards)
+        for pid, deck_key in zip(player_ids[:2], (b1_key, b2_key)):
+            session.deck_id_by_player[pid] = deck_key
+            session.deck_card_defs_by_player.setdefault(pid, []).extend(CATS_DECKS[deck_key][1])
 
     elif request.mode == "finance":
         # Finance bot-vs-bot: setup both players with Capital Reserve=30

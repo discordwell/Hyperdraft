@@ -20,8 +20,9 @@ import random
 import pytest
 from fastapi import BackgroundTasks
 
-from src.engine.cats import CATS_TOTAL_ROUNDS
+import src.engine.cats_core as C
 from src.server.models import AIDifficulty, BotBrain, StartBotGameRequest
+from src.server.modes.cats import cats_state
 from src.server.routes import match as match_routes
 from src.server.routes.bot_game import (
     active_bot_games,
@@ -31,7 +32,7 @@ from src.server.routes.bot_game import (
     start_bot_game,
 )
 from src.server.session import session_manager
-from tests.test_cats_softlock import _play_game
+from tests.test_cats_softlock import _play_game, round_outcomes
 
 SEEDS = range(12)
 LEVELS = (AIDifficulty.EASY, AIDifficulty.MEDIUM, AIDifficulty.HARD)
@@ -60,18 +61,15 @@ async def _watch_bot_game(seed: int, **request_fields) -> dict:
     session = active_bot_games[game_id]
     try:
         await run_bot_game(session)
-        state = session.game.state
         status = await get_bot_game_status(game_id)
         replay = completed_replays.get(game_id)
         return {
             "session": session,
-            "state": state,
+            "state": cats_state(session),
             "status": status,
             "replay": replay,
             "frames": [frame.action for frame in session.replay_frames],
-            "cards_claimed": sum(
-                len(cards) for piles in state.cats_piles.values() for cards in piles.values()
-            ),
+            "rounds": round_outcomes(session),
         }
     finally:
         active_bot_games.pop(game_id, None)
@@ -81,15 +79,10 @@ async def _watch_bot_game(seed: int, **request_fields) -> dict:
 
 def _expected_winner(session, state):
     """The seat with the higher final total, Attention breaking a tie; None for a full tie."""
-    scores = state.cats_final_scores
-    a, b = session.player_ids
-
-    def rank(pid):
-        return (scores[pid]["total"], scores[pid]["attention"])
-
-    if rank(a) == rank(b):
+    ranks = [(C.score(state, seat).total, C.score(state, seat).attention) for seat in (0, 1)]
+    if ranks[0] == ranks[1]:
         return None
-    return max((a, b), key=rank)
+    return session.player_ids[0 if ranks[0] > ranks[1] else 1]
 
 
 def test_watch_bot_plays_nine_rounds_and_names_the_result():
@@ -105,19 +98,19 @@ def test_watch_bot_plays_nine_rounds_and_names_the_result():
 
     for seed, game in zip(SEEDS, asyncio.run(_run())):
         session, state = game["session"], game["state"]
-        where = f"seed {seed}: round {state.cats_round_number}"
-        assert state.cats_game_over and session.is_finished, where
+        where = f"seed {seed}: round {state.round}"
+        assert state.phase == C.OVER and session.is_finished, where
         round_ends = [
             a["data"]["round_number"]
             for a in game["frames"]
             if a and a.get("action_type") == "CATS_ROUND_END"
         ]
-        assert round_ends == list(range(1, CATS_TOTAL_ROUNDS + 1)), where
-        assert game["frames"][0] is None and len(game["frames"]) == CATS_TOTAL_ROUNDS + 1, where
-        assert game["cards_claimed"] == 2 * CATS_TOTAL_ROUNDS, where
-        assert game["replay"] is not None and game["replay"].total_turns == CATS_TOTAL_ROUNDS, where
+        assert round_ends == list(range(1, C.ROUNDS + 1)), where
+        assert game["frames"][0] is None and len(game["frames"]) == C.ROUNDS + 1, where
+        assert "nothing" not in game["rounds"], where
+        assert game["replay"] is not None and game["replay"].total_turns == C.ROUNDS, where
         assert game["status"].status == "finished", where
-        assert game["status"].turn == CATS_TOTAL_ROUNDS, where
+        assert game["status"].turn == C.ROUNDS, where
         assert session.winner_id == _expected_winner(session, state), where
         assert session.game.turn_manager.turn_number == 0, where
 
@@ -128,9 +121,9 @@ def test_human_vs_bot_match_at_ultra_plays_the_hard_logic_to_round_9(level):
         return [await _play_game(seed, difficulty=level) for seed in range(4)]
 
     for result in asyncio.run(_run()):
-        assert list(result["bot_logic"].values()) == ["hard"], result
-        assert result["finished"] and result["rounds_played"] == CATS_TOTAL_ROUNDS, result
-        assert result["cards_claimed"] == 2 * CATS_TOTAL_ROUNDS, result
+        assert list(result["bot_logic"].values()) == ["hard"], result["bot_logic"]
+        assert result["finished"] and result["rounds_played"] == C.ROUNDS, result["waiting"]
+        assert "nothing" not in result["rounds"], result["rounds"]
 
 
 def test_claude_code_brain_on_cats_plays_hard_in_process(agent_spawns):
@@ -140,5 +133,5 @@ def test_claude_code_brain_on_cats_plays_hard_in_process(agent_spawns):
 
     assert agent_spawns == []
     assert session._cats_ai_adapters[bot1].difficulty == "hard"
-    assert state.cats_game_over and state.cats_round_number == CATS_TOTAL_ROUNDS + 1
-    assert game["cards_claimed"] == 2 * CATS_TOTAL_ROUNDS
+    assert state.phase == C.OVER and state.round == C.ROUNDS + 1
+    assert "nothing" not in game["rounds"]
