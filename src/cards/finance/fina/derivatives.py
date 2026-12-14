@@ -585,53 +585,20 @@ HEDGE_FUND_PM = make_trader(
     rarity="rare",
 )
 
-# 11. Synthetic Long {5} 5/4 — Leverage 3. At Market Close, may pay 2 CR per
-#     counter instead of 1 to keep all; if so, get +1/+0 permanently.
+# 11. Synthetic Long {5} 5/4 — Leverage 3.
 def _synthetic_long_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    leverage_interceptors = _make_leverage_setup(3)(obj, state)
-
-    # RECONCILE TODO: The "may pay 2 instead of 1 to keep counters and get
-    # permanent +1/+0" requires player choice at Market Close. The global
-    # leverage tick handles standard drain. For now, register the power
-    # boost query modifier and track permanent +1/+0 stacks in turn_data.
-    boost_key = f"synthetic_long_boost_{obj.id}"
-
-    def power_filter(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.QUERY_POWER
-            and event.payload.get("object_id") == obj.id
-        )
-
-    def power_effect(event: Event, state: GameState) -> InterceptorResult:
-        bonus = int(state.turn_data.get(boost_key, 0))
-        if bonus <= 0:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        # priority class: queries.get_power reads transformed_event.payload['value'].
-        new_event = event.copy()
-        new_event.payload["value"] = new_event.payload.get("value", 0) + bonus
-        return InterceptorResult(
-            action=InterceptorAction.TRANSFORM,
-            transformed_event=new_event,
-        )
-
-    boost_interceptor = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.QUERY,
-        filter=power_filter,
-        handler=power_effect,
-        duration="while_on_battlefield",
-    )
-
-    return leverage_interceptors + [boost_interceptor]
+    # FIN-6: the Market Close choice ("you may pay 2 Capital Reserve per
+    # counter instead of 1 to keep all Leverage counters; if you do, this gets
+    # +1/+0 permanently") was never built: its +1/+0 read a turn_data key
+    # nothing wrote. No served deck holds the card; its text says Leverage 3.
+    return _make_leverage_setup(3)(obj, state)
 
 
 SYNTHETIC_LONG = make_trader(
     "Synthetic Long",
     "{5}",  # rebalance: cyc3-overshoot cost {4} → {5} (5/4 + Lev3 = 8/4 with manageable -3 drain at {4} is overstatted)
     5, 4,
-    text="Leverage 3. At Market Close, you may pay 2 Capital Reserve per counter instead of 1 to keep all Leverage counters; if you do, this gets +1/+0 permanently.",
+    text="Leverage 3.",
     setup_interceptors=_synthetic_long_setup,
     rarity="rare",
 )
@@ -1505,7 +1472,7 @@ def _risk_waterfall_setup(obj: GameObject, state: GameState) -> list[Interceptor
     def tick_handler(event: Event, state: GameState) -> InterceptorResult:
         # Only discount the first Trader's leverage tick per Market Close
         turn_key = f"risk_waterfall_turn_{obj.id}"
-        current_turn = state.turn_data.get("current_turn", 0)
+        current_turn = state.turn_number
         last_used = state.turn_data.get(turn_key, -1)
         if last_used == current_turn:
             return InterceptorResult(action=InterceptorAction.PASS)
@@ -1706,7 +1673,7 @@ def _gamma_amplifier_setup(obj: GameObject, state: GameState) -> list[Intercepto
         )
 
     def tick_handler(event: Event, state: GameState) -> InterceptorResult:
-        current_turn = state.turn_data.get("current_turn", 0)
+        current_turn = state.turn_number
         last_used = state.turn_data.get(prevent_key, -1)
         if last_used == current_turn:
             return InterceptorResult(action=InterceptorAction.PASS)

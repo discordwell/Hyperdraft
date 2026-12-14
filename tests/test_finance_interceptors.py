@@ -200,7 +200,7 @@ SKIPPED_CARDS = {
     # ── fina: triggers driven by finance turn manager events we don't simulate here.
     "Theta Decay Trader (Pre-Market drain)": "PHASE_START(pre_market) requires turn manager wiring; state-only mutation",
     "Gamma Scalper (FIN_LEVERAGE_TICK)": "Reacts to FIN_LEVERAGE_TICK emitted by Market Close; not isolated here",
-    "Synthetic Long (Market Close override)": "Alters Market Close cost via QUERY hook; needs turn manager run",
+    "Synthetic Long (Leverage 3)": "Leverage counters on ETB; the Market Close tick needs a turn manager run",
     "Convexity Rider (short sell return)": "Replacement effect on ZONE_CHANGE exile w/reason=short_sell — multi-step infra",
     "Systematic Rebalancer (Pre-Market move)": "PHASE_START state-only mutation; nothing emitted",
     "Monopoly Position (Pre-Market win)": "PHASE_START emits PLAYER_WINS only when PV>=20; ETB is tested separately",
