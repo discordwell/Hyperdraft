@@ -5705,10 +5705,8 @@
     "scope": "game:delve",
     "alone": "A task on three named games, of which this is one.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.improve-three-pools-census",
-      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
