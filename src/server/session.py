@@ -208,8 +208,6 @@ class GameSession:
     # /start populates these when the request provides a deck_id; modes that
     # don't expose decks (e.g. early Cats variant) leave this empty.
     deck_id_by_player: dict[str, str] = field(default_factory=dict)
-    # YGO AI strategy hints (set in match.py, applied when adapter is created)
-    ygo_ai_strategy: Optional[dict] = None
 
     # Replay/spectator controls (primarily for /bot-game).
     record_actions_for_replay: bool = False
