@@ -237,16 +237,16 @@
     },
     "T5": {
       "status": "gating",
-      "round": 7,
+      "round": 8,
       "part": 0,
       "role": "look-fix",
-      "why": "6 defects still open: No route carries Act 2: the Show clears 5 acts of 40 and the Volume 0. Read again once the measuring player is trusted, and on A3's pool.; The elites are read in the lab only; no run policy buys or weighs a trophy, and The Hall Monitor cost 23 to 32 health in round 5's play.; Open dares show what they do in 13 of 53 fights: the counts reading has no move for money, so a won dare shows nothing.; The big noise shows what it does in 14 of the 24 fights it stands in: the counts reading's greedy player plays Air Horn before the big cards it reads.; The growth measure's table arm reads the census of the old content at a gate, so it reads none.; beast's leaf value prices a mid-turn state (the door, the hand's bars, the noise readers) that the search's leaf never shows it.",
+      "why": "5 defects still open: The measuring player's draft, shop and Rest choices are blind to beast's cards (no feature for a mech operation); fights.safe-wait's boss tier is unread (its plain player won 1 boss fight of 8), and the boss is where the synthesis says a wait costs more; The pile line says 'Exhausted' where the cards say 'Used up'; A removal at the shop ends the visit with no warning; Kept as data, as round 5 did, since the first-timers explained them: a prize is told after the move it takes (S11); one count is told as Fright, nerve and nerve left (S11, F10); Cornered's number moves with no event (F14); Slam the Door's better face only lowers its Loud (F13)",
       "work": [
         "look-fix"
       ],
-      "run": "wf_93da9157-ac2",
-      "started": "2026-12-13T23:46:29.815Z",
-      "progress": "2026-12-14T01:26:52.137Z",
+      "run": "wf_5121c5fb-4b4",
+      "started": "2026-12-14T14:43:37.551Z",
+      "progress": "2026-12-14T15:50:20.759Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -256,7 +256,7 @@
       "loop": {
         "fix": 1,
         "premise": false,
-        "look": 1,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -269,9 +269,10 @@
       "listed": {
         "bands": [],
         "defects": [
-          "A Hundred Days is worth less than Steel Bars at a boss; the probe of its theory waits on a trusted player. (waits on ask T5-end-turn-full-hand)",
-          "The fight screen does not draw The Stick of Chalk's waiting Fright; the text game says it. (waits on ask T5-chalk-shown)",
-          "The shell's shop page does not draw the kept line; the text game does. (waits on ask T5-kept-page)"
+          "No second route clears Act 2 at the head's size: on the trusted reference the Volume clears 0 acts of 40 and the Show 6 (13 and 5 under the boss-as-rooms arm the fork now closes on); A3 owes a second route (synthesis 25, open item 2) (waits on ask T5-second-route)",
+          "LN77 and LN252: 37 of 49 offered cards lower the starter once a place's cost is counted; theories filed for the act's sizes and the starter's strength (waits on ask T5-larger-deck)",
+          "The map says the last boss pays a card, and his door ends the run with no reward (S10) (waits on ask T5-boss-map-pay)",
+          "The run line's block has no job a player can find (F4) (waits on ask T5-block-job)"
         ],
         "pictures": [],
         "advisories": [

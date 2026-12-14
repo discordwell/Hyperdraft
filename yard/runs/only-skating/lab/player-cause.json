@@ -47,18 +47,18 @@
   "every": 1
  },
  "turns": {
-  "read": 16179,
+  "read": 16613,
   "beaten": 0,
   "share": 0,
   "meanGain": 0,
-  "chance": 350,
+  "chance": 394,
   "worst": []
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0,
-  "wider": 0,
+  "base": 0.195,
+  "wider": 0.195,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -71,10 +71,10 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "28fea46ef8bab301",
+ "contentHash": "74eabd860289f7fc",
  "code": {
-  "engineHash": "07fefcd221e5f92b",
-  "playerHash": "d54bba1253bc93b6",
+  "engineHash": "75604df04dd54ed4",
+  "playerHash": "b0117ea9a21458ab",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }
