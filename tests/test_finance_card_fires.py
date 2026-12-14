@@ -713,3 +713,43 @@ def test_spoof_bot_flotilla_pumps_only_traders_with_alpha_strike():
 
     after = t.owner_seat.seen[1]["power"]
     assert (after[maker.id], after[sniper.id]) == (2, 2 + 1)
+
+
+# ---------------------------------------------------------------------------
+# Served gains that can now pass the maximum ("this turn" Liquidity)
+# ---------------------------------------------------------------------------
+
+def test_pairs_trader_attacking_with_full_liquidity_gains_one_above_the_maximum():
+    """Pairs Trader: "When this attacks, if you lead in Traders, gain 1
+    Liquidity this turn." Its owner has 5 of 5 when it attacks."""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Pairs Trader", "Statistical Arb Clerk"))
+    pairs = floors[t.owner.id][0]
+    seat = _seat(t, t.owner, attack=[pairs.id])
+
+    t.turn(t.owner)
+
+    assert seat.seen[-1]["liquidity"][t.owner.id] == 5 + 1
+
+
+def test_carry_trade_gains_one_per_leverage_counter_above_the_maximum():
+    """Carry Trade ({3}): "Gain 1 Liquidity for each Leverage counter across
+    all Traders you control (maximum 5)." Six counters: 5 - 3 + 5."""
+    t, carry, floors = _table(order="Carry Trade", owner_floor=("Vega Amplifier",))
+    floors[t.owner.id][0].state.counters["leverage"] = 6
+    seat = _seat(t, t.owner, plays=[carry.id])
+
+    t.turn(t.owner)
+
+    assert seat.seen[1]["liquidity"][t.owner.id] == 5 - 3 + 5
+
+
+def test_liquidity_event_gains_one_per_dark_pool_order_played_this_game():
+    """Liquidity Event ({4}): "Gain Liquidity equal to the number of Dark Pool
+    Orders you have played this game (maximum 5)." Five played: 5 - 4 + 5."""
+    t, event, _ = _table(order="Liquidity Event")
+    t.state.turn_data[f"fin_dp_played_{t.owner.id}"] = 5
+    seat = _seat(t, t.owner, plays=[event.id])
+
+    t.turn(t.owner)
+
+    assert seat.seen[1]["liquidity"][t.owner.id] == 5 - 4 + 5

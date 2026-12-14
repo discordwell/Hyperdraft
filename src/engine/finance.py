@@ -97,7 +97,7 @@ def set_dark_pool(state: GameState, obj_id: Optional[str]) -> None:
     state.turn_data["finance_dark_pool"] = obj_id
 
 
-def _to_owners_graveyard(state: GameState, obj_id: str, reason: str) -> Event:
+def _to_owners_graveyard(obj_id: str, reason: str) -> Event:
     """The ZONE_CHANGE that takes a card waiting face-down (in EXILE, in no
     zone's list) to its owner's graveyard."""
     return Event(
@@ -132,7 +132,7 @@ def stage_dark_pool_order(state: GameState, card_id: str) -> list[Event]:
     state.turn_data[key] = state.turn_data.get(key, 0) + 1
     if pushed_out is None or pushed_out not in state.objects:
         return []
-    return [_to_owners_graveyard(state, pushed_out, "dark_pool_pushed_out")]
+    return [_to_owners_graveyard(pushed_out, "dark_pool_pushed_out")]
 
 
 def retire_fired_dark_pool_order(state: GameState, staged_before: Optional[str]) -> list[Event]:
@@ -144,7 +144,7 @@ def retire_fired_dark_pool_order(state: GameState, staged_before: Optional[str])
     obj = state.objects.get(staged_before)
     if obj is None or obj.zone != ZoneType.EXILE:
         return []
-    return [_to_owners_graveyard(state, staged_before, "dark_pool_fired")]
+    return [_to_owners_graveyard(staged_before, "dark_pool_fired")]
 
 
 # =============================================================================
