@@ -666,6 +666,32 @@ def _thunderbolt_discard(attacker, defender_id, state) -> list[Event]:
     return PokemonEnergySystem(state).discard_energy(attacker.id, list(attacker.state.attached_energy))
 
 
+def _aura_sphere_bench(attacker, defender_id, state) -> list[Event]:
+    """This attack also does 30 damage to 1 of your opponent's Benched Pokemon.
+
+    The attacker's player chooses the Benched Pokemon. The card's own pick, a
+    bot's fallback, is one that 30 knocks out (the most Prizes first), else
+    the one with the least HP left. A knockout is found by the next knockout
+    check (the attack's own, or the turn's after a person's answer).
+    """
+    opponent = next(pid for pid in state.players if pid != attacker.controller)
+    benched = _with_card(state, state.zones[f"bench_{opponent}"].objects)
+    if not benched:
+        return []
+
+    def hp_left(pokemon):
+        return (pokemon.card_def.hp or 0) - pokemon.state.damage_counters * 10
+
+    knocked_out = [pokemon for pokemon in benched if hp_left(pokemon) <= 30]
+    best = max(knocked_out, key=lambda pokemon: pokemon.card_def.prize_count) if knocked_out \
+        else min(benched, key=hp_left)
+    return open_choice(
+        state, PokemonChoice.AURA_SPHERE, attacker.controller, "Choose a Benched Pokémon to take 30 damage.",
+        [(pokemon.id, pokemon.name) for pokemon in benched], pick=(1, 1), default=[best.id],
+        resolve=lambda ids, st: _place_counters(st.objects[ids[0]], 3), source="Aura Sphere",
+    )
+
+
 def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
     """Heal 30 damage from this Pokemon."""
     return _potion_resolve(attacker.id, state)
@@ -975,7 +1001,8 @@ LUCARIO = make_pokemon(
     evolves_from="Riolu",
     attacks=[
         {"name": "Aura Sphere", "cost": [{"type": "F", "count": 1}, {"type": "C", "count": 1}],
-         "damage": 50, "text": "This attack also does 30 damage to 1 of your opponent's Benched Pokemon."},
+         "damage": 50, "text": "This attack also does 30 damage to 1 of your opponent's Benched Pokemon.",
+         "after_damage": _aura_sphere_bench},
     ],
     weakness_type=PokemonType.PSYCHIC.value,
     retreat_cost=1,
