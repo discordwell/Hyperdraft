@@ -1270,8 +1270,13 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
         st.hold = MEASURES_HOLD;
         return false;
       }
-      // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
-      const trunk = await trunkAtGate(a, t, st.round);
+      // Measures made for the lane as it stands are read on that tree: the lane takes no trunk between its measures
+      // and its gate. Taking it sent a finished job's measures stale whenever another game's stage had merged rules
+      // meanwhile (the fourth game's T5 gate measured four times on 2026-12-14 and was read none). The stage's end
+      // takes the trunk and runs the loop at the merged head.
+      const stand = making !== null && existsSync(making.out) && (await measuresStand(o, dir, id, st.round, making.out));
+      // Otherwise, the round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
+      const trunk = stand ? ["the lane keeps the tree its measures were made for: its end takes the trunk"] : await trunkAtGate(a, t, st.round);
       // The gate's long measures first, as a job in the lane: advance returns at once and says what it waits on.
       const measured = await measuresFirst(o, dir, s, t, id, head);
       if (measured !== "go") return measured !== "waiting";
@@ -1408,8 +1413,9 @@ function gatedResult(dir: string, id: StageId, round: number, part: number): Sta
 /**
  * The gate's long measures (harness/jobs/gate.ts), made by a job in the stage's lane before its checks run, keyed by
  * what they rest on (gate.ts `measuresStamp`: the game's content, the rules' and the players' code, the measuring
- * player and the measures' commands, read in the lane once it has taken the trunk), so a lane that takes a trunk which
- * moved in none of those keeps its measures, and one that takes new rules makes them again. A lane whose harness gives
+ * player and the measures' commands, read in the lane as it stands), so a lane that takes a trunk which moved in none
+ * of those keeps its measures, and one that takes new rules before its job starts measures those. Once the job has
+ * ended the gate is read on the tree it measured (`measuresStand`), and the lane takes no trunk till its end. A lane whose harness gives
  * no stamp is keyed by its head, as before. "go" when the gate reads none, or this key's job has written its result, or
  * its job ended with no result twice (the checks then make what they lack in line, as before); "started" when the job
  * was started now; "waiting" while it runs; "stuck" when a measure stopped on a chunk far past its fellows, which halts
@@ -1442,15 +1448,27 @@ function seedChunks(dir: string, id: StageId, round: number, key: string): void 
   }
 }
 
+/** The gate job's spec and stamp as the stage's lane gives them now (`harness/jobs/gate.ts --stamp`, run there). */
+function gateSpecIn(o: AdvanceOptions, id: StageId, checks: readonly string[]): { readonly spec: unknown; readonly stamp: string | null } {
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
+  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", "--", ...checks], { cwd: lane, encoding: "utf8" });
+  return gateSpecOf(made.status === 0 ? made.stdout : "");
+}
+
+/** Whether the finished measures at `out` were made for the lane as it stands: its stamp now is the one they are named by. */
+async function measuresStand(o: AdvanceOptions, dir: string, id: StageId, round: number, out: string): Promise<boolean> {
+  const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
+  const { stamp } = gateSpecIn(o, id, checks);
+  return stamp !== null && out === join(gateJobFolder(dir, id, round), `${stamp}.json`);
+}
+
 async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: StageId, head: string | null): Promise<"go" | "started" | "waiting" | "stuck"> {
   const st = s.stages[id]!;
   if (head === null) return "go";
   // Every check of the stage's gate, whatever its class: an advisory makes what it reads too (content.player-cause).
   const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
   if (measuresFor(checks).length === 0) return "go";
-  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
-  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", "--", ...checks], { cwd: lane, encoding: "utf8" });
-  const { spec, stamp } = gateSpecOf(made.status === 0 ? made.stdout : "");
+  const { spec, stamp } = gateSpecIn(o, id, checks);
   // A lane whose harness has no gate job (an older one), or a game with no measure to make: the checks make them.
   if (spec === null) return "go";
   const key = stamp ?? head.slice(0, 12);
@@ -1458,10 +1476,8 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   const out = join(folder, `${key}.json`);
   const planFile = gateJobPlanFile(dir, id, st.round);
   const plan = readJobPlan(planFile);
-  // A job an older harness started is named by the lane's head as that advance read it: it is this key's while the
-  // lane's work is still that head, so the move to the stamp makes no measure again.
-  const mine = plan !== null && (plan.out === out || (stamp !== null && plan.out === join(folder, `${head.slice(0, 12)}.json`)));
-  if (mine && existsSync(plan.out)) return "go";
+  const mine = plan !== null && plan.out === out;
+  if (mine && existsSync(out)) return "go";
   if (mine && jobAlive(plan)) {
     st.hold = MEASURES_HOLD;
     return "waiting";
@@ -1485,6 +1501,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   // Chunks an earlier round's job made under this key are the same measures: the job counts each whose signature and
   // command are its own (cmd/job.ts), so a round that changed nothing the measures rest on makes none again.
   seedChunks(dir, id, st.round, key);
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
   const specFile = join(folder, `${key}.spec.json`);
   writeFileSync(specFile, `${JSON.stringify(spec, null, 2)}
 `);
