@@ -9,7 +9,8 @@ Base `360f486bf` (branch `hd-w4/DEP-13`). Every command ran from the unit's work
 | `c90432e1f` | 1 | `_ability_can_activate` reads `once_per_game_used` for an Exhaust ability, as `depths.activate_ability` does. Tests 1-4 of the new file. |
 | `6937e81c5` | 2 | The medium Maneuver keeps the kept body's charges; Regroup deploys the kept body first once payable. Tests 5-9. `_regroup_pick_skipped_body` folded into `_medium_regroup`. |
 | `b46fb7060` | 3 | The tournament wrapper's `choose_regroup_action` calls `self.inner.choose_regroup_action`. |
-| this report | — | `docs/draft-door/wave-4/reports/DEP-13.md` |
+| `06ea69a1f` | — | This report (the suite ran at this commit). |
+| last | — | The report's suite section. |
 
 ## Files changed (`360f486bf..b46fb7060`)
 
@@ -74,7 +75,7 @@ Base `360f486bf` (branch `hd-w4/DEP-13`). Every command ran from the unit's work
 7. **Lint**: `ruff check --select F --output-format concise src/ai/depths_adapter.py scripts/new_set/_adapters/depths_tournament_adapter.py`: `All checks passed!` at the base and at the head (also on the new test file).
 8. **`ci_quick`**: `scripts/ci_quick.sh --base 360f486bf9d7b959676b83b138be66c6ae843623 depths` (planned domain `depths`, no escalation, frontend skipped): `691 passed, 1 xfailed in 7.63s`, `ci_quick: depths passed.`, exit 0.
 9. **The server imports**: `python3 -c "import src.server.main"`: exit 0.
-10. **suite_diff**: see "Suite" at the end.
+10. **suite_diff**: 9 differences, each a new id of this unit that passed ("Suite" at the end).
 
 Step 3's proof: `python3 -m pytest -q -p no:cacheprovider tests/test_depths_optimized_decks.py`: `9 passed in 0.60s`; `python3 -m scripts.new_set._adapters.depths_tournament_adapter --decks SUBS_deep_strike,SUBS_carrier --games 1 --out tournament.json` finished: `completed: true`, 48 turns, `error: null`, winner `SUBS_deep_strike`.
 
@@ -198,4 +199,7 @@ Kept as the brief decided (keep across turns). Evidence: the built rule reproduc
 
 ## Suite
 
-(Filled in after the run at the report's commit.)
+Run at `06ea69a1f` (the report's first commit; the only later change is this section) on the Linux suite box by the coordinator's `remote_suite.sh` with `SUITE_TOOLS=hd/base4`, against the wave's base files made the same way.
+
+- pytest: `253 failed, 15621 passed, 216 skipped, 162 xfailed, 50 warnings in 470.57s` (base `253 failed, 15612 passed, 216 skipped, 162 xfailed`).
+- `suite_diff.py base.xml after.xml --direct base_direct.txt after_direct.txt`: `16243 base ids, 16252 after, 9 differences`, all `NEW ... passed`, the nine ids of `tests/test_depths_bot_regroup.py` listed under "Tests". No base id changed its outcome, so no id needed a rerun. The 17 direct-run files exit as at the base (`diff base_direct.txt after_direct.txt` prints nothing). No test file deleted (`--deleted` not passed).
