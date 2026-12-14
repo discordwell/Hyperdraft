@@ -145,3 +145,10 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   under 0.33: carries, named. Drive Home 1.14, Raise the Fold 2.13: not. My theory held. The dry run 43 of 43 (with
   YARD_WORKER_MD pointed at a copy of worker.md on the box). Brief tests: my stage texts had restated "0" and run past
   a page; mended.
+- 2026-12-14 09:40 Finish. The trace gate 101 items, 0 differ, identical (box, 5,932 s, at e3e25bd0c). Typecheck 45
+  clean; ledger ok; harness/test 84 of 85 (research.test.ts: Python's picture library, the same on the trunk there);
+  dryrun 43 of 43; briefs 7 of 7 after three page-length mends; intake 18 of 19 (stop story: art run pictures, same on
+  the trunk). pnpm game four-dollars: fast tests 5,941 pass, 32 fail under load near 20: the core rule tests that draw
+  on a game with no modules (my draw hook, mended 86fc88137, pass alone), pictures, timeouts that pass alone or time
+  out on the trunk too (runlog-read 91 s on both). Merged the trunk again (8c4b48ef8): typecheck clean, my tests pass.
+  Every process I started on the box is stopped.

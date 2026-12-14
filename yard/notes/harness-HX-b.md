@@ -157,7 +157,7 @@ stop page's composed screens, the screen and page checks that read frames).
 - **`harness/test`**: 84 of 85 files, 599 of 606 tests; the one file is `research.test.ts` (Python's picture library),
   which fails the same way on the trunk there.
 - **`harness/test/dryrun`**: 5 of 5 files, 43 of 43 tests (`YARD_WORKER_MD` pointed at a copy of the worker file).
-- **`harness/brief/test`**: 7 of 7 run files after two mends of my stage texts (a number, a page's length).
+- **`harness/brief/test`**: 7 of 7 run files at the head, after mends of my stage texts (a restated number; A3, T3's draft and T5 each kept within a page).
 - **`harness/intake/test`**: 18 of 19 files; the one is `stop/test/story.test.ts` (the art run's pictures), failing the
   same way on the trunk there.
 - **`pnpm game --game four-dollars --workers 2`**: its type checks, ledger, wiki and play-server steps ok; the fast tests
@@ -166,7 +166,12 @@ stop page's composed screens, the screen and page checks that read frames).
   (`harness-books.test.ts` 6 of 6) or time out the same on the trunk there (`runlog-read.test.ts`, 91 s against its
   60 s on both); `checks/screen/test/registry.test.ts`'s `afterAll` after a timed-out `beforeAll` is ask
   HX-registry-afterall-hides-timeout (builders A and C).
-- **The fixtures**: PNPM_FIXTURES
+- **The fixtures**: the fixture games' own tests at the merged head (`games/stub`, `stub-map`, `stub-frame`, `probe`): 6
+  of 6 files, 28 tests. `pnpm game --game stub` ran at `9f008cafe` until its fast tests, its failing steps the
+  picture-bound ones and the stage-text page lengths mended since; I stopped it there and did not run `pnpm game` for
+  `stub-map` and `stub-frame`: their fast tests are the gameplay packages' same 6,000, run above.
+- **At the merged head** (`8c4b48ef8`, the trunk of 2026-12-14T05:58 brought core and sim changes): typecheck 45 clean,
+  the ledger ok, and the unit's 15 test files (108 tests) pass.
 
 ### What each live game meets at its next stage (one sentence each)
 
