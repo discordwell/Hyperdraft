@@ -179,7 +179,7 @@ class CatsPort:
         return {SEATS[i]: [c.name for c in s.deck] for i, s in enumerate(game.state.seats)}
 
     def redeal(self, fork: CatsGame, seat: str, rng: random.Random) -> None:
-        fork.state = _dealt(fork.state, SEAT_INDEX[seat], rng)
+        fork.state = redealt(fork.state, SEAT_INDEX[seat], rng)
 
     def facts(self, game: CatsGame) -> dict[str, Any]:
         return C.to_json(game.state)
@@ -244,6 +244,11 @@ def deck_index(deck: tuple, seat: int) -> tuple[dict[str, int], dict[str, C.Card
     value = (rank, dict(zip(ids, deck)), names)
     _index[(id(deck), seat)] = (deck, value)
     return value
+
+
+def redealt(state: C.CatsState, seat: int, rng: random.Random) -> C.CatsState:
+    """`redeal`'s deal of one state: everything hidden from `seat` dealt again from `rng` alone."""
+    return _dealt(state, seat, rng)
 
 
 def canonical(state: C.CatsState, seat: int) -> C.CatsState:

@@ -17,7 +17,7 @@ import pytest
 from src.ai.cats.bot import Bot
 from src.ai.cats.port import PORT
 from src.ai.core.fork import state_digest
-from src.ai.core.seeds import bot_rng
+from src.ai.core.seeds import bot_rng, seed_for
 from src.cards.cats.CATS.decks import CATS_DECKS
 from tests.ai.cats.puzzle_setup import (
     DECISIONS,
@@ -372,6 +372,46 @@ def test_regular_on_the_play_well_positions():
     for p in POSITIONS:
         if p["class"] == "play_well":
             print(f"{'passes' if passes(p) else 'FAILS '} {p['id']}: Regular chose {regular_choice(p)[1]}")
+
+
+# ---------------------------------------------------------------------------
+# The Hard bot against the file (CATS-7): every position, the twin pair among them
+# ---------------------------------------------------------------------------
+
+def hard_choice(position: dict, bot_seed: int | None = None) -> tuple[dict, str]:
+    """Hard's first action at the position, with bot seed `seed_for(1, <position id>, 0)` unless one is given."""
+    built = build(position)
+    seed = seed_for(1, position["id"], 0) if bot_seed is None else bot_seed
+    action = Bot(built.seat, "hard", bot_rng(seed)).decide(built.game, PORT.decision(built.game), PORT)
+    return normalized(action), action.label
+
+
+def hard_passes(position: dict, bot_seed: int | None = None) -> bool:
+    built = build(position)
+    action, _ = hard_choice(position, bot_seed)
+    expect = position.get("expect")
+    return ((expect is None or any(matches(action, p, built) for p in expect))
+            and not any(matches(action, p, built) for p in position.get("avoid", [])))
+
+
+@pytest.mark.parametrize("position", POSITIONS, ids=IDS)
+def test_hard_passes_every_position(position):
+    assert hard_passes(position), f"{position['id']}: Hard chose {hard_choice(position)[1]}"
+
+
+def test_hard_makes_one_choice_across_each_twin_group():
+    groups: dict[str, set[str]] = {}
+    for p in POSITIONS:
+        if "twin" in p:
+            groups.setdefault(p["twin"], set()).add(hard_choice(p)[1])
+    assert groups and all(len(labels) == 1 for labels in groups.values()), groups
+
+
+def test_hard_on_every_position_over_bot_seeds_0_to_4():
+    # Reported, not judged: the bar is the run above, at seed_for(1, <position id>, 0).
+    for p in POSITIONS:
+        results = [hard_passes(p, seed) for seed in range(5)]
+        print(f"{sum(results)}/5 {p['id']}: Hard chose {', '.join(hard_choice(p, seed)[1] for seed in range(5))}")
 
 
 # ---------------------------------------------------------------------------

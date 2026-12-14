@@ -113,6 +113,14 @@ def choose(world: C.CatsState, me: int) -> tuple[str, str]:
     return C.PLAY, (counter(world, me) if phase == C.COUNTER else pounce(world, me))
 
 
+def play_values(world: C.CatsState, me: int) -> dict[str, float]:
+    """At a Pounce or a Counter: each hand card's worth to the policy (the first of each name), its trick now plus
+    the plan of the rest of the hand, in trick wins. The Hard bot ranks its candidates by it."""
+    values: dict[str, float] = {}
+    (counter if world.phase == C.COUNTER else pounce)(world, me, values)
+    return values
+
+
 # ── Reading the world ────────────────────────────────────────────────────────
 
 
@@ -311,8 +319,10 @@ def rest_plans(cards: list[tuple[float, float]], pounces: int, counters: int) ->
 
 
 def _pick(world: C.CatsState, me: int, hand: list[tuple[str, C.CardSpec]], names: list[str], now: dict[str, float],
-          p: dict[str, float], c: dict[str, float], forced: Callable[[str, C.CardSpec, float], float]) -> str:
+          p: dict[str, float], c: dict[str, float], forced: Callable[[str, C.CardSpec, float], float],
+          out: dict | None = None) -> str:
     """The card whose trick now plus the plan of the rest of the hand is worth most; ties to the one worth least now.
+    `out`, when given, receives each card's worth as the pick is made.
 
     Only the winner's own Snack forces its claim (rule 4), and a forced claim only ever lowers a trick's
     worth. So `forced` re-prices an own Snack's trick now only once it would be played, and the pick is made
@@ -324,6 +334,8 @@ def _pick(world: C.CatsState, me: int, hand: list[tuple[str, C.CardSpec]], names
         best, pick = None, None
         for cid, spec in hand:
             value = (round(now[spec.name] + rest[names.index(spec.name)], 9), -now[spec.name])  # equal sums tie
+            if out is not None:
+                out[cid] = value[0]
             if best is None or value > best:
                 best, pick = value, (cid, spec)
         cid, spec = pick
@@ -339,7 +351,7 @@ def _orders(world: C.CatsState, me: int) -> tuple[int, int]:
     return _order(piles[me], piles[1 - me]), _order(hands[me], hands[1 - me])
 
 
-def counter(world: C.CatsState, me: int) -> str:
+def counter(world: C.CatsState, me: int, out: dict | None = None) -> str:
     hand, names = _hand(world, me)
     pair, orders = _pair(world, me, printed(world)), _orders(world, me)
     p, c = _values(world, me, pair, orders, hand)
@@ -359,22 +371,41 @@ def counter(world: C.CatsState, me: int) -> str:
             return value
         return (ZERO_WIN if gain == 0 else -1.0) + (DRAW if pair.draws[spec.name, C.WIN] else 0.0)
 
-    return _pick(world, me, hand, names, now, p, c, forced)
+    return _pick(world, me, hand, names, now, p, c, forced, out)
 
 
-def pounce(world: C.CatsState, me: int) -> str:
+def pounce(world: C.CatsState, me: int, out: dict | None = None) -> str:
     hand, names = _hand(world, me)
     p, c = _values(world, me, _pair(world, me, printed(world)), _orders(world, me), hand)
     now = {spec.name: p[spec.name] for _, spec in hand}
     return _pick(world, me, hand, names, now, p, c, lambda cid, spec, value: -1.0 if _forced_gain(world, me, cid) < 0
-                 else value)
+                 else value, out)
 
 
 # ── Claim ────────────────────────────────────────────────────────────────────
 
 
+_tables: dict = {}
+
+
 def _pile_table(world: C.CatsState, me: int, claims: int) -> list[tuple[int, ...]]:
-    """Per scoring pile, its points with 0, 2, 4, ... more plain cards: up to `claims` more claims, or its cap."""
+    """Per scoring pile, its points with 0, 2, 4, ... more plain cards: up to `claims` more claims, or its cap.
+
+    It reads only the seat's own piles, attached Trinkets and Commander (their effects set the caps and the
+    points), so it is cached by those.
+    """
+    seat = world.seats[me]
+    key = (me, deck_index(seat.deck, me)[2], seat.commander.name if seat.commander else None, seat.piles,
+           seat.attached, claims)
+    hit = _tables.get(key)
+    if hit is None:
+        if len(_tables) > 16 * _CACHE_LIMIT:
+            _tables.clear()
+        hit = _tables[key] = _table(world, me, claims)
+    return hit
+
+
+def _table(world: C.CatsState, me: int, claims: int) -> list[tuple[int, ...]]:
     seat = world.seats[me]
     room = [min(claims, max(0, (C.cap(world, me, p) - len(seat.pile(p))) // 2)) for p in C.SCORING_PILES]
     plain = C.card_id(me, len(seat.deck))
@@ -435,8 +466,9 @@ def _snack_risk(world: C.CatsState, after: C.CatsState, me: int, rounds: int) ->
     return FORCED_RISK * min(0, loss) * must_play
 
 
-def claim_values(world: C.CatsState, me: int) -> dict[str, float]:
+def claim_values(world: C.CatsState, me: int, afters: dict | None = None) -> dict[str, float]:
     """Each legal pile -> what claiming into it is worth: the points now, the hand it leaves, the claims to come.
+    `afters`, when given, receives each pile's state after the claim.
 
     For a two-card claim the rows of later claims are read once, from the piles before it, and the chosen
     pile's row then starts one claim further on. A one-card claim (the winner of a Trinket forfeit) leaves
@@ -449,6 +481,8 @@ def claim_values(world: C.CatsState, me: int) -> dict[str, float]:
     values = {}
     for pile in C.claim_piles(world)[0]:
         after = C.apply(world, C.Action(C.CLAIM_PILE, me, pile=pile)).state
+        if afters is not None:
+            afters[pile] = after
         value = C.score(after, me).total - before
         if rounds:
             value += DRAW_VALUE * len(after.seats[me].hand) + _snack_risk(world, after, me, rounds)

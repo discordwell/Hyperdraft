@@ -11,7 +11,7 @@ from src.cards.cats.CATS.decks import CATS_DECKS
 def test_the_bench_loads_the_cats_registry():
     assert bench.load("cats") is registry
     assert registry.GAME == "cats"
-    assert set(registry.BOTS) == {"random", "regular", "legacy", "legacy-medium", "legacy-easy"}
+    assert set(registry.BOTS) == {"random", "regular", "hard", "legacy", "legacy-medium", "legacy-easy"}
 
 
 def test_pairings_are_the_36_ordered_pairs_of_the_served_decks():

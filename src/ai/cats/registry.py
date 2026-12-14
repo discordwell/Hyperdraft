@@ -1,4 +1,4 @@
-"""Cats on the ladder (`src.ai.core.bench`): the six served decks, random-legal, Regular and the legacy tiers.
+"""Cats on the ladder (`src.ai.core.bench`): the six served decks, random-legal, Regular, Hard and the legacy tiers.
 
 Caps. A game is 9 rounds, so `turns` is ceil(1.5 x 9) = 14 rounds and never
 binds. `decisions` is 1.5 times the most bot calls in one of 600 random-legal
@@ -10,6 +10,7 @@ Bots:
 
 - `random` chooses among the enabled actions with `bot_rng(seed)`;
 - `regular` is `bot.Bot(seat, "regular", rng)`;
+- `hard` is `bot.Bot(seat, "hard", rng)`, which draws its worlds from `rng`;
 - `legacy` is the legacy bot's Hard tier (`src/ai/cats_adapter.py`), the rung
   `bench.bar` judges criterion 1 against; it reads the other seat's hidden hand.
   `legacy-medium` and `legacy-easy` are its other two tiers. Each is
@@ -54,6 +55,7 @@ def _legacy(tier: str) -> bench.Factory:
 BOTS: dict[str, bench.Factory] = {
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
     "regular": lambda seed, deck: lambda seat: Bot(seat, "regular", bot_rng(seed)),
+    "hard": lambda seed, deck: lambda seat: Bot(seat, "hard", bot_rng(seed)),
     "legacy": _legacy("hard"),
     "legacy-medium": _legacy("medium"),
     "legacy-easy": _legacy("easy"),

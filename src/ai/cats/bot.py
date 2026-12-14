@@ -2,19 +2,24 @@
 
 Regular plays `plans.py`'s policy on the canonical world (`port.canonical`), so
 it reads only what its seat may see, and returns the action `port.legal` lists
-for its choice. It draws nothing from `rng`; the argument is the interface's,
-for the Hard bot (CATS-7) that samples worlds.
+for its choice. It draws nothing from `rng`.
+
+Hard is `hard.py`'s policy: Regular's choice, checked by rollouts in worlds
+dealt by `fork_for_seat` and weighed by the other seat's plays. It keeps what
+its seat has seen of one game, so a Hard bot plays one game; it draws its
+worlds from `rng` alone.
 """
 from __future__ import annotations
 
 import random
 
 from src.ai.cats import plans
+from src.ai.cats.hard import Hard
 from src.ai.cats.port import SEAT_INDEX, CatsGame, canonical, claim_action, play_action
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import cats_core as C
 
-DIFFICULTIES = ("regular",)
+DIFFICULTIES = ("regular", "hard")
 
 
 class Bot:
@@ -24,10 +29,14 @@ class Bot:
         self.seat = seat
         self.difficulty = difficulty
         self.rng = rng
+        self.hard = Hard(SEAT_INDEX[seat], rng) if difficulty == "hard" else None
 
     def decide(self, game: CatsGame, decision: Decision, port: GamePort) -> Action:
         state, me = game.state, SEAT_INDEX[self.seat]
-        if state.phase != C.CLAIM and len(state.seats[me].hand) == 1:  # one legal action: no choice to make
+        if self.hard is not None:
+            kind, choice = self.hard.choose(game)
+        elif state.phase != C.CLAIM and len(state.seats[me].hand) == 1:  # one legal action: no choice to make
             return play_action(state, state.seats[me].hand[0])
-        kind, choice = plans.choose(canonical(state, me), me)
+        else:
+            kind, choice = plans.choose(canonical(state, me), me)
         return play_action(state, choice) if kind == C.PLAY else claim_action(state, me, choice)
