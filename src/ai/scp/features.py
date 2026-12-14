@@ -44,7 +44,6 @@ that would be the runner's worse choice; and HQ and Research count their expecte
 from __future__ import annotations
 
 import itertools
-import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -485,7 +484,3 @@ class Evaluation:
         base = score(s, self.weights)
         worst = min((score(after, self.weights) for after in replies(s)), default=base)
         return max(0.0, base - worst)
-
-
-def weights_fit() -> dict[str, Any]:
-    return json.loads(WEIGHTS.read_text()).get("fit", {})
