@@ -98,3 +98,5 @@ the Mac runs one test file at a time, one worker.
   item's `fault` only; T4 is already done). The commands run twice on copies of the four run folders: the second
   changed nothing; 38 asks closed, 80 stay open to the harness (delve 25, beast 20, last-train 21, only-skating 14);
   the ledger ok. The binds write harness/ledger/rows.json and intake/carry.json in the checkout they run in.
+- Suites at `50ff766a5` and the head (`harness-HX-check.md`, "Suites"); trunk merged again to `dab04bf21` (last-train's
+  art passes); the ledger ok; pushed. Scratch shrunk to 8 MB; nothing of this seat runs on either machine.
