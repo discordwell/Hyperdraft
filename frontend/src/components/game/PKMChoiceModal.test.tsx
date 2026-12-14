@@ -90,7 +90,7 @@ describe('PKMChoiceModal', () => {
     render(<PKMChoiceModal choice={choice([['d-pidgey', 'Pidgey'], ['d-lapras', 'Lapras']], 0, 1)}
       cards={[]} onSubmit={onSubmit} />);
 
-    expect(screen.queryByText(/cancel/i)).toBeNull();
+    expect(screen.queryAllByText(/cancel/i)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'None' }));
     expect(onSubmit).toHaveBeenLastCalledWith('c-1', []);
 
