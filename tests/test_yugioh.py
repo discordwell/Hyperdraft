@@ -813,9 +813,8 @@ def test_face_down_monster_cannot_attack():
     assert len(attack_events) == 0, f"Face-down monster attack should return no events, got {len(attack_events)}"
 
     # Also check combat manager's can_attack
-    if hasattr(turn_mgr, '_combat_manager') and turn_mgr._combat_manager:
-        can, reason = turn_mgr._combat_manager.can_attack(card.id)
-        assert not can, f"can_attack should be False for face-down, got True"
+    can, reason = turn_mgr.combat_manager.can_attack(card.id)
+    assert not can, f"can_attack should be False for face-down, got True"
 
     print("  PASS: test_face_down_monster_cannot_attack")
 
