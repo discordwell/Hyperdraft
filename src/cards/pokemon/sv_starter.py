@@ -649,6 +649,17 @@ def _icy_wind_sleep(attacker, defender_id, state) -> list[Event]:
     return apply_status(defender_id, 'asleep', state) if defender_id else []
 
 
+def _thunder_shock_flip(attacker, defender_id, state) -> list[Event]:
+    """Flip a coin. If heads, your opponent's Active Pokemon is now Paralyzed."""
+    flip = _get_rng(state).choice(['heads', 'tails'])
+    events = [Event(type=EventType.PKM_COIN_FLIP,
+                    payload={'result': flip, 'reason': 'Thunder Shock', 'pokemon_id': attacker.id},
+                    source=attacker.id)]
+    if flip == 'heads' and defender_id:
+        events += apply_status(defender_id, 'paralyzed', state)
+    return events
+
+
 def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
     """Heal 30 damage from this Pokemon."""
     return _potion_resolve(attacker.id, state)
@@ -858,7 +869,8 @@ PIKACHU = make_pokemon(
     evolution_stage="Basic",
     attacks=[
         {"name": "Thunder Shock", "cost": [{"type": "L", "count": 1}], "damage": 20,
-         "text": "Flip a coin. If heads, your opponent's Active Pokemon is now Paralyzed."},
+         "text": "Flip a coin. If heads, your opponent's Active Pokemon is now Paralyzed.",
+         "after_damage": _thunder_shock_flip},
     ],
     weakness_type=PokemonType.FIGHTING.value,
     retreat_cost=1,
