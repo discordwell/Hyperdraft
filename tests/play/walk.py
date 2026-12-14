@@ -137,7 +137,7 @@ class WalkFault(AssertionError):
     def __init__(self, kind: str, step: int, offer: Optional[Offer], detail: str):
         assert kind in FAULT_KINDS, kind
         self.kind, self.step, self.offer, self.detail = kind, step, offer, detail
-        sent = f"POST {offer.route} {json.dumps(offer.body, sort_keys=True)} ({offer.label!r})" if offer else "no request"
+        sent = f"POST /{offer.route} {json.dumps(offer.body, sort_keys=True)} ({offer.label!r})" if offer else "no request"
         super().__init__(f"{kind} at step {step}, {sent}: {detail}")
 
 
