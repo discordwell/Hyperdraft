@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+from src.cards.finance.fina.rules import gain_liquidity_this_turn
 from src.cards.interceptor_helpers import make_death_trigger, make_etb_trigger
 from src.engine.queries import get_toughness
 from src.engine.types import (
@@ -97,13 +98,6 @@ def _opp_traders(state: GameState, player_id: str) -> list[GameObject]:
 
 def _effective_defense(obj: GameObject, state: GameState) -> int:
     return int(get_toughness(obj, state) or 0)
-
-
-def _gain_liquidity(state: GameState, player_id: str, amount: int) -> None:
-    player = _player(state, player_id)
-    if not player or amount <= 0:
-        return
-    player.mana_crystals_available = int(player.mana_crystals_available or 0) + amount
 
 
 def _target_from_event(event: Event) -> str | None:
@@ -226,7 +220,7 @@ def _covenant_setup(n: int):
             opp_id = _other_player(state, obj.controller)
             opp = _player(state, opp_id) if opp_id else None
             if me and opp and int(me.life or 0) <= int(opp.life or 0):
-                _gain_liquidity(state, obj.controller, n)
+                gain_liquidity_this_turn(state, obj.controller, n)
                 return [Event(
                     type=EventType.FIN_CAPITAL_CALL,
                     payload={"player": obj.controller, "amount": n, "kind": "covenant"},
@@ -243,7 +237,7 @@ def _coupon_setup(n: int):
     """Coupon N: at your Pre-Market, gain N available Liquidity."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect(event: Event, state: GameState) -> list[Event]:
-            _gain_liquidity(state, obj.controller, n)
+            gain_liquidity_this_turn(state, obj.controller, n)
             return [Event(
                 type=EventType.FIN_CAPITAL_CALL,
                 payload={"player": obj.controller, "amount": n, "kind": "coupon"},
@@ -321,7 +315,7 @@ def _restructure_setup(n: int):
     """Restructure N: when this Trader is liquidated, regain N Liquidity."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect(event: Event, state: GameState) -> list[Event]:
-            _gain_liquidity(state, obj.controller, n)
+            gain_liquidity_this_turn(state, obj.controller, n)
             return [Event(
                     type=EventType.FIN_CAPITAL_CALL,
                     payload={"player": obj.controller, "amount": n, "kind": "restructure"},
@@ -435,7 +429,7 @@ def _make_resolve(effect: str, n: int):
         if effect == "draw":
             return [Event(type=EventType.DRAW, payload={"player": controller, "count": n}, source=source_id, controller=controller)]
         if effect == "liquidity":
-            _gain_liquidity(state, controller, n)
+            gain_liquidity_this_turn(state, controller, n)
             return [Event(type=EventType.FIN_CAPITAL_CALL, payload={"player": controller, "amount": n, "kind": "liquidity"}, source=source_id, controller=controller)]
         if effect == "capital":
             return [Event(type=EventType.LIFE_CHANGE, payload={"player": controller, "amount": n}, source=source_id, controller=controller)]

@@ -453,9 +453,12 @@ def _apply(built: Built, pid: str, action: dict) -> None:
         return
     if kind == "declare_attackers":
         attackers = sorted(action["attackers"])
-        # As FinanceTurnManager._run_combat records the attack, then declares it.
-        tm.fin_turn_state.attackers_declared = list(attackers)
-        _run(combat.declare_attackers(pid, attackers))
+        # As FinanceTurnManager._run_combat: declare, then record the
+        # attackers the combat manager took.
+        events = _run(combat.declare_attackers(pid, attackers))
+        tm.fin_turn_state.attackers_declared = [
+            e.payload["attacker_id"] for e in events if e.type == EventType.ATTACK_DECLARED
+        ]
         return
     if kind == "declare_blockers":
         blocks = {attacker: blocker for blocker, attacker in action["blocks"].items()}
