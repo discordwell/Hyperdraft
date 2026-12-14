@@ -892,3 +892,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Measured for rows LN333, LN334 and LN340 (yard/notes/pool-seen/status.md): this build's 49 cards over one act show a given common, uncommon and rare in 61, 36 and 16 percent of runs, wide enough for one act, to be read again when the later acts add their offers; and the opening offers the same 3 relics in every run, so the opening draws its relics from a longer list.
 - placed: A3
+
+## LN367
+
+- at: 2026-12-14T02:22:35.007Z
+- by: maintainer
+- rule: Take the code-built 3D cast and Site from Codex's pinned Beast (client/skin/{world,cast,theatre} at d6710594b, the shell's cinema route now on the trunk) as the cage's stage renderer instead of new flat pictures (LN193); what to carry is listed in yard/notes/combo-plan.md.
+- placed: T7

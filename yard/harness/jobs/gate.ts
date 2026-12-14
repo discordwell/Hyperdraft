@@ -79,6 +79,23 @@ export function gateJobSpec(game: string, runs: string, stage: string, measures:
   };
 }
 
+/**
+ * What a gate's measures rest on, as one name: the game's content, the rules' and the players' code, the measuring
+ * player (what a gate check holds a measure to, checks/content/lab-result.ts `readLab` and `codeStale`) and the
+ * commands that make them. Two trees with one stamp have the same measures, so a job is keyed by it and not by the
+ * lane's head: the fourth game's T5 gate measured for 3.6 hours on 2026-12-14, and the next advance, whose lane had
+ * taken a trunk that moved in the brief alone, started every measure again from nothing under the new head's name.
+ */
+export async function measuresStamp(game: string, yard: string, cmds: readonly (readonly string[])[]): Promise<string> {
+  const { createHash } = await import("node:crypto");
+  const { contentHash } = await import("../../packages/core/src/index.ts");
+  const { gameRefOf, loadGame } = await import("../../packages/discover/src/index.ts");
+  const { codeStamp } = await import("../checks/content/lab-result.ts");
+  const content = contentHash((await loadGame(gameRefOf(game))).content);
+  const code = await codeStamp(yard, game);
+  return createHash("sha256").update(JSON.stringify([content, code.engineHash, code.playerHash, code.measuring, cmds])).digest("hex").slice(0, 12);
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const at = (k: string) => {
     const i = argv.indexOf(k);
@@ -92,7 +109,19 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error("usage: node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> -- <check id>...");
     return 2;
   }
-  console.log(JSON.stringify(gateJobSpec(game, runs, stage, measuresFor(argv.slice(dash + 1)))));
+  const spec = gateJobSpec(game, runs, stage, measuresFor(argv.slice(dash + 1)));
+  // `--stamp` (before the `--`): the spec with the name of what its measures rest on, for the job's key (advance.ts
+  // `measuresFirst`). A game that does not load gives the spec alone, and the job is keyed by the lane's head.
+  const before = argv.slice(0, dash);
+  if (spec !== null && before.includes("--stamp")) {
+    try {
+      console.log(JSON.stringify({ stamp: await measuresStamp(game, resolve(import.meta.dirname, "..", ".."), (spec["chunks"] as readonly Chunk[]).map((c) => c.cmd)), spec }));
+      return 0;
+    } catch {
+      // The bare spec below.
+    }
+  }
+  console.log(JSON.stringify(spec));
   return 0;
 }
 

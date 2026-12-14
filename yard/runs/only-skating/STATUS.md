@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -6,8 +6,8 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 13.5 of 250 agent-hours planned; 92 model runs (not planned); most: T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 51 rows; 40 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
+Late notes: 53 rows; 40 taken, 13 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
-| T4 | ready | 2 | fix |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | pending | 1 | first |  | needs T4 |  |
+| T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
+| T5 | running | 1 | first |  |  |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -43,6 +43,11 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
+
+## Measures running
+
+- T5's job (round 1) (process 62078, since 2026-12-14T05:58:23.093Z; its log results/T5/r1/p0.job.log)
+  no progress file yet
 
 ## Open asks: 24 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
 

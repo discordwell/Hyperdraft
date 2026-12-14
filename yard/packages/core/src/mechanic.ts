@@ -111,8 +111,11 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
 /**
  * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
  * what taking it makes, in a sentence (delve's forge: the card's words a tier up), where the name alone does not say.
+ * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
+ * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
+ * unasked, which a person could walk past while it was an act like any other).
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
 
 /**
  * A module's act between fights (X4b; delve's forge, its promise 23): listed on the board after the day's actions and
@@ -175,6 +178,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly writes: readonly string[];
   readonly tuning: Readonly<Record<string, Json>>;
   readonly rules: readonly MechRule[];
+  /**
+   * Its rules as a game's tuning plays them (a fork's arm, a variant: content overrides reach the tuning and never the
+   * module), where a rule says a number or a switch of the tuning (only-skating T4 fixer, 2026-12-13: a fork arm's rules
+   * read the built arm beside cards worded for its own). Absent: `rules`. Read through `rulesOf`.
+   */
+  readonly rulesAt?: (game: Game) => readonly MechRule[];
   readonly check: (game: Game) => readonly MechFault[];
   /** Its state in a fight, from its state in the run (null when it keeps none). Absent: no fight state. */
   readonly init?: (es: EncSim, run: R | null) => S;
@@ -453,6 +462,9 @@ export type Mechanics = { readonly defining: Mechanic; readonly risk?: Mechanic 
 
 // ---------------------------------------------------------------------------
 // Order and state
+
+/** A module's rules in a game, as its tuning plays them (`Mechanic.rulesAt`, else `rules`). */
+export const rulesOf = (game: Game, m: Mechanic): readonly MechRule[] => m.rulesAt?.(game) ?? m.rules;
 
 /** The modules in the order of a turn's end, a hit and a draw: the defining module, then the risk module. */
 export function modulesOf(game: Game): readonly Mechanic[] {
