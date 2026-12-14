@@ -294,7 +294,10 @@ class _Walk:
         """POST the offer; (accepted, message, new_state). A 4xx is a refusal with its detail as the message."""
         self.offer = offer
         response = await self.request("POST", f"/api/match/{self.session.id}/{offer.route}", offer, json=offer.body)
-        body = response.json()
+        try:
+            body = response.json()
+        except ValueError:
+            body = {"detail": response.text}
         if response.status_code != 200:
             return False, str(body.get("detail") or "") if isinstance(body, dict) else "", None
         return bool(body.get("success")), str(body.get("message") or ""), body.get("new_state")
@@ -512,7 +515,8 @@ def corpus_difference(fresh: dict, folder: Optional[Path] = None) -> Optional[st
                 "--out <dir>), name each difference in the report, and leave --write to the wave's integration "
                 "(PLAN §4.2, Recordings).")
     if not path.exists():
-        return f"{game} seed {seed}: no corpus file {path.relative_to(REPO_ROOT)}. {rerecord}"
+        shown = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
+        return f"{game} seed {seed}: no corpus file {shown}. {rerecord}"
     committed_text = gzip.decompress(path.read_bytes())
     if committed_text == corpus_text(fresh):
         return None

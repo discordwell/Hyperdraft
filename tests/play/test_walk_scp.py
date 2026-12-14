@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import dataclasses
 import functools
 import re
@@ -19,7 +20,7 @@ from src.cards.scp.decks import SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
 from src.engine import scp_actions
 from src.server.models import GameStateResponse
 from src.server.modes import scp as scp_mode
-from tests.play.walk import CORPUS_DIR, Offer, WalkFault, corpus_difference, corpus_text, walk
+from tests.play.walk import CORPUS_DIR, Offer, WalkFault, corpus_difference, corpus_text, walk, write_corpus
 
 FOUNDATION_DECKS = tuple(SCP_FOUNDATION_DECKS)
 INSURGENCY_DECKS = tuple(SCP_INSURGENCY_DECKS)
@@ -102,6 +103,25 @@ def test_a_seeded_walk_meets_no_break(seed):
 def test_the_committed_corpus_is_a_fresh_walk(seed):
     difference = corpus_difference(walked(seed).corpus)
     assert difference is None, difference
+
+
+def test_a_corpus_difference_names_the_seed_the_state_and_the_path(tmp_path):
+    fresh = walked(CORPUS_SEEDS[0]).corpus
+    seed = fresh["seed"]
+    changed = copy.deepcopy(fresh)
+    changed["states"][9]["state"]["scp"]["me"]["credits"] += 1
+    write_corpus(changed, tmp_path / "changed")
+    message = corpus_difference(fresh, tmp_path / "changed")
+    step, source = fresh["states"][9]["step"], fresh["states"][9]["source"]
+    assert message.startswith(f"scp seed {seed}: the committed corpus differs from a fresh walk at state 9 "
+                              f"(step {step}, {source}): .states[9].state.scp.me.credits:"), message
+    assert f"--seed {seed} --out" in message and "--write" in message
+    shorter = copy.deepcopy(fresh)
+    shorter["states"].pop()
+    write_corpus(shorter, tmp_path / "shorter")
+    assert f".states: {len(fresh['states']) - 1} committed, {len(fresh['states'])} in the fresh walk" in \
+        corpus_difference(fresh, tmp_path / "shorter")
+    assert "no corpus file" in corpus_difference(fresh, tmp_path / "missing")
 
 
 def test_the_corpus_folder_holds_its_seeds_only():
