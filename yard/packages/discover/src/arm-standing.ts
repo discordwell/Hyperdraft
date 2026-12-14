@@ -4,7 +4,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { BotSpec, GameRef } from "@yard/sim";
 import type { ArmResult, CensusArm, PackedArm } from "./census.ts";
-import { packArms, scoreOf, unpackArms } from "./census.ts";
+import type { CensusRun } from "./census.ts";
+import { packArms, scoreOf, unpackArms, wonOf } from "./census.ts";
 import type { CensusInput } from "./census-read.ts";
 import { playArms } from "./census-read.ts";
 import { estimate } from "./stats.ts";
@@ -165,19 +166,26 @@ export class ArmStander {
     const runs = Math.min(x.runs, Math.max(1, x.per) * SAMPLE_BLOCKS);
     const played = arms.length === 0 ? [] : await playArms({ ...x, runs }, arms);
     const now = new Map(played.map((a) => [a.arm.id, a] as const));
-    const scores = (a: ArmResult, seeds: ReadonlySet<number>): Map<number, number> => new Map(a.runs.filter((r) => seeds.has(r.seed)).map((r) => [r.seed, scoreOf(r)] as const));
-    const readings = picked.map((w) => {
+    // Each arm carries two readings the checks read: its pay (fights a run) and its runs won (the dud census, the
+    // no-cruise read). Both are weighed: a foe at a run's end moves runs won past their noise while pay stays inside its
+    // own (the checker's foe round on the probe pack, 2026-12-14: a card's runs won +50 kept where the new content reads
+    // +5, its pay within the noise).
+    const MEASURES: readonly (readonly [string, (r: CensusRun) => number])[] = [["", scoreOf], [" (runs won)", wonOf]];
+    const by = (a: ArmResult, seeds: ReadonlySet<number>, f: (r: CensusRun) => number): Map<number, number> => new Map(a.runs.filter((r) => seeds.has(r.seed)).map((r) => [r.seed, f(r)] as const));
+    const readings = picked.flatMap((w) => {
       const id = w.arm.id;
       const ref = this.s.against(id);
       const seeds = new Set(now.get(id)!.runs.map((r) => r.seed));
-      const [an, ao] = [scores(now.get(id)!, seeds), scores(this.old.get(id)!, seeds)];
-      const [rn, ro] = ref === null ? [null, null] : [scores(now.get(ref)!, seeds), scores(this.old.get(ref)!, seeds)];
-      const d = [...seeds].map((s) => (an.get(s)! - (rn?.get(s) ?? 0)) - (ao.get(s)! - (ro?.get(s) ?? 0)));
-      // The measure's own noise for this reading: the half-width of its interval over every run it was read on.
       const was = this.old.get(id)!;
-      const full = ref === null ? was.runs.map(scoreOf) : pairedScores(was, this.old.get(ref)!);
-      const e = estimate(full);
-      return { id: ref === null ? id : `${id} against ${ref}`, shift: estimate(d).mean, noise: Number.isFinite(e.hi) ? (e.hi - e.lo) / 2 : 0 };
+      return MEASURES.map(([said, f]) => {
+        const [an, ao] = [by(now.get(id)!, seeds, f), by(was, seeds, f)];
+        const [rn, ro] = ref === null ? [null, null] : [by(now.get(ref)!, seeds, f), by(this.old.get(ref)!, seeds, f)];
+        const d = [...seeds].map((s) => (an.get(s)! - (rn?.get(s) ?? 0)) - (ao.get(s)! - (ro?.get(s) ?? 0)));
+        // The measure's own noise for this reading: the half-width of its interval over every run it was read on.
+        const full = ref === null ? was.runs.map(f) : pairedBy(was, this.old.get(ref)!, f);
+        const e = estimate(full);
+        return { id: `${ref === null ? id : `${id} against ${ref}`}${said}`, shift: estimate(d).mean, noise: Number.isFinite(e.hi) ? (e.hi - e.lo) / 2 : 0 };
+      });
     });
     this.sample = sampleRead(readings, runs, "arm");
     this.sharedStands = !this.sample.moved;
@@ -189,10 +197,10 @@ export class ArmStander {
   }
 }
 
-/** An arm's scores less its fellow's, run by run on the seeds both played. */
-function pairedScores(a: ArmResult, b: ArmResult): number[] {
-  const by = new Map(b.runs.map((r) => [r.seed, scoreOf(r)] as const));
-  return a.runs.flatMap((r) => (by.has(r.seed) ? [scoreOf(r) - by.get(r.seed)!] : []));
+/** An arm's reading `f` less its fellow's, run by run on the seeds both played. */
+function pairedBy(a: ArmResult, b: ArmResult, f: (r: CensusRun) => number): number[] {
+  const by = new Map(b.runs.map((r) => [r.seed, f(r)] as const));
+  return a.runs.flatMap((r) => (by.has(r.seed) ? [f(r) - by.get(r.seed)!] : []));
 }
 
 /**
