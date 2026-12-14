@@ -1,0 +1,98 @@
+// Last Train's glyphs (packages/shell/src/game.ts `GlyphSet`; shape.tsx `GLYPHS` names every one): each an SVG body in
+// a 24-unit box in the current colour, with its name for a tooltip and label mode. Intents, statuses, the run bar, the
+// train's counts and the chart's stops draw from it (the early slice's art unit, 2026-12-14). Drawn as the railway's
+// own signs where the thing is the railway's (a water tower, an engine shed, a semaphore for the way on), and plain
+// where it is the fight's (a hit, Block). Each title is the game's own word, short enough to read in label mode.
+
+import type { GlyphSet } from "../../../packages/shell/src/game.ts";
+import { UNREAD_GLYPH } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import type { GlyphName } from "./shape.tsx";
+
+const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
+const line = (d: string, w = 2.2): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dot = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
+const ring = (x: number, y: number, r: number, w = 2.2): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
+
+/** A small flatcar on its two trucks, the base the train's glyphs stand on. */
+const FLATCAR = `${line("M2 15h20")}${dot(7, 18.5, 2)}${dot(17, 18.5, 2)}`;
+
+/**
+ * The glyphs the shell draws by its own names: a foe's intent unread (`UNREAD_GLYPH`), which this game's foes show
+ * while they are in the smoke (mechanics/train/foes.ts `smoked`). Without it the shell prints a question mark.
+ */
+export const SHELL_GLYPHS: readonly string[] = [UNREAD_GLYPH];
+
+export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: string; readonly title: string } } = {
+  // ---- the run bar and the piles ----
+  health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
+  // The run's money is the Cash Cow's scrip: a punched ticket of the company store.
+  gold: { svg: `${line("M3 7h18v10H3zM7 7v10")}${dot(14.5, 12, 2.2)}`, title: "Scrip" },
+  deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
+  // A fitting: a hex nut on its bolt.
+  relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
+  // Energy is the boiler's pressure (packet section 5): a gauge with its needle up.
+  energy: { svg: `${ring(12, 13, 8.5)}${line("M12 13l4.5-5.5")}${dot(12, 13, 1.8)}${line("M7 4.5l-1.5-2M17 4.5l1.5-2", 1.8)}`, title: "Energy" },
+  draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
+  discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
+
+  // ---- the train's counts and acts ----
+  // Heat: a flame, small and hot (packet section 1: fire is small, lemon-white).
+  heat: { svg: fill("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z"), title: "Heat" },
+  // Drag: a brake shoe biting a wheel.
+  drag: { svg: `${ring(12, 14, 6.5)}${dot(12, 14, 1.8)}${fill("M3 4h7l-1.2 5H4.2Z")}${line("M6.5 9l1.5 2.5")}`, title: "Drag" },
+  // A Cinder: a clinker lump with an ember in it.
+  cinder: { svg: `${fill("M5 16l2-6 5-3 6 2 2 6-4 4H8Z")}<path d="M11 13.5l2-1.5 1.5 1.8-1.8 1.4Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>`, title: "Cinder" },
+  flatcar: { svg: `${FLATCAR}${line("M4 15v-3M20 15v-3", 1.8)}`, title: "Flatcar" },
+  // Couple: two knuckles locked.
+  couple: { svg: line("M2 12h6.5a2.5 2.5 0 0 1 0 5H6M22 12h-6.5a2.5 2.5 0 0 0 0-5H18M8.5 12h7"), title: "Couple" },
+  // END TURN is the engine's whistle (L61): its bell and its cord.
+  whistle: { svg: `${fill("M9 3h6v2h-1v9.5c2 .8 3 2.2 3 4H7c0-1.8 1-3.2 3-4V5H9Z")}${line("M12 18.5v3", 1.8)}${line("M17 7c2 1 3 2.5 3 4.5", 1.6)}`, title: "Whistle" },
+  // A highball: the signal ball run up the mast, full speed ahead.
+  highball: { svg: `${line("M8 22V3M5 22h6")}${dot(14.5, 6.5, 4)}${line("M8 6.5h2.5")}`, title: "Highball" },
+  // A car fires: a burst.
+  fire: { svg: fill("M12 1.5l2.2 6.1 6.4-1.9-3.9 5.3 5.5 3.6-6.6.5.9 6.5L12 16.7l-4.5 4.9.9-6.5-6.6-.5 5.5-3.6-3.9-5.3 6.4 1.9Z"), title: "Fires" },
+
+  // ---- intents and statuses ----
+  hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
+  guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
+  grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
+  arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },
+  // Left behind: the train never stops, so a beaten foe falls away to the right.
+  flee: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Left behind" },
+  act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
+  // Boards: a boot up on a car's deck.
+  board: { svg: `${FLATCAR}${fill("M9 4h4v6h4.5a1.5 1.5 0 0 1 0 3H9Z")}`, title: "Boards" },
+  // Hook: the Hangman's hook on a chain.
+  hook: { svg: line("M12 2v4M12 6a1.5 1.5 0 1 1 0 .01M12 9v6a4 4 0 0 1-8 0v-1.5M4 13.5l2.5 1.5"), title: "Hook" },
+  // Pull: a rope pulling a car off its line.
+  pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: "Pull" },
+  // Builds: the Company Town's crane setting down a new model.
+  build: { svg: `${line("M4 22V4h14M4 8l6-4M14 4v6")}${fill("M11 13h6v6h-6Z")}`, title: "Builds" },
+  junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
+
+  // ---- the chart ----
+  elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
+  // The last stop of the act's line: the buffer stop at the end of the track.
+  last: { svg: `${line("M2 20h20M6 20v-8h12v8M4 12h16")}${line("M9 12V8h6v4", 1.8)}`, title: "End of the line" },
+  // The water tower: its tank on legs and its spout.
+  water: { svg: `${line("M6 4h12v7H6zM8 11l-2 10M16 11l2 10M8.5 16h7M18 7.5h3v3")}`, title: "Water tower" },
+  // The engine shed: a gabled shed with its arched door.
+  shed: { svg: line("M3 11l9-7 9 7M5 9.5V21h14V9.5M9 21v-5a3 3 0 0 1 6 0v5"), title: "Engine shed" },
+  // The Cash Cow's shop: a cowbell, the till's own.
+  shop: { svg: `${fill("M8 6h8l2.5 12H5.5Z")}${line("M10 6V3.5h4V6", 1.8)}${dot(12, 20, 1.8)}`, title: "Cash Cow" },
+  // Roll on: a semaphore arm raised, the way clear.
+  on: { svg: `${line("M6 22V3M3 22h6")}${fill("M7 6.5l12-4v3.6l-12 4Z")}`, title: "Roll on" },
+  // A Berth: a bunk in the sleeping car.
+  berth: { svg: line("M3 18V6M21 18V9M3 13h18M3 9h7a2 2 0 0 1 2 2v2"), title: "Berth" },
+  // Where a fight's trouble comes from (the chart's marks): on the line ahead, running alongside, on board.
+  ahead: { svg: `${line("M2 18h20M6 18l4-10M18 18l-4-10M12 3v3")}${fill("M9 10h6v3H9Z")}`, title: "Ahead" },
+  alongside: { svg: `${line("M2 9h20M2 19h20")}${dot(8, 5, 2)}${dot(16, 5, 2)}${line("M5 15h6M13 15h6")}`, title: "Alongside" },
+  aboard: { svg: `${FLATCAR}${fill("M10 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM9.5 8h5l-.5 7h-4Z")}`, title: "Aboard" },
+  passed: { svg: line("M4 12.5l5 5L20 6"), title: "Passed" },
+  unknown: { svg: line("M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18v.5"), title: "Unknown" },
+  upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },
+
+  // ---- the shell's own (SHELL_GLYPHS) ----
+  // An intent unread: a foe in the smoke, its move behind a billow.
+  [UNREAD_GLYPH]: { svg: fill("M6.5 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.5 8.6 4.7 4.7 0 0 1 17.3 18Z"), title: "In the smoke" },
+};

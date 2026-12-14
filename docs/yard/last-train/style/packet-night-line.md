@@ -1,7 +1,12 @@
-# The Last Train Out of Hell: the style packet, `night-line`
+# Last Train: the style packet, `night-line`
 
 Stage T6 (style) of `last-train`, round 1, the synthesis, 2026-12-13. The kept style. It is draft-1's *Night Line*
-with what the three judges took from the other two drafts. It is painted. The art tool reads the blocks at the end of
+with what the three judges took from the other two drafts. It is painted. The game's title is Last Train (LN311).
+
+Mended by the slice (T7, 2026-12-14; LN279, from the T6 referee's findings 1, 5 and 7, and LN290, LN328, LN375), in
+words only, with no picture changed: the chart runs from the bottom right to the top left; a card's rarity is marked
+in inks that are none of the paints; the fifth paint, ash; ten flatcars; every foe at one height; and the stage's
+`renderer` slot. The art tool reads the blocks at the end of
 this file (`yard/tools/art/packets.ts`); the pictures it asks for are in `yard/games/last-train/art/tables.ts`.
 
 ## On one page
@@ -15,13 +20,14 @@ this file (`yard/tools/art/packets.ts`); the pictures it asks for are in `yard/g
 - **Light and clothes are different hues (L58).** The night's colour stays in the sky, the smoke and the far country.
   Figures stand in a clear light that keeps their own colours.
 - **Raspberry is the Devil's.** His hatband, his waistcoat, his brand, a mark on each of his hands and machines, and
-  the driving wheels of his engine. Nothing of Daisy's is raspberry. Lemon, azure, jade and bone white are her cars'.
+  the driving wheels of his engine. Nothing of Daisy's is raspberry. Lemon, azure, jade, bone white and ash are her
+  cars'.
 - **The train is the hero of a fight (LN221, LN222).** His engine, side-on and whole, heads screen-left with her cars
   behind it, one painted car a card, the caboose last. Daisy stands whole on the engine's open footplate.
 - **The chase runs one way.** The train heads left, so a foe alongside or aboard, facing left as every enemy does,
   runs with it. The rear car is the one nearest the pursuers.
 - **The run is the Devil's chart (B5.27).** His printed chart of the line pinned in the cab, climbing from the yards
-  at the bottom to the boss at the top.
+  at the bottom right to the boss at the top left, the way the train heads.
 - **The controls in the game's character (L61).** Energy is the boiler's pressure gauge. End turn is the engine's
   whistle on a disc, with its plain words under it. Panels are flat.
 
@@ -46,7 +52,8 @@ colours read true. Iron is slate, steel is pale, cloth is bone. Shapes are big a
 | Iron | slate, never black | the engine, the cars' frames, Model One, his hat and boots |
 | Steel | pale steel grey | rods, wheels, bands, the cowcatcher |
 | The hero | cream and a cool cocoa, a lemon ear tag | Daisy, and only Daisy, wears the lemon tag |
-| Her cars | lemon, azure, jade, bone white | by what a card does: section 4 |
+| Her cars | lemon, azure, jade, bone white, ash (smoke lilac, #BCA2FA) | by what a card does: section 3 |
+| A card's rarity | steel (uncommon), the moon's lime (rare) | the frame's line and its corner mark: never a paint and never raspberry (section 5) |
 | The line round every shape | deep plum | every picture; code-drawn parts use the same plum |
 
 The Devil's black is drawn as charcoal slate. The story asks that he and his horse be the only near-black shapes of
@@ -98,17 +105,21 @@ where a foe alongside stands, nearer and larger.
 | The rail, under every wheel | 39% of the screen's height: row 0.39 of every plate (`compose/plates.py`) |
 | The hand's band | the bottom 214 design px, as the client template's: from 72% at 1024 x 768, from 76% at 2560 x 1440 |
 | A foe alongside: its feet | 28 design px above the hand's band: 68.5% at 1024 x 768, 73% at 2560 x 1440 |
-| A foe alongside: its height at rest | 21.2% of the screen's height, whatever the train's length: over half the art check's figure band, the least the figure gate asks |
+| Every foe: its height at rest | 21.2% of the screen's height wherever it stands, alongside, ahead or aboard, and whatever the train's length (a boss 1.12 times that): over half the art check's figure band, the least the figure gate asks |
 
 The train stands above the rows the art check reads as the figure band (39.8% to 81.5%), and the foes stand in them.
 So the band holds the open ground, the foes and their plates, and stays quiet however long the train grows.
+
+Every foe is drawn at one height, never at the train's scale (T6 referee finding 1): the train alone never reaches the
+figure gate's line, and two trouble marks of three (Ahead, Aboard) can field a fight with no foe alongside, so a foe
+ahead or aboard stands as tall as one alongside.
 
 - **The train heads left.** The engine is at the left, then the tender, then each installed card's car in firing
   order, then the caboose at the right. Firing runs from the locomotive to the caboose, which is the reading order.
 - **Daisy** stands on the engine's open footplate, whole, facing forward. She is her own figure, stood on the engine
   by her feet: her attack and her hit are her own pictures.
 - **A foe alongside** runs on the open ground, facing left, with the train. **A foe aboard** stands on a car's roof
-  or deck at the train's scale, facing the cab. **A foe ahead** stands on the line past the cowcatcher and faces the
+  or deck, at the one foe height, facing the cab. **A foe ahead** stands on the line past the cowcatcher and faces the
   train. The Devil riding is alongside, as tall as the engine.
 - **Plates and intents.** A figure's plate is under its feet. A foe's intent is over its head, a glyph and a number.
   An intent that names a carriage puts lemon brackets round that carriage.
@@ -120,7 +131,7 @@ So the band holds the open ground, the foes and their plates, and stays quiet ho
 Every car is drawn at one length, coupler to coupler: 0.42 of the engine and tender. The engine and tender, the cars
 and the caboose are coupled in a row with a coupling's gap between them. The row keeps its largest size until it would
 pass the screen's edges, and then every vehicle shrinks by the same share so that the row fits the width with a
-margin at each end. A foe alongside does not shrink with it.
+margin at each end. No foe shrinks with it. Up to ten flatcars and the caboose fit (Long Siding makes ten, LN290).
 
 At its largest the engine is 20% of the screen's height. As composed (`screens/train.fit.json`):
 
@@ -132,8 +143,9 @@ At its largest the engine is 20% of the screen's height. As composed (`screens/t
 | Eight cars and the caboose | 66 px (8.6%), 86 px | 165 px (11.5%), 215 px |
 
 At eight cars on the smallest screen Daisy stands about 20 px tall on her footplate and a car's chip is as wide as
-its car. The train still reads as a train and each car by its paint; the cow does not read as a cow. A foe alongside
-is 163 px at that size, as at every other.
+its car. The train still reads as a train and each car by its paint; the cow does not read as a cow. A foe is 163 px
+at that size, as at every other. Ten flatcars shrink every vehicle by one share more by the same rule; the chip over
+each car carries its card where the car is too small to read (LN290).
 
 ### How an installed card is seen (LN222)
 
@@ -148,7 +160,8 @@ By its own outline and by one paint.
 | lemon | makes Heat |
 | azure | strikes |
 | jade | brings cards and energy |
-| bone white | works the train itself |
+| bone white | works the train itself, or guards |
+| ash (smoke lilac, #BCA2FA; Codex's pick, LN375) | reads the Cinders |
 
 - A free carriage is a bare flatcar.
 - A number under each car gives its place in the firing order, 1 nearest the locomotive. Over each car a chip says
@@ -156,12 +169,14 @@ By its own outline and by one paint.
 - A car at work is its own picture: the hammer down, the coal blazing, the shed's door flung open, the windows bright.
   It is the car's attack pose.
 
-The roles are stand-ins until T3 names what cards do.
+The paints are the mechanic's (`yard/games/last-train/mechanics/types.ts` `Paint`): each card's train data names its
+own. A paint means one thing on a card: its rarity is never marked in a paint (section 5).
 
 ## 4. The run: the Devil's chart (B5.27-run-page)
 
 His printed chart of the act's line, pinned on the cab wall: plum ink on bone paper. The line climbs the sheet from
-the yards at the bottom left to the boss at the top right, since the way out of Cow Hell is up.
+the yards at the bottom right to the boss at the top left, since the way out of Cow Hell is up and the train heads
+left (the synthesis's decision 11; `compose/chart.py` and both chart screens run so; T6 referee finding 5).
 
 | What a glance must say | How it is drawn |
 |---|---|
@@ -181,8 +196,10 @@ Station names stand clear of the line. The trouble marks wait on ask `T2-trouble
 - **Energy** is the boiler's pressure gauge: a needle and the count.
 - **End turn** is the engine's whistle on a flat disc, with "End turn" under it.
 - **A card's cost** is a small gauge on its corner.
-- **A card** is flat and plum, whole in the hand, its words readable. Its rarity is its frame's line and rivets:
-  steel, jade, lemon. A coupling mark on its foot says it can be installed.
+- **A card** is flat and plum, whole in the hand, its words readable. Its rarity is its frame's line and its corner
+  mark, in inks that are none of the five paints and not raspberry: a plain bone line for a starter and a common,
+  steel for an uncommon, the moon's lime for a rare (T6 referee finding 7: steel, jade and lemon made lemon and jade
+  each mean two things on one card). A coupling mark on its foot says it can be installed.
 - Panels are flat.
 
 ## 6. Drawn in code
@@ -201,6 +218,11 @@ What the shell does not do yet, and this style asks of it: the ground moving und
 wheels and rods turning, a figure stood on another figure's deck, and a blow that travels up from the open ground to
 a car (asks `T6-moving-ground`, `T6-train-stage`). Until then the train stands on a still plate with its smoke
 streaming.
+
+The stage. The volumetric stage Codex builds (a Theatre, LN328, LN368) plugs into the stage table's `renderer` slot
+(`yard/games/last-train/client/art.tsx`) once its commit is named and merged. The slice keeps that slot open and draws
+the 2D stage with the painted poses; the 2D stage stays as the fallback, without WebGL2 or with `?nowebgl`, and is what
+the screen checks read.
 
 ## 7. Motion: the pose plan
 
