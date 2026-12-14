@@ -46,7 +46,7 @@ const seeds = seedsOf(flags.pool, flags.runs, flags.from);
 const arm = `${describeSpec(flags)}, ${flags.difficulty}, ${flags.pool} seeds ${flags.from} to ${flags.from + flags.runs - 1}`;
 
 const t0 = performance.now();
-const progress = new ProgressFile({ file: progressPath(own.get("--progress"), flags.out ?? undefined), tool: "sim:cause", game: flags.gameId });
+const progress = new ProgressFile({ file: progressPath(own.get("--progress"), flags.out ?? undefined), tool: "sim:cause", game: flags.gameId, workers: flags.workers });
 let r: Awaited<ReturnType<typeof readRunsCause>>;
 try {
   r = await readRunsCause({ game: flags.game, gameId: flags.gameId, spec: flags.spec, seeds, difficulty: flags.difficulty, overrides: flags.overrides, arm }, { workers: flags.workers, limits, headline, progress });
