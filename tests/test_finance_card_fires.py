@@ -449,6 +449,8 @@ def test_all_in_trader_entering_with_no_liquidity_left_attacks_that_turn_with_it
     events = t.turn(t.owner)
 
     assert specialist.zone == ZoneType.BATTLEFIELD
+    declared = [e.payload["attacker_id"] for e in events if e.type == EventType.ATTACK_DECLARED]
+    assert declared == ([specialist.id] if dealt else [])
     assert life - t.opp.life == dealt
     pumped = [e for e in events if e.type == EventType.PT_MODIFICATION and e.payload.get("_tag") == "finm_all_in"]
     assert len(pumped) == (1 if dealt else 0)
