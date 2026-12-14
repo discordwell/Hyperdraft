@@ -1,0 +1,163 @@
+// Last Train's cue table (beats.tsx; the early slice's contract.md section 5), laid out by the shell's own replay
+// timeline (packages/shell/src/stage/timeline.ts) over real steps of the engine: a whistle with two cards laid fires
+// car 1 (its card's pose, then its shot) before car 2 (LN215, LN330), each laid card flies from its flatcar onto its car
+// as it couples, a lay and a lift fly the card between the hand and its flatcar, Daisy takes a played card's pose before
+// her shot, and a foe whose hit knocks the rear car loose aims at that car. The fights are the plan's worked encounter
+// (synthesis section 9, the Rail Gang; games/last-train/test/example.test.ts's fixture) and the Low Country's heelers,
+// each on section 9's deck in its stated order.
+
+import { describe, expect, it } from "vitest";
+import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, contentHash, createLog, encounterKey, initialRun, rngKeys, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
+import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { seedsOf } from "../../../../packages/sim/src/index.ts";
+import { game } from "../../content/index.ts";
+import type { FightKey } from "../../content/keys.ts";
+import { EXAMPLE, card, fight } from "../../content/keys.ts";
+import type { TrainRun } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
+import { cues } from "../beats.tsx";
+import { engine } from "../engine.tsx";
+import type { LtState, Shape } from "../shape.tsx";
+import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
+
+const DEV = seedsOf("dev", 1)[0]!;
+const HB = [1, 2, 3, 4, 5] as const;
+const BR = [6, 7, 8, 9, 10] as const;
+const [SHOVEL, HAMMER] = [11, 12] as const;
+/** Section 9's first draw pile, top first: the first hand is the Shovel, the Hammer, a Headbutt and two Braces. */
+const FIRST: readonly number[] = [SHOVEL, HAMMER, HB[0], BR[0], BR[1], 13, HB[1], HB[2], HB[3], BR[2], HB[4], BR[3], BR[4]];
+
+/** A fight on section 9's deck and draw order, with four flatcars (example.test.ts `exampleStart`, for any fight). */
+function fightStart(g: Game, key: FightKey): LtState {
+  const shuffle = (n: number): RngKey => rngKeys.shuffle(encounterKey(fight(key), null), n);
+  const deck = EXAMPLE.deck.map((k) => ({ card: card(k), upgraded: false, tier: 0 }));
+  const run = initialRun(g, { seed: seed(DEV), difficulty: "regular", deck, hp: EXAMPLE.hp, forced: { [shuffle(1)]: { forced: "order", uids: FIRST as CardUid[] } } });
+  const r = run.mech?.[TRAIN] as unknown as TrainRun;
+  run.mech = { ...run.mech, [TRAIN]: { ...r, flatcars: EXAMPLE.flatcars } };
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
+  startEncounter({ game: g, state, log: createLog(false) }, { caseId: fight(key), soured: false, street: null });
+  return engine.pack!.enter!(state);
+}
+
+type Stepped = { readonly state: LtState; readonly laid: readonly Laid<Shape>[] };
+
+/** One step by key, its replay laid out at light motion, at Normal, as the page plays it. */
+function stepLaid(s: LtState, key: string): Stepped {
+  const before = engine.observe(s);
+  const r = engine.step(s, key as ActionKey);
+  if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
+  const after = engine.observe(r.state);
+  const shown = engine.shown(r.log, before, after);
+  const laid = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+  return { state: r.state, laid };
+}
+
+/** Keys taken in turn; the last one's replay. */
+function steps(s: LtState, keys: readonly string[]): Stepped {
+  let at: Stepped = { state: s, laid: [] };
+  for (const k of keys) at = stepLaid(at.state, k);
+  return at;
+}
+
+/** Every beat of a replay with the place of its cue, in the order laid. */
+const beats = (laid: readonly Laid<Shape>[]): { readonly i: number; readonly b: Beat }[] => laid.flatMap((c, i) => c.beats.map((b) => ({ i, b })));
+const first = (laid: readonly Laid<Shape>[], test: (b: Beat) => boolean): { readonly i: number; readonly b: Beat } => {
+  const at = beats(laid).find((x) => test(x.b));
+  if (at === undefined) throw new Error("no such beat");
+  return at;
+};
+const posed = (who: string, pose: string) => (b: Beat) => b.beat === "pose" && b.who === who && b.pose === pose;
+const shoots = (who: string) => (b: Beat) => b.beat === "attack" && b.who === who;
+
+const gangOf = (s: LtState): number => (s.inner.screen.screen === "encounter" ? (s.inner.screen.enc.enemies[0]!.uid as number) : 0);
+
+describe("the cue table on the train's whistle", () => {
+  it("fires car 1 before car 2: each car's card pose, then its shot at the foe it hits, its hit after it; a car that hits nothing holds", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const gang = FIG.foe(gangOf(s));
+    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
+    const pose1 = first(laid, posed(FIG.car(1), "headbutt"));
+    const shot1 = first(laid, shoots(FIG.car(1)));
+    const pose2 = first(laid, posed(FIG.car(2), "coal_shovel"));
+    expect(shot1.b).toMatchObject({ at: [gang], hits: 1, swing: "shot" });
+    // The pose and the shot ride car 1's block start, in that order, before its hit lands and before car 2 moves.
+    expect(laid[pose1.i]!.cue).toMatchObject({ t: "block", edge: "start", block: { block: "car", label: "1" } });
+    expect(shot1.i).toBe(pose1.i);
+    expect(laid[pose1.i]!.beats.indexOf(pose1.b)).toBeLessThan(laid[pose1.i]!.beats.indexOf(shot1.b));
+    const hit = first(laid, (b) => b.beat === "hit" && b.who === gang);
+    expect(hit.i).toBeGreaterThan(shot1.i);
+    expect(pose2.i).toBeGreaterThan(hit.i);
+    expect(laid[pose2.i]!.beats).toEqual([{ beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
+    expect(laid[pose2.i]!.at).toBeGreaterThan(laid[shot1.i]!.at);
+    // The Shovel's Heat stamps the engine; the Gang's Drag, laid in its act after the whistle, stamps the caboose.
+    expect(beats(laid).some((x) => x.i > pose2.i && x.b.beat === "status" && x.b.who === FIG.engine && x.b.glyph === "heat" && x.b.delta === 2)).toBe(true);
+    const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
+    expect(beats(laid).some((x) => x.i > act && x.b.beat === "status" && x.b.who === FIG.caboose && x.b.glyph === "drag" && x.b.delta === 1)).toBe(true);
+    expect(laid[act]!.beats).toEqual([{ beat: "turn", who: gang }, { beat: "attack", who: gang, at: [FIG.hero], hits: 1, swing: "blow", weight: "medium" }]);
+  });
+
+  it("leaves a felled foe behind: it flees, at its weight, and the page cuts as the fight ends", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const low = structuredClone(s);
+    if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
+    const gang = FIG.foe(gangOf(s));
+    const { laid } = stepLaid(low, `play:${HB[0]}:${gang}`);
+    const fell = first(laid, (b) => b.beat === "defeat");
+    expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "flee", weight: "medium" });
+    expect(first(laid, (b) => b.beat === "cut").i).toBeGreaterThan(fell.i);
+  });
+
+  it("couples each laid card from its flatcar onto its car, in flatcar order, before the first car fires", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), `endTurn:${SHOVEL}@1,${HAMMER}@2`]);
+    const on1 = first(laid, (b) => b.beat === "card" && b.uid === SHOVEL && b.from === ZONE.lay(1) && b.to === ZONE.car(1));
+    const on2 = first(laid, (b) => b.beat === "card" && b.uid === HAMMER && b.from === ZONE.lay(2) && b.to === ZONE.car(2));
+    const fire1 = first(laid, posed(FIG.car(1), "coal_shovel"));
+    expect(on1.i).toBeLessThan(on2.i);
+    expect(on2.i).toBeLessThan(fire1.i);
+    // The light comes to the engine as the whistle blows, and the Hammer spends the Shovel's Heat for its shot.
+    expect(first(laid, (b) => b.beat === "turn" && b.who === FIG.engine).i).toBeLessThan(on1.i);
+    expect(first(laid, shoots(FIG.car(2))).i).toBeGreaterThan(fire1.i);
+  });
+
+  it("flies a marked card from the hand onto its flatcar, and back on a lift", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const marked = stepLaid(s, layKey({ card: HAMMER, flatcar: 3 }));
+    expect(beats(marked.laid).map((x) => x.b)).toEqual([{ beat: "card", uid: HAMMER, from: ZONE.hand, to: ZONE.lay(3) }]);
+    const lifted = stepLaid(marked.state, liftKey(HAMMER));
+    expect(beats(lifted.laid).map((x) => x.b)).toEqual([{ beat: "card", uid: HAMMER, from: ZONE.lay(3), to: ZONE.hand }]);
+  });
+
+  it("gives Daisy the played card's pose, then her shot at the foe it strikes", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const gang = FIG.foe(gangOf(s));
+    const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
+    const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
+    expect(start.beats).toEqual([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+  });
+});
+
+describe("the cue table on the foes' turn", () => {
+  it("aims a foe's hit that knocks the rear car loose at that car, the car struck and its card gone to the discard pile; the next hit, with no car left, at Daisy", () => {
+    // The heelers snap at Daisy on turn 1 and nip the rear car on turn 2: a Brace laid on flatcar 1 is the rear car.
+    const s = fightStart(game, "a1_heelers" as FightKey);
+    const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), `endTurn:${BR[0]}@1`]).state;
+    expect(engine.present(t2).cars).toEqual({ "1": BR[0] });
+    const { laid, state } = stepLaid(t2, "endTurn:");
+    expect(engine.present(state).cars).toEqual({});
+    const acts = laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
+    expect(acts).toHaveLength(2);
+    const [nip, next] = acts.map((c) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!);
+    expect(nip).toMatchObject({ at: [FIG.car(1)], hits: 1, swing: "bite", weight: "medium" });
+    expect(next).toMatchObject({ at: [FIG.hero], swing: "bite" });
+    expect(acts[0]!.beats[0]).toMatchObject({ beat: "turn" });
+    const struck = first(laid, (b) => b.beat === "hit" && b.who === FIG.car(1));
+    const gone = first(laid, (b) => b.beat === "card" && b.uid === BR[0] && b.from === ZONE.car(1) && b.to === ZONE.discard);
+    expect(struck.i).toBeGreaterThan(laid.indexOf(acts[0]!));
+    expect(gone.i).toBeGreaterThanOrEqual(struck.i);
+    expect(struck.i).toBeLessThan(laid.indexOf(acts[1]!));
+  });
+});
