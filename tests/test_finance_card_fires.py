@@ -489,3 +489,40 @@ def test_covered_call_gains_one_when_its_trader_hits_unblocked():
     assert call.state.attached_to == maker.id
     before, after = seat.seen[1], seat.seen[-1]  # after the play; the first decision after combat
     assert after["liquidity"][t.owner.id] == before["liquidity"][t.owner.id] + 1
+
+
+# ---------------------------------------------------------------------------
+# FINM All-In, and an entry trigger that readies a Trader
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("liquidity,dealt", [(2, 2 + 2), (5, 0)], ids=["no Liquidity left", "Liquidity left"])
+def test_all_in_trader_entering_with_no_liquidity_left_attacks_that_turn_with_its_bonus(liquidity, dealt):
+    """All-In Specialist ({2}, 2 power): "All-In 2. When this enters with no
+    Liquidity remaining, it gets +2/+0 until Market Close and can attack this
+    turn." With 2 Liquidity it empties the pool and hits for 4; with 5 it
+    cannot attack and gets nothing."""
+    t, _, _ = _table(order="Tick Sniper", owner_hand=("All-In Specialist",))
+    specialist = t.state.objects[t.owner_seat.plays[0]]
+    t.owner.mana_crystals = liquidity - 1  # the refill adds 1
+    _seat(t, t.owner, plays=[specialist.id], attack=[specialist.id])
+    life = t.opp.life
+
+    events = t.turn(t.owner)
+
+    assert specialist.zone == ZoneType.BATTLEFIELD
+    assert life - t.opp.life == dealt
+    pumped = [e for e in events if e.type == EventType.PT_MODIFICATION and e.payload.get("_tag") == "finm_all_in"]
+    assert len(pumped) == (1 if dealt else 0)
+
+
+def test_colocation_server_attacks_the_turn_it_enters():
+    """Colocation Server: "Summoning sickness does not apply to this Trader."
+    (No served deck holds it.) Its entry trigger readies it; the turn manager
+    no longer marks it sick again after its entry."""
+    t, server, _ = _table(order="Colocation Server")
+    _seat(t, t.owner, plays=[server.id], attack=[server.id])
+    life = t.opp.life
+
+    t.turn(t.owner)
+
+    assert life - t.opp.life == 2 + 3

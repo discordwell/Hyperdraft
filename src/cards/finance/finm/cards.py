@@ -290,11 +290,13 @@ def _hedge_setup(n: int):
 
 
 def _all_in_setup(n: int):
-    """All-In: ETB tempo payoff if this play left you with no Liquidity."""
+    """All-In N: entering with no Liquidity left, this gets +N/+0 until Market
+    Close and can attack this turn, so the bonus is usable at once."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def etb(event: Event, state: GameState) -> list[Event]:
             player = _player(state, obj.controller)
             if player and int(player.mana_crystals_available or 0) == 0:
+                obj.state.summoning_sickness = False
                 return [
                     Event(
                         type=EventType.PT_MODIFICATION,
@@ -546,7 +548,7 @@ def _curve_trader_specs(prefix: str, archetype: str, mechanic: str, ns: list[int
             "covenant": f"Covenant {n}. At your Pre-Market, if your Capital is not ahead, gain {n} Liquidity.",
             "coupon": f"Coupon {n}. At your Pre-Market, gain {n} Liquidity.",
             "hedge": f"Hedge {n}. Once each turn, prevent {n} damage to this Trader.",
-            "all_in": f"All-In {n}. When this enters with no Liquidity remaining, it gets +{n}/+0 this turn.",
+            "all_in": f"All-In {n}. When this enters with no Liquidity remaining, it gets +{n}/+0 until Market Close and can attack this turn.",
             "restructure": f"Restructure {n}. When this is liquidated, regain {n} Liquidity.",
             "buyback": f"Buyback {n}. Each {n}th Order or Strategy you cast gives this a +1/+1 counter.",
         }[mechanic]

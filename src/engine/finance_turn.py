@@ -937,14 +937,12 @@ class FinanceTurnManager(TurnManager):
                 },
                 source=card_id,
             )
+            # Entering the battlefield makes the Trader summoning sick
+            # (the zone handler), before its entry triggers, so an entry
+            # trigger that readies it (All-In, Colocation Server) holds.
             if (pl := self._emit_pipeline):
                 pl.emit(zone_ev)
             events.append(zone_ev)
-            # Mark summoning sickness on Traders.
-            re_obj = self.state.objects.get(card_id)
-            if re_obj and is_trader:
-                if hasattr(re_obj.state, "summoning_sickness"):
-                    re_obj.state.summoning_sickness = True
 
             # Auto-attach logic: wire the ATTACH event so stat interceptors fire.
             if is_derivative:
