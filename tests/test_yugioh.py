@@ -877,11 +877,15 @@ def test_end_phase_discard():
     hand_before = len(get_hand_objects(game, p1.id))
     assert hand_before == 8
 
-    events = turn_mgr._run_end_phase(p1.id)
+    last_two = [o.id for o in get_hand_objects(game, p1.id)][6:]
+    turn_mgr._run_end_phase(p1.id)
 
     hand_after = len(get_hand_objects(game, p1.id))
     assert hand_after == 6, f"Expected 6, got {hand_after}"
-    assert len(events) == 2  # 2 discards
+    assert sorted(o.id for o in get_graveyard_objects(game, p1.id)) == sorted(last_two)
+    discards = [e for e in game.state.event_log
+                if e.type == EventType.YGO_SENT_TO_GY and e.payload.get('reason') == 'discard']
+    assert sorted(e.payload['card_id'] for e in discards) == sorted(last_two)
     print("  PASS: test_end_phase_discard")
 
 

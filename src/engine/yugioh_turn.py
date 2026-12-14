@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .types import (
-    GameState, Event, EventType, ZoneType, CardType
+    GameState, Event, EventStatus, EventType, ZoneType, CardType
 )
 from .turn import TurnManager
 from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, MAX_HAND_SIZE
@@ -160,10 +160,10 @@ class YugiohTurnManager(TurnManager):
         # Increment turns_set for all set spell/trap cards
         self._increment_set_turns()
 
-        events.append(Event(
+        events.extend(self._emit([Event(
             type=EventType.TURN_START,
             payload={'player': pid, 'turn': self.ygo_turn_state.turn_number}
-        ))
+        )]))
 
         # Log turn start for AI turns
         if pid in self.ai_players and self.action_log_callback:
@@ -177,27 +177,23 @@ class YugiohTurnManager(TurnManager):
         # First player skips draw on their first turn
         is_very_first_turn = (self.ygo_turn_state.game_turn_count == 1)
         if not is_very_first_turn:
-            self.ygo_turn_state.phase = YGOPhase.DRAW
+            events.extend(self._enter_phase(pid, YGOPhase.DRAW))
             self._draw_cards(pid, 1)
 
             # Check deck-out
             if player and player.has_lost:
                 return events
 
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.YGO_DRAW,
                 payload={'player': pid}
-            ))
+            )]))
 
         # === Standby Phase ===
-        self.ygo_turn_state.phase = YGOPhase.STANDBY
-        events.append(Event(
-            type=EventType.PHASE_START,
-            payload={'phase': 'standby', 'player': pid}
-        ))
+        events.extend(self._enter_phase(pid, YGOPhase.STANDBY))
 
         # === Main Phase 1 ===
-        self.ygo_turn_state.phase = YGOPhase.MAIN1
+        events.extend(self._enter_phase(pid, YGOPhase.MAIN1))
         events.extend(await self._run_main_phase(pid))
 
         if self._check_game_over():
@@ -214,25 +210,45 @@ class YugiohTurnManager(TurnManager):
 
         # === Main Phase 2 (skipped if end_turn requested) ===
         if not self._end_turn_requested:
-            self.ygo_turn_state.phase = YGOPhase.MAIN2
+            events.extend(self._enter_phase(pid, YGOPhase.MAIN2))
             events.extend(await self._run_main_phase(pid))
 
             if self._check_game_over():
                 return events
 
         # === End Phase ===
-        self.ygo_turn_state.phase = YGOPhase.END
+        events.extend(self._enter_phase(pid, YGOPhase.END))
         events.extend(self._run_end_phase(pid))
 
-        events.append(Event(
+        events.extend(self._emit([Event(
             type=EventType.TURN_END,
             payload={'player': pid}
-        ))
+        )]))
 
         # Switch to next player
         self._advance_turn()
 
         return events
+
+    def _emit(self, events: list[Event]) -> list[Event]:
+        """Send ``events`` through the pipeline, in order, and return every event it processed.
+
+        This is the turn manager's one way out: a turn's own events, the End Phase discards,
+        the tributes and every action's events all leave through here, once each."""
+        pipeline = self.pipeline or self.state._pipeline
+        processed: list[Event] = []
+        for event in events:
+            processed.extend(pipeline.emit(event))
+        return processed
+
+    def _enter_phase(self, player_id: str, phase: YGOPhase) -> list[Event]:
+        """Begin ``phase``: set it first, so a trigger reads the phase it hears, then emit
+        ``PHASE_CHANGE``."""
+        self.ygo_turn_state.phase = phase
+        return self._emit([Event(
+            type=EventType.PHASE_CHANGE,
+            payload={'phase': phase.value, 'player': player_id},
+        )])
 
     async def _run_main_phase(self, player_id: str) -> list[Event]:
         """Run a main phase — player can take actions until they choose to move on."""
@@ -269,11 +285,7 @@ class YugiohTurnManager(TurnManager):
         is_ai = player_id in self.ai_players
 
         # Battle Start Step
-        self.ygo_turn_state.phase = YGOPhase.BATTLE_START
-        events.append(Event(
-            type=EventType.PHASE_START,
-            payload={'phase': 'battle_start', 'player': player_id}
-        ))
+        events.extend(self._enter_phase(player_id, YGOPhase.BATTLE_START))
 
         # Battle Step loop — declare attacks one at a time
         while True:
@@ -325,66 +337,63 @@ class YugiohTurnManager(TurnManager):
                                 self.action_log_callback(f"{amount} battle damage!", "damage", dmg_player)
 
         # Battle End Step
-        self.ygo_turn_state.phase = YGOPhase.BATTLE_END
-        events.append(Event(
-            type=EventType.PHASE_START,
-            payload={'phase': 'battle_end', 'player': player_id}
-        ))
+        events.extend(self._enter_phase(player_id, YGOPhase.BATTLE_END))
 
         return events
 
     def _run_end_phase(self, player_id: str) -> list[Event]:
-        """Run End Phase — discard to hand limit, clean up."""
-        events = []
+        """Run End Phase: discard down to the hand limit, the last cards in hand first."""
         hand_key = f"hand_{player_id}"
         hand = self.state.zones.get(hand_key)
-        if hand and len(hand.objects) > MAX_HAND_SIZE:
-            # Discard excess cards (AI: discard worst; for now: discard from end)
-            while len(hand.objects) > MAX_HAND_SIZE:
-                obj_id = hand.objects.pop()
-                gy_key = f"graveyard_{player_id}"
-                gy = self.state.zones.get(gy_key)
-                if gy:
-                    gy.objects.append(obj_id)
-                obj = self.state.objects.get(obj_id)
-                if obj:
-                    obj.zone = ZoneType.GRAVEYARD
-                events.append(Event(
-                    type=EventType.DISCARD,
-                    payload={'player': player_id, 'card_id': obj_id}
-                ))
-
-        return events
+        if not hand or len(hand.objects) <= MAX_HAND_SIZE:
+            return []
+        excess = list(reversed(hand.objects[MAX_HAND_SIZE:]))
+        return self._emit([
+            Event(
+                type=EventType.YGO_SEND_TO_GY,
+                # from_zone names the hand, so a card keyed on leaving the field
+                # (Sangan, Witch of the Black Forest) does not read a discard as one.
+                payload={'card_id': card_id, 'player': player_id, 'reason': 'discard',
+                         'from_zone': hand_key},
+                controller=player_id,
+            )
+            for card_id in excess
+        ])
 
     def _execute_action(self, player_id: str, action: dict) -> list[Event]:
-        """Execute a player action during a main phase."""
-        events = []
+        """Execute a player action during a main phase.
+
+        Each ``_do_*`` method returns its events; one it already sent through the
+        pipeline (a tribute) comes back processed (RESOLVED or PREVENTED) and is
+        kept as it is, and every new one is emitted here, so none is emitted twice."""
+        raw = []
         action_type = action.get('action_type')
 
         if action_type == 'normal_summon':
-            events.extend(self._do_normal_summon(player_id, action))
+            raw = self._do_normal_summon(player_id, action)
         elif action_type == 'set_monster':
-            events.extend(self._do_set_monster(player_id, action))
+            raw = self._do_set_monster(player_id, action)
         elif action_type == 'flip_summon':
-            events.extend(self._do_flip_summon(player_id, action))
+            raw = self._do_flip_summon(player_id, action)
         elif action_type == 'change_position':
-            events.extend(self._do_change_position(player_id, action))
+            raw = self._do_change_position(player_id, action)
         elif action_type == 'activate_spell':
-            events.extend(self._do_activate_spell(player_id, action))
+            raw = self._do_activate_spell(player_id, action)
         elif action_type == 'activate_trap':
-            events.extend(self._do_activate_trap(player_id, action))
+            raw = self._do_activate_trap(player_id, action)
         elif action_type == 'set_spell_trap':
-            events.extend(self._do_set_spell_trap(player_id, action))
+            raw = self._do_set_spell_trap(player_id, action)
         elif action_type == 'special_summon':
-            events.extend(self._do_special_summon(player_id, action))
+            raw = self._do_special_summon(player_id, action)
         elif action_type == 'activate_monster_effect':
-            events.extend(self._do_activate_monster_effect(player_id, action))
+            raw = self._do_activate_monster_effect(player_id, action)
 
-        if self.pipeline:
-            processed = []
-            for event in events:
-                processed.extend(self.pipeline.emit(event))
-            events = processed
+        events: list[Event] = []
+        for event in raw:
+            if event.status in (EventStatus.RESOLVED, EventStatus.PREVENTED):
+                events.append(event)
+            else:
+                events.extend(self._emit([event]))
 
         # Log AI actions via callback
         if events and self.action_log_callback and player_id in self.ai_players:
