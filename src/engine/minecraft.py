@@ -1099,20 +1099,21 @@ def resolve_combat(
     ``{attacker_id: blocker_id}``, already legal.
 
     - The attacks deal damage one at a time, in the order declared. An
-      attacker no longer on the battlefield deals nothing.
+      attacker no longer on the battlefield deals nothing. A card dealt
+      lethal damage leaves at once.
     - Blocked: the blocker's block trigger fires, then the attacker deals its
       ATK to the blocker, at most the blocker's remaining HP; the rest carries
       on to the attacker's column target. Unless the attacker has Ranged, the
       blocker deals its ATK back (``_mob_attack_power``: night, pack and lord
-      bonuses count as they do when it attacks). Each blocker is recorded as having blocked
-      this turn (``turn_data["mc_blocked_this_turn"]``), so it cannot block
-      again until the next turn starts. Blocking does not tap.
+      bonuses count, as they do when it attacks). Each blocker is recorded in
+      ``turn_data["mc_blocked_this_turn"]``, so it cannot block again until
+      the next turn starts. Blocking does not tap.
     - Unblocked: the attacker deals its ATK to its column's front card as of
       now, or to the defender's avatar when the column is empty, so a front
       card killed by an earlier attacker lets a later one reach the card
       behind. Siege then destroys a Block at the front of that column.
-    - Deaths and avatar deaths are checked once, after every attack, so a Bed
-      and the avatar killed in one declaration give no respawn.
+    - Avatar deaths are checked once, after every attack, so a Bed and the
+      avatar killed in one declaration give no respawn.
     """
     state = game.state
     events: list[Event] = []
