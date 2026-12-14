@@ -101,8 +101,11 @@ now; the board lists each as the action `{ t: "mech", id, payload }` (key `mech:
 actions, and none ends the day. `hub.apply(sim, r, payload)` writes the run (a card's tier with `raiseTier`, gold) and
 returns the module's run state. The board's view carries `hub: [{ key, by, name, price }]` (absent when none), the text
 game lists them ("Between fights") and names each "name (price)", a run log records and replays them as any action, and
-the sim's run policy takes the first listed before anything else. A risk module's menu and apply run under the L62
-comparison of the defining module's run state.
+the sim's run policy takes the first listed before anything else. A module whose offers a player may leave (a gift with
+a price) says so with `hub.leave` (HX-b, ask T3-hub-refuse), optionally with `worth(game, payload)` in health a fight:
+the run policy then takes an offer only where its worth is above 0, the best first, and the lookahead weighs each
+listed offer against leaving it (the run policy's best action that is no module act) on the same futures. A risk
+module's menu and apply run under the L62 comparison of the defining module's run state.
 
 ### A card's words (`cardText`)
 
