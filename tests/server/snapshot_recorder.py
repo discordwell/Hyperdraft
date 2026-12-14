@@ -78,11 +78,14 @@ DIFFICULTY = "medium"
 # later changes insert (DEP-5's detection prompts once pushed Depths' end past 80).
 POINT_CAPS = {
     "depths": 132,  # game over after 88 points (turn 20), measured 2026-12-13
+    "finance": 123,  # game over after 82 points (turn 26), measured 2026-12-13
 }
+# MTG is left at MAX_POINTS: its seeded game needs 287 points to end (turn 25),
+# measured 2026-12-13, past the 240 a recording may take.
 
 # The modes whose recording reaches game over. The recording test fails when
 # one of them records no ``end`` snapshot within its cap.
-ENDS = ("hearthstone", "pokemon", "yugioh", "minecraft", "cats", "clankers", "scp", "depths")
+ENDS = ("hearthstone", "pokemon", "yugioh", "minecraft", "cats", "clankers", "scp", "depths", "finance")
 
 
 def max_points(mode: str) -> int:
