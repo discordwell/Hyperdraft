@@ -678,15 +678,30 @@ when started again.
 `→` needs the stage before it. Lanes side by side run in parallel. The gate
 column names check groups of section 3 and the sections that define them.
 
-The theme phase runs in order. "The story and overall aesthetics come first."
+The theme phase runs in order, but for the slice beside the probes. "The story and overall aesthetics come first."
 L13 is a gate: the mechanic stage takes the story's outline and the picked
 style as inputs. `graph.ts` holds those two edges and the ledger row binds to
 them, so `ledger check` reads them.
 
+The screen follows the mechanic, not the tuning (LN381, 2026-12-14). T7 needs
+T4 and T6, not T5: the probes tune the content in the gameplay lane while the
+slice is built in the graphics lane, and the first stop is reached when the
+slice is. A1 still needs T5. The slice writes its own folder of the game's
+documents (`style/`) and amends the rest only for a finding it names, so the
+two never write one document at once. A tuned or added card reaches the screen
+as content, with an ask to the graphics lane for its own picture and animation;
+the briefs of every gameplay stage after T4 that the client does not follow
+say so. Only a change to the core mechanic sends the slice round: a step back
+to T3, or a round of T4 whose merge changes the plan's promises or the
+modules' contract (`harness/jobs/contract.ts`, read when the slice's round
+launches and when T4 merges; `onContract` in `graph.ts`). The journal names
+what changed, or that the slice stands.
+
 ```
 THEME   T0 intake → T1 research → T2 story, cast and world → T6 style
-        T2, T6 → T3 mechanic → T4 mechanic in text → T5 probes
-        T5 → T7 the slice → T8 page                                  == STOP 1 ==
+        T2, T6 → T3 mechanic → T4 mechanic in text → T5 probes (gameplay)
+        T4, T6 → T7 the slice (graphics) → T8 page                   == STOP 1 ==
+        T8, T5 → A1
 
 ACT 1   gameplay                      graphics                    words
         A1 rules and engine           G1 cast and pilot
@@ -712,7 +727,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T4 mechanic in text | `bible/plan.ts`, where the checks read the plan; the module behind the slot, a probe pack of 25 cards at draft numbers, examples | `build` | `pnpm game`; tier 0; an example for every promise; every deliberate break caught | T3, once |
 | T5 probes | Each fork settled or kept as a named variant | A job, then `play`: 4 model players with tools, 2 first-timers | Each fork has a named measure and direction, written before measuring, never win rate. At most two forks stay open; the rest take the referee's pick, logged. Use share and surprises are reported from the model players. A fork that changes the module's state must close here. | T3, once. With no stops a second failure starts one fresh draft panel from another model seat. |
 | T6 style | Three or four style packets as composed chassis screens (a fight, a place, a card), the measures, the pick | An agent a treatment ‖, a job, a blind panel | The art checks of 7.3, floors included. The treatments differ in dominant hue. Among those that pass, the panel holding the references ranks them. | Amend the packet |
-| T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4; the cold read's list (6.8, advisory) | `look-fix` |
+| T7 the slice | One encounter in the browser, recorded frames, from the content as it stands (the probes run beside it) | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4; the cold read's list (6.8, advisory) | `look-fix` |
 | A1 rules and engine | `rules.json`, the engine change if any, examples | `build` | The engine and text groups (6.4) | T3, once |
 | A2 the pilot learns it | For each mechanic action a behaviour test; the pilot's weights for this game | A job and `solo`, 6 to 10 hours | The pilot uses each mechanic action when it is plainly right. The "used the wrong way" list is empty. | A1 |
 | A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. The routes measure is read by the bands `bold.spike-proved` and `bold.routes` (5.5, "Routes"). | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
@@ -999,6 +1014,35 @@ No stage has a token budget (L3).
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |
 | A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. The owner's send-back (1.4) is bound by none of these. | The same | Halt. |
+
+**A measured gate is measured in full once** (LN377, LN378, 2026-12-14: "This
+is not the kind of gate that you run through and then it's like, 'Okay one
+thing failed so you run through the gate again.'"). A stage whose gate reads
+measures a job makes (T5, A1, A2, A3, A4, A6, A7, F1, F3, F4, F6; the code
+reads it from the checks registered at the stage, `harness/jobs/gate.ts`
+`GATE_MEASURES`) asks its first gate job `--full`. Where checks fail, one fix
+round follows, its own work as before (lookers, then a fixer). Its gate job is
+asked as changed only: each measure keeps the readings whose content is
+unchanged and makes the rest, and makes everything when the engine or its
+players changed, saying why. At that round's gate a gate check still failing
+holds the stage and opens another fix round, again changed only; every band
+or advisory still failing, and every open defect that does not block play, is
+carried: a late note at the tuning stage that owns the check (the first
+tuning stage after the stage, not yet done, whose gate reads it, else the
+first such), named on the stage's row (STATUS.md, "Measured gates and open
+tuning carried") and on the stop page as open tuning, and the stage passes.
+The stage's row keeps the round of its full measure, each gate job's reading
+with what each measure said it made again, and what was carried
+(`run/measured.ts`). A tuning stage (A6, F3) keeps its tuning loop, its
+measures changed only after its first. A stage already past its first full
+measure when this landed is read as past it.
+
+**Playable first** (LN382). A game with a client is served at any point of its
+run by `pnpm yard play --game <id> --build`. Every stage end whose merge
+changes the game's own files builds the newest play copy again in its lane, so
+`pnpm yard play --game <id>` serves the game as it stands, not as the last
+stop left it; a lane that lacks what the client imports is not widened for it,
+and the line names `--build`. STATUS.md opens with how to play the game now.
 
 **The progress rule.** "I want to see sort of how good a game you can make by
 going into completely autonomous mode." "I have a lot of accounts. I have a
