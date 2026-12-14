@@ -1512,12 +1512,15 @@ function machineRefused(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: 
   return true;
 }
 
+/** How long a stage the machine refused waits before an advance reads its end again, by the run's clock. */
+const MACHINE_READ_GAP_MS = 10 * 60_000;
+
 /** The line advance prints for a stage the machine holds at its gate, or null. */
 function machineLine(dir: string, game: string, id: StageId, round: number): string | null {
   const f = heldFile(dir, id, round, "machine");
   if (!existsSync(f)) return null;
   const { faults, at } = JSON.parse(readFileSync(f, "utf8")) as { faults: { code: string; message: string }[]; at: string };
-  return `${id}'s checks passed, and the machine refused its end (${faults.map((x) => x.code).join(", ")}, at ${at}), so no round is opened: the next \`pnpm yard advance --game ${game}\` reads its end again by itself. ${faults[0]?.message ?? ""}`;
+  return `${id}'s checks passed, and the machine refused its end (${faults.map((x) => x.code).join(", ")}, at ${at}), so no round is opened: \`pnpm yard advance --game ${game}\` reads its end again by itself from ${new Date(Date.parse(at) + MACHINE_READ_GAP_MS).toISOString()}. ${faults[0]?.message ?? ""}`;
 }
 
 /** Where a stage held at its end keeps its lane's head and faults: one the session states, or one the machine refused. */
@@ -1540,6 +1543,9 @@ async function heldEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSta
     return "gate again";
   }
   if (kind === "stated" && sha(whereStage(a), "HEAD") === held) return false;
+  // One the machine refused is read again once its gap has passed by the run's clock: two advances in a row change
+  // nothing, and a machine still loaded is not handed another loop at once.
+  if (kind === "machine" && Date.parse(o.now) - Date.parse((JSON.parse(readFileSync(rec, "utf8")) as { at: string }).at) < MACHINE_READ_GAP_MS) return false;
   if (changedSince(a, held).length > 0) {
     st.hold = null;
     t.log("gate", `${kind}-changed|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, what: `the lane changed in its files since its end was ${kind === "stated" ? "asked for a stated line" : "refused by the machine"}: the gate is read again whole` });

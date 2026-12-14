@@ -41,7 +41,7 @@ describe("a stage's end refused by the machine", () => {
     expect(fails).toEqual([]);
     const st = run.state();
     expect(st.halt).toBeNull();
-    expect(out.lines.join("\n")).toMatch(/T1's checks passed, and the machine refused its end \(machine\.lock-wait, at [^)]*\), so no round is opened: the next `pnpm yard advance --game probe` reads its end again by itself/);
+    expect(out.lines.join("\n")).toMatch(/T1's checks passed, and the machine refused its end \(machine\.lock-wait, at [^)]*\), so no round is opened: `pnpm yard advance --game probe` reads its end again by itself from /);
     const t1 = st.stages["T1"]!;
     expect([t1.status, t1.hold, t1.round, t1.loop.fix]).toEqual(["gating", MACHINE_HOLD, 1, 0]);
     expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);
@@ -49,6 +49,7 @@ describe("a stage's end refused by the machine", () => {
     // The machine is free: the next advance reads the end again and merges, with no round spent and no command.
     run.lanes.config({ loops: loops(20) });
     run.lanes.loop("pass");
+    run.hours += 1;
     await run.advance();
     const after = run.state();
     expect(after.halt).toBeNull();

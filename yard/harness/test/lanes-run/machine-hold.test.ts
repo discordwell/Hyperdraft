@@ -96,15 +96,20 @@ describe("a stage's end the machine refuses", () => {
     expect(st.halt).toBeNull();
     expect([st.stages["T1"]!.status, st.stages["T1"]!.hold, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix]).toEqual(["gating", MACHINE_HOLD, 1, 0]);
     expect(t1Rounds(run)).toEqual([]);
-    expect(out.lines.join("\n")).toMatch(/T1's checks passed, and the machine refused its end \(machine\.worker-signal, at .*\), so no round is opened: the next `pnpm yard advance --game probe` reads its end again by itself/);
+    expect(out.lines.join("\n")).toMatch(/T1's checks passed, and the machine refused its end \(machine\.worker-signal, at .*\), so no round is opened: `pnpm yard advance --game probe` reads its end again by itself from /);
     const end = JSON.parse(readFileSync(join(run.dir, "results", "T1", "r1", "machine.json"), "utf8")) as { faults: { code: string; message: string }[] };
     expect(end.faults[0]!.message).toMatch(/a test worker killed by a signal, and again when its step ran alone, with no test failing/);
 
-    // Still the machine's: it holds again, with no round.
+    // Read again too soon by the run's clock: nothing moves. Past the gap, still the machine's: it holds again, no round.
     await run.advance();
+    expect(run.journal().filter((r) => String(r.key).startsWith("machine-read|T1|"))).toEqual([]);
+    run.hours += 1;
+    await run.advance();
+    expect(run.journal().filter((r) => String(r.key).startsWith("machine-read|T1|"))).toHaveLength(1);
     expect([run.state().stages["T1"]!.hold, run.state().halt, t1Rounds(run)]).toEqual([MACHINE_HOLD, null, []]);
     // The machine passes the loop: the next advance reads the end again and merges, with no round and no regate.
     run.lanes.loop("pass");
+    run.hours += 1;
     await run.advance();
     const after = run.state();
     expect([after.stages["T1"]!.status, after.stages["T1"]!.round, after.stages["T1"]!.loop.fix, after.halt]).toEqual(["done", 1, 0, null]);

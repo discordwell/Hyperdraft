@@ -190,6 +190,15 @@ export function bringBack(m: Machine, p: AwayPlaces, here: { readonly yard: stri
     }
   };
   walk("");
+  // A measure that finished there removed the jobs it kept for a replay; those brought back earlier go here too.
+  if (all)
+    for (const f of readdirSync(lab).filter((x) => x.endsWith(".progress.json"))) {
+      try {
+        if ((JSON.parse(readFileSync(join(lab, f), "utf8")) as { state?: string }).state === "done") rmSync(join(lab, `${f.slice(0, -".progress.json".length)}.chunks`), { recursive: true, force: true });
+      } catch {
+        // not a progress file this runner reads
+      }
+    }
   return { ok: true, added, differ, why: "" };
 }
 
