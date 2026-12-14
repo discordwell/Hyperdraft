@@ -37,12 +37,14 @@ def _suppress_ultra_subprocess_spawn(monkeypatch):
 
 
 async def new_session(seed=2024, difficulty="medium", mode="human_vs_bot"):
-    """A started match, the person in seat 0 (the Foundation)."""
+    """A started match, the person in seat 0 (the Foundation). Its state is seeded before setup, as
+    the recorder seeds it, so the match rides on the game's own RNG and not on the global stream."""
     response = await create_match(
         request=CreateMatchRequest(mode=mode, game_mode="scp", ai_difficulty=difficulty, player_name="TestHuman"),
         background_tasks=BackgroundTasks())
     session = session_manager.get_session(response.match_id)
     random.seed(seed)
+    session.game.state.rng_seed = seed
     await session.mode_adapter.setup_game(session)
     session.is_started = True
     human = response.player_id
@@ -360,9 +362,14 @@ def test_the_bots_turn_is_logged_a_line_per_action_and_per_run_step(monkeypatch)
             named = [cid for cid in entry.card_ids if state.objects[cid].name in entry.text]
             assert not set(named) & hidden, entry.text
             public_names = {state.objects[cid].name for cid in named}
+            # A hidden card's name may sit inside a longer public one ("Saboteur" in "Insurgency
+            # installed Veteran Saboteur"), so the public names leave the text before the search.
+            rest = entry.text
+            for name in sorted(public_names, key=len, reverse=True):
+                rest = rest.replace(name, "")
             for oid in hidden:
                 name = state.objects[oid].name
-                assert name not in entry.text or name in public_names, (entry.text, name)
+                assert name not in rest or name in public_names, (entry.text, name)
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
