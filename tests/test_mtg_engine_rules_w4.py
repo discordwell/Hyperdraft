@@ -461,3 +461,28 @@ def test_anti_venoms_prevention_is_skipped_by_damage_that_cant_be_prevented():
 
     game.emit(Event(type=EventType.DAMAGE, payload={"target": venom.id, "amount": 3, "cant_be_prevented": True}))
     assert venom.state.damage == 3 and venom.state.counters.get("+1/+1") == 2
+
+
+# Step 6. "Exile this enchantment" is a cost.
+
+def _altar_setup(obj, state):
+    register_activated_ability(
+        obj, "{1}, Exile this enchantment",
+        lambda o, s, t: [Event(type=EventType.LIFE_CHANGE, payload={"player": o.controller, "amount": 3})],
+        description="{1}, Exile this enchantment: You gain 3 life.",
+    )
+    return []
+
+
+async def test_an_exile_this_enchantment_ability_is_offered_and_paying_it_exiles_the_enchantment():
+    game, a, _ = _game()
+    _begin_turn(game, a)
+    altar = _put(game, a, _definition("Altar", types=(CardType.ENCHANTMENT,), power=None, toughness=None,
+                                      text="{1}, Exile this enchantment: You gain 3 life.", setup=_altar_setup))
+    _put(game, a, ALL_CARDS["Plains"])
+
+    await _take(game, a, _legal(game, a, ActionType.ACTIVATE_ABILITY, altar, "Exile this enchantment"))
+    await _resolve_stack(game)
+
+    assert altar.zone == ZoneType.EXILE
+    assert a.life == 23

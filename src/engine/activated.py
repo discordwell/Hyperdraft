@@ -277,8 +277,9 @@ def parse_activation_cost(cost_text: str, source_name: str = "") -> tuple[
         if _is_mana_sequence(part):
             mana_parts.append(part)
             continue
-        # Self-exile (Adventure-style "Exile this card").
-        if re.match(r"^exile\s+this\s+card\b", lower):
+        # Self-exile: "Exile this card" (Adventure-style) or "Exile this
+        # <type>" (Sapling Nursery's "Exile this enchantment").
+        if re.match(r"^exile\s+this\s+(?:card|enchantment|artifact|creature|land|permanent)\b", lower):
             exile_self = True
             continue
         # Self-discard (cycling-style "Discard this card").
