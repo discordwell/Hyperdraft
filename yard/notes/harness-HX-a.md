@@ -133,6 +133,19 @@ harness changes decide who runs when and how a failure is read, not what any gam
 4. **The fourth game (last-train)**: its running T5 job is untouched; its next start runs the census first.
 5. **The second game (delve)**: nothing by hand beyond the asks.
 
-## Suites (the second machine, at most 3 workers)
+## Suites (the second machine, at most 3 workers; the box shared with the other two builders, load 12 to 80)
 
-Listed in the log as they finish.
+At `695776c14` (the code head; `8f361983c` after it changes a comment of `brief/common.js` and the briefs test's pin,
+read again there: `harness/brief/test` 89 passed, 6 skipped):
+
+- `pnpm typecheck` 45 projects clean; `pnpm yard ledger check` ok.
+- `harness/test/stage` 81 of 81; `harness/test/machine` 53 of 53; `harness/test/lanes-run` 49 of 49.
+- `harness/test/dryrun` 43 of 43 (at `96a05db13`; nothing it runs changed after but wording its tests do not read).
+- `harness/test` 584 of 596 there, `harness/intake/test` 140 of 141 there: every failure the box's, each green here run
+  alone (one file, one worker): `research.test.ts` 19 of 19 (the box has no `/usr/share/dict/words`),
+  `stop/test/story.test.ts` (the box's pictures are pointers), `runs.test.ts` 24 of 24 and `owner-runs.test.ts` 12 of
+  12 (timeouts under the box's load). `packages/lock` 45 of 47 there; its two others pass here (the box runs as root,
+  which writes any folder, and a timing line under load).
+- `loops/steps.test.ts` 14 of 14.
+- Not run: a test that reads a picture's pixels (the art check's, `tools/art`'s finals), on the box; the first game's
+  trace gate, since no file it reads changed.
