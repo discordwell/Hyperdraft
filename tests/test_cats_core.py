@@ -241,15 +241,18 @@ def test_nap_scores_2_a_card_with_no_separate_maximum():
 # ── Rule 7: refill, the no-card forfeit and the reshuffle ───────────────────
 
 
-def test_an_empty_hand_refills_to_5_while_the_other_hand_keeps_its_cards():
+def test_an_empty_hand_refills_to_5_as_the_trick_is_decided_while_the_other_hand_keeps_its_cards():
     state = table(({"hand": ["Mister Whiskers"], "library": ["Crumpet"] * 7},
                    {"hand": [FILLER, "Biscuit"]}), pounce="Tabitha")
-    step = C.apply(play(state, 0, "Mister Whiskers").state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
-    after = step.state
+    won = play(state, 0, "Mister Whiskers")  # the trick is decided here; the claim is still owed
+    assert won.state.phase == C.CLAIM and len(won.state.seats[0].hand) == 5
+    kinds = [type(e) for e in won.events]
+    assert kinds.index(C.TrickResolved) < kinds.index(C.Drew)
+    drew = first(won.events, C.Drew)
+    assert (drew.seat, drew.count, drew.cause) == (0, 5, "refill")
+    after = C.apply(won.state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP)).state
     assert len(after.seats[0].hand) == 5 and len(after.seats[0].library) == 2
     assert [after.spec(c).name for c in after.seats[1].hand] == [FILLER, "Biscuit"]
-    drew = first(step.events, C.Drew)
-    assert (drew.seat, drew.count, drew.cause) == (0, 5, "refill")
 
 
 def test_a_seat_with_no_card_at_all_loses_every_trick_left_and_no_card_moves():
@@ -262,10 +265,10 @@ def test_a_seat_with_no_card_at_all_loses_every_trick_left_and_no_card_moves():
 
 
 def test_a_draw_from_an_empty_library_shuffles_the_discard_in_from_the_states_own_random():
-    def after(seed):
+    def after(seed):  # the refill, and so the shuffle, comes as the trick is decided
         state = table(({"hand": ["Mister Whiskers"], "discard": ["Crumpet", "Biscuit", "Tabitha"]},
                        {"hand": [FILLER, "Biscuit"]}), pounce="Tabitha", seed=seed)
-        return C.apply(play(state, 0, "Mister Whiskers").state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
+        return play(state, 0, "Mister Whiskers")
 
     step = after(1)
     assert first(step.events, C.Shuffled) == C.Shuffled(0, 3)
@@ -273,6 +276,55 @@ def test_a_draw_from_an_empty_library_shuffles_the_discard_in_from_the_states_ow
     assert step.state.rng == 1
     orders = {tuple(after(seed).state.seats[0].hand) for seed in range(8)}
     assert len(orders) > 1 and after(1).state == step.state
+
+
+def _next_round_hand(step: C.Step, seat: int = 0) -> tuple[int, list]:
+    """The seat's hand size once the next round has started, and the round's draws for it, in order."""
+    state, events = step.state, list(step.events)
+    if state.phase == C.CLAIM:  # the winner claims into Nap
+        claim = C.apply(state, C.Action(C.CLAIM_PILE, state.trick.winner, pile=C.NAP))
+        state, events = claim.state, events + list(claim.events)
+    assert state.phase == C.POUNCE and any(isinstance(e, C.RoundEnded) for e in events)
+    draws = [(e.cause, e.count) for e in events if isinstance(e, C.Drew) and e.seat == seat]
+    return len(state.seats[seat].hand), draws
+
+
+# CATS-7: a draw that reached a hand the trick emptied, before the round's end, stopped its refill; the seat
+# then played one card a round. Each printed draw now adds to the refilled hand.
+
+
+def test_a_behind_seat_whose_hand_the_round_empties_starts_the_next_round_with_a_full_hand_and_pillow_princess_card():
+    state = table(({"hand": ["Tabitha"], "library": [FILLER] * 8, "nap": ["Pillow Princess"]},
+                   {"hand": [FILLER], "territory": ["Crumpet"] * 4}), pounce="Biscuit")
+    size, draws = _next_round_hand(play(state, 0, "Tabitha"))  # Biscuit 7 takes Tabitha 2; seat 0 is behind
+    assert draws == [("refill", 5), ("Pillow Princess", 1)]
+    assert size == 6
+
+
+def test_a_last_card_that_loses_and_draws_leaves_a_full_hand_and_its_card():
+    state = table(({"hand": ["Lord Tufts"], "library": [FILLER] * 8}, {"hand": [FILLER]}), pounce="Biscuit")
+    size, draws = _next_round_hand(play(state, 0, "Lord Tufts"))
+    assert draws == [("refill", 5), ("Lord Tufts", 1)]
+    assert size == 6
+
+
+@pytest.mark.parametrize("last, pounce, drawn", [
+    ("The Whole Roast Chicken", "Tabitha", 2),          # a Snack: the claim is forced into Snack in the same apply
+    ("The Magnificent Bartholomew", "Crumpet", 2),       # a free claim, into Nap
+])
+def test_an_on_enter_draw_into_a_hand_the_trick_emptied_adds_to_the_refill(last, pounce, drawn):
+    state = table(({"hand": [last], "library": [FILLER] * 8}, {"hand": [FILLER]}), pounce=pounce)
+    size, draws = _next_round_hand(play(state, 0, last))
+    assert draws == [("refill", 5), (last, drawn)]
+    assert size == 5 + drawn
+
+
+def test_cinnamon_buns_draw_after_round_3_adds_to_a_hand_the_round_emptied():
+    state = table(({"hand": ["Tabitha"], "library": [FILLER] * 8, "nap": ["Cinnamon Bun"]},
+                   {"hand": [FILLER]}), round=3, pounce="Biscuit")
+    size, draws = _next_round_hand(play(state, 0, "Tabitha"))
+    assert draws == [("refill", 5), ("Cinnamon Bun", 1)]
+    assert size == 6
 
 
 # ── Rules 8 and 13: the end, and Attention breaking a tie ───────────────────
@@ -376,6 +428,20 @@ def test_a_refused_action_leaves_the_state_as_it_was_and_names_a_reason():
     _refused(claim, C.Action(C.CLAIM_PILE, 0, pile="sofa"), "no pile called")
     over = _last_round().state
     _refused(over, C.Action(C.PLAY, 1, card="s1c00"), "game is over")
+
+
+def test_a_move_by_the_seat_that_does_not_owe_it_is_refused_in_a_players_words():
+    # CATS-7: the reason named a seat number ("seat 1 is to play the Pounce").
+    state = table(({"hand": [FILLER]}, {"hand": [FILLER]}))  # seat 1 owes the Pounce
+    claim = play(table(({"hand": ["Mister Whiskers", FILLER]}, {"hand": [FILLER]}), pounce="Tabitha"),
+                 0, "Mister Whiskers").state  # seat 0 owes the claim
+    for at, action in ((state, C.Action(C.PLAY, 0, card=card(state, 0, FILLER))),
+                       (state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP)),
+                       (claim, C.Action(C.CLAIM_PILE, 1, pile=C.NAP)),
+                       (claim, C.Action(C.PLAY, 1, card=card(claim, 1, FILLER)))):
+        reason = C.check(at, action)
+        assert reason and "not your turn" in reason and "the other player" in reason
+        assert "seat" not in reason.lower() and not any(ch.isdigit() for ch in reason), reason
 
 
 # ── The state as JSON values ────────────────────────────────────────────────

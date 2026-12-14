@@ -62,7 +62,7 @@ card of the other seat's seen).
 **Claim** (`choice`, offered only with two or more legal piles): each legal pile
 scores the points the claim adds now (the core's total after it, minus before),
 plus `DRAW_VALUE` per card in the seat's hand once the round has ended (so a
-draw counts, and a draw that stops an empty hand's refill costs), plus
+card's draw counts; an emptied hand has refilled before the claim, rule 7), plus
 `FORCED_RISK` times the points the own Snacks in hand would lose if each won a
 trick the core forces into Snack (line 43), counting only those the hand has too
 few other cards to keep out of a trick before it is spent. Last, the expected

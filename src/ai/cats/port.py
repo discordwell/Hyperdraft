@@ -75,8 +75,8 @@ def new_game(decks, seed: int) -> CatsGame:
 
 
 def printed(state: C.CatsState) -> tuple[bool, bool]:
-    """Whether each seat's cards use their printed Value under Sneaky, read by the core's own rule (`_printed`)."""
-    return C._printed(state, 0), C._printed(state, 1)
+    """Whether each seat's cards use their printed Value under Sneaky, by seat: the core's `sneaky_printed`."""
+    return C.sneaky_printed(state, 0), C.sneaky_printed(state, 1)
 
 
 def play_action(state: C.CatsState, cid: str) -> Action:
