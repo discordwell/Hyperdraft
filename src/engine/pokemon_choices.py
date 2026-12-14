@@ -43,6 +43,7 @@ class PokemonChoice(str, Enum):
     AURA_SPHERE = "aura_sphere"
     REFINEMENT = "refinement"
     PSYCHIC_EMBRACE = "psychic_embrace"
+    ARTAZON = "artazon"
 
 
 def open_choice(

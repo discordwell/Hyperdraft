@@ -103,18 +103,23 @@ def _nest_ball_effect(event, state):
         obj for obj in _with_card(state, library.objects)
         if _is_pokemon(obj) and obj.card_def.evolution_stage == "Basic"
     )
+    return open_choice(
+        state, PokemonChoice.NEST_BALL, player_id, "Choose a Basic Pokémon to put on your Bench.",
+        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=_basic_pick(state, player_id, basics),
+        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Nest Ball",
+    )
+
+
+def _basic_pick(state, player_id: str, basics) -> list[str]:
+    """A deck search's own pick of a Basic for the Bench (Nest Ball, Artazon):
+    the most HP, +50 for a Basic whose evolution is in the hand."""
     hand = state.zones.get(f"hand_{player_id}")
     evolution_bases = {
         held.card_def.evolves_from for held in _with_card(state, hand.objects if hand else [])
         if getattr(held.card_def, 'evolves_from', None)
     }
-    default = [max(basics, key=lambda obj: (obj.card_def.hp or 0)
-                   + (50 if obj.name in evolution_bases else 0)).id] if basics else []
-    return open_choice(
-        state, PokemonChoice.NEST_BALL, player_id, "Choose a Basic Pokémon to put on your Bench.",
-        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=default,
-        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Nest Ball",
-    )
+    return [max(basics, key=lambda obj: (obj.card_def.hp or 0)
+                + (50 if obj.name in evolution_bases else 0)).id] if basics else []
 
 
 def _nest_ball_resolve(player_id: str, ids: list[str], state) -> list[Event]:
@@ -1234,6 +1239,38 @@ ARTAZON = make_trainer_stadium(
     text="Once during each player's turn, that player may search their deck for a Basic Pokemon that doesn't have a Rule Box and put it onto their Bench. Then, that player shuffles their deck.",
     rarity="uncommon",
 )
+
+def _artazon_condition(state, player_id):
+    bench = state.zones.get(f"bench_{player_id}")
+    return "Your Bench is full." if bench is not None and len(bench.objects) >= 5 else None
+
+
+def _artazon_effect(state, player_id) -> list[Event]:
+    """Search your deck for a Basic Pokemon that doesn't have a Rule Box and put it
+    onto your Bench. Then, shuffle your deck.
+
+    The player chooses one, listed once per name, or none; the card's own
+    pick, a bot's answer, is Nest Ball's.
+    """
+    library = state.zones[f"library_{player_id}"]
+    basics = _one_per_name(
+        obj for obj in _with_card(state, library.objects)
+        if _is_pokemon(obj) and obj.card_def.evolution_stage == "Basic"
+        and not obj.card_def.is_ex and not obj.card_def.rule_box
+    )
+    return open_choice(
+        state, PokemonChoice.ARTAZON, player_id, "Choose a Basic Pokémon to put on your Bench.",
+        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=_basic_pick(state, player_id, basics),
+        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Artazon",
+    )
+
+
+# A Stadium's use (PKM_USE_STADIUM): ``effect_fn(state, player_id)`` and
+# ``condition(state, player_id)``, once during each player's turn.
+ARTAZON.ability = {
+    "name": "Artazon", "ability_type": "Stadium", "text": ARTAZON.text,
+    "effect_fn": _artazon_effect, "condition": _artazon_condition,
+}
 
 CHOICE_BELT = make_pokemon_tool(
     name="Choice Belt",

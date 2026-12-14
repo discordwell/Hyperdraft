@@ -690,6 +690,23 @@ class PokemonTurnManager(TurnManager):
 
         return events
 
+    def _use_stadium(self, player_id: str) -> list[Event]:
+        """Use the Stadium in play (Artazon), once during each player's turn."""
+        stadium_zone = self.state.zones.get("stadium_zone")
+        stadium = self.state.objects.get(stadium_zone.objects[0]) if stadium_zone and stadium_zone.objects else None
+        ability = stadium.card_def.ability if stadium and stadium.card_def else None
+        player = self.state.players.get(player_id)
+        if not ability or not ability.get('effect_fn') or not player:
+            return []
+        # Player gains the flag at its first use; _reset_turn_flags clears it.
+        player.stadium_used_this_turn = True
+        used = Event(
+            type=EventType.PKM_USE_ABILITY,
+            payload={'player': player_id, 'stadium_id': stadium.id, 'ability_name': ability.get('name', stadium.name)},
+            source=stadium.id,
+        )
+        return self._emit([used]) + self._emit(ability['effect_fn'](self.state, player_id) or [])
+
     def _run_checkup(self) -> list[Event]:
         """Run between-turns checkup."""
         from .pokemon_status import run_checkup
@@ -753,6 +770,7 @@ class PokemonTurnManager(TurnManager):
             player.energy_attached_this_turn = False
             player.supporter_played_this_turn = False
             player.stadium_played_this_turn = False
+            player.stadium_used_this_turn = False
             player.retreated_this_turn = False
 
         # Increment turns_in_play for this player's Pokemon and reset per-turn flags
