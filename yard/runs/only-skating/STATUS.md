@@ -1,4 +1,4 @@
-# only-skating: waiting
+# only-skating: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | gating | 1 | first | 6 h | its gate's measures: a job makes them before its checks read them | - Done. Open: findings 1-18 for the fixer; letoff-when; census route cards (T5-census-partners); Sco |
+| T5 | ready | 2 | look-fix |  |  | - Done. Open: findings 1-18 for the fixer; letoff-when; census route cards (T5-census-partners); Sco |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -43,13 +43,6 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
-
-## Measures running
-
-- T5's gate's measures (round 1) (process 15329, since 2026-12-14T11:58:52.933Z; its log jobs/T5/r1/gate/10f7465da70c.log)
-  job:T5: 0 of 8 chunks done; FAILED: 0 of 8 chunks done when this start ended
-    sim:cause: 1 of 40 chunks done; oldest running runs 1 (runs, seeds 1000038 to 1000066) for 48 s
-      no stuck fence yet: 1 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
 
 ## Open asks: 19 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
 
