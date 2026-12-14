@@ -125,6 +125,14 @@ export type HubOffer = { readonly payload: string; readonly name: string; readon
 export type HubActs<R extends Json = Json> = {
   readonly menu: (game: Game, run: RunState, r: R | null) => readonly HubOffer[];
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
+  /**
+   * The module's offers are ones a player may leave (only-skating's dark gods' gifts, each with a price; ask
+   * T3-hub-refuse): the sim's players weigh each against leaving it, never take the first listed. `worth` prices an
+   * offer for the cheap run policy in health a fight, as `relicWorth` prices a relic (taken when above 0, the best
+   * first); without it the cheap policy leaves every offer and the lookahead decides by its rollouts, leaving among
+   * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
+   */
+  readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
 };
 
 /**
