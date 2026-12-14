@@ -408,8 +408,6 @@ class YugiohTurnManager(TurnManager):
             raw = self._do_activate_trap(player_id, action)
         elif action_type == 'set_spell_trap':
             raw = self._do_set_spell_trap(player_id, action)
-        elif action_type == 'special_summon':
-            raw = self._do_special_summon(player_id, action)
         elif action_type == 'activate_monster_effect':
             raw = self._do_activate_monster_effect(player_id, action)
 
@@ -456,8 +454,6 @@ class YugiohTurnManager(TurnManager):
             cb(f"{name} set a card.", "set", player_id)
         elif action_type == 'change_position':
             cb(f"{name} changed {card_name or 'a monster'}'s position.", "position", player_id)
-        elif action_type == 'special_summon':
-            cb(f"{name} Special Summoned {card_name or 'a monster'}!", "summon", player_id)
         elif action_type == 'activate_monster_effect':
             cb(f"{name} activated {card_name or 'a monster'}'s effect!", "activate", player_id)
 
@@ -818,42 +814,6 @@ class YugiohTurnManager(TurnManager):
             payload={
                 'player': player_id,
                 'card_id': card_id,
-            },
-            source=card_id,
-            controller=player_id,
-        ))
-
-        return events
-
-    # === Special Summon (generic) ===
-
-    def _do_special_summon(self, player_id: str, action: dict) -> list[Event]:
-        """Generic special summon — used by effects and extra deck mechanics."""
-        events = []
-        card_id = action.get('card_id')
-        position = action.get('position', 'face_up_atk')
-
-        obj = self.state.objects.get(card_id)
-        if not obj:
-            return events
-
-        slot = self._find_empty_monster_slot(player_id)
-        if slot is None:
-            return events
-
-        self._remove_from_current_zone(card_id)
-        self._move_to_monster_zone(card_id, player_id, slot)
-        obj.state.ygo_position = position
-        obj.state.face_down = (position == 'face_down_def')
-        obj.controller = player_id
-
-        events.append(Event(
-            type=EventType.YGO_SPECIAL_SUMMON,
-            payload={
-                'player': player_id,
-                'card_id': card_id,
-                'card_name': obj.name,
-                'position': position,
             },
             source=card_id,
             controller=player_id,

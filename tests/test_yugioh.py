@@ -606,32 +606,6 @@ def test_position_blocks_attack():
     print("  PASS: test_position_blocks_attack")
 
 
-def test_special_summon():
-    """Test Special Summoning a monster."""
-    game, p1, p2 = make_test_game()
-    turn_mgr = game.turn_manager
-    turn_mgr.ygo_turn_state.active_player_id = p1.id
-
-    # Put monster in GY (simulate)
-    card_def = make_ygo_monster("Revived", 2500, 2100, 7)
-    card = game.create_object(
-        name=card_def.name,
-        owner_id=p1.id,
-        zone=ZoneType.GRAVEYARD,
-        characteristics=card_def.characteristics.__class__(types={CardType.YGO_MONSTER}),
-        card_def=card_def,
-    )
-    gy_key = f"graveyard_{p1.id}"
-    game.state.zones[gy_key].objects.append(card.id)
-
-    events = turn_mgr._do_special_summon(p1.id, {'card_id': card.id, 'position': 'face_up_atk'})
-    assert len(events) > 0
-    assert card.zone == ZoneType.MONSTER_ZONE
-    # Normal summon should NOT be consumed
-    assert not turn_mgr.ygo_turn_state.normal_summon_used
-    print("  PASS: test_special_summon")
-
-
 def test_setup_yugioh_player():
     """Test the setup_yugioh_player convenience method."""
     game = Game(mode="yugioh")
@@ -927,7 +901,6 @@ if __name__ == "__main__":
         test_combat_manager,
         test_direct_attack_with_combat_manager,
         test_position_blocks_attack,
-        test_special_summon,
         test_setup_yugioh_player,
         test_ai_action_logging_callback,
         test_ai_logging_skipped_for_humans,

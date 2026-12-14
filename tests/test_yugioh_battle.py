@@ -503,3 +503,18 @@ def test_a_bot_whose_attack_is_refused_ends_its_battle_phase():
     assert bot.battle_asks <= 2
     assert YGOPhase.MAIN2 in bot.main_phases
     assert b.lp == 8000
+
+
+# ---------------------------------------------------------------------------
+# Step 7: no request Special Summons any card from anywhere
+# ---------------------------------------------------------------------------
+
+def test_a_special_summon_request_moves_no_card():
+    g, a, b = _game()
+    theirs = _place(g, b.id, BLUE_EYES_WHITE_DRAGON, ZoneType.MONSTER_ZONE)
+    in_deck = _ids(g, f"library_{a.id}")[0]
+    for card_id in (theirs.id, in_deck):
+        assert g.turn_manager._execute_action(a.id, {"action_type": "special_summon", "card_id": card_id}) == []
+    assert theirs.id in _ids(g, f"monster_zone_{b.id}") and theirs.controller == b.id
+    assert in_deck in _ids(g, f"library_{a.id}") and g.state.objects[in_deck].zone == ZoneType.LIBRARY
+    assert _ids(g, f"monster_zone_{a.id}") == []
