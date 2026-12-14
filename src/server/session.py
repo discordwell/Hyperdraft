@@ -2013,6 +2013,9 @@ class GameSession:
                 player_id, state, attackers, legal_blockers)
 
         combat = self.game.combat_manager
+        # Only the blocks the engine would take one at a time; a block it
+        # refuses (a ground creature on a flyer) is not offered. Menace is a
+        # rule about the whole block, so the validator still checks the set.
         options = [
             {
                 "id": f"{bid}>{decl.attacker_id}",
@@ -2021,7 +2024,10 @@ class GameSession:
                 "label": f"{self._combat_name(bid)} blocks {self._combat_name(decl.attacker_id)}",
             }
             for bid in legal_blockers for decl in attackers
+            if combat._block_refusal(bid, decl.attacker_id, player_id) is None
         ]
+        if not options:
+            return []
 
         def validator(choice, selected):
             seen: set[str] = set()
@@ -2037,7 +2043,7 @@ class GameSession:
 
         picked = await self._await_combat_choice(
             player_id, "declare_blockers", "Choose your blockers", options,
-            max_choices=len(legal_blockers), validator=validator,
+            max_choices=len({o["blocker_id"] for o in options}), validator=validator,
         )
         return self._blocks_of(picked)
 

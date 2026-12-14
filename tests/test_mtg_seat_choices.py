@@ -347,23 +347,50 @@ def test_the_persons_block_is_the_one_combat_uses():
     asyncio.run(run())
 
 
-def test_a_ground_creature_named_to_block_a_flyer_is_refused_and_the_choice_stays_open():
+def test_a_ground_creature_is_offered_no_block_of_a_flyer_and_an_answer_naming_one_is_refused():
     async def run():
         session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
         game.turn_manager.turn_state.active_player_id = bot
         bird = _put(game, bot, "Storm Bird", power=2, toughness=2, keywords=["flying"])
+        brute = _put(game, bot, "Brute", power=3, toughness=3)
         bear = _put(game, human, "Ground Bear", power=2, toughness=2)
-        _bot_attacks_with(session, bot, human, bird)
+        from src.engine import AttackDeclaration
+        engine = session._get_or_create_ai_engine(bot)
+        engine.get_attack_declarations = lambda pid, state, legal: [
+            AttackDeclaration(bird.id, human), AttackDeclaration(brute.id, human)]
         task = asyncio.ensure_future(game.combat_manager.run_combat())
         while await _asked(session, human, task) == "action":
             assert (await session.handle_action(_act(human, "PASS")))[0]
         choice = game.get_pending_choice()
         assert choice.choice_type == "declare_blockers"
-        ok, message, _ = await session.handle_choice(choice.id, human, _ids(choice, [(bear.id, bird.id)]))
-        assert (ok, message) == (False, "Storm Bird has flying: only a creature with flying or reach can block it")
+        assert [o["label"] for o in choice.options] == ["Ground Bear blocks Brute"]
+        assert choice.max_choices == 1
+        ok, message, _ = await session.handle_choice(choice.id, human, [f"{bear.id}>{bird.id}"])
+        assert (ok, message) == (False, f"Invalid choice: {bear.id}>{bird.id}")
         assert game.get_pending_choice() is choice
         assert await _asked(session, human, task) == "choice"
         await _drive(session, human, task, lambda c: [])
+        assert game.combat_manager.combat_state.blockers == []
+        assert game.state.players[human].life == 20 - 2 - 3
+    asyncio.run(run())
+
+
+def test_with_no_block_to_offer_the_person_is_not_asked():
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        game.turn_manager.turn_state.active_player_id = bot
+        bird = _put(game, bot, "Storm Bird", power=2, toughness=2, keywords=["flying"])
+        _put(game, human, "Ground Bear", power=2, toughness=2)
+        _bot_attacks_with(session, bot, human, bird)
+        seen = []
+
+        def answer(choice):
+            seen.append(choice)
+            return []
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        await _drive(session, human, task, answer)
+
+        assert seen == []
         assert game.combat_manager.combat_state.blockers == []
         assert game.state.players[human].life == 18
     asyncio.run(run())
