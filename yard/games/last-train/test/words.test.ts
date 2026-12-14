@@ -110,17 +110,17 @@ describe("a card's words, read from its acts", () => {
       dead_mans_switch: "Play: Knock your rearmost car loose and fire every other car. Couple: When this carriage is destroyed, activate every other carriage.",
       runaway_boiler: "Play or couple: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
       coupling_rod: "Play: Swap your front and rear cars and fire both. Couple: Swap two carriages. Activate both.",
-      bellows: "Play: Gain 4 Heat. Couple: Generate 1 Heat, and 3 more if the car ahead of it made Heat this run.",
-      flywheel: "Play: Deal 4 damage, and 4 more for each repeat fire this turn. Couple: Deal 4 damage for each repeat fire this run.",
-      armour_plate: "Play: Gain 13 Block. Couple: Gain 3 Block for each car a foe's intent names this turn.",
+      bellows: "Play: Gain 4 Heat. Couple: Generate 1 Heat, and 3 more if the car ahead of it made Heat this pass.",
+      flywheel: "Play: Deal 4 damage, and 4 more for each repeat fire this turn. Couple: Deal 4 damage for each repeat fire this pass.",
+      armour_plate: "Play: Gain 10 Block. Couple: Gain 4 Block for each car a foe's intent names this turn.",
     };
     for (const [k, w] of Object.entries(want)) expect([k, textAt(k as CardKey, 0)]).toEqual([k, w]);
   });
 
   it("the Cinder: it can't be played, lays for the lay floor as a dead car, and burns for the ash's number; on fork F2's other arm it stays", () => {
-    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2. Gone when the fight ends.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2 (1 with Asbestos Gloves). Gone when the fight ends.");
     const hot = withPath(withPath(game, "tuning.mech.ash.burn", 3), "tuning.mech.train.layFloor", 2);
-    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. Lay it for 2: a dead car. Held at the end of your turn, it burns you for 3. Gone when the fight ends.");
+    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. Lay it for 2: a dead car. Held at the end of your turn, it burns you for 3 (1 with Asbestos Gloves). Gone when the fight ends.");
     const stay = withPath(game, "tuning.mech.ash.cinders", "stay");
     expect(cardTextAt({ game: stay, combat: null }, stay.content.cards[CINDER]!, 0)).toBe(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" }));
     expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).not.toMatch(/burns/);
@@ -202,9 +202,9 @@ describe("the rules, one an entry (3.1 to 3.9, LN286)", () => {
 
   it("the rules say the tuning's numbers and arms: flatcars, the lay floor, the highball, the car hit, the chain, the cap's scrip", () => {
     const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
-    expect(text(rulesAt())).toMatch(/starts with three flatcars.*up to eight.*never costs less than 1.*pay 2 energy.*knocked loose and you take none of it.*pay you 15 scrip/);
+    expect(text(rulesAt())).toMatch(/starts with three flatcars.*up to eight.*never costs less than 1.*pay 2 energy.*takes up to 10 of it and is knocked loose, and you take the rest.*pay you 15 scrip/);
     const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 1, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
-    expect(other).toMatch(/starts with four flatcars.*never costs less than 2.*first fire at the next run.*pay 1 energy.*10 Hold.*pay you 20 scrip/);
+    expect(other).toMatch(/starts with four flatcars.*never costs less than 2.*first fire on the next pass.*pay 1 energy.*10 Hold.*pay you 20 scrip/);
     expect(other).toMatch(/a car a Coupling Rod fired fires no Coupling Rod/);
     expect(other).not.toMatch(/flatcar short/);
   });
@@ -269,22 +269,22 @@ describe("what the player sees of the train", () => {
   it("the text game's lines for the view", () => {
     expect(trainNarrate(trainObserve(game, state(), cards), CHASSIS_WORDS)).toEqual([
       "Train: Heat 4, Drag 1, 1 of 4 flatcars free.",
-      "  Flatcar 1: Coal Shovel. Generate 2 Heat.",
-      "  Flatcar 2: Steam Hammer. Sits out: a foe stands on it.",
+      "  Flatcar 1: Coal Shovel (lemon). Generate 2 Heat.",
+      "  Flatcar 2: Steam Hammer (azure). Sits out: a foe stands on it.",
       "  Flatcar 3: free.",
-      "  Flatcar 4: Salvage Crew. Sits out: Drag.",
+      "  Flatcar 4: Salvage Crew (jade). Sits out: Drag.",
       "  On the Hangman's hook: Brace.",
       "  Models the Company Town has built: 2.",
     ]);
-    // The tallies the train counts are said when there are any: a car's damage last run, repeat fires, cards drawn past the hand.
+    // The tallies the train counts are said when there are any: a car's damage last pass, repeat fires, cards drawn past the hand.
     const busy: TrainState = { ...state(), drag: 0, boarders: {}, hook: [], built: 0, lastRun: { "1": 0, "2": 16 }, run: { ...freshRun(), repeats: 2 }, turn: { ...freshTurn(), drawnPast: 1 } };
     expect(trainNarrate(trainObserve(game, busy, cards), CHASSIS_WORDS)).toEqual([
       "Train: Heat 4, Drag 0, 1 of 4 flatcars free.",
-      "  Flatcar 1: Coal Shovel. Generate 2 Heat.",
-      "  Flatcar 2: Steam Hammer. Spend 2 Heat to deal 16 damage. Last run it dealt 16.",
+      "  Flatcar 1: Coal Shovel (lemon). Generate 2 Heat.",
+      "  Flatcar 2: Steam Hammer (azure). Spend 2 Heat to deal 16 damage. Last pass it dealt 16.",
       "  Flatcar 3: free.",
-      "  Flatcar 4: Salvage Crew. Whenever a carriage deals damage, draw a card.",
-      "  Repeat fires this run: 2.",
+      "  Flatcar 4: Salvage Crew (jade). Whenever a carriage deals damage, draw a card.",
+      "  Repeat fires this pass: 2.",
       "  Cards drawn past your hand this turn: 1.",
     ]);
   });

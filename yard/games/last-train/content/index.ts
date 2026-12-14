@@ -6,6 +6,9 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+// The text game's forecast of an end of the turn (`play:session forecast`; T5 r1 finding 6).
+export { forecastWork } from "../mechanics/train/forecast.ts";
+
 import type { CardDef, Content, Economy, Game, JunkCardDef, Mechanic, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
@@ -17,8 +20,10 @@ import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
 import { RELICS } from "./fittings.ts";
+import { PEOPLE } from "./seams.ts";
 import { ENEMIES, STATUSES, STRENGTH } from "./foes.ts";
 import { STARTER, card } from "./keys.ts";
+import { trainTunings } from "../variants/index.ts";
 
 /**
  * The hard setting's junk (core `hardJunk`), added to the starter on Hard: Daisy's ear tag from the yards, her lot
@@ -103,7 +108,8 @@ const content: Content = {
   relics: indexById(RELICS),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  people: {},
+  // The crew who speak at the seams between acts (seams.ts).
+  people: indexById(PEOPLE),
   leads: indexById(LEADS),
   flags: {},
   acts: ACTS,
@@ -147,10 +153,15 @@ const words: Partial<Words> = {
   hardJunk: "Hard puts it in your deck, and nothing takes it out.",
   toldBy: "hero",
   statusCounts: { [STRENGTH]: "adds" },
+  // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before
+  // Block" read as damage to Daisy.
+  takenAfterBlock: "taken by your car",
+  // T5 r1 finding 13: "Incoming: 30, 22 after Block" stood at Block 0, where the 8 was a car's.
+  incomingAfter: "after your Block and cars",
 };
 
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, statuses: STATUSES, words };
+/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the train and the ash, and its variants (variants/: as decided, and each fork T5 kept open). */
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(train), risk: held(ash) } }, tunings: trainTunings(content), statuses: STATUSES, words };

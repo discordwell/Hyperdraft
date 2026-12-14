@@ -340,14 +340,24 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
 }
 
 /**
- * A card its module fires: a face with no effect and data under `mech` (the second game's course lays every card through
- * its turn's end). Its face says nothing a feature can read, so it carries a feature of its own, `moduleCardKey`, which
- * the fit values (`priorWeights`) and a table without it leaves at 0. A2 (2026-12-12; ledger LN164): read by its face
+ * A card its module fires: data under `mech`, and a face whose every operation is a `mech` operation of a module that
+ * holds that data, or no operation at all (the second game's course lays every card through its turn's end; the fourth
+ * game's train plays every card through one `mech` operation, T5 r1 finding 1). Its face says nothing a feature can
+ * read, so it carries a feature of its own, `moduleCardKey`, which the fit values (`priorWeights`) and a table without
+ * it leaves at 0, and the worth its module states (Mechanic.cardWorth). A2 (2026-12-12; ledger LN164): read by its face
  * alone, every delve card scored its width's cost and the take below a skip, so every harness player skipped every
  * reward, the run's first choice included.
  */
 export function firedByModule(def: CardDef): boolean {
-  return def.type !== "junk" && def.base.effect.length === 0 && def.mech !== undefined && Object.keys(def.mech).length > 0;
+  if (def.type === "junk" || def.mech === undefined || Object.keys(def.mech).length === 0) return false;
+  const data = def.mech;
+  return def.base.effect.every((op) => op.op === "mech" && data[op.id] !== undefined);
+}
+
+/** What the game's modules say a card is worth at its tier (Mechanic.cardWorth), in the policy's `misc`; 0 where none says. */
+export function moduleCardWorth(game: Game, def: CardDef, upgraded: boolean): number {
+  const tier = upgraded ? 1 : 0;
+  return modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def, tier) ?? 0), 0);
 }
 
 /** The feature that values a card its module fires (`firedByModule`). */
@@ -365,7 +375,10 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
   if (def === undefined) return { junk: 1 };
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
-  if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
+  if (firedByModule(def)) {
+    x[moduleCardKey(def.id)] = 1;
+    add(x, "misc", moduleCardWorth(game, def, upgraded));
+  }
   return x;
 }
 

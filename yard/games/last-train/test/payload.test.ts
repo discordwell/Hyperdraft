@@ -479,7 +479,7 @@ describe("the member through the engine, on the pack", () => {
     expect(s.screen.screen).toBe("encounter");
     const obs = observe(game, s);
     const named = actionNames(obs);
-    const lays = named.filter((n) => /^End turn: lay .+ on flatcar \d+$/.test(n.name));
+    const lays = named.filter((n) => /^End turn: lay .+ on flatcar \d+ \(\d+ energy\)$/.test(n.name));
     expect(lays.length).toBeGreaterThan(0);
     const first = lays[0]!;
     expect(renderObservation(obs)).toContain(first.name);

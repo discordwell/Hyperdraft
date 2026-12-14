@@ -41,7 +41,7 @@ import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/cor
 import { computeHit, defOf, faceOf, hitFactors, mechDraw, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, AshState, CardData, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { ASH } from "../types.ts";
-import { hear } from "./acts.ts";
+import { hearOpeningDraw } from "./acts.ts";
 import { settleFoes } from "./foes.ts";
 import { aimOf } from "./aim.ts";
 import { ctxOf } from "./port.ts";
@@ -215,7 +215,7 @@ function runOf(c: Copy, leaf: Leaf, k: number, named: readonly string[]): Ran {
   s.turn = freshTurn();
   s.turn.drawn = leaf.hand.draw;
   s.turn.named = [...named];
-  if (leaf.hand.draw >= 3) hear(ctx, "thirdDraw", null);
+  hearOpeningDraw(ctx);
   runTrain(ctx, "run");
   settleFoes(ctx);
   const every = ctx.port.fittings().has(BRASS_BOILER) ? ctx.t.brassBoiler : ctx.t.boilerEvery;

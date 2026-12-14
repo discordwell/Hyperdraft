@@ -58,8 +58,10 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
     const every = port.fittings().has("brass_boiler") ? t.brassBoiler : t.boilerEvery;
     const n = s.turn.boilers * Math.floor(s.heat / every);
     if (n > 0) {
-      port.loseHp(n, null);
+      // Told before the health it takes, which the chassis's line says: told after it with its number, one burn read as
+      // two (T5 r1 finding 13).
       port.emit("boiler", n);
+      port.loseHp(n, null);
     }
   }
   for (const n of s.turn.highballs) port.emit("highball", n);

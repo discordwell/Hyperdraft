@@ -215,7 +215,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "repeats",
-    name: "repeat fires this run",
+    name: "repeat fires this pass",
     on: "fight",
     read: (_es, s) => s.run.repeats,
     set: (_es, s, n) => {
@@ -297,11 +297,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "hardest",
-    name: "the hardest car's damage last run",
+    name: "the hardest car's damage last pass",
     on: "fight",
     read: (es, s) => (devilStands(es) ? hardest(s) : 0),
     set: (_es, s, n) => setHardest(s, n),
-    says: "What my hardest-hitting car did last run: the Devil reaches for that one.",
+    says: "What my hardest-hitting car did last pass: the Devil reaches for that one.",
     // The Devil's Reach is made with it or without it (taken away, he pulls the front car): what changes is which car
     // goes, and so what the next run makes (count, in the foes' turn, where the copies part).
     claims: {
