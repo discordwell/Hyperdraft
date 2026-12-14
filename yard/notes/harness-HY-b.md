@@ -93,4 +93,30 @@ T4-map-act-leads, HX-NH5, L26, B5.14-office.
 
 ## Suites
 
-See the section the final run fills below.
+On the second machine at `9d431363f` (every code change of this builder; later commits are notes, one test and the
+trunk's merge), two workers, the box shared with another program's suites (load 4 to 6 on its four cores):
+
+- `pnpm typecheck`: 45 projects clean.
+- `pnpm game --game four-dollars --workers 2`: 34 of 38 steps. Red: the art check and art tool tests and the stop
+  page's composed screens (pictures as pointers there, no numpy or Python picture library), and three more:
+  - fast tests, 6,425 of 6,427: `lock.test.ts` "a folder it cannot write" (the box's root writes any folder) and
+    `runlog-read.test.ts`'s 60 s test, which took 103 s there and passes alone on the Mac in 35 s;
+  - harness tests, 4 files: `gate-measures-cover.test.ts` (the two `GATE_MEASURES` lines above, A's file),
+    `live-games.test.ts` (A's `away-runs.test.ts`, mended on `yard-hy-a` at `4b50999f3`, and my
+    `hyb-rule-promised.test.ts`, which named two live games in code: mended at `3e2efec85`), `research.test.ts`
+    (pictures and Python) and `runs.test.ts` (a hook timeout under load, as the HX check found);
+  - intake: `bind.test.ts` (a hook timeout under load) and the stop page's `story.test.ts` (pictures).
+- `pnpm game` for stub, stub-map and stub-frame: 32 of 37, 34 of 38 and 31 of 35 steps; every red step the same
+  files as above, with more hook timeouts under load in stub's run (`briefs.test.ts`' hook, `owner-runs.test.ts`,
+  `page-checks.test.ts`), each a timeout and none a failed assertion.
+- `harness/test/dryrun`: 43 of 43.
+- `pnpm yard ledger check`: ok, before and after the trunk's merge.
+- The trace gate's test files timed out on the box (600 s and 2,400 s at two workers); the trace gate itself, run by its
+  tool with no time limit at the merged head `a5d55559f`: 101 items, 0 differ, identical (3,315 s on two workers). The
+  first game's trace did not move. Its text digest (`packages/sim/test/text-digest.test.ts`, a fast test) passed in
+  every loop above. At `a5d55559f` again: the ledger check ok; `hyb-rule-promised.test.ts`, `hyb-census-route-unread.test.ts`
+  and `runs.test.ts` green, and `live-games.test.ts` red for A's `away-runs.test.ts` alone.
+- On the Mac, one file at a time with one worker: every test this builder added (listed in the table above).
+
+Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, the stop page's
+composed screens); this builder changed none of them.
