@@ -121,7 +121,7 @@ class PokemonTurnManager(TurnManager):
         if choice_kind(self.state.pending_choice) in (PokemonChoice.OPENING_ACTIVE, PokemonChoice.OPENING_BENCH):
             self.state.pending_choice = None  # left unanswered: the match was closed meanwhile
         for pid in player_ids:
-            self._place_opening(pid, openings.get(pid))
+            events.extend(self._place_opening(pid, openings.get(pid)))
 
         # Set 6 prize cards
         for pid in player_ids:
@@ -133,13 +133,13 @@ class PokemonTurnManager(TurnManager):
         self.turn_order = [player_ids[flip], player_ids[1 - flip]]
         self.current_player_index = 0
 
-        events.append(Event(
+        events.extend(self._emit([Event(
             type=EventType.PKM_SETUP,
             payload={
                 'first_player': player_ids[flip],
                 'second_player': player_ids[1 - flip],
             },
-        ))
+        )]))
 
         # Emit game start
         game_start = Event(
@@ -335,7 +335,7 @@ class PokemonTurnManager(TurnManager):
         obj.state.evolved_this_turn = False
         obj.state.status_conditions = set()
 
-        return [Event(
+        return self._emit([Event(
             type=EventType.PKM_PLAY_BASIC,
             payload={
                 'player': player_id,
@@ -343,7 +343,7 @@ class PokemonTurnManager(TurnManager):
                 'pokemon_name': obj.name,
             },
             source=card_id,
-        )]
+        )])
 
     def can_evolve(self, pokemon_id: str, evolution_card_id: str) -> tuple[bool, str]:
         """Check if evolution is legal."""
@@ -433,7 +433,7 @@ class PokemonTurnManager(TurnManager):
                 self.state.interceptors[interceptor.id] = interceptor
                 pokemon.interceptor_ids.append(interceptor.id)
 
-        return [Event(
+        return self._emit([Event(
             type=EventType.PKM_EVOLVE,
             payload={
                 'pokemon_id': pokemon_id,
@@ -442,13 +442,13 @@ class PokemonTurnManager(TurnManager):
                 'player': pokemon.controller,
             },
             source=pokemon_id,
-        )]
+        )])
 
     def _attach_energy(self, player_id: str, energy_id: str, target_id: str) -> list[Event]:
         """Attach an energy card from hand to a Pokemon."""
         from .pokemon_energy import PokemonEnergySystem
         energy_system = PokemonEnergySystem(self.state)
-        return energy_system.attach_energy(player_id, energy_id, target_id)
+        return self._emit(energy_system.attach_energy(player_id, energy_id, target_id))
 
     def _play_trainer(self, player_id: str, card_id: str, trainer_type: str) -> list[Event]:
         """Play a Trainer card (Item, Supporter, or Stadium)."""
@@ -623,6 +623,7 @@ class PokemonTurnManager(TurnManager):
         from .pokemon_energy import PokemonEnergySystem
         energy_system = PokemonEnergySystem(self.state)
 
+        events = []
         if retreat_cost > 0:
             # Build colorless cost for retreat
             cost = [{'type': 'C', 'count': retreat_cost}]
@@ -631,7 +632,7 @@ class PokemonTurnManager(TurnManager):
             to_discard = energy_system.select_energy_for_cost(active_id, cost)
             if not to_discard:
                 return []
-            energy_system.discard_energy(active_id, to_discard)
+            events.extend(self._emit(energy_system.discard_energy(active_id, to_discard)))
 
         # Swap: active -> bench, bench -> active
         active_zone.objects.remove(active_id)
@@ -651,7 +652,7 @@ class PokemonTurnManager(TurnManager):
 
         player.retreated_this_turn = True
 
-        return [Event(
+        return events + self._emit([Event(
             type=EventType.PKM_RETREAT,
             payload={
                 'player': player_id,
@@ -659,7 +660,7 @@ class PokemonTurnManager(TurnManager):
                 'promoted_id': bench_pokemon_id,
             },
             source=active_id,
-        )]
+        )])
 
     def _use_ability(self, player_id: str, pokemon_id: str) -> list[Event]:
         """Use a Pokemon's Ability, once a turn."""
@@ -813,10 +814,10 @@ class PokemonTurnManager(TurnManager):
 
             # Mulligan: shuffle hand back, draw 7 again
             mulligan_count += 1
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_MULLIGAN,
                 payload={'player': player_id, 'mulligan_number': mulligan_count},
-            ))
+            )]))
 
             # Put hand back in library
             for obj_id in list(hand.objects):
@@ -898,15 +899,20 @@ class PokemonTurnManager(TurnManager):
         )
         await self._await_human_choices()
 
-    def _place_opening(self, player_id: str, opening: Optional[tuple[str, list[str]]]) -> None:
-        """Move the opening Active and Bench from the hand into play."""
+    def _place_opening(self, player_id: str, opening: Optional[tuple[str, list[str]]]) -> list[Event]:
+        """Move the opening Active and Bench from the hand into play.
+
+        Emits and returns PKM_PROMOTE_ACTIVE for the Active and PKM_PLAY_BASIC
+        for each benched Basic, each with ``reason: "opening"``.
+        """
         if opening is None:
             basics = self._basics_in_hand(player_id)
             if not basics:
-                return
+                return []
             opening = (basics[0], basics[1:6])
         active, benched = opening
         hand = self.state.zones[f"hand_{player_id}"]
+        events = []
         for obj_id, key, zone in ([(active, "active_spot", ZoneType.ACTIVE_SPOT)]
                                   + [(obj_id, "bench", ZoneType.BENCH) for obj_id in benched]):
             hand.objects.remove(obj_id)
@@ -915,6 +921,20 @@ class PokemonTurnManager(TurnManager):
             obj.zone = zone
             obj.entered_zone_at = self.state.timestamp
             obj.state.turns_in_play = 0
+            if zone == ZoneType.ACTIVE_SPOT:
+                events.append(Event(
+                    type=EventType.PKM_PROMOTE_ACTIVE,
+                    payload={'player': player_id, 'pokemon_id': obj_id, 'reason': 'opening'},
+                    source=obj_id,
+                ))
+            else:
+                events.append(Event(
+                    type=EventType.PKM_PLAY_BASIC,
+                    payload={'player': player_id, 'pokemon_id': obj_id, 'pokemon_name': obj.name,
+                             'reason': 'opening'},
+                    source=obj_id,
+                ))
+        return self._emit(events)
 
     def _set_prize_cards(self, player_id: str) -> list[Event]:
         """Set 6 prize cards from top of deck."""
@@ -940,6 +960,13 @@ class PokemonTurnManager(TurnManager):
         return []
 
     # ---- Game state helpers ----
+
+    def _emit(self, events: list[Event]) -> list[Event]:
+        """Emit ``events``, each made where its change was made, and return them."""
+        if self.pipeline:
+            for event in events:
+                self.pipeline.emit(event)
+        return events
 
     def _is_game_over(self) -> bool:
         """Check if the game is over."""

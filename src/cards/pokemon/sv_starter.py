@@ -184,7 +184,7 @@ def _ultra_ball_effect(event, state):
 
 
 def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
-    """Discard the chosen cards, then ask for the search."""
+    """Discard the chosen cards (a public reveal of the two), then ask for the search."""
     hand = state.zones[f"hand_{player_id}"]
     graveyard = state.zones.get(f"graveyard_{player_id}")
     for card_id in ids:
@@ -209,7 +209,11 @@ def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
         return score
 
     default = [max(candidates, key=fetch_score).id] if candidates else []
-    return open_choice(
+    discarded = Event(
+        type=EventType.PKM_REVEAL,
+        payload={'player': player_id, 'result': 'ultra_ball_discard', 'card_ids': list(ids)},
+    )
+    return [discarded] + open_choice(
         state, PokemonChoice.ULTRA_BALL_SEARCH, player_id, "Choose a Pokémon to put into your hand.",
         [(obj.id, obj.name) for obj in _one_per_name(pokemon)], pick=(0, 1), default=default,
         resolve=lambda chosen, st: _ultra_ball_search(player_id, chosen, st), source="Ultra Ball",
@@ -217,7 +221,8 @@ def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
 
 
 def _ultra_ball_search(player_id: str, ids: list[str], state) -> list[Event]:
-    """Put the chosen Pokemon into the hand and shuffle; with none, say so."""
+    """Put the chosen Pokemon into the hand and shuffle; with none, say so.
+    A found card is hidden: its event names no card."""
     if not ids:
         # The discard is already paid: the whiff is shown, not silent.
         return [Event(
@@ -229,7 +234,7 @@ def _ultra_ball_search(player_id: str, ids: list[str], state) -> list[Event]:
     state.zones[f"hand_{player_id}"].objects.append(ids[0])
     state.objects[ids[0]].zone = ZoneType.HAND
     _get_rng(state).shuffle(library.objects)
-    return []
+    return [Event(type=EventType.PKM_REVEAL, payload={'player': player_id, 'result': 'ultra_ball_search'})]
 
 
 def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
@@ -563,9 +568,10 @@ def _super_rod_resolve(player_id: str, ids: list[str], state) -> list[Event]:
         graveyard.objects.remove(card_id)
         library.objects.append(card_id)
         state.objects[card_id].zone = ZoneType.LIBRARY
-    if ids:
-        _get_rng(state).shuffle(library.objects)
-    return []
+    if not ids:
+        return []
+    _get_rng(state).shuffle(library.objects)
+    return [Event(type=EventType.PKM_REVEAL, payload={'player': player_id, 'result': 'super_rod', 'card_ids': list(ids)})]
 
 
 def _potion_resolve(target_id: str, state) -> list[Event]:

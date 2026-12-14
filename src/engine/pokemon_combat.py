@@ -167,8 +167,7 @@ class PokemonCombatManager:
             energy_system = PokemonEnergySystem(self.state)
             to_discard = energy_system.select_energy_for_cost(attacker_id, discard_cost)
             if to_discard:
-                discard_events = energy_system.discard_energy(attacker_id, to_discard)
-                events.extend(discard_events)
+                events.extend(self._emit(energy_system.discard_energy(attacker_id, to_discard)))
 
         # Check for knockouts
         ko_events = self.check_knockouts()
@@ -385,7 +384,9 @@ class PokemonCombatManager:
         # the owner has no Pokemon left in play (an empty Bench). An open
         # choice would sit on top of the end screen.
         if was_active and not self._game_decided():
-            events.extend(self._promote(owner))
+            # A bot's promotion, or one with a single Benched Pokemon, resolves
+            # now; a person's answer is emitted by game.submit_choice.
+            events.extend(self._emit(self._promote(owner)))
 
         return events
 
@@ -432,10 +433,16 @@ class PokemonCombatManager:
                 'reason': 'knockout',
             },
         )]
-        return events + self.open_owed_promotion()
+        return events + self._open_owed_promotion()
 
     def open_owed_promotion(self) -> list[Event]:
-        """Ask the next seat owed a promotion, when no choice is open."""
+        """Ask the next seat owed a promotion, when no choice is open; emit
+        and return the events of one that resolves at once."""
+        return self._emit(self._open_owed_promotion())
+
+    def _open_owed_promotion(self) -> list[Event]:
+        """``open_owed_promotion`` without the emit, for a choice's answer,
+        whose events the answerer emits."""
         if self.state.pending_choice is not None or not self.promotions_owed:
             return []
         return self._promote(self.promotions_owed.pop(0))
@@ -459,14 +466,14 @@ class PokemonCombatManager:
             absorbed = min(tax, count)
             count -= absorbed
             player.prize_tax = tax - absorbed
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_PRIZE_TAX,
                 payload={
                     'player': player_id,
                     'absorbed': absorbed,
                     'remaining_tax': player.prize_tax,
                 },
-            ))
+            )]))
 
         if count <= 0:
             return events
@@ -489,15 +496,22 @@ class PokemonCombatManager:
 
             player.prizes_remaining = len(prize_zone.objects)
 
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_TAKE_PRIZE,
                 payload={
                     'player': player_id,
                     'card_id': card_id,
                     'prizes_remaining': player.prizes_remaining,
                 },
-            ))
+            )]))
 
+        return events
+
+    def _emit(self, events: list[Event]) -> list[Event]:
+        """Emit ``events``, each made where its change was made, and return them."""
+        if self.pipeline:
+            for event in events:
+                self.pipeline.emit(event)
         return events
 
     def _get_opponent_active(self, player_id: str) -> Optional[str]:
