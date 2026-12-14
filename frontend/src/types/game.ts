@@ -170,12 +170,57 @@ export interface CardData {
   mc_exhausted?: boolean;
   mc_keywords?: string[];
   // Depths (submarine fleet) state/metadata
-  depths_cost?: { tc?: number; sc?: number };
+  depths_cost?: DepthsCostData;
   depth_band?: 'SURFACE' | 'PERISCOPE' | 'MID' | 'DEEP' | 'CRUSH' | string;
   detected?: boolean;
   hull?: number;
   is_flagship?: boolean;
   depths_keywords?: string[];
+}
+
+// Depths: a card's charge cost as the server sends it (charge_cost_fields in
+// src/server/modes/depths_mode.py): Torpedo and Sonar Charge, the part either
+// pool may pay, and the pool an X cost draws on.
+export interface DepthsCostData {
+  tc?: number;
+  sc?: number;
+  either?: number;
+  x?: 'T' | 'S' | 'either';
+}
+
+// Depths: which Vessels a targeted card may choose (its depths_target).
+export interface DepthsTargetSpec {
+  side: 'own' | 'opp' | 'any';
+  flagship: boolean;
+  count: number;
+  subtype?: string;
+  bands?: string[];
+}
+
+// Depths: one activated ability of a permanent the viewer controls.
+export interface DepthsAbilityEntry {
+  index: number;
+  cost: DepthsCostData;
+  text: string;
+  targets: number;
+  used: boolean;
+}
+
+// Depths: what one card can do, by object id. A hand card has how it plays
+// (and its band and target spec); an attachment, what it is attached to (a
+// Weapon's charges too); a permanent the viewer controls, its abilities.
+export interface DepthsCardEntry {
+  play?: 'deploy' | 'mine' | 'cast' | 'attach' | null;
+  default_band?: string | null;
+  target?: DepthsTargetSpec | null;
+  attached_to?: string;
+  charges?: number | null;
+  abilities?: DepthsAbilityEntry[];
+}
+
+// Depths: GameState.mode_state as the Depths mode sends it.
+export interface DepthsModeState {
+  depths_cards: Record<string, DepthsCardEntry>;
 }
 
 // Stack Item
@@ -418,7 +463,15 @@ export interface GameState {
     phase?: string;
     attacking_player?: string;
     defending_player?: string;
-    attackers?: { attacker_id: string; target_id?: string; firing_band?: string }[];
+    attackers?: {
+      attacker_id: string;
+      target_id?: string;
+      firing_band?: string | null;
+      power?: number;
+      detected?: boolean;
+      cost?: number; // the Sonar to detect it now; 0 once detected
+      interceptors?: string[];
+    }[];
     legal_interceptors?: string[];
   };
   // Finance state
