@@ -85,3 +85,15 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
   faults only where the reading cannot be made (no result, stale, unread, a module hiding the damage, a plan's unheld
   kept card). Target strength.far-stronger advisory. LN70 narrowed; LN380 bound to balance.no-cruise (rows LN296,
   LN380), whose plant (a pick that wins every Hard run by itself) still fails it (hzb-rows.test.ts).
+
+## Strength, the whole measures, the history (c480ec0c5, 060466a6a)
+
+- Strength and tiers keyed by fight (Pool.fightContent): fight-standing.test.ts 2 of 2 on the box.
+- Boss, pool-seen: wholeMaking; sim:cause and sim:ends take --full and write a making (bins only: src/ is in the
+  players' stamp). census.ts reverted byte for byte (it is in the players' stamp); stamps packed beside it.
+- bin/was.ts: an unstamped result's content found in the last 40 commits of the game's folder. On hz-b's history:
+  last-train found (0.3 s), beast and only-skating not (their lane checkpoints are not on this branch; on the lanes
+  they are).
+- Live games (fates.ts, scratch): beast r7 to r8 6 own arms and 100 shared; last-train T4 r1 to T5 r1 25 own and 84
+  shared; only-skating r1 to r2 7 own and 58 shared. Every round changed shared content (tuning, foes, words).
+- Box suites at c480ec0c5: typecheck clean; pnpm game --game stub running (picture tests fail there, as said).
