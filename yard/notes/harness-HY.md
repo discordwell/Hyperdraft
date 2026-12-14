@@ -1,7 +1,6 @@
 # Harness unit HY: what changed (2026-12-14)
 
 What the harness does now that it did not this morning:
-
 - A long measure never runs hidden inside `pnpm yard advance` any more. If its job fails twice, or runs past its time
   six times, the game stops at that gate, names the job's log, and prints the one command to start it again.
 - A job's time guess comes from the last time the same tool ran for that game, and says so. Each machine has a speed,
@@ -12,8 +11,7 @@ What the harness does now that it did not this morning:
 - One command writes a game's art handoff for another model: every picture key, what it is, its size, where the
   finished file goes, which are done, and what changed since the last handoff.
 - The dud census reads a card made for a route in that route's deck, so a combo card is no longer called a dud for
-  failing alone. The weigher's step is the sixth game's own file, left to its fix round.
-- 28 asks from the four games are answered.
+  failing alone. The weigher's step is the sixth game's own file, left to its fix round. 28 asks are answered.
 
 Still not held: a game must list its route decks before the census reads them (only-skating's Ask Them and Borrowed Air
 stay duds until it does); 68 asks to the harness stay open, 10 filed today and 8 not the harness's to build; the 3D
