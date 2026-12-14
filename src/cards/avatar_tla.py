@@ -66,7 +66,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
     normalize_target,
     # Card helpers shared by the real sets
-    discard_a_card, exile_until_this_leaves, make_ward, may_discard_then, optional_cost_on_cast,
+    counter_unless_paid, discard_a_card, exile_until_this_leaves, make_ward, may_discard_then, optional_cost_on_cast,
 )
 
 # Phase 5b cast-time target requirements
@@ -5196,13 +5196,9 @@ def boomerang_basics_resolve(targets: list, state: GameState) -> list[Event]:
 
 
 def _counter_unless_pays(name: str, cost_text: str):
-    """"Counter target spell unless its controller pays <cost>": the target's
-    controller is asked when the mana is there; paid, the mana is spent."""
-    from src.engine.mana import ManaCost
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    cost = ManaCost.parse(cost_text)
-
+    """"Counter target spell unless its controller pays <cost>"
+    (counter_unless_paid): the target's controller is asked when the mana is
+    there; paid, the mana is spent."""
     def resolve(targets: list, state: GameState) -> list[Event]:
         caster_id, spell_id = _tla_caster_and_id(state, name)
         for group in targets or []:
@@ -5211,21 +5207,8 @@ def _counter_unless_pays(name: str, cost_text: str):
                 victim = state.objects.get(tid)
                 if victim is None or victim.zone != ZoneType.STACK:
                     continue
-                counter = Event(type=EventType.COUNTER, payload={'spell_id': tid}, source=spell_id)
-                payer = victim.controller
-                if not state._game.mana_system.can_cast(payer, cost):
-                    return [counter]
-
-                def answered(choice, selected, st: GameState, counter=counter, payer=payer) -> list[Event]:
-                    if selected and selected[0] is True and st._game.mana_system.pay_cost(payer, cost):
-                        return []
-                    return [counter]
-
-                return create_choice_and_resolve(
-                    state, choice_type="shockland", player_id=payer,
-                    prompt=f"Pay {cost_text} so {victim.name} is not countered?",
-                    options=[True, False], source_id=spell_id, handler=answered, heuristic_pick=[True],
-                )
+                return counter_unless_paid(state, spell_id=tid, payer=victim.controller, source_id=spell_id,
+                                           mana_cost=cost_text)
         return []
     return resolve
 

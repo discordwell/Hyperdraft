@@ -179,7 +179,7 @@ def _opponent_casts(t, module, name, *lands):
 @card_test(TLA, "It'll Quench Ya!", text_sha="11a84c1b1e9cfe18ffd11df2e136ce1fedb27246af60b2a6f9a559c9fbb05cdf")
 @covers("Counter target spell unless its controller pays {2}.")
 def test_itll_quench_ya_counters_unless_its_controller_pays_2():
-    for pays, lands, countered in ((False, 2, True), (True, 2, False), (None, 0, True)):
+    for pays, lands, countered in (("decline", 2, True), ("pay", 2, False), (None, 0, True)):
         t = Table()
         bear = _opponent_casts(t, FDN, "Bear Cub", *["Forest"] * (2 + lands))
         quench = t.card(TLA, "It'll Quench Ya!", ZoneType.HAND)
