@@ -86,6 +86,10 @@ class PokemonTurnManager(TurnManager):
         # The seats asked their opening Active and Bench; any other seat that
         # is not a bot takes the first Basic and benches the rest.
         self.opening_choice_seats: set[str] = set()
+        # A card that draws past the deck draws what is there; a player loses
+        # for an empty deck only when the turn's own draw finds it empty
+        # (_run_draw_phase), as in the card game.
+        state.empty_library_draw_loses = False
 
     async def setup_game(self) -> list[Event]:
         """
