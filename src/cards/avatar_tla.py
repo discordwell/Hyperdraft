@@ -66,7 +66,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
     normalize_target,
     # Card helpers shared by the real sets
-    discard_a_card, exile_until_this_leaves, may_discard_then, optional_cost_on_cast,
+    discard_a_card, exile_until_this_leaves, make_ward, may_discard_then, optional_cost_on_cast,
 )
 
 # Phase 5b cast-time target requirements
@@ -2742,52 +2742,14 @@ def ty_lee_chi_blocker_setup(obj: GameObject, state: GameState) -> list[Intercep
     return [make_etb_trigger(obj, etb_effect)]
 
 
-def _ward_pay_mana(obj: GameObject, cost_text: str) -> Interceptor:
-    """Ward with a mana cost: when this becomes the target of a spell or
-    ability an opponent controls, that player pays the cost or it is
-    countered. The engine's ward counters with no chance to pay, so the
-    payment is asked here."""
-    from src.engine.mana import ManaCost
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    cost = ManaCost.parse(cost_text)
-
-    def targeted(event: Event, st: GameState) -> bool:
-        return (event.type == EventType.TARGET_CHOSEN and obj.zone == ZoneType.BATTLEFIELD
-                and event.payload.get('target_id') == obj.id
-                and event.payload.get('controller') not in (None, obj.controller))
-
-    def ward(event: Event, st: GameState) -> InterceptorResult:
-        spell_id, payer = event.payload.get('spell_id'), event.payload.get('controller')
-        counter = [Event(type=EventType.COUNTER, payload={'spell_id': spell_id, 'reason': 'ward'}, source=obj.id)]
-        mana = st._game.mana_system
-        if not mana.can_cast(payer, cost):
-            return InterceptorResult(action=InterceptorAction.REACT, new_events=counter)
-
-        def answered(choice, selected, s2: GameState) -> list[Event]:
-            if selected and selected[0] is True and s2._game.mana_system.pay_cost(payer, cost):
-                return []
-            return counter
-
-        events = create_choice_and_resolve(
-            st, choice_type="shockland", player_id=payer,
-            prompt=f"Ward: pay {cost_text}, or your spell or ability is countered?",
-            options=[True, False], source_id=obj.id, handler=answered, heuristic_pick=[True],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                       filter=targeted, handler=ward, duration='while_on_battlefield')
-
-
 def the_unagi_of_kyoshi_island_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Ward—Waterbend {4}: the targeting opponent pays {4} in mana or the
-    spell or ability is countered (paying with tapped artifacts and creatures
-    is waterbend's, which src/engine/bending.py does not offer).
+    spell or ability is countered (make_ward; paying with tapped artifacts and
+    creatures is waterbend's, which src/engine/bending.py does not offer).
 
     Plus: whenever an opponent draws their second card each turn, draw two.
     """
-    ward_ic = _ward_pay_mana(obj, "{4}")
+    ward_ic = make_ward(obj, mana_cost="{4}")
 
     def opp_second_draw_filter(event: Event, st: GameState) -> bool:
         # The card counts the opponent's draws itself: it read a turn_data key

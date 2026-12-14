@@ -381,6 +381,8 @@ def test_irohs_demonstration_pings_their_board_or_burns_one_creature():
 @covers("Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)",
         "Whenever an opponent draws their second card each turn, you draw two cards.")
 def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
+    """The ward is paid in mana only: waterbend's tapping of artifacts and
+    creatures to help is MTG-6b's, on activated abilities, and not offered here."""
     from src.engine import Event, EventType
     for paid in (True, False):
         t = Table()
@@ -388,7 +390,7 @@ def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
         strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
         t.lands("Mountain", 6, owner=t.opp)
         t.cast(strike, [unagi.id], player=t.opp)
-        t.answer([paid])
+        t.answer(["pay" if paid else "decline"])
         t.resolve()
         assert unagi.state.damage == (3 if paid else 0), paid
         assert sum(land.state.tapped for land in t.battlefield(t.opp)) == (6 if paid else 2)
