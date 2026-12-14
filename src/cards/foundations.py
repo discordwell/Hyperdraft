@@ -5123,10 +5123,97 @@ def nessian_hornbeetle_setup(obj: GameObject, state: GameState) -> list[Intercep
 # --- VIVIEN REID ---
 # +1: Look at the top four cards of your library. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. / −3: Destroy target artifact, enchantment, or creature with flying. / −8: You get an emblem with "Creatures you control get +2/+2 and have vigilance, trample, and indestructible."
 def vivien_reid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return make_static_pt_boost(
-        obj, 2, 2,
-        creatures_you_control(obj)
-    )
+    """Enters with 5 loyalty; her three loyalty abilities are registered."""
+    from src.cards.interceptor_helpers import make_emblem_setup, mana_value, target_ids
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
+    from src.engine.queries import has_ability, is_creature
+    from src.engine.turn_state import _get_rng
+
+    def plus_one(o: GameObject, st: GameState, targets) -> list[Event]:
+        library = st.zones[f"library_{o.controller}"]
+        top = list(library.objects[:4])
+        if not top:
+            return []
+
+        def to_bottom(rest: list[str]) -> None:
+            rest = [oid for oid in rest if oid in library.objects]
+            _get_rng(st).shuffle(rest)
+            for oid in rest:
+                library.objects.remove(oid)
+            library.objects.extend(rest)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            kept = [oid for oid in (selected or []) if oid in revealable][:1]
+            to_bottom([oid for oid in top if oid not in kept])
+            return [Event(type=EventType.ZONE_CHANGE,
+                          payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY,
+                                   'to_zone_type': ZoneType.HAND},
+                          source=o.id) for oid in kept]
+
+        def types(oid):
+            return st.objects[oid].characteristics.types
+        revealable = [oid for oid in top if CardType.CREATURE in types(oid) or CardType.LAND in types(oid)]
+        if not revealable:
+            to_bottom(top)
+            return []
+        best = max(revealable, key=lambda oid: (CardType.CREATURE in types(oid), mana_value(st.objects[oid])))
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=o.controller,
+            prompt="Vivien Reid: you may put a creature or land card into your hand (the rest go to the bottom)",
+            options=[{"id": oid, "label": st.objects[oid].name, "name": st.objects[oid].name} for oid in revealable],
+            source_id=o.id, min_choices=0, max_choices=1, handler=chosen, heuristic_pick=[best],
+        )
+
+    def minus_three(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': oid}, source=o.id)
+                for oid in target_ids(targets) if oid in st.objects and st.objects[oid].zone == ZoneType.BATTLEFIELD]
+
+    def emblem_statics(emblem, st: GameState) -> list[Interceptor]:
+        def yours(event: Event, s2: GameState, kind: EventType) -> bool:
+            target = s2.objects.get(event.payload.get('object_id'))
+            return (event.type == kind and target is not None and target.zone == ZoneType.BATTLEFIELD
+                    and target.controller == emblem.controller and is_creature(target, s2))
+
+        def plus_two(event: Event, s2: GameState) -> InterceptorResult:
+            new = event.copy()
+            new.payload['value'] = new.payload.get('value', 0) + 2
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new)
+
+        def keywords(event: Event, s2: GameState) -> InterceptorResult:
+            new = event.copy()
+            granted = list(new.payload.get('granted', []))
+            new.payload['granted'] = granted + [k for k in ('vigilance', 'trample', 'indestructible') if k not in granted]
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new)
+
+        return [Interceptor(id=new_id(), source=emblem.id, controller=emblem.controller,
+                            priority=InterceptorPriority.QUERY, handler=handler, duration='forever',
+                            filter=lambda e, s2, kind=kind: yours(e, s2, kind))
+                for kind, handler in ((EventType.QUERY_POWER, plus_two), (EventType.QUERY_TOUGHNESS, plus_two),
+                                      (EventType.QUERY_ABILITIES, keywords))]
+
+    emblem = make_emblem_setup(
+        source_card_name="Vivien Reid", static_effects_fn=emblem_statics,
+        text="Creatures you control get +2/+2 and have vigilance, trample, and indestructible.")
+
+    make_loyalty_ability(obj, cost=1, ability_id="+1", effect_fn=plus_one,
+                         description="+1: Look at the top four cards; you may put a creature or land card into your hand.")
+    destroy = make_loyalty_ability(obj, cost=-3, ability_id="-3", effect_fn=minus_three,
+                                   description="-3: Destroy target artifact, enchantment, or creature with flying.")
+    destroy.target_requirements = [TargetRequirement(
+        filter=TargetFilter(
+            types={CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.CREATURE},
+            custom_filter=lambda t, st: (CardType.ARTIFACT in t.characteristics.types
+                                         or CardType.ENCHANTMENT in t.characteristics.types
+                                         or has_ability(t, 'flying', st)),
+        ),
+        label="target artifact, enchantment, or creature with flying",
+    )]
+    make_loyalty_ability(obj, cost=-8, ability_id="-8",
+                         effect_fn=lambda o, st, targets: emblem(st, o.controller, o.id),
+                         description="-8: You get an emblem: creatures you control get +2/+2 and have vigilance, "
+                                     "trample, and indestructible.")
+    return make_planeswalker_setup(obj, starting_loyalty=5)
 
 
 # --- WARY THESPIAN ---

@@ -52,6 +52,22 @@ def test_quantum_riddler_enters_once_and_draws_only_on_entering():
     assert len(t.hand()) == 4
 
 
+def test_vivien_reid_enters_with_her_loyalty_and_destroys_nothing():
+    """Vivien Reid ran the text resolver's destroy as she resolved, and with no
+    loyalty she died on entering; now she enters with 5 loyalty, and the
+    opponent's flyer is untouched."""
+    t = Table()
+    flyer = t.any_card("Serra Angel", owner=t.opp)
+    vivien = t.card(FDN, "Vivien Reid", ZoneType.HAND)
+    t.lands("Forest", 5)
+    t.cast(vivien)
+    assert t.game.priority_system.stack.get_items()[-1].resolve_fn is None
+    t.resolve()
+    assert vivien.zone == ZoneType.BATTLEFIELD
+    assert vivien.state.counters.get("loyalty") == 5
+    assert flyer.zone == ZoneType.BATTLEFIELD
+
+
 def test_an_instant_with_no_resolve_still_resolves_by_its_text():
     """A guard, passing at the base and after: only permanent spells lost the
     stack's text resolver; an instant with no resolve of its own keeps it."""

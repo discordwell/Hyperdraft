@@ -108,3 +108,51 @@ def test_abrade_burns_a_creature_or_destroys_an_artifact():
     with play(t.game):
         t.resolve(answers=[[1], lambda c: offered.extend(o["id"] for o in c.options) or [lantern.id]])
     assert offered == [lantern.id] and lantern.zone == ZoneType.GRAVEYARD
+
+
+@card_test(FDN, "Vivien Reid", text_sha="593be45ff33801a4332ca099eb1afe7ae3fb65aae91c2c1f1ca6cc40b215879d")
+@covers("[Loyalty: 5] +1: Look at the top four cards of your library.",
+        "You may reveal a creature or land card from among them and put it into your hand.",
+        "Put the rest on the bottom of your library in a random order.",
+        "−3: Destroy target artifact, enchantment, or creature with flying.",
+        '−8: You get an emblem with "Creatures you control get +2/+2 and have vigilance, trample, and indestructible."')
+def test_vivien_reid_digs_for_a_creature_destroys_a_flyer_and_makes_her_emblem():
+    from src.engine.queries import has_ability
+    t = Table()
+    flyer, bear = t.card(*FLYER, owner=t.opp), t.card(*GROUND, owner=t.opp)
+    deck = [t.any_card(name, ZoneType.LIBRARY) for name in ("Island", "Bear Cub", "Shock", "Forest", "Swamp")]
+    library = t.state.zones[f"library_{t.you.id}"]
+    library.objects[:] = [c.id for c in deck]
+    vivien = t.card(FDN, "Vivien Reid", ZoneType.HAND)
+    t.lands("Forest", 5)
+    t.cast(vivien)
+    t.resolve()
+    assert (vivien.zone, vivien.state.counters.get("loyalty")) == (ZoneType.BATTLEFIELD, 5)
+
+    # +1: the top four; only the creature and the land can be taken; the rest go under.
+    offered = []
+    with play(t.game):
+        t.activate(vivien, "+1: Look")
+        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [deck[1].id]])
+    assert offered == [deck[0].id, deck[1].id, deck[3].id]
+    assert [c.name for c in t.hand()] == ["Bear Cub"] and vivien.state.counters["loyalty"] == 6
+    assert [c.name for c in t.library()][0] == "Swamp"
+    assert sorted(c.name for c in t.library()[1:]) == ["Forest", "Island", "Shock"]
+
+    # −3: a creature with flying, not a ground creature.
+    t.state.turn_number += 1
+    with play(t.game):
+        t.activate(vivien, "-3: Destroy")
+        t.resolve(answers=[lambda c: offered.clear() or offered.extend(o["id"] for o in c.options) or [flyer.id]])
+    assert offered == [flyer.id]
+    assert (flyer.zone, bear.zone, vivien.state.counters["loyalty"]) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD, 3)
+
+    # −8: the emblem outlives her.
+    t.state.turn_number += 1
+    vivien.state.counters["loyalty"] = 8
+    mine = t.card(*GROUND)
+    t.activate(vivien, "-8: You get an emblem")
+    t.resolve()
+    assert vivien.zone == ZoneType.GRAVEYARD  # 0 loyalty
+    assert _pt(mine, t) == (4, 4) and _pt(bear, t) == (2, 2)
+    assert all(has_ability(mine, k, t.state) for k in ("vigilance", "trample", "indestructible"))
