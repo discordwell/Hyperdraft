@@ -18,7 +18,7 @@ from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, fits_log
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
-    from src.server.models import PlayerActionRequest
+    from src.server.models import CardData, PlayerActionRequest
 
 
 # How Play plays a hand card, by the card's type, and the engine action each
@@ -51,6 +51,70 @@ def printed_band(obj: Any) -> Optional[str]:
     """The band a card goes to when none is chosen, by name, or None."""
     band = getattr(obj.card_def, "depths_default_depth", None) if obj.card_def else None
     return getattr(band, "name", band)
+
+
+def charge_cost_fields(cost_text: Optional[str]) -> dict[str, Any]:
+    """A Depths cost as the client reads it: ``{"tc", "sc"}``, plus ``"either"``
+    for the part either pool may pay and ``"x"`` (its pool) for an X cost."""
+    from src.engine.depths import parse_charge_cost
+
+    cost = parse_charge_cost(cost_text)
+    fields: dict[str, Any] = {"tc": cost.torpedo, "sc": cost.sonar}
+    if cost.hybrid:
+        fields["either"] = cost.hybrid
+    if cost.x_pool:
+        fields["x"] = cost.x_pool
+    return fields
+
+
+def _abilities(obj: Any, turn: int) -> list[dict[str, Any]]:
+    """``obj``'s activated abilities in index order, as the client offers them."""
+    return [
+        {
+            "index": index,
+            "cost": charge_cost_fields(ability.cost_text),
+            "text": ability.description,
+            "targets": ability.targets_required,
+            "used": bool(
+                (ability.once_per_turn and ability.last_activation_turn == turn)
+                or ability.once_per_game_used
+            ),
+        }
+        for index, ability in enumerate(obj.state.activated_abilities)
+    ]
+
+
+def _card_entries(session: "GameSession", viewer_id: Optional[str]) -> dict[str, dict[str, Any]]:
+    """What each card can do, by object id: how each of the viewer's hand
+    cards plays, what each attachment is attached to (a Weapon's charges
+    too), and the abilities of each permanent the viewer controls."""
+    game = session.game
+    entries: dict[str, dict[str, Any]] = {}
+    for obj in game.get_hand(viewer_id) if viewer_id else []:
+        kind = play_kind(obj)
+        entry: dict[str, Any] = {"play": kind}
+        if kind == "deploy":
+            # The engine's own fallback for a Vessel with no printed band.
+            entry["default_band"] = printed_band(obj) or "SURFACE"
+        elif kind == "mine":
+            entry["default_band"] = printed_band(obj)
+        entry["target"] = getattr(obj.card_def, "depths_target", None) if obj.card_def else None
+        entries[obj.id] = entry
+
+    for obj in game.get_battlefield():
+        entry = {}
+        if obj.state.attached_to:
+            entry["attached_to"] = obj.state.attached_to
+            if CardType.DEPTHS_WEAPON in obj.characteristics.types:
+                charges = getattr(obj.state, "depths_weapon_charges", None)
+                if charges is None and obj.card_def is not None:
+                    charges = getattr(obj.card_def, "depths_weapon_charges", None)
+                entry["charges"] = charges
+        if viewer_id and obj.controller == viewer_id and obj.state.activated_abilities:
+            entry["abilities"] = _abilities(obj, game.state.turn_number)
+        if entry:
+            entries[obj.id] = entry
+    return entries
 
 
 def _hand_card(session: "GameSession", player_id: str, card_id: Optional[str]) -> Any:
@@ -353,11 +417,27 @@ class DepthsModeAdapter(ModeAdapter):
             return text if fits_log_line(text) else f"{player_name} attached {card.name}."
         return f"{player_name} deployed {card.name if card is not None else 'a vessel'}."
 
-    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """The turn phase, the combat context, each seat's charge cap for this
-        turn and the board with each Vessel's current hull."""
+    def serialize_card(self, session: "GameSession", obj: Any, **kwargs: Any) -> "CardData":
+        """A Depths card with its real cost; on the battlefield, as a permanent
+        with a Vessel's current hull (the shared serializer sends printed
+        toughness for anything that is not a creature)."""
         from src.engine import depths
         from src.engine.queries import get_toughness
+
+        if obj.zone == ZoneType.BATTLEFIELD:
+            card = session._serialize_permanent(obj)
+            if depths.is_vessel(obj):
+                card.toughness = get_toughness(obj, session.game.state)
+        else:
+            card = session._serialize_card(obj)
+        card.depths_cost = charge_cost_fields(obj.characteristics.mana_cost)
+        return card
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """The turn phase, the combat context, each seat's charge cap for this
+        turn, the viewer's hand and the board with real costs and current
+        hulls, and in ``mode_state.depths_cards`` what each card can do."""
+        from src.engine import depths
 
         depths_phase = None
         ts = getattr(session.game.turn_manager, "turn_state", None)
@@ -375,20 +455,18 @@ class DepthsModeAdapter(ModeAdapter):
         cap = depths.DepthsChargeSystem.cap_for_turn(game_state.turn_number)
         player_fields = {pid: {"tc_max": cap, "sc_max": cap} for pid in game_state.players}
 
-        # The shared serializer sends printed toughness for anything that is
-        # not a creature; a Vessel's hull can change.
-        battlefield = []
-        for obj in session.game.get_battlefield():
-            if session.game.mode_adapter.excludes_from_battlefield_serialization(obj):
-                continue
-            card = session._serialize_permanent(obj)
-            if depths.is_vessel(obj):
-                card.toughness = get_toughness(obj, game_state)
-            battlefield.append(card)
+        battlefield = [
+            self.serialize_card(session, obj)
+            for obj in session.game.get_battlefield()
+            if not session.game.mode_adapter.excludes_from_battlefield_serialization(obj)
+        ]
+        hand = [self.serialize_card(session, obj) for obj in session.game.get_hand(viewer_id)] if viewer_id else []
 
         return {
             "depths_phase": depths_phase,
             "depths_combat": depths_combat,
             "player_fields": player_fields,
             "battlefield": battlefield,
+            "hand": hand,
+            "mode_state": {"depths_cards": _card_entries(session, viewer_id)},
         }

@@ -250,3 +250,91 @@ def test_a_card_outside_your_hand_is_refused_without_its_name():
 
     # The other seat's hand is hidden, so the refusal names the id, not the card.
     assert answer == (False, f"{card_id}: not in your hand")
+
+
+# ---------------------------------------------------------------------------
+# Step 3: the client state carries real costs and what each card can do
+# ---------------------------------------------------------------------------
+
+def _play(human: str, card_id: str, host_id: Optional[str] = None) -> PlayerActionRequest:
+    return PlayerActionRequest(action_type="DEPTHS_PLAY_CARD", player_id=human, card_id=card_id,
+                               targets=[[host_id]] if host_id else [])
+
+
+async def _what_the_client_reads():
+    async with _running() as (session, human, bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        game = session.game
+        raider = _put(game, human, "Coastal Raider")
+        lead = _put(game, human, "Veteran Squadron Lead")
+        mine = _put(game, human, "Magnetic Mine")
+        strike = _put(game, human, "Crush-Depth Charges")
+        reroute = _put(game, human, "Battery Reroute")
+        crew = _put(game, human, "Air-Sea Coordinator")
+        tube = _put(game, human, "Forward Torpedo Tube")
+        host = _vessel(game, human, "Coastal Raider")
+        player = game.state.players[human]
+        player.tc, player.sc = 10, 10
+
+        sent = session.get_client_state(human)
+        bots_view = session.get_client_state(bot)
+        for card_id, host_id in ((reroute.id, None), (crew.id, host.id), (tube.id, host.id)):
+            assert (await session.handle_action(_play(human, card_id, host_id)))[0]
+        in_play = session.get_client_state(human)
+        used = await session.handle_action(PlayerActionRequest(
+            action_type="DEPTHS_ACTIVATE_ABILITY", player_id=human, source_id=reroute.id, ability_index=0,
+        ))
+        after = session.get_client_state(human)
+        ids = SimpleNamespace(raider=raider.id, lead=lead.id, mine=mine.id, strike=strike.id,
+                              reroute=reroute.id, crew=crew.id, tube=tube.id, host=host.id)
+        return ids, sent, bots_view, in_play, used, after
+
+
+def test_the_client_reads_real_costs_and_how_each_card_plays():
+    ids, sent, bots_view, *_ = _run(_what_the_client_reads())
+    hand = {card.id: card for card in sent.hand}
+    cards = sent.mode_state["depths_cards"]
+
+    assert hand[ids.raider].depths_cost == {"tc": 2, "sc": 0}
+    assert hand[ids.lead].depths_cost == {"tc": 2, "sc": 1}
+    assert cards[ids.raider] == {"play": "deploy", "default_band": "SURFACE", "target": None}
+    assert cards[ids.mine] == {"play": "mine", "default_band": "PERISCOPE", "target": None}
+    assert cards[ids.lead]["play"] == "attach" and cards[ids.strike]["play"] == "cast"
+    # Each permanent's cost too, the Flagships' nothing.
+    assert {card.id: card.depths_cost for card in sent.battlefield}[ids.host] == {"tc": 2, "sc": 0}
+    # The other seat's view holds no hand card of the person's.
+    assert not set(bots_view.mode_state["depths_cards"]) & set(hand)
+    assert not set(card.id for card in bots_view.hand) & set(hand)
+
+
+def test_the_client_reads_abilities_attachments_and_charges():
+    ids, _sent, _bots_view, in_play, used, after = _run(_what_the_client_reads())
+    cards = in_play.mode_state["depths_cards"]
+
+    assert [(a["index"], a["cost"], a["targets"], a["used"]) for a in cards[ids.reroute]["abilities"]] == [
+        (0, {"tc": 2, "sc": 0}, 0, False),
+        (1, {"tc": 0, "sc": 2}, 0, False),
+    ]
+    assert cards[ids.crew] == {"attached_to": ids.host}
+    assert cards[ids.tube] == {"attached_to": ids.host, "charges": 3}
+    # The Tube's ability is the host's to use: one target, 1 Torpedo.
+    assert [(a["cost"], a["targets"]) for a in cards[ids.host]["abilities"]] == [({"tc": 1, "sc": 0}, 1)]
+
+    assert used == (True, "Ability activated")
+    assert [a["used"] for a in after.mode_state["depths_cards"][ids.reroute]["abilities"]] == [True, False]
+
+
+async def _target_sent(monkeypatch):
+    from src.cards.depths import DEPTHS_CARDS
+
+    monkeypatch.setattr(DEPTHS_CARDS["Crush-Depth Charges"], "depths_target",
+                        {"side": "opp", "flagship": False, "count": 1, "subtype": None}, raising=False)
+    async with _running() as (session, human, _bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        strike = _put(session.game, human, "Crush-Depth Charges")
+        return session.get_client_state(human).mode_state["depths_cards"][strike.id]["target"]
+
+
+def test_a_card_with_a_target_sends_it(monkeypatch):
+    # DEP-6 sets depths_target on each targeted Action; the server passes it on whole.
+    assert _run(_target_sent(monkeypatch)) == {"side": "opp", "flagship": False, "count": 1, "subtype": None}
