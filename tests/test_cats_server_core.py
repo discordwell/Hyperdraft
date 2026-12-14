@@ -323,3 +323,82 @@ async def test_after_mister_whiskers_wins_the_cards_it_saw_are_sent_face_up_whil
         assert not any(c["id"].startswith("hidden-") for c in left) and set(c["name"] for c in left) <= known
     finally:
         await session_manager.remove_session(session.id)
+
+
+# ── Replay: the game's randomness is the shared game's seed ──
+
+_DIGEST_GAME = """
+import asyncio, hashlib, json, sys
+from fastapi import BackgroundTasks
+from src.server.models import CreateMatchRequest
+from src.server.routes.match import create_match
+from src.server.session import session_manager
+from tests.test_cats_softlock import _human_moves
+
+def view(session, pid):
+    state = session.get_client_state(pid)
+    log = [(e.turn, e.icon, e.text, e.card_ids) for e in state.game_log]
+    return {"cats": state.cats, "mode_state": state.mode_state, "log": log}
+
+async def main(rng_seed):
+    response = await create_match(request=CreateMatchRequest(
+        mode="human_vs_bot", game_mode="cats", ai_difficulty="medium", player_name="Scripted"),
+        background_tasks=BackgroundTasks())
+    session = session_manager.get_session(response.match_id)
+    session.game.state.rng_seed = rng_seed
+    await session.start_game()
+    await session.run_until_human_input()
+    views = [view(session, pid) for pid in session.player_ids]
+    while not session.is_finished and await _human_moves(session, response.player_id):
+        views += [view(session, pid) for pid in session.player_ids]
+    return views
+
+views = asyncio.run(main(int(sys.argv[1])))
+print(len(views), hashlib.sha256(json.dumps(views, sort_keys=True).encode()).hexdigest())
+"""
+
+
+async def _views_with_only_rng_seed(rng_seed: int, global_seed: int) -> list:
+    random.seed(global_seed)
+    response = await create_match(
+        request=CreateMatchRequest(mode="human_vs_bot", game_mode="cats", ai_difficulty="medium",
+                                   player_name="Scripted"),
+        background_tasks=BackgroundTasks(),
+    )
+    session = session_manager.get_session(response.match_id)
+    session.game.state.rng_seed = rng_seed
+    try:
+        await session.start_game()
+        await session.run_until_human_input()
+        views = [session.get_client_state(response.player_id).cats]
+        while not session.is_finished and await _human_moves(session, response.player_id):
+            views.append(session.get_client_state(response.player_id).cats)
+        return views + [[line.text for line in session._game_log]]
+    finally:
+        await session_manager.remove_session(response.match_id)
+
+
+async def test_a_match_that_sets_only_rng_seed_replays_its_game():
+    """The global random is seeded differently each run; the shared game's seed alone decides the deal."""
+    first = await _views_with_only_rng_seed(11, global_seed=1)
+    again = await _views_with_only_rng_seed(11, global_seed=2)
+    other = await _views_with_only_rng_seed(12, global_seed=1)
+    assert first == again
+    assert first != other
+
+
+def test_one_seeded_match_sends_the_same_states_under_two_hash_seeds():
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    digests = []
+    for hash_seed in ("1", "2"):
+        env = dict(os.environ, PYTHONHASHSEED=hash_seed, PYTHONPATH=str(root))
+        run = subprocess.run([sys.executable, "-c", _DIGEST_GAME, "11"], cwd=root, env=env,
+                             capture_output=True, text=True, timeout=300)
+        assert run.returncode == 0, run.stderr[-2000:]
+        digests.append(run.stdout.strip().splitlines()[-1])
+    assert digests[0] == digests[1], digests
