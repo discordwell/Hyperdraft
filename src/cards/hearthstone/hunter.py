@@ -5,7 +5,7 @@ from src.engine.types import Event, EventType, CardType, GameObject, GameState, 
 from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, target_in_play, with_subtype
 from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_all_minions, get_enemy_hero_id,
-    get_friendly_minions, other_friendly_minions, make_static_pt_boost
+    other_friendly_minions, make_static_pt_boost
 )
 
 

@@ -12,7 +12,6 @@ from src.cards.hearthstone.heroes import HEROES
 from src.cards.hearthstone.hero_powers import HERO_POWERS
 from src.cards.hearthstone.basic import (
     WISP, STONETUSK_BOAR, CHILLWIND_YETI, BLOODFEN_RAPTOR, BOULDERFIST_OGRE,
-    SEN_JIN_SHIELDMASTA,
 )
 from src.cards.hearthstone.warlock import SHADOWFLAME, CORRUPTION
 from src.cards.hearthstone.rogue import SAP, ASSASSINATE, BETRAYAL, EVISCERATE
