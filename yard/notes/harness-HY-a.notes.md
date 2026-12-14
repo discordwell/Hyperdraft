@@ -51,6 +51,29 @@ would make a measure in line (lab-result.ts `readOrMake`/`readOrMakeTrust`, bold
 
 ## Progress
 
+- 08:30 T7.md (HY-3 A's part): the art handoff line, under the 500-word page, the HG guards kept, a guard for the
+  handoff line added: `a778dfca8`. HX-NH1's T7 line left: C has not built the stage-contract check yet.
+- 08:25 walkStep credits a module's event's damage by share (B's MechAbout.shares, read untyped): red (12 to "something
+  the log does not name"), green: `8a42fe21f`. GATE_MEASURES: B's two offer checks read the census.
+- 08:20 HY-2 proof on scratch copies of delve and beast from the trunk's 03b502a93 (`git archive`, read only), in
+  yard-hx-scratch/hy-a/rec-proof: 1,849 files; 224 named the account before, 0 after; first run changed 163 + 61
+  files, second 0; 739 lines changed, 739 removed (each line kept); 752 word pairs: 524 to the repository's root, 112
+  `lane:`, 79 `scratch:`, 31 a session's scratchpad, 6 job plans to their own relative form; left: one `/tmp/x` in a
+  seat's note (names no account). Readers: `yard status` on both copies exit 0; `yard stop 1 --game delve` wrote its
+  page; `advance` (the function) on each copy in a scratch repository with lanes of its own: exit 0, standing
+  "launches printed", and its commit of each record went through (0 files naming the account committed). The first
+  advance found my own brief line quoting `/Users/...`: the brief's words changed (`042534b0c`). Theory before: the
+  address patterns would read a clock time or a label as an address; right twice (16.11.00.50, "dead:1:"), and a
+  shebang's `/usr/bin/env` as a folder: all three mended in the patterns, with tests.
+- 08:05 HY-2 built: record-path.ts (forms, recordText, readRecordPath, treePath, machineNames), run-folder.ts writes
+  the form and refuses machine names at the commit, advance writes a workflow's result in the form, parseResult's
+  shrinks read every form, the brief tells seats, `pnpm yard records --relative`: `1a37cc8f9`. records.test.ts 5 of 5;
+  red 3 of 5 with the commit's two lines taken out.
+- 07:58 HY-1b/c built: harness/jobs/estimate.ts, run/machines.ts (here, speed, jobs, list of machines), run/jobs-at.ts,
+  cmd/machines.ts (--measure: the sim's step bench on the stub), cmd/job.ts (bill, where, budget, chunk's machine),
+  ladder and pilot chunks `measure`, lab tool chunks `lab`, away.ts YARD_MACHINE: `6fbcadb0b`. estimate.test.ts 8 of 8;
+  machine suite 67 of 67 on the box at 6fbcadb0b; harness typecheck clean there.
+
 - 07:45 T5-away-runs-live: lint red on away-runs.test.ts (5 lines), names moved to stub/stub-map, green: `4b50999f3`.
 - 07:50 HY-1a: plant of a job failing twice: red (the checks ran, cells pass); now MEASURES_FAILED_HOLD + halt naming
   the log and regate line, starts counted since the last regate, the check env NO_INLINE_MEASURE: `54154e8c1`.
