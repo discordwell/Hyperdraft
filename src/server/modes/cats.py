@@ -13,8 +13,8 @@ routes read them through ``cats_state`` and ``seat_of``:
 
 The shared ``session.game`` stays the session's shell (players, ``start_game``,
 the turn manager); nothing here reads its zones. The core's seed is one draw
-from the shared game's RNG (``_get_rng``), so a seeded ``state.rng_seed``, or a
-seeded global ``random``, replays the game.
+from the shared game's RNG (``_get_rng``), so a seeded ``state.rng_seed`` replays
+the game (unseeded, that RNG takes its seed once from Python's global generator).
 
 A person's request is refused before the core is asked when another seat owes
 the move; otherwise the core's ``check`` is the answer. A taken move writes one
