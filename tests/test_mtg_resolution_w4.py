@@ -195,3 +195,57 @@ def test_an_extra_land_play_leaves_with_its_permanent():
     assert explorer.zone == ZoneType.GRAVEYARD
     assert t.offered(second) == []
     assert t.state.lands_allowed_this_turn == 1
+
+
+# --- Ward lets the spell's controller pay -----------------------------------
+
+def _warded_bear_and_their_shock(t: Table, *, bot: bool = False):
+    """Your 2/2 with "Ward {2}" (make_ward), and the opponent, active with
+    three Mountains, casting Shock at it: two Mountains stay open. The ward
+    triggers as Shock's target is chosen; with ``bot`` the opponent is an AI
+    seat by then."""
+    from src.cards.interceptor_helpers import make_ward
+    from src.engine.game import make_creature
+    warded = make_creature(name="Probe Warded Bear", power=2, toughness=2, mana_cost="{1}{G}", text="Ward {2}",
+                           setup_interceptors=lambda obj, state: [make_ward(obj, mana_cost="{2}")])
+    bear = t._create(warded, ZoneType.BATTLEFIELD, None)
+    lands = t.lands("Mountain", 3, owner=t.opp)
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    t.state.active_player = t.opp.id
+    shock = t.any_card("Shock", ZoneType.HAND, owner=t.opp)
+    t.cast(shock, player=t.opp)
+    if bot:
+        t.game.priority_system.ai_players.add(t.opp.id)
+    t.answer([bear.id])
+    return bear, shock, lands
+
+
+def _ward_asked(t: Table) -> list:
+    return [c for c in t.asked if [o.get("id") for o in c.options] == ["pay", "decline"]]
+
+
+def test_ward_asks_the_caster_and_a_paid_shock_resolves():
+    """make_ward countered an opponent's spell with no chance to pay."""
+    t = Table()
+    bear, shock, lands = _warded_bear_and_their_shock(t)
+    t.resolve(answers=[["pay"]])
+    assert [c.player for c in _ward_asked(t)] == [t.opp.id]
+    assert all(land.state.tapped for land in lands)  # one for Shock, two for ward
+    assert (shock.zone, bear.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD)  # Shock resolved
+
+
+def test_ward_counters_a_shock_whose_caster_declines():
+    t = Table()
+    bear, shock, lands = _warded_bear_and_their_shock(t)
+    t.resolve(answers=[["decline"]])
+    assert len(_ward_asked(t)) == 1
+    assert sum(land.state.tapped for land in lands) == 1
+    assert (shock.zone, bear.zone) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)  # countered
+
+
+def test_a_bot_caster_pays_ward_when_it_can():
+    t = Table()
+    bear, shock, lands = _warded_bear_and_their_shock(t, bot=True)
+    t.resolve()
+    assert all(land.state.tapped for land in lands)
+    assert bear.zone == ZoneType.GRAVEYARD

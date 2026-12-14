@@ -906,34 +906,86 @@ def make_cost_reduction(
 
 
 # =============================================================================
-# WARD (CR 702.21 / CR 603)
+# COUNTER UNLESS PAID, AND WARD (CR 702.21 / CR 603)
 # =============================================================================
 #
-# Ward {N} (or "ward—pay X life", "ward—sacrifice a creature", etc.) is a
-# triggered ability that fires whenever an opponent's spell or ability targets
-# the warded permanent. The triggered ability counters that spell unless the
-# opponent pays the ward cost.
+# "Counter target spell unless its controller pays {N}" and Ward share one
+# helper, ``counter_unless_paid``: the payer is asked when the cost can be
+# paid, and only an unpaid spell or ability is countered (a COUNTER_SPELL
+# event, which the counterspell glue in src/engine/game.py carries out).
 #
-# Implementation:
+# Ward {N} (or "Ward—Pay N life") is a triggered ability that fires whenever
+# an opponent's spell or ability targets the warded permanent:
 #   * ``make_ward`` is a REACT-priority interceptor with
 #     ``is_triggered_ability=True``. The pipeline queues a TriggeredStackItem
 #     onto ``state.pending_triggers`` instead of firing the effect inline.
 #   * Targets are committed to a stack item; priority emits one
 #     ``EventType.TARGET_CHOSEN`` per chosen target. Ward triggers off those.
-#   * On resolution the Ward trigger emits ``COUNTER_SPELL_UNLESS_PAY``;
-#     the system counterspell glue counters the matching stack item.
+#   * As the trigger resolves, ``counter_unless_paid`` asks the targeting
+#     player to pay the ward cost.
 #   * In auto-resolve mode (default for tests) the trigger drains inline
-#     after the REACT phase, preserving the previous "ward fires
-#     immediately" semantics.
+#     after the REACT phase.
 #   * Under the priority loop, the Ward trigger goes on top of the stack
 #     and resolves *before* the spell that targeted the warded creature
 #     (LIFO), per CR 603.
-#
-# v1 simplifications still in effect:
-#   * The existing system interceptor for COUNTER_SPELL_UNLESS_PAY treats
-#     it as an unconditional counter — it does not yet prompt the
-#     opponent to pay.
+# A ward cost other than mana or life (``custom_cost``, "Ward—Discard a
+# card") is not offered, so it counters outright.
 # =============================================================================
+
+def counter_unless_paid(
+    state: GameState,
+    *,
+    spell_id: str,
+    payer: str,
+    source_id: str,
+    mana_cost: Optional[str] = None,
+    life_cost: Optional[int] = None,
+    reason: str = "countered",
+) -> list[Event]:
+    """Counter the spell or ability ``spell_id`` unless ``payer`` pays.
+
+    When ``payer`` can pay ``mana_cost`` (the mana system's ``can_cast``) and
+    ``life_cost`` (a life total at least that high), they are asked: pay or
+    decline. Paid, the mana is spent through the mana system and the life
+    leaves by a LIFE_CHANGE; declined, or unpayable, the spell is countered by
+    a COUNTER_SPELL event. A bot seat answers through ``heuristic_pick``: it
+    pays when it can, unless the life would leave it at 0 or less.
+    """
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    source = state.objects.get(source_id)
+    counter = [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+                     source=source_id, controller=source.controller if source else None)]
+    game = getattr(state, '_game', None)
+    player = state.players.get(payer)
+    cost = ManaCost.parse(mana_cost) if mana_cost else None
+    life = int(life_cost or 0)
+    if game is None or player is None:
+        return counter
+    if (cost is not None and not game.mana_system.can_cast(payer, cost)) or player.life < life:
+        return counter
+
+    def answered(choice, selected, st: GameState) -> list[Event]:
+        pick = selected[0] if selected else None
+        if (pick.get('id') if isinstance(pick, dict) else pick) != "pay":
+            return counter
+        if cost is not None and not st._game.mana_system.pay_cost(payer, cost):
+            return counter
+        if life:
+            return [Event(type=EventType.LIFE_CHANGE, payload={'player': payer, 'amount': -life}, source=source_id)]
+        return []
+
+    price = " and ".join(part for part in (mana_cost or "", f"{life} life" if life else "") if part)
+    target = state.objects.get(spell_id)
+    return create_choice_and_resolve(
+        state, choice_type="counter_unless_paid", player_id=payer,
+        prompt=f"Pay {price}, or {target.name if target else 'your spell'} is countered?",
+        options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
+        source_id=source_id, handler=answered,
+        heuristic_pick=["pay" if player.life > life or not life else "decline"],
+    )
+
 
 def make_ward(
     source_obj: GameObject,
@@ -946,66 +998,62 @@ def make_ward(
 
     Ward is a triggered ability: when a creature with Ward becomes the target
     of a spell or ability an opponent controls, that spell/ability is
-    countered unless its controller pays the ward cost. Per CR 603 the
-    trigger goes onto the stack (via ``TriggeredStackItem``) and resolves
-    in the next priority window — *before* the spell that targeted the
-    warded creature, since both sit on the stack in LIFO order.
+    countered unless its controller pays the ward cost (``counter_unless_paid``).
+    Per CR 603 the trigger goes onto the stack (via ``TriggeredStackItem``)
+    and resolves in the next priority window — *before* the spell that
+    targeted the warded creature, since both sit on the stack in LIFO order.
 
     In auto-resolve mode (``state.options.auto_resolve_triggers=True``,
     default for tests) the trigger drains inline immediately after the
-    REACT phase, preserving "ward fires immediately" semantics that
-    existing tests rely on.
+    REACT phase.
     """
-    source_id = source_obj.id
-    controller_id = source_obj.controller
+    return make_granted_ward(
+        source_obj, lambda target, state: target.id == source_obj.id,
+        mana_cost=mana_cost, life_cost=life_cost, custom_cost=custom_cost,
+    )
 
-    cost_payload: dict[str, Any] = {}
-    if mana_cost:
-        cost_payload['mana_cost'] = mana_cost
-    if life_cost is not None:
-        cost_payload['life_cost'] = int(life_cost)
-    if custom_cost:
-        cost_payload['custom_cost'] = custom_cost
+
+def make_granted_ward(
+    source_obj: GameObject,
+    protects: Callable[[GameObject, GameState], bool],
+    *,
+    mana_cost: Optional[str] = None,
+    life_cost: Optional[int] = None,
+    custom_cost: Optional[str] = None,
+) -> Interceptor:
+    """Ward on each permanent ``protects`` names, while ``source_obj`` is on
+    the battlefield ("Other creatures you control have 'Ward—Pay 2 life'").
+    ``make_ward`` is this with ``protects`` naming the source itself."""
+    source_id = source_obj.id
 
     def ward_filter(event: Event, state: GameState) -> bool:
         if event.type != EventType.TARGET_CHOSEN:
             return False
-        if event.payload.get('target_id') != source_id:
+        target = state.objects.get(event.payload.get('target_id'))
+        if target is None or not protects(target, state):
             return False
-        source = state.objects.get(source_id)
-        cur_controller = source.controller if source else controller_id
         spell_controller = event.payload.get('controller')
-        if not spell_controller or spell_controller == cur_controller:
-            return False
-        return True
+        return bool(spell_controller) and spell_controller != target.controller
 
     def ward_effect(event: Event, state: GameState) -> list[Event]:
-        """Resolve the Ward trigger by emitting COUNTER_SPELL_UNLESS_PAY.
-
-        The synthetic event is consumed by the system counterspell glue,
-        which counters the matching stack item unless the spell's
-        controller pays the ward cost.
-        """
+        """Resolve the Ward trigger: the targeting player pays, or the spell
+        or ability is countered."""
         spell_id = event.payload.get('spell_id')
         if not spell_id:
             return []
-        return [Event(
-            type=EventType.COUNTER_SPELL_UNLESS_PAY,
-            payload={
-                'spell_id': spell_id,
-                'target_id': source_id,
-                'reason': 'ward',
-                **cost_payload,
-            },
-            source=source_id,
-            controller=controller_id,
-        )]
+        if custom_cost and not (mana_cost or life_cost):
+            return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': 'ward'},
+                          source=source_id, controller=source_obj.controller)]
+        return counter_unless_paid(
+            state, spell_id=spell_id, payer=event.payload.get('controller'), source_id=source_id,
+            mana_cost=mana_cost, life_cost=life_cost, reason='ward',
+        )
 
     def ward_handler(event: Event, state: GameState) -> InterceptorResult:
         # Legacy/fallback handler — only used if a caller flips
         # ``is_triggered_ability=False`` (e.g. tests forcing inline mode).
         new_events = ward_effect(event, state)
-        if not new_events:
+        if not new_events and state.pending_choice is None:
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
@@ -1015,7 +1063,7 @@ def make_ward(
     interceptor = Interceptor(
         id=new_id(),
         source=source_id,
-        controller=controller_id,
+        controller=source_obj.controller,
         priority=InterceptorPriority.REACT,
         filter=ward_filter,
         handler=ward_handler,
@@ -8382,17 +8430,10 @@ def _make_attached_ward_interceptor(
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.COUNTER_SPELL_UNLESS_PAY,
-                payload={
-                    'spell_id': spell_id,
-                    'target_id': event.payload.get('target_id'),
-                    'reason': 'ward',
-                    'mana_cost': ward_cost,
-                },
-                source=source_id,
-                controller=controller_id,
-            )],
+            new_events=counter_unless_paid(
+                state, spell_id=spell_id, payer=event.payload.get('controller'), source_id=source_id,
+                mana_cost=ward_cost, reason='ward',
+            ),
         )
 
     return Interceptor(
