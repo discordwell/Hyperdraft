@@ -27,20 +27,19 @@ def _with_card(state, object_ids):
     return [obj for obj in objects if obj and obj.card_def]
 
 
-def _choose_ai_nest_ball_target(state, player_id, candidates):
-    """Let AI profiles pick setup-critical Basic Pokemon for Nest Ball."""
-    game = getattr(state, '_game', None)
-    turn_manager = getattr(game, 'turn_manager', None) if game else None
-    ai_handler = getattr(turn_manager, 'pokemon_ai_handler', None)
-    ai_players = getattr(turn_manager, 'ai_players', set())
-    if not ai_handler or player_id not in ai_players:
-        return None
+def _one_per_name(objects):
+    """The first object of each name, in order: a search lists a card once."""
+    seen = set()
+    firsts = []
+    for obj in objects:
+        if obj.name not in seen:
+            seen.add(obj.name)
+            firsts.append(obj)
+    return firsts
 
-    chooser = getattr(ai_handler, 'choose_nest_ball_target', None)
-    if not chooser:
-        return None
-    chosen = chooser(player_id, state, candidates)
-    return chosen if chosen in candidates else None
+
+def _is_pokemon(obj) -> bool:
+    return CardType.POKEMON in (obj.characteristics.types if obj.characteristics else set())
 
 
 def _professors_research_effect(event, state):
@@ -85,193 +84,150 @@ def _professors_research_effect(event, state):
 
 
 def _nest_ball_effect(event, state):
-    """Search your deck for a Basic Pokemon and put it onto your Bench."""
+    """Search your deck for a Basic Pokemon and put it onto your Bench.
+
+    The player chooses one Basic, listed once per name, or none. The card's
+    own pick, a bot's fallback, is the most HP, +50 for a Basic whose
+    evolution is in the hand: a deck's Stage 2 needs its own Basic more than
+    a bigger one.
+    """
     player_id = event.payload.get('player')
     if not player_id:
         return []
-    bench_key = f"bench_{player_id}"
-    bench = state.zones.get(bench_key)
-    if not bench or len(bench.objects) >= 5:
+    bench = state.zones.get(f"bench_{player_id}")
+    library = state.zones.get(f"library_{player_id}")
+    if not bench or len(bench.objects) >= 5 or not library:
         return []
-    library_key = f"library_{player_id}"
-    library = state.zones.get(library_key)
-    if not library:
-        return []
-    basic_candidates = []
-    for card_id in library.objects:
-        obj = state.objects.get(card_id)
-        if not obj or not obj.card_def:
-            continue
-        if CardType.POKEMON not in obj.characteristics.types:
-            continue
-        if obj.card_def.evolution_stage == "Basic":
-            basic_candidates.append(card_id)
+    basics = _one_per_name(
+        obj for obj in _with_card(state, library.objects)
+        if _is_pokemon(obj) and obj.card_def.evolution_stage == "Basic"
+    )
+    hand = state.zones.get(f"hand_{player_id}")
+    evolution_bases = {
+        held.card_def.evolves_from for held in _with_card(state, hand.objects if hand else [])
+        if getattr(held.card_def, 'evolves_from', None)
+    }
+    default = [max(basics, key=lambda obj: (obj.card_def.hp or 0)
+                   + (50 if obj.name in evolution_bases else 0)).id] if basics else []
+    return open_choice(
+        state, PokemonChoice.NEST_BALL, player_id, "Choose a Basic Pokémon to put on your Bench.",
+        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=default,
+        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Nest Ball",
+    )
 
-    ai_target = _choose_ai_nest_ball_target(state, player_id, basic_candidates)
-    # iter2 fix (pilot B "3-of-3 Nest Balls fetched non-Aurelet"):
-    # check hand for any Stage 1/2 evolution and bias toward its Basic base.
-    # Pure HP scoring over-prefers high-HP Basics (Reckoner 80 > Aurelet 60)
-    # when the deck's S2 win condition needs the lower-HP evolution starter.
-    hand_key = f"hand_{player_id}"
-    hand_zone = state.zones.get(hand_key)
-    evolution_bases_in_hand = set()
-    if hand_zone:
-        for hid in hand_zone.objects:
-            h = state.objects.get(hid)
-            if h and h.card_def and getattr(h.card_def, 'evolves_from', None):
-                evolution_bases_in_hand.add(h.card_def.evolves_from)
-    # Non-AI fallback: find highest-scoring Basic Pokemon in deck (HP + evo bonus).
-    best_id = ai_target
-    best_score = -1
-    for card_id in basic_candidates:
-        if ai_target:
-            break
-        obj = state.objects.get(card_id)
-        score = obj.card_def.hp or 0
-        if obj.name in evolution_bases_in_hand:
-            score += 50  # iter2: evolution-chain starter beats raw HP
-        if score > best_score:
-            best_score = score
-            best_id = card_id
-    if not best_id:
+
+def _nest_ball_resolve(player_id: str, ids: list[str], state) -> list[Event]:
+    """Bench the chosen Basic from the deck and shuffle; nothing when none is chosen."""
+    if not ids:
         return []
-    # Move to bench
-    library.objects.remove(best_id)
-    bench.objects.append(best_id)
-    obj = state.objects.get(best_id)
-    if obj:
-        obj.zone = ZoneType.BENCH
-        obj.state.damage_counters = 0
-        obj.state.turns_in_play = 0
-        obj.state.evolved_this_turn = False
-        obj.state.status_conditions = set()
-    # Shuffle deck
+    library = state.zones[f"library_{player_id}"]
+    library.objects.remove(ids[0])
+    state.zones[f"bench_{player_id}"].objects.append(ids[0])
+    obj = state.objects[ids[0]]
+    obj.zone = ZoneType.BENCH
+    obj.state.damage_counters = 0
+    obj.state.turns_in_play = 0
+    obj.state.evolved_this_turn = False
+    obj.state.status_conditions = set()
     _get_rng(state).shuffle(library.objects)
     return [Event(
         type=EventType.PKM_PLAY_BASIC,
-        payload={'player': player_id, 'pokemon_id': best_id, 'pokemon_name': obj.name if obj else '?'},
+        payload={'player': player_id, 'pokemon_id': obj.id, 'pokemon_name': obj.name},
     )]
 
 
 def _ultra_ball_effect(event, state):
-    """Discard 2 cards from your hand. Search your deck for a Pokemon and put it into your hand."""
+    """Discard 2 cards from your hand. Search your deck for a Pokemon and put it into your hand.
+
+    The player chooses the two discards from the rest of the hand, then one
+    Pokemon from the deck, listed once per name, or none. The card's own
+    picks, a bot's fallback, keep Energy and an assembled Rare Candy line, and
+    fetch the biggest Pokemon (a Basic while the Bench is empty).
+    """
     player_id = event.payload.get('player')
     if not player_id:
         return []
-    hand_key = f"hand_{player_id}"
-    hand = state.zones.get(hand_key)
-    graveyard_key = f"graveyard_{player_id}"
-    graveyard = state.zones.get(graveyard_key)
+    hand = state.zones.get(f"hand_{player_id}")
     if not hand or len(hand.objects) < 2:
         return []
-    has_rare_candy_stage2 = False
-    for card_id in hand.objects:
-        obj = state.objects.get(card_id)
-        if obj and obj.name == "Rare Candy":
-            has_rare_candy_stage2 = any(
-                state.objects.get(other_id)
-                and state.objects[other_id].card_def
-                and state.objects[other_id].card_def.evolution_stage == "Stage 2"
-                for other_id in hand.objects
-            )
-            break
+    held = [state.objects[card_id] for card_id in hand.objects if card_id in state.objects]
+    has_rare_candy_stage2 = any(obj.name == "Rare Candy" for obj in held) and any(
+        obj.card_def and obj.card_def.evolution_stage == "Stage 2" for obj in held)
+    pokemon_names_on_board = {
+        state.objects[pokemon_id].name
+        for key in (f"active_spot_{player_id}", f"bench_{player_id}")
+        for pokemon_id in (state.zones[key].objects if key in state.zones else [])
+        if pokemon_id in state.objects
+    }
 
-    # Discard 2 cards, preserving assembled Rare Candy + Stage 2 lines.
-    # iter1 fix (pilots A+B): rank Energy as LEAST discardable, not most.
-    # Energy is curve-critical and getting it back is expensive; prefer to
-    # discard duplicate trainers / spent supporters first.
-    discard_candidates = []
-    bench_key = f"bench_{player_id}"
-    bench_zone = state.zones.get(bench_key)
-    bench_count = len(bench_zone.objects) if bench_zone else 0
-    pokemon_names_on_board = set()
-    for zone_key in (f"active_spot_{player_id}", bench_key):
-        z = state.zones.get(zone_key)
-        if not z:
-            continue
-        for pid in z.objects:
-            p = state.objects.get(pid)
-            if p:
-                pokemon_names_on_board.add(p.name)
-    for card_id in hand.objects:
-        obj = state.objects.get(card_id)
-        if not obj:
-            continue
-        # Score: lower = more discardable
+    def keep_score(obj):
+        """Lower is more discardable."""
         types = obj.characteristics.types if obj.characteristics else set()
         if CardType.ENERGY in types:
-            score = 95  # Energy = LAST resort (was 10 — iter1 regression)
+            score = 95  # Energy is curve-critical and expensive to get back
         elif CardType.POKEMON in types:
-            # Duplicate of a Pokemon already on board → safe to discard
-            if obj.name in pokemon_names_on_board:
-                score = 20
-            else:
-                score = (obj.card_def.hp or 0) if obj.card_def else 50
+            # A copy of a Pokemon already in play is safe to discard
+            score = 20 if obj.name in pokemon_names_on_board else (obj.card_def.hp or 0) if obj.card_def else 50
         else:
-            score = 40  # Trainers in general — discard before energy
-        if has_rare_candy_stage2 and obj.name == "Rare Candy":
+            score = 40
+        if has_rare_candy_stage2 and (
+                obj.name == "Rare Candy" or (obj.card_def and obj.card_def.evolution_stage == "Stage 2")):
             score += 90
-        if (has_rare_candy_stage2 and obj.card_def
-                and obj.card_def.evolution_stage == "Stage 2"):
-            score += 90
-        discard_candidates.append((card_id, score))
-    discard_candidates.sort(key=lambda x: x[1])
-    discarded = 0
-    for card_id, _ in discard_candidates:
-        if discarded >= 2:
-            break
-        if card_id in hand.objects:
-            hand.objects.remove(card_id)
-            obj = state.objects.get(card_id)
-            if obj:
-                if graveyard:
-                    graveyard.objects.append(card_id)
-                obj.zone = ZoneType.GRAVEYARD
-            discarded += 1
-    if discarded < 2:
-        return []
-    # Search deck for best Pokemon
-    library_key = f"library_{player_id}"
-    library = state.zones.get(library_key)
-    if not library:
-        return []
-    # iter1 fix (pilot A): when bench is empty, prefer a Basic — fetching
-    # a Stage 2 ex with nothing to bench leaves the win condition stranded.
-    # iter2 fix (pilot B): -200 was insufficient (Aurelia ex 280 + ex 100 +
-    # S2 50 = 230 > Aurelet 60). Promote to HARD FILTER: skip non-Basics
-    # entirely when bench is empty.
-    need_basic_for_bench = bench_count == 0
-    best_id = None
-    best_score = -1
-    for card_id in library.objects:
-        obj = state.objects.get(card_id)
-        if not obj or not obj.card_def:
-            continue
-        if CardType.POKEMON not in (obj.characteristics.types if obj.characteristics else set()):
-            continue
-        is_basic = obj.card_def.evolution_stage == 'Basic'
-        if need_basic_for_bench and not is_basic:
-            continue  # iter2 hard filter: don't even consider non-Basics
+        return score
+
+    default = [obj.id for obj in sorted(held, key=keep_score)[:2]]
+    return open_choice(
+        state, PokemonChoice.ULTRA_BALL_DISCARD, player_id, "Discard 2 cards.",
+        [(obj.id, obj.name) for obj in held], pick=(2, 2), default=default,
+        resolve=lambda ids, st: _ultra_ball_discard(player_id, ids, st), source="Ultra Ball",
+    )
+
+
+def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
+    """Discard the chosen cards, then ask for the search."""
+    hand = state.zones[f"hand_{player_id}"]
+    graveyard = state.zones.get(f"graveyard_{player_id}")
+    for card_id in ids:
+        hand.objects.remove(card_id)
+        if graveyard is not None:
+            graveyard.objects.append(card_id)
+        state.objects[card_id].zone = ZoneType.GRAVEYARD
+
+    library = state.zones.get(f"library_{player_id}")
+    pokemon = [obj for obj in _with_card(state, library.objects if library else []) if _is_pokemon(obj)]
+    # With an empty Bench only a Basic is worth fetching: a Stage 2 ex with
+    # nothing to evolve leaves the win condition stranded.
+    bench = state.zones.get(f"bench_{player_id}")
+    candidates = [obj for obj in pokemon if bench and bench.objects or obj.card_def.evolution_stage == 'Basic']
+
+    def fetch_score(obj):
         score = obj.card_def.hp or 0
         if obj.card_def.is_ex:
-            score += 100  # Prioritize ex Pokemon
+            score += 100
         if obj.card_def.evolution_stage in ('Stage 1', 'Stage 2'):
-            score += 50  # Evolutions are high value search targets
-        if score > best_score:
-            best_score = score
-            best_id = card_id
-    if not best_id:
-        # Discard cost is already paid; surface the whiff so pilots can tell
-        # "no Basic in deck" apart from "AI declined to pick".
+            score += 50
+        return score
+
+    default = [max(candidates, key=fetch_score).id] if candidates else []
+    return open_choice(
+        state, PokemonChoice.ULTRA_BALL_SEARCH, player_id, "Choose a Pokémon to put into your hand.",
+        [(obj.id, obj.name) for obj in _one_per_name(pokemon)], pick=(0, 1), default=default,
+        resolve=lambda chosen, st: _ultra_ball_search(player_id, chosen, st), source="Ultra Ball",
+    )
+
+
+def _ultra_ball_search(player_id: str, ids: list[str], state) -> list[Event]:
+    """Put the chosen Pokemon into the hand and shuffle; with none, say so."""
+    if not ids:
+        # The discard is already paid: the whiff is shown, not silent.
         return [Event(
             type=EventType.PKM_REVEAL,
             payload={'result': 'ultra_ball_no_basic_in_deck', 'player': player_id},
         )]
-    library.objects.remove(best_id)
-    hand.objects.append(best_id)
-    obj = state.objects.get(best_id)
-    if obj:
-        obj.zone = ZoneType.HAND
+    library = state.zones[f"library_{player_id}"]
+    library.objects.remove(ids[0])
+    state.zones[f"hand_{player_id}"].objects.append(ids[0])
+    state.objects[ids[0]].zone = ZoneType.HAND
     _get_rng(state).shuffle(library.objects)
     return []
 
@@ -343,7 +299,12 @@ def _rare_candy_condition(state, player_id):
 
 
 def _rare_candy_effect(event, state):
-    """Evolve a Basic Pokemon directly into a matching Stage 2 from hand."""
+    """Evolve a Basic Pokemon directly into a matching Stage 2 from hand.
+
+    The player chooses the pair, one option per Basic and Stage 2 name. The
+    card's own pick, a bot's fallback, is the Stage 2 with the most HP plus
+    attack damage, an ex first.
+    """
     player_id = event.payload.get('player')
     if not player_id:
         return []
@@ -353,13 +314,14 @@ def _rare_candy_effect(event, state):
     pkm_turn_state = getattr(turn_mgr, 'pkm_turn_state', None)
     if pkm_turn_state and pkm_turn_state.in_opening_turns():
         return []
-
-    hand_key = f"hand_{player_id}"
-    hand = state.zones.get(hand_key)
-    if not hand:
+    if not state.zones.get(f"hand_{player_id}"):
         return []
 
-    pairs = rare_candy_pairs(state, player_id)
+    pairs = []
+    for basic_id, stage2_id in rare_candy_pairs(state, player_id):
+        basic, stage2 = state.objects[basic_id], state.objects[stage2_id]
+        if not any(b.id == basic_id and s2.name == stage2.name for b, s2 in pairs):
+            pairs.append((basic, stage2))
     if not pairs:
         # Card is still consumed (Pokemon TCG rule: playing commits it),
         # but emit a public marker so pilots see the whiff.
@@ -368,22 +330,35 @@ def _rare_candy_effect(event, state):
             payload={'result': 'rare_candy_no_target', 'player': player_id},
         )]
 
-    best_pair = None
-    best_score = -1
-    for basic_id, stage2_id in pairs:
-        basic, stage2 = state.objects[basic_id], state.objects[stage2_id]
-        attack_damage = max(
-            (attack.get('damage', 0) for attack in (stage2.card_def.attacks or [])),
-            default=0,
-        )
-        score = (stage2.card_def.hp or 0) + attack_damage
-        if stage2.card_def.is_ex:
-            score += 100
-        if score > best_score:
-            best_score = score
-            best_pair = (basic, stage2)
+    def strength(pair):
+        stage2 = pair[1]
+        attack_damage = max((attack.get('damage', 0) for attack in (stage2.card_def.attacks or [])), default=0)
+        return (stage2.card_def.hp or 0) + attack_damage + (100 if stage2.card_def.is_ex else 0)
 
-    basic, stage2 = best_pair
+    bench = state.zones.get(f"bench_{player_id}")
+    bench_ids = bench.objects if bench else []
+
+    def label(basic, stage2):
+        text = f"{basic.name} → {stage2.name}"
+        if len({b.id for b, _ in pairs if b.name == basic.name}) > 1:
+            where = f"Bench {bench_ids.index(basic.id) + 1}" if basic.id in bench_ids else "Active"
+            text += f" ({where})"
+        return text
+
+    best = max(pairs, key=strength)
+    return open_choice(
+        state, PokemonChoice.RARE_CANDY, player_id, "Choose the Pokémon to evolve.",
+        [(f"{basic.id}/{stage2.id}", label(basic, stage2)) for basic, stage2 in pairs],
+        pick=(1, 1), default=[f"{best[0].id}/{best[1].id}"],
+        resolve=lambda ids, st: _rare_candy_resolve(player_id, ids[0], st), source="Rare Candy",
+    )
+
+
+def _rare_candy_resolve(player_id: str, pair_id: str, state) -> list[Event]:
+    """Evolve the pair's Basic into its Stage 2, skipping the Stage 1."""
+    basic_id, stage2_id = pair_id.split("/")
+    basic, stage2 = state.objects[basic_id], state.objects[stage2_id]
+    hand = state.zones[f"hand_{player_id}"]
     if stage2.id in hand.objects:
         hand.objects.remove(stage2.id)
 
@@ -549,31 +524,39 @@ def _boss_orders_effect(event, state):
 
 
 def _super_rod_effect(event, state):
-    """Choose up to 3 Pokemon/Energy from discard and shuffle into deck."""
+    """Choose up to 3 Pokemon/Energy from discard and shuffle into deck.
+
+    The player chooses none to three. The card's own pick, a bot's fallback,
+    is the first three in discard order.
+    """
     player_id = event.payload.get('player')
     if not player_id:
         return []
-    grave_key = f"graveyard_{player_id}"
-    lib_key = f"library_{player_id}"
-    graveyard = state.zones.get(grave_key)
-    library = state.zones.get(lib_key)
+    graveyard = state.zones.get(f"graveyard_{player_id}")
+    library = state.zones.get(f"library_{player_id}")
     if not graveyard or not library or not graveyard.objects:
         return []
-    # Pick up to 3 Pokemon or Energy cards
-    recovered = 0
-    for card_id in list(graveyard.objects):
-        if recovered >= 3:
-            break
-        obj = state.objects.get(card_id)
-        if not obj:
-            continue
-        types = obj.characteristics.types if obj.characteristics else set()
-        if CardType.POKEMON in types or CardType.ENERGY in types:
-            graveyard.objects.remove(card_id)
-            library.objects.append(card_id)
-            obj.zone = ZoneType.LIBRARY
-            recovered += 1
-    if recovered > 0:
+    cards = [
+        obj for obj in (state.objects.get(card_id) for card_id in graveyard.objects)
+        if obj and (obj.characteristics.types if obj.characteristics else set()) & {CardType.POKEMON, CardType.ENERGY}
+    ]
+    most = min(3, len(cards))
+    return open_choice(
+        state, PokemonChoice.SUPER_ROD, player_id, "Choose up to 3 cards to shuffle into your deck.",
+        [(obj.id, obj.name) for obj in cards], pick=(0, most), default=[obj.id for obj in cards[:most]],
+        resolve=lambda ids, st: _super_rod_resolve(player_id, ids, st), source="Super Rod",
+    )
+
+
+def _super_rod_resolve(player_id: str, ids: list[str], state) -> list[Event]:
+    """Shuffle the chosen cards from the discard into the deck."""
+    graveyard = state.zones[f"graveyard_{player_id}"]
+    library = state.zones[f"library_{player_id}"]
+    for card_id in ids:
+        graveyard.objects.remove(card_id)
+        library.objects.append(card_id)
+        state.objects[card_id].zone = ZoneType.LIBRARY
+    if ids:
         _get_rng(state).shuffle(library.objects)
     return []
 

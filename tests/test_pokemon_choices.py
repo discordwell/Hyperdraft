@@ -22,16 +22,23 @@ import pytest
 
 from src.ai.pokemon.adapter import PokemonAIAdapter
 from src.cards.pokemon.sv_starter import (
+    BLASTOISE_EX,
     BOSS_ORDERS,
+    CHARIZARD_EX,
     CHARMANDER,
+    CHARMELEON,
     CHOICE_BELT,
     FIRE_ENERGY,
     LAPRAS,
     NEST_BALL,
     PIDGEY,
     POTION,
+    RARE_CANDY,
     SQUIRTLE,
+    SUPER_ROD,
     SWITCH,
+    ULTRA_BALL,
+    WARTORTLE,
     WATER_ENERGY,
     make_fire_deck,
     make_water_deck,
@@ -163,6 +170,135 @@ def _nest_ball_table():
     return table, ball, deck
 
 
+@pytest.mark.parametrize("answer", ["pidgey", "none"])
+def test_nest_ball_asks_for_one_basic_by_name_or_none(answer):
+    table, ball, (pidgey, lapras, _pidgey2, squirtle, _energy) = _nest_ball_table()
+    library_before = list(table.zone("library"))
+
+    table.play(ball)
+
+    assert table.zone("bench") == []
+    assert table.zone("library") == library_before
+    choice = table.game.state.pending_choice
+    assert kind(choice) == "nest_ball"
+    assert ids(choice) == [pidgey.id, lapras.id, squirtle.id]
+    assert (choice.min_choices, choice.max_choices) == (0, 1)
+    assert choice.callback_data["heuristic_pick"] == [lapras.id]  # the card's own pick: the most HP
+
+    table.answer(table.me, [pidgey.id] if answer == "pidgey" else [])
+
+    if answer == "pidgey":
+        assert table.zone("bench") == [pidgey.id]
+        assert pidgey.id not in table.zone("library")
+    else:
+        assert table.zone("bench") == []
+        assert table.zone("library") == library_before
+    assert table.game.state.pending_choice is None
+
+
+def test_ultra_ball_asks_the_two_discards_then_the_search():
+    table = Table()
+    table.card(SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    ball = table.card(ULTRA_BALL, ZoneType.HAND)
+    energy, potion, switch = (table.card(d, ZoneType.HAND) for d in (WATER_ENERGY, POTION, SWITCH))
+    wartortle = table.card(WARTORTLE, ZoneType.LIBRARY)
+    blastoise = table.card(BLASTOISE_EX, ZoneType.LIBRARY)
+
+    table.play(ball)
+
+    assert table.zone("hand") == [energy.id, potion.id, switch.id]
+    discard = table.game.state.pending_choice
+    assert kind(discard) == "ultra_ball_discard"
+    assert discard.choice_type == "pkm_select"
+    assert (discard.min_choices, discard.max_choices) == (2, 2)
+    assert ids(discard) == [energy.id, potion.id, switch.id]
+
+    table.answer(table.me, [switch.id, energy.id])
+
+    assert table.zone("hand") == [potion.id]
+    assert switch.id in table.zone("graveyard") and energy.id in table.zone("graveyard")
+    search = table.game.state.pending_choice
+    assert kind(search) == "ultra_ball_search"
+    assert (search.min_choices, search.max_choices) == (0, 1)
+    assert ids(search) == [wartortle.id, blastoise.id]
+
+    table.answer(table.me, [wartortle.id])
+
+    assert table.zone("hand") == [potion.id, wartortle.id]
+    assert table.zone("library") == [blastoise.id]
+    assert table.game.state.pending_choice is None
+
+
+def test_ultra_ball_with_two_other_cards_asks_only_the_search():
+    table = Table()
+    table.card(SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    ball = table.card(ULTRA_BALL, ZoneType.HAND)
+    energy, potion = (table.card(d, ZoneType.HAND) for d in (WATER_ENERGY, POTION))
+    wartortle = table.card(WARTORTLE, ZoneType.LIBRARY)
+    blastoise = table.card(BLASTOISE_EX, ZoneType.LIBRARY)
+
+    table.play(ball)
+
+    assert table.zone("hand") == []
+    assert energy.id in table.zone("graveyard") and potion.id in table.zone("graveyard")
+    assert table.zone("library") == [wartortle.id, blastoise.id]
+    search = table.game.state.pending_choice
+    assert kind(search) == "ultra_ball_search"
+    assert ids(search) == [wartortle.id, blastoise.id]
+
+
+def test_rare_candy_asks_which_pair():
+    table = Table()
+    table.card(LAPRAS, ZoneType.ACTIVE_SPOT)
+    squirtle = table.card(SQUIRTLE, ZoneType.BENCH)
+    charmander = table.card(CHARMANDER, ZoneType.BENCH)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    candy = table.card(RARE_CANDY, ZoneType.HAND)
+    table.card(BLASTOISE_EX, ZoneType.HAND)
+    table.card(CHARIZARD_EX, ZoneType.HAND)
+    # The Stage 1 cards are in the deck, so the pairs exist under either rule.
+    table.card(WARTORTLE, ZoneType.LIBRARY)
+    table.card(CHARMELEON, ZoneType.LIBRARY)
+
+    table.play(candy)
+
+    assert (squirtle.name, charmander.name) == ("Squirtle", "Charmander")
+    choice = table.game.state.pending_choice
+    assert kind(choice) == "rare_candy"
+    assert labels(choice) == ["Squirtle → Blastoise ex", "Charmander → Charizard ex"]
+
+    table.answer(table.me, [ids(choice)[1]])
+
+    assert (squirtle.name, charmander.name) == ("Squirtle", "Charizard ex")
+    assert table.names("hand") == ["Blastoise ex"]
+    assert table.game.state.pending_choice is None
+
+
+def test_super_rod_picks_up_to_three_from_the_discard():
+    table = Table()
+    table.card(LAPRAS, ZoneType.ACTIVE_SPOT)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    rod = table.card(SUPER_ROD, ZoneType.HAND)
+    water1, water2, squirtle, blastoise = (
+        table.card(d, ZoneType.GRAVEYARD) for d in (WATER_ENERGY, WATER_ENERGY, SQUIRTLE, BLASTOISE_EX))
+
+    table.play(rod)
+
+    assert table.zone("graveyard")[:4] == [water1.id, water2.id, squirtle.id, blastoise.id]
+    choice = table.game.state.pending_choice
+    assert kind(choice) == "super_rod"
+    assert (choice.min_choices, choice.max_choices) == (0, 3)
+    assert ids(choice) == [water1.id, water2.id, squirtle.id, blastoise.id]
+
+    table.answer(table.me, [blastoise.id])
+
+    assert table.zone("library") == [blastoise.id]
+    assert [water1.id, water2.id, squirtle.id] == table.zone("graveyard")[:3]
+    assert table.game.state.pending_choice is None
+
+
 @pytest.mark.parametrize("benched", [True, False], ids=["two_pokemon", "one_pokemon"])
 def test_a_tool_asks_for_its_holder(benched):
     table = Table()
@@ -242,7 +378,7 @@ def _bot_position(case):
 
 
 @pytest.mark.parametrize("answers", ["its_pick", "none"])
-@pytest.mark.parametrize("case", ["boss_orders", "potion", "switch"])
+@pytest.mark.parametrize("case", ["boss_orders", "potion", "nest_ball", "switch"])
 def test_the_bot_answers_each_choice_through_its_chooser(case, answers):
     """The cards and the engine used to call the bot's choosers themselves.
     Switch, Boss's Orders and Potion already opened a choice the bot answered

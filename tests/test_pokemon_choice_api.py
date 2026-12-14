@@ -68,8 +68,8 @@ def test_a_pick_of_more_than_one_is_a_select_and_takes_each_option_once():
 
 def test_one_possible_answer_is_not_asked():
     game, me = _game()
-    events, answers = _open(game, me, options=OPTIONS[:2], pick=(2, 2), default=("a", "b"))
-    assert answers == [["a", "b"]]
+    events, answers = _open(game, me, options=OPTIONS[:2], pick=(2, 2), default=("b", "a"))
+    assert answers == [["b", "a"]]  # the default's order
     assert len(events) == 1
     assert game.state.pending_choice is None
 

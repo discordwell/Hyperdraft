@@ -70,7 +70,10 @@ def open_choice(
             raise ValueError(f"{kind.value} has no option but asks for at least {fewest}")
         return resolve([], state)
     if fewest == most == len(options):
-        return resolve([option_id for option_id, _label in options], state)
+        # Every option is the answer, in the default's order (the order two
+        # Ultra Ball discards land in the discard pile).
+        ids = [option_id for option_id, _label in options]
+        return resolve([i for i in default if i in ids] + [i for i in ids if i not in default], state)
 
     def handler(choice: PendingChoice, selected: list, st: GameState) -> list[Event]:
         return resolve(chosen_ids(choice, selected), st)

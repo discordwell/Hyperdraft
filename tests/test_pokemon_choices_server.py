@@ -236,7 +236,7 @@ CARDS = {
 }
 
 
-@pytest.mark.parametrize("card", ["switch", "boss_orders", "potion", "tool"])
+@pytest.mark.parametrize("card", ["nest_ball", "ultra_ball", "rare_candy", "super_rod", "switch", "boss_orders", "potion", "tool"])
 def test_the_person_answers_the_cards_choice_and_plays_on(card):
     async def run():
         b = await _human_turn()
