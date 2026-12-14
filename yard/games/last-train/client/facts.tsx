@@ -14,7 +14,7 @@
 import type { Action, CaseDef, EndingPanel, EventBlock, Game, GameState, LegalAction, LogEntry, PartView } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, createLog, encSim, enemyId, gameForRun, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { introScreens } from "../../../packages/shell/src/game.ts";
+import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
@@ -68,6 +68,13 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
 export const facts: FactsTable<Shape> = {
   // The client template's budgets; the fight's is the owner's, from the targets, never the game's.
   budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
+  // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
+  paid: (field, log) => {
+    if (field !== VALUE.energy) return undefined;
+    for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+    return 0;
+  },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = { [valueField.hp(FIG.hero)]: run.hp, [valueField.maxHp(FIG.hero)]: run.maxHp, [VALUE.gold]: run.gold, [VALUE.deck]: run.deck.length };

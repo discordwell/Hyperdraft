@@ -14,6 +14,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { ActionKey, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -46,6 +47,11 @@ const CARD = { w: 120, h: 170 } as const;
 export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[]): Says | null {
   if (h.cost === null || plays.length === 0) return null;
   return { what: "costs", of: "energy", n: h.cost, on: plays.map((p) => p.key) };
+}
+
+/** What a marked card's chip says its lift does: the card leaves its flatcar (back to the hand). None with no lift now. */
+export function liftSays(uid: number, lift: ActionKey | null): Says | null {
+  return lift === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [lift] };
 }
 
 /** What a hand card says while the engine waits on a choice from the hand: the card picked leaves the hand. */
@@ -148,11 +154,12 @@ export function Peek(props: { readonly card: HandCard; readonly slot: { readonly
 // ---- the train's parts ---------------------------------------------------------------------------------------------
 
 /** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. */
-function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean }) {
+function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly says?: Says | null }) {
   const { rect, card } = props;
   const n = Math.max(14, Math.min(20, Math.round(rect.h * 0.42)));
   return (
     <span
+      {...(props.says == null ? {} : saysAttrs(props.says))}
       data-card-uid={card.uid}
       data-card-zone={props.zone}
       data-next-to-fire={props.next ? "true" : undefined}
@@ -198,7 +205,7 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
   const tip = useTip({ title: card.name, line: `Couples on flatcar ${f.flatcar} when you end the turn. Press it to take it back.` });
   return (
     <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)" }}>
-      <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked />
+      <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} />
     </ActionButton>
   );
 }
