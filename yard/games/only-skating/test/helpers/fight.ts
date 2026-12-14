@@ -1,0 +1,99 @@
+// Fights through the engine, for any game the tests build (the T4 architect, round 1, 2026-12-13): a fresh fight of a
+// case with a deck, parts, health and the debt's run state set as a run's stops would leave them; a step by an action's
+// key; the modules' states. Every unit's tests use these over `test/helpers/fixture.ts`'s small game until the pack
+// lands, and over the pack's `game` after. Shared: nobody edits it but the integrator.
+
+import type { EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import type { DebtRun, DebtState, LineState } from "../../mechanics/types.ts";
+import { DEBT, LINE } from "../../mechanics/types.ts";
+
+export type FightOpts = {
+  readonly seed?: number;
+  /** Board parts held, by key. */
+  readonly parts?: readonly string[];
+  /** Cards at tier 1 (fixed), by index into the deck. */
+  readonly fixed?: readonly number[];
+  readonly hp?: number;
+  readonly gold?: number;
+  /** The debt's run state as the run's stops left it (gifts taken, debts owed). */
+  readonly debt?: (r: DebtRun, run: RunState) => DebtRun;
+  /** Played as the run's act this fight is in (a Bailiff's size, the weighing). */
+  readonly act?: 1 | 2 | 3;
+};
+
+/** A fresh fight of `game`: its case by key, the deck by card key, as the sim's encounter setup builds one. */
+export function fightOf(game: Game, key: string, deck: readonly string[], opts: FightOpts = {}): GameState {
+  const fixed = new Set(opts.fixed ?? []);
+  const run = initialRun(game, {
+    seed: seed(opts.seed ?? 1),
+    difficulty: "regular",
+    forced: {},
+    deck: deck.map((k, i) => ({ card: cardId(k), upgraded: fixed.has(i), tier: fixed.has(i) ? 1 : 0 })),
+    hp: opts.hp ?? game.content.economy.maxHp,
+    gold: opts.gold ?? 99,
+    relics: (opts.parts ?? []).map((k) => relicId(k)),
+    flags: [],
+  });
+  if (opts.act !== undefined) run.act = opts.act;
+  if (opts.debt !== undefined) run.mech = { ...run.mech, [DEBT]: opts.debt(debtRunIn(run), run) as unknown as Json };
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId: caseId(key), soured: false, street: null });
+  if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
+  return state;
+}
+
+/** The next fight of the same run: the run as the last fight left it, the case by key. */
+export function nextFight(game: Game, s: GameState, key: string): GameState {
+  const state = cloneState(s);
+  state.screen = { screen: "board" };
+  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(key), soured: false, street: null });
+  return state;
+}
+
+/** The state's fight as a sim, with the log off. */
+export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: s, log: createLog(false) });
+
+/** The line's and the debt's states in the state's fight, and the debt's run state. */
+export const lineIn = (game: Game, s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
+export const debtIn = (game: Game, s: GameState): DebtState => read(game, s).enc.mech![DEBT] as unknown as DebtState;
+export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { owed: [], free: [], letOff: 0, nextId: 1, offer: null, offers: [] };
+
+/** A copy of the state with its fight changed (a planted state). */
+export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {
+  const c = cloneState(s);
+  change(read(game, c));
+  return c;
+}
+
+/** Takes one action by its key: the step's state and events. Throws when the key is not legal or is refused. */
+export function act(game: Game, s: GameState, k: string): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  const l = legalAction(game, s, k);
+  if (l === null) throw new Error(`${k} is not legal`);
+  const r = step(game, s, l.action, { events: true });
+  if (!r.ok) throw new Error(`${k} was refused: ${r.rejected.reason}`);
+  return { state: r.state, events: r.events };
+}
+
+/** Plays a card from the hand by its uid, at a foe when given. */
+export const play = (game: Game, s: GameState, uid: number, at: number | null = null) => act(game, s, at === null ? `play:${uid}` : `play:${uid}:e${at}`);
+
+/** Ends the turn on a payload: `land:<foe uid>`, `ride`, or "" with an empty line. */
+export const endTurn = (game: Game, s: GameState, payload = "") => act(game, s, `endTurn:${payload}`);
+
+/** The uids of the hand's cards of a key, in hand order. */
+export function inHand(game: Game, s: GameState, key: string): number[] {
+  const es = read(game, s);
+  return es.enc.piles.hand.filter((h) => es.run.deck[h.uid]?.card === cardId(key)).map((h) => h.uid as number);
+}
+
+/** Every event of a step, the blocks opened. */
+export function flat(entries: readonly LogEntry[]): GameEvent[] {
+  return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+}
+
+/** The modules' events of a step, in order, as `{ by, ev, n }`. */
+export function mechEvents(events: readonly EventBlock[]): { readonly by: string; readonly ev: string; readonly n: number }[] {
+  return flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" ? [{ by: e.by, ev: e.ev, n: e.n }] : []));
+}
