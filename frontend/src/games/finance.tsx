@@ -449,8 +449,8 @@ function DerivativeBadges({
   );
 }
 
-/** Trader tile on the Trading Floor. */
-function TraderTile({
+/** Trader tile on the Trading Floor, and a Trader option in a choice. */
+export function TraderTile({
   card,
   isMe,
   derivatives = [],
@@ -481,12 +481,13 @@ function TraderTile({
       onClick={onClick}
       onContextMenu={onShowDetail ? (e => { e.preventDefault(); onShowDetail(card); }) : undefined}
       disabled={!selectable && !selected}
+      aria-pressed={selectable || selected ? selected : undefined}
       className={`group relative border-2 bg-[#050d1a] text-left transition overflow-hidden
         ${selected ? selectedBorder : borderColor}
         ${selectable ? 'cursor-pointer hover:border-yellow-200' : 'cursor-default'}
         ${tapped ? 'opacity-60 rotate-6' : ''}
       `}
-      title="Right-click to inspect"
+      title={onShowDetail ? 'Right-click to inspect' : undefined}
       style={{
         minWidth: 100,
         maxWidth: 130,
@@ -540,7 +541,7 @@ function TraderTile({
 }
 
 /** Asset / Structure tile — no power/toughness, tap-to-activate. */
-function PermanentTile({
+export function PermanentTile({
   card,
   isMe,
   onClick,
@@ -565,7 +566,7 @@ function PermanentTile({
         ${!isMe ? 'opacity-80' : ''}
       `}
       style={{ minWidth: 90, maxWidth: 120 }}
-      title="Right-click to inspect"
+      title={onShowDetail ? 'Right-click to inspect' : undefined}
     >
       {/* Art slot */}
       <CardArt card={card} className="absolute inset-0 h-full w-full" />
@@ -723,9 +724,7 @@ function HandCard({
     : playable
       ? cardBorderClass(card)
       : 'border-slate-800';
-  const cost = liquidityCost(card);
-  const canAfford = liquidity >= cost;
-  const typeLabel = cardTypeLabel(card);
+  const canAfford = liquidity >= liquidityCost(card);
 
   // Cards are only legal drop sources when they're actually playable AND
   // affordable — otherwise the Trading Floor stays dim instead of lighting
@@ -767,6 +766,15 @@ function HandCard({
         transition: 'transform 120ms ease, filter 120ms ease',
       }}
     >
+      <HandFace card={card} canAfford={canAfford} />
+    </button>
+  );
+}
+
+/** A hand card's face: art strip, name, cost, type, printed numbers and rules text. */
+export function HandFace({ card, canAfford = true }: { card: CardData; canAfford?: boolean }) {
+  return (
+    <>
       {/* Art header */}
       <CardArt card={card} className="h-16 w-full" />
 
@@ -784,11 +792,11 @@ function HandCard({
               background: '#0d0a00',
             }}
           >
-            {cost}L
+            {liquidityCost(card)}L
           </div>
         </div>
         {/* Type badge */}
-        <div className="mt-1 text-[9px] uppercase tracking-widest text-slate-500">{typeLabel}</div>
+        <div className="mt-1 text-[9px] uppercase tracking-widest text-slate-500">{cardTypeLabel(card)}</div>
         {/* Printed numbers, for a Trader */}
         {isTrader(card) && (card.power !== null || card.toughness !== null) && (
           <TraderNumbers
@@ -801,7 +809,7 @@ function HandCard({
           <div className="mt-1 line-clamp-2 text-[9px] leading-snug text-slate-400">{card.text}</div>
         )}
       </div>
-    </button>
+    </>
   );
 }
 
