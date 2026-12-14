@@ -42,6 +42,13 @@ export type CensusMeasured = {
   readonly names?: Readonly<Record<string, string>>;
   /** The starter's cards that count or lift others, as the modules state them. */
   readonly engine: readonly string[];
+  /**
+   * The decks a card is meant for (LN79; harness unit HY-b, gap 4): each route the game states (`censusRoutes` in its
+   * players/census.ts) or the routes measure found on this content. Absent in a result read before 2026-12-14.
+   */
+  readonly routes?: readonly CensusRoute[];
+  /** The offered cards a module states grow with a count (scalers.ts): each is meant for a route. */
+  readonly scalers?: readonly string[];
   readonly arms: readonly ArmResult[];
   readonly spent: { readonly runs: number; readonly threadHours: number };
 };
@@ -83,6 +90,23 @@ export type CensusInput = {
 /** A route as the census reads it: its name and its cards, the scalers and the partners that feed them. */
 export type CensusRoute = { readonly id: string; readonly cards: readonly string[] };
 
+/**
+ * The route decks a game states (`censusRoutes` in its players/census.ts), read at the boundary: each id once, each
+ * card one of the game's own. A game states a route's cards as its deck adds them to the starter, copies and all.
+ */
+export function statedRoutesOf(raw: unknown, defs: Readonly<Record<string, unknown>>): CensusRoute[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new Error("censusRoutes is a list of { id, cards } (packages/discover/src/census-read.ts CensusRoute)");
+  const seen = new Set<string>();
+  return raw.map((r: unknown, i) => {
+    const o = (typeof r === "object" && r !== null ? r : {}) as { readonly id?: unknown; readonly cards?: unknown };
+    if (typeof o.id !== "string" || o.id === "" || /:/.test(o.id) || seen.has(o.id)) throw new Error(`censusRoutes[${i}]: 'id' is a name of its own with no colon`);
+    seen.add(o.id);
+    if (!Array.isArray(o.cards) || o.cards.length === 0 || !o.cards.every((c) => typeof c === "string" && defs[c] !== undefined)) throw new Error(`censusRoutes[${i}] (${o.id}): 'cards' lists the game's own card ids`);
+    return { id: o.id, cards: o.cards as string[] };
+  });
+}
+
 /** Plays the arms through the pool (each chunk kept in its cache): their runs in seed order, their readings summed. */
 export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec }[]): Promise<ArmResult[]> {
   const seeds = seedsOf(x.seedPool, x.runs, x.from);
@@ -122,17 +146,20 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
   const failing = x.cards.filter((c) => pairBy(byId.get(armId(first.name, `card:${c}`))!, dead, scoreOf).mean <= x.payLine);
   const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: first.spec })));
   if (parts.length > 0) x.log(`census: ${failing.length} cards do not pay; ${parts.length} arms read each in the parts the game states (${x.parts!.names.join(", ")})`);
-  // LN79: a card is a dud only when it lowers every deck it is meant for. Each failing card a route holds is read in
-  // that route's deck too: the starter and the route's cards, against the same with a dead card in the card's place.
-  const meant = failing.flatMap((c) =>
-    (x.routes ?? [])
-      .filter((r) => r.cards.includes(c))
-      .flatMap((r) => [
-        { arm: plain(first.name, `route:${r.id}:${c}:with`, r.cards), bot: first.spec },
-        { arm: plain(first.name, `route:${r.id}:${c}:dead`, r.cards.map((y) => (y === c ? CENSUS_DEAD : y))), bot: first.spec },
-      ]),
-  );
-  if (meant.length > 0) x.log(`census: ${meant.length / 2} reads of a failing card in a route's deck it is meant for`);
+  // LN79: a card is a dud only when it lowers every deck it is meant for. Every offered card a route holds is read in
+  // that route's deck (harness unit HY-b, gap 4: only-skating's Ask Them and Borrowed Air read -4 in a starter where no
+  // 720 is possible, and five of six players played them among their strongest spin cards): the starter and the route's
+  // cards, played once, against the same with a dead card in the card's place. Every route card, not only a failing
+  // one: the selective drafter's table reads its worth in the route (liftTable's route contexts).
+  const meant = (x.routes ?? []).flatMap((r) => {
+    const read = [...new Set(r.cards)].filter((c) => x.cards.includes(c));
+    if (read.length === 0) return [];
+    return [
+      { arm: plain(first.name, `route:${r.id}:with`, r.cards), bot: first.spec },
+      ...read.map((c) => ({ arm: plain(first.name, `route:${r.id}:${c}:dead`, r.cards.map((y) => (y === c ? CENSUS_DEAD : y))), bot: first.spec })),
+    ];
+  });
+  if (meant.length > 0) x.log(`census: ${meant.length} arms read ${x.routes!.length} routes' cards in the decks they are meant for`);
   // LN79 for a game with no routes measure (HS not-built 7): each failing card read again in a grown deck, the deck the
   // census's own table drafter grows through the run (it takes the offered card of the highest pay above zero), with
   // the card against the same with a dead card in its place. A card that finds or draws cards has little to find in the
@@ -186,9 +213,11 @@ export type CardRead = {
   readonly feeds: { readonly act: number; readonly raises: Est; readonly gold: Est } | null;
   /**
    * "partners": it pays nothing in the starter, and pays in a route's deck it is meant for (LN79); "grown": it pays
-   * nothing in the bare starter and pays in the deck the census's table drafter grows (LN79, for a game with no routes).
+   * nothing in the bare starter and pays in the deck the census's table drafter grows (LN79, for a game with no routes);
+   * "unread": it pays nothing in the starter nor a grown deck, and it is meant for a route (a module states it grows with
+   * a count) that no route deck the census was given holds, so where it is meant to pay was not read.
    */
-  readonly verdict: "pays" | "dud" | "feeds" | "partners" | "grown";
+  readonly verdict: "pays" | "dud" | "feeds" | "partners" | "grown" | "unread";
   readonly parts: Parts | null;
   /** Its pay in each route's deck that holds it: the route's cards with it against them with a dead card in its place. */
   readonly routes: readonly { readonly route: string; readonly pay: Est }[];
@@ -287,17 +316,20 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
       const pay = pairBy(arm, dead, scoreOf);
       const feeds = feedsOf(arm, dead);
       const routes = m.arms.flatMap((a) => {
-        const at = a.arm.id.match(/^[^:]+:route:(.+):([^:]+):with$/);
+        const at = a.arm.id.match(/^[^:]+:route:(.+):([^:]+):dead$/);
         if (a.arm.player !== p.name || at === null || at[2] !== card) return [];
-        const without = byId.get(armId(p.name, `route:${at[1]}:${card}:dead`));
-        return without === undefined ? [] : [{ route: at[1]!, pay: pairBy(a, without, scoreOf) }];
+        // The route's deck: one arm a route, or (a result read before 2026-12-14) one a card.
+        const withIt = byId.get(armId(p.name, `route:${at[1]}:with`)) ?? byId.get(armId(p.name, `route:${at[1]}:${card}:with`));
+        return withIt === undefined ? [] : [{ route: at[1]!, pay: pairBy(withIt, a, scoreOf) }];
       });
       // Runs won are what the owner reads: a card that wins more runs beyond the noise pays, whatever its score.
       const payWins = pairBy(arm, dead, wonOf);
       const grownArm = byId.get(armId(p.name, `card:${card}:grown`));
       const grownDead = byId.get(armId(p.name, "grown:dead"));
       const grown = grownArm === undefined || grownDead === undefined ? null : pairBy(grownArm, grownDead, scoreOf);
-      const verdict: CardRead["verdict"] = pay.mean > line.pay || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : grown !== null && grown.mean > line.pay ? "grown" : "dud";
+      const meantFor = (m.scalers ?? []).includes(card) && !(m.routes ?? []).some((r) => r.cards.includes(card));
+      const verdict: CardRead["verdict"] =
+        pay.mean > line.pay || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : grown !== null && grown.mean > line.pay ? "grown" : meantFor ? "unread" : "dud";
       const asAny = byId.get(armId(p.name, `card:${card}:dealt-any`)) ?? null;
       const stated: Partial<Record<CensusPart, ArmResult>> = {};
       for (const part of ["beside", "silent"] as const) {
@@ -367,6 +399,7 @@ export function whyOf(c: CardRead): string {
   if (p.stated.beside !== undefined) out.push(`holding no place on the board it pays ${est(p.stated.beside)}`);
   if (p.stated.silent !== undefined) out.push(`silent to the risk module it pays ${est(p.stated.silent)}`);
   for (const r of c.routes) out.push(`in the deck of its route ${r.route} it pays ${est(r.pay)}`);
+  if (c.verdict === "unread") out.push("it grows with a count, and no route deck the census was given holds it: where it is meant to pay was not read");
   return out.join("; ");
 }
 
@@ -389,6 +422,8 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
   L.push("## The players and the price of a place", "");
   for (const p of j.players) L.push(`- ${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run, ${est(p.priceWins, f1)} points of runs won; ${p.capped} runs of all its arms stalled (scored as they stood)`);
   L.push("", `The starter's engine as the modules state it: ${m.engine.length === 0 ? "none" : m.engine.join(", ")}.`, "");
+  const named = (c: string): string => m.names?.[c] ?? m.cards.find((x) => x.card === c)?.name ?? c;
+  L.push(m.routes === undefined || m.routes.length === 0 ? "No route decks: a card meant for a route is read in the bare starter and the deck the census's table drafter grows only." : `The decks a card is meant for (LN79), each the starter and its route's cards: ${m.routes.map((r) => `${r.id} (${r.cards.map(named).join(", ")})`).join("; ")}.`, "");
   for (const p of m.players) {
     L.push(`## ${p.name}`, "", "| Card | Pay | Runs won | Verdict | Why |", "|---|---|---|---|---|");
     for (const c of j.cards.filter((x) => x.player === p.name).sort((a, b) => a.pay.mean - b.pay.mean))
@@ -420,7 +455,22 @@ export function liftTable(m: CensusMeasured): LiftTable {
     const lift = pairBy(arm, base, scoreOf);
     cards[card] = { lift: lift.mean, lo: lift.lo, hi: lift.hi, pay: pairBy(arm, dead, scoreOf).mean, n: lift.n };
   }
-  return { tool: "discover:census", game: m.game, contentHash: m.contentHash, difficulty: m.difficulty, player: m.players[0]!.what, unit: "fights a run (fights won and the health left as a share of the most)", contexts: [{ deck: m.deck, cards }] };
+  // Each route's deck (harness unit HY-b, gap 4): its cards' worth where they are meant to pay, read by a drafter whose
+  // run has started that route. The worth is the card in its place against a dead card there (its pay): the census
+  // plays the route's deck once, not the deck less each card.
+  const routes = (m.routes ?? []).flatMap((r) => {
+    const withIt = byId.get(armId(first, `route:${r.id}:with`));
+    if (withIt === undefined) return [];
+    const read: Record<string, LiftTable["contexts"][number]["cards"][string]> = {};
+    for (const c of new Set(r.cards)) {
+      const without = byId.get(armId(first, `route:${r.id}:${c}:dead`));
+      if (without === undefined) continue;
+      const pay = pairBy(withIt, without, scoreOf);
+      read[c] = { lift: pay.mean, lo: pay.lo, hi: pay.hi, pay: pay.mean, n: pay.n };
+    }
+    return Object.keys(read).length === 0 ? [] : [{ deck: [...m.deck, ...r.cards], route: r.id, cards: read }];
+  });
+  return { tool: "discover:census", game: m.game, contentHash: m.contentHash, difficulty: m.difficulty, player: m.players[0]!.what, unit: "fights a run (fights won and the health left as a share of the most)", contexts: [{ deck: m.deck, cards }, ...routes] };
 }
 
 /** Runs of an arm lost, won and capped. */

@@ -8,8 +8,9 @@
 // reached, dealt as any other card. Writes FILE (default <runs>/<game>/lab/census.json for a game id,
 // packages/discover/out/<export>-census.json otherwise), the runs a check reads, and FILE with .md: the judgement at the
 // line in targets.ts, card by card, with why each card that fails does, as measured. A card that fails is read again in
-// each part its game states (src/census.ts CensusParts: games/<id>/players/census.ts, or --parts FILE), and in the deck
-// of each route that holds it (the routes measure's result beside FILE, or --routes FILE, when it read this content). Each arm holds its slots of the
+// each part its game states (src/census.ts CensusParts: games/<id>/players/census.ts, or --parts FILE); every card a
+// route holds is read in that route's deck (the routes the same file states as `censusRoutes`, and the routes measure's
+// result beside FILE, or --routes FILE, when it read this content). Each arm holds its slots of the
 // machine's worker lock; chunks are kept in the cache folder (default beside FILE), so a stopped census starts again
 // where it was. The result is stale when the game's content, its engine or the players' code changes.
 
@@ -19,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { progressPath } from "@yard/sim";
-import { DiskCache, Pool, censusDeck, measureOn, gameRefOf, judge as judgeRoutes, loadGame, rewardPool, startOf } from "../src/index.ts";
+import { DiskCache, Pool, censusDeck, measureOn, gameRefOf, judge as judgeRoutes, loadGame, moduleScalesOf, rewardPool, scalersOf, startOf, statedRoutesOf } from "../src/index.ts";
 import type { RoutesMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import type { CensusPart, CensusParts } from "../src/census.ts";
@@ -65,18 +66,24 @@ log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} ca
 const engineCards = engineOf(game, starter);
 // The parts the game states for a card that does not pay.
 const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
-const stated = partsFile !== null && existsSync(partsFile) ? ((await import(pathToFileURL(partsFile).href)) as { readonly censusParts?: CensusParts }).censusParts : undefined;
+const statedFile = partsFile !== null && existsSync(partsFile) ? ((await import(pathToFileURL(partsFile).href)) as { readonly censusParts?: CensusParts; readonly censusRoutes?: readonly CensusRoute[] }) : null;
+const stated = statedFile?.censusParts;
 const parts = stated === undefined ? undefined : { file: partsFile!, names: (["beside", "silent"] as const).filter((n): n is CensusPart => typeof stated[n] === "function") };
 log(`census: the game states ${parts === undefined || parts.names.length === 0 ? "no parts" : `the parts ${parts.names.join(", ")}`} for a card that does not pay`);
 // The decks a card is meant for: each route the routes measure found on this content, its scalers and their partners.
 const routesFile = resolve(flag("--routes") ?? join(dirname(out), "routes.json"));
 const routesRead = existsSync(routesFile) ? (JSON.parse(readFileSync(routesFile, "utf8")) as RoutesMeasured) : null;
-const routes: CensusRoute[] | undefined =
+const measuredRoutes: CensusRoute[] =
   routesRead === null || routesRead.contentHash !== hash
-    ? undefined
+    ? []
     : judgeRoutes(routesRead, TARGETS["routes.line"].value, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value).routes.map((r) => ({ id: r.id, cards: [...new Set([...r.scalers, ...r.partners])] }));
-log(`census: ${routes === undefined ? "no routes measure of this content: a failing card is read again in the deck the census's table drafter grows" : `${routes.length} routes, each the deck its cards are meant for, and the deck the census's table drafter grows`}`);
-const arms = await measureOn(pool, measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), ...(routes === undefined ? {} : { routes }), log }));
+// The game's own route decks (harness unit HY-b, gap 4): `censusRoutes` in its players/census.ts, each a route's id and
+// its cards (the cards its deck adds to the starter). A route the game states stands before one the measure found.
+const statedRoutes = statedRoutesOf(statedFile?.censusRoutes, defs);
+const routes: CensusRoute[] = [...statedRoutes, ...measuredRoutes.filter((r) => !statedRoutes.some((x) => x.id === r.id))];
+const scalers = scalersOf(game, cards, moduleScalesOf(game)).scalers.filter((x) => x.kind === "card").map((x) => x.id);
+log(`census: ${routes.length === 0 ? "no route decks (the game states none and no routes measure read this content): a failing card is read again in the deck the census's table drafter grows" : `${routes.length} route decks (${statedRoutes.length} the game states, ${routes.length - statedRoutes.length} the routes measure found), each the deck its cards are meant for, and the deck the census's table drafter grows`}`);
+const arms = await measureOn(pool, measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), ...(routes.length === 0 ? {} : { routes }), log }));
 const result: CensusMeasured = {
   tool: "discover:census",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,
@@ -91,6 +98,8 @@ const result: CensusMeasured = {
   cards: cards.map((c) => ({ card: c, name: defs[c]?.name ?? c })),
   names: Object.fromEntries(Object.values(defs).map((d) => [d.id, d.name] as const)),
   engine: engineCards,
+  routes,
+  scalers,
   arms,
   spent: { runs: arms.reduce((n, a) => n + a.runs.length, 0), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
 };

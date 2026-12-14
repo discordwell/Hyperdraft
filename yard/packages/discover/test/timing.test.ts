@@ -11,7 +11,7 @@ import { afterAll, afterEach, describe, expect, it } from "vitest";
 import type { Progress, Timing } from "@yard/sim";
 import { ProgressFile, parseFlags } from "@yard/sim";
 import type { CensusJob } from "../src/index.ts";
-import { DiskCache, Pool, lastTiming } from "../src/index.ts";
+import { DiskCache, Pool, lastTiming, playerHash } from "../src/index.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "yard-timing-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -94,5 +94,18 @@ describe("a measure's timing", () => {
     writeFileSync(progress, JSON.stringify({ ...done, state: "running" }));
     expect(lastTiming(lab, "growth")).toBeNull();
     expect(lastTiming(join(dir, "none"), "census")).toBeNull();
+  });
+
+  it("a change to the progress and timing file's code leaves every result standing: the players' hash does not read it", () => {
+    const root = join(dir, "root");
+    const src = join(root, "packages", "sim", "src");
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, "bot.ts"), "export const a = 1;\n");
+    writeFileSync(join(src, "progress.ts"), "export const b = 1;\n");
+    const before = playerHash(root, null);
+    writeFileSync(join(src, "progress.ts"), "export const b = 2;\n");
+    expect(playerHash(root, null)).toBe(before);
+    writeFileSync(join(src, "bot.ts"), "export const a = 2;\n");
+    expect(playerHash(root, null)).not.toBe(before);
   });
 });
