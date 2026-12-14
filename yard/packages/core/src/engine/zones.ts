@@ -17,6 +17,7 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
+import { runCardDrawn } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -77,6 +78,8 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     checkPairOnDraw(hooks, index);
     runHooks(hooks);
     fireHook(hooks, { on: "cardDrawn", card: uid });
+    runHooks(hooks);
+    runCardDrawn(hooks, uid);
     runHooks(hooks);
     if (es.enc.outcome !== null) break;
   }

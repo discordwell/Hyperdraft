@@ -198,6 +198,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * Defining then risk, the risk module's under the L62 comparison. Its events are logged and heard by no one.
      */
     readonly afterDraw?: (es: EncSim, s: S) => void;
+    /**
+     * As each card is drawn, whoever drew it (a card, the turn's draw, a module), after the card's own draw triggers
+     * (ask last-train T3-drawn-this-turn: the Dining Car pays on the third card drawn this turn). The turn's opening
+     * draw calls it too, before `afterDraw`, so a module that counts the cards drawn after the opening draw starts its
+     * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
+     */
+    readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
   };
   /** Why this card cannot be played now, or null. */
@@ -547,6 +554,15 @@ export function runAfterDraw(es: EncSim): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.afterDraw;
     if (hook !== undefined) guarded(es, m, "afterDraw", () => hook(es, mechState(es, m)));
+  }
+}
+
+/** As a card is drawn (`hooks.cardDrawn`): each module's, defining then risk, the risk module's under the L62 comparison. */
+export function runCardDrawn(es: EncSim, card: CardUid): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.cardDrawn;
+    if (hook !== undefined) guarded(es, m, "cardDrawn", () => hook(es, mechState(es, m), card));
   }
 }
 
