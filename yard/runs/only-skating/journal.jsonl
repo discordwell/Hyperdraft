@@ -277,3 +277,22 @@
 {"at":"2026-12-14T03:15:37.947Z","key":"note-taken|LN358","event":"note","row":"LN358","state":"taken","by":["T4 r1 p0"]}
 {"at":"2026-12-14T03:15:37.947Z","key":"note-taken|LN361","event":"note","row":"LN361","state":"taken","by":["T4 r1 p0"]}
 {"at":"2026-12-14T03:15:37.947Z","key":"ready|T4|r2|p0","event":"ready","stage":"T4","round":2,"part":0,"work":"build","role":"fix"}
+{"at":"2026-12-14T03:57:18.105Z","key":"note|LN372","event":"note","row":"LN372","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-14T03:57:18.105Z","key":"intake|2026-12-14T03:57:18.105Z","event":"note","what":"intake","rows":["LN372"],"fixes":[]}
+{"at":"2026-12-14T05:54:05.331Z","key":"by-hand|regate|T4|r1|1","event":"by hand","stage":"T4","round":1,"what":"read T4's round 1 gate again at the trunk 2e06f31bca0a, without spending a round of its ceiling (round 2, which that gate opened, was not launched and is withdrawn): run.stage-end failed on the machine: the harness's own measuring jobs held the worker slots (ask T3-jobs-starve-a-stage-end); every check of the game passed"}
+{"at":"2026-12-14T05:54:05.331Z","key":"load|T4|r1|regate1","event":"load","stage":"T4","round":1,"load":9.98}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|content.board-ways|regate1","event":"cell","stage":"T4","round":1,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|content.card-words|regate1","event":"cell","stage":"T4","round":1,"check":"content.card-words","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|content.map-made|regate1","event":"cell","stage":"T4","round":1,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|engine.promise-examples|regate1","event":"cell","stage":"T4","round":1,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|mechanic.contract|regate1","event":"cell","stage":"T4","round":1,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|mechanic.scales|regate1","event":"cell","stage":"T4","round":1,"check":"mechanic.scales","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|mechanic.scales-said|regate1","event":"cell","stage":"T4","round":1,"check":"mechanic.scales-said","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|page.look-alike|regate1","event":"cell","stage":"T4","round":1,"check":"page.look-alike","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|research.entries-list|regate1","event":"cell","stage":"T4","round":1,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-14T05:54:05.331Z","key":"cell|T4|r1|research.names-list|regate1","event":"cell","stage":"T4","round":1,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-14T05:54:05.331Z","key":"gate|T4|r1|regate1","event":"gate","stage":"T4","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-14T05:54:05.331Z","key":"merge|T4|r1|regate1","event":"merge","stage":"T4","round":1,"commit":"bab52ee031f887d8eeb2083e318ad07d8171883c","outcome":"passed"}
+{"at":"2026-12-14T05:54:05.331Z","key":"ready|T5|r1|p0","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first"}
+{"at":"2026-12-14T05:58:22.592Z","key":"note|LN373","event":"note","row":"LN373","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-14T05:58:23.093Z","key":"started|T5|r1|p0|job","event":"started","stage":"T5","round":1,"part":0,"work":"job","run":"job"}

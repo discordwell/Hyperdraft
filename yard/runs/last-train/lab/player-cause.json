@@ -1,11 +1,12 @@
 {
  "tool": "player-cause",
  "game": "last-train",
- "arm": "game=last-train p4 probes=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=last-train p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
-   "probes": true
+   "probes": true,
+   "distinct": true
   },
   "policy": "prior",
   "lookahead": {
@@ -23,6 +24,7 @@
   "bot": "p4",
   "t2": {
    "probes": true,
+   "distinct": true,
    "beam": 50,
    "maxNodes": 600
   },
@@ -45,91 +47,75 @@
   "every": 1
  },
  "turns": {
-  "read": 7563,
-  "beaten": 142,
-  "share": 0.018775618140949357,
-  "meanGain": 32.48,
+  "read": 7670,
+  "beaten": 8,
+  "share": 0.0010430247718383311,
+  "meanGain": 3.25,
   "chance": 0,
   "worst": [
    {
-    "seed": 1000815,
-    "fight": 4,
-    "turn": 16,
-    "gain": 1156,
-    "made": "End turn and highball",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1000612,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000059,
-    "fight": 4,
-    "turn": 14,
-    "gain": 196.16,
-    "made": "Brace, then Brace, then End turn and highball",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1000633,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000094,
-    "fight": 4,
-    "turn": 15,
-    "gain": 186.82,
-    "made": "Brace, then Brace, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1001095,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000255,
-    "fight": 4,
-    "turn": 14,
-    "gain": 184.44,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1001200,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000374,
-    "fight": 4,
-    "turn": 14,
-    "gain": 184.44,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1001340,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1001102,
-    "fight": 4,
-    "turn": 14,
-    "gain": 183.59,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
-   },
-   {
-    "seed": 1001011,
-    "fight": 1,
-    "turn": 10,
-    "gain": 182.22,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1001361,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
     "seed": 1000801,
-    "fight": 4,
-    "turn": 14,
-    "gain": 181.62,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "fight": 3,
+    "turn": 1,
+    "gain": 1.9,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000689,
-    "fight": 1,
-    "turn": 9,
-    "gain": 181.61,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
-   },
-   {
-    "seed": 1000927,
-    "fight": 4,
-    "turn": 12,
-    "gain": 179.17,
-    "made": "Brace, then Brace, then Headbutt, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+    "seed": 1001312,
+    "fight": 3,
+    "turn": 1,
+    "gain": 1.9,
+    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    }
   ]
  },
@@ -152,8 +138,8 @@
  "reasons": [],
  "contentHash": "54995f7faad73ddd",
  "code": {
-  "engineHash": "419d59e88f2ad0c8",
-  "playerHash": "ed2f096ac9d73b34",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
+  "engineHash": "7f69becc6646372e",
+  "playerHash": "084a08389a675746",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }
