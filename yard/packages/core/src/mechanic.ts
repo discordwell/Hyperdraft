@@ -8,7 +8,7 @@
 // `riskWrote`'s comparison of the defining module's JSON before and after.
 
 import type { Action } from "./actions.ts";
-import type { CardDef, CardFace } from "./content.ts";
+import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
@@ -343,6 +343,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
+  /**
+   * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
+   * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
+   */
+  readonly relicText?: (game: Game, relic: RelicDef) => string | null;
   /**
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
@@ -808,6 +813,12 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined): 
 export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
+}
+
+/** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */
+export function moduleRelicText(game: Game, relic: RelicDef): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return defining.relicText?.(game, relic) ?? risk?.relicText?.(game, relic) ?? null;
 }
 
 /** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */
