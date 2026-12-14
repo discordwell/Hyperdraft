@@ -1,5 +1,7 @@
 // No pick turns the rest of a run into a cruise (ledger LN296, and a game's own rows bound to it; BRIEF 5.40, the owner
 // of the second game's Temper: "the first couple of fights are hard if you pick Temper and then it's just cruising").
+// It holds LN380 too (BRIEF 5.46: "No one card should be run-winning by itself"): a card far stronger than the rest is
+// no fault (`bold.far-stronger` lists it for tuning); a card that wins the run by itself is, and it is this check's.
 // Read from the dud census's arms (packages/discover/src/cruise.ts): each card added to the starter as the run starts,
 // no card taken after it, the strongest player's whole runs on Hard. A card fails when, with nothing taken after it, its
 // runs win far over the band and its cost curve is flat where the starter's climbs (its later fights' cost over its first
@@ -15,7 +17,7 @@ const pc = (x: number): string => `${Math.round(100 * x)}%`;
 
 const check: Check = {
   id: "balance.no-cruise",
-  rows: ["LN296"],
+  rows: ["LN296", "LN380"],
   gameRows: true,
   level: "lab",
   cls: "band",

@@ -3929,7 +3929,7 @@
     "id": "LN70",
     "date": "2026-12-10",
     "quote": "So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?",
-    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.",
+    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and gives it to the tuning stages as a reading before a person plays the build; strength alone fails nothing and opens no round (narrowed by LN380, 2026-12-14).",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
@@ -4600,13 +4600,14 @@
     "id": "B5.21-one-way-board",
     "date": "2026-12-11",
     "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
-    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "rule": "A page that draws one way on and nothing else as if it were a choice is a page with one choice, while a day or a stretch of a map with one way on is fine (narrowed by LN379, 2026-12-14).",
     "mark": "complaint",
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "content.board-ways"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.harder-way"
     },
     "proposed": []
   },
@@ -6437,8 +6438,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "stop",
-      "part": "Questions"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.harder-way"
     },
     "proposed": []
   },
@@ -6451,8 +6453,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "stop",
-      "part": "Questions"
+      "kind": "check",
+      "id": "balance.no-cruise"
     },
     "proposed": []
   },
