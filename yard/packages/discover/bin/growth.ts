@@ -1,5 +1,6 @@
 // pnpm discover:growth --game <id>|<module>#<export> [--regular] [--runs N] [--seeds dev|confirm] [--from N] [--per N]
 //                      [--workers N] [--census FILE] [--out FILE] [--cache DIR] [--no-cache] [--summary FILE] [--progress FILE]
+//                      [--full] [--was <module>#<export>]
 //
 // Whether taking cards pays (ledger LN75, LN77; src/growth.ts): whole runs by the game's strongest player that take no
 // card, every first offer, one of each offer at random, and by a table of worths, each against taking none by the read
@@ -8,14 +9,15 @@
 // <runs>/<game>/lab/growth.json for a game id, packages/discover/out/<export>-growth.json otherwise) and FILE with .md.
 // Chunks are kept in the cache folder (default beside FILE); the result is stale when the content, the engine or the
 // players' code changes. Where it is while it runs: FILE with .progress.json (or --progress; sim progress.ts), and a
-// chunk stuck far past its fellows ends the tool with exit 3 and the command that plays it alone.
+// chunk stuck far past its fellows ends the tool with exit 3 and the command that plays it alone. Changed only, as the
+// census is (bin/census.ts; src/standing.ts): an arm of the result at FILE whose cards and shared content stand is kept.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
-import { DiskCache, GROWTH_SIZES, Pool, censusDeck, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, playArms, renderGrowth, rewardPool, startOf } from "../src/index.ts";
+import { ArmStander, DiskCache, GROWTH_SIZES, Pool, censusDeck, contentParts, growthAgainst, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, renderGrowth, rewardPool, runsPlayed, startOf, wasOf } from "../src/index.ts";
 import type { CensusMeasured, GrowthMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import { progressPath } from "@yard/sim";
@@ -68,10 +70,15 @@ const act = Math.min(LIMITS["growth.act"].value, game.content.acts.length);
 const engineCards = engineOf(game, starter);
 const t0 = performance.now();
 console.log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} runs an arm on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); act ${act}'s boss read; table: ${tableSaid}; ${workers} workers`);
-const arms = await measureOn(pool, playArms({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec }))));
+const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
+const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : null;
+const stand = new ArmStander({ tool: "growth", mode: has("--full") ? "full" : "changed", parts: contentParts(game), engine, players: players_, was: wasOf(out, "discover:growth", gameName), ...(was === null ? {} : { wasParts: contentParts(was) }), against: growthAgainst, now: new Date().toISOString() });
+const arms = await measureOn(pool, stand.play({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec }))));
+const making = stand.making("arm");
+for (const l of making.lines) console.log(l);
 const result: GrowthMeasured = {
   tool: "discover:growth",
-  game: isId ? gameArg : `${ref.module}#${ref.export}`,
+  game: gameName,
   contentHash: hash,
   engineHash: engine,
   playerHash: players_,
@@ -84,14 +91,15 @@ const result: GrowthMeasured = {
   live,
   engine: engineCards,
   arms,
-  spent: { runs: arms.reduce((n, a) => n + a.runs.length, 0), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
+  spent: { runs: runsPlayed(arms, making), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
+  making,
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify({ ...result, arms: packArms(result.arms) })}\n`);
 const judged = judgeGrowth(result);
 writeFileSync(out.replace(/\.json$/, ".md"), renderGrowth(result, judged));
 const summary = flag("--summary");
-if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:growth", file: out, threadHours: result.spent.threadHours, pays: !judged.fails, beats: judged.drafters.filter((d) => d.beats).map((d) => d.drafter) })}\n`);
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:growth", file: out, threadHours: result.spent.threadHours, pays: !judged.fails, beats: judged.drafters.filter((d) => d.beats).map((d) => d.drafter), making })}\n`);
 console.log(`growth: wrote ${out} and its .md; ${result.spent.runs} runs, ${result.spent.threadHours} thread-hours, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 await pool.close();
 process.exit(0);

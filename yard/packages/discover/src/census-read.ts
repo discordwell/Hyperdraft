@@ -19,6 +19,8 @@ import type { Difficulty, Game } from "@yard/core";
 import { modulesOf } from "@yard/core";
 import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
 import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreBy, scoreOf, wonOf } from "./census.ts";
+import type { ArmStander } from "./arm-standing.ts";
+import type { Making } from "./standing.ts";
 import type { Pool } from "./pool.ts";
 import type { Est } from "./stats.ts";
 import { moduleScalesOf, scalersOf, touching } from "./scalers.ts";
@@ -52,6 +54,8 @@ export type CensusMeasured = {
   readonly scalers?: readonly string[];
   readonly arms: readonly ArmResult[];
   readonly spent: { readonly runs: number; readonly threadHours: number };
+  /** How its arms were come by: made on this content, or kept from the result it replaced (standing.ts). */
+  readonly making?: Making;
 };
 
 /** The starter's engine: its scalers by the modules' statement and the starter's cards that touch what they count. */
@@ -85,6 +89,8 @@ export type CensusInput = {
   readonly parts?: { readonly file: string; readonly names: readonly CensusPart[] };
   /** The game's routes (the routes measure's: each scaler with the partners it names), the decks a card is meant for. */
   readonly routes?: readonly CensusRoute[];
+  /** Keeps each arm of the result this one replaces where what it rests on stands (arm-standing.ts); absent, plays all. */
+  readonly stand?: ArmStander;
   readonly log: (line: string) => void;
 };
 
@@ -120,6 +126,9 @@ export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty
   });
 }
 
+/** The arms asked, each kept or played where the input keeps them (`stand`), else played. */
+const armsOf = (x: CensusInput, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec }[]): Promise<ArmResult[]> => (x.stand === undefined ? playArms(x, arms) : x.stand.play(x, arms));
+
 const plain = (player: string, what: string, added: readonly string[]): CensusArm => ({ id: armId(player, what), player, added, draft: "none", dealAny: [] });
 
 /** The census: base, dead and every card for each player; then each card a first-hand rule reached, dealt as any other, for the first player. */
@@ -131,7 +140,7 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
     ...x.cards.map((c) => ({ arm: plain(p.name, `card:${c}`, [c]), bot: p.spec })),
   ]);
   x.log(`census: ${want.length} arms of ${x.runs} runs (${x.players.map((p) => p.name).join(", ")}; ${x.cards.length} cards)`);
-  const arms = await playArms(x, want);
+  const arms = await armsOf(x, want);
   const byId = new Map(arms.map((a) => [a.arm.id, a] as const));
   // Each card a first-hand rule moved up: the starter's in the base arm, each read card in its own arm.
   const base = byId.get(armId(first.name, "base"))!;
@@ -175,7 +184,7 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
     : [];
   if (offers.length > 0) x.log("census: a module offers what the player may leave; 2 arms read the first player taking every offer and leaving every one");
   const more = [...again, ...parts, ...meant, ...grown, ...offers];
-  return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
+  return [...arms, ...(more.length === 0 ? [] : await armsOf(x, more))];
 }
 
 /**
@@ -462,6 +471,13 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
   const L: string[] = [];
   L.push(`# The dud census: ${m.game}`, "");
   L.push(`${m.difficulty}, ${m.seeds.runs} runs an arm on ${m.seeds.pool} seeds from ${m.seeds.from}, paired by seed; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above ${line.pay} (census.pay-line), unless it feeds the run (LN81).`, "");
+  if (m.making !== undefined) L.push("## How these readings were made", "", ...m.making.lines.map((l) => `- ${l}`), "");
+  // A reading kept from an earlier content says so beside its card: a standing reading is never shown as fresh.
+  const onOf = new Map(m.arms.flatMap((a) => (a.read === undefined || a.read.on === m.contentHash ? [] : [[a.arm.id, a.read] as const])));
+  const standing = (player: string, card: string): string => {
+    const r = onOf.get(armId(player, `card:${card}`));
+    return r === undefined ? "" : ` (read on content ${r.on}${r.at === "" ? "" : ` of ${r.at.slice(0, 10)}`})`;
+  };
   L.push("## The players and the price of a place", "");
   for (const p of j.players) L.push(`- ${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run, ${est(p.priceWins, f1)} points of runs won; ${p.capped} runs of all its arms stalled (scored as they stood)`);
   L.push("", `The starter's engine as the modules state it: ${m.engine.length === 0 ? "none" : m.engine.join(", ")}.`, "");
@@ -470,7 +486,7 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
   for (const p of m.players) {
     L.push(`## ${p.name}`, "", "| Card | Pay | Runs won | Verdict | Why |", "|---|---|---|---|---|");
     for (const c of j.cards.filter((x) => x.player === p.name).sort((a, b) => a.pay.mean - b.pay.mean))
-      L.push(`| ${c.name} | ${est(c.pay)} | ${est(c.payWins, f1)} | ${c.verdict}${c.feeds === null ? "" : ` (act ${c.feeds.act}: raises ${est(c.feeds.raises)})`} | ${whyOf(c)} |`);
+      L.push(`| ${c.name}${standing(p.name, c.card)} | ${est(c.pay)} | ${est(c.payWins, f1)} | ${c.verdict}${c.feeds === null ? "" : ` (act ${c.feeds.act}: raises ${est(c.feeds.raises)})`} | ${whyOf(c)} |`);
     L.push("");
   }
   L.push("## A card whose pay changes sign between the players", "");

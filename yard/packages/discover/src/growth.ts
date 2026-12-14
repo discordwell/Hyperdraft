@@ -19,6 +19,7 @@ import type { ArmResult, CensusArm, Drafter } from "./census.ts";
 import { CENSUS_DEAD, pairBy, scoreBy, scoreOf, wonOf } from "./census.ts";
 import type { CensusPlayer } from "./census-read.ts";
 import { armId } from "./census-read.ts";
+import type { Making } from "./standing.ts";
 import type { Est } from "./stats.ts";
 import { rng } from "./stats.ts";
 
@@ -44,6 +45,8 @@ export type GrowthMeasured = {
   readonly engine: readonly string[];
   readonly arms: readonly ArmResult[];
   readonly spent: { readonly runs: number; readonly threadHours: number };
+  /** How its arms were come by (standing.ts). */
+  readonly making?: Making;
 };
 
 export const DRAFTERS = ["none", "first", "random", "table"] as const;
@@ -116,6 +119,7 @@ const e = (x: Est, f: (n: number) => string): string => `${f(x.mean)} [${f(x.lo)
 export function renderGrowth(m: GrowthMeasured, j: GrowthJudged): string {
   const L: string[] = [`# Whether taking cards pays: ${m.game}`, ""];
   L.push(`${m.difficulty}, ${m.seeds.runs} runs an arm on ${m.seeds.pool} seeds from ${m.seeds.from}, paired by seed, by ${m.players[0]!.name} (${m.players[0]!.what}); content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. Read by act ${j.act}'s boss: the run as it stood at that act's end. The table drafter's worths: ${m.table}.`, "");
+  if (m.making !== undefined) L.push("## How these readings were made", "", ...m.making.lines.map((l) => `- ${l}`), "");
   L.push(`| Drafter | By act ${j.act}'s end, against taking none | Act ${j.act}'s boss beaten | Against taking none | Whole run against none | Runs won |`, "|---|---|---|---|---|---|");
   for (const d of j.drafters) L.push(`| ${d.drafter} | ${d.drafter === "none" ? "" : e(d.byEnd, f2)} | ${d.beaten}% | ${d.drafter === "none" ? "" : e(d.boss, f1)} | ${d.drafter === "none" ? "" : e(d.score, f2)} | ${d.won}% |`);
   L.push("", j.fails ? "No drafter beats taking none by the act's end: growing the deck does not pay." : `Growing pays: ${j.drafters.filter((d) => d.beats).map((d) => d.drafter).join(", ")} beat taking none.`, "");
