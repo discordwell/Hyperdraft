@@ -27,7 +27,7 @@ export type ToolChunk = {
   readonly measure: true;
   /** Its result's base name in the game's lab folder: its job is priced by its last finished run there (cmd/job.ts `lab`). */
   readonly lab: string;
-  /** Its tool takes `--full` (a stage's first full measure, LN377; jobs/gate.ts): the lab tools do; a tool that refuses an unknown flag is not given it. */
+  /** Its tool takes `--full` (a stage's first full measure, LN377; jobs/gate.ts): every measure's tool does today; a tool that refuses an unknown flag is not given it. */
   readonly full?: true;
 };
 
@@ -85,7 +85,7 @@ export function endsChunk(game: string, runs: string | null, flags: readonly str
   if (bin === null) return null;
   const file = join(runs ?? "runs", game, "lab", "fight-ends.json");
   const argv = endsArgv(game, flags, "{workers}", file);
-  return { id: "fight-ends", cmd: [process.execPath, "harness/jobs/ends-chunk.ts", file, "{out}", "--", ...argv.slice(0, argv.indexOf("--out"))], slots: "tool", measure: true, lab: "fight-ends" };
+  return { id: "fight-ends", cmd: [process.execPath, "harness/jobs/ends-chunk.ts", file, "{out}", "--", ...argv.slice(0, argv.indexOf("--out"))], slots: "tool", measure: true, lab: "fight-ends", full: true };
 }
 
 /**
@@ -115,7 +115,7 @@ export function tiersChunk(game: string, runs: string | null): ToolChunk {
  */
 export function causeChunk(game: string, runs: string | null, flags: readonly string[]): ToolChunk {
   const out = runs === null ? join("runs", game, "lab", "player-cause.json") : join(runs, game, "lab", "player-cause.json");
-  return { id: "player-cause", cmd: [process.execPath, "harness/jobs/cause-chunk.ts", "--", ...causeArgv(game, flags, "{workers}", out).slice(1), "--summary", "{out}"], slots: "tool", measure: true, lab: "player-cause" };
+  return { id: "player-cause", cmd: [process.execPath, "harness/jobs/cause-chunk.ts", "--", ...causeArgv(game, flags, "{workers}", out).slice(1), "--summary", "{out}"], slots: "tool", measure: true, lab: "player-cause", full: true };
 }
 
 /**
