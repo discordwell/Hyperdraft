@@ -29,3 +29,4 @@ export * from "./census-read.ts";
 export * from "./growth.ts";
 export * from "./boss.ts";
 export * from "./tiers.ts";
+export * from "./pool-seen.ts";
