@@ -5372,9 +5372,8 @@
     "scope": "game:last-train",
     "alone": "Said of this game's mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.balance-extra-care-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A2's seat, A3's fixer, A5's seat, A6's mid-check, F2's seat and F3's mid-check read their stage's result against it, row by row",
       "told": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance."
     },
     "proposed": []
@@ -5899,9 +5898,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-copyright-notice-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee and W1's lookers read their stage's result against it, row by row",
       "told": "The game carries no notice that a character is someone's copyright."
     },
     "proposed": []
@@ -5963,9 +5961,8 @@
     "scope": "game:only-skating",
     "alone": "This game's style and the session's answer to it.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.copy-eighties-style-declined-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied."
     },
     "proposed": []
@@ -6246,10 +6243,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.refusable-offer-is-good",
-      "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -6294,9 +6289,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A1's verifier, A3's fixer and A4's fixer read their stage's result against it, row by row",
       "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
     },
     "proposed": []
