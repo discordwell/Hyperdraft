@@ -22,6 +22,11 @@
 #                whether the frontend step runs, then exit 0 having run
 #                nothing.
 #
+#   PYTHON       (environment) the interpreter that runs the table's code and
+#                pytest (`$PYTHON -m pytest`). Default python3 from PATH. A
+#                caller whose suite runs in a virtual environment that is not
+#                first on PATH passes its own interpreter here.
+#
 # A changed shared path (the list in is_shared below) escalates the run to
 # full. A changed path under frontend/ adds vitest and the build.
 
@@ -29,6 +34,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 export PYTHONPATH=.
+PY="${PYTHON:-python3}"
 
 BASE="origin/main"
 PLAN=0
@@ -56,7 +62,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ---------- 1. The domain, from the table in tests/conftest.py ----------
-KNOWN=$(python3 -c 'from tests.conftest import DOMAINS; print(" ".join(DOMAINS))')
+KNOWN=$("$PY" -c 'from tests.conftest import DOMAINS; print(" ".join(DOMAINS))')
 if [[ "$DOMAIN" != "full" && " $KNOWN " != *" $DOMAIN "* ]]; then
     echo "  WARN  unknown domain '$DOMAIN' — falling through to 'full'." >&2
     echo "  (Known: full $KNOWN.)" >&2
@@ -112,7 +118,7 @@ fi
 PYTEST_ARGS=(-q)
 NFILES=0
 if [[ "$DOMAIN" != "full" ]]; then
-    FILES=$(python3 -c 'import sys; from tests.conftest import domain_files; print("\n".join(domain_files(sys.argv[1])))' "$DOMAIN")
+    FILES=$("$PY" -c 'import sys; from tests.conftest import domain_files; print("\n".join(domain_files(sys.argv[1])))' "$DOMAIN")
     while IFS= read -r f; do
         [[ -z "$f" ]] && continue
         PYTEST_ARGS+=("$f")
@@ -174,7 +180,7 @@ echo "==> Backend tests ($DOMAIN)..."
 if [[ "$DOMAIN" != "full" && $NFILES -eq 0 ]]; then
     echo "    no test files in '$DOMAIN'"
 else
-    pytest "${PYTEST_ARGS[@]}"
+    "$PY" -m pytest "${PYTEST_ARGS[@]}"
 fi
 
 # ---------- 5. Frontend (only if frontend changed) ----------

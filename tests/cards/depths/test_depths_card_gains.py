@@ -53,11 +53,19 @@ def _ready(vessel) -> None:
 # ``start`` and fires, returning the charges the firing step itself paid.
 # ---------------------------------------------------------------------------
 
+X = 2  # An X card is cast with X=2, paid 1 from each pool when they are level.
+
+
 def _cast(game, me, opp, name, start):
     put(game, me, "Pack Runner", band=DepthBand.MID)
     put(game, opp, "Coastal Raider", band=DepthBand.SURFACE)
     spell = put(game, me, name, ZoneType.HAND)
     me.tc, me.sc = start
+    if parse_charge_cost(spell.characteristics.mana_cost).x_pool:
+        assert start[0] == start[1]
+        ok, message, _ = depths.cast_spell(game, me.id, card_id=spell.id, x=X)
+        assert ok, message
+        return (X // 2, X // 2)
     ok, message, _ = depths.cast_spell(game, me.id, card_id=spell.id)
     assert ok, message
     return _cost(spell.characteristics.mana_cost)
@@ -228,10 +236,6 @@ GAINS = {
     "Silent Service Doctrine": (_vessel_undetected, (0, 1)),
 }
 
-# Cards whose own trigger cannot give the gain for a reason outside the charge path.
-NOT_FIRING = {
-    "Contingency Plan": "its X is read from obj.state.x_value, which nothing sets (DEP-6)",
-}
 
 
 def _gained(game, me, since: int) -> tuple[int, int]:
@@ -256,11 +260,7 @@ def test_every_gain_card_has_a_row():
     assert sorted(GAINS) == GAIN_CARDS
 
 
-@pytest.mark.parametrize("name", [
-    pytest.param(name, marks=pytest.mark.xfail(strict=True, reason=NOT_FIRING[name])) if name in NOT_FIRING
-    else name
-    for name in GAIN_CARDS
-])
+@pytest.mark.parametrize("name", GAIN_CARDS)
 def test_a_gain_card_gains_what_it_prints_and_stops_at_ten(name):
     after, expected, reported, true_change = _fire(name, (4, 4))
     assert after == expected

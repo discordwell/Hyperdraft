@@ -1,35 +1,18 @@
-"""CATS — Archetype-deck tests.
+"""CATS — the served decks: each is legal, and each plays a whole game on the core.
 
-Verifies the 4 tournament archetype decks defined in
-`src.cards.cats.CATS.decks` are well-formed, playable, and that the
-tournament runner in `scripts.play.cats_tournament` produces a result dict.
+The decks are `src.cards.cats.CATS.decks.CATS_DECKS`.
 """
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-# Make repo root importable for the scripts/play module.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 import pytest
 
-from src.cards.cats.CATS.decks import CATS_DECKS
-from src.cards.cats.CATS import COMMANDERS as ALL_COMMANDERS
-from src.engine.cats import (
-    CATS_TOTAL_ROUNDS,
-    check_game_over,
-    finalize_game,
-    setup_cats_player,
-)
-from src.engine.types import CardType, GameState, Player
+import src.engine.cats_core as C
 from src.ai.cats_adapter import CatsAIAdapter
+from src.cards.cats.CATS import COMMANDERS as ALL_COMMANDERS
+from src.cards.cats.CATS.decks import CATS_DECKS
+from src.engine.types import CardType
 
-
-# ---------------------------------------------------------------------------
-# Test 1 — All 4 decks are legal: 30 cards, 1 commander, no banned cards.
-# ---------------------------------------------------------------------------
 
 def test_all_decks_legal():
     """Each registered deck is a (commander, list[30 CardDefinition]) tuple.
@@ -67,65 +50,15 @@ def test_all_decks_legal():
             )
 
 
-# ---------------------------------------------------------------------------
-# Test 2 — Each deck plays a complete game without crashing.
-# ---------------------------------------------------------------------------
-
 @pytest.mark.parametrize("deck_name", list(CATS_DECKS.keys()))
 def test_deck_plays_complete_game(deck_name: str):
-    """The named deck can play a full 9-round game vs itself, no crash."""
-    commander, deck = CATS_DECKS[deck_name]
-
-    state = GameState()
-    state.game_mode = "cats"
-    state.rng_seed = 123 + hash(deck_name) % 1000
-    state.players["p1"] = Player(id="p1", name="P1")
-    state.players["p2"] = Player(id="p2", name="P2")
-    setup_cats_player(state, "p1", list(deck), commander=commander)
-    setup_cats_player(state, "p2", list(deck), commander=commander)
-
-    ai_p1 = CatsAIAdapter("medium"); ai_p1.player_id = "p1"
-    ai_p2 = CatsAIAdapter("medium"); ai_p2.player_id = "p2"
-
-    # Use the tournament's round driver (extracted helper).
-    from scripts.play.cats_tournament import _run_one_round_manual
-
-    rounds_played = 0
-    max_rounds = CATS_TOTAL_ROUNDS * 3
-    while not check_game_over(state) and rounds_played < max_rounds:
-        ok = _run_one_round_manual(state, ai_p1, ai_p2)
-        rounds_played += 1
-        if not ok:
-            break
-
-    assert rounds_played > 0, f"{deck_name}: no rounds played"
-    finalize_game(state)
-    assert state.cats_game_over, f"{deck_name}: game_over not set"
-    assert len(state.cats_final_scores) == 2, (
-        f"{deck_name}: expected 2 final scores, got {len(state.cats_final_scores)}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# Test 3 — The tournament runner exists and produces a result dict.
-# ---------------------------------------------------------------------------
-
-def test_tournament_runner_produces_results():
-    """run_tournament() returns a dict of {(a,b): match_dict} with sane shape."""
-    from scripts.play.cats_tournament import run_tournament
-
-    # 1 game per pairing — fast smoke run.
-    results = run_tournament(games_per_pairing=1)
-
-    deck_names = list(CATS_DECKS.keys())
-    n = len(deck_names)
-    expected_pairings = n * (n - 1) // 2
-    assert len(results) == expected_pairings, (
-        f"expected {expected_pairings} pairings, got {len(results)}"
-    )
-
-    for (a, b), match in results.items():
-        assert a in CATS_DECKS and b in CATS_DECKS
-        assert a in match and b in match and "ties" in match
-        games = match[a] + match[b] + match["ties"]
-        assert games == 1, f"pairing {a} vs {b} expected 1 game, got {games}"
+    """The named deck plays a whole 9-round game against itself on the core, medium bots on both seats."""
+    deck = CATS_DECKS[deck_name]
+    state = C.new_game((deck, deck), 123 + sorted(CATS_DECKS).index(deck_name))
+    bots = (CatsAIAdapter("medium", seat=0), CatsAIAdapter("medium", seat=1))
+    while (turn := C.to_move(state)) is not None:
+        step = C.apply(state, bots[turn[0]].choose(state))
+        assert step.ok, step.reason
+        state = step.state
+    assert (state.phase, state.round) == (C.OVER, C.ROUNDS + 1), deck_name
+    assert C.outcome(state) is not None

@@ -263,7 +263,8 @@ class FinanceModeAdapter(ModeAdapter):
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Phase, dark pool, derivative desks, the priority stack, an open
-        response window, and in ``mode_state`` an open block prompt."""
+        response window, and in ``mode_state`` an open block prompt and the
+        attached Derivatives' hosts."""
         tm = session.game.turn_manager
         finance_phase = tm.fin_turn_state.phase.name if hasattr(tm, "fin_turn_state") else None
         turn_data: dict = {}
@@ -303,9 +304,15 @@ class FinanceModeAdapter(ModeAdapter):
             "finance_stack": stack,
             "finance_pending_response": pending_response,
         }
+        mode_state: dict[str, Any] = {}
         combat = _block_prompt(tm)
         if combat is not None:
-            fields["mode_state"] = {"finance_combat": combat}
+            mode_state["finance_combat"] = combat
+        attachments = _attachments(game_state)
+        if attachments:
+            mode_state["finance_attachments"] = attachments
+        if mode_state:
+            fields["mode_state"] = mode_state
         return fields
 
 
@@ -337,6 +344,26 @@ def _timeout_answer(choice: Any) -> list[Any]:
         else:
             answer.append(option)
     return answer
+
+
+def _attachments(game_state: Any) -> dict[str, str]:
+    """Each Derivative on the battlefield whose host is on the battlefield,
+    mapped to that host's id. Attachment is public, so every viewer gets it."""
+    from src.engine.types import CardType
+
+    battlefield = game_state.zones.get("battlefield")
+    if battlefield is None:
+        return {}
+    on_field = set(battlefield.objects)
+    hosts = {}
+    for oid in battlefield.objects:
+        obj = game_state.objects.get(oid)
+        if obj is None or CardType.FIN_DERIVATIVE not in obj.characteristics.types:
+            continue
+        host = getattr(obj.state, "attached_to", None)
+        if host in on_field:
+            hosts[oid] = host
+    return hosts
 
 
 def _block_prompt(tm: Any) -> Optional[dict[str, Any]]:

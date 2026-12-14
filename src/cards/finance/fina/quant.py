@@ -32,6 +32,7 @@ from src.engine.types import (
     new_id,
 )
 from src.cards.interceptor_helpers import make_etb_trigger
+from src.cards.finance.fina.rules import arbitrage, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
     make_derivative,
@@ -84,21 +85,6 @@ def _player_leads_traders_strict(state: GameState, player_id: str) -> bool:
     return True
 
 
-# ---------------------------------------------------------------------------
-# Gain Liquidity helper
-# ---------------------------------------------------------------------------
-
-def _gain_liquidity(state: GameState, player_id: str, amount: int) -> None:
-    """Directly increment player's available Liquidity, capped at maximum."""
-    player = state.players.get(player_id)
-    if not player:
-        return
-    player.mana_crystals_available = min(
-        player.mana_crystals_available + amount,
-        player.mana_crystals,
-    )
-
-
 # =============================================================================
 # ARBITRAGE setup factory
 # =============================================================================
@@ -107,8 +93,7 @@ def _make_arbitrage_setup(n: int):
     """Return a setup_interceptors function that grants Arbitrage N on ETB."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
-            if _player_leads_traders_strict(state, obj.controller):
-                _gain_liquidity(state, obj.controller, n)
+            arbitrage(state, obj.controller, n)
             return []
 
         return [make_etb_trigger(obj, effect_fn)]
@@ -310,8 +295,7 @@ def _make_arbitrage_draw_setup(n_arb: int, draw_count: int = 1):
     """ETB: gain N Liquidity if leading, then draw draw_count card(s) if Arbitrage triggered."""
     def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def effect_fn(event: Event, state: GameState) -> list[Event]:
-            if _player_leads_traders_strict(state, obj.controller):
-                _gain_liquidity(state, obj.controller, n_arb)
+            if arbitrage(state, obj.controller, n_arb):
                 return [Event(
                     type=EventType.DRAW,
                     payload={"player": obj.controller, "count": draw_count},
@@ -347,8 +331,7 @@ STATISTICAL_ARB_CLERK = make_trader(
 # --- Factor Model Analyst {2} 1/3 — Arbitrage 1. When Arbitrage triggers, draw a card. ---
 def _factor_model_analyst_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def effect_fn(event: Event, state: GameState) -> list[Event]:
-        if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 1)
+        if arbitrage(state, obj.controller, 1):
             return [Event(
                 type=EventType.DRAW,
                 payload={"player": obj.controller, "count": 1},
@@ -463,7 +446,7 @@ def _pairs_trader_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         # ramp-engine on a creature. Smart Beta Strategist's +1 card on
         # attack is the peer benchmark.
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
 
     attack_interceptor = Interceptor(
@@ -685,10 +668,8 @@ def _cross_sectional_alpha_machine_setup(obj: GameObject, state: GameState) -> l
             if pid != obj.controller:
                 max_opp = max(max_opp, _count_traders(state, pid))
         leads = my_count > max_opp
-        if leads:
-            _gain_liquidity(state, obj.controller, 3)  # Arbitrage 3
-            surplus = my_count - max_opp
-            _gain_liquidity(state, obj.controller, surplus)
+        if leads and arbitrage(state, obj.controller, 3):
+            gain_liquidity_this_turn(state, obj.controller, my_count - max_opp)
         return []
 
     return [make_etb_trigger(obj, effect_fn)]
@@ -709,9 +690,8 @@ CROSS_SECTIONAL_ALPHA_MACHINE = make_trader(
 def _machine_learning_optimizer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def effect_fn(event: Event, state: GameState) -> list[Event]:
         # Arbitrage 3 fires first
-        if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 3)
-        # Draw equal to Arbitrage triggers this game; tracked in turn_data
+        arbitrage(state, obj.controller, 3)
+        # Draw equal to Arbitrage triggers this game (this one counts).
         trigger_count = int(state.turn_data.get(f"fin_arb_triggers_{obj.controller}", 0))
         draw_count = min(4, trigger_count)
         if draw_count > 0:
@@ -830,95 +810,128 @@ INFORMATION_RATIO_ENFORCER = make_order(
     text="Counter target Order or Strategy unless its controller pays {2}.",
     rarity="uncommon",
     resolve=_information_ratio_enforcer_resolve,
+    counters=frozenset({CardType.FIN_ORDER, CardType.FIN_STRATEGY}),
 )
 
 
-# --- Rebalancing Halt {2} — Target Trader cannot attack this turn. Draw a card. ---
+# --- Rebalancing Halt {2} — Tap target Trader. Draw a card. ---
+# Its decks were tuned with the tap (fina/decks.py: "tap Trader + draw"), and a
+# tapped Trader cannot attack or block; the text says the tap (FIN-6).
 def _rebalancing_halt_resolve(event: Event, state: GameState) -> list[Event]:
-    # Bug #17: previously TAP-only; targeted attacker remained in the combat
-    # manager's declared-attackers list and damage still resolved. Now we
-    # ALSO un-declare the attacker (clear it from the combat state and zero
-    # any pending block assignment). Effect: works at instant speed during
-    # the block window.
-    target_id = event.payload.get("target_id")
-    controller = event.payload.get("controller", "")
-    events: list[Event] = []
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.queries import get_power
 
-    if target_id:
-        target_obj = state.objects.get(target_id)
-        # Clear the attacking flag so finance_combat skips it during damage
-        # resolution AND remove it from the turn-state attackers_declared
-        # list so the assertion-based fairness checks see an accurate set.
-        if target_obj is not None:
-            target_obj.state.attacking = False
-        # Reach into the active turn manager (if any) to scrub the attacker
-        # from the declared-attackers list and any pre-recorded block.
-        tm = getattr(state, "turn_manager", None)
-        if tm is None:
-            game = getattr(state, "_game", None)
-            tm = getattr(game, "turn_manager", None) if game is not None else None
-        fin_state = getattr(tm, "fin_turn_state", None) if tm is not None else None
-        if fin_state is not None:
-            if hasattr(fin_state, "attackers_declared"):
-                try:
-                    fin_state.attackers_declared = [
-                        aid for aid in fin_state.attackers_declared
-                        if aid != target_id
-                    ]
-                except Exception:
-                    pass
-            if hasattr(fin_state, "combat_blocks"):
-                try:
-                    fin_state.combat_blocks = {
-                        a: b for a, b in fin_state.combat_blocks.items()
-                        if a != target_id
-                    }
-                except Exception:
-                    pass
-        # Tap the target Trader to prevent attack on subsequent declarations.
-        events.append(Event(
+    controller = event.payload.get("controller") or event.controller
+    source_id = event.payload.get("source_id", "") or event.source or ""
+    draw = [Event(
+        type=EventType.DRAW,
+        payload={"player": controller, "count": 1},
+        source=source_id,
+    )] if controller else []
+
+    bf = state.zones.get("battlefield")
+    traders = [
+        o for oid in (bf.objects if bf else [])
+        if (o := state.objects.get(oid)) is not None
+        and CardType.FIN_TRADER in o.characteristics.types
+    ]
+    if not traders:
+        return draw
+
+    # A bot taps the opponent's untapped Trader with the highest power. With no
+    # opposing Trader the target is one of its own: one already tapped loses
+    # nothing, else the weakest.
+    def rank(o: GameObject):
+        if o.controller != controller:
+            return (1, not o.state.tapped, get_power(o, state))
+        return (0, o.state.tapped, -get_power(o, state))
+    best = max(traders, key=rank)
+
+    def _resolve_handler(choice, selected, st):
+        tid = selected[0] if selected else best.id
+        if isinstance(tid, dict):
+            tid = tid.get("id") or tid.get("target_id")
+        return [Event(
             type=EventType.TAP,
-            payload={"object_id": target_id},
-            source=event.payload.get("source_id", ""),
-        ))
-    if controller:
-        events.append(Event(
-            type=EventType.DRAW,
-            payload={"player": controller, "count": 1},
-            source=event.payload.get("source_id", ""),
-        ))
-    return events
+            payload={"object_id": tid or best.id},
+            source=source_id,
+            controller=controller,
+        )]
+
+    return create_choice_and_resolve(
+        state,
+        choice_type="target",
+        player_id=controller,
+        prompt="Choose a Trader to tap",
+        options=[
+            {
+                "id": t.id,
+                "label": t.name,
+                "description": f"P/T {get_power(t, state)}/{t.characteristics.toughness or 0}",
+            }
+            for t in traders
+        ],
+        source_id=source_id,
+        handler=_resolve_handler,
+        heuristic_pick=[best.id],
+    ) + draw
 
 
 REBALANCING_HALT = make_order(
     name="Rebalancing Halt",
     cost="{2}",
-    text="Target Trader cannot attack this turn. Draw a card.",
+    text="Tap target Trader. Draw a card.",
     rarity="common",
     resolve=_rebalancing_halt_resolve,
 )
 
 
-# --- Efficient Frontier {3} — Prevent all damage to target Trader you control until end of Trading Session. ---
+# --- Efficient Frontier {2} — Prevent all damage to target Trader you control this turn. ---
+# A turn flag the Finance system interceptor reads (finance._register_damage_prevention).
+# FIN-6: it read "until end of Trading Session"; nothing read its
+# TEMPORARY_EFFECT, and the flag lasts the turn.
 def _efficient_frontier_resolve(event: Event, state: GameState) -> list[Event]:
-    target_id = event.payload.get("target_id")
-    if not target_id:
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    controller = event.payload.get("controller") or event.controller
+    source_id = event.payload.get("source_id", "") or event.source or ""
+    bf = state.zones.get("battlefield")
+    mine = [
+        o for oid in (bf.objects if bf else [])
+        if (o := state.objects.get(oid)) is not None
+        and o.controller == controller
+        and CardType.FIN_TRADER in o.characteristics.types
+    ]
+    if not mine:
         return []
-    return [Event(
-        type=EventType.TEMPORARY_EFFECT,
-        payload={
-            "object_id": target_id,
-            "effect": "damage_prevention",
-            "duration": "end_of_turn",
-        },
-        source=event.payload.get("source_id", ""),
-    )]
+    # A bot shields its Trader with the most damage on it, then the strongest.
+    best = max(mine, key=lambda o: (o.state.damage, o.characteristics.power or 0))
+
+    def _resolve_handler(choice, selected, st):
+        tid = selected[0] if selected else best.id
+        if isinstance(tid, dict):
+            tid = tid.get("id") or tid.get("target_id")
+        st.turn_data[f"fin_damage_prevented_{tid or best.id}"] = True
+        return []
+
+    return create_choice_and_resolve(
+        state,
+        choice_type="target",
+        player_id=controller,
+        prompt="Choose one of your Traders; prevent all damage to it this turn",
+        options=[{"id": t.id, "label": t.name,
+                  "description": f"P/T {t.characteristics.power or 0}/{t.characteristics.toughness or 0}"}
+                 for t in mine],
+        source_id=source_id,
+        handler=_resolve_handler,
+        heuristic_pick=[best.id],
+    )
 
 
 EFFICIENT_FRONTIER = make_order(
     name="Efficient Frontier",
     cost="{2}",  # rebalance: removal cost-cut {3} → {2} (prevent-damage trick should be cheap)
-    text="Prevent all damage to target Trader you control until end of Trading Session.",
+    text="Prevent all damage to target Trader you control this turn.",
     rarity="uncommon",
     resolve=_efficient_frontier_resolve,
 )
@@ -1018,6 +1031,7 @@ REGIME_CHANGE_DETECTION = make_order(
     text="Counter target Strategy.",
     rarity="uncommon",
     resolve=_regime_change_detection_resolve,
+    counters=frozenset({CardType.FIN_STRATEGY}),
 )
 
 
@@ -1040,7 +1054,10 @@ def _liquidity_provision_resolve(event: Event, state: GameState) -> list[Event]:
     if rng is None:
         rng = random
     amount = 3 if rng.random() < 0.5 else 2
-    _gain_liquidity(state, controller, amount)
+    # Its text caps it: "(Cannot exceed your Liquidity maximum.)"
+    player = state.players.get(controller)
+    if player is not None:
+        player.mana_crystals_available = min(player.mana_crystals_available + amount, player.mana_crystals)
     return []
 
 
@@ -1069,7 +1086,7 @@ def _risk_adjusted_return_resolve(event: Event, state: GameState) -> list[Event]
     )
     gain = max(0, min(4, my_count - max_opp))
     if gain > 0:
-        _gain_liquidity(state, controller, gain)
+        gain_liquidity_this_turn(state, controller, gain)
     return []
 
 
@@ -1225,7 +1242,7 @@ PORTFOLIO_DIVERSIFIER = make_asset(
 def _sharpe_ratio_monitor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def pm_effect(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
         return []
 
     return [_make_pre_market_interceptor(obj, pm_effect)]
@@ -1299,7 +1316,7 @@ BACKTESTING_ENGINE = make_asset(
 def _systematic_alpha_engine_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def pm_effect(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 2)
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return []
 
     return [_make_pre_market_interceptor(obj, pm_effect)]
@@ -1359,7 +1376,7 @@ LIVE_PL_DASHBOARD = make_asset(
 def _quant_lab_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def pm_effect(event: Event, state: GameState) -> list[Event]:
         if _player_leads_traders_strict(state, obj.controller):
-            _gain_liquidity(state, obj.controller, 2)
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return []
 
     return [_make_pre_market_interceptor(obj, pm_effect)]
@@ -1497,7 +1514,7 @@ def _signal_processing_rig_setup(obj: GameObject, state: GameState) -> list[Inte
             return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
         if _player_leads_traders_strict(state, obj.controller):
             # Arbitrage 1: gain 1 Liquidity
-            _gain_liquidity(state, obj.controller, 1)
+            gain_liquidity_this_turn(state, obj.controller, 1)
             # Remove 1 damage from host
             host = state.objects.get(host_id)
             if host:

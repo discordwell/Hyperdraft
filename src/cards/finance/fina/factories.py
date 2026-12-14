@@ -11,6 +11,7 @@ through the trigger ``dark_pool_setup`` registers.
 
 from __future__ import annotations
 
+import re
 from typing import Callable, Optional
 
 from src.engine.types import (
@@ -61,6 +62,13 @@ def _card(
     )
 
 
+def _prints_alpha_strike(text: str) -> bool:
+    """A sentence of the text is "Alpha Strike.", or names this Trader's own
+    Alpha Strike bonus ("Alpha Strike bonus is +4/+0 for this Trader.")."""
+    sentences = re.split(r"(?<=\.)\s+", text.strip())
+    return any(s == "Alpha Strike." or s.startswith("Alpha Strike bonus is") for s in sentences)
+
+
 def make_trader(
     name: str,
     cost: str,
@@ -71,9 +79,13 @@ def make_trader(
     rarity: str,
     setup_interceptors: Optional[SetupFn] = None,
 ) -> CardDefinition:
-    return _card(name, cost, CardType.FIN_TRADER, text=text, rarity=rarity,
-                 power=power, toughness=toughness,
-                 setup_interceptors=setup_interceptors)
+    """A Trader. ``_alpha_strike`` records whether its text prints Alpha Strike
+    (``rules.has_alpha_strike`` reads it)."""
+    cd = _card(name, cost, CardType.FIN_TRADER, text=text, rarity=rarity,
+               power=power, toughness=toughness,
+               setup_interceptors=setup_interceptors)
+    cd._alpha_strike = _prints_alpha_strike(text)
+    return cd
 
 
 def make_order(
@@ -86,12 +98,20 @@ def make_order(
     setup_interceptors: Optional[SetupFn] = None,
     dark_pool: bool = False,
     dark_pool_consumer: bool = False,
+    counters: frozenset[CardType] = frozenset(),
+    opponents_trading_session_only: bool = False,
 ) -> CardDefinition:
-    """An Order. ``dark_pool_consumer`` cannot be cast while the Dark Pool slot is empty."""
+    """An Order. ``dark_pool_consumer`` cannot be cast while the Dark Pool slot
+    is empty. ``counters`` names the card types a counter counters: it is cast
+    only in response to one of them. ``opponents_trading_session_only``: cast
+    only in response, in the opponent's Trading Session. The turn manager
+    reads both (``FinanceTurnManager._order_refusal``)."""
     cd = _card(name, cost, CardType.FIN_ORDER, text=text, rarity=rarity,
                resolve=resolve, setup_interceptors=setup_interceptors)
     cd._dark_pool = dark_pool
     cd._dark_pool_consumer = dark_pool_consumer
+    cd._counters = frozenset(counters)
+    cd._opponents_trading_session_only = opponents_trading_session_only
     return cd
 
 
@@ -138,9 +158,14 @@ def make_derivative(
     text: str,
     rarity: str,
     setup_interceptors: Optional[SetupFn] = None,
+    grants_alpha_strike: bool = False,
 ) -> CardDefinition:
-    return _card(name, cost, CardType.FIN_DERIVATIVE, text=text, rarity=rarity,
-                 setup_interceptors=setup_interceptors)
+    """A Derivative. ``grants_alpha_strike``: the Trader it is attached to has
+    Alpha Strike (``rules.has_alpha_strike``)."""
+    cd = _card(name, cost, CardType.FIN_DERIVATIVE, text=text, rarity=rarity,
+               setup_interceptors=setup_interceptors)
+    cd._grants_alpha_strike = grants_alpha_strike
+    return cd
 
 
 def dark_pool_setup(

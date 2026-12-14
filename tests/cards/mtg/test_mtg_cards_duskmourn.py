@@ -29,7 +29,6 @@ def test_get_out_counters_a_creature_spell_or_saves_two_of_yours():
     t.cast(t.card(DSK, "Get Out", ZoneType.HAND))
     offered = []
     with play(t.game):
-        t.resolve(answers=[[1], lambda c: offered.extend(o["id"] for o in c.options) or [mine[0].id],
-                           [mine[1].id]])
-    assert set(offered) == {m.id for m in mine}  # only yours
+        t.resolve(answers=[[1], lambda c: offered.extend(o["id"] for o in c.options) or [m.id for m in mine]])
+    assert set(offered) == {m.id for m in mine}  # only yours, both in one pick
     assert all(m.zone == ZoneType.HAND for m in mine)

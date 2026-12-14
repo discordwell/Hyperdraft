@@ -37,7 +37,6 @@ export function DepthsGameView() {
     isMyTurn,
     canPlayCard,
     canUseVessel,
-    canIntercept,
     playCard,
     dive,
     surface,
@@ -159,7 +158,6 @@ export function DepthsGameView() {
           isMyTurn={isMyTurn()}
           canPlayCard={canPlayCard}
           canUseVessel={canUseVessel}
-          canIntercept={canIntercept}
           onPlayCard={playCard}
           onDive={dive}
           onSurface={surface}

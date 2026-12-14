@@ -99,6 +99,7 @@ def build(p1: dict, p2: Optional[dict] = None, *, turn: int = 3, phase: str = co
     state.temps = []
     state.deathclock = deathclock
     state.result = None
+    state.waiting, state.choice = [], None
     return Position(state, ids)
 
 
@@ -124,11 +125,31 @@ def do(state: core.State, kind: str, source: Optional[str] = None, **fields) -> 
     return result
 
 
+def labels(state: core.State) -> list[str]:
+    """The labels of the actions the pending seat has, in order."""
+    return [a.label for a in actions(state)]
+
+
+def choose(state: core.State, label: str) -> core.Result:
+    """Answer the waiting choice with the option of this label; it must be accepted."""
+    found = [a for a in actions(state) if a.kind == "choose" and a.label == label]
+    assert len(found) == 1, f"{len(found)} choices are labelled {label!r}: {labels(state)}"
+    result = core.apply(state, found[0])
+    assert result.ok, result.reason
+    return result
+
+
 def end_phases(state: core.State, n: int = 1) -> None:
-    """Answer the next `n` decisions with the plainest choice: end the phase, take the refill, no attack, no blocks."""
+    """Answer the next `n` decisions with the plainest choice: end the phase, take the refill, no attack, no blocks,
+    a choice's first option (which does nothing, where the choice may)."""
     plain = {"main": "end_phase", "refill": "take_refill", "attack": "confirm_attack", "block": "confirm_blocks"}
     for _ in range(n):
-        do(state, plain[core.pending(state).kind])
+        p = core.pending(state)
+        if p.kind == "choice":
+            result = core.apply(state, core.legal_actions(state, p.seat)[0])
+            assert result.ok, result.reason
+        else:
+            do(state, plain[p.kind])
 
 
 def zone(state: core.State, oid: str) -> str:

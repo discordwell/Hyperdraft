@@ -362,8 +362,10 @@ def _call(game: Any, pid: str, action: dict) -> tuple[bool, str, list]:
     if kind == "draw":
         return scp.draw_action(game, pid)
     if kind == "play":
-        if placement is None or placement == "new_cell":
+        if placement is None:
             return scp.play_card(game, pid, source)
+        if placement == "new_cell":
+            return scp.play_card(game, pid, source, target=("new",))
         if placement.startswith("cell:"):
             return scp.play_card(game, pid, source, cell_id=_target(placement)[1])
         return scp.play_card(game, pid, source, target=_target(placement))

@@ -235,7 +235,7 @@ def _candy_table(turn: int, stage2: bool = True):
     candy = table.card(RARE_CANDY, ZoneType.HAND)
     if stage2:
         table.card(BLASTOISE_EX, ZoneType.HAND)
-    table.card(WARTORTLE, ZoneType.LIBRARY)  # Rare Candy's pair rule finds the Stage 1 in the game
+    table.card(WARTORTLE, ZoneType.LIBRARY)  # not needed: Rare Candy reads the line from the card definitions
     return table, squirtle, candy
 
 

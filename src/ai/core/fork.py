@@ -230,7 +230,12 @@ def state_digest(game: Game, facts: dict[str, Any] | None = None) -> str:
 
     In order: life, armor and counters per player in seat order; every zone, by
     key with each player id replaced by its seat index, as its cards in order
-    (name, damage, counters, tapped); the interceptor and event-log counts.
+    (name, damage, counters, tapped, owner's seat, controller's seat); the
+    interceptor and event-log counts. A card's owner and controller are written
+    as seat indexes, like the zone keys, so a card of seat 0 and the same card
+    of seat 1 differ even when it is the only owned card in the game. A card
+    with no ``controller`` field is controlled by its owner; an owner or
+    controller that is not a player id is written as it is.
 
     ``facts`` is the port's ``facts(game)``: the game's own state that objects
     and zones do not hold. With none (None or ``{}``) the digest is the one
@@ -253,7 +258,7 @@ def state_digest(game: Game, facts: dict[str, Any] | None = None) -> str:
     for key, zone in state.zones.items():
         for pid, index in seat_index.items():
             key = key.replace(pid, index)
-        zones.append([key, [_card(state, oid) for oid in zone.objects]])
+        zones.append([key, [_card(state, oid, seat_index) for oid in zone.objects]])
     zones.sort(key=lambda entry: entry[0])
     value = [players, zones, len(state.interceptors), len(state.event_log)]
     if not facts:
@@ -266,11 +271,13 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def _card(state: Any, oid: str) -> list[Any]:
+def _card(state: Any, oid: str, seat_index: dict[str, str]) -> list[Any]:
     obj = state.objects.get(oid)
     if obj is None:
         return [oid]
-    return [obj.name, obj.state.damage, _sorted_counters(obj.state.counters), obj.state.tapped]
+    controller = getattr(obj, "controller", obj.owner)
+    return [obj.name, obj.state.damage, _sorted_counters(obj.state.counters), obj.state.tapped,
+            seat_index.get(obj.owner, obj.owner), seat_index.get(controller, controller)]
 
 
 def _sorted_counters(counters: dict[Any, int] | None) -> dict[str, int]:

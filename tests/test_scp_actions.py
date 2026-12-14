@@ -9,18 +9,19 @@ from __future__ import annotations
 import ast
 import asyncio
 import dataclasses
-import hashlib
 import json
 import os
 import random
-import statistics
 import subprocess
 import sys
 import time
 from collections import Counter
+from copy import deepcopy
 from pathlib import Path
+from typing import NamedTuple
 
-from src.ai.core.fork import fork, game_ids, redeal_pools, renumber, state_digest
+from src.ai.core.fork import fork, game_ids, redeal_pools, state_digest
+from src.ai.scp.port import PORT
 from src.ai.scp_adapter import DispatchSCPAIAdapter, SCPAIAdapter
 from src.cards.scp import decks as D
 from src.cards.scp import foundation as F
@@ -136,8 +137,8 @@ def act(g, seat, kind, card=None, place=None):
 
 
 def scp_digest(g) -> str:
-    value = [state_digest(g), renumber(A.state_facts(g), game_ids(g))]
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    """The digest the planner merges SCP positions by: the shared state with SCP's facts, one walk."""
+    return state_digest(g, PORT.facts(g))
 
 
 def enabled(g, seat):
@@ -564,6 +565,18 @@ def test_one_rng_seed_replays_the_same_games_under_any_hash_seed_and_global_rand
 
 
 # --------------------------------------------------------------------------- 2f fork
+def test_scp_digest_tells_which_seat_is_active():
+    """A fork that differs only in the active seat digests differently: the facts' player ids are
+    renumbered in the same walk as the players', so each keeps its seat."""
+    g, _fid, iid = new_game(rng_seed=3)
+    A.start(g)
+    other = fork(g)
+    other.state.active_player = iid
+
+    assert g.state.active_player != iid
+    assert scp_digest(g) != scp_digest(other)
+
+
 def _object_ids(g):
     s = g.state
     return ({id(o) for o in s.objects.values()} | {id(z) for z in s.zones.values()}
@@ -576,7 +589,42 @@ def _play_until(g, rng, done):
         assert ok, reason
 
 
+FORK_LIMIT_MS = 15
+"""PLAN §5: a game whose fork takes over 15 ms at turn 8 gets its own fork before its bot."""
+
+
+class ForkCost(NamedTuple):
+    """The best of n timings, in ms."""
+    fork_ms: float
+    deep_copy_ms: float
+    fork_cpu_ms: float
+
+
+def fork_cost(g, n: int = 7) -> ForkCost:
+    """The best of ``n`` timings of a fork of ``g`` and of a deep copy of the same
+    game, taken in turn so load on the machine slows both alike, and the fork's CPU
+    time in this thread, which the time the machine gives other work leaves out."""
+    forks, copies, cpu = [], [], []
+    for _ in range(n):
+        t, c = time.perf_counter(), time.thread_time()
+        fork(g)
+        cpu.append((time.thread_time() - c) * 1000)
+        forks.append((time.perf_counter() - t) * 1000)
+        t = time.perf_counter()
+        deepcopy(g)
+        copies.append((time.perf_counter() - t) * 1000)
+    return ForkCost(min(forks), min(copies), min(cpu))
+
+
+def assert_fork_is_cheap(cost: ForkCost) -> None:
+    """No slower than a deep copy of the same game, and within PLAN §5's 15 ms in CPU time."""
+    assert cost.fork_ms <= cost.deep_copy_ms, cost
+    assert cost.fork_cpu_ms <= FORK_LIMIT_MS, cost
+
+
 def test_fork_is_independent_and_cheap():
+    """Cheap at turn 8: no slower than a deep copy of the same game timed beside it,
+    and at most 15 ms of CPU time (PLAN §5). A wall-clock bound failed on a loaded machine."""
     g, _fid, _iid = new_game("SCP_sentry_aggro", "SCP_discordwell_gambit", seed=8, rng_seed=8, rng=False)
     A.start(g)
     rng = random.Random(8)
@@ -584,12 +632,8 @@ def test_fork_is_independent_and_cheap():
     for turn in (4, 8, 12):
         _play_until(g, rng, lambda g_, d: g_.state.turn_number >= turn and d.kind == "main")
         assert A.decision(g) is not None, f"game ended before turn {turn}"
-        samples = []
-        for _ in range(5):
-            t = time.perf_counter()
-            copy = fork(g)
-            samples.append((time.perf_counter() - t) * 1000)
-        times[turn] = statistics.median(samples)
+        times[turn] = fork_cost(g)
+        copy = fork(g)
         assert not (_object_ids(copy) & _object_ids(g))
         original = scp_digest(g)
         assert scp_digest(copy) == original
@@ -597,8 +641,9 @@ def test_fork_is_independent_and_cheap():
         _play_until(copy, random.Random(turn), lambda g_, d: g_.state.turn_number >= start_turn + 2)
         assert scp_digest(g) == original
         assert scp_digest(copy) != original
-    print("\nSCP fork ms (median of 5):", {t: round(ms, 2) for t, ms in times.items()})
-    assert times[8] <= 15
+    print("\nSCP fork, deep copy and fork CPU, ms (best of 7):",
+          {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
+    assert_fork_is_cheap(times[8])
 
 
 def test_a_fork_at_a_pending_rez_is_answered_without_touching_the_original():
@@ -645,7 +690,23 @@ def test_with_rng_seed_the_global_random_changes_nothing():
 def test_without_rng_seed_one_global_seed_still_replays():
     assert asyncio.run(_bot_digests(rng_seed=None)) == asyncio.run(_bot_digests(rng_seed=None))
     g, _fid, _iid = new_game()
-    assert scp.game_rng(g.state) is random and getattr(g.state, "_rng", None) is None
+    rng = scp.game_rng(g.state)
+    assert isinstance(rng, random.Random) and rng is g.state._rng and scp.game_rng(g.state) is rng
+
+
+def test_without_rng_seed_the_games_random_steps_ignore_the_global_stream():
+    """The game's first random step makes its RNG (from one global draw); no later step reads the
+    global stream. At the base, three global reseeds before the same damage gave two different pairs."""
+    g, _fid, iid = new_game()
+    scp.game_rng(g.state)
+    discarded = set()
+    for reseed in range(6):
+        copy = fork(g)
+        random.seed(1000 + reseed)
+        hand = set(scp.hand_ids(copy.state, iid))
+        scp.deal_damage(copy, iid, 2)
+        discarded.add(frozenset(hand - set(scp.hand_ids(copy.state, iid))))
+    assert len(discarded) == 1, discarded
 
 
 def test_game_rng_returns_the_rng_redeal_pools_sets():

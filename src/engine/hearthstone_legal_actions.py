@@ -1,4 +1,10 @@
-"""Hidden-info-safe legal actions for Hearthstone Codex mirror playtests."""
+"""Hearthstone's legal list and ``apply_hearthstone_action``, for every caller.
+
+``legal_hearthstone_actions`` lists the moves the one rule
+(``hearthstone_play``) takes now, and ``apply_hearthstone_action`` applies a
+move: a listed action, or a person's move as the turn manager passes it. The
+packet helpers show a seat only what it may see.
+"""
 
 from __future__ import annotations
 
@@ -7,9 +13,10 @@ import hashlib
 import json
 from typing import Any
 
-from src.engine.hearthstone_cost import effective_cost, pricing_modifiers, printed_cost, spend_modifiers
+from src.engine.hearthstone_cost import effective_cost
+from src.engine.hearthstone_play import attack, hero_power_refusal, play_card, play_refusal, use_hero_power
 from src.engine.queries import get_power, get_toughness, has_ability
-from src.engine.types import CardType, Event, EventType, EventStatus, ZoneType
+from src.engine.types import CardType, Event
 
 
 def legal_hearthstone_actions(game, player_id: str) -> list[dict]:
@@ -112,41 +119,29 @@ def deterministic_hearthstone_fallback(game, player_id: str, legal_actions: list
     return max(actions, key=lambda action: (int(action.get("score_hint", 0)), action["id"]))
 
 
-async def apply_hearthstone_action(game, player_id: str, action: dict) -> list[Event]:
-    """Apply a previously validated Hearthstone legal action."""
+async def apply_hearthstone_action(game, player_id: str, action: dict) -> tuple[bool, str, list[Event]]:
+    """Apply one move for ``player_id``: ``(ok, reason, events)``.
+
+    ``action`` is ``{"type", "payload"}``, as the legal list gives it. A refused
+    move changes nothing; ``reason`` is "" when the move is taken.
+    """
     action_type = action.get("type")
     payload = action.get("payload", {})
-    events: list[Event] = []
-
-    if action_type == "HS_END_TURN":
-        return await game.turn_manager.end_turn()
-
-    if action_type == "HS_ATTUNE_CARD":
-        ok = await game.attune_card(player_id, payload.get("card_id"))
-        if ok and hasattr(game.turn_manager, "_check_state_based_actions"):
-            await game.turn_manager._check_state_based_actions()
-        return events
 
     if action_type == "HS_PLAY_CARD":
-        events.extend(await _execute_card_play(game, player_id, payload.get("card_id"), payload.get("targets", [])))
-    elif action_type == "HS_HERO_POWER":
-        ok = await game.use_hero_power(player_id, payload.get("target_id"))
-        if ok:
-            events.append(
-                Event(
-                    type=EventType.HERO_POWER_ACTIVATE,
-                    payload={"player": player_id, "hero_power_id": game.state.players[player_id].hero_power_id},
-                    source=game.state.players[player_id].hero_power_id,
-                )
-            )
-    elif action_type == "HS_ATTACK":
-        combat = getattr(game, "combat_manager", None)
-        if combat:
-            events.extend(await combat.declare_attack(payload.get("attacker_id"), payload.get("target_id")))
-
-    if hasattr(game.turn_manager, "_check_state_based_actions"):
-        await game.turn_manager._check_state_based_actions()
-    return events
+        return play_card(game, player_id, payload.get("card_id"), payload.get("targets") or [])
+    if action_type == "HS_HERO_POWER":
+        return use_hero_power(game, player_id, payload.get("target_id"))
+    if action_type == "HS_ATTACK":
+        return attack(game, player_id, payload.get("attacker_id"), payload.get("target_id"))
+    if action_type == "HS_ATTUNE_CARD":
+        if not await game.attune_card(player_id, payload.get("card_id")):
+            return False, "You cannot attune that card now", []
+        game.turn_manager.check_state_based_actions()
+        return True, "", []
+    if action_type == "HS_END_TURN":
+        return True, "Turn ended", await game.turn_manager.end_turn()
+    return False, "Unknown action", []
 
 
 def public_hearthstone_summary(game) -> dict:
@@ -177,21 +172,14 @@ def _legal_play_card_actions(game, player_id: str) -> list[dict]:
         return []
 
     actions = []
-    board_full = _minion_count(state, player_id) >= 7
     for card_id in list(hand.objects):
         card = state.objects.get(card_id)
         if not card:
             continue
-        if board_full and CardType.MINION in card.characteristics.types:
+        targets = _chosen_spell_targets(card, state, player_id)
+        if play_refusal(game, player_id, card_id, targets) is not None:
             continue
         cost = effective_cost(card, player_id, state)
-        if cost > player.mana_crystals_available:
-            continue
-
-        targets = _chosen_spell_targets(card, state, player_id)
-        if CardType.SPELL in card.characteristics.types and getattr(card.card_def, "requires_target", False):
-            if not targets:
-                continue
 
         tags = ["tempo"]
         if CardType.SPELL in card.characteristics.types:
@@ -250,17 +238,10 @@ def _legal_attune_actions(game, player_id: str) -> list[dict]:
 
 def _legal_hero_power_actions(game, player_id: str) -> list[dict]:
     state = game.state
-    player = state.players.get(player_id)
-    if not player or not player.hero_power_id or player.hero_power_used:
+    if hero_power_refusal(game, player_id) is not None:
         return []
-    hp_obj = state.objects.get(player.hero_power_id)
-    if not hp_obj:
-        return []
-    cost = printed_cost(hp_obj) or 2
-    if player.mana_crystals_available < cost:
-        return []
-    if "summon" in _card_text(hp_obj) and _minion_count(state, player_id) >= 7:
-        return []
+    player = state.players[player_id]
+    hp_obj = state.objects[player.hero_power_id]
 
     tags = ["resource"] if "draw" in _card_text(hp_obj) else ["tempo"]
     if "armor" in _card_text(hp_obj) or "restore" in _card_text(hp_obj):
@@ -295,17 +276,7 @@ def _legal_attack_actions(game, player_id: str) -> list[dict]:
             continue
         for target_id in combat._get_legal_targets(player_id):
             target = state.objects.get(target_id)
-            if not target:
-                continue
-            if not combat._check_taunt_requirement(player_id, target_id):
-                continue
-            if (
-                CardType.MINION in attacker.characteristics.types
-                and attacker.state.summoning_sickness
-                and has_ability(attacker, "rush", state)
-                and not has_ability(attacker, "charge", state)
-                and CardType.HERO in target.characteristics.types
-            ):
+            if not target or combat.attack_refusal(attacker_id, target_id) is not None:
                 continue
 
             attacker_power = _attacker_power(state, attacker)
@@ -338,98 +309,6 @@ def _legal_attack_actions(game, player_id: str) -> list[dict]:
                 }
             )
     return actions
-
-
-async def _execute_card_play(game, player_id: str, card_id: str | None, targets: list[str]) -> list[Event]:
-    state = game.state
-    events: list[Event] = []
-    if not card_id:
-        return events
-    card = state.objects.get(card_id)
-    player = state.players.get(player_id)
-    hand = state.zones.get(f"hand_{player_id}")
-    if not card or not player or not hand or card_id not in hand.objects:
-        return events
-    cost = effective_cost(card, player_id, state)
-    if player.mana_crystals_available < cost:
-        return events
-    if CardType.MINION in card.characteristics.types and _minion_count(state, player_id) >= 7:
-        return events
-
-    priced = pricing_modifiers(card, player_id, state)
-    player.mana_crystals_available -= cost
-    if (
-        CardType.MINION in card.characteristics.types
-        or CardType.WEAPON in card.characteristics.types
-        or CardType.SECRET in card.characteristics.types
-    ):
-        # Secrets share battlefield-entry semantics with weapons: their
-        # `setup_interceptors` register an interceptor gated
-        # ``duration='while_on_battlefield'`` that goes live once the
-        # secret's source object moves into BATTLEFIELD. (See audit
-        # commit 535b7598 — without this branch the SECRET elif chain
-        # silently no-ops: no mana deduction, no hand → battlefield
-        # zone move, no interceptor activation.)
-        # NOTE: Real Hearthstone forbids casting a duplicate active
-        # secret and caps at 5 active secrets per player. The legal-
-        # action generator does not enforce that today — TODO follow-on.
-        zone_event = Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                "object_id": card_id,
-                "from_zone": f"hand_{player_id}",
-                "from_zone_type": ZoneType.HAND,
-                "to_zone": "battlefield",
-                "to_zone_type": ZoneType.BATTLEFIELD,
-            },
-            source=card_id,
-        )
-        if game.pipeline:
-            game.pipeline.emit(zone_event)
-        events.append(zone_event)
-    elif CardType.SPELL in card.characteristics.types:
-        spell_event = Event(
-            type=EventType.SPELL_CAST,
-            payload={"spell_id": card_id, "caster": player_id},
-            source=card_id,
-        )
-        if game.pipeline:
-            game.pipeline.emit(spell_event)
-        events.append(spell_event)
-        card_def = card.card_def
-        if card_def and getattr(card_def, "spell_effect", None):
-            try:
-                if game.pipeline:
-                    game.pipeline.sba_deferred = True
-                for event in card_def.spell_effect(card, state, targets or []):
-                    if game.pipeline:
-                        game.pipeline.emit(event)
-                    events.append(event)
-            finally:
-                if game.pipeline:
-                    game.pipeline.sba_deferred = False
-            if hasattr(game.turn_manager, "_check_state_based_actions"):
-                await game.turn_manager._check_state_based_actions()
-        zone_event = Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                "object_id": card_id,
-                "from_zone": f"hand_{player_id}",
-                "from_zone_type": ZoneType.HAND,
-                "to_zone": f"graveyard_{player_id}",
-                "to_zone_type": ZoneType.GRAVEYARD,
-            },
-            source=card_id,
-        )
-        if game.pipeline:
-            game.pipeline.emit(zone_event)
-        events.append(zone_event)
-
-    player.cards_played_this_turn += 1
-    spend_modifiers(player, priced)
-    if hasattr(game.turn_manager, "_check_state_based_actions"):
-        await game.turn_manager._check_state_based_actions()
-    return events
 
 
 def _chosen_spell_targets(card, state, player_id: str) -> list[str]:
@@ -600,19 +479,6 @@ def _keywords(obj, state) -> list[str]:
         if has_ability(obj, keyword, state):
             kws.add(keyword)
     return sorted(kws)
-
-
-def _minion_count(state, player_id: str) -> int:
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return 0
-    return sum(
-        1
-        for oid in battlefield.objects
-        if oid in state.objects
-        and state.objects[oid].controller == player_id
-        and CardType.MINION in state.objects[oid].characteristics.types
-    )
 
 
 def _attacker_power(state, attacker) -> int:

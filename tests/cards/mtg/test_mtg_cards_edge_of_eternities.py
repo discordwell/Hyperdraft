@@ -123,7 +123,7 @@ def test_archenemys_charm_exiles_regrows_or_pumps():
 
     charm(0, [theirs.id])
     assert theirs.zone == ZoneType.EXILE
-    charm(1, [fallen[0].id], [fallen[1].id])
+    charm(1, [fallen[0].id, fallen[1].id])  # one or two, in one pick
     assert all(c.zone == ZoneType.HAND for c in fallen)
     charm(2, [mine.id])
     assert mine.state.counters.get("+1/+1") == 2 and has_ability(mine, "lifelink", t.state)

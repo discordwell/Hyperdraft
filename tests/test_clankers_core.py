@@ -551,10 +551,61 @@ RENDERED = [
      "Whenever a chassis enters your floor, prevent the next 1 damage that would be dealt to it."),
     (core.Effect(core.HOST_DAMAGED, core.ARMOR, 2),
      "When damage would be dealt to its host while this is ready, prevent up to 2 of it and exhaust this."),
+    # CLK-4
+    (core.Effect(core.DESTROYED, core.RETURN_TO_HAND, condition=core.Condition(kind=core.TRANSIENT)),
+     "When this is destroyed, return a transient card from your scrap heap to your hand."),
+    (core.Effect(core.ENTERS, core.SCRAP_FROM_HAND, then=core.DRAW, then_n=1),
+     "When this enters your floor, you may put a card from your hand into your scrap heap. "
+     "If you do, draw a card."),
+    (core.Effect(core.START_OF_REASSEMBLE, core.SCRAP_FROM_HAND, then=core.GAIN_COMPUTE, then_n=2),
+     "At the start of your Reassemble, you may put a card from your hand into your scrap heap. "
+     "If you do, gain 2 compute."),
+    (core.Effect(core.START_OF_REASSEMBLE, core.DRAW, 1, check=core.Check(core.IF_PLAYED, core.TRANSIENT)),
+     "At the start of your Reassemble, if you played a transient this turn, draw a card."),
+    (core.Effect(core.END_OF_YOUR_TURN, core.DRAW, 1, check=core.Check(core.IF_PLAYED_NONE, core.TRANSIENT)),
+     "At the end of your turn, if you played no transients this turn, draw a card."),
+    (core.Effect(core.RESOLVES, core.DRAW, 2, check=core.Check(core.IF_IN_HEAP, core.TRANSIENT, 3), instead=3),
+     "Draw 2 cards. If 3 or more transients are in your scrap heap, draw 3 cards instead."),
+    (core.Effect(core.STATIC, core.POWER, 2, applies=core.HOST, check=core.Check(core.IF_HOST_DAMAGE, n=4)),
+     "While its host has 4 or more damage, its host has +2 power."),
+    (core.Effect(core.PLAY_TRANSIENT, core.POWER, 1, applies=core.SELF, duration=core.UNTIL_END_OF_TURN),
+     "Whenever you play a transient, this gets +1 power until end of turn."),
+    (core.Effect(core.PLAY_TRANSIENT, core.INTEGRITY, 1, applies=core.HOST, duration=core.UNTIL_END_OF_TURN),
+     "Whenever you play a transient, its host gets +1 integrity until end of turn."),
+    (core.Effect(core.PLAY_TRANSIENT, core.DRAW, 1, condition=core.Condition(kind=core.TRANSIENT,
+                                                                          first_each_turn=True)),
+     "Whenever you play your first transient each turn, draw a card."),
+    (core.Effect(core.PLAY_TRANSIENT, core.DRAW, 1, once_each_turn=True),
+     "Once each turn, when you play a transient, draw a card."),
+    (core.Effect(core.PLAY_TRANSIENT, core.SCRY, 1), "Whenever you play a transient, scry 1."),
+    (core.Effect(core.THIS_ATTACHED, core.SCRY, 1), "Whenever this is attached to a chassis, scry 1."),
+    (core.Effect(core.RESOLVES, core.SCRY, 3), "Scry 3."),
+    (core.Effect(core.HOST_ATTACKS, core.MAY_SCRAP_TOP, condition=core.Condition(kind=core.TRANSIENT),
+                 then=core.DRAW, then_n=1),
+     "Whenever its host attacks, you may put the top card of your library into your scrap heap. "
+     "If it is a transient, draw a card."),
+    (core.Effect(core.HOST_ATTACKS, core.LOCK_ADD_ONS),
+     "Whenever its host attacks, your opponent's add-ons don't ready at their next Boot."),
+    (core.Effect(core.START_OF_BOOT, core.READY_ADD_ON), "At the start of your Boot, ready an exhausted add-on of yours."),
+    (core.Effect(core.START_OF_BOOT, core.GAIN_COMPUTE, 1), "At the start of your Boot, gain 1 compute."),
+    (core.Effect(core.ABSORBS, core.DRAW, 1), "Whenever this prevents damage, draw a card."),
+    (core.Effect(core.ACTIVATED, core.RETURN_TO_HAND, cost=core.Cost(compute=2, exhaust_self=True),
+                 targets=(core.Target((core.TRANSIENT,), zone=core.SCRAP_HEAP),)),
+     "Pay 2 compute, exhaust this: return a target transient card from your scrap heap to your hand."),
+    (core.Effect(core.RESOLVES, core.REMOVE_DAMAGE, targets=(_T,)), "Remove all damage from a target chassis of yours."),
+    (core.Effect(core.RESOLVES, core.DEAL_WEAPON_DAMAGE, targets=(_T, core.Target((core.CHASSIS, core.CORE),
+                                                                                  whose="any"))),
+     "A target chassis of yours deals damage equal to the number of weapons attached to it to a target chassis "
+     "or Core."),
+    (core.Effect(core.RESOLVES, core.NEXT_DISCOUNT, 2, condition=core.Condition(kind=core.TRANSIENT)),
+     "The next transient you play this turn costs 2 less (min 0)."),
+    (core.Effect(core.PRICE, core.SCRAP_COST, 3), "As you play this, pay 3 scrap."),
+    (core.Effect(core.STATIC, core.OWN_BONUSES), "While this is solo, it is a 1/1 plus its own bonuses."),
 ]
 
 
-@pytest.mark.parametrize("effect, text", RENDERED, ids=[f"{e.when}-{e.do}" for e, _ in RENDERED])
+@pytest.mark.parametrize("effect, text", RENDERED,  # "-if" keeps CLK-3's ids as they were
+                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED])
 def test_an_effect_renders_as_its_rules_text(effect, text):
     assert core.effect_text(effect) == text
 
@@ -570,6 +621,9 @@ def test_every_verb_and_trigger_has_a_rendering_check():
      "Reassemble, pay 1 compute: move this from its chassis to another target chassis of yours with room for it."),
     (core.Keyword(core.ARMOR_KEYWORD, 3), "Armor 3.",
      "When damage would be dealt to its host while this is ready, prevent up to 3 of it and exhaust this."),
+    (core.Keyword(core.RETICULATE), "Reticulate.",
+     "At the end of your turn, if you played no transients this turn, draw a card."),
+    (core.Keyword(core.SELF_MOBILE), "Self-Mobile.", "While this is solo, it is a 1/1 plus its own bonuses."),
 ])
 def test_a_keyword_renders_as_its_name_and_its_reminder_from_its_effects(keyword, text, reminder):
     card = core.Card("Test Part", core.WEAPON, "test", keywords=(keyword,))
@@ -600,7 +654,7 @@ def ported_payload() -> SimpleNamespace:
 
 def test_every_ported_card_has_a_behavior_test_for_its_text_and_every_sentence_is_covered():
     payload = ported_payload()
-    assert len(payload.cards) == 48
+    assert len(payload.cards) == 82
     registrations = collect(CARD_TESTS)
     assert {r.key.name for r in registrations} == {c.key.name for c in payload.cards}
     assert census_faults(payload, registrations) == []
@@ -695,21 +749,48 @@ def test_no_two_ported_cards_share_a_name():
 # ── The fuzz, the fire census, the clone and determinism (step 4) ───────────
 
 
-def forge_deck() -> tuple[str, ...]:
-    from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS  # the deck list, read here only
+def starter_deck(name: str) -> tuple[str, ...]:
+    from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS  # the deck lists, read here only
 
-    _, deck = CLAN_STARTER_DECKS["CLAN_forge"]()
+    _, deck = CLAN_STARTER_DECKS[name]()
     return tuple(c.name for c in deck)
 
 
+def forge_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_forge")
+
+
+def ethos_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_ethos")
+
+
+CLK3_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge")
+
+
 def every_card_deck() -> tuple[str, ...]:
-    """Each of the 47 ported cards that is not a Core, once, and 13 chassis to carry the parts."""
-    every = [c.name for _, c in ported_cards() if c.kind != core.CORE]
+    """Each of the 47 cards CLK-3 ported (common and FORGE) that is not a Core, once, and 13 chassis to carry the
+    parts. CLK-4's ETHOS every-card deck is `ethos_every_card_deck`."""
+    every = [c.name for m, c in ported_cards() if m in CLK3_MODULES and c.kind != core.CORE]
     extra = ["Heavy Assembly", "Ironclad Foreman", "Smelter Frame", "Plant Foreman", "Workshop Prototype",
              "Foundryman", "Iron Spire", "Salvager-7", "Bulwark Frame", "Vault Chassis", "Apex Hulk",
              "Tungsten Walker", "Carbon-Steel Drudge"]
     assert len(every) == 47
     return tuple(every + extra)
+
+
+ETHOS_MODULE = "src.cards.clankers.CLAN.data.ethos"
+
+
+def ethos_every_card_deck() -> tuple[str, ...]:
+    """Each of the 32 ETHOS cards on the core that is not a Core, once; 14 chassis to carry the parts and 14
+    transients to feed the play-a-transient cards (Forge Stoke's scrap feeds Scrap Salvo)."""
+    every = [c.name for m, c in ported_cards() if m == ETHOS_MODULE and c.kind != core.CORE]
+    carry = ["Bulwark Frame"] * 4 + ["Endurance Frame"] * 2 + ["Workshop Prototype"] * 2 + ["Heavy Assembly"] * 2 + [
+        "Loop Engine", "Long-Memory Husk", "Recursive Sentinel", "Recursive Sentinel"]
+    feed = ["Heuristic Loop"] * 3 + ["Forge Stoke"] * 3 + ["Patch"] * 2 + ["Reroute Power"] * 2 + [
+        "Diagnostic Sweep", "Garbage Collector", "Scrap Salvo", "Subroutine Cascade"]
+    assert (len(every), len(carry), len(feed)) == (32, 14, 14)
+    return tuple(every + carry + feed)
 
 
 def invariant_faults(s: core.State) -> list[str]:
@@ -743,8 +824,18 @@ def invariant_faults(s: core.State) -> list[str]:
                            for p in obj.parts if s.objects[p].host != oid]
             if core.is_unit(s, oid) and obj.damage >= core.effective_integrity(s, oid):
                 faults.append(f"{oid} ({card.name}) has {obj.damage} damage on {core.effective_integrity(s, oid)}")
+    if s.choice is not None and s.choice["play"] is not None:  # a Transient a choice stopped mid-play
+        if s.objects[s.choice["source"]].zone == core.RESOLVING:
+            seen[s.choice["source"]] += 1
+        else:
+            faults.append(f"{s.choice['source']} is stopped mid-play but not resolving")
     if set(seen) != set(s.objects) or any(n != 1 for n in seen.values()):
         faults.append("an object is in no zone or in two")
+    faults += [f"waiting trigger {t} names no object" for t in s.waiting if t["source"] not in s.objects]
+    if s.choice is not None:
+        enabled = [a for a in core.legal_actions(s, s.choice["seat"]) if a.kind == "choose" and not a.disabled_reason]
+        if s.choice["source"] not in s.objects or not enabled:
+            faults.append(f"the waiting choice {s.choice} has no enabled choose action")
     return faults
 
 
@@ -762,9 +853,11 @@ def fired_cards(events) -> list[str]:
 
 
 def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter | None = None,
-                times: list | None = None, policy=None) -> tuple[core.State, int]:
-    """One game, both seats taking a uniformly random enabled action from random.Random(seed)."""
-    s = core.new_game(seed, [("a", "FORGE-Δ", deck_a), ("b", "FORGE-Δ", deck_b)])
+                times: list | None = None, policy=None, cores=("FORGE-Δ", "FORGE-Δ"),
+                tally=None) -> tuple[core.State, int]:
+    """One game, both seats taking a uniformly random enabled action from random.Random(seed). `tally`, if given,
+    is called with each accepted action's events."""
+    s = core.new_game(seed, [("a", cores[0], deck_a), ("b", cores[1], deck_b)])
     rng = random.Random(seed)
     n = 0
     while (p := core.pending(s)) is not None:
@@ -784,6 +877,8 @@ def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter
         assert result.ok, f"seed {seed}: {action} refused: {result.reason}"
         if fired is not None:
             fired.update(fired_cards(result.events))
+        if tally is not None:
+            tally(result.events)
         if check:
             assert invariant_faults(s) == [], f"seed {seed} after {action.id}: {invariant_faults(s)}"
         n += 1
@@ -811,13 +906,66 @@ NEVER_FIRES: dict[str, str] = {}
 def test_fuzz_400_random_games_hold_the_invariants_and_every_effect_fires():
     fired, turns, actions, draws = fuzz(200)
     assert len(turns) == 400
-    with_effects = {c.name for _, c in ported_cards() if core.all_effects(c)}
+    with_effects = {c.name for m, c in ported_cards() if m in CLK3_MODULES and core.all_effects(c)}
     assert {n for n in with_effects if fired[n] == 0} == set(NEVER_FIRES)
 
 
 def test_fuzz_20_random_games_hold_the_invariants():
     _, turns, _, _ = fuzz(10)
     assert len(turns) == 20
+
+
+# ── ETHOS on the core (CLK-4 step 5): the fuzz, the draw census, the clone, determinism ──
+
+ETHOS_PAIRS = (("ethos mirror", ethos_deck, ethos_deck, ("ETHOS-7", "ETHOS-7")),
+               ("ethos v forge", ethos_deck, forge_deck, ("ETHOS-7", "FORGE-Δ")),
+               ("ethos every card", ethos_every_card_deck, ethos_every_card_deck, ("SUBROUTINE-α", "ETHOS-7")))
+# The ETHOS cards that draw: CLK-4's proof that the draw engine works is that each drew cards in random play.
+DRAW_CARDS = ("Heuristic Loop", "Subroutine Cascade", "Decoder Spike", "Heuristic Layer", "Loop Engine",
+              "Recursive Observatory", "Heuristic Sentry", "Memory Blade", "Recursive Tape", "Soft-Cycle Ridge")
+# ETHOS cards with an effect that random play may never fire, with the reason (none: every one fires).
+ETHOS_NEVER_FIRES: dict[str, str] = {}
+
+
+def ethos_fuzz(games: int) -> SimpleNamespace:
+    """`games` random games of each ETHOS deck pair, every check on; what fired, what each card drew, the choices
+    asked by verb, and each pair's turns and actions."""
+    out = SimpleNamespace(fired=Counter(), drawn=Counter(), choices=Counter(), turns={}, actions={})
+
+    def tally(events):
+        for e in events:
+            if e["kind"] == "draw":
+                out.drawn[e["card"]] += e["drew"]
+            elif e["kind"] == "choice":
+                out.choices[e["do"]] += 1
+
+    for label, deck_a, deck_b, cores in ETHOS_PAIRS:
+        a, b = deck_a(), deck_b()
+        out.turns[label], out.actions[label] = [], []
+        for seed in range(games):
+            s, n = play_random(seed, a, b, fired=out.fired, cores=cores, tally=tally)
+            out.turns[label].append(s.turn)
+            out.actions[label].append(n)
+    return out
+
+
+@pytest.mark.slow
+def test_ethos_fuzz_600_random_games_hold_the_invariants_every_effect_fires_and_the_draw_cards_draw():
+    found = ethos_fuzz(200)
+    assert [len(v) for v in found.turns.values()] == [200, 200, 200]
+    ethos = [c for m, c in ported_cards() if m == ETHOS_MODULE]
+    assert {c.name for c in ethos if core.all_effects(c) and found.fired[c.name] == 0} == set(ETHOS_NEVER_FIRES)
+    assert {name: found.drawn[name] for name in DRAW_CARDS if found.drawn[name] == 0} == {}
+    assert set(found.choices) == {core.SCRY, core.SCRAP_FROM_HAND, core.MAY_SCRAP_TOP, core.RETURN_TO_HAND,
+                                  core.READY_ADD_ON}
+    print("cards drawn per draw card:", {n: found.drawn[n] for n in DRAW_CARDS})
+    print("choices asked by verb:", dict(found.choices))
+
+
+def test_ethos_fuzz_30_random_games_hold_the_invariants():
+    found = ethos_fuzz(10)
+    assert [len(v) for v in found.turns.values()] == [10, 10, 10]
+    assert sum(found.drawn[name] for name in DRAW_CARDS) > 0
 
 
 def _mutables(root) -> set[int]:
@@ -875,8 +1023,9 @@ def test_clone_is_a_full_independent_copy_and_fast():
 _REPLAY = """
 import hashlib, json, random, sys
 from src.engine import clankers_core as core
-from tests.test_clankers_core import forge_deck
-s = core.new_game(11, [("a", "FORGE-Δ", forge_deck()), ("b", "FORGE-Δ", forge_deck())])
+from tests.test_clankers_core import ethos_deck, forge_deck
+deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7")}[sys.argv[1]]
+s = core.new_game(11, [("a", core_name, deck()), ("b", core_name, deck())])
 rng = random.Random(11)
 log = []
 while (p := core.pending(s)) is not None:
@@ -888,15 +1037,25 @@ print(json.dumps({"log": hashlib.sha256(json.dumps(log).encode()).hexdigest(), "
 """
 
 
-def test_one_seed_plays_the_same_game_under_any_hash_seed():
+def replays(deck: str) -> list[dict]:
     root = Path(__file__).resolve().parents[1]
     runs = []
     for hash_seed in ("1", "2"):
         env = {**os.environ, "PYTHONHASHSEED": hash_seed, "PYTHONPATH": str(root)}
-        out = subprocess.run([sys.executable, "-c", _REPLAY], cwd=root, env=env, capture_output=True, text=True,
-                             check=True)
+        out = subprocess.run([sys.executable, "-c", _REPLAY, deck], cwd=root, env=env, capture_output=True,
+                             text=True, check=True)
         runs.append(json.loads(out.stdout.strip().splitlines()[-1]))
     print("replays:", runs)
+    return runs
+
+
+def test_one_seed_plays_the_same_game_under_any_hash_seed():
+    runs = replays("forge")
+    assert runs[0] == runs[1] and runs[0]["actions"] > 0
+
+
+def test_one_seed_plays_the_same_ethos_game_under_any_hash_seed():
+    runs = replays("ethos")
     assert runs[0] == runs[1] and runs[0]["actions"] > 0
 
 
@@ -909,6 +1068,42 @@ def test_a_game_never_calls_the_global_random(monkeypatch):
         monkeypatch.setattr(random, name, refuse)
     s, n = play_random(3, forge_deck(), forge_deck(), check=False)
     assert core.outcome(s) is not None and n > 0
+    s, n = play_random(3, ethos_deck(), ethos_deck(), check=False, cores=("ETHOS-7", "ETHOS-7"))
+    assert core.outcome(s) is not None and n > 0
+
+
+def clone_checks(s: core.State, crng: random.Random) -> float:
+    """CLK-3's four clone checks on `s`; the median seconds of 20 clones."""
+    original = core.digest(s)
+    copy = core.clone(s)
+    assert core.digest(copy) == original
+    assert _mutables(copy).isdisjoint(_mutables(s))
+    start_turn = copy.turn
+    while copy.turn < start_turn + 2 and core.pending(copy) is not None:
+        step_without_attacking(copy, crng)
+    assert core.digest(copy) != original and core.digest(s) == original
+    assert core.digest(pickle.loads(pickle.dumps(s))) == original
+    samples = []
+    for _ in range(20):
+        start = time.perf_counter()
+        core.clone(s)
+        samples.append(time.perf_counter() - start)
+    return statistics.median(samples)
+
+
+def test_clone_of_an_ethos_game_is_a_full_independent_copy_and_fast():
+    rng = random.Random(5)
+    s = core.new_game(5, [("a", "ETHOS-7", ethos_deck()), ("b", "ETHOS-7", ethos_deck())])
+    timings = {}
+    for turn in (4, 8, 12):
+        while not (s.turn == turn and core.pending(s).kind == "main"):
+            step_without_attacking(s, rng)
+        timings[turn] = clone_checks(s, random.Random(turn))
+    while core.pending(s).kind != "choice":
+        step_without_attacking(s, rng)
+    timings["choice"] = clone_checks(s, random.Random(99))
+    print("ethos clone median seconds:", timings, "at turn", s.turn, "choice of", s.choice["source"])
+    assert timings[8] < 0.015
 
 
 def test_the_triggers_of_one_actions_steps_resolve_in_the_order_of_the_steps(monkeypatch):

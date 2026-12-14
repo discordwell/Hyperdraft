@@ -704,11 +704,9 @@ def _battle_destroyed_filter(obj, event, state):
         return False
     if not target_ids and event.payload.get('card_id') != obj.id:
         return False
-    # Battle destruction is signaled by reason='battle'. Legacy emits without
-    # reason; we accept the missing case to preserve back-compat with the
-    # inline combat resolver until it's updated.
-    reason = event.payload.get('reason', 'battle')
-    return reason in ('battle', '')
+    # The combat manager destroys by battle with reason='battle'; a destroy with
+    # no reason is an effect's (Dark Hole's notification carries none).
+    return event.payload.get('reason') == 'battle'
 
 
 def _mystic_tomato_setup(obj, state):

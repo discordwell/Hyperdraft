@@ -48,7 +48,8 @@ def life_gained_this_turn(player_id: str, state: GameState) -> int:
 
 
 def life_lost_this_turn(player_id: str, state: GameState) -> int:
-    """Total life lost this turn by ``player_id`` (sum of |negative LIFE_CHANGE|)."""
+    """Total life lost this turn by ``player_id``: the sum of |negative
+    LIFE_CHANGE|, and in a Magic game of the damage dealt to them."""
     td = getattr(state, "turn_data", None) or {}
     return int(td.get(f"life_lost_{player_id}", 0))
 
@@ -165,15 +166,28 @@ def emit_coin_flip(state: GameState, player_id: Optional[str] = None,
 # =============================================================================
 
 def _life_change_filter(event: Event, state: GameState) -> bool:
-    return event.type == EventType.LIFE_CHANGE
+    """A LIFE_CHANGE, or in a Magic game damage dealt to a player: damage
+    lowers the life with no LIFE_CHANGE (``handlers/damage.py``), and it is
+    life lost (CR 120.3a). A prevented event never reaches this tally."""
+    if event.type == EventType.LIFE_CHANGE:
+        return True
+    return (event.type == EventType.DAMAGE and state.game_mode == "mtg"
+            and event.payload.get("target") in state.players)
 
 
 def _life_change_handler(event: Event, state: GameState) -> InterceptorResult:
     td = getattr(state, "turn_data", None)
     if td is None:
         return InterceptorResult(action=InterceptorAction.PASS)
-    player_id = event.payload.get("player")
-    amount = event.payload.get("amount", 0)
+    if event.type == EventType.DAMAGE:
+        player_id = event.payload.get("target")
+        try:
+            amount = -max(0, int(event.payload.get("amount", 0)))
+        except (TypeError, ValueError):
+            return InterceptorResult(action=InterceptorAction.PASS)
+    else:
+        player_id = event.payload.get("player")
+        amount = event.payload.get("amount", 0)
     # Object-targeted healing on a HERO routes to its owner; otherwise it's a
     # creature heal and shouldn't count toward player life-gain trackers.
     if not player_id:

@@ -19,10 +19,14 @@ first; a Basic alone under a Stage 2 is a Rare Candy evolution) and
 one object with the top card's name, definition and characteristics, its stage
 count raised, and the lower cards gone from the game.
 
-Neither seat is a bot seat, so a Trainer that asks for a target (Switch, Potion,
-Boss's Orders) leaves its choice open. ``legal_now`` lists such a play once per
-target, read by playing the card on a fork, and ``apply_now`` answers the choice
-with that target.
+Neither seat is a bot seat, so every choice the engine asks of a seat is left
+open. A Trainer whose choice picks one option (Switch, Potion, Boss's Orders,
+Nest Ball, Ultra Ball's search, the Rare Candy pair, a Tool's holder) opens a
+``target`` choice: ``legal_now`` lists such a play once per option, read by
+playing the card on a fork, and ``apply_now`` answers the choice with that
+option. A choice of several cards (Ultra Ball's two discards, Super Rod) is
+left open and the play listed once; its answer is PKM-5's. A knocked-out Active
+leaves the Active Spot empty and opens the seat's promotion.
 """
 from __future__ import annotations
 
@@ -51,8 +55,7 @@ PUZZLES = Path(__file__).with_name("puzzles.yaml")
 SEATS = ("p1", "p2")
 DECISIONS = get_args(DecisionKind)
 # The PKM_* action types of legal_pokemon_actions, lowercased. ``promote`` is the
-# pick of a new Active after a knockout: PKM-4 gives it to the seat; today the
-# engine makes it.
+# pick of a new Active after a knockout, which the engine asks of the seat.
 KINDS = ("play_basic", "evolve", "attach_energy", "play_item", "play_supporter", "play_stadium",
          "retreat", "use_ability", "attack", "end_turn", "promote")
 GAME_PATTERN_KEYS: tuple[str, ...] = ()
@@ -437,9 +440,8 @@ def legal_now(built: Built) -> list[dict]:
     """What the deciding seat may do now, normalized.
 
     ``main``: the engine's legal list for the seat, a targeted Trainer once per
-    target. ``choice``: a promotion, the options of a target choice the engine
-    has left open for a seat whose Active Spot is empty. The engine promotes by
-    itself today, so a promotion lists nothing until PKM-4.
+    target. ``choice``: a promotion, the options of the target choice the engine
+    opens for a seat whose Active Spot a knockout emptied.
     """
     if built.decision == "main":
         return [action for action, _raw, _target in _listed(built, built.seat)]

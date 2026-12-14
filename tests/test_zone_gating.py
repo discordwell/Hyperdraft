@@ -12,13 +12,13 @@ rule): Finance cards in the deck changed Traders' numbers; Sorcerer's
 Apprentices in a Hearthstone library made every card cost more for a human
 Mage and every spell cost less for the bot.
 """
-import asyncio
 import copy
 
 import pytest
 
 from src.engine.cost_query import get_effective_mana_cost
 from src.engine.game import Game
+from src.engine.hearthstone_play import play_card
 from src.engine.queries import get_power, get_toughness
 from src.engine.types import (
     CardType, Characteristics, Event, EventType, Interceptor, InterceptorAction,
@@ -115,7 +115,7 @@ def _mage_game(apprentices_in_library=2):
 
 def _play(game, card, player, mana):
     player.mana_crystals = player.mana_crystals_available = mana
-    asyncio.run(game.turn_manager._execute_human_card_play(card.id, player.id))
+    play_card(game, player.id, card.id)
 
 
 def test_human_mage_casts_mana_wyrm_with_one_mana_while_apprentices_are_in_the_library():

@@ -49,7 +49,7 @@ from src.engine import (
     Interceptor,
     ZoneType,
 )
-from src.engine.depths import charge_event, get_flagship, is_vessel
+from src.engine.depths import charge_event, get_flagship, is_vessel, scan_event
 
 ABYS_CODE = "ABYS"
 
@@ -164,15 +164,6 @@ def _damage(target_id: str, source_id: str, amount: int) -> Event:
     )
 
 
-def _detect(target: GameObject, source_id: str) -> Event:
-    return Event(
-        type=EventType.DEPTHS_DETECT,
-        payload={"object_id": target.id, "duration": "end_of_turn"},
-        source=source_id,
-        controller=target.controller,
-    )
-
-
 def _drone(controller: str, source_id: str, *, name: str = "Abyss Drone") -> Event:
     return Event(
         type=EventType.OBJECT_CREATED,
@@ -200,11 +191,6 @@ def _lowest_hull(vessels: Iterable[GameObject]) -> GameObject | None:
         pool,
         key=lambda v: int(v.characteristics.toughness or 0) - int(getattr(v.state, "damage", 0) or 0),
     )
-
-
-def mark_detected(vessel: GameObject, *, duration: str = "end_of_turn") -> None:
-    vessel.state.detected = True
-    vessel.state.detected_until = duration
 
 
 def make_salvage_setup(
@@ -337,8 +323,7 @@ def make_scan_etb_setup(
             targets = targets[:max(0, count)]
             events: list[Event] = []
             for target in targets:
-                mark_detected(target)
-                events.append(_detect(target, obj.id))
+                events.append(scan_event(st, target.id, obj.id, obj.controller))
                 if damage_detected:
                     events.append(_damage(target.id, obj.id, damage_detected))
             if draw_if_any and targets:
@@ -422,8 +407,7 @@ def make_dive_phase_scan_setup(*, count: int = 1):
             targets = opposing_vessels(obj.controller, st)[:count]
             events: list[Event] = []
             for target in targets:
-                mark_detected(target)
-                events.append(_detect(target, obj.id))
+                events.append(scan_event(st, target.id, obj.id, obj.controller))
             return events
 
         return [make_depths_dive_phase_trigger(obj, effect)]
@@ -462,8 +446,7 @@ def make_simple_activated_setup(
             if scan:
                 target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
                 if target:
-                    mark_detected(target)
-                    events.append(_detect(target, source.id))
+                    events.append(scan_event(st, target.id, source.id, player_id))
             if damage:
                 target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
                 if target:
@@ -493,8 +476,7 @@ def action_scan_damage(amount: int = 0, count: int = 1):
     def effect(obj: GameObject, state: GameState) -> list[Event]:
         events: list[Event] = []
         for target in opposing_vessels(obj.controller, state)[:count]:
-            mark_detected(target)
-            events.append(_detect(target, obj.id))
+            events.append(scan_event(state, target.id, obj.id, obj.controller))
             if amount:
                 events.append(_damage(target.id, obj.id, amount))
         return events
@@ -560,5 +542,4 @@ __all__ = [
     "make_scan_etb_setup",
     "make_simple_activated_setup",
     "make_vent_setup",
-    "mark_detected",
 ]

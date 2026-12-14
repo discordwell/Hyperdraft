@@ -2963,14 +2963,40 @@ def test_card_deity_of_scars():
 def test_card_springleaf_drum():
     """Springleaf Drum: {T}, Tap an untapped creature you control: Add one mana of any color.
 
-    One action per colour, each adding its colour (MTG-17)."""
+    One action per colour, each adding its colour (MTG-17). The player paying
+    "Tap an untapped creature you control" chooses which creature (CR 601.2h,
+    602.2b): with more than one able to pay, an activation asks a ``tap``
+    choice of the untapped creatures and adds its colour once answered; with
+    one, it taps that one and asks nothing (MTG-6b)."""
     game, p1, p2 = _new_game()
     _own_main(game, p1)
-    # Each tap of the Drum also taps another untapped creature, and the helper
-    # untaps only the Drum: one creature for each of the five colours.
-    for _ in range(5):
-        _spawn(game, p1, name='Tap Fodder')
-    _assert_land_produces(game, p1, "Springleaf Drum", ["W", "U", "B", "R", "G"])
+    fodder = [_spawn(game, p1, name='Tap Fodder') for _ in range(5)]
+    drum = _spawn_land(game, p1, "Springleaf Drum")
+    mana_actions = [a for a in game.priority_system.get_legal_actions(p1.id)
+                    if a.source_id == drum.id and a.ability_id and a.ability_id.startswith("mana:")]
+    assert [a.ability_id for a in mana_actions] == [f"mana:0:{c}" for c in "WUBRG"]
+
+    produced = []
+    for offered, creature in zip(mana_actions, reversed(fodder)):
+        drum.state.tapped = False
+        action = _PlayerAction(type=_ActionType.ACTIVATE_ABILITY, player_id=p1.id,
+                               source_id=drum.id, ability_id=offered.ability_id)
+        untapped = [f.id for f in fodder if not f.state.tapped]
+        events = _asyncio.get_event_loop().run_until_complete(
+            game.priority_system._handle_activate_ability(action))
+        if len(untapped) > 1:
+            assert events == []
+            choice = game.state.pending_choice
+            assert choice is not None and choice.choice_type == "tap", choice
+            assert [o["id"] for o in choice.options] == untapped
+            ok, msg, events = game.submit_choice(choice.id, p1.id, [creature.id])
+            assert ok, msg
+        else:
+            assert game.state.pending_choice is None and untapped == [creature.id]
+        assert creature.state.tapped, "the chosen creature pays the cost"
+        produced += [e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED]
+    assert produced == ["W", "U", "B", "R", "G"]
+    assert all(f.state.tapped for f in fodder)
 
 
 def test_card_firdoch_core():

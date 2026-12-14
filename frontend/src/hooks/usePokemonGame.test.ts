@@ -4,7 +4,7 @@
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameState } from '../types';
+import type { CardData, GameState } from '../types';
 
 vi.mock('./useSocket', () => ({
   useSocket: () => ({ isConnected: true }),
@@ -83,5 +83,19 @@ describe('usePokemonGame', () => {
 
     act(() => useGameStore.setState({ gameState: { ...over, is_game_over: false, winner: null } }));
     expect(result.current.isMyTurn).toBe(true);
+  });
+
+  it('lets the viewer play a Pokémon Tool on their turn', () => {
+    const live = { ...finishedState('m-1'), is_game_over: false, winner: null };
+    useGameStore.setState({ matchId: 'm-1', playerId: 'p-old', gameState: live });
+    const { result } = renderHook(() => usePokemonGame());
+    const belt = {
+      id: 'h-belt', name: 'Choice Belt', mana_cost: null, types: ['TRAINER', 'POKEMON_TOOL'], subtypes: [],
+      power: null, toughness: null, text: '', tapped: false, counters: {}, damage: 0,
+      controller: 'p-old', owner: 'p-old',
+    } as CardData;
+
+    expect(result.current.isMyTurn).toBe(true);
+    expect(result.current.canPlayCard(belt)).toBe(true);
   });
 });

@@ -24,11 +24,11 @@ Structures and blocks go in the empty cells of your 3×3. The bottom row is the 
 
 ## Combat
 
-A mob can attack from your next turn on, or at once with Haste. It attacks a column: it hits the front card in that column, or the avatar if the column is empty. Aerial passes over blocks and Climb passes over Walls. The defender can block each attacker with one untapped mob, but only Aerial or Reach mobs can block Aerial. A blocker takes damage up to its remaining HP and the rest goes on to the column; it hits back unless the attacker has Ranged. After an unblocked Siege mob hits, a block at the front of that column is destroyed.
+A mob can attack from your next turn on, or at once with Haste. You may send several mobs in one attack, each at a column, and they deal damage in the order you picked them. A mob hits the front card in its column, or the avatar if the column is empty. Aerial passes over blocks and Climb passes over Walls. The defender blocks each attacker with one untapped mob that has not blocked this turn, but only Aerial or Reach mobs can block Aerial. A blocker takes damage up to its remaining HP and the rest goes on to the column. A blocker hits back with its full power, bonuses included, unless the attacker has Ranged. After an unblocked Siege mob hits, a block at the front of that column is destroyed.
 
 ## Day and night
 
-Day and night swap every round, starting with day. By day, your first mine each turn gives 1 more, and your first structure or block costs 1 less wood or stone. By night, Hostile mobs attack with 1 more power.
+Day and night swap every round, starting with day. By day, your first mine each turn gives 1 more, and your first structure or block costs 1 less wood or stone. By night, Hostile mobs have 1 more power, attacking or blocking.
 
 ## Beds
 

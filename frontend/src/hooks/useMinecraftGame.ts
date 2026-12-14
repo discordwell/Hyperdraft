@@ -7,8 +7,8 @@ import type { ActionType, CardData, GameState, PlayerData } from '../types';
 
 /**
  * The numbers the server sends in `mode_state` (`src/server/modes/mc.py`
- * client_fields): oil counters by seat and the count that loses, what each
- * mob on the battlefield hits for when it attacks now, and each avatar's
+ * client_fields): oil counters by seat and the count that loses, each mob's
+ * ATK now (what it deals in combat, attacking or blocking), and each avatar's
  * hit and armor. `oil_to_lose` is null when the state carries none.
  */
 export interface MinecraftModeState {
@@ -27,6 +27,12 @@ export function readMinecraftModeState(gameState: GameState | null): MinecraftMo
     attack: sent.attack ?? {},
     avatar: sent.avatar ?? {},
   };
+}
+
+/** One attacker of a declaration and the column it attacks (0 to 2). */
+export interface MinecraftAttack {
+  attacker_id: string;
+  target_column: number;
 }
 
 export function useMinecraftGame() {
@@ -180,10 +186,9 @@ export function useMinecraftGame() {
     sendMCAction('MC_AVATAR_ACTION', { actionKind: 'attack', targetColumn });
   }, [sendMCAction]);
 
-  const attack = useCallback((attackerId: string, targetColumn: number) => {
-    sendMCAction('MC_DECLARE_ATTACKERS', {
-      attackers: [{ attacker_id: attackerId, target_column: targetColumn }],
-    });
+  // Every attacker goes in one declaration; they deal damage in this order.
+  const attack = useCallback((attacks: MinecraftAttack[]) => {
+    sendMCAction('MC_DECLARE_ATTACKERS', { attackers: attacks });
   }, [sendMCAction]);
 
   const declareBlockers = useCallback((blockers: { attacker_id: string; blocker_id: string }[]) => {

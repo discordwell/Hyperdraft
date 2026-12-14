@@ -59,6 +59,8 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve, ModeSpec, normalize_target,
     # Phase 5b alt-cost: Plot
     make_plot_setup,
+    # Card helpers shared by the real sets
+    counter_unless_paid, discard_a_card, make_copy_token_event, target_ids, topmost_spell,
 )
 from src.engine.turn_state import spells_cast_this_turn
 
@@ -98,20 +100,9 @@ from src.engine.targeting import (
 # Phase 5b migration helpers (OTJ-local copies; mirror src/cards/foundations.py)
 # -----------------------------------------------------------------------------
 
-def _otj_resolving_spell_obj(state: GameState) -> Optional[GameObject]:
-    """Return the topmost spell on the stack — the resolving spell."""
-    stack_zone = state.zones.get('stack') if state and state.zones else None
-    if stack_zone is None:
-        return None
-    for obj_id in reversed(list(stack_zone.objects or [])):
-        obj = state.objects.get(obj_id)
-        if obj is not None:
-            return obj
-    return None
-
 
 def _otj_spell_caster_id(state: GameState) -> Optional[str]:
-    obj = _otj_resolving_spell_obj(state)
+    obj = topmost_spell(state)
     if obj is not None and obj.controller:
         return obj.controller
     return getattr(state, 'priority_player', None) or getattr(state, 'active_player', None)
@@ -120,7 +111,7 @@ def _otj_spell_caster_id(state: GameState) -> Optional[str]:
 def _otj_damage_to_targets(amount: int):
     """Deal ``amount`` damage to each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -142,7 +133,7 @@ def _otj_damage_to_targets(amount: int):
 def _otj_destroy_targets():
     """Destroy each chosen permanent target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -160,7 +151,7 @@ def _otj_destroy_targets():
 def _otj_pump_targets(power_mod: int, toughness_mod: int, duration: str = 'end_of_turn'):
     """Apply +N/+M to each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -184,7 +175,7 @@ def _otj_grant_keywords_to_targets(*keywords: str, duration: str = 'end_of_turn'
     """Grant keywords to each chosen target."""
     kw_list = tuple(keywords)
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -203,7 +194,7 @@ def _otj_grant_keywords_to_targets(*keywords: str, duration: str = 'end_of_turn'
 def _otj_counter_targets(amount: int = 1, counter_type: str = '+1/+1'):
     """Put counters on each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -4761,21 +4752,12 @@ def _phantom_interference_spirit(spell, state: GameState, targets) -> list[Event
 
 
 def _phantom_interference_counter(spell, state: GameState, targets) -> list[Event]:
-    """Mode 1: counter target spell unless its controller pays {2}.
-
-    Engine simplification: emit COUNTER_SPELL_UNLESS_PAY; the engine's
-    counter-spell glue will handle the cost prompt.
-    """
-    if not spell or not targets:
+    """Mode 1: counter target spell unless its controller pays {2}."""
+    target = state.objects.get(getattr(targets[0], 'id', targets[0])) if spell and targets else None
+    if target is None or target.zone != ZoneType.STACK:
         return []
-    return [Event(
-        type=EventType.COUNTER_SPELL_UNLESS_PAY,
-        payload={
-            'spell_id': targets[0],
-            'amount': 2,
-        },
-        source=spell.id,
-    )]
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell.id,
+                               mana_cost="{2}")
 
 
 def _phantom_interference_legal_spells(spell, state):
@@ -4831,7 +4813,7 @@ def shifting_grift_resolve(targets, state: GameState) -> list[Event]:
     GAIN_CONTROL events (one each direction) with duration='permanent' so
     the swap is durable.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     if spell is None:
         return []
     caster = spell.controller
@@ -4985,153 +4967,68 @@ def shifting_grift_resolve(targets, state: GameState) -> list[Event]:
 
 
 # --- THREE_STEPS_AHEAD --------------------------------------------------------
+# Printed (Outlaws of Thunder Junction 75, read from Scryfall by the wave-4
+# checker on 2026-12-13): Spree; + {1}{U} — Counter target spell. / + {3} —
+# Create a token that's a copy of target artifact or creature you control. /
+# + {2} — Draw two cards, then discard a card.
 
-def _three_steps_ahead_pump(spell, state: GameState, targets) -> list[Event]:
-    """Mode 0 (+{1}): until end of turn, target creature you control gets +1/+1
-    and has flash, hexproof, and ward {2}.
-
-    Phase 5b: ``targets`` is the engine's chosen-target id list for this
-    Spree mode (one target, count=1). We emit:
-      - PT_MODIFICATION +1/+1 EOT
-      - GRANT_KEYWORD flash EOT
-      - GRANT_KEYWORD hexproof EOT
-      - GRANT_KEYWORD ward EOT  (ward cost is not parameterised by GRANT_KEYWORD;
-        the keyword grant is the closest engine-supported handle today —
-        see ``engine_gaps.md`` for the punch list)
-    """
-    if not spell or not targets:
-        return []
-    target_id = targets[0]
-    if not target_id:
-        return []
-    return [
-        Event(
-            type=EventType.PT_MODIFICATION,
-            payload={
-                'object_id': target_id,
-                'power_mod': 1,
-                'toughness_mod': 1,
-                'duration': 'end_of_turn',
-            },
-            source=spell.id,
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'flash', 'duration': 'end_of_turn'},
-            source=spell.id,
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'hexproof', 'duration': 'end_of_turn'},
-            source=spell.id,
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'ward', 'duration': 'end_of_turn'},
-            source=spell.id,
-        ),
-    ]
+def _three_steps_ahead_counter(spell, state: GameState, targets) -> list[Event]:
+    """+ {1}{U}: counter target spell (the counterspell glue's COUNTER_SPELL)."""
+    return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': tid}, source=spell.id,
+                  controller=spell.controller)
+            for tid in target_ids(targets)
+            if tid in state.objects and state.objects[tid].zone == ZoneType.STACK and tid != spell.id]
 
 
-def _three_steps_ahead_draw_three(spell, state: GameState, targets) -> list[Event]:
-    """Mode 1 (+{2}): draw three cards."""
-    if not spell:
-        return []
-    return [
-        Event(type=EventType.DRAW,
-              payload={'player': spell.controller, 'amount': 3},
-              source=spell.id),
-    ]
+def _three_steps_ahead_copy(spell, state: GameState, targets) -> list[Event]:
+    """+ {3}: a token that's a copy of target artifact or creature you control
+    (make_copy_token_event: OBJECT_CREATED with copy_of)."""
+    events = []
+    for tid in target_ids(targets):
+        target = state.objects.get(tid)
+        if target is not None and target.zone == ZoneType.BATTLEFIELD and target.controller == spell.controller:
+            events.extend(make_copy_token_event(tid, spell.controller, spell.id))
+    return events
 
 
-def _three_steps_ahead_copy_this_spell(spell, state: GameState, targets) -> list[Event]:
-    """Mode 2 (+{3}): create a copy of this spell. You may choose new targets
-    for the copy.
-
-    Per CR 706, the copy preserves the original's chosen targets / modes /
-    resolve_fn. Implementation note: by the time a Spree mode's effect_fn
-    fires, ``StackManager.resolve_top`` has already popped the spell's
-    ``StackItem``, so we can't look it up via ``stack.get_item`` and emit
-    ``COPY_STACK_ITEM`` for the engine to handle. Instead we mint a fresh
-    ``StackItem`` mirroring the resolving spell (same card_id /
-    controller_id / resolve_fn) marked ``is_copy=True`` and push it
-    directly. The copy resolves like any other stack item and won't move
-    the spell card to the graveyard (CR 706.10b — copies cease to exist).
-
-    NOTE (follow-up): the printed text allows the caster to choose new
-    targets for the copy. v1 keeps the original spell's targets. A future
-    enhancement should prompt the caster via a chained
-    ``target_with_callback`` PendingChoice — see
-    ``_virtue_of_knowledge_adventure`` in ``wilds_of_eldraine.py`` for the
-    canonical "may choose new targets" retarget walker.
-    """
-    if not spell:
-        return []
-    game = getattr(state, '_game', None)
-    stack = getattr(game, 'stack', None) if game else None
-    if stack is None:
-        return []
-
-    # Mint a fresh StackItem matching the resolving spell. The original
-    # is already popped from the stack (StackManager.resolve_top pops
-    # before invoking resolve_fn), so we rebuild from the spell GameObject
-    # and the card_def. The copy is flagged ``is_copy=True`` so the engine
-    # skips the "move spell to graveyard" branch on resolution.
-    from src.engine.stack import StackItem, StackItemType
-    card_def = getattr(spell, 'card_def', None)
-    resolve_fn = getattr(card_def, 'resolve', None)
-    copy_item = StackItem(
-        id="",  # StackManager.push assigns a fresh id
-        type=StackItemType.SPELL,
-        source_id=spell.id,
-        controller_id=spell.controller,
-        card_id=spell.id,
-        resolve_fn=resolve_fn,
-        chosen_targets=[],  # v1 — see follow-up note above
-        chosen_modes=[],
-        is_copy=True,
-    )
-    stack.push(copy_item)
-
-    # Return no follow-up events. We don't emit COPY_STACK_ITEM here because:
-    #   1. The original StackItem is already popped, so the engine's handler
-    #      (which calls ``stack.push_copy(stack_item_id)``) couldn't find it.
-    #   2. Passing the freshly-pushed ``copy_item.id`` would cause the handler
-    #      to push *another* copy on top of our manual push (double-copy bug).
-    # The manual ``stack.push(copy_item)`` above is sufficient — the copy is
-    # on the stack and will resolve normally.
-    return []
+def _three_steps_ahead_draw_then_discard(spell, state: GameState, targets) -> list[Event]:
+    """+ {2}: draw two cards, then discard a card (chosen after the draw)."""
+    state._game.emit(Event(type=EventType.DRAW, payload={'player': spell.controller, 'amount': 2}, source=spell.id))
+    return discard_a_card(spell.controller, state, spell.id, "Three Steps Ahead: discard a card")
 
 
-def _three_steps_ahead_legal_your_creature(spell, state):
-    """Creatures the caster controls — for the +1/+1 pump mode."""
-    return [
-        obj.id for obj in state.objects.values()
-        if obj.zone == ZoneType.BATTLEFIELD
-        and obj.controller == spell.controller
-        and CardType.CREATURE in obj.characteristics.types
-    ]
+def _three_steps_ahead_legal_spells(spell, state):
+    """Spells on the stack other than this one."""
+    stack = state.zones.get('stack')
+    return [oid for oid in (stack.objects if stack else []) if oid != spell.id and oid in state.objects]
+
+
+def _three_steps_ahead_legal_copy_targets(spell, state):
+    """Artifacts and creatures the caster controls."""
+    return [obj.id for obj in state.objects.values()
+            if obj.zone == ZoneType.BATTLEFIELD and obj.controller == spell.controller
+            and (CardType.ARTIFACT in obj.characteristics.types or CardType.CREATURE in obj.characteristics.types)]
 
 
 _THREE_STEPS_AHEAD_MODES = [
     SpreeMode(
-        name="Pump your creature", extra_cost="{1}",
-        effect_fn=_three_steps_ahead_pump, target_kind="your_creature",
+        name="Counter target spell", extra_cost="{1}{U}",
+        effect_fn=_three_steps_ahead_counter, target_kind="spell",
         targets_required=1,
-        description=("Until end of turn, target creature you control gets +1/+1 "
-                     "and has flash, hexproof, and ward {2}."),
-        legal_targets_filter=_three_steps_ahead_legal_your_creature,
+        description="Counter target spell.",
+        legal_targets_filter=_three_steps_ahead_legal_spells,
     ),
     SpreeMode(
-        name="Draw three", extra_cost="{2}",
-        effect_fn=_three_steps_ahead_draw_three,
-        description="Draw three cards.",
+        name="Copy your artifact or creature", extra_cost="{3}",
+        effect_fn=_three_steps_ahead_copy, target_kind="artifact or creature you control",
+        targets_required=1,
+        description="Create a token that's a copy of target artifact or creature you control.",
+        legal_targets_filter=_three_steps_ahead_legal_copy_targets,
     ),
     SpreeMode(
-        name="Copy this spell", extra_cost="{3}",
-        effect_fn=_three_steps_ahead_copy_this_spell,
-        description=("Create a copy of this spell. You may choose new targets "
-                     "for the copy."),
+        name="Draw two, discard one", extra_cost="{2}",
+        effect_fn=_three_steps_ahead_draw_then_discard,
+        description="Draw two cards, then discard a card.",
     ),
 ]
 
@@ -5571,7 +5468,7 @@ def return_the_favor_resolve(targets: list, state: GameState) -> list[Event]:
     ``_virtue_of_knowledge_adventure`` in ``wilds_of_eldraine.py`` for the
     canonical "may choose new targets" retarget walker.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     controller = spell.controller if spell else None
 
@@ -5860,7 +5757,7 @@ BOUNDING_FELIDAR = make_creature(
 
 def bovine_intervention_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Bovine Intervention (Phase 5b): Destroy artifact/creature + create Ox token for owner."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -6535,7 +6432,7 @@ EMERGENT_HAUNTING = make_enchantment(
 
 def failed_fording_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Failed Fording (Phase 5b): Bounce nonland permanent + Desert surveil 1."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _otj_spell_caster_id(state)
     events: list[Event] = []
@@ -7153,7 +7050,7 @@ TAKE_THE_FALL = make_instant(
 
 def this_town_aint_big_enough_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve This Town Ain't Big Enough (Phase 5b): Bounce up to 2 nonland permanents."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -7203,11 +7100,9 @@ THREE_STEPS_AHEAD = make_instant(
     colors={Color.BLUE},
     text=(
         "Spree (Choose one or more additional costs.)\n"
-        "+ {1} — Until end of turn, target creature you control gets +1/+1 "
-        "and has flash, hexproof, and ward {2}.\n"
-        "+ {2} — Draw three cards.\n"
-        "+ {3} — Create a copy of this spell. You may choose new targets for "
-        "the copy."
+        "+ {1}{U} — Counter target spell.\n"
+        "+ {3} — Create a token that's a copy of target artifact or creature you control.\n"
+        "+ {2} — Draw two cards, then discard a card."
     ),
     setup_interceptors=lambda obj, state: make_spree_setup(obj, base_modes=_THREE_STEPS_AHEAD_MODES),
     resolve=make_spree_resolve(_THREE_STEPS_AHEAD_MODES),
@@ -7290,7 +7185,7 @@ CAUSTIC_BRONCO = make_creature(
 
 def consuming_ashes_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Consuming Ashes (Phase 5b): Exile creature + conditional surveil-2."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _otj_spell_caster_id(state)
     events: list[Event] = []
@@ -7698,7 +7593,7 @@ def skulduggery_resolve(targets: list, state: GameState) -> list[Event]:
 
     Two TargetRequirements: targets[0]=your creature, targets[1]=their creature.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     if targets and len(targets) >= 1 and targets[0]:
@@ -8078,7 +7973,7 @@ GREAT_TRAIN_HEIST = make_instant(
 
 def hell_to_pay_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Hell to Pay (Phase 5b): X damage to creature (treasure-on-excess is engine gap)."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     x_value = getattr(spell, 'x_value', 0) if spell else 0
     events: list[Event] = []
@@ -8231,7 +8126,7 @@ def quick_draw_resolve(targets: list, state: GameState) -> list[Event]:
 
     Two TargetRequirements: targets[0]=your creature, targets[1]=opponent.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     # Boost your creature.
@@ -8595,12 +8490,6 @@ BRISTLEPACK_SENTRY = make_creature(
 )
 
 
-def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
-    """A permanent spell does nothing as it resolves but enter. Without a
-    resolve, the stack runs the card's text through its spell text resolver
-    (src/engine/stack.py, SpellBuilder.cast_spell)."""
-    return []
-
 BRISTLY_BILL_SPINE_SOWER = make_creature(
     name="Bristly Bill, Spine Sower",
     power=2, toughness=2,
@@ -8611,7 +8500,6 @@ BRISTLY_BILL_SPINE_SOWER = make_creature(
     text="Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.\n{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.",
     setup_interceptors=bristly_bill_spine_sower_setup,
 )
-BRISTLY_BILL_SPINE_SOWER.resolve = _permanent_spell_resolves_by_entering
 
 CACTARANTULA = make_creature(
     name="Cactarantula",
@@ -8699,7 +8587,7 @@ GIANT_BEAVER = make_creature(
 
 def gold_rush_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Gold Rush (Phase 5b): Treasure token + up-to-1 creature gets +2/+2 per Treasure."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _otj_spell_caster_id(state)
     events: list[Event] = []

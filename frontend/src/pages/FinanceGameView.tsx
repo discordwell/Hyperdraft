@@ -11,6 +11,7 @@ import { useFinanceGame } from '../hooks/useFinanceGame';
 import { useGameStore } from '../stores/gameStore';
 import { FinanceGameBoard } from '../games/finance';
 import { SettingsPopover } from '../games/finance/SettingsPopover';
+import { FinanceChoicePanel, choiceCards } from '../games/finance/ChoicePanel';
 import { matchAPI } from '../services/api';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
@@ -138,6 +139,8 @@ export function FinanceGameView() {
     ? (opponentEntryFin[1] as { name?: string }).name
     : undefined;
   const meFin = gameState?.players?.[playerId] as { name?: string } | undefined;
+  // A target or discard among cards you can see is drawn as those cards.
+  const choiceOptions = pendingChoice ? choiceCards(pendingChoice, gameState.battlefield, gameState.hand) : null;
 
   return (
     <GameViewLayout
@@ -202,7 +205,17 @@ export function FinanceGameView() {
           onPassResponse={passResponse}
         />
       </div>
-      {pendingChoice && gameState && (
+      {pendingChoice && choiceOptions && (
+        <FinanceChoicePanel
+          key={pendingChoice.id}
+          choice={pendingChoice}
+          options={choiceOptions}
+          viewerId={playerId}
+          onSubmit={handleChoiceSubmit}
+          isLoading={isSubmittingChoice}
+        />
+      )}
+      {pendingChoice && !choiceOptions && (
         <ChoiceModal
           pendingChoice={pendingChoice}
           battlefield={[]}

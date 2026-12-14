@@ -12,10 +12,15 @@ counter and the defender's recent Flagship hull history. The turn manager
   * ``choose_maneuver_action(state, player_id) -> ManeuverAction``
         (loop until ``Done``)
   * ``choose_regroup_action(state, player_id) -> ManeuverAction``
-        (the same policy, in the second main phase)
+        (the second main phase, its own loop until ``Done``)
   * ``choose_attackers(state, player_id) -> list[AttackerSpec]``
   * ``choose_detections(state, defender_id, attackers) -> dict[str,int]``
   * ``choose_interceptors(state, defender_id, detected) -> list[BlockerSpec]``
+
+Medium saves for the Vessel in hand its 1.5 deploy ratio skips (Black Demon
+X-7, Fleet Admiral Yamamoto): its Maneuver rules see the pools without that
+Vessel's charges, across turns, and its Regroup deploys the Vessel once they
+are banked, else plays the Maneuver rules.
 
 No LLM hooks, no search.
 """
@@ -23,8 +28,9 @@ No LLM hooks, no search.
 from __future__ import annotations
 
 import random
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, Iterator, Optional, TYPE_CHECKING
 
 from src.engine.depths import (
     DepthBand,
@@ -347,14 +353,14 @@ def _own_mines(state: GameState, player_id: str) -> list['GameObject']:
 def _ability_can_activate(ability, vessel: 'GameObject', state: GameState) -> bool:
     """True if this activated ability can be activated this turn.
 
-    Honours ``once_per_turn`` (via ``last_activation_turn`` on the ability or
-    a ``activations_this_turn`` counter) and ``once_per_game`` exhaust.
+    Reads what ``depths.activate_ability`` refuses on: a once-per-turn ability
+    whose ``last_activation_turn`` is this turn, and an Exhaust (once-per-game)
+    ability whose ``once_per_game_used`` is set.
     """
     if ability is None:
         return False
-    # Once-per-game / Exhaust guard.
     if getattr(ability, "once_per_game", False) or getattr(ability, "is_exhaust", False):
-        if int(getattr(ability, "activations_this_turn", 0)) > 0:
+        if getattr(ability, "once_per_game_used", False):
             return False
     # Once-per-turn guard: compare against state.turn_number.
     if getattr(ability, "once_per_turn", False):
@@ -475,7 +481,8 @@ class DepthsAIAdapter:
     def choose_regroup_action(self, state: GameState, player_id: str) -> ManeuverAction:
         """One action of the second main phase, which has its own cap of
         ``MAX_ACTIONS_PER_PHASE``. Easy plays its Maneuver policy; medium (and
-        hard) plays ``_medium_regroup``."""
+        hard) deploys the Vessel its Maneuver saved for once it is affordable,
+        else plays its Maneuver rules (``_medium_regroup``)."""
         if self.difficulty == "easy":
             return self._easy_maneuver(state, player_id, "regroup")
         return self._medium_regroup(state, player_id)
@@ -634,6 +641,15 @@ class DepthsAIAdapter:
     # ==========================================================================
 
     def _medium_maneuver(self, state: GameState, player_id: str, phase: str) -> ManeuverAction:
+        """One action of a main phase by the Maneuver rules, in order, out of
+        the pools above the kept body's charges.
+
+        The kept body (``_kept_body``) is the Vessel in hand the 1.5 ratio
+        skips; Regroup deploys it once its cost is banked. The rules read the
+        pools from the player, so for this call each pool is lowered by the
+        body's fixed cost in it: no rule spends those charges, this turn or a
+        later one. A hybrid or X part of its cost is not kept.
+        """
         player = state.players.get(player_id)
         if player is None:
             return Done()
@@ -642,90 +658,76 @@ class DepthsAIAdapter:
         if not self._note_action_call(state, player_id, phase):
             return Done()
 
-        hand = _hand_cards(state, player_id)
-        own_vessels = _own_vessels(state, player_id)
+        body = _kept_body(state, player_id)
+        cost = parse_charge_cost(body.characteristics.mana_cost if body is not None else None)
+        with _withheld(player, tc=cost.torpedo, sc=cost.sonar):
+            hand = _hand_cards(state, player_id)
+            own_vessels = _own_vessels(state, player_id)
 
-        # 1. Deploy the best-value affordable Vessel (§8: ratio > 1.5).
-        deploy = self._medium_pick_deploy(state, hand, player)
-        if deploy is not None:
-            return deploy
+            # 1. Deploy the best-value affordable Vessel (§8: ratio > 1.5).
+            deploy = self._medium_pick_deploy(state, hand, player)
+            if deploy is not None:
+                return deploy
 
-        # 1b. Cast a Doctrine (persistent global enchantment) — earlier is
-        #     better since the effect compounds across remaining turns.
-        doctrine = self._medium_pick_doctrine(state, hand, player_id, player)
-        if doctrine is not None:
-            return doctrine
+            # 1b. Cast a Doctrine (persistent global enchantment) — earlier is
+            #     better since the effect compounds across remaining turns.
+            doctrine = self._medium_pick_doctrine(state, hand, player_id, player)
+            if doctrine is not None:
+                return doctrine
 
-        # 2. Lay a Mine — best done early so it's actively defending. Highest
-        #    impact when the opponent has surface vessels (PERISCOPE) or is
-        #    mid-board (MID).
-        mine = self._medium_pick_mine(state, hand, player_id, player)
-        if mine is not None:
-            return mine
+            # 2. Lay a Mine — best done early so it's actively defending. Highest
+            #    impact when the opponent has surface vessels (PERISCOPE) or is
+            #    mid-board (MID).
+            mine = self._medium_pick_mine(state, hand, player_id, player)
+            if mine is not None:
+                return mine
 
-        # 3. Attach Crew/Weapon to a friendly Vessel that benefits.
-        attach = self._medium_pick_attach(state, hand, own_vessels, player)
-        if attach is not None:
-            return attach
+            # 3. Attach Crew/Weapon to a friendly Vessel that benefits.
+            attach = self._medium_pick_attach(state, hand, own_vessels, player)
+            if attach is not None:
+                return attach
 
-        # 4. Surface a Vessel under threat OR for a profitable strike (§8).
-        surface = self._medium_pick_surface(state, player_id, own_vessels)
-        if surface is not None:
-            return surface
+            # 4. Surface a Vessel under threat OR for a profitable strike (§8).
+            surface = self._medium_pick_surface(state, player_id, own_vessels)
+            if surface is not None:
+                return surface
 
-        # 5. Dive an undetected, beefy Vessel (power >= 3) toward DEEP (§8).
-        dive = self._medium_pick_dive(state, player, own_vessels)
-        if dive is not None:
-            return dive
+            # 5. Dive an undetected, beefy Vessel (power >= 3) toward DEEP (§8).
+            dive = self._medium_pick_dive(state, player, own_vessels)
+            if dive is not None:
+                return dive
 
-        # 6. Activate a payable ability (damage > untap/draw > other).
-        activate = self._medium_pick_activate(state, player_id, own_vessels)
-        if activate is not None:
-            return activate
+            # 6. Activate a payable ability (damage > untap/draw > other).
+            activate = self._medium_pick_activate(state, player_id, own_vessels)
+            if activate is not None:
+                return activate
 
-        # 7. Cast an Action card with a sensible target.
-        action = self._medium_pick_action(state, hand, player_id, player)
-        if action is not None:
-            return action
+            # 7. Cast an Action card with a sensible target.
+            action = self._medium_pick_action(state, hand, player_id, player)
+            if action is not None:
+                return action
 
-        return Done()
+            return Done()
 
     def _medium_regroup(self, state: GameState, player_id: str) -> ManeuverAction:
-        """Regroup: the Maneuver rules, then the body their 1.5 ratio skipped.
+        """Regroup: deploy the kept body once it is affordable, else the
+        Maneuver rules, which keep its charges; then Done.
 
         No action spends the Sonar ``_regroup_sonar_reserve`` keeps back to
-        detect the opponent's biggest attacker next turn: the rules read Sonar
-        from the player, so for this call they see only what is above it.
-        When the rules answer Done, deploy the affordable Vessel with the most
-        hull among those the ratio skipped (ties to the higher power); then Done.
+        detect the opponent's biggest attacker next turn: for this call the
+        player's Sonar is lowered by it, and the kept body is affordable only
+        from what is above it.
         """
         player = state.players.get(player_id)
         if player is None:
             return Done()
-        reserve = min(player.sc, _regroup_sonar_reserve(state, player_id))
-        player.sc -= reserve
-        try:
-            action = self._medium_maneuver(state, player_id, "regroup")
-            turn = int(getattr(state, "turn_number", 0) or 0)
-            capped = self._action_counter[(player_id, turn, "regroup")] > MAX_ACTIONS_PER_PHASE
-            if isinstance(action, Done) and not capped:
-                action = self._regroup_pick_skipped_body(state, player) or action
-            return action
-        finally:
-            player.sc += reserve
-
-    def _regroup_pick_skipped_body(self, state: GameState, player: 'Player') -> Optional[DeployVessel]:
-        charges = DepthsChargeSystem(state)
-        skipped = [
-            card for card in _hand_cards(state, player.id)
-            if CardType.DEPTHS_VESSEL in card.characteristics.types
-            and _value_ratio(card) < MEDIUM_DEPLOY_VALUE_RATIO
-            and charges.can_pay(player.id, card.characteristics.mana_cost)
-        ]
-        if not skipped:
-            return None
-        body = max(skipped, key=lambda c: (c.characteristics.toughness or 0, c.characteristics.power or 0))
-        return DeployVessel(card_id=body.id)
+        with _withheld(player, sc=_regroup_sonar_reserve(state, player_id)):
+            body = _kept_body(state, player_id)
+            if body is not None and DepthsChargeSystem(state).can_pay(player_id, body.characteristics.mana_cost):
+                if not self._note_action_call(state, player_id, "regroup"):
+                    return Done()
+                return DeployVessel(card_id=body.id)
+            return self._medium_maneuver(state, player_id, "regroup")
 
     def _medium_pick_deploy(self, state: GameState, hand: list['GameObject'],
                             player: 'Player') -> Optional[DeployVessel]:
@@ -1485,6 +1487,39 @@ class DepthsAIAdapter:
                 actions.append(ActivateAbility(vessel_id=src.id, ability_idx=idx))
 
         return actions
+
+
+def _kept_body(state: GameState, player_id: str) -> Optional['GameObject']:
+    """The Vessel in hand the medium policy saves for: among those the 1.5
+    ratio skips, the one with the most printed hull, ties to the higher
+    printed power, affordable or not. None when the hand holds none.
+
+    Reads printed characteristics and the parsed cost only. A query builds
+    ``Event``s and each draws an id, so one extra query would shift every
+    later id and id-ordered tie of a seeded game.
+    """
+    skipped = [
+        card for card in _hand_cards(state, player_id)
+        if CardType.DEPTHS_VESSEL in card.characteristics.types
+        and _value_ratio(card) < MEDIUM_DEPLOY_VALUE_RATIO
+    ]
+    if not skipped:
+        return None
+    return max(skipped, key=lambda c: (c.characteristics.toughness or 0, c.characteristics.power or 0))
+
+
+@contextmanager
+def _withheld(player: 'Player', *, tc: int = 0, sc: int = 0) -> Iterator[None]:
+    """Lower the player's pools by up to ``tc`` and ``sc`` for the block, so
+    the rules that read them cannot spend those charges, and restore them."""
+    tc, sc = min(player.tc, tc), min(player.sc, sc)
+    player.tc -= tc
+    player.sc -= sc
+    try:
+        yield
+    finally:
+        player.tc += tc
+        player.sc += sc
 
 
 def _regroup_sonar_reserve(state: GameState, player_id: str) -> int:

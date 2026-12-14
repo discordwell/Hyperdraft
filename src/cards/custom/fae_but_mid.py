@@ -8981,7 +8981,7 @@ def _nettlevine_endstep_effect(target_obj: GameObject, event: Event, state: Game
     if victim_id is None:
         return events
     events.append(Event(type=EventType.OBJECT_DESTROYED, payload={
-        'object_id': victim_id, 'sacrifice': True}, source=(aura_id or target_obj.id)))
+        'object_id': victim_id, 'reason': 'sacrifice'}, source=(aura_id or target_obj.id)))
     # If you do, attach the aura to a permanent you control.
     if aura_id is not None:
         new_host = None

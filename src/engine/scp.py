@@ -22,6 +22,7 @@ from __future__ import annotations
 import random
 from typing import Any, Callable, Optional
 
+from .turn_state import _get_rng
 from .types import (
     CardDefinition,
     Characteristics,
@@ -297,21 +298,16 @@ def _emit(game, etype: EventType, controller: Optional[str] = None, **payload: A
     return game.emit(Event(type=etype, payload=payload, source="SCP_SYSTEM", controller=controller))
 
 
-def game_rng(state: GameState):
-    """The source of every random choice SCP makes.
+def game_rng(state: GameState) -> random.Random:
+    """The source of every random choice SCP makes: the game's own RNG, ``turn_state._get_rng``.
 
-    ``state._rng`` when it is set (a seeded state, or a fork that ``redeal_pools`` re-dealt);
-    else a ``random.Random(state.rng_seed)`` stored as ``state._rng``; else the global ``random``
-    module, stored nowhere, so a caller that seeds only the global stream plays as it always has.
-    (``turn_state._get_rng`` would make an unseeded Random there instead.)
+    ``state._rng`` when it is set (a fork that ``redeal_pools`` re-dealt sets it). Otherwise it is
+    built once and kept there: ``random.Random(state.rng_seed)`` when the seed is set, else a
+    ``random.Random`` seeded by one draw from the global ``random`` at the game's first random step.
+    No later random step reads the global stream, so a caller that seeds only that stream still
+    replays its game.
     """
-    rng = getattr(state, "_rng", None)
-    if rng is not None:
-        return rng
-    if state.rng_seed is not None:
-        state._rng = random.Random(state.rng_seed)
-        return state._rng
-    return random
+    return _get_rng(state)
 
 
 # ---------------------------------------------------------------------------

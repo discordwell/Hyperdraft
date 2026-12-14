@@ -24,6 +24,7 @@ from typing import Callable, Optional
 
 import pytest
 
+from src.cards.finance import FINANCE_CARDS
 from src.cards.finance.fina import FINA_CARDS
 from src.engine.finance import get_dark_pool, setup_finance_player
 from src.engine.finance_combat import FinanceCombatManager
@@ -84,7 +85,7 @@ class _Table:
         return self.game.state
 
     def card(self, player, name: str, zone: ZoneType) -> GameObject:
-        cd = FINA_CARDS[name]
+        cd = FINANCE_CARDS[name]
         return self.game.create_object(
             name=cd.name, owner_id=player.id, zone=zone,
             characteristics=cd.characteristics, card_def=cd,
@@ -133,7 +134,6 @@ def _table(*, order: str, owner_plays_first: tuple[str, ...] = (),
     opp = game.add_player("Opponent")
     for p in (owner, opp):
         setup_finance_player(game, p)
-    game.mode_adapter.register_system_interceptors(game)
     tm = FinanceTurnManager(game.state)
     game.turn_manager = tm
     tm.pipeline = game.pipeline
@@ -299,16 +299,11 @@ CASES = [
           owner_plays_first=("Iceberg Order",)),
     _Case("Block Trade Sweep", _opp_trader_destroyed, opp_floor=(SMALL,)),
     _Case("Crossed Market", _opp_trader_cannot_block, opp_floor=(WALL,),
-          lands_on_owners_next_turn=True,
-          unapplied="FIN-6: Crossed Market writes fin_cant_block_<id> and "
-                    "fin_cant_attack_<id>, and nothing reads them"),
+          lands_on_owners_next_turn=True),
     _Case("Hidden Aggression", _owner_trader_power(3 + 2), owner_floor=(HITTER,)),
     _Case("Internalization Order", _damage(3), opp_floor=(WALL,)),
     _Case("Payment for Order Flow", _owner_gained_liquidity(3),
-          lands_on_owners_next_turn=True,
-          unapplied="FIN-6: Payment for Order Flow adds 1 Liquidity capped at the "
-                    "turn's maximum, which the refill already reached; its text "
-                    "says gain 3"),
+          lands_on_owners_next_turn=True),
     _Case("Pre-Positioned Strike", _opp_capital_lost(2)),
     _Case("Coordinated Block Strategy", _both(_damage(1, each=True), _owner_drew),
           opp_floor=(WALL, WALL)),
@@ -348,7 +343,6 @@ def test_dark_pool_order_effect_as_printed(case: _Case):
     case.effect(_play(case))
 
 
-@pytest.mark.xfail(strict=True, reason="FIN-6: a fired Dark Pool Order is in no zone")
 def test_fired_dark_pool_order_goes_to_its_owners_graveyard():
     r = _play(CASES[0])
     assert r.fires_at_opponent == 1

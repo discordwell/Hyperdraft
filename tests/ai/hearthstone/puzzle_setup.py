@@ -395,7 +395,9 @@ def apply_now(built: Built, action: dict) -> None:
     """Apply a listed action through the engine; raise if the seat's list does not hold it."""
     for raw in legal_hearthstone_actions(built.game, built.seat):
         if _normalize(built, raw) == action:
-            asyncio.run(apply_hearthstone_action(built.game, built.seat, raw))
+            ok, reason, _ = asyncio.run(apply_hearthstone_action(built.game, built.seat, raw))
+            if not ok:
+                raise PuzzleError(f"refused: {action}: {reason}")
             return
     raise PuzzleError(f"refused: {action} is not a legal action for the seat")
 

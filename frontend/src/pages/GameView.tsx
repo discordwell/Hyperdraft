@@ -11,6 +11,7 @@ import { useDiscoveryStore } from '../stores/discoveryStore';
 import { useGameStore } from '../stores/gameStore';
 import { useCardZoneStore } from '../stores/cardZoneStore';
 import { useAltP } from '../hooks/useAltP';
+import { useRefusal } from '../components/draft/RefusalNote';
 
 // Engine accent palette for overlay-mode pending_choice highlighting.
 // Mirrors the per-engine accents used by each game's hand-card primitive.
@@ -116,37 +117,6 @@ function gameLogToPipelineEvents(
   });
 }
 
-/**
- * Fallback demo events used when the active match hasn't logged anything
- * yet. Covers all four stages over three turns so the README hero shot has
- * the full pipeline lit. Event-type vocabulary drawn from
- * `src/engine/types.py::EventType`.
- */
-const SAMPLE_PIPELINE_EVENTS: PipelineEvent[] = [
-  // Turn 1 — Boros Reckoner redirect + Lightning Bolt
-  { id: 'p1', stage: 'transform', type: 'PT_MODIFICATION', source: 'Glorious Anthem', description: 'All creatures you control get +1/+1.', t: 'T1 +01', turn: 1 },
-  { id: 'p2', stage: 'resolve', type: 'SPELL_CAST', source: 'Bob', description: 'Bob casts Lightning Bolt targeting Alice.', t: 'T1 +02', turn: 1, relatedId: 'bolt' },
-  { id: 'p3', stage: 'transform', type: 'DAMAGE', source: 'Boros Reckoner', description: 'Damage redirected: Alice → Boros Reckoner.', t: 'T1 +03', turn: 1, relatedId: 'bolt' },
-  { id: 'p4', stage: 'prevent', type: 'DAMAGE', source: 'Leyline of Sanctity', description: 'No damage prevented (Reckoner is a creature).', t: 'T1 +04', turn: 1, relatedId: 'bolt' },
-  { id: 'p5', stage: 'resolve', type: 'DAMAGE', source: 'Lightning Bolt', description: '3 damage dealt to Boros Reckoner.', t: 'T1 +05', turn: 1, relatedId: 'bolt' },
-  { id: 'p6', stage: 'react', type: 'DAMAGE_TRIGGER', source: 'Boros Reckoner', description: 'Reckoner deals 3 damage back to Bob.', t: 'T1 +06', turn: 1, relatedId: 'bolt' },
-  { id: 'p7', stage: 'resolve', type: 'LIFE_CHANGE', source: 'Boros Reckoner', description: 'Bob loses 3 life (20 → 17).', t: 'T1 +07', turn: 1, relatedId: 'bolt' },
-
-  // Turn 2 — Soul Warden ETB cascade
-  { id: 'p8', stage: 'resolve', type: 'TURN_START', source: 'engine', description: 'Turn 2 begins. Alice draws Soul Warden.', t: 'T2 +01', turn: 2 },
-  { id: 'p9', stage: 'resolve', type: 'SPELL_CAST', source: 'Alice', description: 'Alice casts Soul Warden ({W}).', t: 'T2 +02', turn: 2, relatedId: 'warden' },
-  { id: 'p10', stage: 'resolve', type: 'ZONE_CHANGE', source: 'Soul Warden', description: 'Soul Warden enters the battlefield.', t: 'T2 +03', turn: 2, relatedId: 'warden' },
-  { id: 'p11', stage: 'react', type: 'ETB', source: 'Soul Warden', description: 'ETB trigger queued.', t: 'T2 +04', turn: 2, relatedId: 'warden' },
-  { id: 'p12', stage: 'react', type: 'LIFE_CHANGE', source: 'Soul Warden', description: 'Alice gains 1 life (17 → 18).', t: 'T2 +05', turn: 2, relatedId: 'warden' },
-
-  // Turn 3 — Counterspell on Wrath of God
-  { id: 'p13', stage: 'resolve', type: 'SPELL_CAST', source: 'Bob', description: 'Bob casts Wrath of God ({2}{W}{W}).', t: 'T3 +01', turn: 3, relatedId: 'wrath' },
-  { id: 'p14', stage: 'prevent', type: 'COUNTERSPELL', source: 'Counterspell', description: 'Counterspell counters Wrath of God.', t: 'T3 +02', turn: 3, relatedId: 'wrath' },
-  { id: 'p15', stage: 'resolve', type: 'ZONE_CHANGE', source: 'Wrath of God', description: 'Wrath of God put into Bob\'s graveyard.', t: 'T3 +03', turn: 3, relatedId: 'wrath' },
-  { id: 'p16', stage: 'transform', type: 'QUERY_COST', source: 'Sphinx\'s Tutelage', description: 'Next spell costs {1} more (Trinisphere static).', t: 'T3 +04', turn: 3 },
-  { id: 'p17', stage: 'react', type: 'END_STEP_TRIGGER', source: 'Forgotten Ancient', description: 'Move +1/+1 counters at end of turn.', t: 'T3 +05', turn: 3 },
-];
-
 export function GameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('mtg'), []);
   const { matchId } = useParams<{ matchId: string }>();
@@ -163,9 +133,10 @@ export function GameView() {
     playLand,
     selectCard,
     selectAction,
-    toggleAttacker,
+    combatChoice,
+    combatClick,
+    combatSelection,
     canAct,
-    canDeclareAttackers,
     setError,
     setAutoPassMode,
     enablePassUntilEndOfTurn,
@@ -249,9 +220,10 @@ export function GameView() {
   // Handle card clicks
   const handleCardClick = useCallback(
     (card: CardData, zone: 'hand' | 'battlefield') => {
-      // If in declare attackers step, toggle attacker
-      if (canDeclareAttackers && zone === 'battlefield') {
-        toggleAttacker(card.id);
+      // While the person's attack or block choice is open, a creature click
+      // picks an attacker or a blocker, or aims one (gameStore.combatClick).
+      if (combatChoice && zone === 'battlefield') {
+        combatClick(card.id);
         return;
       }
 
@@ -283,10 +255,10 @@ export function GameView() {
       selectCard(card.id);
     },
     [
-      canDeclareAttackers,
+      combatChoice,
+      combatClick,
       canAct,
       gameState,
-      toggleAttacker,
       castSpell,
       playLand,
       selectCard,
@@ -458,6 +430,28 @@ export function GameView() {
     return gameState.pending_choice;
   }, [gameState?.pending_choice, playerId]);
 
+  // Attack and block choices are answered on the board, not in the modal.
+  // Confirm sends the picked option ids through /choice; a refused
+  // declaration shows its reason next to Confirm and keeps the picks and
+  // the choice open.
+  const combatRefusal = useRefusal();
+  const [isSubmittingCombat, setIsSubmittingCombat] = useState(false);
+  const submitCombat = useCallback(async (selectedIds: string[]) => {
+    if (!matchId || !playerId || !combatChoice) return;
+    setIsSubmittingCombat(true);
+    try {
+      await combatRefusal.submit(async () => {
+        const result = await matchAPI.submitChoice(matchId, combatChoice.id, playerId, selectedIds);
+        if (result.success && result.new_state) setGameState(result.new_state);
+        return { ok: result.success, reason: result.message };
+      });
+    } catch {
+      // The note already shows why.
+    } finally {
+      setIsSubmittingCombat(false);
+    }
+  }, [matchId, playerId, combatChoice, combatRefusal, setGameState]);
+
   // Phase 5b: MTG cast-time targets ship as overlay-mode pending choices.
   // GameBoard renders click-to-target highlights for these; ChoiceModal
   // collapses to a floating cancel pill (see ChoiceModal isOverlayMode).
@@ -590,20 +584,13 @@ export function GameView() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [ui.autoPassMode, ui.selectedAction, setAutoPassMode, enablePassUntilEndOfTurn, canAct, pass]);
 
-  // HD-CRIT-018 — derive pipeline events from game_log when present, fall
-  // back to sample data so the overlay always renders something demoable.
-  // Hook must live ABOVE the engine-route early-returns so React's hook
-  // counter stays stable across re-renders (otherwise the next render
-  // calls one more useMemo than the previous and crashes the page).
-  const pipelineEvents = useMemo<PipelineEvent[]>(() => {
-    if (gameState?.game_log && gameState.game_log.length > 0) {
-      return gameLogToPipelineEvents(
-        gameState.game_log,
-        gameState.players,
-      );
-    }
-    return SAMPLE_PIPELINE_EVENTS;
-  }, [gameState?.game_log, gameState?.players]);
+  // HD-CRIT-018 — the pipeline view's events come from the match's game_log;
+  // an empty log shows no events. The hook lives above the engine-route early
+  // returns so React's hook count stays the same across renders.
+  const pipelineEvents = useMemo<PipelineEvent[]>(
+    () => gameLogToPipelineEvents(gameState?.game_log ?? [], gameState?.players ?? {}),
+    [gameState?.game_log, gameState?.players],
+  );
 
   // Route to HS view for hearthstone-engine games
   if (gameState?.game_mode === 'hearthstone') {
@@ -694,6 +681,7 @@ export function GameView() {
       opponentName={opponentName}
       playerName={playerName}
       pipelineOpen={pipelineOpen}
+      live={!gameState.is_game_over}
     >
     <div
       className="px-4 py-2 border-b"
@@ -718,9 +706,17 @@ export function GameView() {
           gameState={gameState}
           playerId={playerId}
           selectedCardId={ui.selectedCardId}
+          combatChoice={combatChoice}
           selectedAttackers={ui.selectedAttackers}
           selectedBlockers={ui.selectedBlockers}
+          pendingBlocker={ui.pendingBlocker}
+          onCombatPlayerClick={combatClick}
+          onCombatConfirm={() => submitCombat(combatSelection())}
+          onCombatSkip={() => submitCombat([])}
+          combatRefusal={combatRefusal.reason}
+          isSubmittingCombat={isSubmittingCombat}
           onCardClick={handleCardClick}
+          onCastAction={handleActionSelect}
           onPlayLand={handlePlayLand}
           onCastSpell={handleCastSpell}
           onCastMultiTargetSpell={handleCastMultiTargetSpell}
@@ -745,7 +741,7 @@ export function GameView() {
             cast-time targeting (MTG rules don't allow aborting a cast
             once initiated). The choice will time out server-side if the
             player doesn't pick. */}
-        {pendingChoice && (
+        {pendingChoice && !combatChoice && (
           <ChoiceModal
             pendingChoice={pendingChoice}
             battlefield={gameState.battlefield}
@@ -962,9 +958,7 @@ export function GameView() {
             }}
           >
             <span style={{ textTransform: 'none', letterSpacing: 0 }}>
-              {gameState?.game_log && gameState.game_log.length > 0
-                ? `Live from match ${matchId}. Stage classification is heuristic until the server bridges InterceptorPriority.`
-                : 'Demo events — match log is empty.'}
+              {`Live from match ${matchId}. Stage classification is heuristic until the server bridges InterceptorPriority.`}
             </span>
             <span>HD-CRIT-018 · PIPELINE</span>
           </footer>

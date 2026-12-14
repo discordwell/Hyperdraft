@@ -71,8 +71,15 @@ def _put(game, owner, name: str, zone: ZoneType, band: DepthBand | None = None):
 # One detection table
 # ---------------------------------------------------------------------------
 
-def test_combat_reads_the_one_detection_table():
-    assert depths_combat.DETECTION_DIFFICULTY is depths.DETECTION_DIFFICULTY
+def test_combat_reads_the_one_detection_table(monkeypatch):
+    """Combat keeps no detection table of its own (DEP-6 dropped the unused
+    copy it imported): a change to the engine's one table is what combat charges."""
+    assert not hasattr(depths_combat, "DETECTION_DIFFICULTY")
+    game, _, enemy = _two_seat_game()
+    vessel = _put(game, enemy, "Coastal Raider", ZoneType.BATTLEFIELD, DepthBand.DEEP)  # no Silent Running
+    before = depths_combat.detection_cost(vessel, game.state)
+    monkeypatch.setitem(depths.DETECTION_DIFFICULTY, DepthBand.DEEP, depths.DETECTION_DIFFICULTY[DepthBand.DEEP] + 5)
+    assert depths_combat.detection_cost(vessel, game.state) == before + 5
 
 
 def test_detection_costs_one_two_two_three_four_in_the_engine_and_in_combat():

@@ -942,19 +942,24 @@ def test_minecraft_aerial_attacker_cannot_be_blocked_by_ground():
     )
     grounded.controller = p2.id
 
-    # Manual block attempt: Wolf Pack tries to block Ghast — engine rejects.
+    # Manual block attempt: Wolf Pack tries to block Ghast — engine refuses
+    # the answer with its reason, and the combat still waits for blocks.
     ok, _msg, _ = mc.declare_attackers(
         game, p1.id,
         [{"attacker_id": ghast.id, "target_column": 0}],
         auto_block=False,
     )
     assert ok
-    ok, _msg, _ = mc.declare_blockers(
+    ok, msg, _ = mc.declare_blockers(
         game, p2.id,
         [{"attacker_id": ghast.id, "blocker_id": grounded.id}],
     )
-    assert ok
-    # Block was discarded — Ghast went unblocked, Wolf Pack didn't engage.
+    assert (ok, msg) == (False, "Only Aerial or Reach can block Ghast")
+    assert game.state.minecraft_combat["phase"] == "declare_blockers"
+    assert p2.life == 20
+    # No blocks: the Ghast goes through, and Wolf Pack never engaged.
+    ok, msg, _ = mc.declare_blockers(game, p2.id, [])
+    assert (ok, msg) == (True, "Combat resolved")
     assert grounded.state.damage == 0
     assert ghast.state.damage == 0
     assert p2.life == 15  # 20 - 5 (Ghast)

@@ -1079,54 +1079,9 @@ class Game:
     # =========================================================================
 
     async def use_hero_power(self, player_id: str, target_id: str = None) -> bool:
-        """
-        Use a player's hero power.
-
-        Returns True if successful, False if blocked (insufficient mana,
-        already used this turn, etc.)
-        """
-        player = self.state.players.get(player_id)
-        if not player or not player.hero_power_id:
-            return False
-
-        # Already used this turn
-        if player.hero_power_used:
-            return False
-
-        # Determine hero power cost from the hero power object
-        hero_power_cost = 2  # default
-        hp_obj = self.state.objects.get(player.hero_power_id)
-        if hp_obj and hp_obj.characteristics and hp_obj.characteristics.mana_cost:
-            import re
-            nums = re.findall(r'\{(\d+)\}', hp_obj.characteristics.mana_cost)
-            if nums:
-                hero_power_cost = max(0, sum(int(n) for n in nums))
-
-        # Not enough mana
-        if player.mana_crystals_available < hero_power_cost:
-            return False
-
-        # Emit hero power activation event
-        payload = {'hero_power_id': player.hero_power_id, 'player': player_id}
-        if target_id:
-            payload['target'] = target_id
-
-        power_event = Event(
-            type=EventType.HERO_POWER_ACTIVATE,
-            payload=payload,
-            source=player.hero_power_id
-        )
-        processed = self.pipeline.emit(power_event)
-
-        # Check if the hero power event itself was prevented (not follow-up events)
-        if power_event.status == EventStatus.PREVENTED:
-            return False
-
-        # Deduct mana and mark as used only after successful activation
-        player.mana_crystals_available -= hero_power_cost
-        player.hero_power_used = True
-
-        return True
+        """Use a player's hero power (``hearthstone_play.use_hero_power``); False when refused."""
+        from .hearthstone_play import use_hero_power
+        return use_hero_power(self, player_id, target_id).ok
 
     async def attune_card(self, player_id: str, card_id: str) -> bool:
         """

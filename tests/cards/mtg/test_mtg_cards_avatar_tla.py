@@ -179,7 +179,7 @@ def _opponent_casts(t, module, name, *lands):
 @card_test(TLA, "It'll Quench Ya!", text_sha="11a84c1b1e9cfe18ffd11df2e136ce1fedb27246af60b2a6f9a559c9fbb05cdf")
 @covers("Counter target spell unless its controller pays {2}.")
 def test_itll_quench_ya_counters_unless_its_controller_pays_2():
-    for pays, lands, countered in ((False, 2, True), (True, 2, False), (None, 0, True)):
+    for pays, lands, countered in (("decline", 2, True), ("pay", 2, False), (None, 0, True)):
         t = Table()
         bear = _opponent_casts(t, FDN, "Bear Cub", *["Forest"] * (2 + lands))
         quench = t.card(TLA, "It'll Quench Ya!", ZoneType.HAND)
@@ -381,6 +381,8 @@ def test_irohs_demonstration_pings_their_board_or_burns_one_creature():
 @covers("Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)",
         "Whenever an opponent draws their second card each turn, you draw two cards.")
 def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
+    """The ward is paid in mana only: waterbend's tapping of artifacts and
+    creatures to help is MTG-6b's, on activated abilities, and not offered here."""
     from src.engine import Event, EventType
     for paid in (True, False):
         t = Table()
@@ -388,7 +390,7 @@ def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
         strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
         t.lands("Mountain", 6, owner=t.opp)
         t.cast(strike, [unagi.id], player=t.opp)
-        t.answer([paid])
+        t.answer(["pay" if paid else "decline"])
         t.resolve()
         assert unagi.state.damage == (3 if paid else 0), paid
         assert sum(land.state.tapped for land in t.battlefield(t.opp)) == (6 if paid else 2)
@@ -404,3 +406,30 @@ def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
         t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
         t.resolve()
     assert len(t.hand()) == 2
+
+
+@card_test(TLA, "Badgermole Cub", text_sha="1897d1fcad1891540c3125309611fa7256c550b72dccab8e9ed1ce060bd82dec")
+@covers("Whenever you tap a creature for mana, add an additional {G}.")
+def test_badgermole_cub_adds_g_when_you_tap_a_creature_for_mana():
+    """The card's half of the contract with MTG-19 and MTG-6b: a TAP event
+    whose payload holds for_mana, processed by the game's pipeline. That the
+    engine emits it for an auto-paid or hand-tapped Llanowar Elves is theirs
+    (the integration's end-to-end check)."""
+    from src.engine import Event, EventType
+    from src.engine.mana import ManaType
+
+    def green_after(tapped, **payload) -> int:
+        t.game.emit(Event(type=EventType.TAP, payload={"object_id": tapped.id, **payload}))
+        return t.game.mana_system.get_pool(t.you.id).get_count(ManaType.GREEN)
+
+    t = Table()
+    t.card(TLA, "Badgermole Cub")
+    elves = t.card(FDN, "Llanowar Elves")
+    assert green_after(elves, for_mana=True) == 1  # your creature tapped for mana
+
+    t = Table()
+    t.card(TLA, "Badgermole Cub")
+    forest, theirs, mine = t.any_card("Forest"), t.card(FDN, "Llanowar Elves", owner=t.opp), t.card(FDN, "Llanowar Elves")
+    assert green_after(forest, for_mana=True) == 0  # a land
+    assert green_after(theirs, for_mana=True) == 0  # the opponent's creature
+    assert green_after(mine) == 0  # tapped, but not for mana

@@ -24,7 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from .depths import DETECTION_DIFFICULTY, DepthBand, depth_difference, is_vessel
+from .depths import DepthBand, depth_difference, detect_event, detection_cost_raise, is_vessel
 from .depths import detection_cost as band_detection_cost
 from .types import (
     Event,
@@ -133,7 +133,8 @@ def _spend_charges(state: GameState, player_id: str, kind: str, amount: int) -> 
 def detection_cost(vessel: GameObject, state: GameState) -> int:
     """Sonar Charges needed to detect ``vessel`` right now.
 
-    The band's price (``depths.detection_cost``), +1 for silent running.
+    The band's price (``depths.detection_cost``), +1 for silent running,
+    + what Sonar Jammer raised it by this turn (``depths.detection_cost_raise``).
     Already-detected vessels return 0 (no point detecting twice).
     """
 
@@ -144,7 +145,7 @@ def detection_cost(vessel: GameObject, state: GameState) -> int:
     cost = band_detection_cost(_vessel_depth(vessel))
     if has_ability(vessel, "silent_running", state):
         cost += 1
-    return cost
+    return cost + detection_cost_raise(state, vessel.controller)
 
 
 def mark_detected(
@@ -217,6 +218,8 @@ def can_intercept(
     Rules:
         * attacker must be currently detected
         * the Flagship never intercepts
+        * a Vessel that "can intercept once" (``depths_intercept_once`` on
+          its card, Decoy Buoy's Decoy) never intercepts again
         * interceptor must be untapped, not summoning sick (haste exempt)
         * interceptor depth must be within max-range of the attacker's TARGET
           depth (not firing depth — interceptors guard the target's location).
@@ -228,6 +231,8 @@ def can_intercept(
     if interceptor.zone != ZoneType.BATTLEFIELD:
         return False
     if "Flagship" in interceptor.characteristics.subtypes:
+        return False
+    if getattr(interceptor.state, "depths_intercepted", False):
         return False
     if interceptor.state.tapped:
         return False
@@ -565,10 +570,12 @@ class DepthsCombatManager:
         """Spend Sonar Charges to detect attackers.
 
         ``sonar_spends`` maps attacker_id -> Sonar Charges committed. If the
-        commitment >= ``detection_cost(attacker)`` the attacker is flipped to
-        detected. Otherwise the spend is wasted (the design doc doesn't refund
-        partial pings — that mirrors real ASW where a failed sweep still uses
-        battery).
+        commitment >= ``detection_cost(attacker)`` and the defender holds it,
+        the detection is a DEPTHS_DETECT event, which the system handler
+        applies; the price is paid only if it was not prevented (Iron
+        Discipline). A smaller commitment is wasted (the design doc doesn't
+        refund partial pings — that mirrors real ASW where a failed sweep
+        still uses battery).
 
         Returns a map of attacker_id -> bool (whether it was detected this step).
         """
@@ -606,22 +613,18 @@ class DepthsCombatManager:
                 self._emit(state, fail)
                 results[spec.vessel_id] = False
                 continue
-            # Successful detect: spend the charges, flip the flag, emit event.
-            if not _spend_charges(state, defender_id, "sc", cost):
+            # A detection: the event first, then the price, unless it was prevented.
+            defender = state.players.get(defender_id)
+            if defender is None or defender.sc < cost:
                 results[spec.vessel_id] = False
                 continue
-            mark_detected(attacker, state, duration="until_end_of_turn")
-            ev = Event(
-                type=EventType.DEPTHS_DETECT,
-                payload={
-                    "defender": defender_id,
-                    "attacker_id": spec.vessel_id,
-                    "cost_paid": cost,
-                },
-                source=spec.vessel_id,
-                controller=defender_id,
-            )
-            self._emit(state, ev)
+            self._emit(state, detect_event(
+                spec.vessel_id, spec.vessel_id, defender_id, defender=defender_id, cost_paid=cost,
+            ))
+            if not is_detected(attacker):
+                results[spec.vessel_id] = False
+                continue
+            _spend_charges(state, defender_id, "sc", cost)
             results[spec.vessel_id] = True
 
         self.combat.detection_attempts = dict(results)
@@ -659,6 +662,8 @@ class DepthsCombatManager:
             seen_attackers.add(spec.attacker_id)
             accepted.append(spec)
             interceptor.state.blocking = True
+            if getattr(interceptor.card_def, "depths_intercept_once", False):
+                interceptor.state.depths_intercepted = True
             ev = Event(
                 type=EventType.BLOCK_DECLARED,
                 payload={

@@ -4,7 +4,7 @@ checked against the client's view of whole games.
 
 Each mode plays one game through a real ``GameSession`` built by the match
 route's ``create_match``: a scripted human seat against the mode's medium bot,
-to the game's end or ``MAX_POINTS`` decision points. A decision point is a
+to the game's end or the mode's cap of decision points (``max_points``). A decision point is a
 moment the server waits on the human. At each one both seats'
 ``get_client_state(viewer)`` are recorded; when the game ends, the final state
 is recorded for both seats too. A state that cannot be serialized is recorded
@@ -28,7 +28,11 @@ this turn, and passes or ends the turn when none is left:
 Determinism: the recorder runs in its own interpreter with
 ``PYTHONHASHSEED=0``, the global ``random`` seeded, ``state.rng_seed`` set
 before any deck is shuffled, and ``uuid.uuid4`` drawing from a seeded RNG (so
-play that orders by id is the same each run). Ids are then renumbered by the
+play that orders by id is the same each run). Only the game's own code
+(``src``) draws from that RNG; any other caller of ``uuid4`` draws from a second
+one, so a package that draws ids (``opentelemetry``, which newer ``fastapi``
+imports, draws 6 at import) cannot move the game's ids, and the game is the
+same on every machine. Ids are then renumbered by the
 rule of PLAN section 2.1 (``src.ai.core.fork.renumber``). Wall-clock values are written as
 ``<t>``; ``BLANKED`` names each field. An empty ``mode_state`` is dropped so
 snapshots stay comparable with the ones recorded before that field existed.
@@ -69,6 +73,28 @@ SEED = 20261212
 MAX_POINTS = 80
 DIFFICULTY = "medium"
 
+# A mode whose seeded game needs more than MAX_POINTS decision points to reach
+# game over: the points it took when measured, plus half again for the prompts
+# later changes insert (DEP-5's detection prompts once pushed Depths' end past 80).
+POINT_CAPS = {
+    "depths": 132,  # game over after 88 points (turn 20), measured 2026-12-13
+    "finance": 123,  # game over after 82 points (turn 26), measured 2026-12-13
+}
+# MTG is left at MAX_POINTS: its seeded game needs 287 points to end (turn 25),
+# measured 2026-12-13, past the 240 a recording may take.
+
+# The modes whose recording reaches game over. The recording test fails when
+# one of them records no ``end`` snapshot within its cap.
+ENDS = ("hearthstone", "pokemon", "yugioh", "minecraft", "cats", "clankers", "scp", "depths", "finance")
+
+# Choice types a mode's recording shows the person; the recording test fails
+# when one is missing.
+SHOWN_CHOICES = {"finance": ("discard",)}
+
+
+def max_points(mode: str) -> int:
+    return POINT_CAPS.get(mode, MAX_POINTS)
+
 # Every wall-clock field in a client state, written as "<t>".
 BLANKED = ("game_log[].timestamp",)
 
@@ -81,14 +107,20 @@ _SETTLE_TIMEOUT_S = 180.0
 # ---------------------------------------------------------------------------
 
 def seed_ids(seed: int) -> None:
-    """Make ``uuid.uuid4`` draw from a seeded RNG.
+    """Make ``uuid.uuid4`` draw from seeded RNGs: one for the game's code, one for everything else.
 
     Must run before ``src`` is imported: ``src.engine.types`` and
     ``src.server.session`` bind ``uuid4`` with ``from uuid import uuid4``.
+    A caller outside ``src`` (a library, at import or at use) draws from its
+    own stream, so how many ids an installed package draws never shifts the
+    ids the game deals by.
     """
-    rng = random.Random(f"uuid4:{seed}")
+    game = random.Random(f"uuid4:{seed}")
+    other = random.Random(f"uuid4-other:{seed}")
 
     def _uuid4() -> uuid.UUID:
+        caller = sys._getframe(1).f_globals.get("__name__", "")
+        rng = game if caller == "src" or caller.startswith("src.") else other
         return uuid.UUID(int=rng.getrandbits(128), version=4)
 
     uuid.uuid4 = _uuid4  # type: ignore[assignment]
@@ -220,8 +252,9 @@ def _hand_ids(session, pid: str) -> list[str]:
         from src.engine import scp
 
         return list(scp.hand_ids(state, pid))
-    key = f"HAND_{pid}" if state.game_mode == "cats" else f"hand_{pid}"
-    zone = state.zones.get(key)
+    if state.game_mode == "cats":
+        return [card["id"] for card in session.get_client_state(pid).cats["player"]["hand"]]
+    zone = state.zones.get(f"hand_{pid}")
     return [oid for oid in zone.objects if oid] if zone is not None else []
 
 
@@ -403,10 +436,10 @@ _FUTURE_MOVES = {
 
 
 def _cats_candidates(session, human):
-    state = session.game.state
-    trick = state.cats_current_trick or {}
-    turn_key = (state.cats_round_number, "claim" if trick.get("winner") else "play")
-    if trick.get("winner") == human:
+    cats = session.get_client_state(human).cats
+    claim = cats["phase"] == "claim"
+    turn_key = (cats["round_number"], "claim" if claim else "play")
+    if claim and cats["current_trick"]["winner"] == "me":
         names = ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
         return turn_key, [_request(action_type="CATS_CHOOSE_PILE", player_id=human, pile_name=name)
                           for name in names]
@@ -501,7 +534,7 @@ async def _play_future_mode(mode, session, human, recorder) -> None:
     loop_task = asyncio.ensure_future(_run_session(session))
     points = 0
     try:
-        while points < MAX_POINTS:
+        while points < max_points(mode):
             waiting = await _settle(session, human, loop_task)
             if waiting is None:
                 break
@@ -543,7 +576,7 @@ async def _play_transactional_mode(mode, session, human, recorder) -> None:
     candidates_for = _TRANSACTIONAL_MOVES[mode]
     tried = _Tried()
     points = 0
-    while points < MAX_POINTS and not session.is_finished and not session.game.is_game_over():
+    while points < max_points(mode) and not session.is_finished and not session.game.is_game_over():
         recorder.snap("decision")
         points += 1
         turn_key, candidates = candidates_for(session, human)
@@ -575,15 +608,21 @@ async def _play(mode: str, seed: int) -> list[dict]:
         await _play_transactional_mode(mode, session, human, recorder)
     constructed = () if os.environ.get("RECORDER_NO_CONSTRUCTED") else CONSTRUCTED.get(mode, ())
     for name, build in constructed:
-        with build(session, human, bot):
-            recorder.snap(f"constructed:{name}")
+        made = build(session, human, bot)
+        if hasattr(made, "__aenter__"):
+            async with made:
+                recorder.snap(f"constructed:{name}")
+        else:
+            with made:
+                recorder.snap(f"constructed:{name}")
     return recorder.result()
 
 
 # ---------------------------------------------------------------------------
 # Constructed states: branches of the moved code no seeded game reaches. Each
 # builder changes the finished game's state, the snapshot is taken, and the
-# change is undone, so every builder starts from the same state.
+# change is undone, so every builder starts from the same state. A builder
+# that awaits the engine is an async context manager.
 # ---------------------------------------------------------------------------
 
 
@@ -611,17 +650,6 @@ def _patched(target, **values):
                 target[key] = old
             else:
                 setattr(target, key, old)
-
-
-@contextlib.contextmanager
-def _without(module, name: str):
-    """Hide ``module.name`` so ``from module import name`` raises ImportError."""
-    saved = getattr(module, name)
-    delattr(module, name)
-    try:
-        yield
-    finally:
-        setattr(module, name, saved)
 
 
 @contextlib.contextmanager
@@ -700,6 +728,60 @@ def _finance_pending_response(session, human, bot):
     item = FinanceStackItem(card_id=_MISSING_ID, controller=bot, is_response=False)
     with _patched(tm.fin_stack, items=[item]), _patched(tm.fin_turn_state, pending_response_player=human):
         yield
+
+
+@contextlib.asynccontextmanager
+async def _finance_discard(session, human, bot):
+    """The person over the hand limit at its Market Close, shown the engine's
+    own discard choice (``_person_discards``) while it is pending, then left
+    unanswered so nothing is discarded.
+
+    The person's turn is put at Market Close and its hand padded to 9 from the
+    library. The engine asks a person only in
+    a live game (``_await_human_choices`` returns at once once the game is
+    over), and the recording ends at game over, so the game is made live while
+    the choice is asked: each seat that has lost, and the session's finished
+    flag and winner.
+    """
+    from src.engine.finance_turn import FinancePhase
+    from src.engine.types import ZoneType
+
+    state = session.game.state
+    tm = session.game.turn_manager
+    hand_key, library_key = f"hand_{human}", f"library_{human}"
+    hand, library = list(state.zones[hand_key].objects), _ids_in(state, library_key)
+    drawn = library[: max(0, 9 - len(hand))]
+    asked = asyncio.Event()
+    release = asyncio.get_running_loop().create_future()
+
+    async def ask(player_id, _state):
+        asked.set()
+        await release
+
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(_zone(state, library_key, [oid for oid in state.zones[library_key].objects
+                                                       if oid not in drawn]))
+        stack.enter_context(_zone(state, hand_key, hand + drawn))
+        for oid in drawn:
+            stack.enter_context(_patched(state.objects[oid], zone=ZoneType.HAND))
+        for player in state.players.values():
+            if player.has_lost:
+                stack.enter_context(_patched(player, has_lost=False))
+        stack.enter_context(_patched(session, is_finished=False, winner_id=None))
+        stack.enter_context(_patched(tm.fin_turn_state, phase=FinancePhase.MARKET_CLOSE, active_player_id=human))
+        stack.enter_context(_patched(state, active_player=human))
+        stack.enter_context(_patched(tm, human_choice_handler=ask))
+        asking = asyncio.ensure_future(tm._person_discards(human, hand + drawn))
+        try:
+            await asyncio.wait({asking, asyncio.ensure_future(asked.wait())},
+                               return_when=asyncio.FIRST_COMPLETED)
+            if not asked.is_set():
+                raise RuntimeError(f"the engine asked no discard choice: {asking.result()!r}")
+            yield
+        finally:
+            if not release.done():
+                release.set_result(None)
+            await asking
 
 
 @contextlib.contextmanager
@@ -781,69 +863,6 @@ def _scp_one_seat(session, human, bot):
         state.players[bot] = other
 
 
-def _cats_pile(state, pid: str) -> list:
-    piles = state.cats_piles.setdefault(pid, {})
-    return piles.setdefault("pile_territory", [])
-
-
-@contextlib.contextmanager
-def _cats_pile_edges(session, human, bot):
-    """Viewer pile cards: an unknown id, a Trinket, and a card whose
-    definition has no characteristics. Plus the resolve phase."""
-    from types import SimpleNamespace
-
-    from src.cards.cats import TRINKETS
-
-    state = session.game.state
-    pile = _cats_pile(state, human)
-    cards = [oid for oid in pile if oid in state.objects]
-    spare = _ids_in(state, f"LIBRARY_{human}", f"library_{human}", f"HAND_{bot}", f"LIBRARY_{bot}")
-    hand_bot = _ids_in(state, f"HAND_{bot}") + spare
-    trinket_def = next(iter(TRINKETS.values())) if isinstance(TRINKETS, dict) else TRINKETS[0]
-    bare_def = SimpleNamespace(text="A card definition with no characteristics.", cats_value=2, cats_category="Sleek")
-
-    trick = {"pounce_card": hand_bot[0], "counter_card": hand_bot[1], "winner": None,
-             "installed_rule": None}
-    with contextlib.ExitStack() as stack:
-        stack.enter_context(_patched(state.objects[cards[2]], card_def=trinket_def))
-        stack.enter_context(_patched(state.objects[cards[3]], card_def=bare_def))
-        saved_pile = list(pile)
-        pile.append(_MISSING_ID)
-        stack.callback(lambda: pile.__setitem__(slice(None), saved_pile))
-        stack.enter_context(_patched(state, cats_current_trick=trick))
-        yield
-
-
-@contextlib.contextmanager
-def _cats_unimportable(session, human, bot):
-    """The serializer's guarded imports failing (engine types, the rule table)."""
-    import src.engine.cats as cats_engine
-    import src.engine.types as engine_types
-
-    state = session.game.state
-    pile = _cats_pile(state, human)
-    first = next(oid for oid in pile if oid in state.objects)
-    rule = next(iter(cats_engine.CATS_CATEGORY_RULES.values()))
-    with contextlib.ExitStack() as stack:
-        stack.enter_context(_patched(state.objects[first].state, tapped=False))
-        stack.enter_context(_patched(state, cats_current_rule=rule,
-                                     cats_current_trick={"winner": None, "installed_rule": rule}))
-        stack.enter_context(_without(engine_types, "Event"))
-        stack.enter_context(_without(cats_engine, "CATS_CATEGORY_RULES"))
-        yield
-
-
-@contextlib.contextmanager
-def _cats_final_scores(session, human, bot):
-    state = session.game.state
-    scores = {
-        human: {"territory": 6, "nap": 2, "snack": 0, "attention": 1, "total": 9},
-        bot: {"territory": 3, "nap": 4, "snack": 2, "attention": 0, "total": 9},
-    }
-    with _patched(state, cats_game_over=True, cats_final_scores=scores):
-        yield
-
-
 @contextlib.contextmanager
 def _clankers_edges(session, human, bot):
     """Unknown ids on the floor, in a chassis's parts, in a hand and as a core;
@@ -916,7 +935,7 @@ def _clankers_card_type_missing(session, human, bot):
 CONSTRUCTED: dict[str, list] = {
     "pokemon": [("zone_edges", _pokemon_zone_edges)],
     "yugioh": [("zone_edges", _yugioh_zone_edges)],
-    "finance": [("pending_response", _finance_pending_response)],
+    "finance": [("pending_response", _finance_pending_response), ("discard", _finance_discard)],
     "depths": [("combat_context", _depths_combat_context)],
     "scp": [
         ("won_by_containment", _scp_ended({"f": {"containment_points": lambda scp: scp.CONTAINMENT_TARGET}})),
@@ -925,11 +944,6 @@ CONSTRUCTED: dict[str, list] = {
         ("won_by_collapse", _scp_ended({"zones": _scp_foundation_zones_without_anomalies})),
         ("card_edges", _scp_card_edges),
         ("one_seat", _scp_one_seat),
-    ],
-    "cats": [
-        ("pile_edges", _cats_pile_edges),
-        ("unimportable", _cats_unimportable),
-        ("final_scores", _cats_final_scores),
     ],
     "clankers": [
         ("edges", _clankers_edges),
@@ -1030,7 +1044,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     payload = {
         "mode": args.mode,
         "seed": args.seed,
-        "max_points": MAX_POINTS,
+        "max_points": max_points(args.mode),
         "difficulty": DIFFICULTY,
         "blanked": list(BLANKED),
         "snapshots": snapshots,

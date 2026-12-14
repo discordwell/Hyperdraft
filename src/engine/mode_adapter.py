@@ -175,10 +175,11 @@ class GameModeAdapter:
         state: "GameState",
     ) -> None:
         """
-        Fires when an object moves from BATTLEFIELD into a hidden zone (HAND/LIBRARY).
+        Fires on every zone change, after the object has moved.
         MTG: no state reset — the object becomes a new instance on re-entry anyway.
-        HS: reset minion state (damage, keyword flags, P/T modifiers) and restore
-            characteristics from card_def.
+        HS: a minion that moves into the hand or the library from the battlefield
+            or the graveyard is reset (damage, keyword flags, P/T modifiers) and
+            its characteristics restored from card_def.
         """
         return None
 
@@ -279,8 +280,9 @@ class GameModeAdapter:
 
     def shuffle_turn_order(self, player_ids: list) -> list:
         """
-        Reorder player_ids before turn order is set. HS: random shuffle.
-        Default: preserve original order.
+        Reorder player_ids before turn order is set.
+        Default: preserve original order. (HS orders turns in setup_starting_hands,
+        from the game's own RNG.)
         """
         return player_ids
 
@@ -434,7 +436,9 @@ class HearthstoneModeAdapter(GameModeAdapter):
 
     def on_leave_battlefield_to_hidden(self, obj, from_zone_type, to_zone_type, state):
         from .types import ZoneType, CardType
-        if from_zone_type != ZoneType.BATTLEFIELD:
+        # From any zone but the hand and the library: the battlefield, and the
+        # graveyard (the Riftclash Throne returns dead minions to the hand).
+        if from_zone_type is None or from_zone_type in (ZoneType.HAND, ZoneType.LIBRARY):
             return
         if to_zone_type not in (ZoneType.HAND, ZoneType.LIBRARY):
             return
@@ -484,14 +488,12 @@ class HearthstoneModeAdapter(GameModeAdapter):
             hero.state.weapon_attack = 0
             hero.state.weapon_durability = 0
 
-    def shuffle_turn_order(self, player_ids):
-        import random
-        order = list(player_ids)
-        random.shuffle(order)
-        return order
-
     async def setup_starting_hands(self, game, player_ids):
-        """HS: P1 draws 3, P2 draws 4 + The Coin."""
+        """HS: the game's RNG picks who goes first; the first draws 3, the second 4 + The Coin."""
+        from .turn_state import _get_rng
+        player_ids = list(player_ids)
+        _get_rng(game.state).shuffle(player_ids)
+        game.turn_manager.set_turn_order(player_ids)
         for i, player_id in enumerate(player_ids):
             draw_count = 3 if i == 0 else 4
             game.draw_cards(player_id, draw_count)
@@ -520,10 +522,11 @@ class HearthstoneModeAdapter(GameModeAdapter):
         )
 
     def register_system_interceptors(self, game):
-        """Register HS's Divine Shield + Immune PREVENT interceptors."""
+        """Register HS's Divine Shield + Immune PREVENT interceptors and the
+        hand limit's TRANSFORM interceptor."""
         from .types import (
             Event, EventType, Interceptor, InterceptorPriority,
-            InterceptorAction, InterceptorResult, new_id,
+            InterceptorAction, InterceptorResult, ZoneType, new_id,
         )
         from .queries import has_ability
 
@@ -591,6 +594,68 @@ class HearthstoneModeAdapter(GameModeAdapter):
                 priority=InterceptorPriority.PREVENT,
                 filter=_immune_filter,
                 handler=_immune_handler,
+                duration="forever",
+            )
+        )
+
+        # The hand limit: a card that would go back to a full hand goes to its
+        # owner's graveyard instead, as an overdrawn card is burned. It does
+        # not die (no OBJECT_DESTROYED, no Deathrattle), so the payload names
+        # no zone it came from: a move off the battlefield into the graveyard
+        # counts as a death for the death triggers. Game's BOUNCE rewrite is
+        # registered first, so a BOUNCE arrives here as a ZONE_CHANGE.
+        def _full_hand(event, state):
+            obj = state.objects.get(event.payload.get("object_id"))
+            if obj is None:
+                return None
+            if event.type == EventType.ZONE_CHANGE:
+                key = event.payload.get("to_zone")
+                zone = state.zones.get(key) if key else None
+                to_type = event.payload.get("to_zone_type") or (zone.type if zone else None)
+                if to_type != ZoneType.HAND:
+                    return None
+                if zone is None or zone.type != ZoneType.HAND:
+                    owner = event.payload.get("to_zone_owner") or obj.owner
+                    zone = state.zones.get(f"hand_{owner}")
+            elif event.type in (EventType.RETURN_TO_HAND, EventType.BOUNCE):
+                zone = state.zones.get(f"hand_{obj.owner}")
+            else:
+                return None
+            if zone is None or obj.id in zone.objects:
+                return None
+            limit = self.hand_size_limit(state.players.get(zone.owner), state)
+            if limit is None or len(zone.objects) < limit:
+                return None
+            return obj
+
+        def _hand_limit_filter(event, state):
+            return _full_hand(event, state) is not None
+
+        def _hand_limit_handler(event, state):
+            obj = _full_hand(event, state)
+            return InterceptorResult(
+                action=InterceptorAction.TRANSFORM,
+                transformed_event=Event(
+                    type=EventType.ZONE_CHANGE,
+                    payload={
+                        "object_id": obj.id,
+                        "to_zone_type": ZoneType.GRAVEYARD,
+                        "to_zone": f"graveyard_{obj.owner}",
+                        "hand_full": True,
+                    },
+                    source=event.source,
+                    controller=event.controller,
+                ),
+            )
+
+        game.register_interceptor(
+            Interceptor(
+                id=new_id(),
+                source="SYSTEM",
+                controller="SYSTEM",
+                priority=InterceptorPriority.TRANSFORM,
+                filter=_hand_limit_filter,
+                handler=_hand_limit_handler,
                 duration="forever",
             )
         )

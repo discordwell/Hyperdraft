@@ -34,6 +34,7 @@ from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_activated_ability,
 )
+from src.cards.finance.fina.rules import gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
     make_derivative,
@@ -584,53 +585,20 @@ HEDGE_FUND_PM = make_trader(
     rarity="rare",
 )
 
-# 11. Synthetic Long {5} 5/4 — Leverage 3. At Market Close, may pay 2 CR per
-#     counter instead of 1 to keep all; if so, get +1/+0 permanently.
+# 11. Synthetic Long {5} 5/4 — Leverage 3.
 def _synthetic_long_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    leverage_interceptors = _make_leverage_setup(3)(obj, state)
-
-    # RECONCILE TODO: The "may pay 2 instead of 1 to keep counters and get
-    # permanent +1/+0" requires player choice at Market Close. The global
-    # leverage tick handles standard drain. For now, register the power
-    # boost query modifier and track permanent +1/+0 stacks in turn_data.
-    boost_key = f"synthetic_long_boost_{obj.id}"
-
-    def power_filter(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.QUERY_POWER
-            and event.payload.get("object_id") == obj.id
-        )
-
-    def power_effect(event: Event, state: GameState) -> InterceptorResult:
-        bonus = int(state.turn_data.get(boost_key, 0))
-        if bonus <= 0:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        # priority class: queries.get_power reads transformed_event.payload['value'].
-        new_event = event.copy()
-        new_event.payload["value"] = new_event.payload.get("value", 0) + bonus
-        return InterceptorResult(
-            action=InterceptorAction.TRANSFORM,
-            transformed_event=new_event,
-        )
-
-    boost_interceptor = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.QUERY,
-        filter=power_filter,
-        handler=power_effect,
-        duration="while_on_battlefield",
-    )
-
-    return leverage_interceptors + [boost_interceptor]
+    # FIN-6: the Market Close choice ("you may pay 2 Capital Reserve per
+    # counter instead of 1 to keep all Leverage counters; if you do, this gets
+    # +1/+0 permanently") was never built: its +1/+0 read a turn_data key
+    # nothing wrote. No served deck holds the card; its text says Leverage 3.
+    return _make_leverage_setup(3)(obj, state)
 
 
 SYNTHETIC_LONG = make_trader(
     "Synthetic Long",
     "{5}",  # rebalance: cyc3-overshoot cost {4} → {5} (5/4 + Lev3 = 8/4 with manageable -3 drain at {4} is overstatted)
     5, 4,
-    text="Leverage 3. At Market Close, you may pay 2 Capital Reserve per counter instead of 1 to keep all Leverage counters; if you do, this gets +1/+0 permanently.",
+    text="Leverage 3.",
     setup_interceptors=_synthetic_long_setup,
     rarity="rare",
 )
@@ -696,11 +664,7 @@ def _lbo_specialist_setup(obj: GameObject, state: GameState) -> list[Interceptor
         lev = 4  # Leverage count at ETB time
         if current:
             lev = int(current.state.counters.get("leverage", 4))
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + lev
-            )
+        gain_liquidity_this_turn(state, obj.controller, lev)
         return []
 
     return leverage_interceptors + [make_etb_trigger(obj, etb_effect)]
@@ -736,11 +700,7 @@ def _exposure_manager_setup(obj: GameObject, state: GameState) -> list[Intercept
             return InterceptorResult(action=InterceptorAction.PASS)
         if CardType.FIN_TRADER not in target.characteristics.types:
             return InterceptorResult(action=InterceptorAction.PASS)
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + 1
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
 
     removal_interceptor = Interceptor(
@@ -997,9 +957,7 @@ def _capital_call_resolve(event: Event, state: GameState) -> list[Event]:
     )]
 
     if found_leverage > 0:
-        player.mana_crystals_available = min(
-            player.mana_crystals, player.mana_crystals_available + found_leverage
-        )
+        gain_liquidity_this_turn(state, player.id, found_leverage)
 
     return events
 
@@ -1087,9 +1045,7 @@ def _carry_trade_resolve(event: Event, state: GameState) -> list[Event]:
 
     gain = min(5, total_leverage)
     if gain > 0:
-        player.mana_crystals_available = min(
-            player.mana_crystals, player.mana_crystals_available + gain
-        )
+        gain_liquidity_this_turn(state, player.id, gain)
 
     return []
 
@@ -1506,8 +1462,6 @@ DERIVATIVES_DESK_CONSOLE = make_structure(
 #     of Leverage counters on one Trader by 1 (minimum 0 per counter).
 def _risk_waterfall_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     # TRANSFORM on FIN_LEVERAGE_TICK: reduce cost for one Trader by 1.
-    # Track which Trader we've already discounted this Market Close.
-    discount_key = f"risk_waterfall_discounted_{obj.id}"
 
     def tick_filter(event: Event, state: GameState) -> bool:
         return (
@@ -1518,7 +1472,7 @@ def _risk_waterfall_setup(obj: GameObject, state: GameState) -> list[Interceptor
     def tick_handler(event: Event, state: GameState) -> InterceptorResult:
         # Only discount the first Trader's leverage tick per Market Close
         turn_key = f"risk_waterfall_turn_{obj.id}"
-        current_turn = state.turn_data.get("current_turn", 0)
+        current_turn = state.turn_number
         last_used = state.turn_data.get(turn_key, -1)
         if last_used == current_turn:
             return InterceptorResult(action=InterceptorAction.PASS)
@@ -1719,7 +1673,7 @@ def _gamma_amplifier_setup(obj: GameObject, state: GameState) -> list[Intercepto
         )
 
     def tick_handler(event: Event, state: GameState) -> InterceptorResult:
-        current_turn = state.turn_data.get("current_turn", 0)
+        current_turn = state.turn_number
         last_used = state.turn_data.get(prevent_key, -1)
         if last_used == current_turn:
             return InterceptorResult(action=InterceptorAction.PASS)
@@ -1966,28 +1920,20 @@ def _covered_call_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             transformed_event=new_event,
         )
 
-    # REACT on DAMAGE event where source is the host Trader and target is a player
-    # (unblocked damage = direct to player)
+    # Unblocked combat damage reaches the player as a LIFE_CHANGE whose reason
+    # is finance_combat_unblocked and whose source is the attacker.
     def unblocked_filter(event: Event, state: GameState) -> bool:
         host_id = obj.state.attached_to
         return (
-            event.type == EventType.DAMAGE
+            event.type == EventType.LIFE_CHANGE
             and host_id is not None
-            and event.payload.get("source") == host_id
-            and event.payload.get("target") in (state.players if hasattr(state, "players") else {})
+            and event.payload.get("reason") == "finance_combat_unblocked"
+            and event.source == host_id
         )
 
     def unblocked_effect(event: Event, state: GameState) -> InterceptorResult:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals, player.mana_crystals_available + 1
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
-
-    # Alternative: listen to ATTACK_DECLARED on host and check is_unblocked
-    # For now use a simpler PHASE_based approach — RECONCILE TODO: tie to
-    # unblocked-attack confirmation event when available in engine.
 
     return [
         Interceptor(

@@ -14,15 +14,10 @@ from __future__ import annotations
 
 from typing import Callable
 
-from src.engine.types import CardDefinition, Characteristics, CardType
+from src.engine.types import CardDefinition
 
 from . import (
     SUBS_CARDS,
-    WOLFPACK_CARDS,
-    SILENT_HUNTER_CARDS,
-    CARRIER_CARDS,
-    DEEP_STRIKE_CARDS,
-    NEUTRAL_CARDS,
 )
 from ._factories import make_vessel
 from src.engine.depths import DepthBand, FLAGSHIP_HULL

@@ -205,8 +205,9 @@ export function usePokemonGame() {
       return true; // Simplified - server validates
     }
 
-    // Item trainer - always playable
-    if (types.includes('ITEM')) return true;
+    // Item and Tool trainers - always playable (the server refuses a Tool
+    // with no Pokémon free to hold it)
+    if (types.includes('ITEM') || types.includes('POKEMON_TOOL')) return true;
 
     // Supporter - once per turn
     if (types.includes('SUPPORTER')) {

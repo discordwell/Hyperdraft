@@ -132,4 +132,22 @@ describe('useMinecraftGame', () => {
     expect(result.current.refusal).toBe('Network down');
     expect(useGameStore.getState().ui.error).toBeNull();
   });
+
+  it('sends every attacker in one declaration, in the order given', async () => {
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: state(false) });
+    api.submitAction.mockResolvedValue({ success: true, message: 'Combat resolved' });
+    const { result } = renderHook(() => useMinecraftGame());
+
+    await act(async () => {
+      result.current.attack([{ attacker_id: 'a', target_column: 1 }, { attacker_id: 'b', target_column: 2 }]);
+    });
+
+    expect(api.submitAction).toHaveBeenCalledTimes(1);
+    const [, body] = api.submitAction.mock.calls[0];
+    expect(body.action_type).toBe('MC_DECLARE_ATTACKERS');
+    expect(body.attackers).toEqual([
+      { attacker_id: 'a', target_column: 1 },
+      { attacker_id: 'b', target_column: 2 },
+    ]);
+  });
 });
