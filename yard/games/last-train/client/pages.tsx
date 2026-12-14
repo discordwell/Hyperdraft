@@ -113,9 +113,9 @@ const PER_ROW = 10;
  * depend on `n` alone and the size moves with the box a pixel at a time, so a resize never sends a card to another row
  * (screen.resize-sweep: rows of as many as fit sent a card of the Cash Cow's 575 px up a row in one frame of a drag).
  */
-export function fitCards(n: number, w: number, h: number, most: { readonly w: number; readonly h: number }, gap = 8): { readonly w: number; readonly h: number; readonly per: number } {
+export function fitCards(n: number, w: number, h: number, most: { readonly w: number; readonly h: number }, gap = 8, perRow = PER_ROW): { readonly w: number; readonly h: number; readonly per: number } {
   const ratio = most.h / most.w;
-  const rows = Math.max(1, Math.ceil(n / PER_ROW));
+  const rows = Math.max(1, Math.ceil(n / perRow));
   const per = Math.max(1, Math.ceil(n / rows));
   const byW = (w - (per - 1) * gap) / per;
   const byH = ((h + gap) / rows - gap) / ratio;
@@ -380,6 +380,8 @@ function RelicDim(props: { readonly relic: string; readonly name: string; readon
 
 /** Between a card as it is and as the shed leaves it: the arrow's width. */
 const SHED_ARROW = 30;
+/** The most pairs a row of the shed holds: more rows of larger faces, so each keeps its picture beside its words. */
+const SHED_PAIRS = 4;
 
 /**
  * The engine shed: each card of the deck that can go a tier up, as it is and, beside it, as it will be (the control
@@ -393,8 +395,8 @@ export function Shed(props: Props) {
   const ups = o.screen.upgrades;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
   const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
-  // A pair a place of the grid: the card now, the arrow, the card worked on.
-  const pair = fitCards(ups.length, props.box.size.w - 64, props.box.size.h - BAR_H - 170, { w: 2 * SLOT.w + SHED_ARROW, h: SLOT.h }, 24);
+  // A pair a place of the grid, at most four a row: the card now, the arrow, the card worked on.
+  const pair = fitCards(ups.length, props.box.size.w - 64, props.box.size.h - BAR_H - 170, { w: 2 * SLOT.w + SHED_ARROW, h: SLOT.h }, 24, SHED_PAIRS);
   const card = { w: Math.floor((pair.w - SHED_ARROW) / 2), h: pair.h };
   const now = (uid: number) => o.run.deck.find((d) => (d.uid as unknown as number) === uid);
   return (
