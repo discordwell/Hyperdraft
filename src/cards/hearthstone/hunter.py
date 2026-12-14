@@ -2,7 +2,7 @@
 from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorResult, InterceptorAction, new_id
-from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare, with_subtype
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, target_in_play, with_subtype
 from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_all_minions, get_enemy_hero_id,
     get_friendly_minions, other_friendly_minions, make_static_pt_boost
@@ -153,25 +153,24 @@ ANIMAL_COMPANION = make_spell(
 
 # 7. HOUNDMASTER - 4/3, cost 4, Battlecry: Give a friendly Beast +2/+2 and Taunt
 def houndmaster_battlecry(obj, state):
-    friendly = get_friendly_minions(obj, state)
-    beasts = [mid for mid in friendly if mid != obj.id and 'Beast' in state.objects.get(mid, obj).characteristics.subtypes]
-    if beasts:
-        target = _get_rng(state).choice(beasts)
-        return [
-            Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'}, source=obj.id),
-            Event(type=EventType.KEYWORD_GRANT, payload={'object_id': target, 'keyword': 'taunt', 'duration': 'permanent'}, source=obj.id)
-        ]
-    return []
+    """Battlecry: Give the friendly Beast the move names +2/+2 and Taunt."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [
+        Event(type=EventType.PT_MODIFICATION, payload={'object_id': target.id, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'}, source=obj.id),
+        Event(type=EventType.KEYWORD_GRANT, payload={'object_id': target.id, 'keyword': 'taunt', 'duration': 'permanent'}, source=obj.id)
+    ]
 
 
-HOUNDMASTER = make_minion(
+HOUNDMASTER = declare(make_minion(
     name="Houndmaster",
     attack=4,
     health=3,
     mana_cost="{4}",
     text="Battlecry: Give a friendly Beast +2/+2 and Taunt.",
     battlecry=houndmaster_battlecry
-)
+), PlaySpec(target=TargetSpec(side="friendly", where=with_subtype("Beast"))))
 
 
 # 8. MULTI_SHOT - 4 mana spell, Deal 3 damage to 2 random enemy minions
