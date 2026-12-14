@@ -67,7 +67,6 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 | `YGO_SET_SPELL_TRAP`    | `card_id`                                      | Place face-down in S/T zone. |
 | `YGO_DECLARE_ATTACK`    | `source_id` (attacker), `targets:[[id]]`       | Battle phase: attack opp monster. |
 | `YGO_DIRECT_ATTACK`     | `source_id` (attacker)                         | Battle phase: attack LP directly (only if opp has no monsters). |
-| `YGO_SPECIAL_SUMMON`    | `card_id`                                      | Special summon (doesn't consume Normal Summon). |
 | `YGO_END_PHASE`         | none                                           | Advance phase (e.g. MAIN1 → BATTLE → MAIN2 → END). |
 | `YGO_END_TURN`          | none                                           | End your turn entirely. |
 

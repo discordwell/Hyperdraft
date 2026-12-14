@@ -103,15 +103,25 @@ def _battle_indestructible_setup(obj, state):
     )]
 
 
-def _marshmallon_flip(obj, state):
-    """When flipped face-up (by attack): inflict 1000 damage to opponent.
+def _marshmallon_setup(obj, state):
+    """Cannot be destroyed by battle; when an attack flips it face-up, the attacking player
+    loses 1000 LP. A Flip Summon is not an attack, so it burns nobody: this is no FLIP effect."""
+    def _filter(event, state):
+        return (event.type == EventType.YGO_FLIP
+                and event.payload.get('card_id') == obj.id
+                and event.payload.get('cause') == 'attack')
 
-    Used as ``flip_effect`` — fires from YGO_FLIP via the turn manager."""
-    events = []
-    for pid in state.players:
-        if pid != obj.controller:
-            events.extend(emit_lp_change(pid, -1000, "Marshmallon"))
-    return events
+    def _handler(event, state):
+        return InterceptorResult(
+            action=InterceptorAction.REACT,
+            new_events=emit_lp_change(event.payload.get('attacker_player'), -1000, "Marshmallon"),
+        )
+
+    return _battle_indestructible_setup(obj, state) + [Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+        duration='until_leaves',
+    )]
 
 
 MARSHMALLON = make_ygo_monster(
@@ -119,8 +129,7 @@ MARSHMALLON = make_ygo_monster(
     attribute="LIGHT", ygo_monster_type="Effect",
     subtypes={"Fairy"},
     text="Cannot be destroyed by battle. When flipped face-up by attack: Inflict 1000 damage to opponent.",
-    flip_effect=_marshmallon_flip,
-    setup_interceptors=_battle_indestructible_setup,
+    setup_interceptors=_marshmallon_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/31305911.jpg",
 )
 
