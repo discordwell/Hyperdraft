@@ -71,3 +71,17 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
   cards' arms, the two replays (base, dead: the same), and the grown arms (grown:dead, k13 and k14 grown). The log
   first named the grown arms "asked another way" (their table moved); a pool change is the deeper cause, so the own
   stamp is now read before the asking.
+
+## Items (4) and (5) (2856ac337)
+
+- (4) Reproduced on the scaffold (the stub's pack) with `oneWay` unstated: content.board-ways failed `content.one-way`
+  on 20 of 80 boards (forced days 120 and 132). A map (stub-map) never failed it: board-walk.ts reads a map's ways with
+  no walk, and a map goes on by itself from a stop of one way. Now: no fault, the count named in the evidence; rows
+  [B5.24-harder-offered] only; the plant content.one-way-day deleted (it planted what is now fine). B5.21-one-way-board
+  narrowed (a page that draws one way on as if it were a choice) and LN379 wait on `screen.harder-way`, whose
+  `screen.one-way` fault is that page: binding it needs a line in that check (for the checker). content.map-made's
+  fork every three rows (B5.27, the owner's golden rule) is left: a stretch "locks you in for a little bit".
+- (5) bold.far-stronger advisory: each far stronger card an entry with its reading and fix in the evidence, state pass;
+  faults only where the reading cannot be made (no result, stale, unread, a module hiding the damage, a plan's unheld
+  kept card). Target strength.far-stronger advisory. LN70 narrowed; LN380 bound to balance.no-cruise (rows LN296,
+  LN380), whose plant (a pick that wins every Hard run by itself) still fails it (hzb-rows.test.ts).
