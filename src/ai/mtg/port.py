@@ -53,6 +53,7 @@ split by ";" and ids by ",". Ids are the engine's, stable within a game and its 
 """
 from __future__ import annotations
 
+import collections
 import itertools
 import json
 import logging
@@ -74,6 +75,9 @@ from src.engine.types import EventType
 
 CURSOR = "_mtg_port"
 MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
+# How often a listing met MAX_LISTED, by what was listed: a measure for the ladder's runs (the
+# process's own count, not game state).
+CAPPED: collections.Counter = collections.Counter()
 WINDOW_CAP = 5000  # run_priority_loop's iteration_cap
 LOG_KEPT = 100     # run_priority_loop keeps its last 100 actions
 SAME_IN_A_ROW = 8  # run_priority_loop passes for a seat that takes one action 8 times running
@@ -591,6 +595,7 @@ def _target_choices(game: Any, card: Any, seat: str, requirements: list) -> list
                 walk(index + 1, picks + [tuple(group)])
 
     walk(0, [])
+    CAPPED["targets"] += len(choices) >= MAX_LISTED
     return choices
 
 
@@ -628,6 +633,7 @@ def _spree_variants(game: Any, seat: str, card: Any) -> list[tuple[tuple[int, ..
             for groups in itertools.product(*per_mode):
                 out.append((tuple(idx for idx, _ in combo), tuple(groups)))
                 if len(out) >= MAX_LISTED:
+                    CAPPED["spree"] += 1
                     return out
     return out
 
@@ -673,6 +679,8 @@ def priority_actions(game: Any, seat: str) -> list[Action]:
                 text += " → " + ", ".join(_name(game, t) for t in flat)
             out.append(Action(_encode(prefix, main, fields), text, prefix, source=source, targets=flat,
                               modes=tuple(modes), x=x, chance=chance))
+    if len(out) > MAX_LISTED:
+        CAPPED["priority"] += 1
     return out[:MAX_LISTED]
 
 
@@ -721,6 +729,7 @@ def _attack_actions(game: Any, d: Decision) -> list[Action]:
                 out.append(Action("attack:" + ",".join(f"{a}>{t}" for a, t in pairs), label, "attack",
                                   attackers=tuple(subset), targets=tuple(aims)))
                 if len(out) >= MAX_LISTED:
+                    CAPPED["attack"] += 1
                     return out
     return out
 
@@ -741,6 +750,7 @@ def _block_actions(game: Any, d: Decision) -> list[Action]:
                 label = ", ".join(f"{_name(game, b)} blocks {_name(game, a)}" for b, a in pairs) or "No blocks"
                 out.append(Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), label, "block", blocks=pairs))
                 if len(out) >= MAX_LISTED:
+                    CAPPED["block"] += 1
                     return out
     return out
 
@@ -790,6 +800,7 @@ def choice_actions(game: Any, seat: str) -> list[Action]:
             label = ", ".join(_option_label(game, o) for o in pick) or "None"
             out.append(Action("choose:" + json.dumps(ids, separators=(",", ":")), label, "choose"))
             if len(out) >= MAX_LISTED:
+                CAPPED["choice"] += 1
                 return out
     return out
 
