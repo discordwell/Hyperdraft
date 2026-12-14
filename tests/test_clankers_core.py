@@ -653,7 +653,7 @@ def ported_payload() -> SimpleNamespace:
 
 def test_every_ported_card_has_a_behavior_test_for_its_text_and_every_sentence_is_covered():
     payload = ported_payload()
-    assert len(payload.cards) == 48
+    assert len(payload.cards) == 82
     registrations = collect(CARD_TESTS)
     assert {r.key.name for r in registrations} == {c.key.name for c in payload.cards}
     assert census_faults(payload, registrations) == []
@@ -755,9 +755,13 @@ def forge_deck() -> tuple[str, ...]:
     return tuple(c.name for c in deck)
 
 
+CLK3_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge")
+
+
 def every_card_deck() -> tuple[str, ...]:
-    """Each of the 47 ported cards that is not a Core, once, and 13 chassis to carry the parts."""
-    every = [c.name for _, c in ported_cards() if c.kind != core.CORE]
+    """Each of the 47 cards CLK-3 ported (common and FORGE) that is not a Core, once, and 13 chassis to carry the
+    parts. CLK-4's ETHOS every-card deck is `ethos_every_card_deck`."""
+    every = [c.name for m, c in ported_cards() if m in CLK3_MODULES and c.kind != core.CORE]
     extra = ["Heavy Assembly", "Ironclad Foreman", "Smelter Frame", "Plant Foreman", "Workshop Prototype",
              "Foundryman", "Iron Spire", "Salvager-7", "Bulwark Frame", "Vault Chassis", "Apex Hulk",
              "Tungsten Walker", "Carbon-Steel Drudge"]

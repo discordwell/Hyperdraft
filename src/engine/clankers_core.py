@@ -301,8 +301,9 @@ def _keyword_effects(kw: Keyword) -> tuple[Effect, ...]:
 
 # ── The catalog ──────────────────────────────────────────────────────────────
 
-# Each module defines CARDS, a tuple of Card. CLK-4 to CLK-6 add theirs here.
-DATA_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge")
+# Each module defines CARDS, a tuple of Card. CLK-5 and CLK-6 add theirs here.
+DATA_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge",
+                "src.cards.clankers.CLAN.data.ethos")
 
 _CATALOG: dict[str, Card] = {}
 _MODULE_OF: dict[str, str] = {}
