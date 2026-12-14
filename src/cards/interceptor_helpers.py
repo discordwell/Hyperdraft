@@ -1030,7 +1030,7 @@ def make_granted_ward(
         if event.type != EventType.TARGET_CHOSEN:
             return False
         target = state.objects.get(event.payload.get('target_id'))
-        if target is None or not protects(target, state):
+        if target is None or target.zone != ZoneType.BATTLEFIELD or not protects(target, state):
             return False
         spell_controller = event.payload.get('controller')
         return bool(spell_controller) and spell_controller != target.controller

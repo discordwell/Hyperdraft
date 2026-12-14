@@ -53,7 +53,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns
     normalize_target,
     # Card helpers shared by the real sets
-    mana_value, resolving, target_ids,
+    make_granted_ward, mana_value, resolving, target_ids,
 )
 
 # Phase 5b cast-time target requirements
@@ -2242,47 +2242,11 @@ def gristle_glutton_setup(obj: GameObject, state: GameState) -> list[Interceptor
     return []
 
 
-def _ward_pay_life(obj: GameObject, life: int, protects: Callable[[GameObject, GameState], bool]) -> Interceptor:
-    """"Ward—Pay N life" for each permanent ``protects`` names: when one becomes
-    the target of a spell or ability an opponent controls, that player pays N
-    life or it is countered. The engine's own ward counters with no chance to
-    pay (its counter glue reads no cost), so the payment is asked here."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    def targeted(event: Event, st: GameState) -> bool:
-        if event.type != EventType.TARGET_CHOSEN or obj.zone != ZoneType.BATTLEFIELD:
-            return False
-        target = st.objects.get(event.payload.get('target_id'))
-        chooser = event.payload.get('controller')
-        return (target is not None and target.zone == ZoneType.BATTLEFIELD and chooser
-                and chooser != target.controller and protects(target, st))
-
-    def ward(event: Event, st: GameState) -> InterceptorResult:
-        spell_id, payer = event.payload.get('spell_id'), event.payload.get('controller')
-        counter = [Event(type=EventType.COUNTER, payload={'spell_id': spell_id, 'reason': 'ward'}, source=obj.id)]
-
-        def answered(choice, selected, s2: GameState) -> list[Event]:
-            if selected and selected[0] is True:
-                return [Event(type=EventType.LIFE_CHANGE, payload={'player': payer, 'amount': -life}, source=obj.id)]
-            return counter
-
-        events = create_choice_and_resolve(
-            st, choice_type="shockland", player_id=payer,
-            prompt=f"Ward: pay {life} life, or your spell or ability is countered?",
-            options=[True, False], source_id=obj.id, handler=answered,
-            heuristic_pick=[st.players[payer].life > life + 2],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                       priority=InterceptorPriority.REACT, filter=targeted, handler=ward,
-                       duration='while_on_battlefield')
-
-
 def hexing_squelcher_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ward—Pay 2 life, for itself and the other creatures you control;
-    spells you control can't be countered while it is on the battlefield.
-    "This spell can't be countered" is the definition's can_be_countered."""
+    """Ward—Pay 2 life, for itself and the other creatures you control
+    (make_granted_ward); spells you control can't be countered while it is on
+    the battlefield. "This spell can't be countered" is the definition's
+    can_be_countered."""
     def my_spell_cast(event: Event, st: GameState) -> bool:
         return (event.type == EventType.CAST and obj.zone == ZoneType.BATTLEFIELD
                 and (event.payload.get('caster') or event.controller) == obj.controller)
@@ -2299,7 +2263,7 @@ def hexing_squelcher_setup(obj: GameObject, state: GameState) -> list[Intercepto
             target.id == obj.id or CardType.CREATURE in target.characteristics.types)
 
     return [
-        _ward_pay_life(obj, 2, mine),
+        make_granted_ward(obj, mine, life_cost=2),
         Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
                     priority=InterceptorPriority.REACT, filter=my_spell_cast, handler=uncounterable,
                     duration='while_on_battlefield'),

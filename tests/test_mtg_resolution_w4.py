@@ -20,6 +20,8 @@ from src.engine.types import ZoneType  # noqa: E402
 EOE = "src.cards.edge_of_eternities"
 FDN = "src.cards.foundations"
 TDM = "src.cards.tarkir_dragonstorm"
+ECL = "src.cards.lorwyn_eclipsed"
+TLA = "src.cards.avatar_tla"
 
 
 def _events_from(t: Table, act) -> list:
@@ -309,3 +311,21 @@ def test_phantom_interference_counter_mode_counters_only_an_unpaid_spell():
     t.resolve(answers=[["pay"]])
     assert bear.zone == ZoneType.BATTLEFIELD
     assert all(land.state.tapped for land in lands)
+
+
+def test_hexing_squelchers_2_life_ward_is_asked_through_the_helper():
+    """Hexing Squelcher (Mono-Red x4) asked for its ward payment in its own
+    code; its ward, on it and on your other creatures, is counter_unless_paid's
+    pay-or-decline choice now."""
+    t = Table()
+    t.card(ECL, "Hexing Squelcher")
+    bear = t.card(FDN, "Bear Cub")
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    t.state.active_player = t.opp.id
+    t.lands("Mountain", 1, owner=t.opp)
+    strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
+    t.lands("Mountain", 1, owner=t.opp)
+    t.cast(strike, [bear.id], player=t.opp)
+    t.resolve(answers=[["pay"]])
+    assert [c.player for c in _ward_asked(t)] == [t.opp.id]
+    assert (t.life(t.opp), bear.zone) == (18, ZoneType.GRAVEYARD)
