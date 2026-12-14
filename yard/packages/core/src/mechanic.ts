@@ -10,7 +10,7 @@
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace } from "./content.ts";
 import type { Amount } from "./ops.ts";
-import type { CardUid, EnemyUid, RelicId } from "./ids.ts";
+import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
@@ -213,6 +213,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * scored 0, so no run took or bought one). 0 for a relic it does not read. Absent: none.
    */
   readonly relicWorth?: (game: Game, relic: RelicId) => number;
+  /**
+   * What one play of a card does through this module's operations (its `mech` data or a `{ op: "mech" }` in its face),
+   * in the leaf's unit (one point of the hero's health), as the run policy weighs a card's damage and Block (ask beast
+   * T5-run-blind: the cage's and the dare's operations had no feature, so the measuring player's draft, shop and rest
+   * never saw what most of the game's cards do). 0 for a card it does not fire. Absent: none.
+   */
+  readonly cardWorth?: (game: Game, card: CardId, upgraded: boolean) => number;
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
