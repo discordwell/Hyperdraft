@@ -162,12 +162,23 @@ export function walkStep(game: Game, before: GameState, log: readonly Entry[], n
   let endsTurn = false;
   let endedOn: number | null = null;
   let fell = false;
-  const walk = (entries: readonly Entry[], from: string, foeTurn: { n: number } | null): void => {
+  // A module's event that names the cards behind what it lands by share (core MechAbout.shares; ask only-skating
+  // T5-strength-credit): the damage after it in its step that no event names is theirs by share, until a card is played
+  // or another event names a source, as the strength measure reads it (discover strength.ts creditNamedLoss).
+  type Shares = readonly { readonly name: string; readonly share: number }[];
+  const sharesOf = (about: unknown): Shares | null => {
+    const list = (about as { readonly shares?: readonly { readonly card: number; readonly share: number }[] } | undefined)?.shares ?? [];
+    const named = list.flatMap((x) => (typeof x?.card === "number" && x.share > 0 && before.run.deck[x.card as CardUid] !== undefined ? [{ name: cardName(x.card), share: x.share }] : []));
+    return named.length === 0 ? null : named;
+  };
+  const walk = (entries: readonly Entry[], from: string, foeTurn: { n: number } | null, inherited: Shares | null = null): void => {
     let cur = from;
+    let shares = inherited;
     for (const x of entries) {
       if (isBlock(x)) {
         let src = cur;
         if (x.block === "play") {
+          shares = null;
           const moved = x.children.find((y) => !isBlock(y) && y.e === "cardMoved" && y["from"] === "hand" && y["to"] === "resolving") as Ev | undefined;
           if (moved !== undefined) src = cardName(moved["card"]);
           sources.add(src);
@@ -175,18 +186,21 @@ export function walkStep(game: Game, before: GameState, log: readonly Entry[], n
         if (x.block === "endTurn") endsTurn = true;
         if (x.block === "enemyTurn") {
           const t = { n: 0 };
-          walk(x.children, src, t);
+          walk(x.children, src, t, x.block === "play" ? null : shares);
           foeTurns.push(t.n);
           continue;
         }
-        walk(x.children, src, foeTurn);
+        walk(x.children, src, foeTurn, x.block === "play" ? null : shares);
         continue;
       }
       if (x.e === "triggered") {
         const by = x["by"] as { readonly src: string; readonly relic?: string; readonly card?: number };
         cur = by.src === "relic" ? (relics[by.relic ?? ""]?.name ?? "a relic") : by.src === "habit" ? cardName(by.card) : "a foe's own act";
+        shares = null;
       } else if (x.e === "mech") {
         const about = x["about"] as { readonly card?: number } | undefined;
+        shares = sharesOf(about);
+        for (const sh of shares ?? []) sources.add(sh.name);
         const named = about?.card !== undefined ? cardName(about.card) : typeof x["told"] === "string" ? namedIn(x["told"], names) : null;
         if (named !== null) {
           cur = named;
@@ -202,7 +216,12 @@ export function walkStep(game: Game, before: GameState, log: readonly Entry[], n
         // A loss whose event names its card or relic (core loseHp's `by`) is that one's, whatever came before it.
         const by = x["by"] as { readonly src: string; readonly card?: number; readonly relic?: string } | undefined;
         const named = by?.card !== undefined ? cardName(by.card) : by?.src === "relic" ? (relics[by.relic ?? ""]?.name ?? null) : null;
-        if (unit.unit === "enemy" && delta < 0) onDamage(named ?? (x["cause"] === "bleeding" ? "Bleeding" : cur), -delta);
+        if (unit.unit === "enemy" && delta < 0) {
+          if (named === null && shares !== null && x["cause"] !== "bleeding") {
+            const total = shares.reduce((a, sh) => a + sh.share, 0);
+            for (const sh of shares) onDamage(sh.name, (-delta * sh.share) / total);
+          } else onDamage(named ?? (x["cause"] === "bleeding" ? "Bleeding" : cur), -delta);
+        }
         if (unit.unit === "player" && delta < 0 && foeTurn !== null) foeTurn.n += -delta;
       }
     }
