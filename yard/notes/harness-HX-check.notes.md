@@ -40,3 +40,30 @@ the Mac runs one test file at a time, one worker.
   named after an hour and never stopped. Read at the merge: the first two pass, the third red ("0 played: running").
   A defect (the job held its gate until its own budget). Fixed: with no fence that stops, a chunk is stopped past
   `UNFENCED_STOP_S` (3 h). B's two files and mine green after.
+- Suites at `5e5d83782` (box): typecheck 45 clean, ledger ok, brief 89, story 53, stage 81, machine 53, lanes-run 51,
+  dryrun 43; harness/test 2 files red (research: the box has no picture library; jobs.test: T5's list, mended);
+  intake 1 (pictures). `pnpm game --game four-dollars --workers 3`: 4 of 38 steps red: pictures and Python's picture
+  library (story, art tool, art check), intake (story pictures; `bind.test.ts` whole-file), harness tests (research,
+  jobs, `methods.test.ts` whole-file, `runs.test.ts` timeout), fast tests (lock as root; runlog-read timeout; and a
+  "failing" `packages/core/test/a.test.ts` that does not exist).
+- That last: the step tests' `finish` printed a crashed worker and a failing core test into the fast tests' output
+  (vitest under an agent hides a passing test's printing; over plain ssh it prints it), and the loop read them: it ran
+  the whole step again (924 s) and named a test that never ran. Fixed: the two step tests keep console.log to
+  themselves; `loops/steps-quiet.test.ts` red on the box before, green after.
+- Claim 2, the second machine. Theory: the stub's pool census (B's tool, mine to measure) is the same bytes here and
+  there but thread-hours. Read: 24 runs: json and md byte-identical, cache 12 keys 0 differ. 1500 runs (dev 6000):
+  md identical, json differs only in threadHours, cache 150 keys 0 differ. Held.
+  Wrong in two places, each a defect found on the way:
+  (a) the box keeps one lab folder a game, and every file there came back at exit: A's census files from another run
+      came into my run's folder; a stopped census's progress file left there would come back over a finished one here
+      and the gate would read "the census measure stopped". Fixed (`81fdc83dc`): only what this run wrote since its
+      first start (a `since` mark kept through a restart there). `hxck-away.test.ts` red before, green after.
+  (b) no progress came back while a census ran, with A's runner as with mine (a watcher every 3 s: nothing until the
+      end, +73 s): a running chunk's kept job is removed as it ends, so each beat's copy met a gone file, exited
+      non-zero, and the beat was thrown away. Fixed (`26fd6c6fb`): the listing is read again and the copy made again,
+      three times, then the beat keeps what came. On the box after: running 60 at +34 s, 135 at +58 s. The stand-in
+      test: a gone file named at every reading hung the job before (60 s timeout), ends after.
+  The cut: refused ssh for 45 s from +46 s (99 of 150 back); the tool ended there during the cut; the job ended 0 at
+  +115 s; the result the same as here (confirm seeds 2000 to 3500, made on the Mac): md identical, json but
+  threadHours, cache 150 keys 0 differ. No machines file: here. A machine with a host and no priority: refused, run
+  here, said. The unit's added lines name no host, address or account (one placeholder `/Users/someone` in a test).
