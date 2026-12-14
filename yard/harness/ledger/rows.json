@@ -6371,5 +6371,37 @@
       "id": "balance.pool-seen"
     },
     "proposed": []
+  },
+  {
+    "id": "LN371",
+    "date": "2026-12-14",
+    "quote": "Can you hand the slice off to Codex? For visuals when it's ready",
+    "rule": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "last-train",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN372",
+    "date": "2026-12-14",
+    "quote": "Can you hand the slice off to Codex? For visuals when it's ready",
+    "rule": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "only-skating",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
+    },
+    "proposed": []
   }
 ]
