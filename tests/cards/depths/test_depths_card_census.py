@@ -14,7 +14,7 @@ import pytest
 from depths_card_rig import battlefield, new_game, put
 from src.cards.depths import DEPTHS_CARDS
 from src.engine import depths
-from src.engine.depths import DepthBand
+from src.engine.depths import DepthBand, parse_charge_cost
 from src.engine.types import ZoneType
 
 ZONES = (ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
@@ -53,13 +53,22 @@ def test_every_card_is_created_in_every_zone(name):
 
 @pytest.mark.parametrize("name", SPELLS)
 def test_every_spell_is_cast_with_a_vessel_on_each_side(name):
+    # A targeted card (depths_target) is sent a legal target, an X card X=1
+    # (DEP-6); the others are sent the opposing Raider, which they ignore.
     game, me, opp = new_game()
     me.tc = me.sc = 10
     target = put(game, opp, "Coastal Raider", band=DepthBand.SURFACE)
+    put(game, opp, "Escort Carrier", band=DepthBand.PERISCOPE)
     put(game, me, "Pack Runner", band=DepthBand.MID)
+    put(game, me, "Pilot Cadet", band=DepthBand.SURFACE)
     spell = put(game, me, name, ZoneType.HAND)
+    spec = getattr(spell.card_def, "depths_target", None)
+    if spec:
+        target = next(obj for obj in battlefield(game)
+                      if depths.target_refusal(game.state, me.id, spell, obj.id, spec) is None)
+    x = 1 if parse_charge_cost(spell.characteristics.mana_cost).x_pool else 0
 
-    ok, message, _events = depths.cast_spell(game, me.id, card_id=spell.id, targets=[target.id])
+    ok, message, _events = depths.cast_spell(game, me.id, card_id=spell.id, targets=[target.id], x=x)
 
     assert ok, message
     assert spell.zone != ZoneType.HAND

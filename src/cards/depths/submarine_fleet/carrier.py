@@ -56,6 +56,7 @@ Other notes that survive from the original design:
 from __future__ import annotations
 
 from src.cards.depths.submarine_fleet._factories import (
+    card_targets,
     DepthBand,
     make_action,
     make_crew,
@@ -166,6 +167,16 @@ def _your_drones_on_bf(controller: str, state: GameState) -> list[GameObject]:
         if obj.controller == controller and _is_drone(obj):
             out.append(obj)
     return out
+
+
+def _opposing_most_hull(controller: str, state: GameState) -> list[GameObject]:
+    """Opposing battlefield Vessels, the most hull first."""
+    bf = state.zones.get("battlefield")
+    vessels = [
+        obj for oid in (bf.objects if bf else [])
+        if (obj := state.objects.get(oid)) is not None and is_vessel(obj) and obj.controller != controller
+    ]
+    return sorted(vessels, key=lambda v: -int(v.characteristics.toughness or 0))
 
 
 def _opposing_flagship(controller: str, state: GameState) -> GameObject | None:
@@ -857,23 +868,18 @@ DRONE_SWARM = make_action(
 
 
 # --- Kamikaze Run — sacrifice a Drone: deal 3 damage ignoring depth modifier
-# v1: deterministically picks the lowest-power friendly Drone; emits a
-# SACRIFICE event then a DAMAGE event. "Target Vessel" is approximated as
-# the opposing Flagship (best deck-shape fit) — Stage 7 wire-up will add
-# proper target dispatch.
+# Sacrifices your lowest-power Drone. With no target sent: the opposing
+# Vessel with the most hull.
 
 def kamikaze_run_effect(obj: GameObject, state: GameState) -> list[Event]:
     drones = _your_drones_on_bf(obj.controller, state)
-    if not drones:
+    picks = card_targets(obj, state, _opposing_most_hull(obj.controller, state))
+    if not drones or not picks:
         return []
     drones.sort(key=lambda d: int(d.characteristics.power or 0))
-    sacrificial = drones[0]
-    flag = _opposing_flagship(obj.controller, state)
-    if flag is None:
-        return []
     return [
-        _sacrifice_event(sacrificial.id, obj.controller, obj.id),
-        _damage_event(flag.id, obj.id, 3, ignore_depth_modifier=True),
+        _sacrifice_event(drones[0].id, obj.controller, obj.id),
+        _damage_event(picks[0].id, obj.id, 3, ignore_depth_modifier=True),
     ]
 
 
@@ -882,20 +888,19 @@ KAMIKAZE_RUN = make_action(
     cost="{1T}",
     text="Sacrifice a Drone: deal 3 damage to target Vessel ignoring depth modifier.",
     cast_effect_fn=kamikaze_run_effect,
+    target={"side": "any"},
 )
 
 
 # --- Dive Bomber Squadron — each Drone you control deals 1 dmg to target Vessel
 
 def dive_bomber_squadron_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Each Drone you control deals 1 to target Vessel.
-    v1: target is the opposing Flagship (best deterministic choice).
-    """
-    flag = _opposing_flagship(obj.controller, state)
-    if flag is None:
+    """Each Drone you control deals 1 to target Vessel (with no target sent:
+    the opposing Vessel with the most hull)."""
+    picks = card_targets(obj, state, _opposing_most_hull(obj.controller, state))
+    if not picks:
         return []
-    drones = _your_drones_on_bf(obj.controller, state)
-    return [_damage_event(flag.id, d.id, 1) for d in drones]
+    return [_damage_event(picks[0].id, d.id, 1) for d in _your_drones_on_bf(obj.controller, state)]
 
 
 DIVE_BOMBER_SQUADRON = make_action(
@@ -903,29 +908,28 @@ DIVE_BOMBER_SQUADRON = make_action(
     cost="{3T,1S}",
     text="Each Drone you control deals 1 damage to target Vessel.",
     cast_effect_fn=dive_bomber_squadron_effect,
+    target={"side": "any"},
 )
 
 
 # --- Refit Run — remove all damage from target Carrier; create a 1/1 Drone
 
 def refit_run_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Remove all damage from the most-damaged Carrier; create a 1/1 Drone."""
+    """Remove all damage from target Carrier (with no target sent: your most
+    damaged Carrier); create a 1/1 Drone."""
     bf = state.zones.get("battlefield")
-    if bf is None:
-        return []
-    carrier_pick = None
-    best_dmg = -1
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if o is None or o.controller != obj.controller or not _is_carrier(o):
-            continue
-        d = int(getattr(o.state, "damage", 0) or 0)
-        if d > best_dmg:
-            best_dmg = d
-            carrier_pick = o
-    if carrier_pick is not None:
-        carrier_pick.state.damage = 0
-    return _emit_drone_swarm(obj.controller, obj.id, 1, state=state)
+    carriers = sorted(
+        (o for oid in (bf.objects if bf else [])
+         if (o := state.objects.get(oid)) is not None and o.controller == obj.controller and _is_carrier(o)),
+        key=lambda o: -int(getattr(o.state, "damage", 0) or 0),
+    )
+    repairs = [Event(
+        type=EventType.DAMAGE_REMOVE,
+        payload={"object_id": carrier.id, "amount": int(carrier.state.damage or 0)},
+        source=obj.id,
+        controller=obj.controller,
+    ) for carrier in card_targets(obj, state, carriers)]
+    return repairs + _emit_drone_swarm(obj.controller, obj.id, 1, state=state)
 
 
 REFIT_RUN = make_action(
@@ -933,6 +937,7 @@ REFIT_RUN = make_action(
     cost="{2T}",
     text="Remove all damage from target Carrier; create a 1/1 Drone.",
     cast_effect_fn=refit_run_effect,
+    target={"side": "any", "subtype": "Carrier"},
 )
 
 
@@ -945,12 +950,15 @@ REFIT_RUN = make_action(
 # The combat engine then resolves a single attacker with the combined power.
 
 def strike_group_bonsai_effect(obj: GameObject, state: GameState) -> list[Event]:
-    drones = _your_drones_on_bf(obj.controller, state)
-    if len(drones) < 2:
+    # The first target receives, the second donates; a missing one is your
+    # highest-power other Drone.
+    drones = sorted(_your_drones_on_bf(obj.controller, state),
+                    key=lambda d: int(d.characteristics.power or 0), reverse=True)
+    picks = card_targets(obj, state, drones)
+    picks += [d for d in drones if d not in picks][:2 - len(picks)]
+    if len(picks) < 2:
         return []
-    # Use the two highest-power Drones; the smaller donates power.
-    drones.sort(key=lambda d: int(d.characteristics.power or 0), reverse=True)
-    receiver, donor = drones[0], drones[1]
+    receiver, donor = picks[0], picks[1]
     donor_power = int(donor.characteristics.power or 0)
     # Tap both so the engine treats them as one combined "strike."
     receiver.state.tapped = True
@@ -967,6 +975,7 @@ STRIKE_GROUP_BONSAI = make_action(
     cost="{2T,1S}",
     text="Two target Drones you control attack as one (combine power for one strike, both tap).",
     cast_effect_fn=strike_group_bonsai_effect,
+    target={"side": "own", "subtype": "Drone", "count": 2},
 )
 
 

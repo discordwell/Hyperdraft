@@ -356,7 +356,8 @@ def _main_candidates(game: Any, pid: str) -> list[dict]:
         elif types & ATTACHMENT_TYPES:
             out += [_action("attach", card.id, targets=(host.id,)) for host in vessels]
         elif types & CASTABLE_TYPES:
-            # cast_spell passes chosen targets to no card effect (depths.md §4), so one cast per card.
+            # One cast per card, with no target: a targeted card makes its own pick. A cast per
+            # legal target (cast_spell takes them since DEP-6) is DEP-10's, with the abilities' targets.
             out.append(_action("cast_spell", card.id))
     for vessel in vessels:
         out += [_action("dive", vessel.id), _action("surface_vessel", vessel.id)]

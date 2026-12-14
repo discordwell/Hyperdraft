@@ -102,6 +102,8 @@ MAX_CHARGE_CAP = 10
 OPENING_HAND_SIZE = 5
 # Hand size limit (Surface phase discard-to).
 HAND_SIZE_LIMIT = 8
+# The counter Brace for Impact puts on a Vessel: each prevents 1 damage this turn.
+BRACE_COUNTER = "brace"
 
 
 # =============================================================================
@@ -910,6 +912,70 @@ def attach(
     return True, "Attached", events
 
 
+# =============================================================================
+# Targets
+# =============================================================================
+#
+# A targeted Action carries ``depths_target`` on its CardDefinition:
+#   {"side": "own" | "opp" | "any", "flagship": bool, "count": int}
+# plus, where its text restricts them, "subtype" (e.g. "Submarine") and
+# "bands" (band names). A card that prints "Vessel" may not choose a
+# Flagship; only one whose text names the Flagship sets "flagship" True.
+# An activated ability names a further rule by its ``target_kind``, a key of
+# TARGET_RULES. cast_spell and activate_ability check targets before paying.
+
+def _within_two_bands(source: GameObject, target: GameObject, state: GameState) -> Optional[str]:
+    """Wire-Guided Spread: the target within 2 bands of the Weapon's host."""
+    if depth_difference(source.state.depth_band, target.state.depth_band) > 2:
+        return "Out of range"
+    return None
+
+
+TARGET_RULES = {
+    "within 2 bands": _within_two_bands,
+}
+
+
+def target_refusal(
+    state: GameState,
+    player_id: str,
+    source: Optional[GameObject],
+    target_id,
+    spec: Optional[dict] = None,
+    *,
+    rule: Optional[str] = None,
+) -> Optional[str]:
+    """Why ``target_id`` is not a legal target, or None.
+
+    Every target is a Vessel on the battlefield; ``spec`` (a ``depths_target``)
+    restricts its side, whether a Flagship may be chosen, its subtype and its
+    band; ``rule`` names a further check in TARGET_RULES.
+    """
+    obj = state.objects.get(target_id) if isinstance(target_id, str) else None
+    if obj is None or obj.zone != ZoneType.BATTLEFIELD:
+        return "Target is not on the battlefield"
+    if not is_vessel(obj):
+        return f"{obj.name} is not a Vessel"
+    spec = spec or {}
+    if "Flagship" in obj.characteristics.subtypes and not spec.get("flagship", True):
+        return "Can't target a Flagship"
+    side = spec.get("side", "any")
+    if side == "own" and obj.controller != player_id:
+        return "Target a Vessel you control"
+    if side == "opp" and obj.controller == player_id:
+        return "Target an opposing Vessel"
+    subtype = spec.get("subtype")
+    if subtype and subtype not in obj.characteristics.subtypes:
+        return f"Target a {subtype}"
+    bands = spec.get("bands")
+    if bands and getattr(obj.state.depth_band, "name", None) not in bands:
+        return "Target a Vessel at " + ", ".join(band.title() for band in bands)
+    check = TARGET_RULES.get(rule) if rule else None
+    if check is not None and source is not None:
+        return check(source, obj, state)
+    return None
+
+
 def cast_spell(
     game,
     player_id: str,
@@ -917,15 +983,20 @@ def cast_spell(
     card_id: Optional[str] = None,
     targets: Optional[list] = None,
     modes: Optional[list] = None,
+    x: int = 0,
 ) -> tuple[bool, str, list[Event]]:
     """Pay cost, resolve a Doctrine / Action card from hand into the GRAVEYARD.
+
+    Before paying: a card with an X cost and ``x`` below 1 is refused
+    "Choose X"; a card with ``depths_target`` is refused when a sent target is
+    not legal (``target_refusal``) or more are sent than its count. The card's
+    effect then reads ``obj.state.chosen_targets`` (what was sent; with none,
+    the card picks) and ``obj.state.x_value``.
 
     The current scaffold doesn't run cards through the MTG stack — Depths
     Doctrine cards are sorcery-speed effects that resolve immediately. We
     emit a marker SPELL_CAST event for triggers, then route the card to
     the graveyard via ZONE_CHANGE so the engine's existing handlers fire.
-    A future revision can route Action cards through the stack if Depths
-    grows instant-speed responses.
     """
     state = game.state
     obj = _hand_obj(state, player_id, card_id)
@@ -937,9 +1008,23 @@ def cast_spell(
         return False, "Card is not a castable spell", []
 
     cost_str = _card_cost_str(obj)
+    has_x = parse_charge_cost(cost_str).x_pool is not None
+    x = int(x or 0) if has_x else 0
+    if has_x and x < 1:
+        return False, "Choose X", []
+    spec = getattr(obj.card_def, "depths_target", None) if obj.card_def else None
+    chosen = list(targets or []) if spec else []
+    if spec and len(chosen) > spec.get("count", 1):
+        return False, f"At most {spec['count']} targets", []
+    for target_id in chosen:
+        reason = target_refusal(state, player_id, obj, target_id, spec)
+        if reason:
+            return False, reason, []
     cs = _charge_system(game)
-    if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, cs.shortfall(player_id, cost_str), []
+    if cost_str and not cs.pay_cost(player_id, cost_str, x=x):
+        return False, cs.shortfall(player_id, cost_str, x=x), []
+    obj.state.chosen_targets = chosen
+    obj.state.x_value = x
 
     cast_event = Event(
         type=EventType.SPELL_CAST,
@@ -986,8 +1071,10 @@ def activate_ability(
     or granted to a host by an attached Weapon. Depths reads ``cost_text``
     with ``parse_charge_cost`` (never the MTG cost parse), refuses before
     paying when the cost is short, a once-per-turn ability was used this turn,
-    a once-per-game ability was used, or fewer targets are given than the
-    ability needs; then calls ``effect_fn(source, state, targets)``, emits
+    a once-per-game ability was used, fewer targets are given than the
+    ability needs, or a target is not a Vessel on the battlefield or fails the
+    rule its ``target_kind`` names in TARGET_RULES ("Out of range"); then
+    calls ``effect_fn(source, state, targets)``, emits
     what it returns, and counts the activation in ``activations_this_turn``,
     ``last_activation_turn`` and ``total_activations``.
     """
@@ -1014,6 +1101,11 @@ def activate_ability(
         return False, "Already used", []
     if len(targets) < ability.targets_required:
         return False, "Needs a target", []
+    for target in targets:
+        reason = target_refusal(state, player_id, src, getattr(target, "object_id", target),
+                                rule=ability.target_kind)
+        if reason:
+            return False, reason, []
     cs = _charge_system(game)
     if not cs.pay_cost(player_id, ability.cost_text):
         return False, cs.shortfall(player_id, ability.cost_text), []
@@ -1436,6 +1528,54 @@ def _install_depths_system_interceptors(game) -> None:
         priority=InterceptorPriority.REACT,
         filter=_damage_remove_filter,
         handler=_damage_remove_handler,
+        duration="forever",
+    ))
+
+    # ------------------------------------------------------------------
+    # (7) Brace — Brace for Impact's BRACE_COUNTER counters on a Vessel
+    # prevent that much damage this turn. At PREVENT, after every TRANSFORM
+    # (the depth modifier among them), so they take off the damage dealt.
+    # The Surface phase's end removes what is left.
+    # ------------------------------------------------------------------
+    def _brace_filter(event: Event, st: GameState) -> bool:
+        if st.game_mode != "depths" or event.type != EventType.DAMAGE:
+            return False
+        obj = st.objects.get(event.payload.get("target"))
+        return obj is not None and obj.state.counters.get(BRACE_COUNTER, 0) > 0
+
+    def _brace_handler(event: Event, st: GameState) -> InterceptorResult:
+        obj = st.objects[event.payload["target"]]
+        amount = max(0, int(event.payload.get("amount", 0) or 0))
+        absorbed = min(amount, obj.state.counters[BRACE_COUNTER])
+        obj.state.counters[BRACE_COUNTER] -= absorbed
+        if absorbed == amount:
+            return InterceptorResult(action=InterceptorAction.PREVENT)
+        event.payload["amount"] = amount - absorbed
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(),
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.PREVENT,
+        filter=_brace_filter,
+        handler=_brace_handler,
+        duration="forever",
+    ))
+
+    def _brace_ends_handler(event: Event, st: GameState) -> InterceptorResult:
+        for obj in st.objects.values():
+            if obj.state.counters.get(BRACE_COUNTER):
+                obj.state.counters[BRACE_COUNTER] = 0
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(),
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.REACT,
+        filter=_decay_filter,
+        handler=_brace_ends_handler,
         duration="forever",
     ))
 

@@ -56,6 +56,7 @@ from src.engine.types import (
 )
 
 from ._factories import (
+    card_targets,
     make_crush_dive_trigger,
     make_vessel,
     make_crew,
@@ -114,6 +115,16 @@ def _undetected_vessels_you_control(state: GameState, controller_id: str) -> lis
             continue
         out.append(obj)
     return out
+
+
+def _your_vessels(state: GameState, controller_id: str) -> list[GameObject]:
+    """Your battlefield Vessels, Flagship left out, in battlefield order."""
+    bf = state.zones.get("battlefield")
+    return [
+        obj for oid in (bf.objects if bf else [])
+        if (obj := state.objects.get(oid)) is not None and is_vessel(obj)
+        and obj.controller == controller_id and "Flagship" not in obj.characteristics.subtypes
+    ]
 
 
 def _make_become_undetected_event(target_id: str, source_id: str, controller: str) -> Event:
@@ -674,47 +685,27 @@ DIVE_MASTER = make_crew(
 # ---------------------------------------------------------------------------
 
 def _whisper_below_cast(obj: GameObject, state: GameState) -> list[Event]:
-    # Card targets a Vessel; in the absence of full target dispatch we read
-    # ``obj.state.cast_target_ids`` if present, else target the controller's
-    # first eligible Vessel (best-effort).
-    target_id: Optional[str] = None
-    targets = getattr(obj.state, "cast_target_ids", None) or []
-    if targets:
-        target_id = targets[0]
-    else:
-        # Pick any Vessel controller owns that isn't the Flagship.
-        bf = state.zones.get("battlefield")
-        if bf:
-            for oid in bf.objects:
-                cand = state.objects.get(oid)
-                if (cand and is_vessel(cand)
-                        and cand.controller == obj.controller
-                        and "Flagship" not in cand.characteristics.subtypes):
-                    target_id = oid
-                    break
-
+    """Target Vessel becomes undetected and dives 1 band (with no target sent:
+    your first Vessel)."""
     events: list[Event] = []
-    if target_id:
-        target = state.objects.get(target_id)
-        events.append(_make_become_undetected_event(target_id, obj.id, obj.controller))
-        # Dive 1 band if not already at CRUSH and not Flagship.
-        if (target is not None and is_vessel(target)
-                and "Flagship" not in target.characteristics.subtypes):
-            current = target.state.depth_band or DepthBand.SURFACE
-            if current is not DepthBand.CRUSH:
-                new_band = DepthBand(int(current.value) + 1)
-                target.state.depth_band = new_band
-                events.append(Event(
-                    type=EventType.DEPTHS_DIVE,
-                    payload={
-                        "object_id": target_id,
-                        "from_band": current,
-                        "to_band": new_band,
-                        "controller": obj.controller,
-                    },
-                    source=obj.id,
-                    controller=obj.controller,
-                ))
+    for target in card_targets(obj, state, _your_vessels(state, obj.controller)):
+        events.append(_make_become_undetected_event(target.id, obj.id, obj.controller))
+        current = target.state.depth_band or DepthBand.SURFACE
+        if current is DepthBand.CRUSH:
+            continue
+        new_band = DepthBand(int(current.value) + 1)
+        target.state.depth_band = new_band
+        events.append(Event(
+            type=EventType.DEPTHS_DIVE,
+            payload={
+                "object_id": target.id,
+                "from_band": current,
+                "to_band": new_band,
+                "controller": target.controller,
+            },
+            source=obj.id,
+            controller=obj.controller,
+        ))
     return events
 
 
@@ -723,6 +714,7 @@ WHISPER_BELOW = make_action(
     cost="{2S}",
     text="Target Vessel becomes undetected and dives 1 band.",
     cast_effect_fn=_whisper_below_cast,
+    target={"side": "any"},
 )
 
 
@@ -773,31 +765,15 @@ SILENT_SERVICE_DOCTRINE = make_doctrine(
 # ---------------------------------------------------------------------------
 
 def _dead_stop_cast(obj: GameObject, state: GameState) -> list[Event]:
-    target_id: Optional[str] = None
-    targets = getattr(obj.state, "cast_target_ids", None) or []
-    if targets:
-        target_id = targets[0]
-    else:
-        bf = state.zones.get("battlefield")
-        if bf:
-            for oid in bf.objects:
-                cand = state.objects.get(oid)
-                if (cand and is_vessel(cand)
-                        and cand.controller == obj.controller
-                        and "Flagship" not in cand.characteristics.subtypes):
-                    target_id = oid
-                    break
-
+    """Target Vessel you control becomes undetected and gains silent_running
+    EOT (with no target sent: your first Vessel)."""
     events: list[Event] = []
-    if target_id:
-        # State mutation now handled by the DEPTHS_BECOME_UNDETECTED
-        # REACT interceptor in depths.py — emit the event and let the
-        # engine flip ``state.detected``.
-        events.append(_make_become_undetected_event(target_id, obj.id, obj.controller))
+    for target in card_targets(obj, state, _your_vessels(state, obj.controller)):
+        events.append(_make_become_undetected_event(target.id, obj.id, obj.controller))
         events.append(Event(
             type=EventType.GRANT_KEYWORD,
             payload={
-                "object_id": target_id,
+                "object_id": target.id,
                 "keyword": "silent_running",
                 "duration": "end_of_turn",
             },
@@ -812,6 +788,7 @@ DEAD_STOP_MANEUVER = make_action(
     cost="{1S}",
     text="Target Vessel you control becomes undetected and gains silent_running EOT.",
     cast_effect_fn=_dead_stop_cast,
+    target={"side": "own"},
 )
 
 
@@ -949,27 +926,12 @@ BLACK_SEA_VETERAN = make_vessel(
 # ---------------------------------------------------------------------------
 
 def _quiet_reload_cast(obj: GameObject, state: GameState) -> list[Event]:
-    target_id: Optional[str] = None
-    targets = getattr(obj.state, "cast_target_ids", None) or []
-    if targets:
-        target_id = targets[0]
-    else:
-        bf = state.zones.get("battlefield")
-        if bf:
-            for oid in bf.objects:
-                cand = state.objects.get(oid)
-                if (cand and is_vessel(cand)
-                        and cand.controller == obj.controller
-                        and "Flagship" not in cand.characteristics.subtypes):
-                    target_id = oid
-                    break
-
-    events: list[Event] = []
-    if target_id:
-        # State mutation now handled by the DEPTHS_BECOME_UNDETECTED
-        # REACT interceptor in depths.py — emit the event and let the
-        # engine flip ``state.detected``.
-        events.append(_make_become_undetected_event(target_id, obj.id, obj.controller))
+    """Target Vessel you control becomes undetected; gain 2 TC (with no
+    target sent: your first Vessel)."""
+    events = [
+        _make_become_undetected_event(target.id, obj.id, obj.controller)
+        for target in card_targets(obj, state, _your_vessels(state, obj.controller))
+    ]
     events.append(charge_event(obj.controller, obj.id, tc=2))
     return events
 
@@ -979,6 +941,7 @@ QUIET_RELOAD = make_action(
     cost="{2S}",
     text="Target Vessel you control becomes undetected; gain 2 TC.",
     cast_effect_fn=_quiet_reload_cast,
+    target={"side": "own"},
 )
 
 
@@ -1073,25 +1036,15 @@ OPERATIONAL_BRIEF = make_action(
 # ---------------------------------------------------------------------------
 
 def _periscope_sweep_cast(obj: GameObject, state: GameState) -> list[Event]:
-    target_id: Optional[str] = None
-    targets = getattr(obj.state, "cast_target_ids", None) or []
-    if targets:
-        target_id = targets[0]
-    else:
-        # Pick any opposing undetected Vessel.
-        candidates = _opposing_undetected_vessels(state, obj.controller)
-        if candidates:
-            target_id = candidates[0].id
-
+    """Detect target Vessel; if it has cost 3 or less, also tap it (with no
+    target sent: the first opposing undetected Vessel)."""
     events: list[Event] = []
-    if not target_id:
+    picks = card_targets(obj, state, _opposing_undetected_vessels(state, obj.controller))
+    if not picks:
         return events
+    target = picks[0]
 
-    target = state.objects.get(target_id)
-    if target is None or not is_vessel(target):
-        return events
-
-    events.append(scan_event(state, target_id, obj.id, obj.controller))
+    events.append(scan_event(state, target.id, obj.id, obj.controller))
 
     # Cost check: parse the printed mana cost as a ChargeCost; total <= 3
     # means tap as well.
@@ -1112,6 +1065,7 @@ PERISCOPE_SWEEP = make_action(
     cost="{1S}",
     text="Detect target Vessel; if it has cost 3 or less, also tap it.",
     cast_effect_fn=_periscope_sweep_cast,
+    target={"side": "any"},
 )
 
 

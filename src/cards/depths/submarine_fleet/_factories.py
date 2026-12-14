@@ -283,12 +283,19 @@ def make_action(
     cost: str,
     text: str,
     cast_effect_fn: Optional[Callable] = None,
+    target: Optional[dict] = None,
 ) -> CardDefinition:
     """An Action — sorcery-speed one-shot effect.
 
     `cast_effect_fn(obj, state) -> list[Event]` runs when the spell
     resolves. Reuses the engine's INSTANT card type so the existing
     cast pipeline routes it correctly.
+
+    `target` is the card's `depths_target` when its text names a target:
+    `{"side": "own" | "opp" | "any", "flagship": bool, "count": int}`, plus
+    `"subtype"` and `"bands"` where the text restricts them (see
+    `src.engine.depths.target_refusal`). The effect reads its targets with
+    `card_targets`.
     """
     card = CardDefinition(
         name=name,
@@ -303,7 +310,24 @@ def make_action(
     )
     if cast_effect_fn is not None:
         card.cast_effect_fn = cast_effect_fn
-    return card
+    if target is not None:
+        target = {"side": "any", "flagship": False, "count": 1, **target}
+    return _attach(card, depths_target=target)
+
+
+def card_targets(obj: GameObject, state: GameState, candidates: Iterable[GameObject]) -> list[GameObject]:
+    """The Vessels a targeted Action acts on.
+
+    The targets sent with its cast (``cast_spell`` checked them), else
+    ``candidates``, the card's own pick best first, without a Flagship the
+    card may not target, up to its count.
+    """
+    sent = [state.objects[t] for t in (getattr(obj.state, "chosen_targets", None) or []) if t in state.objects]
+    if sent:
+        return sent
+    spec = getattr(obj.card_def, "depths_target", None) or {}
+    picks = [v for v in candidates if spec.get("flagship") or "Flagship" not in v.characteristics.subtypes]
+    return picks[:spec.get("count", 1)]
 
 
 # ---------------------------------------------------------------------------
@@ -489,6 +513,7 @@ __all__ = [
     "make_weapon",
     "make_mine",
     "make_action",
+    "card_targets",
     "make_doctrine",
     "make_drone_token",
     "fires_once_this_turn",

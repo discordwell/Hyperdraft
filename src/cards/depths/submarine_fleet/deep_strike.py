@@ -47,6 +47,7 @@ from src.engine.types import (
 )
 
 from ._factories import (
+    card_targets,
     fires_once_this_turn,
     make_action,
     make_crew,
@@ -483,30 +484,22 @@ def _scuba_saboteur_setup(obj: GameObject, state: GameState) -> list[Interceptor
 # Cast-effect functions for Action cards
 # ---------------------------------------------------------------------------
 
-def _crush_depth_charges_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """
-    Deal 4 damage to target Vessel ignoring depth modifier.
+def _most_hull_first(vessels: list[GameObject]) -> list[GameObject]:
+    return sorted(vessels, key=lambda o: int(o.characteristics.toughness or 0), reverse=True)
 
-    Targeting flow: tries first chosen_target; falls back to any opposing
-    vessel with the highest hull. The "ignore depth modifier" flag lives
-    on the DAMAGE payload as ``ignore_depth_modifier`` — combat-side
-    transformer will respect it.
+
+def _crush_depth_charges_cast(obj: GameObject, state: GameState) -> list[Event]:
+    """Deal 4 damage to target Vessel ignoring depth modifier.
+
+    With no target sent: the opposing Vessel with the most hull. The
+    "ignore depth modifier" flag lives on the DAMAGE payload.
     """
-    targets = list(getattr(obj.state, "chosen_targets", []) or [])
-    target_id: Optional[str] = targets[0] if targets else None
-    if target_id is None:
-        opp = sorted(
-            _opposing_vessels(state, obj.controller),
-            key=lambda o: int(o.characteristics.toughness or 0),
-            reverse=True,
-        )
-        if opp:
-            target_id = opp[0].id
-    if target_id is None:
-        return []
-    ev = _damage_event(obj, target_id, 4, reason="crush_depth_charges")
-    ev.payload["ignore_depth_modifier"] = True
-    return [ev]
+    events = []
+    for target in card_targets(obj, state, _most_hull_first(_opposing_vessels(state, obj.controller))):
+        ev = _damage_event(obj, target.id, 4, reason="crush_depth_charges")
+        ev.payload["ignore_depth_modifier"] = True
+        events.append(ev)
+    return events
 
 
 def _pressure_wave_cast(obj: GameObject, state: GameState) -> list[Event]:
@@ -522,32 +515,28 @@ def _pressure_wave_cast(obj: GameObject, state: GameState) -> list[Event]:
 
 
 def _contingency_plan_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Gain X charges in either pool (X chosen at cast time)."""
+    """Gain X charges split evenly, the odd one as Sonar (X paid from the fuller pool)."""
     x = int(getattr(obj.state, "x_value", 0) or 0)
     if x <= 0:
         return []
-    # Default: split as even as possible, leaning Sonar (the constrained pool).
     sc = (x + 1) // 2
     tc = x - sc
     return [charge_event(obj.controller, obj.id, tc=tc, sc=sc)]
 
 
 def _final_surge_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Target Vessel you control gains +X/+0 EOT and homing."""
+    """Target Vessel you control gains +X/+0 EOT and homing (with no target
+    sent: your Vessel with the most power)."""
     x = int(getattr(obj.state, "x_value", 0) or 0)
-    targets = list(getattr(obj.state, "chosen_targets", []) or [])
-    target_id: Optional[str] = targets[0] if targets else None
-    if target_id is None:
-        # Fall back: pick our highest-power Vessel.
-        mine = sorted(
-            _my_vessels(state, obj.controller, include_flagship=False),
-            key=lambda o: int(o.characteristics.power or 0),
-            reverse=True,
-        )
-        if mine:
-            target_id = mine[0].id
-    if target_id is None or x <= 0:
+    mine = sorted(
+        _my_vessels(state, obj.controller, include_flagship=False),
+        key=lambda o: int(o.characteristics.power or 0),
+        reverse=True,
+    )
+    picks = card_targets(obj, state, mine)
+    if not picks or x <= 0:
         return []
+    target_id = picks[0].id
     return [
         _pt_mod_event(obj, target_id=target_id, power_mod=x, toughness_mod=0),
         Event(
@@ -613,14 +602,11 @@ def _implosion_strike_cast(obj: GameObject, state: GameState) -> list[Event]:
     if hull <= 0:
         return []
 
-    targets = list(getattr(obj.state, "chosen_targets", []) or [])
-    target_id: Optional[str] = targets[0] if targets else None
-    if target_id is None:
-        opp_fs = _opposing_flagship(state, obj.controller)
-        if opp_fs is not None:
-            target_id = opp_fs.id
-    if target_id is None:
+    opp_fs = _opposing_flagship(state, obj.controller)
+    picks = card_targets(obj, state, [opp_fs] if opp_fs is not None else [])
+    if not picks:
         return []
+    target_id = picks[0].id
 
     sac = Event(
         type=EventType.SACRIFICE,
@@ -925,6 +911,7 @@ CRUSH_DEPTH_CHARGES = make_action(
     cost="{2T,2S}",
     text="Deal 4 damage to target Vessel ignoring depth modifier.",
     cast_effect_fn=_crush_depth_charges_cast,
+    target={"side": "any"},
 )
 
 PRESSURE_WAVE = make_action(
@@ -937,7 +924,7 @@ PRESSURE_WAVE = make_action(
 CONTINGENCY_PLAN = make_action(
     name="Contingency Plan",
     cost="{X(T/S)}",
-    text="Gain X charges in either pool (at most until cap).",
+    text="Gain X charges split evenly between Torpedo and Sonar, the odd one as Sonar.",
     cast_effect_fn=_contingency_plan_cast,
 )
 
@@ -953,6 +940,7 @@ FINAL_SURGE = make_action(
     cost="{X(T/S)}",
     text="Target Vessel you control gains +X/+0 EOT and homing.",
     cast_effect_fn=_final_surge_cast,
+    target={"side": "own"},
 )
 
 BATTERY_DRAIN = make_action(
@@ -967,6 +955,7 @@ IMPLOSION_STRIKE = make_action(
     cost="{4T,2S}",
     text="Sacrifice a Vessel at DEEP: deal damage equal to its hull to target Vessel or Flagship.",
     cast_effect_fn=_implosion_strike_cast,
+    target={"side": "any", "flagship": True},
 )
 
 
