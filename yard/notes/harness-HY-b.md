@@ -72,7 +72,7 @@ reading (read only; theory before: four of last-train's, none of the others'): l
 Shower, Firebox Blast, Ash Hopper and Steer Into It (module-stated scalers no route deck holds; I missed the fifth, whose
 id is the scaler `ram`) read `unread` in place of `dud`, 14 duds to 9, until the game states its routes; only-skating's
 3 duds and beast's 1 stay; delve's census reads every card of its routes measure's routes, not
-only failing ones (more arms), with its verdicts the same; only-skating's census gains the two offer arms. Every game's
+only failing ones (7 arms on its trunk's routes against 48 for the bare starter's, about 15% more runs), with its verdicts the same; only-skating's census gains the two offer arms. Every game's
 measures go stale once at the merge (the sim's and core's code changed) and its gate's job makes them again.
 
 ## Not built (the plan's rows that wait)
