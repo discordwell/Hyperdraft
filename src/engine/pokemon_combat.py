@@ -380,8 +380,10 @@ class PokemonCombatManager:
             prize_events = self._take_prizes(opponent_id, prize_count)
             events.extend(prize_events)
 
-        # Owner must promote a new active if the KO'd Pokemon was active
-        if was_active:
+        # Owner must promote a new active if the KO'd Pokemon was active,
+        # unless the knockout decided the game (the last Prize was taken):
+        # an open choice would sit on top of the end screen.
+        if was_active and not self._game_decided():
             bench = self.state.zones.get(f"bench_{owner}")
             if bench and bench.objects and self.state.zones.get(f"active_spot_{owner}"):
                 events.extend(self._promote(owner))
@@ -395,6 +397,10 @@ class PokemonCombatManager:
                 ))
 
         return events
+
+    def _game_decided(self) -> bool:
+        check = getattr(self.turn_manager, 'check_win_conditions', None)
+        return bool(check and check())
 
     def _promote(self, owner: str) -> list[Event]:
         """Ask ``owner`` for a new Active from the Bench; the Active Spot stays

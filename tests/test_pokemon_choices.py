@@ -271,6 +271,23 @@ def test_two_people_promote_one_after_the_other():
     assert table.game.state.pending_choice is None
 
 
+def test_no_promotion_once_the_last_prize_is_taken():
+    table = Table()
+    lethal(table, SQUIRTLE, ZoneType.ACTIVE_SPOT)
+    lapras = table.card(LAPRAS, ZoneType.BENCH)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    prizes = table.zone("prize_cards", table.them)
+    del prizes[1:]
+    table.game.state.players[table.them].prizes_remaining = 1
+
+    table.game.combat_manager.check_knockouts()
+
+    assert table.game.state.players[table.them].prizes_remaining == 0
+    assert table.zone("active_spot") == []
+    assert table.zone("bench") == [lapras.id]
+    assert table.game.state.pending_choice is None
+
+
 # ---------------------------------------------------------------------------
 # The cards' choices
 # ---------------------------------------------------------------------------
