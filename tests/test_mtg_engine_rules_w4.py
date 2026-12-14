@@ -83,12 +83,20 @@ def _legal(game, player, kind, obj, words=""):
     return action
 
 
-async def _take(game, player, action, *targets):
-    """``player`` takes a legal action (the call a session or a bot makes)."""
-    return await game.priority_system._execute_action(PlayerAction(
+async def _take(game, player, action, *answers):
+    """``player`` takes a legal action (the call a session or a bot makes) and
+    answers each choice it asks, in order, as a session does."""
+    events = await game.priority_system._execute_action(PlayerAction(
         type=action.type, player_id=player.id, card_id=action.card_id, source_id=action.source_id,
-        ability_id=action.ability_id, targets=[list(t) for t in targets],
+        ability_id=action.ability_id,
     ))
+    for answer in answers:
+        choice = game.state.pending_choice
+        ok, error, more = game.submit_choice(choice.id, choice.player, list(answer))
+        assert ok, error
+        events += more
+    assert game.state.pending_choice is None
+    return events
 
 
 async def _resolve_stack(game):
