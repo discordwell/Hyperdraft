@@ -177,3 +177,130 @@ def test_it_will_quench_ya_cast_while_a_trigger_waits_counters_its_target_and_pl
     assert game.stack.items == [] and not game.is_game_over()
     countered = [e for e in game.state.event_log if e.type == EventType.COUNTER_SPELL]
     assert [e.payload["spell_id"] for e in countered] == [shock.id]
+
+
+# ---------------------------------------------------------------------------
+# Step 2: the maximum hand size (CR 514.1)
+# ---------------------------------------------------------------------------
+
+def _session_game():
+    """A person (seat 0, first to play) against a bot, as the server seats them, turn 0."""
+    from src.server.session import GameSession
+
+    game = Game(mode="mtg")
+    session = GameSession(id="mtg-w5", game=game, mode="human_vs_bot")
+    human = session.add_player("Human", is_ai=False)
+    bot = session.add_player("Bot", is_ai=True)
+    game.turn_manager.set_turn_order([human, bot])
+    for pid in (human, bot):
+        for _ in range(5):
+            game.create_object(name="Mountain", owner_id=pid, zone=ZoneType.LIBRARY,
+                               characteristics=ALL_CARDS["Mountain"].characteristics,
+                               card_def=ALL_CARDS["Mountain"])
+    return session, game, human, bot
+
+
+async def _asked(session, player, task, timeout=10.0):
+    """"action", "choice", or None once ``task`` ended: what the server waits on ``player`` for."""
+    loop = asyncio.get_running_loop()
+    end = loop.time() + timeout
+    while loop.time() < end:
+        if task.done():
+            task.result()
+            return None
+        f = session._pending_choice_future
+        if f is not None and not f.done() and session._pending_choice_player_id == player:
+            return "choice"
+        f = session._pending_action_future
+        if f is not None and not f.done() and session._pending_player_id == player:
+            return "action"
+        await asyncio.sleep(0.005)
+    raise AssertionError("the engine never asked the player")
+
+
+def _hand_card(game, pid, name):
+    card_def = ALL_CARDS[name]
+    return game.create_object(name=name, owner_id=pid, zone=ZoneType.HAND,
+                              characteristics=card_def.characteristics, card_def=card_def)
+
+
+def test_a_person_with_nine_cards_at_cleanup_chooses_two_to_discard_and_the_next_turn_begins():
+    from src.server.models import PlayerActionRequest
+
+    async def run():
+        session, game, human, bot = _session_game()
+        names = ["Mountain", "Shock", "Grizzly Bears", "Forest", "Island", "Shock", "Mountain", "Duress", "Forest"]
+        hand = [_hand_card(game, human, n) for n in names]
+
+        async def turns():  # the server's loop: one turn after another
+            while True:
+                await game.turn_manager.run_turn()
+
+        task = asyncio.ensure_future(turns())  # turn 1: the first player draws nothing
+        choices = []
+        while game.state.turn_number < 2:
+            if await _asked(session, human, task) == "choice":
+                choice = game.get_pending_choice()
+                choices.append((choice.choice_type, choice.min_choices, choice.max_choices, len(choice.options)))
+                ok, message, _ = await session.handle_choice(choice.id, human, [hand[2].id, hand[7].id])
+                assert ok, message
+            else:
+                assert (await session.handle_action(PlayerActionRequest(action_type="PASS", player_id=human)))[0]
+
+        assert choices == [("discard", 2, 2, 9)]
+        assert [c.id for c in game.get_hand(human)] == [c.id for i, c in enumerate(hand) if i not in (2, 7)]
+        assert game.state.zones[f"graveyard_{human}"].objects == [hand[2].id, hand[7].id]
+        assert game.state.active_player == bot  # the next turn began: the bot's
+        task.cancel()
+    asyncio.run(run())
+
+
+def test_a_bot_seat_with_nine_cards_discards_two_at_once_by_its_pick_rule():
+    """MTG-19's pick rule with no land in play: the highest mana value first, ties in hand order."""
+    game, a, b = _game()
+    game.set_ai_player(a.id)
+    game.set_ai_player(b.id)
+    names = ["Mountain", "Shock", "Grizzly Bears", "Mountain", "Shock", "Llanowar Elves", "Mountain", "Forest", "Island"]
+    hand = [_put(game, a, n, zone=ZoneType.HAND) for n in names]
+
+    asyncio.run(game.turn_manager.run_turn())
+
+    assert game.state.zones[f"graveyard_{a.id}"].objects == [hand[2].id, hand[1].id]
+    assert len(game.get_hand(a.id)) == 7 and game.state.pending_choice is None
+    cleanup = [e.payload for e in game.state.event_log if e.type == EventType.DISCARD and "count" in e.payload]
+    assert cleanup == [{"player": a.id, "count": 2, "reason": "cleanup"}]
+
+
+def test_seven_cards_at_cleanup_ask_nothing():
+    """A guard: seven is the most a hand keeps, so no DISCARD is emitted (as at the base)."""
+    game, a, b = _game()
+    _begin_turn(game, a)
+    calls = []
+
+    async def person(pid, legal):
+        calls.append(pid)
+        return PlayerAction(type=ActionType.PASS, player_id=pid)
+
+    game.priority_system.get_human_action = person
+    for _ in range(7):
+        _put(game, a, "Mountain", zone=ZoneType.HAND)
+
+    asyncio.run(game.turn_manager._do_cleanup_step())
+
+    assert calls == [] and game.state.pending_choice is None and len(game.get_hand(a.id)) == 7
+    assert not [e for e in game.state.event_log if e.type == EventType.DISCARD]
+
+
+def test_a_minecraft_cleanup_discards_nothing_even_over_its_hand_size():
+    """A guard: only a Magic game discards to hand size here (Minecraft's turn manager runs this step)."""
+    game = Game(mode="minecraft")
+    a, b = game.add_player("A"), game.add_player("B")
+    game.turn_manager.turn_state.active_player_id = a.id
+    game.state.max_hand_size = 7
+    for i in range(9):
+        game.create_object(name=f"Card {i}", owner_id=a.id, zone=ZoneType.HAND)
+
+    events = asyncio.run(game.turn_manager._do_cleanup_step())
+
+    assert len(game.get_hand(a.id)) == 9 and game.state.pending_choice is None
+    assert not [e for e in events + game.state.event_log if e.type == EventType.DISCARD]
