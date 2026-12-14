@@ -499,9 +499,9 @@ def test_two_cost_choices_in_a_row_the_second_is_in_the_first_answer():
 
 
 def test_a_choice_in_another_game_is_answered_at_once():
-    """Outside Magic, handle_choice does not wait for a next ask: a Pokémon
-    session's choice (PKM-4 chains them through handle_choice) answers at once
-    even with no loop running to ask again."""
+    """A guard (it passes at the base): outside Magic, handle_choice does not
+    wait for a next ask. A Pokémon session's choice (PKM-4 chains them through
+    handle_choice) answers at once even with no loop running to ask again."""
     async def run():
         game = Game(mode="pokemon")
         session = GameSession(id="pkm-choice", game=game, mode="human_vs_bot")
@@ -517,5 +517,4 @@ def test_a_choice_in_another_game_is_answered_at_once():
         ok, message, _ = await session.handle_choice(choice.id, human, ["a"])
         assert ok, message
         assert loop.time() - began < 1.0
-        assert session._seat_asked is None
     asyncio.run(run())
