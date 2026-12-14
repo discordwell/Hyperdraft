@@ -154,3 +154,130 @@ def test_artazon_is_refused_with_no_stadium_in_play_or_a_full_bench():
     for _ in range(5):
         table.card("Pidgey", ZoneType.BENCH)
     assert table.refusal(**USE_STADIUM) == "Your Bench is full."
+
+
+# ---------------------------------------------------------------------------
+# The Trainers whose effect the engine already made
+# ---------------------------------------------------------------------------
+
+
+def test_nest_ball_puts_a_basic_from_the_deck_onto_the_bench():
+    """Nest Ball: "Search your deck for a Basic Pokemon and put it onto your Bench.
+    Then, shuffle your deck." """
+    table = Table()
+    table.card("Lapras", ZoneType.ACTIVE_SPOT)
+    ball = table.card("Nest Ball", ZoneType.HAND)
+    squirtle = table.card("Squirtle", ZoneType.LIBRARY)
+    table.card("Wartortle", ZoneType.LIBRARY)
+
+    table.play(ball)  # one Basic to choose, or none: the person chooses
+    assert table.options() == [squirtle.id]
+    table.answer([squirtle.id])
+
+    assert table.zone("bench") == [squirtle.id]
+    assert table.names("library") == ["Wartortle"]
+
+
+def test_ultra_ball_discards_2_and_puts_a_pokemon_from_the_deck_into_the_hand():
+    """Ultra Ball: "Discard 2 cards from your hand. Search your deck for a Pokemon and
+    put it into your hand. Then, shuffle your deck." """
+    table = Table()
+    table.card("Lapras", ZoneType.ACTIVE_SPOT)
+    ball = table.card("Ultra Ball", ZoneType.HAND)
+    discards = [table.card("Potion", ZoneType.HAND), table.card("Switch", ZoneType.HAND)]
+    blastoise = table.card("Blastoise ex", ZoneType.LIBRARY)
+    table.card("Water Energy", ZoneType.LIBRARY)
+
+    table.play(ball)  # two other cards: they are the discard
+    table.answer([blastoise.id])
+
+    assert table.zone("hand") == [blastoise.id]
+    assert table.zone("graveyard") == [card.id for card in discards] + [ball.id]
+
+
+def test_rare_candy_evolves_a_basic_straight_into_its_stage_2():
+    """Rare Candy: "... put that card onto the Basic Pokemon to evolve it, skipping the Stage 1." """
+    table = Table()
+    squirtle = table.card("Squirtle", ZoneType.ACTIVE_SPOT)
+    candy = table.card("Rare Candy", ZoneType.HAND)
+    table.card("Blastoise ex", ZoneType.HAND)
+
+    table.play(candy)  # one pair: it resolves at once
+
+    assert squirtle.name == "Blastoise ex" and table.zone("active_spot") == [squirtle.id]
+    assert table.logged(EventType.PKM_EVOLVE, pokemon_id=squirtle.id, via="Rare Candy")
+
+
+def test_switch_switches_the_active_with_a_benched_pokemon():
+    """Switch: "Switch your Active Pokemon with 1 of your Benched Pokemon." """
+    table = Table()
+    lapras = table.card("Lapras", ZoneType.ACTIVE_SPOT)
+    squirtle = table.card("Squirtle", ZoneType.BENCH)
+    pidgey = table.card("Pidgey", ZoneType.BENCH)
+    switch = table.card("Switch", ZoneType.HAND)
+
+    table.play(switch)
+    table.answer([pidgey.id])
+
+    assert table.zone("active_spot") == [pidgey.id]
+    assert set(table.zone("bench")) == {lapras.id, squirtle.id}
+
+
+def test_potion_heals_30_from_1_of_your_pokemon():
+    """Potion: "Heal 30 damage from 1 of your Pokemon." """
+    table = Table()
+    lapras = table.card("Lapras", ZoneType.ACTIVE_SPOT, damage=5)
+    potion = table.card("Potion", ZoneType.HAND)
+
+    table.play(potion)  # one damaged Pokémon: it resolves at once
+
+    assert lapras.state.damage_counters == 2
+
+
+def test_super_rod_shuffles_up_to_3_pokemon_and_basic_energy_from_the_discard_into_the_deck():
+    """Super Rod: "Choose up to 3 in any combination of Pokemon and basic Energy cards
+    from your discard pile and shuffle them into your deck." """
+    table = Table()
+    table.card("Lapras", ZoneType.ACTIVE_SPOT)
+    rod = table.card("Super Rod", ZoneType.HAND)
+    squirtle, energy, potion = (table.card(name, ZoneType.GRAVEYARD) for name in ("Squirtle", "Water Energy", "Potion"))
+
+    table.play(rod)
+    assert table.options() == [squirtle.id, energy.id]  # a Trainer is not offered
+    table.answer([squirtle.id, energy.id])
+
+    assert sorted(table.zone("library")) == sorted([squirtle.id, energy.id])
+    assert table.zone("graveyard") == [potion.id, rod.id]
+
+
+def test_boss_orders_switches_in_1_of_the_opponents_benched_pokemon():
+    """Boss's Orders: "Switch in 1 of your opponent's Benched Pokemon to the Active Spot." """
+    table = Table()
+    table.card("Lapras", ZoneType.ACTIVE_SPOT)
+    charmander = table.card("Charmander", ZoneType.ACTIVE_SPOT, owner=table.them)
+    growlithe = table.card("Growlithe", ZoneType.BENCH, owner=table.them)
+    boss = table.card("Boss's Orders", ZoneType.HAND)
+
+    table.play(boss, "PKM_PLAY_SUPPORTER")  # one Benched Pokémon: it resolves at once
+
+    assert table.zone("active_spot", table.them) == [growlithe.id]
+    assert table.zone("bench", table.them) == [charmander.id]
+
+
+def test_iono_each_player_draws_a_card_for_each_of_their_remaining_prizes():
+    """Iono: "Each player shuffles their hand into their deck. Then, each player draws a
+    card for each of their remaining Prize cards." """
+    table = Table()
+    table.card("Lapras", ZoneType.ACTIVE_SPOT)
+    table.card("Lapras", ZoneType.ACTIVE_SPOT, owner=table.them)
+    iono = table.card("Iono", ZoneType.HAND)
+    table.card("Potion", ZoneType.HAND)
+    for pid in (table.me, table.them):
+        for _ in range(8):
+            table.card("Water Energy", ZoneType.LIBRARY, owner=pid)
+    table.state.players[table.them].prizes_remaining = 4
+
+    table.play(iono, "PKM_PLAY_SUPPORTER")
+
+    assert (len(table.zone("hand")), len(table.zone("hand", table.them))) == (6, 4)
+    assert len(table.zone("library")) == 9 - 6
