@@ -60,3 +60,18 @@ type Measured = {
 
 Set aside: a separate file per stage (the row already travels with state.json and the stop page reads state);
 counting rounds in `loop` (the fix and band counters mean other things and are reset on a step back).
+
+## Step 1: the faults, reproduced on the dry run (before any change)
+
+`yard/harness/test/lanes-run/hz-rounds.test.ts`, run on the box at `af2c626b4` (graph and runner unchanged):
+
+- The slice beside the probes: a planted game whose T4 and T6 passed and whose T5 gate is measuring (a held stand-in
+  measure job): the next step leaves T7 `pending` (`expected 'pending' to be 'running'`), its hold `needs T5`.
+- A measured gate with one band failing every round (T2, `balance.growth-pays`, a stand-in measure keyed by the lane's
+  head, as a gate whose content its rounds change is): rounds `[2, 3, 4]` were opened, a measures job each round
+  (four in all), none asked in full or changed (the job is keyed by the head: every round measures everything), and the
+  band was listed at the band ceiling.
+- A gate check failing twice: the gate job was called eight times over three rounds, never with `--full`.
+
+Theory before the run: T7 pending on T5 (the edge T5>T7); band rounds 2, 3 and 4 (T2's fix ladder has three rungs);
+each round a new job key, since the stand-in prints no stamp. Right on all three.
