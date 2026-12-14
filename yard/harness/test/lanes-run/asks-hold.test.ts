@@ -26,7 +26,9 @@ const ofKind = (j: readonly JournalRow[], event: string) => j.filter((r) => r.ev
 const MENDED = "harness/mended-reading.txt";
 const BAND = "dry.t1-band";
 const ASK = { id: "T1-count-money", from: "gameplay", to: "harness", status: "open", what: "the counts reading has no move for money" };
-const HARNESS_ITEM = { what: "a count that pays shows nothing: the reading has no move for money", worst: 2, ask: [ASK.id], band: BAND };
+// It names the band's one fault (the dry run's scripted verdict, dryrun/registry.ts) by its code: a band is held only
+// when every fault it read is named by an item that waits on the harness (HW-NH3).
+const HARNESS_ITEM = { what: "a count that pays shows nothing: the reading has no move for money", worst: 2, ask: [ASK.id], band: BAND, fault: ["dry.scripted"] };
 
 function fileAsks(run: DryRun, asks: readonly Record<string, string>[]): void {
   writeFileSync(join(run.dir, "asks.jsonl"), asks.map((a) => JSON.stringify(a)).join("\n") + "\n");

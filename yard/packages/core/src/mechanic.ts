@@ -10,7 +10,7 @@
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace } from "./content.ts";
 import type { Amount } from "./ops.ts";
-import type { CardUid, EnemyUid, RelicId } from "./ids.ts";
+import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
@@ -128,6 +128,14 @@ export type HubOffer = { readonly payload: string; readonly name: string; readon
 export type HubActs<R extends Json = Json> = {
   readonly menu: (game: Game, run: RunState, r: R | null) => readonly HubOffer[];
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
+  /**
+   * The module's offers are ones a player may leave (only-skating's dark gods' gifts, each with a price; ask
+   * T3-hub-refuse): the sim's players weigh each against leaving it, never take the first listed. `worth` prices an
+   * offer for the cheap run policy in health a fight, as `relicWorth` prices a relic (taken when above 0, the best
+   * first); without it the cheap policy leaves every offer and the lookahead decides by its rollouts, leaving among
+   * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
+   */
+  readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
 };
 
 /**
@@ -199,6 +207,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * Defining then risk, the risk module's under the L62 comparison. Its events are logged and heard by no one.
      */
     readonly afterDraw?: (es: EncSim, s: S) => void;
+    /**
+     * As each card is drawn, whoever drew it (a card, the turn's draw, a module), after the card's own draw triggers
+     * (ask last-train T3-drawn-this-turn: the Dining Car pays on the third card drawn this turn). The turn's opening
+     * draw calls it too, before `afterDraw`, so a module that counts the cards drawn after the opening draw starts its
+     * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
+     */
+    readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
   };
   /** Why this card cannot be played now, or null. */
@@ -214,6 +229,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * scored 0, so no run took or bought one). 0 for a relic it does not read. Absent: none.
    */
   readonly relicWorth?: (game: Game, relic: RelicId) => number;
+  /**
+   * What one play of a card does through this module's operations (its `mech` data or a `{ op: "mech" }` in its face),
+   * in the leaf's unit (one point of the hero's health), as the run policy weighs a card's damage and Block (ask beast
+   * T5-run-blind: the cage's and the dare's operations had no feature, so the measuring player's draft, shop and rest
+   * never saw what most of the game's cards do). 0 for a card it does not fire. Absent: none.
+   */
+  readonly cardWorth?: (game: Game, card: CardId, upgraded: boolean) => number;
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
@@ -427,6 +449,12 @@ export type CountDef<S extends Json = Json> = {
    * nothing empties it by rule.
    */
   readonly empties?: "turn-end";
+  /**
+   * The cases whose fights alone it stands in, where that is a few cases' (a boss's own count: last-train's hardest car's
+   * damage last run, read only while the Devil stands). A reading whose runs reach none of them lists it apart, never as
+   * raised by nothing or showing nothing (ask last-train T4-counts-reading). Absent: it can stand in any fight.
+   */
+  readonly standsIn?: readonly string[];
 };
 
 /** A game's modules: one defining, at most one risk. */
@@ -538,6 +566,17 @@ export function runAfterDraw(es: EncSim): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.afterDraw;
     if (hook !== undefined) guarded(es, m, "afterDraw", () => hook(es, mechState(es, m)));
+  }
+}
+
+/** As a card is drawn (`hooks.cardDrawn`): each module's, defining then risk, the risk module's under the L62 comparison. */
+export function runCardDrawn(es: EncSim, card: CardUid): void {
+  // The engine's own rule tests draw on a game built by hand with no modules (packages/core/test/zones.test.ts).
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return;
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.cardDrawn;
+    if (hook !== undefined) guarded(es, m, "cardDrawn", () => hook(es, mechState(es, m), card));
   }
 }
 

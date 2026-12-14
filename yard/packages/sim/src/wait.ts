@@ -19,7 +19,7 @@ import type { Bot, Decision } from "./bots.ts";
 import { planActions } from "./bots.ts";
 import type { T2Params } from "./turn-search.ts";
 import { T2_DEFAULTS, searchTurn } from "./turn-search.ts";
-import { flat } from "./bot.ts";
+import { encounterState, flat } from "./bot.ts";
 import { evaluate } from "./eval.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
@@ -225,22 +225,45 @@ export type WaitReading = {
   readonly tiers: readonly WaitTier[];
 };
 
+/** The act's boss fought from `from`'s run as it stands (its deck and relics), at full health; none where the act names no boss. */
+function bossStart(game: Game, from: GameState, difficulty: "hard" | "regular", runSeed: number): GameState[] {
+  const act = game.content.acts.find((a) => a.act === from.run.act);
+  const caseId = act?.boss.fallback;
+  if (caseId === undefined || game.content.cases[caseId] === undefined) return [];
+  const deck = Object.values(from.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0, tier: c.tier }));
+  const s = encounterState(game, { caseId, difficulty, soured: false, deck, relics: [...from.run.relics], flags: [], hp: from.run.maxHp }, runSeed);
+  return s.screen.screen === "encounter" ? [s] : [];
+}
+
 /**
  * Plays `seeds` whole runs with `makePlain()`, keeps each fight's start, and plays every one again from its start by the
  * plain player and by the waiter that holds back for `turns` turns.
  */
-export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { readonly seeds: readonly number[]; readonly difficulty: "hard" | "regular"; readonly turns: number; readonly cap: number; readonly contentHash: string }): WaitReading {
+export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { readonly seeds: readonly number[]; readonly difficulty: "hard" | "regular"; readonly turns: number; readonly cap: number; readonly contentHash: string; readonly bosses?: number }): WaitReading {
   const starts: GameState[] = [];
   const runner = makePlain();
-  for (const seed of o.seeds)
+  // Each act's first fight start of each run: the deck the run held as the act began (for the bosses' lab fights).
+  const actStarts: GameState[] = [];
+  for (const seed of o.seeds) {
+    const acts = new Set<number>();
     playMeasuredRun(game, seed, runner, newStats(), {
       difficulty: o.difficulty,
       cap: 20_000,
       tier0: "off",
       onStep: (seen) => {
-        if (seen.after.screen.screen === "encounter" && (seen.before.screen.screen !== "encounter" || seen.before.screen.enc.key !== seen.after.screen.enc.key)) starts.push(cloneState(seen.after));
+        if (seen.after.screen.screen === "encounter" && (seen.before.screen.screen !== "encounter" || seen.before.screen.enc.key !== seen.after.screen.enc.key)) {
+          starts.push(cloneState(seen.after));
+          if (!acts.has(seen.after.run.act)) actStarts.push(cloneState(seen.after));
+          acts.add(seen.after.run.act);
+        }
       },
     });
+  }
+  // The boss tier read as the lab reads elites (ask beast T5-wait-boss-tier): where the plain player's runs reached
+  // fewer boss fights than `bosses`, each act's boss is fought from that act's start, the deck the run held as the act
+  // began, at full health; a boss the runs did reach is read as they reached it.
+  const reached = starts.filter((s) => s.screen.screen === "encounter" && s.screen.enc.tier === "boss").length;
+  if (o.bosses !== undefined && reached < o.bosses) starts.push(...actStarts.flatMap((s, i) => bossStart(game, s, o.difficulty, o.seeds[i % o.seeds.length]!)));
   const by = new Map<string, { plain: WaitPlay[]; waiter: WaitPlay[]; line: Map<string, number>; lostByPlain: number }>();
   for (const start of starts) {
     if (start.screen.screen !== "encounter") continue;

@@ -1,6 +1,6 @@
 # Whether taking cards pays: beast
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 468775aebf4087b8, engine 040da00ab0967105, players 6c280e0285e807d0. Read by act 1's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json.
+hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 468775aebf4087b8, engine f8ea11d32894d3d4, players db1de08cd8486143. Read by act 1's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json.
 
 | Drafter | By act 1's end, against taking none | Act 1's boss beaten | Against taking none | Whole run against none | Runs won |
 |---|---|---|---|---|---|

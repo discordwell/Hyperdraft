@@ -5372,9 +5372,8 @@
     "scope": "game:last-train",
     "alone": "Said of this game's mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.balance-extra-care-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A2's seat, A3's fixer, A5's seat, A6's mid-check, F2's seat and F3's mid-check read their stage's result against it, row by row",
       "told": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance."
     },
     "proposed": []
@@ -5599,10 +5598,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.pool-feels-limited-census",
-      "told": "A game's card pool is broad enough that a player does not feel its limits within a few runs."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5616,10 +5613,8 @@
     "scope": "game:delve",
     "alone": "A verdict on this game's build.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.miner-pool-tight",
-      "told": "Block world's pool, as played, is well balanced and too small."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5632,10 +5627,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.runs-feel-samey-census",
-      "told": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5905,9 +5898,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-copyright-notice-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee and W1's lookers read their stage's result against it, row by row",
       "told": "The game carries no notice that a character is someone's copyright."
     },
     "proposed": []
@@ -5969,9 +5961,8 @@
     "scope": "game:only-skating",
     "alone": "This game's style and the session's answer to it.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.copy-eighties-style-declined-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied."
     },
     "proposed": []
@@ -6047,10 +6038,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-cruise-after-online-census",
-      "told": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online."
+      "kind": "check",
+      "id": "balance.no-cruise"
     },
     "proposed": []
   },
@@ -6254,10 +6243,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.refusable-offer-is-good",
-      "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -6302,9 +6289,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A1's verifier, A3's fixer and A4's fixer read their stage's result against it, row by row",
       "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
     },
     "proposed": []
@@ -6318,10 +6304,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.run-does-not-repeat-its-cards-census",
-      "told": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6334,10 +6318,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.pool-seen-per-run-census",
-      "told": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's."
+      "kind": "check",
+      "id": "content.pool-seen-census"
     },
     "proposed": []
   },
@@ -6350,10 +6332,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.cannot-count-on-a-card-census",
-      "told": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6367,10 +6347,8 @@
     "scope": "game:delve",
     "alone": "He names this game as one of the worst; the other two named games have their own runs.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.block-world-pool-too-narrow-census",
-      "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6383,10 +6361,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.relics-vary-as-cards-do-census",
-      "told": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6419,6 +6395,22 @@
       "kind": "none",
       "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
       "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN374",
+    "date": "2026-12-14",
+    "quote": "Are you able to hand-start the handoff of Art to Codex on Last Train?",
+    "rule": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "last-train",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys."
     },
     "proposed": []
   }

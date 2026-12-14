@@ -13,7 +13,7 @@ import { madeRuns } from "../players/job-result.ts";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
-export type LabTool = "census" | "growth" | "boss";
+export type LabTool = "census" | "growth" | "boss" | "pool-seen" | "cruise";
 
 /** What every such result carries for its stamp. */
 export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };

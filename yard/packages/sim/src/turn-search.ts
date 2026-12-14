@@ -42,8 +42,10 @@ export type T2Params = {
   readonly exactScry?: boolean;
   /**
    * Where the defining module grows its rows: the kill probe (the rows grown again ranked by the foes' health left) and
-   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1. Off when absent, so a game's own
-   * players and its tests that plant an older search play as they did; the harness's measuring rungs set it.
+   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1; and in every game, a leaf that
+   * loses valued by how far it falls short, so the turn's tree does not tie every losing line with ending the turn
+   * (HX-b, ask beast T5-end-turn-full-hand). Off when absent, so a game's own players and its tests that plant an older
+   * search play as they did; the harness's measuring rungs set it.
    */
   readonly probes?: boolean;
   /**
@@ -266,7 +268,16 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       return -leaf.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0);
     });
   }
-  return { value: best.value, payload: best.payload, kind: outcomeKey(scored.get(best.payload)!) };
+  // The loss plateau in the turn's tree (harness unit HX-b; ask beast T5-end-turn-full-hand): every leaf that loses
+  // valued the same (health clamped at 0), so a turn whose every line short of the whole one loses tied each of them
+  // with ending the turn, the beam kept the first ties, and the plan that won the tie was the first found, ending the
+  // turn: on the third game a full hand was left unplayed where four cards lived. With the probes a losing leaf is
+  // valued by the health it would have needed, so a line nearer living ranks above one further, and every line that
+  // lives above both.
+  const leafLoses = (leaf: EncSim): boolean => leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0);
+  const kept = scored.get(best.payload)!;
+  const shortBy = probes && leafLoses(kept) ? short(best.payload) : 0;
+  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(kept) };
 }
 
 /** Health a losing row is played again with, to read how far it falls short (leafValue's loss plateau). */

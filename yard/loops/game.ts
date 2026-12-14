@@ -14,16 +14,20 @@
 // (DESIGN 2.5): 62 s on 4 workers at ordinary load, from 117 s before L1 (2026-12-07); the retune's tests took it to
 // 198 s, and L2 back to 66 to 68 s on four-dollars and 65 to 67 s on delve (2026-12-08, notes/harness-L2.notes.md).
 //
-//   pnpm game [--workers N] [--game ID] [--rerun-failed-alone]
+//   pnpm game [--workers N] [--game ID] [--rerun-failed-alone] [--stage-changed FILE]
 //                                           (default: the machine's fast cores less 4; the game four-dollars. A failed
 //                                           step is run again alone when its failures are all timeouts; with the flag,
-//                                           whatever they are: yard new's proof, steps.ts rerunFailures)
+//                                           whatever they are: yard new's proof, steps.ts rerunFailures; with
+//                                           --stage-changed, a stage's end: a crashed test worker, or a failing file
+//                                           the stage did not change (FILE lists the stage's changed paths, one a line),
+//                                           is run again alone, and exit 75 says the machine alone failed it)
 //
 // --game is read once, here, and handed to the steps that read a game. A step that needs a part the game does not
 // have is listed as not run; the game's pack is always typechecked (steps.ts forGame).
 
 import type { Manifest } from "../packages/core/node/manifest.ts";
-import { YARD, clientSteps, finish, forGame, gameTableSteps, loopGame, rerunFailures, rerunTimeouts, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import { readFileSync } from "node:fs";
+import { YARD, clientSteps, finish, forGame, gameTableSteps, loopGame, rerunFailures, rerunTimeouts, rerunUnderLoad, runStep, tsc, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 const withArgs = (s: Step, ...more: string[]): Step => ({ ...s, args: [...s.args, ...more] });
@@ -87,6 +91,10 @@ if (import.meta.main) {
   const t0 = performance.now();
   console.log(`pnpm game: ${game.id} in ${YARD} on ${workers} workers`);
   // `--rerun-failed-alone` (yard new's proof): every failed step is run again alone, not only a timed-out one.
-  const rerun = argv.includes("--rerun-failed-alone") ? rerunFailures : rerunTimeouts;
-  process.exit(finish("pnpm game", t0, await rerun(await Promise.all(forGame(gameSteps(game, workers), game).map(runStep)))));
+  // `--stage-changed` (a stage's end, run/stage.ts): what failed for the machine is run again alone (rerunUnderLoad).
+  const at = argv.indexOf("--stage-changed");
+  const changed = at < 0 ? null : new Set(readFileSync(argv[at + 1]!, "utf8").split("\n").filter(Boolean));
+  const ran = await Promise.all(forGame(gameSteps(game, workers), game).map(runStep));
+  const rerun = argv.includes("--rerun-failed-alone") ? rerunFailures(ran) : changed !== null ? rerunUnderLoad(ran, changed) : rerunTimeouts(ran);
+  process.exit(finish("pnpm game", t0, await rerun));
 }

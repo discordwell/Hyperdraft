@@ -42,7 +42,7 @@ function list(): void {
   console.log(`worker lock: ${h.held} of ${h.slots} slots held (${h.dir})`);
   for (const x of h.holders) {
     const since = new Date(x.since).toTimeString().slice(0, 8);
-    console.log(`  pid ${x.pid}  ${x.what}: holds ${x.held}, wants ${x.want}, least ${x.min}, share ${x.target}, since ${since}`);
+    console.log(`  pid ${x.pid}  ${x.what}${x.kind !== undefined && x.kind !== "other" ? ` (${x.kind})` : ""}: holds ${x.held}, wants ${x.want}, least ${x.min}, share ${x.target}, since ${since}`);
   }
   const b = browserHolders();
   console.log(`browser slots: ${b.length} of ${browserSlots()} held`);
