@@ -139,3 +139,9 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   only-skating: the trunk's pack has 3 cards and one fight and no mechanic: a thin reading, as said.
   four-dollars: 6 runs read 84/49/62, relics 42/53 (the hand measure's 300 runs 84/49/63, 45/54); the 300-run job was
   stopped to free the box's worker slots for the suites: it passes on both.
+- 2026-12-14 08:30 Temper read (census of the three opening cards, 100 Hard runs an arm, read from its cached plain
+  arms): taken first with no card after it, Temper wins 95 of 100; the starter, Drive Home and Raise the Fold 0. Its
+  fights after the first three cost 14% of the most against 13% before (1.09); the starter's 3.89: 0.28 of its climb,
+  under 0.33: carries, named. Drive Home 1.14, Raise the Fold 2.13: not. My theory held. The dry run 43 of 43 (with
+  YARD_WORKER_MD pointed at a copy of worker.md on the box). Brief tests: my stage texts had restated "0" and run past
+  a page; mended.
