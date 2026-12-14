@@ -27,10 +27,12 @@ Play.
   answer the port does not list, such as a cast with the bot's own targets, is applied by its id
   all the same).
 
-Caps (``CAPS``), measured 2026-12-14 (MTG-9's report, "The registry"): ``turns`` is ceil(1.5 x the
-longest finished game) over legacy against legacy on every pairing with two seeds to a cap of 60;
-``decisions`` is ceil(1.5 x the most bot calls in one game) over those games and 20 pairs of
-random against random.
+Caps (``CAPS``), measured 2026-12-14 on this registry (MTG-9's report, "The registry"): legacy
+against legacy on all 36 pairings with two seeds each, to a cap of 60 turns (``turn_number``, each
+seat's turn counted), and 20 pairs of random against random. 69 of the 72 legacy games finished;
+the longest ran 52 turns, so ``turns`` is ceil(1.5 x 52) = 78. The most bot calls in one game was
+1,222 (legacy against legacy, Jeskai Control's mirror, drawn at the 60-turn cap; random against
+random at most 298), so ``decisions`` is ceil(1.5 x 1,222) = 1,833.
 """
 from __future__ import annotations
 
@@ -53,7 +55,7 @@ from src.engine.priority import ActionType
 from src.engine.types import CardType, EventType, ZoneType
 
 GAME = "mtg"
-CAPS = Caps(turns=60, decisions=6000)
+CAPS = Caps(turns=78, decisions=1833)
 
 
 def _decks() -> dict[str, Any]:
