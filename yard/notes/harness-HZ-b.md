@@ -148,6 +148,10 @@ delve 25), and after it by fight. Growth keeps its dead and live arms by their c
 again on any pool change (they take from the whole pool). The boss reading, pool-seen, player-cause and fight-ends are
 made whole on any change, as before (delve's player-cause took about 2 hours at its last making).
 
+One more full making comes first, and it is not this unit's: the trunk's merge of unit HY (`5be829035`) changed
+packages/core/src/text (render.ts, words.ts), which the engine's stamp reads, so every live game's measures are made
+whole once at their next making, each saying "the engine changed"; changed only after that.
+
 What each live game needs: nothing. At its next gate the measures read the result there and stamp it from the lane's
 history; a lane whose last 40 commits of the game's folder no longer hold that content makes every arm once, and the
 log says so.
