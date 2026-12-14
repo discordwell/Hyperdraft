@@ -97,6 +97,7 @@ async def test_every_log_line_fits_and_names_no_hidden_or_drawn_card(recorded):
             assert fits_log_line(line.text), where
             assert line.amount is None or str(line.amount) not in line.text, where
             assert line.icon, where
+            assert "+-" not in line.text, where  # a claim that costs points reads "-4"
         ends = [index for _, _, index in steps[1:]] + [len(log)]
         for (before, step, start), end in zip(steps, ends):
             lines = log[start:end]

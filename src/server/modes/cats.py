@@ -185,7 +185,8 @@ def log_line(session: "GameSession", event: Any, round: Optional[int] = None) ->
 
     if isinstance(event, C.CardPlayed):
         who, what = name(event.seat), card(event.card)
-        return line(_fit(f"{who} played {what}.", f"{what} was played."), "play", event.seat, [event.card])
+        return line(_fit(f"{who} played {what}.", f"{who}: {what}.", f"{what} was played."),
+                    "play", event.seat, [event.card])
 
     if isinstance(event, C.TrinketPlayed):
         who, what, pile = name(event.seat), card(event.card), _PILE_WORD[event.pile]
@@ -217,7 +218,7 @@ def log_line(session: "GameSession", event: Any, round: Optional[int] = None) ->
         return line(text, "trick", event.winner, cards)
 
     if isinstance(event, C.Claimed):
-        who, pile, points = name(event.seat), _PILE_WORD[event.pile], f"+{event.points}"
+        who, pile, points = name(event.seat), _PILE_WORD[event.pile], f"{event.points:+d}"
         texts = {
             None: (f"{who} claimed into {pile}: {points}.",),
             C.FORCED_BY_SNACK: (f"Own Snack forced {who} into Snack: {points}.",
