@@ -730,6 +730,64 @@ def _refinement_resolve(player_id: str, card_id: str, state) -> list[Event]:
     return [Event(type=EventType.DRAW, payload={'player': player_id, 'count': 2})]
 
 
+def _psychic_pokemon(state, player_id) -> list:
+    return [
+        pokemon for key in (f"active_spot_{player_id}", f"bench_{player_id}")
+        for pokemon in _with_card(state, state.zones[key].objects)
+        if pokemon.card_def.pokemon_type == PokemonType.PSYCHIC.value
+    ]
+
+
+def _psychic_energy_in_discard(state, player_id) -> list[str]:
+    return [obj.id for obj in _with_card(state, state.zones[f"graveyard_{player_id}"].objects)
+            if obj.name == "Psychic Energy" and CardType.ENERGY in obj.characteristics.types]
+
+
+def _psychic_embrace_condition(pokemon, state):
+    if not _psychic_energy_in_discard(state, pokemon.controller):
+        return "There is no Basic Psychic Energy in your discard pile."
+    if not _psychic_pokemon(state, pokemon.controller):
+        return "You have no Psychic Pokémon in play."
+    return None
+
+
+def _psychic_embrace_effect(pokemon, state) -> list[Event]:
+    """Attach a Basic Psychic Energy from your discard pile to 1 of your Psychic
+    Pokemon; put 2 damage counters on that Pokemon.
+
+    Using the Ability is the "may", as often as you like; the player then
+    chooses the Pokemon. The card's own pick, a bot's answer, is the one with
+    the most HP left.
+    """
+    player_id = pokemon.controller
+    psychic = _psychic_pokemon(state, player_id)
+    best = max(psychic, key=lambda pkm: (pkm.card_def.hp or 0) - pkm.state.damage_counters * 10)
+    return open_choice(
+        state, PokemonChoice.PSYCHIC_EMBRACE, player_id, "Choose a Psychic Pokémon to attach Psychic Energy to.",
+        [(pkm.id, pkm.name) for pkm in psychic], pick=(1, 1), default=[best.id],
+        resolve=lambda ids, st: _psychic_embrace_resolve(player_id, ids[0], st), source="Psychic Embrace",
+    )
+
+
+def _psychic_embrace_resolve(player_id: str, target_id: str, state) -> list[Event]:
+    """The first Psychic Energy of the discard pile goes on the Pokemon, as attach_energy
+    leaves one (the turn's attachment is not used), then 2 damage counters."""
+    energy_id = _psychic_energy_in_discard(state, player_id)[0]
+    state.zones[f"graveyard_{player_id}"].objects.remove(energy_id)
+    energy = state.objects[energy_id]
+    energy.zone = ZoneType.BATTLEFIELD
+    energy.entered_zone_at = state.timestamp
+    target = state.objects[target_id]
+    target.state.attached_energy.append(energy_id)
+    attached = Event(
+        type=EventType.PKM_ATTACH_ENERGY,
+        payload={'player': player_id, 'energy_id': energy_id, 'target_id': target_id,
+                 'energy_type': PokemonType.PSYCHIC.value},
+        source=energy_id,
+    )
+    return [attached] + _place_counters(target, 2)
+
+
 def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
     """Heal 30 damage from this Pokemon."""
     return _potion_resolve(attacker.id, state)
@@ -1007,7 +1065,8 @@ GARDEVOIR_EX = make_pokemon(
         {"name": "Miracle Force", "cost": [{"type": "P", "count": 1}, {"type": "C", "count": 2}],
          "damage": 190, "text": ""},
     ],
-    ability={"name": "Psychic Embrace", "text": "As often as you like during your turn, you may attach a Basic Psychic Energy from your discard pile to 1 of your Psychic Pokemon. If you attached Energy this way, put 2 damage counters on that Pokemon.", "ability_type": "Ability"},
+    ability={"name": "Psychic Embrace", "text": "As often as you like during your turn, you may attach a Basic Psychic Energy from your discard pile to 1 of your Psychic Pokemon. If you attached Energy this way, put 2 damage counters on that Pokemon.", "ability_type": "Ability",
+             "effect_fn": _psychic_embrace_effect, "condition": _psychic_embrace_condition, "once_per_turn": False},
     weakness_type=PokemonType.DARKNESS.value,
     resistance_type=PokemonType.FIGHTING.value,
     retreat_cost=2,

@@ -276,6 +276,12 @@ class PokemonTurnManager(TurnManager):
             self.human_action_result = (ok, reason)
             events.extend(action_events)
             events.extend(await self._await_human_choices())
+            # An answer may knock a Pokemon out (Psychic Embrace's counters,
+            # Aura Sphere's): it leaves play before the next move.
+            knockouts = self._check_pokemon_knockouts()
+            if knockouts:
+                events.extend(knockouts)
+                events.extend(await self._await_human_choices())
             if ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK'):
                 break
 
