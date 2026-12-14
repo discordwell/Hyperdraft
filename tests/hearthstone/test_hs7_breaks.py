@@ -14,7 +14,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.cards.hearthstone import classic, hunter, paladin, riftclash
+from src.cards.hearthstone import classic, hunter, mage, paladin, riftclash
+from src.engine.hearthstone_cost import effective_cost
 from src.engine.hearthstone_legal_actions import legal_hearthstone_actions
 from src.engine.hearthstone_play import attack, play_card
 from src.engine.types import CardType, Event, EventType, ZoneType
@@ -103,3 +104,34 @@ def test_a_second_copy_of_a_secret_and_a_sixth_secret_are_refused():
     assert sixth.id in _zone(game, "hand", a.id)
     assert a.mana_crystals_available == mana
     assert len(_secrets_in_play(game, a.id)) == 5
+
+
+# --- Silence ends an aura's cost change -----------------------------------------------
+
+def _silence(game, target, source):
+    game.pipeline.emit(Event(type=EventType.SILENCE_TARGET, payload={"target": target.id}, source=source))
+
+
+def test_a_silenced_aura_minion_changes_no_cost():
+    game, a, b = _game()
+    apprentice = _make(game, mage.SORCERERS_APPRENTICE, a.id, ZoneType.BATTLEFIELD)
+    fireball = _make(game, classic.FIREBALL, a.id, ZoneType.HAND)
+    assert effective_cost(fireball, a.id, game.state) == 3
+
+    _silence(game, apprentice, b.hero_id)
+    assert effective_cost(fireball, a.id, game.state) == 4
+
+    game.pipeline.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": apprentice.id}, source=b.hero_id))
+    assert effective_cost(fireball, a.id, game.state) == 4
+
+
+def test_kirin_tor_mages_discount_outlives_a_silence_of_the_mage():
+    game, a, b = _game()
+    _set_mana(a, 10)
+    kirin_tor = _make(game, mage.KIRIN_TOR_MAGE, a.id, ZoneType.HAND)
+    counterspell = _make(game, mage.COUNTERSPELL, a.id, ZoneType.HAND)
+    assert play_card(game, a.id, kirin_tor.id).ok
+    assert effective_cost(counterspell, a.id, game.state) == 0
+
+    _silence(game, kirin_tor, b.hero_id)
+    assert effective_cost(counterspell, a.id, game.state) == 0
