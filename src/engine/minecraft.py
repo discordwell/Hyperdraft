@@ -110,6 +110,8 @@ def reset_for_turn(state: GameState, player_id: str) -> None:
 
     state.turn_data[f"mc_first_mine_used_{player_id}"] = False
     state.turn_data[f"mc_day_craft_discount_used_{player_id}"] = False
+    # The mobs that blocked this turn (resolve_combat adds each); a mob blocks once a turn.
+    state.turn_data["mc_blocked_this_turn"] = []
 
 
 def apply_start_turn_bonuses(game, player_id: str) -> list[Event]:
@@ -743,18 +745,51 @@ def _resolve_attack_target(
     return 0, column_target(state, defender_id, 0, keywords) or defender_id
 
 
+def attacker_refusal(state: GameState, player_id: str, obj: Optional[GameObject]) -> Optional[str]:
+    """Why ``obj`` may not attack for ``player_id`` now, or None when it may:
+    it must be your mob on the battlefield, untapped, and ready (not summoning
+    sick, unless it has Haste)."""
+    if (
+        not obj
+        or obj.controller != player_id
+        or obj.zone != ZoneType.BATTLEFIELD
+        or CardType.MC_MOB not in obj.characteristics.types
+    ):
+        return "Not your mob"
+    if obj.state.tapped or obj.state.mc_exhausted:
+        return f"{obj.name} is exhausted"
+    if obj.state.summoning_sickness and not has_ability(obj, "haste", state):
+        return f"{obj.name} is not ready"
+    return None
+
+
+def blocker_refusal(state: GameState, defender_id: str, obj: Optional[GameObject]) -> Optional[str]:
+    """Why ``obj`` may not block for ``defender_id`` now, or None when it may:
+    it must be the defender's mob on the battlefield, untapped, and not have
+    blocked this turn. A summoning-sick mob may block. Makes no query."""
+    if (
+        not obj
+        or obj.controller != defender_id
+        or obj.zone != ZoneType.BATTLEFIELD
+        or CardType.MC_MOB not in obj.characteristics.types
+    ):
+        return "Not your mob"
+    if obj.state.tapped or obj.state.mc_exhausted:
+        return f"{obj.name} is exhausted"
+    if obj.id in (state.turn_data.get("mc_blocked_this_turn") or ()):
+        return f"{obj.name} already blocked this turn"
+    return None
+
+
 def legal_blockers(state: GameState, defender_id: str) -> list[GameObject]:
+    """The defender's mobs that may block now, in battlefield order."""
     battlefield = state.zones.get("battlefield")
     if not battlefield:
         return []
     return [
         state.objects[oid]
         for oid in battlefield.objects
-        if oid in state.objects
-        and state.objects[oid].controller == defender_id
-        and CardType.MC_MOB in state.objects[oid].characteristics.types
-        and not state.objects[oid].state.tapped
-        and not state.objects[oid].state.mc_exhausted
+        if blocker_refusal(state, defender_id, state.objects.get(oid)) is None
     ]
 
 
@@ -917,24 +952,46 @@ def declare_attackers(
     *,
     auto_block: bool = True,
 ) -> tuple[bool, str, list[Event]]:
+    """Declare ``player_id``'s attacks: any number of their mobs, in one declaration.
+
+    - Each entry names a mob (``attacker_id``) and the column it attacks
+      (``target_column``, 0 to 2). With no column the engine picks one: the
+      column whose front card is a Bed, else an empty column, else column 0.
+    - The declaration is taken whole or refused whole. Every attacker must be
+      your mob on the battlefield, untapped and ready (``attacker_refusal``),
+      and named once. The first entry that is not refuses the declaration with
+      its reason: nothing taps, no attack trigger fires, and the combat is as
+      it was.
+    - Taken: in the order named, each attacker taps and its attack trigger
+      fires (an attacker an earlier trigger took off the battlefield is
+      skipped). The attacks then deal damage in that order (``resolve_combat``).
+    - The defender blocks. With ``auto_block`` the defending seat's bot (or
+      ``auto_blockers``) chooses the blocks and combat resolves now. Without
+      it the combat waits at ``declare_blockers`` for ``declare_blockers``.
+    """
     state = game.state
     if state.active_player != player_id:
         return False, "Not your turn", []
     defender_id = next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
     if not defender_id:
         return False, "No defender", []
+    # First pass, with no side effect: one illegal entry refuses the declaration.
+    named: set[str] = set()
+    for raw in attacks:
+        attacker_id = raw.get("attacker_id") or raw.get("id")
+        attacker = state.objects.get(attacker_id) if attacker_id else None
+        reason = attacker_refusal(state, player_id, attacker)
+        if reason:
+            return False, reason, []
+        if attacker_id in named:
+            return False, f"{attacker.name} is declared twice", []
+        named.add(attacker_id)
     valid_attacks: list[dict[str, Any]] = []
     on_attack_events: list[Event] = []
     for raw in attacks:
         attacker_id = raw.get("attacker_id") or raw.get("id")
-        attacker = state.objects.get(attacker_id)
-        if not attacker or attacker.controller != player_id or attacker.zone != ZoneType.BATTLEFIELD:
-            continue
-        if CardType.MC_MOB not in attacker.characteristics.types:
-            continue
-        if attacker.state.tapped or attacker.state.mc_exhausted:
-            continue
-        if attacker.state.summoning_sickness and not has_ability(attacker, "haste", state):
+        attacker = state.objects[attacker_id]
+        if attacker.zone != ZoneType.BATTLEFIELD:
             continue
         target_column = _column_from_raw(raw, state, defender_id)
         column, target_id = _resolve_attack_target(state, defender_id, attacker, target_column)
@@ -988,6 +1045,18 @@ def declare_attackers(
 
 
 def declare_blockers(game, defender_id: str, blockers: list[dict[str, Any]]) -> tuple[bool, str, list[Event]]:
+    """The defender's answer to the combat waiting at ``declare_blockers``:
+    pairs of ``attacker_id`` and ``blocker_id``; an empty list blocks nothing.
+
+    - One blocker per attacker, and a blocker blocks one attacker.
+    - A blocker is the defender's untapped mob that has not blocked this turn
+      (``blocker_refusal``); a summoning-sick mob may block. Only an Aerial or
+      Reach mob blocks an Aerial attacker (``can_block``).
+    - The answer is taken whole or refused whole. The first illegal pair
+      refuses it with its reason, nothing changes, and the combat still waits
+      at ``declare_blockers`` for another answer.
+    - Taken: the combat resolves (``resolve_combat``).
+    """
     state = game.state
     combat = state.minecraft_combat or {}
     if combat.get("phase") != "declare_blockers":
@@ -997,20 +1066,23 @@ def declare_blockers(game, defender_id: str, blockers: list[dict[str, Any]]) -> 
 
     attacks = list(combat.get("attackers") or [])
     attacker_ids = {a.get("attacker_id") for a in attacks}
-    legal_ids = {obj.id for obj in legal_blockers(state, defender_id)}
-    used_blockers: set[str] = set()
     block_map: dict[str, str] = {}
     for raw in blockers or []:
         attacker_id = raw.get("attacker_id")
         blocker_id = raw.get("blocker_id")
-        if attacker_id not in attacker_ids or blocker_id not in legal_ids:
-            continue
-        if blocker_id in used_blockers:
-            continue
-        # Aerial gating: only aerial / reach defenders can block aerial attackers.
-        if not can_block(state.objects.get(blocker_id), state.objects.get(attacker_id)):
-            continue
-        used_blockers.add(blocker_id)
+        attacker = state.objects.get(attacker_id) if attacker_id in attacker_ids else None
+        if not attacker:
+            return False, "That mob is not attacking", []
+        if attacker_id in block_map:
+            return False, f"{attacker.name} can have only one blocker", []
+        blocker = state.objects.get(blocker_id) if blocker_id else None
+        reason = blocker_refusal(state, defender_id, blocker)
+        if reason:
+            return False, reason, []
+        if blocker_id in block_map.values():
+            return False, f"{blocker.name} can block only one attacker", []
+        if not can_block(blocker, attacker):
+            return False, f"Only Aerial or Reach can block {attacker.name}", []
         block_map[attacker_id] = blocker_id
 
     return resolve_combat(game, combat.get("attacking_player"), defender_id, attacks, block_map)
@@ -1023,6 +1095,24 @@ def resolve_combat(
     attacks: list[dict[str, Any]],
     block_map: dict[str, str],
 ) -> tuple[bool, str, list[Event]]:
+    """Deal a declaration's combat damage. ``block_map`` is
+    ``{attacker_id: blocker_id}``, already legal.
+
+    - The attacks deal damage one at a time, in the order declared. An
+      attacker no longer on the battlefield deals nothing.
+    - Blocked: the blocker's block trigger fires, then the attacker deals its
+      ATK to the blocker, at most the blocker's remaining HP; the rest carries
+      on to the attacker's column target. Unless the attacker has Ranged, the
+      blocker deals its power back. Each blocker is recorded as having blocked
+      this turn (``turn_data["mc_blocked_this_turn"]``), so it cannot block
+      again until the next turn starts. Blocking does not tap.
+    - Unblocked: the attacker deals its ATK to its column's front card as of
+      now, or to the defender's avatar when the column is empty, so a front
+      card killed by an earlier attacker lets a later one reach the card
+      behind. Siege then destroys a Block at the front of that column.
+    - Deaths and avatar deaths are checked once, after every attack, so a Bed
+      and the avatar killed in one declaration give no respawn.
+    """
     state = game.state
     events: list[Event] = []
     state.minecraft_combat = {
@@ -1048,6 +1138,7 @@ def resolve_combat(
         if blocker and blocker.zone == ZoneType.BATTLEFIELD:
             blocker.state.blocking = True
             blocker.state.mc_last_blocked_attacker = attacker.id
+            state.turn_data.setdefault("mc_blocked_this_turn", []).append(blocker.id)
             on_block = getattr(blocker.card_def, "mc_on_block", None) if blocker.card_def else None
             if callable(on_block):
                 for ev in on_block(blocker, state, attacker.id) or []:
