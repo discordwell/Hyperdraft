@@ -63,7 +63,22 @@ What each live game reads: delve, at A3 now, meets the band at its next gate and
 
 ### Temper, read
 
-POOL_CRUISE
+Theory first (notes, 06:20): Temper named, Drive Home and Raise the Fold not. Read on the box by the census of the three
+opening cards (delve on the trunk after the join, the strongest player, 100 Hard runs an arm, read from its cached plain
+arms when its extra arms were still running): each card is taken first and no card after it.
+
+| Arm | Runs won | A fight's cost, first 3 / after | Later over first | Against the starter's climb | Carries |
+|---|---|---|---|---|---|
+| The starter alone | 0 of 100 | 13% / 50% | 3.89 | 1 | |
+| Temper | 95 of 100 | 13% / 14% | 1.09 | 0.28 | **yes** |
+| Drive Home | 0 of 100 | 15% / 65% | 4.43 | 1.14 | no |
+| Raise the Fold | 0 of 100 | 7% / 56% | 8.28 | 2.13 | no |
+
+So the reading says what the owner said of Temper (BRIEF 5.40, "the first couple of fights are hard if you pick Temper and
+then it's just cruising"): taken first, with no card after it, it wins 95 Hard runs of 100 where the starter and the two
+other opening cards win none, and its fights stay as cheap as its first three while the starter's grow nearly four
+times dearer. `balance.no-cruise` fails it at delve's A3 gate; the fault's fix keeps it strong and asks for something
+to decide after it comes online.
 
 ### Each ask, by id
 
