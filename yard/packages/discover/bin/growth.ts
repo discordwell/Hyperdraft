@@ -23,6 +23,7 @@ import { engineHash } from "../src/strength.ts";
 import { progressPath } from "@yard/sim";
 import { playerHash, unpackArms } from "../src/census.ts";
 import { censusLine, censusPlayers } from "./players.ts";
+import { wasFromHistory } from "./was.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
 const argv = process.argv.slice(2);
@@ -71,8 +72,15 @@ const engineCards = engineOf(game, starter);
 const t0 = performance.now();
 console.log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} runs an arm on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); act ${act}'s boss read; table: ${tableSaid}; ${workers} workers`);
 const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
-const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : null;
-const stand = new ArmStander({ tool: "growth", mode: has("--full") ? "full" : "changed", parts: contentParts(game), engine, players: players_, was: wasOf(out, "discover:growth", gameName), ...(was === null ? {} : { wasParts: contentParts(was) }), against: growthAgainst, now: new Date().toISOString() });
+// An earlier result made before changed-only measures names nothing it rests on: its content is given (`--was`), or
+// looked for in the checkout's history (bin/was.ts), so its arms are stamped from it and not all made again.
+const earlier = wasOf(out, "discover:growth", gameName);
+const unstamped = earlier !== null && earlier.arms.some((a) => a.rests === undefined) && earlier.contentHash !== contentHash(game.content);
+const found = has("--was") || !unstamped || !isId ? null : await wasFromHistory(YARD, gameArg, earlier.contentHash, join(dirname(out), "was-cache"));
+if (found !== null) console.log(`growth: the earlier result's content ${earlier!.contentHash} is the pack at commit ${found.commit.slice(0, 12)}: its arms are stamped from it`);
+else if (unstamped && !has("--was")) console.log(`growth: the earlier result's content ${earlier!.contentHash} was not found in the last commits of the game's folder: every arm is made again`);
+const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : (found?.game ?? null);
+const stand = new ArmStander({ tool: "growth", mode: has("--full") ? "full" : "changed", parts: contentParts(game), engine, players: players_, was: earlier, ...(was === null ? {} : { wasParts: contentParts(was) }), against: growthAgainst, now: new Date().toISOString() });
 const arms = await measureOn(pool, stand.play({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec }))));
 const making = stand.making("arm");
 for (const l of making.lines) console.log(l);

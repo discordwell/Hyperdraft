@@ -90,13 +90,13 @@ export type ContentParts = {
 };
 
 /** A content's parts, each by its own hash, so a later making names what changed since (`printChanges`). */
-export type ContentPrint = { readonly base: string; readonly cards: Readonly<Record<string, string>>; readonly cases: Readonly<Record<string, string>>; readonly foes: Readonly<Record<string, string>> };
+export type ContentPrint = { readonly base: string; readonly cards: Readonly<Record<string, string>>; readonly cases: Readonly<Record<string, string>>; readonly foes: Readonly<Record<string, string>>; readonly rest?: Readonly<Record<string, string>> };
 
 /** What changed between two prints, in words: the cards, cases and foes by id, and whether the base moved. */
 export function printChanges(was: ContentPrint | undefined, now: ContentPrint): string {
   if (was === undefined) return "not named (the earlier result kept no print of its content)";
   const diff = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): string[] => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).sort();
-  const parts = [["cards", diff(was.cards, now.cards)], ["cases", diff(was.cases, now.cases)], ["foes", diff(was.foes, now.foes)]] as const;
+  const parts = [["cards", diff(was.cards, now.cards)], ["cases", diff(was.cases, now.cases)], ["foes", diff(was.foes, now.foes)], ["the content's", diff(was.rest ?? {}, now.rest ?? {})]] as const;
   const said = parts.filter(([, xs]) => xs.length > 0).map(([what, xs]) => `${what} ${xs.length > 8 ? `${xs.slice(0, 8).join(", ")} and ${xs.length - 8} more` : xs.join(", ")}`);
   if (was.base !== now.base && said.length === 0) said.push("what every run meets");
   return said.length === 0 ? "nothing" : said.join("; ");
@@ -174,7 +174,7 @@ export function contentParts(game: Game): ContentParts {
     closure: (xs) => closure(xs).sort(),
     own: (xs) => h(closure(xs).sort().map((c) => [c, cards[c] ?? null])),
     fight,
-    print: { base, cards: each(cards), cases: each(cases as Readonly<Record<string, unknown>>), foes: each(enemies as Readonly<Record<string, unknown>>) },
+    print: { base, cards: each(cards), cases: each(cases as Readonly<Record<string, unknown>>), foes: each(enemies as Readonly<Record<string, unknown>>), rest: each(fixed as Readonly<Record<string, unknown>>) },
   };
 }
 

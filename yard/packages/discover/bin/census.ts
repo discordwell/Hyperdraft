@@ -34,6 +34,7 @@ import { playerHash } from "../src/census.ts";
 import type { CensusMeasured, CensusPlayer, CensusRoute } from "../src/census-read.ts";
 import { engineOf, judgeCensus, liftTable, measureCensus, renderCensus } from "../src/census-read.ts";
 import { censusLine, censusPlayers } from "./players.ts";
+import { wasFromHistory } from "./was.ts";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 
 const argv = process.argv.slice(2);
@@ -69,8 +70,15 @@ const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir
 const log = (l: string): void => console.log(l);
 const t0 = performance.now();
 const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
-const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : null;
-const stand = new ArmStander({ tool: "census", mode: has("--full") ? "full" : "changed", parts: contentParts(game), engine, players: players_, was: wasOf(out, "discover:census", gameName), ...(was === null ? {} : { wasParts: contentParts(was) }), against: censusAgainst, now: new Date().toISOString() });
+// An earlier result made before changed-only measures names nothing it rests on: its content is given (`--was`), or
+// looked for in the checkout's history (bin/was.ts), so its arms are stamped from it and not all made again.
+const earlier = wasOf(out, "discover:census", gameName);
+const unstamped = earlier !== null && earlier.arms.some((a) => a.rests === undefined) && earlier.contentHash !== contentHash(game.content);
+const found = has("--was") || !unstamped || !isId ? null : await wasFromHistory(YARD, gameArg, earlier.contentHash, join(dirname(out), "was-cache"));
+if (found !== null) console.log(`census: the earlier result's content ${earlier!.contentHash} is the pack at commit ${found.commit.slice(0, 12)}: its arms are stamped from it`);
+else if (unstamped && !has("--was")) console.log(`census: the earlier result's content ${earlier!.contentHash} was not found in the last commits of the game's folder: every arm is made again`);
+const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : (found?.game ?? null);
+const stand = new ArmStander({ tool: "census", mode: has("--full") ? "full" : "changed", parts: contentParts(game), engine, players: players_, was: earlier, ...(was === null ? {} : { wasParts: contentParts(was) }), against: censusAgainst, now: new Date().toISOString() });
 log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${runs} runs an arm on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers`);
 const engineCards = engineOf(game, starter);
 // The parts the game states for a card that does not pay.
