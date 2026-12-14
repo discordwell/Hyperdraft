@@ -2353,8 +2353,9 @@ Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
 > What's the status? What stands between us now? Okay, tuning, that's
 > fine. Can you hand the slice off to Codex? For visuals when it's ready
 
-Rows LN371 (Last Train) and LN372 (the skating game). "5.6.3" is read as
-Codex's model (the maintainer's reading). Asked after hearing that neither
+Rows LN371 (Last Train) and LN372 (the skating game). "5.6.3" is Codex's
+model, as he confirmed the same day: "Yeah I meant 6.3, the Codex model.
+Just hand it off to the Codex agent when the visuals are ready." Asked after hearing that neither
 game has a screen yet and that tuning stands before the slice.
 
 - **Last Train and the skating game**: when a game's slice works, its
