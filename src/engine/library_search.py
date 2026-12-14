@@ -469,7 +469,16 @@ def _execute_library_search(
     follow_ups = battlefield_zone_changes + follow_ups
 
     if shuffle_after:
+        # "Search your library for a card, then shuffle and put that card on
+        # top": the cards found sit out the shuffle and go on top after it,
+        # the first one chosen topmost.
+        on_top = moved if destination == "library_top" else []
+        library = state.zones.get(f"library_{player_id}")
+        for cid in on_top:
+            library.objects.remove(cid)
         _shuffle_library(state, player_id)
+        if library is not None:
+            library.objects[0:0] = on_top
 
     # Always emit a completion marker so card scripts can hang triggers off
     # "after a successful tutor".
@@ -579,7 +588,8 @@ def _move_card_from_library(
         dest.objects.append(card_id)
         obj.zone = ZoneType.GRAVEYARD
     elif destination == "library_top":
-        # Insert at top (index 0). Caller should typically pass shuffle_after=False.
+        # Insert at top (index 0). With shuffle_after, _execute_library_search
+        # takes it out for the shuffle and puts it back on top after.
         library.objects.insert(0, card_id)
         # Card never actually leaves the library zone.
     elif destination == "library_bottom":

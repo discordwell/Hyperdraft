@@ -14,6 +14,11 @@
 
 Each is a guard: it passed at the wave-5 base, where the merged waves already
 carried it out; no source change was needed for it.
+
+Beside them, the search a Spree mode of Insatiable Avarice runs ("Search your
+library for a card, then shuffle and put that card on top"), driven directly
+(`library_search._execute_library_search`); it failed at the base, where the
+card went on top before the shuffle.
 """
 
 import asyncio
@@ -203,3 +208,25 @@ def test_a_person_casts_three_steps_ahead_with_the_mode_ids_the_modal_sends():
         assert sum(card.zone == ZoneType.GRAVEYARD for card in drawn) == 1
 
     asyncio.run(run())
+
+
+# ---------------------------------------------------------------------------
+# A search that shuffles, then puts the card found on top
+# ---------------------------------------------------------------------------
+
+def test_a_library_search_to_the_top_with_a_shuffle_leaves_the_card_found_on_top():
+    from src.engine.library_search import _execute_library_search
+    from src.engine.types import PendingChoice
+    for seed in (1, 7, 20261214):
+        game, you, _ = _table()
+        game.state.rng_seed = seed
+        library = [_put(game, you.id, name, ZoneType.LIBRARY)
+                   for name in ("Island", "Plains", "Forest", "Mountain", "Swamp", "Wastes")]
+        wanted = library[2]
+        choice = PendingChoice(choice_type="library_search", player=you.id, prompt="Search",
+                               options=[c.id for c in library], source_id="spell", min_choices=0, max_choices=1,
+                               callback_data={"destination": "library_top", "shuffle_after": True})
+        _execute_library_search(choice, [wanted.id], game.state)
+        order = game.state.zones[f"library_{you.id}"].objects
+        assert order[0] == wanted.id, seed
+        assert sorted(order) == sorted(c.id for c in library)
