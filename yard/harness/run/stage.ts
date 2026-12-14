@@ -47,7 +47,7 @@ import { KIND_ENV } from "../../packages/lock/src/index.ts";
 import { CLIENT_CHECK, carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, startedDir } from "./reap.ts";
 import { clientImports, copyCommand, hasClient, makeCopy, stopAfter } from "./play-copy.ts";
-import { type VerdictFile, verdictDir } from "./verdict.ts";
+import { NO_INLINE_MEASURE, type VerdictFile, verdictDir } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
 
@@ -445,7 +445,8 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   const args = ["harness/bin/yard.ts", "check", ...what, "--game", a.game, "--runs", a.runs, "--workers", String(a.workers), ...(a.harness ? ["--harness", a.harness] : [])];
   const file = leftFile(a, "gating");
   const stopped = await stopLeft(file, ["harness/bin/yard.ts check"], `the gate of ${a.stage}`);
-  const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000);
+  // No check makes a long measure in line here, inside `advance` (NO_INLINE_MEASURE): the gate's job made them first.
+  const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000, WAIT_CAP_MS, { [NO_INLINE_MEASURE]: "1" });
   const code = r.hung || r.code === null ? 2 : r.code;
   const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.sha(a.repo, c.trunk));
   return { code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}${client.map((l) => `\n${l}`).join("")}` };
@@ -508,7 +509,7 @@ export const LOOP_MACHINE_EXIT = 75;
  * worker lock (packages/lock/src/waits.ts) is not counted, up to `capMs`: `waited` is that time, and `waitedAll` the
  * whole wait, which past the cap is the machine's other jobs and not the loop.
  */
-async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number; readonly alone: number }> {
+async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS, env: Readonly<Record<string, string>> = {}): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number; readonly alone: number }> {
   mkdirSync(dirname(file), { recursive: true });
   const waits = `${file}.waits`;
   rmSync(waits, { force: true });
@@ -522,7 +523,7 @@ async function runRecorded(file: string, cmd: readonly string[], cwd: string, li
   const alone = (): number => Math.min(limitMs * ALONE_TIMES, aloneMs(text(), Date.now()));
   try {
     // The loop's claims on the worker lock are a stage end's: served before any measure's (packages/lock shares.ts).
-    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits, [KIND_ENV]: "stage-end" }, () => waited() + limitMs * (thin() - 1) + alone());
+    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, ...env, [WAITS_ENV]: waits, [KIND_ENV]: "stage-end" }, () => waited() + limitMs * (thin() - 1) + alone());
     return { ...r, waited: waited(), waitedAll: waitedMs(text(), Date.now()), thin: thin(), alone: alone() };
   } finally {
     rmSync(file, { force: true });
