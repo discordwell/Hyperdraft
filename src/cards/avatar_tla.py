@@ -23,11 +23,10 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-import re
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger, make_leaves_battlefield_trigger,
+    make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_spell_cast_trigger, make_tap_trigger, make_end_step_trigger,
     make_delayed_trigger,
@@ -66,6 +65,8 @@ from src.cards.interceptor_helpers import (
     make_animate_via_exhaust,
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
     normalize_target,
+    # Card helpers shared by the real sets
+    discard_a_card, exile_until_this_leaves, may_discard_then, optional_cost_on_cast,
 )
 
 # Phase 5b cast-time target requirements
@@ -1806,69 +1807,6 @@ def aang_the_last_airbender_setup(obj: GameObject, state: GameState) -> list[Int
     ]
 
 
-def _left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
-    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
-    it, or a destroy or sacrifice (which move the card with no zone change)."""
-    if event.payload.get('object_id') != obj.id:
-        return False
-    if event.type == EventType.ZONE_CHANGE:
-        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
-    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
-
-
-def _exile_until_this_leaves(obj: GameObject, prompt: str, legal: Callable[[GameObject, GameState], bool],
-                             *, optional: bool) -> list[Interceptor]:
-    """"When this enters, exile [up to one] target <legal> until this leaves
-    the battlefield": the enters trigger exiles the chosen permanent and the
-    leaves trigger returns it under its owner's control."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
-        target = st.objects.get(selected[0]) if selected else None
-        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
-            return []
-        obj.state.exiled_with_source = [target.id]
-        return [Event(type=EventType.ZONE_CHANGE,
-                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
-                               'to_zone_type': ZoneType.EXILE},
-                      source=obj.id)]
-
-    def enters(event: Event, st: GameState) -> list[Event]:
-        options = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id and legal(o, st)]
-        if not options:
-            return []
-        theirs = [o for o in options if o.controller != obj.controller]
-        best = max(theirs, key=lambda o: _mana_value(o)) if theirs else None
-        return create_choice_and_resolve(
-            st, choice_type="target", player_id=obj.controller, prompt=prompt,
-            options=[{"id": o.id, "label": o.name, "name": o.name} for o in options],
-            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
-            handler=exile_chosen, heuristic_pick=[best.id] if best else ([] if optional else [options[0].id]),
-        )
-
-    def leaves(event: Event, st: GameState) -> list[Event]:
-        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
-        events = []
-        for oid in held:
-            card = st.objects.get(oid)
-            if card is not None and card.zone == ZoneType.EXILE:
-                card.controller = card.owner
-                events.append(Event(type=EventType.ZONE_CHANGE,
-                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
-                                             'to_zone_type': ZoneType.BATTLEFIELD},
-                                    source=obj.id))
-        return events
-
-    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, _left_battlefield)]
-
-
-def _mana_value(obj: GameObject) -> int:
-    total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
-        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
-    return total
-
-
 def aangs_iceberg_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters: exile up to one other nonland permanent until this leaves.
     Waterbend {3}: sacrifice this; if you do, scry 2."""
@@ -1884,9 +1822,18 @@ def aangs_iceberg_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         obj, waterbend_cost="{3}", effect_fn=sacrifice_and_scry,
         description="Waterbend {3}: Sacrifice this enchantment. If you do, scry 2.",
     )
-    return _exile_until_this_leaves(
+    return exile_until_this_leaves(
         obj, "Aang's Iceberg: exile up to one other target nonland permanent",
-        lambda o, st: CardType.LAND not in o.characteristics.types, optional=True,
+        TargetRequirement(
+            filter=TargetFilter(
+                types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+                exclude_self=True,
+                custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+            ),
+            count=1, count_type='up_to', optional=True,
+            label="up to one other target nonland permanent",
+        ),
+        optional=True,
     )
 
 
@@ -2026,7 +1973,7 @@ def compassionate_healer_setup(obj: GameObject, state: GameState) -> list[Interc
 def earth_kingdom_jailer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """ETB exile up to one target opponent permanent (artifact/creature/enchantment) with MV>=3.
     (engine gap: 'until this leaves' temporary-exile reversal)."""
-    def _mana_value(o: GameObject) -> int:
+    def mana_value(o: GameObject) -> int:
         cost = o.characteristics.mana_cost or ''
         # Treat each mana symbol or generic digit as 1 mana value (rough heuristic)
         mv = 0
@@ -2058,7 +2005,7 @@ def earth_kingdom_jailer_setup(obj: GameObject, state: GameState) -> list[Interc
             if not (CardType.ARTIFACT in types or CardType.CREATURE in types or
                     CardType.ENCHANTMENT in types):
                 continue
-            if _mana_value(o) < 3:
+            if mana_value(o) < 3:
                 continue
             legal.append(o.id)
         if not legal:
@@ -2528,7 +2475,7 @@ def grangran_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def tap_effect(event: Event, state: GameState) -> list[Event]:
         # A DISCARD with an amount and no card discards nothing: the card is chosen.
         state._game.emit(Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id))
-        return _discard_a_card(obj.controller, state, obj.id, "Gran-Gran: discard a card")
+        return discard_a_card(obj.controller, state, obj.id, "Gran-Gran: discard a card")
     def three_lessons(card: GameObject, player_id: str, st: GameState) -> bool:
         return (player_id == obj.controller and CardType.CREATURE not in card.characteristics.types
                 and _tla_count_lessons_in_graveyard(st, obj.controller) >= 3)
@@ -5321,99 +5268,12 @@ def _counter_unless_pays(name: str, cost_text: str):
     return resolve
 
 
-def _may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
-                      then: Callable[[GameState], list[Event]]) -> list[Event]:
-    """"You may discard a card. If you do, <then>": the player picks a card
-    from their hand or none (the bot discards a land when it has one)."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    hand = state.zones.get(f"hand_{player_id}")
-    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
-    if not cards:
-        return []
-
-    def discarded(choice, selected, st: GameState) -> list[Event]:
-        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
-        if card is None or card.zone != ZoneType.HAND:
-            return []
-        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
-                      source=source_id)] + then(st)
-
-    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
-    return create_choice_and_resolve(
-        state, choice_type="target", player_id=player_id, prompt=prompt,
-        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
-                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
-        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
-    )
-
-
 def abandon_attachments_resolve(targets: list, state: GameState) -> list[Event]:
     caster_id, spell_id = _tla_caster_and_id(state, "Abandon Attachments")
-    return _may_discard_then(
+    return may_discard_then(
         caster_id, state, spell_id, "Abandon Attachments: discard a card to draw two?",
         lambda st: [Event(type=EventType.DRAW, payload={'player': caster_id, 'amount': 2}, source=spell_id)],
     )
-
-
-def _discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
-    """The player discards a card of their choice (the bot: a land if it has
-    one, else its costliest card)."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    hand = state.zones.get(f"hand_{player_id}")
-    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
-    if not cards:
-        return []
-
-    def discarded(choice, selected, st: GameState) -> list[Event]:
-        card = st.objects.get(selected[0]) if selected else None
-        if card is None or card.zone != ZoneType.HAND:
-            return []
-        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id}, source=source_id)]
-
-    lands = [c for c in cards if CardType.LAND in c.characteristics.types]
-    pick = lands[0] if lands else max(cards, key=_mana_value)
-    return create_choice_and_resolve(
-        state, choice_type="discard", player_id=player_id, prompt=prompt,
-        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
-        source_id=source_id, handler=discarded, heuristic_pick=[pick.id],
-    )
-
-
-def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
-    """An optional additional mana cost ("Kicker {4}") asked as the spell is
-    cast. The cast path offers no optional cost, so the card hears its own
-    CAST, before any player has priority, and asks its caster to pay
-    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
-    from src.engine.mana import ManaCost
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    cost = ManaCost.parse(cost_text)
-
-    def cast_filter(event: Event, st: GameState) -> bool:
-        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
-
-    def paid(choice, selected, st: GameState) -> list[Event]:
-        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
-            setattr(obj.state, mark, True)
-        return []
-
-    def ask(event: Event, st: GameState) -> InterceptorResult:
-        setattr(obj.state, mark, False)
-        caster = event.payload.get('caster') or obj.controller
-        mana = st._game.mana_system
-        if not mana.can_cast(caster, cost, for_card=obj):
-            return InterceptorResult(action=InterceptorAction.REACT)
-        events = create_choice_and_resolve(
-            st, choice_type="shockland", player_id=caster, prompt=prompt,
-            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
-                       duration='forever')
 
 
 def _tla_damage_resolve(name: str, amount: Callable[[GameObject], int], *, creatures_only: bool = False):
@@ -7322,7 +7182,7 @@ FIREBENDING_LESSON = make_instant(
     colors={Color.RED},
     text="Kicker {4} (You may pay an additional {4} as you cast this spell.)\nFirebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.",
     subtypes={"Lesson"},
-    setup_interceptors=lambda obj, state: [_optional_cost_on_cast(
+    setup_interceptors=lambda obj, state: [optional_cost_on_cast(
         obj, "{4}", "Firebending Lesson: pay kicker {4} to deal 5 damage instead of 2?", "kicked")],
     resolve=_tla_damage_resolve("Firebending Lesson", lambda spell: 5 if getattr(spell.state, 'kicked', False) else 2,
                                 creatures_only=True),
@@ -8674,7 +8534,7 @@ def agna_qela_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
     def loot(o: GameObject, st: GameState, targets) -> list[Event]:
         st._game.emit(Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 1}, source=o.id))
-        return _discard_a_card(o.controller, st, o.id, "Agna Qel'a: discard a card")
+        return discard_a_card(o.controller, st, o.id, "Agna Qel'a: discard a card")
 
     register_activated_ability(obj, cost="{2}{U}, {T}", effect_fn=loot,
                                description="{2}{U}, {T}: Draw a card, then discard a card.")

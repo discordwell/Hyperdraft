@@ -60,6 +60,10 @@ from src.cards.interceptor_helpers import (
     # Planeswalker loyalty framework
     make_loyalty_ability,
     make_planeswalker_setup,
+    # Card helpers shared by the real sets
+    may_discard_then,
+    # Card helpers shared by the real sets
+    topmost_spell,
 )
 from src.engine.blb_mechanics import (
     make_forage_trigger,
@@ -111,20 +115,9 @@ from src.engine.targeting import (
 # Phase 5b migration helpers (BLB-local copies; mirror src/cards/foundations.py)
 # -----------------------------------------------------------------------------
 
-def _blb_resolving_spell_obj(state: GameState) -> Optional[GameObject]:
-    """Return the topmost spell on the stack — the resolving spell."""
-    stack_zone = state.zones.get('stack') if state and state.zones else None
-    if stack_zone is None:
-        return None
-    for obj_id in reversed(list(stack_zone.objects or [])):
-        obj = state.objects.get(obj_id)
-        if obj is not None:
-            return obj
-    return None
-
 
 def _blb_spell_caster_id(state: GameState) -> Optional[str]:
-    obj = _blb_resolving_spell_obj(state)
+    obj = topmost_spell(state)
     if obj is not None and obj.controller:
         return obj.controller
     return getattr(state, 'priority_player', None) or getattr(state, 'active_player', None)
@@ -133,7 +126,7 @@ def _blb_spell_caster_id(state: GameState) -> Optional[str]:
 def _blb_damage_to_targets(amount: int):
     """Deal ``amount`` damage to each chosen target (creature/PW/player)."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _blb_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -168,7 +161,7 @@ def _blb_caster_draw(amount: int):
 def _blb_pump_targets(power_mod: int, toughness_mod: int, duration: str = 'end_of_turn'):
     """Apply +N/+M to each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _blb_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -3123,33 +3116,6 @@ def _register_class_levels(obj: GameObject, level2_cost: str, level3_cost: str,
         )
 
 
-def _may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
-                      then: Callable[[GameState], list[Event]]) -> list[Event]:
-    """"You may discard a card. If you do, <then>": the player picks a card
-    from their hand or none (the bot discards a land when it has one)."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    hand = state.zones.get(f"hand_{player_id}")
-    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
-    if not cards:
-        return []
-
-    def discarded(choice, selected, st: GameState) -> list[Event]:
-        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
-        if card is None or card.zone != ZoneType.HAND:
-            return []
-        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
-                      source=source_id)] + then(st)
-
-    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
-    return create_choice_and_resolve(
-        state, choice_type="target", player_id=player_id, prompt=prompt,
-        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
-                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
-        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
-    )
-
-
 def _controller_of(source_id: Optional[str], state: GameState) -> Optional[str]:
     source = state.objects.get(source_id) if source_id else None
     return source.controller if source is not None else None
@@ -3169,7 +3135,7 @@ def artists_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         return CardType.CREATURE not in types
 
     def loot_effect(event: Event, state: GameState) -> list[Event]:
-        return _may_discard_then(
+        return may_discard_then(
             obj.controller, state, obj.id, "Artist's Talent: discard a card to draw a card?",
             lambda st: [Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id)],
         )
@@ -5359,7 +5325,7 @@ overprotect_resolve = resolve_chain(
 
 def fell_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Fell (Phase 5b): Destroy target creature."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -5375,7 +5341,7 @@ def fell_resolve(targets: list, state: GameState) -> list[Event]:
 
 def feed_the_cycle_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Feed the Cycle (Phase 5b): Destroy creature or planeswalker."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -5391,7 +5357,7 @@ def feed_the_cycle_resolve(targets: list, state: GameState) -> list[Event]:
 
 def repel_calamity_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Repel Calamity (Phase 5b): Destroy big creature."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -5414,7 +5380,7 @@ def _repel_calamity_target_filter(obj: GameObject, state: GameState) -> bool:
 
 def nocturnal_hunger_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Nocturnal Hunger (Phase 5b): Destroy target creature + lose 2 life (no-gift fallback)."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _blb_spell_caster_id(state)
     events: list[Event] = []
@@ -5541,7 +5507,7 @@ def rabid_gnaw_resolve(targets: list, state: GameState) -> list[Event]:
     if your_obj is None:
         return []
     power = get_power(your_obj, state) + 1  # +1/+0 buff applied conceptually
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     return [
         Event(
@@ -5605,7 +5571,7 @@ def rabid_bite_resolve(targets: list, state: GameState) -> list[Event]:
     if your_obj is None:
         return []
     power = get_power(your_obj, state)
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     return [Event(
         type=EventType.DAMAGE,
@@ -5965,7 +5931,7 @@ def hivespine_wolverine_modal_setup(obj: GameObject, state: GameState) -> list[I
 
 def calamitous_tide_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Calamitous Tide (Phase 5b): Bounce up to 2, draw 2, discard 1."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _blb_spell_caster_id(state)
     events: list[Event] = []
@@ -5993,7 +5959,7 @@ def calamitous_tide_resolve(targets: list, state: GameState) -> list[Event]:
 
 def run_away_together_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Run Away Together (Phase 5b): Bounce 2 creatures."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -6012,7 +5978,7 @@ def conduct_electricity_resolve(targets: list, state: GameState) -> list[Event]:
 
     Two TargetRequirements: targets[0]=primary creature, targets[1]=optional token.
     """
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     if targets and len(targets) >= 1 and targets[0]:
@@ -6040,7 +6006,7 @@ def conduct_electricity_resolve(targets: list, state: GameState) -> list[Event]:
 
 def shore_up_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Shore Up (Phase 5b): +1/+1 + hexproof + untap target you control."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -6069,7 +6035,7 @@ def mabels_mettle_resolve(targets: list, state: GameState) -> list[Event]:
 
     Two TargetRequirements: targets[0]=primary (+2/+2), targets[1]=optional (+1/+1).
     """
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     if targets and len(targets) >= 1 and targets[0]:
@@ -6093,7 +6059,7 @@ def mabels_mettle_resolve(targets: list, state: GameState) -> list[Event]:
 
 def might_of_the_meek_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Might of the Meek (Phase 5b): trample + Mouse-bonus +1/+0 + draw."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _blb_spell_caster_id(state)
     events: list[Event] = []
@@ -6130,7 +6096,7 @@ def might_of_the_meek_resolve(targets: list, state: GameState) -> list[Event]:
 
 def savor_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Savor (Phase 5b): -2/-2 to creature + Food token."""
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _blb_spell_caster_id(state)
     events: list[Event] = []
@@ -6164,7 +6130,7 @@ def pawpatch_formation_resolve(targets: list, state: GameState) -> list[Event]:
     Creates a target choice for the caster. Returns empty events to pause resolution.
     """
     # Phase 5b: Target was chosen at cast time via target_requirements.
-    spell = _blb_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _blb_spell_caster_id(state)
     if caster is None:

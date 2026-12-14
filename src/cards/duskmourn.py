@@ -72,6 +72,8 @@ from src.cards.interceptor_helpers import (
     make_manifest_dread_event,
     make_manifest_dread_setup,
     make_static_keyword_etb,
+    # Card helpers shared by the real sets
+    topmost_spell,
 )
 from src.engine.spell_resolve import (
     resolve_chain,
@@ -108,20 +110,9 @@ from src.engine.targeting import (
 # Phase 5b migration helpers (DSK-local copies; mirror src/cards/foundations.py)
 # -----------------------------------------------------------------------------
 
-def _dsk_resolving_spell_obj(state: GameState) -> Optional[GameObject]:
-    """Return the topmost spell on the stack — the resolving spell."""
-    stack_zone = state.zones.get('stack') if state and state.zones else None
-    if stack_zone is None:
-        return None
-    for obj_id in reversed(list(stack_zone.objects or [])):
-        obj = state.objects.get(obj_id)
-        if obj is not None:
-            return obj
-    return None
-
 
 def _dsk_spell_caster_id(state: GameState) -> Optional[str]:
-    obj = _dsk_resolving_spell_obj(state)
+    obj = topmost_spell(state)
     if obj is not None and obj.controller:
         return obj.controller
     return getattr(state, 'priority_player', None) or getattr(state, 'active_player', None)
@@ -130,7 +121,7 @@ def _dsk_spell_caster_id(state: GameState) -> Optional[str]:
 def _dsk_damage_to_targets(amount: int):
     """Deal ``amount`` damage to each chosen target (creature/PW/player)."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _dsk_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -152,7 +143,7 @@ def _dsk_damage_to_targets(amount: int):
 def _dsk_destroy_targets():
     """Destroy each chosen permanent target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _dsk_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -170,7 +161,7 @@ def _dsk_destroy_targets():
 def _dsk_exile_targets():
     """Exile each chosen permanent target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _dsk_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -211,7 +202,7 @@ def _dsk_caster_life_change(amount: int):
 def _dsk_pump_targets(power_mod: int, toughness_mod: int, duration: str = 'end_of_turn'):
     """Apply +N/+M to each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _dsk_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -235,7 +226,7 @@ def _dsk_grant_keywords_to_targets(*keywords: str, duration: str = 'end_of_turn'
     """Grant keywords to each chosen target."""
     kw_list = tuple(keywords)
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _dsk_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -6869,7 +6860,7 @@ UNDERWATER_TUNNEL = make_enchantment(
 
 def unnerving_grasp_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Unnerving Grasp (Phase 5b): Return up to one nonland permanent + manifest dread."""
-    spell = _dsk_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _dsk_spell_caster_id(state)
     events: list[Event] = []
@@ -6937,7 +6928,7 @@ UNWILLING_VESSEL = make_creature(
 
 def vanish_from_sight_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Vanish from Sight (Phase 5b): Library-top/bottom + surveil 1."""
-    spell = _dsk_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _dsk_spell_caster_id(state)
     events: list[Event] = []
@@ -7018,7 +7009,7 @@ CACKLING_SLASHER = make_creature(
 
 def come_back_wrong_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Come Back Wrong (Phase 5b): Destroy + reanimate to your side."""
-    spell = _dsk_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _dsk_spell_caster_id(state)
     events: list[Event] = []
@@ -7660,7 +7651,7 @@ def betrayers_bargain_resolve(targets: list, state: GameState) -> list[Event]:
     The legacy execute helper already attached `exile_on_death=True` on the
     damage event; we preserve that for downstream replacement effects.
     """
-    spell = _dsk_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -8155,7 +8146,7 @@ THE_ROLLERCRUSHER_RIDE = make_enchantment(
 
 def scorching_dragonfire_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Scorching Dragonfire (Phase 5b): 3 damage (exile-on-die is engine gap)."""
-    spell = _dsk_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -8217,7 +8208,7 @@ def trial_of_agony_resolve(targets: list, state: GameState) -> list[Event]:
     same opponent). The controlling opponent opens a PendingChoice to pick
     which of the two takes the damage; the other gains 'cant_block' EOT.
     """
-    spell = _dsk_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
 
     flat = _flatten_targets(targets)

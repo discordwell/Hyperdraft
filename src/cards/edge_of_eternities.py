@@ -55,6 +55,8 @@ from src.cards.interceptor_helpers import (
     create_target_choice,
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns
     normalize_target,
+    # Card helpers shared by the real sets
+    exile_until_this_leaves, left_battlefield, optional_cost_on_cast, resolving,
 )
 from src.engine.turn_state import spells_cast_this_turn
 
@@ -3025,7 +3027,7 @@ def icetill_explorer_setup(obj: GameObject, state: GameState) -> list[Intercepto
     if obj.zone == ZoneType.BATTLEFIELD:
         grant(state)
     interceptors.append(make_etb_trigger(obj, enters))
-    interceptors.append(make_leaves_battlefield_trigger(obj, leaves, _left_battlefield))
+    interceptors.append(make_leaves_battlefield_trigger(obj, leaves, left_battlefield))
 
     def landfall_filter(event: Event, state: GameState, source_obj: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
@@ -4444,74 +4446,9 @@ SCOUT_FOR_SURVIVORS = make_sorcery(
     text="Return up to three target creature cards with total mana value 3 or less from your graveyard to the battlefield. Put a +1/+1 counter on each of them.",
 )
 
-def _left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
-    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
-    it, or a destroy or sacrifice (which move the card with no zone change)."""
-    if event.payload.get('object_id') != obj.id:
-        return False
-    if event.type == EventType.ZONE_CHANGE:
-        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
-    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
-
-
-def _mana_value(obj: GameObject) -> int:
-    import re
-    total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
-        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
-    return total
-
-
-def _exile_until_this_leaves(obj: GameObject, prompt: str, requirement: TargetRequirement,
-                             *, optional: bool) -> list[Interceptor]:
-    """"When this enters, exile target <requirement> until this leaves the
-    battlefield": the enters trigger asks for a target the targeting rules
-    allow (hexproof and shroud included) and exiles it; the leaves trigger
-    returns it under its owner's control."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-    from src.engine.targeting import TargetingSystem
-
-    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
-        target = st.objects.get(selected[0]) if selected else None
-        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
-            return []
-        obj.state.exiled_with_source = [target.id]
-        return [Event(type=EventType.ZONE_CHANGE,
-                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
-                               'to_zone_type': ZoneType.EXILE},
-                      source=obj.id)]
-
-    def enters(event: Event, st: GameState) -> list[Event]:
-        legal = [st.objects[oid] for oid in TargetingSystem(st).get_legal_targets(requirement, obj, obj.controller)
-                 if oid in st.objects]
-        if not legal:
-            return []
-        best = max(legal, key=_mana_value)
-        return create_choice_and_resolve(
-            st, choice_type="target", player_id=obj.controller, prompt=prompt,
-            options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
-            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
-            handler=exile_chosen, heuristic_pick=[best.id],
-        )
-
-    def leaves(event: Event, st: GameState) -> list[Event]:
-        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
-        events = []
-        for oid in held:
-            card = st.objects.get(oid)
-            if card is not None and card.zone == ZoneType.EXILE:
-                card.controller = card.owner
-                events.append(Event(type=EventType.ZONE_CHANGE,
-                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
-                                             'to_zone_type': ZoneType.BATTLEFIELD},
-                                    source=obj.id))
-        return events
-
-    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, _left_battlefield)]
-
 
 def seam_rip_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return _exile_until_this_leaves(
+    return exile_until_this_leaves(
         obj, "Seam Rip: exile target nonland permanent an opponent controls with mana value 2 or less",
         TargetRequirement(
             filter=TargetFilter(
@@ -4699,49 +4636,6 @@ CODECRACKER_HOUND = make_creature(
 
 # --- Spell helpers (MTG-6) ----------------------------------------------------
 
-def _resolving(state: GameState, name: str) -> Optional[GameObject]:
-    """The spell named ``name`` on the stack, topmost first."""
-    stack = state.zones.get('stack')
-    for oid in reversed(list(stack.objects if stack else [])):
-        obj = state.objects.get(oid)
-        if obj is not None and obj.name == name:
-            return obj
-    return None
-
-
-def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
-    """An optional additional mana cost ("Kicker {1}{U}") asked as the spell
-    is cast. The cast path offers no optional cost, so the card hears its own
-    CAST, before any player has priority, and asks its caster to pay
-    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
-    from src.engine.mana import ManaCost
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    cost = ManaCost.parse(cost_text)
-
-    def cast_filter(event: Event, st: GameState) -> bool:
-        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
-
-    def paid(choice, selected, st: GameState) -> list[Event]:
-        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
-            setattr(obj.state, mark, True)
-        return []
-
-    def ask(event: Event, st: GameState) -> InterceptorResult:
-        setattr(obj.state, mark, False)
-        caster = event.payload.get('caster') or obj.controller
-        if not st._game.mana_system.can_cast(caster, cost, for_card=obj):
-            return InterceptorResult(action=InterceptorAction.REACT)
-        events = create_choice_and_resolve(
-            st, choice_type="shockland", player_id=caster, prompt=prompt,
-            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
-                       duration='forever')
-
 
 def consult_the_star_charts_resolve(targets: list, state: GameState) -> list[Event]:
     """Look at the top X (X = lands you control); one to hand, two if kicked;
@@ -4749,7 +4643,7 @@ def consult_the_star_charts_resolve(targets: list, state: GameState) -> list[Eve
     import random
     from src.engine.pending_choice_helpers import create_choice_and_resolve
 
-    spell = _resolving(state, "Consult the Star Charts")
+    spell = resolving(state, "Consult the Star Charts")
     if spell is None:
         return []
     caster = spell.controller
@@ -4787,7 +4681,7 @@ CONSULT_THE_STAR_CHARTS = make_instant(
     mana_cost="{1}{U}",
     colors={Color.BLUE},
     text="Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nLook at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
-    setup_interceptors=lambda obj, state: [_optional_cost_on_cast(
+    setup_interceptors=lambda obj, state: [optional_cost_on_cast(
         obj, "{1}{U}", "Consult the Star Charts: pay kicker {1}{U} to keep two cards?", "kicked")],
     resolve=consult_the_star_charts_resolve,
 )

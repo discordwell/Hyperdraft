@@ -59,6 +59,8 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve, ModeSpec, normalize_target,
     # Phase 5b alt-cost: Plot
     make_plot_setup,
+    # Card helpers shared by the real sets
+    topmost_spell,
 )
 from src.engine.turn_state import spells_cast_this_turn
 
@@ -98,20 +100,9 @@ from src.engine.targeting import (
 # Phase 5b migration helpers (OTJ-local copies; mirror src/cards/foundations.py)
 # -----------------------------------------------------------------------------
 
-def _otj_resolving_spell_obj(state: GameState) -> Optional[GameObject]:
-    """Return the topmost spell on the stack — the resolving spell."""
-    stack_zone = state.zones.get('stack') if state and state.zones else None
-    if stack_zone is None:
-        return None
-    for obj_id in reversed(list(stack_zone.objects or [])):
-        obj = state.objects.get(obj_id)
-        if obj is not None:
-            return obj
-    return None
-
 
 def _otj_spell_caster_id(state: GameState) -> Optional[str]:
-    obj = _otj_resolving_spell_obj(state)
+    obj = topmost_spell(state)
     if obj is not None and obj.controller:
         return obj.controller
     return getattr(state, 'priority_player', None) or getattr(state, 'active_player', None)
@@ -120,7 +111,7 @@ def _otj_spell_caster_id(state: GameState) -> Optional[str]:
 def _otj_damage_to_targets(amount: int):
     """Deal ``amount`` damage to each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -142,7 +133,7 @@ def _otj_damage_to_targets(amount: int):
 def _otj_destroy_targets():
     """Destroy each chosen permanent target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -160,7 +151,7 @@ def _otj_destroy_targets():
 def _otj_pump_targets(power_mod: int, toughness_mod: int, duration: str = 'end_of_turn'):
     """Apply +N/+M to each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -184,7 +175,7 @@ def _otj_grant_keywords_to_targets(*keywords: str, duration: str = 'end_of_turn'
     """Grant keywords to each chosen target."""
     kw_list = tuple(keywords)
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -203,7 +194,7 @@ def _otj_grant_keywords_to_targets(*keywords: str, duration: str = 'end_of_turn'
 def _otj_counter_targets(amount: int = 1, counter_type: str = '+1/+1'):
     """Put counters on each chosen target."""
     def _resolve(targets, state: GameState) -> list[Event]:
-        spell = _otj_resolving_spell_obj(state)
+        spell = topmost_spell(state)
         source_id = spell.id if spell else None
         events: list[Event] = []
         for t in _flatten_targets(targets):
@@ -4831,7 +4822,7 @@ def shifting_grift_resolve(targets, state: GameState) -> list[Event]:
     GAIN_CONTROL events (one each direction) with duration='permanent' so
     the swap is durable.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     if spell is None:
         return []
     caster = spell.controller
@@ -5571,7 +5562,7 @@ def return_the_favor_resolve(targets: list, state: GameState) -> list[Event]:
     ``_virtue_of_knowledge_adventure`` in ``wilds_of_eldraine.py`` for the
     canonical "may choose new targets" retarget walker.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     controller = spell.controller if spell else None
 
@@ -5860,7 +5851,7 @@ BOUNDING_FELIDAR = make_creature(
 
 def bovine_intervention_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Bovine Intervention (Phase 5b): Destroy artifact/creature + create Ox token for owner."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -6535,7 +6526,7 @@ EMERGENT_HAUNTING = make_enchantment(
 
 def failed_fording_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Failed Fording (Phase 5b): Bounce nonland permanent + Desert surveil 1."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _otj_spell_caster_id(state)
     events: list[Event] = []
@@ -7153,7 +7144,7 @@ TAKE_THE_FALL = make_instant(
 
 def this_town_aint_big_enough_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve This Town Ain't Big Enough (Phase 5b): Bounce up to 2 nonland permanents."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     for t in _flatten_targets(targets):
@@ -7290,7 +7281,7 @@ CAUSTIC_BRONCO = make_creature(
 
 def consuming_ashes_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Consuming Ashes (Phase 5b): Exile creature + conditional surveil-2."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _otj_spell_caster_id(state)
     events: list[Event] = []
@@ -7698,7 +7689,7 @@ def skulduggery_resolve(targets: list, state: GameState) -> list[Event]:
 
     Two TargetRequirements: targets[0]=your creature, targets[1]=their creature.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     if targets and len(targets) >= 1 and targets[0]:
@@ -8078,7 +8069,7 @@ GREAT_TRAIN_HEIST = make_instant(
 
 def hell_to_pay_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Hell to Pay (Phase 5b): X damage to creature (treasure-on-excess is engine gap)."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     x_value = getattr(spell, 'x_value', 0) if spell else 0
     events: list[Event] = []
@@ -8231,7 +8222,7 @@ def quick_draw_resolve(targets: list, state: GameState) -> list[Event]:
 
     Two TargetRequirements: targets[0]=your creature, targets[1]=opponent.
     """
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     events: list[Event] = []
     # Boost your creature.
@@ -8699,7 +8690,7 @@ GIANT_BEAVER = make_creature(
 
 def gold_rush_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Gold Rush (Phase 5b): Treasure token + up-to-1 creature gets +2/+2 per Treasure."""
-    spell = _otj_resolving_spell_obj(state)
+    spell = topmost_spell(state)
     source_id = spell.id if spell else None
     caster = _otj_spell_caster_id(state)
     events: list[Event] = []

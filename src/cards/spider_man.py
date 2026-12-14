@@ -23,7 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
@@ -56,6 +56,8 @@ from src.cards.interceptor_helpers import (
     # Modal resolve.
     make_modal_resolve,
     ModeSpec,
+    # Card helpers shared by the real sets
+    resolving,
 )
 from src.engine.spm_mechanics import (
     is_web_slinging_cast, web_slinging_returned_mv, is_mayhem_cast,
@@ -4622,19 +4624,10 @@ SHADOW_OF_THE_GOBLIN = make_enchantment(
     setup_interceptors=shadow_of_the_goblin_setup,
 )
 
-def _resolving(state: GameState, name: str) -> Optional[GameObject]:
-    """The spell named ``name`` on the stack, topmost first."""
-    stack = state.zones.get('stack')
-    for oid in reversed(list(stack.objects if stack else [])):
-        obj = state.objects.get(oid)
-        if obj is not None and obj.name == name:
-            return obj
-    return None
-
 
 def shock_resolve(targets: list, state: GameState) -> list[Event]:
     """2 damage to the target, if it is still a player or on the battlefield."""
-    spell = _resolving(state, "Shock")
+    spell = resolving(state, "Shock")
     if spell is None:
         return []
     events = []

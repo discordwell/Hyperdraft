@@ -23,7 +23,6 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-import re
 from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
@@ -53,6 +52,8 @@ from src.cards.interceptor_helpers import (
     make_conspire_grant,
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns
     normalize_target,
+    # Card helpers shared by the real sets
+    mana_value, resolving, target_ids,
 )
 
 # Phase 5b cast-time target requirements
@@ -66,24 +67,6 @@ from src.engine.targeting import (
 
 
 # --- Spell helpers (MTG-6) ----------------------------------------------------
-
-def _target_ids(targets) -> list[str]:
-    """The ids chosen for a spell's targets (one list per requirement) or an
-    activated ability's (already one flat list), in order, as one flat list."""
-    flat = []
-    for entry in targets or []:
-        flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
-    return [getattr(t, 'id', t) for t in flat if t is not None]
-
-
-def _resolving(state: GameState, name: str):
-    """The spell named ``name`` on the stack, topmost first."""
-    stack = state.zones.get('stack')
-    for oid in reversed(list(stack.objects if stack else [])):
-        obj = state.objects.get(oid)
-        if obj is not None and obj.name == name:
-            return obj
-    return None
 
 
 def _on_battlefield(state: GameState, oid: str, card_type=None) -> bool:
@@ -4345,11 +4328,11 @@ SILVERGILL_PEDDLER = make_creature(
 
 def spell_snare_resolve(targets, state: GameState) -> list[Event]:
     """Counter the spell if it is still on the stack with mana value 2."""
-    spell = _resolving(state, "Spell Snare")
+    spell = resolving(state, "Spell Snare")
     return [Event(type=EventType.COUNTER, payload={'spell_id': oid}, source=spell.id if spell else None)
-            for oid in _target_ids(targets)
+            for oid in target_ids(targets)
             if oid in state.objects and state.objects[oid].zone == ZoneType.STACK
-            and _mana_value_of(state.objects[oid]) == 2]
+            and mana_value(state.objects[oid]) == 2]
 
 
 SPELL_SNARE = make_instant(
@@ -4878,24 +4861,17 @@ def requiting_hex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 def requiting_hex_resolve(targets, state: GameState) -> list[Event]:
     """Destroy the creature if it is still a legal target; gain 2 life if blighted."""
-    spell = _resolving(state, "Requiting Hex")
+    spell = resolving(state, "Requiting Hex")
     events = []
-    for oid in _target_ids(targets):
+    for oid in target_ids(targets):
         target = state.objects.get(oid)
-        if _on_battlefield(state, oid, CardType.CREATURE) and _mana_value_of(target) <= 2:
+        if _on_battlefield(state, oid, CardType.CREATURE) and mana_value(target) <= 2:
             events.append(Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': oid},
                                 source=spell.id if spell else None))
     if spell is not None and getattr(spell.state, 'requiting_hex_blighted', False):
         events.append(Event(type=EventType.LIFE_CHANGE,
                             payload={'player': spell.controller, 'amount': 2}, source=spell.id))
     return events
-
-
-def _mana_value_of(obj) -> int:
-    total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
-        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
-    return total
 
 
 REQUITING_HEX = make_instant(
@@ -5450,13 +5426,13 @@ SCUZZBACK_SCROUNGER = make_creature(
 
 def sear_resolve(targets, state: GameState) -> list[Event]:
     """4 damage to the creature or planeswalker, if it is still on the battlefield."""
-    spell = _resolving(state, "Sear")
+    spell = resolving(state, "Sear")
     if spell is None:
         return []
     return [Event(type=EventType.DAMAGE,
                   payload={'target': oid, 'amount': 4, 'is_combat': False, 'source': spell.id},
                   source=spell.id, controller=spell.controller)
-            for oid in _target_ids(targets) if _on_battlefield(state, oid)]
+            for oid in target_ids(targets) if _on_battlefield(state, oid)]
 
 
 SEAR = make_instant(
@@ -5702,7 +5678,7 @@ def formidable_speaker_setup(obj: GameObject, state: GameState) -> list[Intercep
 
     def untap(o: GameObject, st: GameState, targets) -> list[Event]:
         return [Event(type=EventType.UNTAP, payload={'object_id': oid}, source=o.id)
-                for oid in _target_ids(targets) if _on_battlefield(st, oid) and oid != o.id]
+                for oid in target_ids(targets) if _on_battlefield(st, oid) and oid != o.id]
 
     register_activated_ability(
         obj, cost="{1}, {T}", effect_fn=untap, description="{1}, {T}: Untap another target permanent.",

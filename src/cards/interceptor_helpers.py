@@ -6070,6 +6070,203 @@ from src.engine.turn_state import (  # noqa: E402  (re-exports)
 
 
 # =============================================================================
+# === CARD HELPERS SHARED BY THE REAL SETS ===
+# =============================================================================
+# Written once for the real-set card files (each set file imports them).
+
+def topmost_spell(state: GameState) -> Optional[GameObject]:
+    """The topmost spell on the stack: the resolving one, while a spell resolves."""
+    stack_zone = state.zones.get('stack') if state and state.zones else None
+    if stack_zone is None:
+        return None
+    for obj_id in reversed(list(stack_zone.objects or [])):
+        obj = state.objects.get(obj_id)
+        if obj is not None:
+            return obj
+    return None
+
+
+def resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def mana_value(obj: GameObject) -> int:
+    """The mana value of ``obj``'s printed mana cost ({X} counts 0)."""
+    import re
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def target_ids(targets) -> list[str]:
+    """The ids chosen for a spell's targets (one list per requirement) or an
+    activated ability's (already one flat list), in order, as one flat list."""
+    flat = []
+    for entry in targets or []:
+        flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
+    return [getattr(t, 'id', t) for t in flat if t is not None]
+
+
+def target_id_groups(targets) -> list[list[str]]:
+    """The ids chosen for a spell's targets, one list per target requirement."""
+    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
+
+
+def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
+    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
+    it, or a destroy or sacrifice (which move the card with no zone change)."""
+    if event.payload.get('object_id') != obj.id:
+        return False
+    if event.type == EventType.ZONE_CHANGE:
+        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
+
+
+def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
+                            *, optional: bool) -> list[Interceptor]:
+    """"When this enters, exile [up to one] target <requirement> until this
+    leaves the battlefield": the enters trigger asks for a target the
+    targeting rules allow (hexproof and shroud included) and exiles it; the
+    leaves trigger returns it under its owner's control. ``requirement`` is a
+    ``TargetRequirement``. The bot exiles the opponent's costliest legal
+    permanent, else none when the exile is optional."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.targeting import TargetingSystem
+
+    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
+        target = st.objects.get(selected[0]) if selected else None
+        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
+            return []
+        obj.state.exiled_with_source = [target.id]
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                               'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        legal = [st.objects[oid] for oid in TargetingSystem(st).get_legal_targets(requirement, obj, obj.controller)
+                 if oid in st.objects]
+        if not legal:
+            return []
+        theirs = [o for o in legal if o.controller != obj.controller]
+        best = max(theirs, key=mana_value) if theirs else None
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller, prompt=prompt,
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
+            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
+            handler=exile_chosen, heuristic_pick=[best.id] if best else ([] if optional else [legal[0].id]),
+        )
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
+        events = []
+        for oid in held:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                card.controller = card.owner
+                events.append(Event(type=EventType.ZONE_CHANGE,
+                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
+                                             'to_zone_type': ZoneType.BATTLEFIELD},
+                                    source=obj.id))
+        return events
+
+    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, left_battlefield)]
+
+
+def discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
+    """The player discards a card of their choice (the bot: a land if it has
+    one, else its costliest card)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id}, source=source_id)]
+
+    lands = [c for c in cards if CardType.LAND in c.characteristics.types]
+    pick = lands[0] if lands else max(cards, key=mana_value)
+    return create_choice_and_resolve(
+        state, choice_type="discard", player_id=player_id, prompt=prompt,
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[pick.id],
+    )
+
+
+def may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
+                     then: Callable[[GameState], list[Event]]) -> list[Event]:
+    """"You may discard a card. If you do, <then>": the player picks a card
+    from their hand or none (the bot discards a land when it has one)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
+                      source=source_id)] + then(st)
+
+    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=player_id, prompt=prompt,
+        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+    )
+
+
+def optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
+    """An optional additional mana cost ("Kicker {4}") asked as the spell is
+    cast. The cast path offers no optional cost, so the card hears its own
+    CAST, before any player has priority, and asks its caster to pay
+    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    cost = ManaCost.parse(cost_text)
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def paid(choice, selected, st: GameState) -> list[Event]:
+        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
+            setattr(obj.state, mark, True)
+        return []
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        setattr(obj.state, mark, False)
+        caster = event.payload.get('caster') or obj.controller
+        if not st._game.mana_system.can_cast(caster, cost, for_card=obj):
+            return InterceptorResult(action=InterceptorAction.REACT)
+        events = create_choice_and_resolve(
+            st, choice_type="shockland", player_id=caster, prompt=prompt,
+            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                       duration='forever')
+
+
+# =============================================================================
 # === EOE Station + Void ===
 # =============================================================================
 # Edge of Eternities Station + Void mechanics.

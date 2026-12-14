@@ -23,7 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, create_target_choice, create_modal_choice,
     make_cycling_setup, make_exhaust_ability,
@@ -36,8 +36,9 @@ from src.cards.interceptor_helpers import (
     # Modal helper + ModeSpec
     make_modal_resolve, ModeSpec,
     make_keyword_grant, make_pump_self_ability,
+    # Card helpers shared by the real sets
+    mana_value, resolving,
 )
-import re
 
 # Phase 5b cast-time target requirements
 from src.engine.targeting import (
@@ -3583,15 +3584,6 @@ STALL_OUT = make_sorcery(
 )
 STALL_OUT.setup_in_hand = make_cycling_setup("{2}")
 
-def _resolving_spell(state: GameState, name: str) -> Optional[GameObject]:
-    """The spell named ``name`` on the stack, topmost first."""
-    stack = state.zones.get('stack')
-    for oid in reversed(list(stack.objects if stack else [])):
-        obj = state.objects.get(oid)
-        if obj is not None and obj.name == name:
-            return obj
-    return None
-
 
 def _card_options(state: GameState, ids: list[str]) -> list[dict]:
     return [{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in ids]
@@ -3607,24 +3599,17 @@ def _best_two_to_keep(state: GameState, player_id: str, ids: list[str]) -> list[
                         and CardType.LAND in o.characteristics.types)
     lands = [oid for oid in ids if is_land(oid)]
     spells = sorted((oid for oid in ids if not is_land(oid)),
-                    key=lambda oid: -_mana_value(state.objects[oid].characteristics.mana_cost))
+                    key=lambda oid: -mana_value(state.objects[oid]))
     picks = lands[:1] if lands_in_play < 4 else []
     picks += [oid for oid in spells + lands if oid not in picks]
     return picks[:2]
-
-
-def _mana_value(cost: Optional[str]) -> int:
-    total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", cost or ""):
-        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
-    return total
 
 
 def stock_up_resolve(targets: list, state: GameState) -> list[Event]:
     """Look at the top five; two go to the hand, the rest to the bottom."""
     from src.engine.pending_choice_helpers import create_choice_and_resolve
 
-    spell = _resolving_spell(state, "Stock Up")
+    spell = resolving(state, "Stock Up")
     if spell is None:
         return []
     caster = spell.controller

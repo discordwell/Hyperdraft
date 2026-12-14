@@ -23,7 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Callable
 
 from src.cards.interceptor_helpers import (
     create_target_choice,
@@ -37,6 +37,8 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve, ModeSpec,
     # Phase 5b: divide-damage resolver (Twin Bolt et al.)
     make_divide_damage_resolve,
+    # Card helpers shared by the real sets
+    discard_a_card, mana_value, resolving, target_id_groups,
 )
 
 # Phase 5b cast-time target requirements
@@ -1712,7 +1714,7 @@ def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Inte
         coloured = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.characteristics.colors]
         if not coloured:
             return []
-        theirs = sorted((o for o in coloured if o.controller != obj.controller), key=_mana_value, reverse=True)
+        theirs = sorted((o for o in coloured if o.controller != obj.controller), key=mana_value, reverse=True)
 
         def exile(choice, selected, s2: GameState) -> list[Event]:
             target = s2.objects.get(selected[0]) if selected else None
@@ -2287,30 +2289,6 @@ KISHLA_TRAWLERS = make_creature(
     rarity="uncommon",
 )
 
-def _discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
-    """The player discards a card of their choice (the bot: a land if it has
-    one, else its costliest card)."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    hand = state.zones.get(f"hand_{player_id}")
-    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
-    if not cards:
-        return []
-
-    def discarded(choice, selected, st: GameState) -> list[Event]:
-        card = st.objects.get(selected[0]) if selected else None
-        if card is None or card.zone != ZoneType.HAND:
-            return []
-        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id}, source=source_id)]
-
-    lands = [c for c in cards if CardType.LAND in c.characteristics.types]
-    pick = lands[0] if lands else max(cards, key=_mana_value)
-    return create_choice_and_resolve(
-        state, choice_type="discard", player_id=player_id, prompt=prompt,
-        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
-        source_id=source_id, handler=discarded, heuristic_pick=[pick.id],
-    )
-
 
 def marang_river_regent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters: return up to two other nonland permanents to their owners' hands."""
@@ -2328,7 +2306,7 @@ def marang_river_regent_setup(obj: GameObject, state: GameState) -> list[Interce
                 events += _return_to_owners_hand(oid, s2, obj.id)
             return events
 
-        theirs = sorted((o for o in options if o.controller != obj.controller), key=_mana_value, reverse=True)
+        theirs = sorted((o for o in options if o.controller != obj.controller), key=mana_value, reverse=True)
         return create_choice_and_resolve(
             st, choice_type="target", player_id=obj.controller,
             prompt="Marang River Regent: return up to two other nonland permanents to their owners' hands",
@@ -2354,7 +2332,7 @@ def marang_river_regent_in_hand(obj: GameObject, state: GameState) -> list[Inter
                                 payload={'object_id': o.id, 'from_zone_type': ZoneType.HAND,
                                          'to_zone_type': ZoneType.LIBRARY}, source=o.id))
             _shuffle_library(st, o.owner)
-        return _discard_a_card(o.controller, st, o.id, "Coil and Catch: discard a card")
+        return discard_a_card(o.controller, st, o.id, "Coil and Catch: discard a card")
 
     register_activated_ability(obj, cost="{3}{U}", effect_fn=coil_and_catch,
                                description="Coil and Catch {3}{U}: Draw three cards, then discard a card.")
@@ -2519,7 +2497,7 @@ def winternight_stories_resolve(targets: list, state: GameState) -> list[Event]:
     """Draw three, then discard two cards, or one creature card instead."""
     from src.engine.pending_choice_helpers import create_choice_and_resolve
 
-    spell = _resolving(state, "Winternight Stories")
+    spell = resolving(state, "Winternight Stories")
     if spell is None:
         return []
     me = spell.controller
@@ -2542,8 +2520,8 @@ def winternight_stories_resolve(targets: list, state: GameState) -> list[Event]:
         return [Event(type=EventType.DISCARD, payload={'player': me, 'object_id': oid}, source=spell.id)
                 for oid in selected if oid in st.objects and st.objects[oid].zone == ZoneType.HAND]
 
-    pick = [min(creatures, key=_mana_value).id] if creatures else \
-        [c.id for c in sorted(cards, key=lambda c: (CardType.LAND not in c.characteristics.types, _mana_value(c)))][:2]
+    pick = [min(creatures, key=mana_value).id] if creatures else \
+        [c.id for c in sorted(cards, key=lambda c: (CardType.LAND not in c.characteristics.types, mana_value(c)))][:2]
     return create_choice_and_resolve(
         state, choice_type="discard", player_id=me,
         prompt="Winternight Stories: discard two cards, or one creature card",
@@ -3458,13 +3436,6 @@ LASYD_PROWLER = make_creature(
     rarity="rare",
 )
 
-def _mana_value(obj: GameObject) -> int:
-    import re
-    total = 0
-    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
-        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
-    return total
-
 
 def _remember_x(obj: GameObject) -> Interceptor:
     """A spell's resolve is not handed its X; the stack item holds it. Copy it
@@ -3485,13 +3456,13 @@ def natures_rhythm_resolve(targets: list, state: GameState) -> list[Event]:
     """Search for a creature card with mana value X or less onto the battlefield."""
     from src.cards.interceptor_helpers import open_library_search
 
-    spell = _resolving(state, "Nature's Rhythm")
+    spell = resolving(state, "Nature's Rhythm")
     if spell is None:
         return []
     x = int(getattr(spell.state, 'x_value', 0) or 0)
     return open_library_search(
         state, spell.controller, spell.id,
-        filter_fn=lambda o, st: CardType.CREATURE in o.characteristics.types and _mana_value(o) <= x,
+        filter_fn=lambda o, st: CardType.CREATURE in o.characteristics.types and mana_value(o) <= x,
         destination="battlefield", shuffle_after=True, optional=True, max_count=1,
         prompt=f"Nature's Rhythm: search for a creature card with mana value {x} or less",
     )
@@ -3973,20 +3944,6 @@ JESKAI_BRUSHMASTER = make_creature(
     rarity="uncommon",
 )
 
-def _resolving(state: GameState, name: str) -> Optional[GameObject]:
-    """The spell named ``name`` on the stack, topmost first."""
-    stack = state.zones.get('stack')
-    for oid in reversed(list(stack.objects if stack else [])):
-        obj = state.objects.get(oid)
-        if obj is not None and obj.name == name:
-            return obj
-    return None
-
-
-def _target_ids(targets) -> list[list[str]]:
-    """The chosen ids, one list per target requirement."""
-    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
-
 
 def _return_to_owners_hand(oid: str, state: GameState, source_id: str) -> list[Event]:
     """A permanent, or a spell (its stack item goes with it), to its owner's hand."""
@@ -4007,11 +3964,11 @@ _PERMANENT_TYPES = {CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, 
 
 
 def jeskai_revelation_resolve(targets: list, state: GameState) -> list[Event]:
-    spell = _resolving(state, "Jeskai Revelation")
+    spell = resolving(state, "Jeskai Revelation")
     if spell is None:
         return []
     me = spell.controller
-    groups = _target_ids(targets) + [[], []]
+    groups = target_id_groups(targets) + [[], []]
     events = []
     for oid in groups[0]:
         events += _return_to_owners_hand(oid, state, spell.id)
