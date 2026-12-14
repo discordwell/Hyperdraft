@@ -90,7 +90,7 @@ from .turn import (
 )
 
 from .priority import (
-    PrioritySystem, PlayerAction, ActionType, LegalAction, ActionValidator
+    PrioritySystem, PlayerAction, ActionType, LegalAction
 )
 
 from .combat import (
@@ -210,7 +210,7 @@ __all__ = [
     'TurnManager', 'TurnState', 'Phase', 'Step',
 
     # Priority
-    'PrioritySystem', 'PlayerAction', 'ActionType', 'LegalAction', 'ActionValidator',
+    'PrioritySystem', 'PlayerAction', 'ActionType', 'LegalAction',
 
     # Combat
     'CombatManager', 'CombatState', 'AttackDeclaration', 'BlockDeclaration', 'DamageAssignment',
