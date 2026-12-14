@@ -63,13 +63,13 @@
     "turns": 10,
     "end": "lost",
     "hpLost": 28,
-    "foeHpLost": 132
+    "foeHpLost": 139
    },
    "wider": {
     "turns": 10,
     "end": "lost",
     "hpLost": 28,
-    "foeHpLost": 132
+    "foeHpLost": 139
    },
    "why": [],
    "board": "",
@@ -399,13 +399,13 @@
     "turns": 8,
     "end": "lost",
     "hpLost": 44,
-    "foeHpLost": 89
+    "foeHpLost": 90
    },
    "wider": {
     "turns": 8,
     "end": "lost",
     "hpLost": 44,
-    "foeHpLost": 89
+    "foeHpLost": 90
    },
    "why": [],
    "board": "",
@@ -735,13 +735,13 @@
     "turns": 7,
     "end": "lost",
     "hpLost": 36,
-    "foeHpLost": 70
+    "foeHpLost": 74
    },
    "wider": {
     "turns": 7,
     "end": "lost",
     "hpLost": 36,
-    "foeHpLost": 70
+    "foeHpLost": 74
    },
    "why": [],
    "board": "",
@@ -1023,13 +1023,13 @@
     "turns": 6,
     "end": "lost",
     "hpLost": 42,
-    "foeHpLost": 127
+    "foeHpLost": 129
    },
    "wider": {
     "turns": 6,
     "end": "lost",
     "hpLost": 42,
-    "foeHpLost": 127
+    "foeHpLost": 129
    },
    "why": [],
    "board": "",
@@ -1131,30 +1131,6 @@
    "board": "",
    "fault": "slow",
    "says": "The Counting Man (act 1, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000318,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 20,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 20,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000318) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
    "seed": 1000353,
@@ -1722,6 +1698,103 @@
   "The Counting Man (act 1, seed 1000094) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
   "The Counting Man (act 1, seed 1000213) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
  ],
+ "recorded": {
+  "runs": [
+   {
+    "run": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert",
+    "fights": 9
+   },
+   {
+    "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert",
+    "fights": 8
+   },
+   {
+    "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert",
+    "fights": 9
+   },
+   {
+    "run": "the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert",
+    "fights": 6
+   }
+  ],
+  "long": [
+   {
+    "seed": 1001522,
+    "fight": 8,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "player": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 33,
+     "foeHpLost": 72
+    },
+    "wider": {
+     "turns": 7,
+     "end": "lost",
+     "hpLost": 33,
+     "foeHpLost": 72
+    },
+    "why": [],
+    "board": "",
+    "fault": "slow",
+    "says": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001522) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns",
+    "run": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert"
+   },
+   {
+    "seed": 1001410,
+    "fight": 7,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "player": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 35,
+     "foeHpLost": 91
+    },
+    "wider": {
+     "turns": 8,
+     "end": "won",
+     "hpLost": 39,
+     "foeHpLost": 91
+    },
+    "why": [],
+    "board": "",
+    "fault": "slow",
+    "says": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001410) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 7 turns, and a player 5 times as wide was won in 8 turns",
+    "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert"
+   },
+   {
+    "seed": 1001487,
+    "fight": 8,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "player": {
+     "turns": 8,
+     "end": "lost",
+     "hpLost": 36,
+     "foeHpLost": 66
+    },
+    "wider": {
+     "turns": 8,
+     "end": "lost",
+     "hpLost": 36,
+     "foeHpLost": 71
+    },
+    "why": [],
+    "board": "",
+    "fault": "slow",
+    "says": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001487) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was lost in 8 turns, and a player 5 times as wide was lost in 8 turns",
+    "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert"
+   }
+  ]
+ },
  "first": {
   "runs": 30,
   "fights": 203,
@@ -1895,13 +1968,13 @@
      "turns": 2,
      "end": "lost",
      "hpLost": 5,
-     "foeHpLost": 0
+     "foeHpLost": 19
     },
     "wider": {
      "turns": 2,
      "end": "lost",
      "hpLost": 5,
-     "foeHpLost": 0
+     "foeHpLost": 19
     },
     "fault": "lost",
     "why": [],
@@ -1921,13 +1994,13 @@
      "turns": 2,
      "end": "lost",
      "hpLost": 2,
-     "foeHpLost": 0
+     "foeHpLost": 7
     },
     "wider": {
      "turns": 2,
      "end": "lost",
      "hpLost": 2,
-     "foeHpLost": 0
+     "foeHpLost": 7
     },
     "fault": "lost",
     "why": [],
@@ -1999,13 +2072,13 @@
      "turns": 2,
      "end": "lost",
      "hpLost": 1,
-     "foeHpLost": 0
+     "foeHpLost": 7
     },
     "wider": {
      "turns": 2,
      "end": "lost",
      "hpLost": 1,
-     "foeHpLost": 0
+     "foeHpLost": 7
     },
     "fault": "lost",
     "why": [],
@@ -2207,13 +2280,13 @@
      "turns": 2,
      "end": "lost",
      "hpLost": 3,
-     "foeHpLost": 0
+     "foeHpLost": 22
     },
     "wider": {
      "turns": 2,
      "end": "lost",
      "hpLost": 3,
-     "foeHpLost": 0
+     "foeHpLost": 22
     },
     "fault": "lost",
     "why": [],
@@ -2233,13 +2306,13 @@
      "turns": 3,
      "end": "lost",
      "hpLost": 17,
-     "foeHpLost": 8
+     "foeHpLost": 16
     },
     "wider": {
      "turns": 3,
      "end": "lost",
      "hpLost": 17,
-     "foeHpLost": 8
+     "foeHpLost": 16
     },
     "fault": "lost",
     "why": [],
@@ -2432,8 +2505,8 @@
  },
  "contentHash": "468775aebf4087b8",
  "code": {
-  "engineHash": "f8ea11d32894d3d4",
-  "playerHash": "db1de08cd8486143",
+  "engineHash": "3275b8368262ca28",
+  "playerHash": "fecf52c2d63d5dd2",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }
