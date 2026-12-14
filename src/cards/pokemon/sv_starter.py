@@ -472,6 +472,25 @@ def _iono_effect(event, state):
     return events
 
 
+def _judge_effect(event, state):
+    """Each player shuffles their hand into their deck and draws 4 cards."""
+    if not event.payload.get('player'):
+        return []
+    draws = []
+    for pid in state.players:
+        hand = state.zones.get(f"hand_{pid}")
+        library = state.zones.get(f"library_{pid}")
+        if not hand or not library:
+            continue
+        for card_id in list(hand.objects):
+            hand.objects.remove(card_id)
+            library.objects.append(card_id)
+            state.objects[card_id].zone = ZoneType.LIBRARY
+        _get_rng(state).shuffle(library.objects)
+        draws.append(Event(type=EventType.DRAW, payload={'player': pid, 'count': 4}))
+    return draws
+
+
 def _boss_orders_resolve(opp_id: str, target_id: str, state) -> list[Event]:
     """Pull opp's bench ``target_id`` into the Active Spot."""
     active_zone = state.zones.get(f"active_spot_{opp_id}")
@@ -1059,6 +1078,7 @@ JUDGE = make_trainer_supporter(
     name="Judge",
     text="Each player shuffles their hand into their deck and draws 4 cards.",
     rarity="uncommon",
+    resolve=_judge_effect,
 )
 
 ARTAZON = make_trainer_stadium(
