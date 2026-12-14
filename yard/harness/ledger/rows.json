@@ -5404,10 +5404,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.play-or-install",
-      "told": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5421,10 +5419,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.carriages-fire-in-order",
-      "told": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5470,10 +5466,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.install-thins-the-deck",
-      "told": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5800,10 +5794,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own power and its cost.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.chaos-by-choice-census",
-      "told": "The player may choose the power of Chaos, and choosing it always costs the player later."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5817,10 +5809,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own rule.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.big-trick-skips-the-cost-census",
-      "told": "A big enough trick lets the player skip what Chaos's power would cost."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
