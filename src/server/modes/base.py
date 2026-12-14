@@ -93,8 +93,10 @@ def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEnt
 
     Describes a card played (hand to battlefield) or cast, an attack, damage
     to a player or a card, a creature or minion that dies, and life gained.
-    A prevented event did not happen and gets no line. A mode's ``log_line``
-    may call this; nothing calls it by default.
+    A damage or life line has its number in the text only (``amount`` is
+    None), so a log that draws both shows it once. A prevented event did not
+    happen and gets no line. A mode's ``log_line`` may call this; nothing
+    calls it by default.
     """
     from src.engine.types import CardType, EventStatus, EventType, ZoneType
 
@@ -147,7 +149,7 @@ def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEnt
         source = state.objects.get(payload.get("source") or event.source or "")
         return log_entry(session, f"{target_name} took {amount} damage.", kind,
                          source.controller if source else None, icon="damage",
-                         card_ids=[source.id if source else None, target_card], amount=amount)
+                         card_ids=[source.id if source else None, target_card])
 
     if event.type == EventType.LIFE_CHANGE:
         amount = payload.get("amount") or 0
@@ -156,7 +158,7 @@ def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEnt
             return None
         source = state.objects.get(event.source or "")
         return log_entry(session, f"{_seat_name(session, player)} gained {amount} life.", kind, player,
-                         icon="heal", card_ids=[source.id if source else None], amount=amount)
+                         icon="heal", card_ids=[source.id if source else None])
 
     return None
 

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.server.models import PlayerActionRequest
-from src.server.modes.base import ModeAdapter, log_entry
+from src.server.modes.base import ModeAdapter, log_entry, pipeline_log_line
 from tests.server import test_mode_loop
 from tests.server.test_mode_loop import ENDINGS, new_match, wait_for_human_turn
 
@@ -231,3 +231,26 @@ def test_the_move_route_answers_in_the_engines_words():
         assert response.new_state is not None and response.new_state.is_game_over
 
     asyncio.run(run())
+
+
+# --- A line's number, once -------------------------------------------------------
+
+
+def test_a_damage_or_life_line_has_its_number_once():
+    """``pipeline_log_line`` put a damage or life line's number in its text
+    and in ``amount``, and the client's log draws both, so Hearthstone's log
+    showed each number twice. The number is in the text only."""
+    from src.engine.types import Event, EventStatus, EventType
+
+    async def run():
+        session, human, bot = await new_match("hearthstone")
+        damage = Event(type=EventType.DAMAGE, payload={"target": bot, "amount": 3}, status=EventStatus.RESOLVED)
+        life = Event(type=EventType.LIFE_CHANGE, payload={"player": human, "amount": 4},
+                     status=EventStatus.RESOLVED)
+        return [pipeline_log_line(session, event) for event in (damage, life)]
+
+    lines = asyncio.run(run())
+    assert [(line.text, line.icon, line.amount) for line in lines] == [
+        ("AI Opponent took 3 damage.", "damage", None),
+        ("Human gained 4 life.", "heal", None),
+    ]
