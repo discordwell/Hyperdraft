@@ -144,7 +144,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
         if (head !== undefined && answers) {
           if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.map((o) => o.card as string) });
-          else relics.push({ a: state.run.act, s: head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
+          else relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
         }
       }
       const res = step(game, state, action, { events: true });
@@ -229,12 +229,12 @@ const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 const r2 = (x: number): number => Math.round(x * 100) / 100;
 
 /** The chance a given one of P is shown by N even draws: 1 - (1 - 1/P)^N. */
-export const evenChance = (pool: number, offers: number): number => (pool <= 0 ? 0 : 1 - (1 - 1 / pool) ** offers);
+export const drawChance = (pool: number, offers: number): number => (pool <= 0 ? 0 : 1 - (1 - 1 / pool) ** offers);
 
 /** The smallest pool whose even draw at `offers` a run gives at most `chance`; null with no offers. */
 export function poolFor(offers: number, chance: number): number | null {
   if (offers <= 0) return null;
-  for (let p = 1; p < 10_000; p++) if (evenChance(p, offers) <= chance) return p;
+  for (let p = 1; p < 10_000; p++) if (drawChance(p, offers) <= chance) return p;
   return null;
 }
 
@@ -266,7 +266,7 @@ type Reading = {
 };
 
 /** One group's reading over the runs' drawn offers (named slots apart). */
-function readGroup(runs: readonly SeenRun[], of: "cards" | "relics", group: string, g: Reading, slots: ReadonlySet<string>, line: number, reference: number | null): SeenReading {
+function readGroup(runs: readonly SeenRun[], of: "cards" | "relics", group: string, g: Reading, slots: ReadonlySet<string>, line: number | null, reference: number | null): SeenReading {
   const n = runs.length;
   const inGroup = (id: string) => g.groupOf(id) === group;
   const drawn = runs.map((r) => r[of].filter((o) => !slots.has(o.s)));
@@ -298,11 +298,11 @@ function readGroup(runs: readonly SeenRun[], of: "cards" | "relics", group: stri
     chanceMin: r3(chance.length === 0 ? 0 : Math.min(...chance)),
     chanceMax: r3(chance.length === 0 ? 0 : Math.max(...chance)),
     chanceAct1: r3(mean(g.ids.map((id) => act1.filter((x) => x.has(id)).length / Math.max(1, n)))),
-    closed: r3(mean(per.map((x) => evenChance(P, x.length)))),
+    closed: r3(mean(per.map((x) => drawChance(P, x.length)))),
     repeats: r3(mean(per.filter((x) => x.length > 0).map((x) => (x.length - new Set(x).size) / x.length))),
     twice: r3(per.filter((x) => x.length > new Set(x).size).length / Math.max(1, n)),
     alike: r3(pairs === 0 ? 0 : jac / pairs),
-    poolForLine: poolFor(offers, line),
+    poolForLine: line === null ? null : poolFor(offers, line),
     poolForReference: reference === null ? null : poolFor(offers, reference),
   };
 }
@@ -331,7 +331,7 @@ export function readSeen(game: Game, played: readonly SeenRun[], stamp: SeenStam
   const relicSlots = namedSlots(runs, "relics");
   const cardIds = Object.keys(defs).filter((id) => cardGroup(id) !== null);
   const relicIds = Object.keys(relicDefs);
-  const cards = Object.fromEntries(RARITIES.map((r) => [r, readGroup(runs, "cards", r, { ids: cardIds.filter((id) => cardGroup(id) === r), groupOf: cardGroup }, new Set(cardSlots.keys()), line, reference.cards[r])])) as Record<Rarity, SeenReading>;
+  const cards = Object.fromEntries(RARITIES.map((r) => [r, readGroup(runs, "cards", r, { ids: cardIds.filter((id) => cardGroup(id) === r), groupOf: cardGroup }, new Set(cardSlots.keys()), r === "common" ? null : line, reference.cards[r])])) as Record<Rarity, SeenReading>;
   const relics: Partial<Record<RelicKind, SeenReading>> = {};
   for (const k of RELIC_KINDS) {
     const ids = relicIds.filter((id) => relicGroup(id) === k);
