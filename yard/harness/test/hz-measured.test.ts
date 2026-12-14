@@ -71,7 +71,7 @@ describe("the gate job's spec", () => {
     const runs = join(root, "spec-runs");
     const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["census", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
     const full = cmds(true);
-    expect(full.filter(([id]) => id === "census" || id === "strength")).toEqual([["strength", true], ["census", true]]);
+    expect(full.filter(([id]) => id === "census" || id === "strength")).toEqual([["census", true], ["strength", true]]);
     expect(full.filter(([id]) => id === "player-cause" || id === "fight-ends").every(([, f]) => !f)).toBe(true);
     expect(cmds(false).every(([, f]) => !f)).toBe(true);
   });
