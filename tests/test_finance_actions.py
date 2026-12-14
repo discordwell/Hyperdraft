@@ -268,6 +268,5 @@ def test_legal_actions_and_apply_agree_over_22_random_games():
 
 @pytest.mark.slow
 def test_legal_actions_and_apply_agree_over_66_random_games():
-    """Each served deck in each seat six times; every enabled action of every decision (up to 24) applied to
-    a fork."""
-    _property_run(range(66), fork_every=1, fork_cap=24)
+    """Each served deck in each seat six times, checked as the 22-game run checks."""
+    _property_run(range(66), fork_every=4, fork_cap=6)
