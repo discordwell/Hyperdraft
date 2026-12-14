@@ -123,7 +123,7 @@ describe("T5's job", () => {
   it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", () => {
     const own = [{ id: "door-a", cmd: ["node", "games/stub/players/forks.ts"] }, { id: "door-b", cmd: ["node", "games/stub/players/forks.ts"] }];
     const chunks = parseSpec({ ...spec, chunks: t5Chunks("stub", join(YARD, "runs"), own, ["--bot", "p4"]) }, "T5").chunks;
-    expect(chunks.map((c) => c.id)).toEqual(["census", "door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "fight-ends"]);
+    expect(chunks.map((c) => c.id)).toEqual(["census", "door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "pool-seen", "fight-ends"]);
     expect(chunks.filter((c) => c.id.startsWith("door")).map((c) => [c.slots, c.measure])).toEqual([[undefined, true], [undefined, true]]);
     expect(chunks.filter((c) => !c.id.startsWith("door")).every((c) => c.slots === "tool" && c.measure === true)).toBe(true);
   });
