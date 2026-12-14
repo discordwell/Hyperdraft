@@ -1,0 +1,239 @@
+"""The Magic session as a person's client meets it (MTG-7): the game log, the
+legal actions the client is sent, the labels of a choice's options, the
+answer to /choice, and combat answered with the ids the board sends.
+
+Each test builds a real ``GameSession`` on an MTG ``Game`` with a person and a
+bot, sets the board by hand and runs the engine's own priority loop or combat
+step, answering through ``session.handle_action`` and ``session.handle_choice``
+as the ``/action`` and ``/choice`` routes do, and reading
+``session.get_client_state`` as every route and push does.
+"""
+
+import asyncio
+import contextlib
+import re
+
+from src.engine import Event, EventType, Game
+from src.engine.turn import Phase, Step
+from src.engine.types import (
+    CardType, Characteristics, EventStatus, Interceptor, InterceptorAction,
+    InterceptorPriority, InterceptorResult, ZoneType,
+)
+from src.server.models import PlayerActionRequest
+from src.server.modes.base import fits_log_line
+from src.server.session import GameSession
+
+
+# ---------------------------------------------------------------------------
+# Harness (the shape of tests/test_mtg_seat_choices.py's)
+# ---------------------------------------------------------------------------
+
+
+def _session(phase=Phase.PRECOMBAT_MAIN, step=Step.MAIN):
+    """A person (active) against a bot, in ``phase``, a turn already begun."""
+    game = Game(mode="mtg")
+    session = GameSession(id="mtg-w4", game=game, mode="human_vs_bot")
+    human = session.add_player("Human", is_ai=False)
+    bot = session.add_player("Bot", is_ai=True)
+    game.turn_manager.turn_order = [human, bot]
+    ts = game.turn_manager.turn_state
+    ts.active_player_id, ts.phase, ts.step = human, phase, step
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+    return session, game, human, bot
+
+
+def _put(game, owner, name, zone=ZoneType.BATTLEFIELD, *, power=2, toughness=2, card_def=None):
+    """A creature (or ``card_def``) in ``zone`` that has been there since before this turn."""
+    ch = card_def.characteristics if card_def is not None else Characteristics(
+        types={CardType.CREATURE}, power=power, toughness=toughness)
+    obj = game.create_object(name=name, owner_id=owner, zone=zone, characteristics=ch, card_def=card_def)
+    obj.entered_zone_at = -1
+    obj.state.summoning_sickness = False
+    return obj
+
+
+def _land(game, owner, name, zone=ZoneType.BATTLEFIELD):
+    obj = game.create_object(name=name, owner_id=owner, zone=zone,
+                             characteristics=Characteristics(types={CardType.LAND}, subtypes={name}))
+    obj.entered_zone_at = -1
+    return obj
+
+
+async def _asked(session, player, task, timeout=5.0):
+    """Wait until the server waits on ``player``: "action", "choice", or None
+    when the engine task ended first."""
+    loop = asyncio.get_running_loop()
+    end = loop.time() + timeout
+    while loop.time() < end:
+        if task.done():
+            task.result()
+            return None
+        f = session._pending_choice_future
+        if f is not None and not f.done() and session._pending_choice_player_id == player:
+            return "choice"
+        f = session._pending_action_future
+        if f is not None and not f.done() and session._pending_player_id == player:
+            return "action"
+        await asyncio.sleep(0.005)
+    raise AssertionError("the engine never asked the player")
+
+
+async def _stop(task):
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+
+def _act(player, action_type, **fields):
+    return PlayerActionRequest(action_type=action_type, player_id=player, **fields)
+
+
+async def _priority_loop(session, game, human):
+    task = asyncio.ensure_future(game.priority_system.run_priority_loop())
+    assert await _asked(session, human, task) == "action"
+    return task
+
+
+async def _drive(session, human, task, on_choice):
+    """Run ``task`` to its end: pass every priority the person gets, and
+    answer each pending choice with ``on_choice(choice)`` (a list of option ids)."""
+    while True:
+        asked = await _asked(session, human, task)
+        if asked is None:
+            return
+        if asked == "choice":
+            choice = session.game.get_pending_choice()
+            ok, message, _ = await session.handle_choice(choice.id, human, on_choice(choice))
+            assert ok, message
+        else:
+            ok, message = await session.handle_action(_act(human, "PASS"))
+            assert ok, message
+
+
+def _log(session, viewer):
+    return [entry.text for entry in session.get_client_state(viewer).game_log]
+
+
+def _numbers(text):
+    return re.findall(r"\d+", text)
+
+
+# ---------------------------------------------------------------------------
+# The game log
+# ---------------------------------------------------------------------------
+
+
+def test_a_shock_at_the_bot_logs_the_cast_and_the_damage_in_order():
+    """The person casts Shock at the bot. The log holds "Human cast Shock."
+    then "Bot took 2 damage.", the 2 once and in the text only (PLAN 3.2
+    rule 7). The Mountain auto-pay taps writes no line."""
+    from src.cards.foundations import SHOCK
+
+    async def run():
+        session, game, human, bot = _session()
+        _land(game, human, "Mountain")
+        shock = _put(game, human, "Shock", ZoneType.HAND, card_def=SHOCK)
+        task = await _priority_loop(session, game, human)
+        assert await session.handle_action(_act(human, "CAST_SPELL", card_id=shock.id)) == (True, "")
+        assert await _asked(session, human, task) == "choice"
+        choice = game.get_pending_choice()
+        ok, message, _ = await session.handle_choice(choice.id, human, [bot])
+        assert ok, message
+        while game.state.players[bot].life == 20:
+            assert await _asked(session, human, task) == "action"
+            assert (await session.handle_action(_act(human, "PASS")))[0]
+        entries = session.get_client_state(human).game_log
+        assert [e.text for e in entries] == ["Human cast Shock.", "Bot took 2 damage."]
+        assert [e.icon for e in entries] == ["cast", "damage"]
+        assert all(e.amount is None for e in entries)
+        assert _numbers(entries[1].text) == ["2"]
+        assert entries[0].card_ids == [shock.id] and entries[0].player == human
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_a_block_logs_the_attack_the_block_the_damage_and_the_death():
+    """The bot's 3/3 Brute attacks; the person blocks with a 2/2 Guard."""
+    async def run():
+        from src.engine import AttackDeclaration
+
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        game.turn_manager.turn_state.active_player_id = bot
+        brute = _put(game, bot, "Brute", power=3, toughness=3)
+        guard = _put(game, human, "Guard", power=2, toughness=2)
+        engine = session._get_or_create_ai_engine(bot)
+        engine.get_attack_declarations = lambda pid, state, legal: [AttackDeclaration(brute.id, human)]
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        await _drive(session, human, task, lambda c: [f"{guard.id}>{brute.id}"] if c.choice_type == "declare_blockers" else [])
+
+        texts = _log(session, human)
+        assert texts == [
+            "Brute attacked Human.",
+            "Guard blocked Brute.",
+            "Guard took 3 damage.",
+            "Brute took 2 damage.",
+            "Guard died.",
+        ]
+        assert all(fits_log_line(t) for t in texts)
+        entries = session.get_client_state(bot).game_log
+        assert [e.icon for e in entries] == ["attack", "block", "damage", "damage", "death"]
+        assert entries[1].card_ids == [guard.id, brute.id]
+    asyncio.run(run())
+
+
+def test_life_gained_and_lost_are_logged_with_their_number_in_the_text():
+    session, game, human, bot = _session()
+    game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": human, "amount": 3}))
+    game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": bot, "amount": -2}))
+    entries = session.get_client_state(human).game_log
+    assert [(e.text, e.icon, e.amount) for e in entries] == [
+        ("Human gained 3 life.", "heal", None),
+        ("Bot lost 2 life.", "damage", None),
+    ]
+
+
+def test_a_prevented_damage_event_writes_no_line():
+    """A guard: the base writes no Magic line at all, so this passes there too.
+    A prevented event did not happen (``EventStatus.PREVENTED``)."""
+    session, game, human, bot = _session()
+    game.register_interceptor(Interceptor(
+        id="shield", source="shield", controller=human, priority=InterceptorPriority.PREVENT,
+        filter=lambda e, s: e.type == EventType.DAMAGE and e.payload.get("target") == human,
+        handler=lambda e, s: InterceptorResult(action=InterceptorAction.PREVENT),
+        duration="forever",
+    ))
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": human, "amount": 4, "is_combat": False}))
+    assert game.state.event_log[-1].status == EventStatus.PREVENTED
+    assert game.state.players[human].life == 20
+    assert _log(session, human) == []
+
+
+def test_a_land_played_is_logged_and_its_mana_writes_nothing():
+    """Playing a land writes "Human played Forest."; tapping it for mana,
+    by hand, writes no line."""
+    async def run():
+        session, game, human, bot = _session()
+        forest = _land(game, human, "Forest", ZoneType.HAND)
+        task = await _priority_loop(session, game, human)
+        assert await session.handle_action(_act(human, "PLAY_LAND", card_id=forest.id)) == (True, "")
+        mana = next(a for a in game.priority_system.get_legal_actions(human)
+                    if a.source_id == forest.id and (a.ability_id or "").startswith("mana:"))
+        assert await _asked(session, human, task) == "action"
+        assert (await session.handle_action(_act(human, "ACTIVATE_ABILITY", source_id=forest.id,
+                                                  ability_id=mana.ability_id)))[0]
+        assert forest.state.tapped
+        assert _log(session, human) == ["Human played Forest."]
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_a_face_down_creature_is_not_named():
+    from src.engine.face_down import make_face_down_object
+
+    session, game, human, bot = _session()
+    hidden = make_face_down_object(game.state, controller=human, name="Secret Dragon")
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": hidden.id, "amount": 1, "is_combat": False}))
+    game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": hidden.id}))
+    texts = _log(session, bot)
+    assert texts == ["A face-down card took 1 damage.", "A face-down card died."]
+    assert not any("Secret Dragon" in t for t in texts)
