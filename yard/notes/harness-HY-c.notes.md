@@ -52,3 +52,20 @@ T5-land-match; T4-wiki-rules-at; then T5-lead-id, T5-cinder-name and the 2s as t
   tool is right. (4) brand_hand, hound, model_one, bell, big_whistle: the hand-made calls them ids the content does not
   use, the tool lists them as keys the art tables alone name: both right. (5) logos: the tool lists 3 finals no key
   names; the hand-made named them in words only: the tool is right that nothing names them until the tables' `logos`.
+
+### The asks, as built
+
+- ed0c5206e: T5-standing-word (Words.standingPile; red: the line said "Standing" for every game), T5-nothing-now-lay and
+  the half of T4-incoming-hold the text holds (Words.plainEnd: said only where the turn ends more than one way and the
+  game states the words, so the first game's text and its digest hold: text-digest.test.ts green on the Mac),
+  T5-car-took-words (already held by Words.takenAfterBlock, which says whose the share is and puts it after Block: a
+  test plays the fourth game's line), T5-land-match (reproduced in a test of the module's loose read; refused now with
+  the ends offered), T4-wiki-rules-at (packBook reads rulesOf), T5-lead-id (reproduced on last-train seed 1001480:
+  "New lead: lead_a1_heelers" at line 721; after, "New lead: Heelers"), T5-cinder-name (a card made in the step is
+  named by a copy of its kind on either screen, else its kind in words; a test, since no seed of first-action play
+  threw a Cinder). Box: protocol, wiki, core text 66 files, 470 tests at ed0c5206e.
+- 3026d31c6: T6-pose-lift (art tables' lifts to the finals' manifest, liftsOf to StageFigure.lifts, the rig raises the
+  pose, the shadow stays; the scaffold's client carries LIFTS). Tests finals-data (Pillow, Mac), stage/pose-lift.
+- 46384f0fe: T6-map-shut (MapFacts.shut, MapStopFacts.lifted, drawn by RunMap). Test run-map.test.tsx.
+- 511a97a52: T2-away-span (Person.away; rule 1 fails a piece an away person speaks in; the sampler deals a row's stop
+  after a fightless row scene). Lint test red before on the sampler half; plant story.away-speaks caught.
