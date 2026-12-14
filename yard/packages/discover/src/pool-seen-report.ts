@@ -22,6 +22,26 @@ export function countedOn(m: PoolSeenMeasured, line: number): CountedOn[] {
   return out;
 }
 
+/** A group whose runs are shown the same ones again and again, and what an even draw from its pool would show. */
+export type SameAgain = { readonly kind: "card" | "relic"; readonly group: Rarity | RelicKind; readonly reading: SeenReading; readonly even: number };
+
+/**
+ * The groups (every rarity of cards, every kind of relics) whose runs show far fewer different ones than an even draw
+ * from the pool at the same offers: the played chance under `share` of the closed form (the HX check; LN340, "A run does
+ * not show the player the same cards again and again"). An offer rule that picks a few each run and shows them again
+ * and again keeps a given one's chance low, so the count-on line never sees it.
+ */
+export function sameAgain(m: PoolSeenMeasured, share: number): SameAgain[] {
+  const out: SameAgain[] = [];
+  const read = (kind: "card" | "relic", group: Rarity | RelicKind, x: SeenReading | undefined): void => {
+    if (x === undefined || x.pool <= 1 || x.offers < 2 || x.chance >= share * x.closedByOffer) return;
+    out.push({ kind, group, reading: x, even: x.pool * x.closedByOffer });
+  };
+  for (const r of RARITIES) read("card", r, m.cards[r]);
+  for (const k of RELIC_KINDS) read("relic", k, m.relics[k]);
+  return out;
+}
+
 const pc = (x: number): string => `${Math.round(100 * x)}%`;
 const range = (x: readonly [number, number], f: (v: number) => string): string => (x[0] === x[1] ? f(x[0]) : `${f(x[0])} to ${f(x[1])}`);
 

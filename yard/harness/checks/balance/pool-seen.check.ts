@@ -31,11 +31,11 @@ const check: Check = {
   stages: ["A3", "A6"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "pool.count-on",
-  plants: ["balance.pool-counted-on"],
+  plants: ["balance.pool-counted-on", "balance.pool-same-again"],
   least: () => 1,
   needs: "The pool census's result for the content and engine the gate reads (`pnpm discover:pool-seen --game <game>`, whole runs on Hard on the game's own offers); the gate makes it when it is missing or stale.",
   async run(game, ctx): Promise<Verdict> {
-    const { countedOn, gapSaid } = await import("../../../packages/discover/src/pool-seen-report.ts");
+    const { countedOn, gapSaid, sameAgain } = await import("../../../packages/discover/src/pool-seen-report.ts");
     type M = import("../../../packages/discover/src/pool-seen.ts").PoolSeenMeasured;
     const r = await readOrMake<M>(game, ctx, "pool-seen", "LN334");
     const faults: Fault[] = [...r.faults];
@@ -62,6 +62,14 @@ const check: Check = {
           fix: `${x.poolForLine === null ? `widen the ${what}s` : `widen the ${what}s to ${x.poolForLine} or more (the smallest pool that reaches the line at these offers; no wider is asked, LN334)`}, or show fewer a run (at the pool of ${x.pool}, ${fewer} a run reach it); then run ${cmd}`,
         });
       }
+    }
+    // A run shown the same ones again and again where an even draw from the pool would show far more (LN340; the HX
+    // check): an offer rule that picks a few a run, which the count-on line cannot see.
+    const share = LIMITS["pool.same-again-share"].value;
+    for (const x of m === null ? [] : sameAgain(m, share)) {
+      const what = x.kind === "card" ? `${x.group} card` : x.group === "boss" ? "boss relic" : "relic";
+      const r0 = x.reading;
+      faults.push({ code: "balance.pool-same-again", path: `${x.kind}s:${x.group}`, message: `a run is shown the same ${what}s again and again: ${r0.distinct.toFixed(1)} different of ${r0.offers.toFixed(1)} shown a run from a pool of ${r0.pool}, where an even draw from the pool shows ${x.even.toFixed(1)}; a given one is shown in ${pc(r0.chance)} of runs against ${pc(r0.closedByOffer)} by an even draw, under ${share} of it (pool.same-again-share†)`, row: "LN340", fix: `draw each ${what} offer from the pool as the run goes (a rule may lean, never show a run the same few over and over); then run ${cmd}` });
     }
     const groups = m === null ? [] : [...(["common", "uncommon", "rare"] as const).map((g) => `${g}s ${pc(m.cards[g].chance)} (${m.cards[g].offers} a run from ${m.cards[g].pool}; reference ${pc(POOL_REFERENCE.cards[g].chance[0])} to ${pc(POOL_REFERENCE.cards[g].chance[1])}; repeats ${pc(m.cards[g].repeats)}, runs shown one twice ${pc(m.cards[g].twice)}, two runs alike ${pc(m.cards[g].alike)})`), ...(["other", "boss"] as const).flatMap((k) => (m.relics[k] === undefined ? [] : [`${k === "boss" ? "boss relics" : "relics"} ${pc(m.relics[k]!.chance)} (${m.relics[k]!.offers} a run from ${m.relics[k]!.pool}; reference ${pc(POOL_REFERENCE.relics[k].chance[0])}; runs shown one twice ${pc(m.relics[k]!.twice)})`]))];
     return {
