@@ -135,6 +135,15 @@ describe("the rules", () => {
     expect(() => parsePosePlan({ painted: ["idle"], pieces: { "*": "char.car_{id}.idle" } }, "p")).toThrow(/pieces must map/);
   });
 
+  // Regression (HY-c): coverage asked each case for `bg.case.<case id>`, whatever plate the case stands on, so a game whose
+  // cases share a district's plate (the sixth game's 27 fights on its acts' coasts) was asked for 27 pictures nothing
+  // draws and never for the plates the client does draw.
+  it("asks for the plate each case stands on, once, by the key the client draws it by", () => {
+    const game = { content: { enemies: {}, people: {}, cards: {}, relics: {}, cases: { shore: { id: "shore", place: { plate: "bg/district/coast" } }, pier: { id: "pier", place: { plate: "bg/district/coast" } }, gate: { id: "gate", place: { plate: "bg/case/gate" } } } } } as never;
+    expect(wantedFromContent(game).map((w) => [w.need, w.id, w.own[0]])).toEqual([["place", "bg/case/gate", "bg.case.gate"], ["place", "bg/district/coast", "bg.district.coast"]]);
+    expect(coverage(wantedFromContent(game), new Set(["bg.district.coast", "bg.case.gate"])).state).toBe("pass");
+  });
+
   // Regression (HB): a second game's art stages run while its pool may still be the scaffold's, and coverage asked a
   // picture of each scaffold card, enemy and case, which no stage paints, so the art gate could not pass.
   it("asks no picture of the scaffold's stand-in keys", () => {
@@ -231,6 +240,8 @@ describe("the rules", () => {
     // Words-art (2026-12-09): a close's picture and a lead card's own picture are story pictures, read as panels.
     for (const f of ["close.sal", "close.study.fought", "lead.packard"]) expect(parseName(f).kind).toBe("panel");
     for (const f of ["wren.idle", "ground_fell", "intro.well"]) expect(parseName(f).kind).toBe("other");
+    // Regression (HY-c): a logo's final was a name the check could not place, so three logos failed every part.
+    expect(parseName("logo.last_train")).toMatchObject({ key: "logo/last_train", kind: "overlay" });
     expect(draftName("char.augie.idle")).toBe("augie.idle");
     expect(parseName(draftName("card.rub_salt_in")).kind).toBe("other");
   });
