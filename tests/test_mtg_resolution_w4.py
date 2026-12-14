@@ -119,3 +119,32 @@ def test_natures_rhythm_reads_its_x_from_the_stack():
                                                 for o in c.options) or [bear.id]])
     assert offered == [bear.id]
     assert bear.zone == ZoneType.BATTLEFIELD
+
+
+# --- A modal spell keeps every pick -----------------------------------------
+
+def test_a_modal_mode_that_targets_two_creatures_gets_both():
+    """make_modal_resolve kept only the first pick of a requirement that takes two."""
+    from src.cards.interceptor_helpers import ModeSpec, make_modal_resolve
+    from src.engine.targeting import TargetFilter, TargetRequirement
+    from src.engine.types import CardType
+    got = []
+
+    def both(state, caster_id, spell_id, targets=None):
+        got.append([t.id for t in targets or [] if t is not None])
+        return []
+
+    probe = make_sorcery(
+        name="Probe Modal", mana_cost="{R}", text="Choose one —\n• Two target creatures.\n• Nothing.",
+        resolve=make_modal_resolve("Probe Modal", [
+            ModeSpec("two target creatures", both, target_requirement=TargetRequirement(
+                filter=TargetFilter(types={CardType.CREATURE}), count=2, label="two target creatures")),
+            ModeSpec("nothing", lambda state, caster_id, spell_id: []),
+        ]))
+    t = Table()
+    first, second = t.any_card("Grizzly Bears", owner=t.opp), t.any_card("Grizzly Bears", owner=t.opp)
+    spell = t._create(probe, ZoneType.HAND, None)
+    t.lands("Mountain", 1)
+    t.cast(spell)
+    t.resolve(answers=[[0], [first.id, second.id]])
+    assert got == [[first.id, second.id]]

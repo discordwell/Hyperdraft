@@ -5084,21 +5084,12 @@ ARCHENEMYS_CHARM = make_instant(
             ModeSpec(
                 "Return one or two cards from your graveyard to your hand",
                 _archenemy_charm_mode_return,
-                # Two requirements, the second optional: make_modal_resolve keeps
-                # only the first pick of one requirement that takes two.
-                target_requirement=[
-                    TargetRequirement(
-                        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
-                                            zones=[ZoneType.GRAVEYARD], controller='you'),
-                        count=1, label="target creature or planeswalker card in your graveyard",
-                    ),
-                    TargetRequirement(
-                        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
-                                            zones=[ZoneType.GRAVEYARD], controller='you'),
-                        count=1, count_type='up_to', optional=True,
-                        label="up to one more creature or planeswalker card in your graveyard",
-                    ),
-                ],
+                target_requirement=TargetRequirement(
+                    filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
+                                        zones=[ZoneType.GRAVEYARD], controller='you'),
+                    count=2, count_type='up_to',
+                    label="one or two target creature and/or planeswalker cards in your graveyard",
+                ),
             ),
             ModeSpec(
                 "Two +1/+1 counters and lifelink on target creature",

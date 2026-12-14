@@ -11595,8 +11595,9 @@ class ModeSpec:
             ``target_requirement`` is ``None``: ``(state, caster_id, spell_id)
             -> list[Event]``. When ``target_requirement`` is set (single or
             list): ``(state, caster_id, spell_id, targets=list[Target]) ->
-            list[Event]``. With multiple requirements, ``targets`` is the
-            flat list of one ``Target`` per requirement (in declaration order).
+            list[Event]``. ``targets`` is one flat list: every pick of each
+            requirement, in declaration order, and ``None`` for a
+            requirement left with no pick (an optional one).
         target_requirement: Optional cast-resolution target spec. May be a
             single ``TargetRequirement`` or a list of them. If set, after
             mode selection the resolver chains one target choice per
@@ -11716,15 +11717,16 @@ def make_modal_resolve(
                 reqs = _mode_reqs(ms)
                 try:
                     if reqs:
-                        picked = per_mode_targets.get(idx, [])
+                        groups = per_mode_targets.get(idx, [])
                         # If any required-target slot is empty, the mode does
                         # nothing (MTG: illegally chosen mode).
                         if any(
-                            (not picked[i] if i < len(picked) else True)
+                            (not groups[i] if i < len(groups) else True)
                             and reqs[i].min_targets() >= 1
                             for i in range(len(reqs))
                         ):
                             continue
+                        picked = [t for group in groups for t in (group or [None])]
                         new_evs = ms.effect_fn(
                             st, caster_id, spell_id,
                             targets=picked,
@@ -11813,20 +11815,10 @@ def make_modal_resolve(
                 picked_ids = [
                     s.get("id") if isinstance(s, dict) else s for s in (selected or [])
                 ]
-                picks: list = []
-                for tid in picked_ids:
-                    is_player = tid in st2.players
-                    picks.append(Target(id=str(tid), is_player=is_player))
-                # Append to the per-mode bucket. The bucket is a flat list of
-                # the resolved targets across all the mode's requirements.
-                bucket = per_mode_targets.setdefault(mode_idx, [])
-                # Single-target requirements: take the first pick (most common).
-                # Multi-target (count > 1 or up_to N): bucket gets a Target per pick.
-                # We store one Target per pick (the dispatcher reads them in order).
-                if picks:
-                    bucket.append(picks[0])
-                else:
-                    bucket.append(None)
+                picks = [Target(id=str(tid), is_player=tid in st2.players) for tid in picked_ids]
+                # The mode's bucket holds one list per requirement: every pick
+                # of a requirement that takes two or more is kept, in order.
+                per_mode_targets.setdefault(mode_idx, []).append(picks)
                 return _chain_target_picks(
                     st2, chosen_with_targets, chosen_idx_list,
                     mode_cursor, req_cursor + 1, per_mode_targets,
