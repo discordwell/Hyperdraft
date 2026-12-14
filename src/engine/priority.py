@@ -2636,20 +2636,192 @@ class PrioritySystem:
             base_mana_cost=cost.mana,
         )
 
-    def _pay_text_mana_cost(self, source, cost: TextManaCost, player_id: str) -> list[Event]:
+    def _activate_mana_ability_sync(self, action: PlayerAction, source) -> list[Event]:
+        """A text mana ability tapped by hand: "mana:N", or "mana:N:<letters>"
+        for one choice of an ability read exactly.
+
+        A "Tap an untapped <type> you control" part with more candidates than
+        it takes asks the controller which first, before any part of the
+        cost is paid (CR 602.2b, as ``_ask_activation_cost`` does); each
+        answer re-enters here with the picks in ``action.data["cost_picks"]``.
+        Then the cost is paid ({T} first) and the mana added, restricted as
+        the ability says.
+        """
+        parts = action.ability_id.split(":")
+        try:
+            line_idx = int(parts[1])
+        except (IndexError, ValueError):
+            return []
+        ability = next(
+            (ab for ab in mana_abilities(source, action.player_id, self.state) if ab.index == line_idx),
+            None,
+        )
+        if ability is None or not self._mana_ability_payable(source, ability, action.player_id):
+            return []
+        ability_line = ability.text
+        named = parts[2] if len(parts) > 2 else None
+        if ability.exact:
+            choices = dict(ability.choices())
+            if named is None and len(choices) == 1:
+                named = next(iter(choices))
+            if named not in choices:
+                return []
+        elif named is not None:
+            return []
+        picks = list(action.data.get("cost_picks") or [])
+        tap_steps = [step for step in ability.cost.steps if step.kind == 'tap']
+        if len(picks) < len(tap_steps):
+            return self._ask_mana_tap(action, source, ability.cost, tap_steps[len(picks)], picks)
+        events = self._pay_text_mana_cost(source, ability.cost, action.player_id, tap_picks=picks)
+
+        # "Spend this mana only to ...": the ability's own restriction, read
+        # with this permanent as its source (so a chosen type is the one this
+        # permanent chose).
+        restriction_fn = ability.restriction
+        restriction_text = ability.restriction_text
+        mana_symbols = list(named) if ability.exact else self._parse_mana_symbols(ability_line)
+        symbol_to_type = {
+            'W': ManaType.WHITE,
+            'U': ManaType.BLUE,
+            'B': ManaType.BLACK,
+            'R': ManaType.RED,
+            'G': ManaType.GREEN,
+            'C': ManaType.COLORLESS,
+        }
+        produced_any = False
+        for symbol in mana_symbols:
+            mana_type = symbol_to_type.get(symbol)
+            if mana_type and self.mana_system:
+                self.mana_system.produce_mana(
+                    action.player_id, mana_type, 1,
+                    source_id=source.id,
+                    restriction=restriction_fn,
+                    restriction_text=restriction_text,
+                )
+                payload = {
+                    'player': action.player_id,
+                    'color': mana_type.value,
+                    'amount': 1,
+                }
+                if restriction_text:
+                    payload['restriction'] = restriction_text
+                events.append(Event(
+                    type=EventType.MANA_PRODUCED,
+                    payload=payload,
+                    source=source.id,
+                    controller=action.player_id
+                ))
+                produced_any = True
+
+        # An ability whose amount mana.py does not read ("Add two mana of any
+        # one color") adds that much colorless.
+        if not produced_any:
+            lower_line = ability_line.lower()
+            any_color_match = re.search(
+                r'add (\w+) mana (?:of any (?:one )?color|in any combination of colors)',
+                lower_line,
+            )
+            if any_color_match and self.mana_system:
+                amount_word = any_color_match.group(1)
+                amount_map = {
+                    'one': 1, 'a': 1, 'two': 2, 'three': 3,
+                    'four': 4, 'five': 5, 'six': 6, 'seven': 7,
+                    'eight': 8,
+                }
+                amount = amount_map.get(amount_word, 1)
+                if amount_word.isdigit():
+                    amount = int(amount_word)
+                self.mana_system.produce_mana(
+                    action.player_id, ManaType.COLORLESS, amount,
+                    source_id=source.id,
+                    restriction=restriction_fn,
+                    restriction_text=restriction_text,
+                )
+                payload = {
+                    'player': action.player_id,
+                    'color': ManaType.COLORLESS.value,
+                    'amount': amount,
+                    'note': 'any-color fallback (colorless)',
+                }
+                if restriction_text:
+                    payload['restriction'] = restriction_text
+                events.append(Event(
+                    type=EventType.MANA_PRODUCED,
+                    payload=payload,
+                    source=source.id,
+                    controller=action.player_id,
+                ))
+
+        events.append(Event(
+            type=EventType.ACTIVATE,
+            payload={
+                'source_id': action.source_id,
+                'ability_id': action.ability_id,
+                'controller': action.player_id
+            }
+        ))
+        return events
+
+    def _ask_mana_tap(self, action: PlayerAction, source, cost: TextManaCost, step, picks: list) -> list[Event]:
+        """Ask which untapped permanents pay a mana ability's "Tap an untapped
+        <type> you control", then re-enter the activation with the picks.
+        Exactly as many candidates as it takes are tapped without asking; a
+        bot seat takes ``_bot_cost_pick``'s."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        taken = {oid for picked in picks for oid in picked}
+        ctx = self._text_mana_cost_context(source, action.player_id, cost)
+        candidates = [
+            oid for oid in eligible_battlefield_permanents(ctx, step.allowed_types, must_be_untapped=True)
+            if oid != source.id and oid not in taken
+        ]
+        needed = step.amount
+        if len(candidates) < needed:
+            return []
+
+        def go_on(picked: list[str]) -> list[Event]:
+            data = {**action.data, "cost_picks": picks + [list(picked)]}
+            return self._activate_mana_ability_sync(dataclasses.replace(action, data=data), source)
+
+        if len(candidates) == needed:
+            return go_on(candidates)
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        return create_choice_and_resolve(
+            self.state,
+            choice_type="tap",
+            player_id=action.player_id,
+            prompt=f"{source.name}: choose what to tap",
+            options=[{"id": oid, "label": self.state.objects[oid].name} for oid in candidates],
+            source_id=source.id,
+            min_choices=needed,
+            max_choices=needed,
+            handler=handler,
+            heuristic_pick=self._bot_cost_pick(step, candidates, needed, source.id),
+        )
+
+    def _pay_text_mana_cost(self, source, cost: TextManaCost, player_id: str,
+                            tap_picks: Optional[list] = None) -> list[Event]:
         """Pay a text mana ability's cost, {T} first so the source pays none of the rest.
 
         Mana is paid from the pool and untapped lands; each other part is an
         event: the taps, the counter, the sacrifice or exile of the source,
         the life and the exiled graveyard cards (the first ones, as
-        activated.pay_activation_cost picks them).
+        activated.pay_activation_cost picks them). The source's own TAP
+        carries ``for_mana``; a "Tap an untapped <type>" part taps the
+        permanents in ``tap_picks`` (one list per such part, in order), or
+        the first eligible ones.
         """
-        def tap(obj) -> Event:
+        def tap(obj, for_mana: bool = False) -> Event:
             obj.state.tapped = True  # now, so no later part of the cost uses it
-            return Event(type=EventType.TAP, payload={'object_id': obj.id},
-                         source=source.id, controller=player_id)
+            payload = {'object_id': obj.id, 'for_mana': True} if for_mana else {'object_id': obj.id}
+            return Event(type=EventType.TAP, payload=payload, source=source.id, controller=player_id)
 
-        events = [tap(source)]
+        picks = iter(tap_picks or [])
+        events = [tap(source, for_mana=True)]
         if self.mana_system and not cost.mana.is_free():
             self.mana_system.pay_cost(player_id, cost.mana)
         if cost.counter:
@@ -2673,7 +2845,9 @@ class PrioritySystem:
                                     source=source.id, controller=player_id))
             elif step.kind == 'tap':
                 untapped = eligible_battlefield_permanents(ctx, step.allowed_types, must_be_untapped=True)
-                events.extend(tap(self.state.objects[oid]) for oid in untapped[:step.amount])
+                picked = [oid for oid in next(picks, []) if oid in untapped]
+                picked += [oid for oid in untapped if oid not in picked]
+                events.extend(tap(self.state.objects[oid]) for oid in picked[:step.amount])
             elif step.kind == 'exile_from_graveyard':
                 events.extend(
                     Event(type=EventType.EXILE, payload={'object_id': card_id, 'controller': player_id},
@@ -4014,6 +4188,8 @@ class PrioritySystem:
             # Phase 4: registered activated abilities (cards/interceptor_helpers.make_activated_ability).
             if action.ability_id.startswith("activated:"):
                 return self._handle_activate_registered_ability_sync(action, source)
+            if action.ability_id.startswith("mana:"):
+                return self._activate_mana_ability_sync(action, source)
 
             # Marvin-style mirror dispatch: ability_id is
             # ``mirror:<source_obj_id>:<source_ability_index>``. The
@@ -4443,119 +4619,6 @@ class PrioritySystem:
 
                         # Record turn after successful loyalty activation.
                         self._loyalty_activation_turn[source.id] = current_turn
-                    except ValueError:
-                        pass
-
-            # Basic mana ability path.
-            elif action.ability_id.startswith("mana:"):
-                parts = action.ability_id.split(":")
-                if len(parts) >= 2:
-                    try:
-                        line_idx = int(parts[1])
-                        ability = next(
-                            (ab for ab in mana_abilities(source, action.player_id, self.state)
-                             if ab.index == line_idx),
-                            None,
-                        )
-                        if ability is None or not self._mana_ability_payable(source, ability, action.player_id):
-                            return []
-                        ability_line = ability.text
-                        # "mana:N:<letters>" names one choice of an ability
-                        # read exactly; "mana:N" is its only one.
-                        named = parts[2] if len(parts) > 2 else None
-                        if ability.exact:
-                            choices = dict(ability.choices())
-                            if named is None and len(choices) == 1:
-                                named = next(iter(choices))
-                            if named not in choices:
-                                return []
-                        elif named is not None:
-                            return []
-                        events.extend(self._pay_text_mana_cost(source, ability.cost, action.player_id))
-
-                        # "Spend this mana only to ...": the ability's own
-                        # restriction, read with this permanent as its source
-                        # (so a chosen type is the one this permanent chose).
-                        restriction_fn = ability.restriction
-                        restriction_text = ability.restriction_text
-
-                        mana_symbols = list(named) if ability.exact else self._parse_mana_symbols(ability_line)
-                        symbol_to_type = {
-                            'W': ManaType.WHITE,
-                            'U': ManaType.BLUE,
-                            'B': ManaType.BLACK,
-                            'R': ManaType.RED,
-                            'G': ManaType.GREEN,
-                            'C': ManaType.COLORLESS,
-                        }
-                        produced_any = False
-                        for symbol in mana_symbols:
-                            mana_type = symbol_to_type.get(symbol)
-                            if mana_type and self.mana_system:
-                                self.mana_system.produce_mana(
-                                    action.player_id, mana_type, 1,
-                                    source_id=source.id,
-                                    restriction=restriction_fn,
-                                    restriction_text=restriction_text,
-                                )
-                                payload = {
-                                    'player': action.player_id,
-                                    'color': mana_type.value,
-                                    'amount': 1,
-                                }
-                                if restriction_text:
-                                    payload['restriction'] = restriction_text
-                                events.append(Event(
-                                    type=EventType.MANA_PRODUCED,
-                                    payload=payload,
-                                    source=source.id,
-                                    controller=action.player_id
-                                ))
-                                produced_any = True
-
-                        # Pragmatic fallback for "Add one mana of any color"
-                        # / "Add two mana in any combination of colors":
-                        # the cast UI doesn't yet prompt the player for a
-                        # color, so we produce colorless. This unblocks ~40
-                        # cards across the 12 sets at the cost of perfect
-                        # color flexibility. (Engine gap: PendingChoice
-                        # integration in the mana ability path.)
-                        if not produced_any:
-                            lower_line = ability_line.lower()
-                            any_color_match = re.search(
-                                r'add (\w+) mana (?:of any (?:one )?color|in any combination of colors)',
-                                lower_line,
-                            )
-                            if any_color_match and self.mana_system:
-                                amount_word = any_color_match.group(1)
-                                amount_map = {
-                                    'one': 1, 'a': 1, 'two': 2, 'three': 3,
-                                    'four': 4, 'five': 5, 'six': 6, 'seven': 7,
-                                    'eight': 8,
-                                }
-                                amount = amount_map.get(amount_word, 1)
-                                if amount_word.isdigit():
-                                    amount = int(amount_word)
-                                self.mana_system.produce_mana(
-                                    action.player_id, ManaType.COLORLESS, amount,
-                                    source_id=source.id,
-                                    restriction=restriction_fn,
-                                    restriction_text=restriction_text,
-                                )
-                                payload = {
-                                    'player': action.player_id,
-                                    'color': ManaType.COLORLESS.value,
-                                    'amount': amount,
-                                    'note': 'any-color fallback (colorless)',
-                                }
-                                if restriction_text:
-                                    payload['restriction'] = restriction_text
-                                events.append(Event(
-                                    type=EventType.MANA_PRODUCED,
-                                    payload=payload,
-                                    source=source.id,
-                                    controller=action.player_id,
-                                ))
                     except ValueError:
                         pass
 

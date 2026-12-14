@@ -448,3 +448,61 @@ def test_a_land_tersa_exiles_is_not_offered_once_the_turns_land_is_played():
     land = _tersa_exiles_a_land(t)
     t.play_land(t.any_card("Mountain", ZoneType.HAND))
     assert t.offered(land) == []
+
+
+# ---------------------------------------------------------------------------
+# Step 7: costs a person pays by hand ask
+# ---------------------------------------------------------------------------
+
+LCL = "src.cards.lorwyn_eclipsed"
+
+
+def _taps(t: Table) -> list:
+    from src.engine import EventType
+    return [(t.state.objects[e.payload["object_id"]].name, e.payload.get("for_mana", False))
+            for e in t.state.event_log if e.type == EventType.TAP]
+
+
+def test_gene_pollinator_tapped_by_hand_asks_which_permanent_and_taps_the_one_chosen():
+    t = Table()
+    forest = t.any_card("Forest")
+    pollinator = t.card(EOE, "Gene Pollinator")
+    bear = t.any_card("Grizzly Bears")
+    t.activate(pollinator, "Add {U}")
+    choice = t.state.pending_choice
+    assert choice.choice_type == "tap" and sorted(_ids(choice)) == sorted([forest.id, bear.id])
+    assert not pollinator.state.tapped, "nothing is paid before the choice"
+    t.answer([bear.id])
+    assert (pollinator.state.tapped, bear.state.tapped, forest.state.tapped) == (True, True, False)
+    assert t.game.mana_system.get_pool(t.you.id).total() == 1
+
+
+def test_gene_pollinator_with_one_permanent_to_tap_asks_nothing():
+    t = Table()
+    forest = t.any_card("Forest")
+    pollinator = t.card(EOE, "Gene Pollinator")
+    t.activate(pollinator, "Add {U}")
+    assert t.state.pending_choice is None
+    assert forest.state.tapped and pollinator.state.tapped
+
+
+def test_a_land_animated_this_turn_pays_springleaf_drums_tap_an_untapped_creature():
+    from src.cards.interceptor_helpers import becomes_creature
+    t = Table()
+    drum = t.card(LCL, "Springleaf Drum")
+    forest = t.any_card("Forest")
+    becomes_creature(forest, t.state, power=2, toughness=2)
+    t.activate(drum, "Add {G}")
+    assert forest.state.tapped and drum.state.tapped
+    assert t.game.mana_system.get_pool(t.you.id).total() == 1
+
+
+def test_a_hand_tapped_mana_sources_tap_carries_for_mana_and_a_cost_tap_does_not():
+    t = Table()
+    t.any_card("Forest")
+    pollinator = t.card(EOE, "Gene Pollinator")
+    t.activate(pollinator, "Add {U}")
+    assert _taps(t) == [("Gene Pollinator", True), ("Forest", False)]
+    plains = t.any_card("Plains")
+    t.activate(plains, "Add {W}")
+    assert _taps(t)[-1] == ("Plains", True)
