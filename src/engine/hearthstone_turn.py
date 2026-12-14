@@ -593,6 +593,10 @@ class HearthstoneTurnManager(TurnManager):
             self.pipeline.emit(game_start)
 
     async def _check_state_based_actions(self) -> None:
+        """The state-based check, for callers that await it."""
+        self.check_state_based_actions()
+
+    def check_state_based_actions(self) -> None:
         """
         Check and process state-based actions in Hearthstone:
         - Players with life <= 0 lose the game
