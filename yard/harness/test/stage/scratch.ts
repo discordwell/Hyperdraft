@@ -34,7 +34,8 @@ export const write = (root: string, path: string, text: string): void => {
 
 /** What the lane's loop does, read from a file the test writes: pass, fail, fail-test|<step>|<config>|<file>|<test> (a
  * failed step naming one test, as \`pnpm game\` prints it), sleep, wait <ms> (its own tests take that
- * long), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
+ * long), slots <asked> <ms> (a step under the worker lock N2_LOCK_MODULE names), over-once <marker> <ms> (past its budget
+ * once), machine (only the machine failed it: exit 75), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
  * run of the loop is counted), or litter and litter-fail (it leaves a process of a group of its own working in the lane,
  * changes a tracked file and writes an untracked one, then passes or fails). */
 const LOOP = `import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -70,6 +71,33 @@ if (mode.startsWith("lockwait ")) {
   await new Promise((r) => setTimeout(r, Number(wait)));
   if (waits) appendFileSync(waits, "- " + Date.now() + "\\n");
   await new Promise((r) => setTimeout(r, Number(work)));
+}
+if (mode.startsWith("slots ")) {
+  // A step that asks the machine's worker lock (N2_LOCK_MODULE) for <asked> slots as loops/steps.ts runStep does, notes
+  // its wait and its grant, and works <work> ms on all of them, that many times longer on fewer.
+  const [, asked, work] = mode.split(" ");
+  const { withSlots } = await import(process.env.N2_LOCK_MODULE);
+  const waits = process.env.YARD_LOOP_WAITS;
+  if (waits) appendFileSync(waits, "+ " + Date.now() + "\n");
+  await withSlots(Number(asked), async ({ slots }) => {
+    if (waits) appendFileSync(waits, "- " + Date.now() + "\ng " + asked + " " + slots + " " + Date.now() + "\n");
+    console.log("ran on " + slots + " of " + asked + " workers");
+    await new Promise((r) => setTimeout(r, (Number(work) * Number(asked)) / slots));
+  }, { what: "a stage end's tests" });
+}
+if (mode.startsWith("over-once ")) {
+  // Past any budget the first time it runs (it writes <marker>), quick after.
+  const [, marker, ms] = mode.split(" ");
+  if (!existsSync(marker)) {
+    writeFileSync(marker, "");
+    await new Promise((r) => setTimeout(r, Number(ms)));
+  }
+}
+if (mode === "machine") {
+  // \`pnpm game\`'s exit when only the machine failed it (loops/steps.ts MACHINE_EXIT).
+  console.log("FAIL fast tests (245.0 s): Test Files 61 passed (62); Tests 1875 passed");
+  console.log("\npnpm game: 1 of 30 steps FAILED for the machine alone: fast tests (a test worker killed by SIGILL twice, with no failing test) in 400.0 s");
+  process.exit(75);
 }
 if (mode.startsWith("race ")) {
   const [, remote, other, marker] = mode.split(" ");

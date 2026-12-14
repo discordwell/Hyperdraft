@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { ClientPart, Manifest, Part } from "../packages/core/node/manifest.ts";
 import { ManifestError, clientOf, gameArg, gameIds, hasPart, needPart, pathIn, readManifest } from "../packages/core/node/manifest.ts";
 import { withSlots } from "../packages/lock/src/index.ts";
-import { noteGrant, noteWait } from "../packages/lock/src/waits.ts";
+import { noteAlone, noteGrant, noteWait } from "../packages/lock/src/waits.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 
 export const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -24,7 +24,20 @@ export type Step = {
   readonly needs?: Part;
 };
 
-export type Done = { readonly step: Step; readonly ok: boolean; readonly seconds: number; readonly output: string };
+export type Done = {
+  readonly step: Step;
+  readonly ok: boolean;
+  readonly seconds: number;
+  readonly output: string;
+  /** Failed for the machine alone, after a run again alone (rerunUnderLoad): why, said for the stage's end. */
+  readonly machine?: string;
+};
+
+/**
+ * `pnpm game`'s exit when every step that failed failed for the machine alone (a test worker killed by a signal, again
+ * when run alone): a stage's end reads it as the machine's fault, holds the stage and opens no round (harness unit HX).
+ */
+export const MACHINE_EXIT = 75;
 
 /**
  * Runs one step from yard/, its output kept for the report. A step with `slots` waits for them on the machine's worker
@@ -180,6 +193,83 @@ export async function rerunFailures(done: readonly Done[], run: (s: Step) => Pro
   return out;
 }
 
+/** A test worker vitest reports as killed by a signal, and the test files it was running when vitest names them. */
+export type WorkerSignal = { readonly signal: string; readonly files: readonly string[] };
+
+/** Each test worker a vitest output reports killed by a signal ("Worker exited unexpectedly with signal SIGILL during
+ * started state", with " while running test file(s) a, b" when it had begun one). */
+export function workerSignals(output: string): WorkerSignal[] {
+  const text = output.replace(/\x1b\[[0-9;]*m/g, "");
+  return [...text.matchAll(/Worker exited unexpectedly with (?:exit code \d+ )?signal (SIG[A-Z0-9]+) during \w+ state(?: while running test files? ([^\n]+))?/g)].map((m) => ({
+    signal: m[1]!,
+    files: (m[2] ?? "").split(",").map((f) => f.trim()).filter((f) => /\.test\.[cm]?[jt]sx?$/.test(f)),
+  }));
+}
+
+/** The test files a vitest output names in its FAIL lines, whatever else it reports. */
+export function failLines(output: string): string[] {
+  const text = output.replace(/\x1b\[[0-9;]*m/g, "");
+  return [...new Set([...text.matchAll(/^ FAIL\s+(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)\b/gm)].map((m) => m[1]!))];
+}
+
+/** A test file as a vitest step names it, from yard/: read against the step's `--config` folder first, then yard/. */
+export function fromYard(step: Step, file: string, exists: (path: string) => boolean = (p) => existsSync(join(YARD, p))): string {
+  const config = step.args[step.args.indexOf("--config") + 1];
+  const base = step.args.includes("--config") && config !== undefined ? dirname(config) : "";
+  const bare = file.replace(/^\.\//, "");
+  const candidates = [...(base === "" ? [] : [join(base, bare)]), bare];
+  return candidates.find(exists) ?? candidates[0]!;
+}
+
+/**
+ * A stage's end asks of a red step whether the machine or the work failed it (harness unit HX, gap 1). After every
+ * step has run, each failed vitest step is run again alone, once, where the failure can be the machine's: a test worker
+ * killed by a signal with no failing test (the sixth game's T3 end: "Worker exited unexpectedly with signal SIGILL",
+ * 1,875 tests passed, and a round was opened), run again whole at its own width, or only the files vitest names; and
+ * the failing test files the stage did not change (`changed`, paths from the repository's root), each alone on one
+ * worker (the stuck-chunk test that failed under load at the same end and opened a round). A file the stage changed
+ * that fails is the stage's and is not run again; a timeout is run again alone whatever file it is (rerunTimeouts).
+ * A step that passes alone passes, and says so; one whose worker is killed again, with no failing test, is the
+ * machine's (`machine`); any other failure alone stands. The runs alone are noted for the end's budget (noteAlone).
+ */
+export async function rerunUnderLoad(done: readonly Done[], changed: ReadonlySet<string>, run: (s: Step) => Promise<Done> = runStep, exists?: (path: string) => boolean): Promise<Done[]> {
+  const out: Done[] = [];
+  for (const d of done) {
+    if (d.ok || !isVitest(d.step.cmd)) {
+      out.push(d);
+      continue;
+    }
+    const signals = workerSignals(d.output);
+    const failing = failLines(d.output);
+    // A timeout is run again alone whatever file it is; any other failure of a file the stage changed is the stage's.
+    const timedOut = timedOutOnly(d.output) !== null;
+    if (!timedOut && failing.some((f) => changed.has(`yard/${fromYard(d.step, f, exists)}`))) {
+      out.push(d);
+      continue;
+    }
+    if (signals.length === 0 && failing.length === 0) {
+      out.push(d);
+      continue;
+    }
+    const whole = signals.some((x) => x.files.length === 0);
+    const files = [...new Set([...failing, ...signals.flatMap((x) => x.files)])];
+    const why = signals.length > 0 ? `a test worker killed by ${[...new Set(signals.map((x) => x.signal))].join(", ")}` : timedOut ? `${files.join(", ")} timed out under load` : `${files.join(", ")} failed under load and ${files.length === 1 ? "is" : "are"} not the stage's`;
+    const alone: Step = whole
+      ? { ...d.step, name: `${d.step.name}: ${why}, run again whole` }
+      : { ...d.step, name: `${d.step.name}: ${why}, run again alone`, args: aloneArgs(d.step.args, files, d.output), slots: { hold: 1 } };
+    noteAlone("+");
+    const again = await run(alone).finally(() => noteAlone("-"));
+    if (again.ok) {
+      out.push({ ...d, ok: true, output: `${d.output}\n${again.step.name}: passed in ${again.seconds.toFixed(1)} s\n` });
+      continue;
+    }
+    const killedAgain = workerSignals(again.output);
+    const machine = killedAgain.length > 0 && failLines(again.output).length === 0 ? `a test worker killed by ${killedAgain[0]!.signal} twice, with no failing test` : undefined;
+    out.push({ ...d, output: `${d.output}\n${again.step.name}: failed again\n${again.output}`, ...(machine === undefined ? {} : { machine }) });
+  }
+  return out;
+}
+
 /** Vitest's counts, or a command's last line, after a step's name. */
 function summary(d: Done): string {
   const lines = d.output.replace(/\x1b\[[0-9;]*m/g, "").split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
@@ -188,13 +278,15 @@ function summary(d: Done): string {
   return lines.length === 0 ? "" : `: ${lines[lines.length - 1]!.slice(0, 160)}`;
 }
 
-/** Prints the output of each failed step and the total; the exit code. */
+/** Prints the output of each failed step and the total; the exit code: 0, 1, or MACHINE_EXIT when every step that
+ * failed failed for the machine alone. */
 export function finish(title: string, t0: number, done: readonly Done[]): number {
   const failed = done.filter((d) => !d.ok);
   for (const d of failed) console.log(`\n---- ${d.step.name} failed: ${d.step.cmd} ${d.step.args.join(" ")}\n${d.output.trimEnd()}`);
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  console.log(`\n${title}: ${failed.length === 0 ? "ok" : `${failed.length} of ${done.length} steps FAILED`} in ${secs} s`);
-  return failed.length === 0 ? 0 : 1;
+  const machine = failed.length > 0 && failed.every((d) => d.machine !== undefined);
+  console.log(`\n${title}: ${failed.length === 0 ? "ok" : `${failed.length} of ${done.length} steps FAILED${machine ? ` for the machine alone: ${failed.map((d) => `${d.step.name} (${d.machine})`).join("; ")}` : ""}`} in ${secs} s`);
+  return failed.length === 0 ? 0 : machine ? MACHINE_EXIT : 1;
 }
 
 /** The game a loop runs on: `--game <id>` in its arguments (default four-dollars), its manifest read once. */

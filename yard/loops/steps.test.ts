@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lease } from "../packages/lock/src/index.ts";
-import { ALONE_TIMEOUT_TIMES, aloneArgs, failedFiles, rerunFailures, rerunTimeouts, runStep, timedOutOnly, timeoutIn } from "./steps.ts";
+import { ALONE_TIMEOUT_TIMES, MACHINE_EXIT, aloneArgs, failedFiles, finish, fromYard, rerunFailures, rerunTimeouts, rerunUnderLoad, runStep, timedOutOnly, timeoutIn, workerSignals } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 let dir = "";
@@ -128,5 +128,57 @@ describe("yard new's proof: every failed step run again alone", () => {
     expect(d!.ok).toBe(false);
     expect(d!.output).toContain("failed alone too");
     expect(failedFiles("Unhandled Rejection: boom\n FAIL  a.test.ts > x\n")).toBeNull();
+  });
+});
+
+// Harness unit HX, gap 1 (asks T3-worker-crash-is-machine, T3-jobs-starve-a-stage-end): the sixth game's T3 end read
+// "Test Files 61 passed (62); Tests 1875 passed" and one vitest error, a worker that exited on SIGILL, and opened a round;
+// a later end failed the harness's stuck-chunk test under load, read as the game's, and opened another.
+describe("a stage's end: what failed for the machine is run again alone", () => {
+  const step: Step = { name: "fast tests", cmd: "node_modules/.bin/vitest", args: ["run", "--project", "game*", "--maxWorkers=7"], slots: { hold: 7 } };
+  const sigill = " Test Files  61 passed (62)\n      Tests  1875 passed (1891)\n⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯\nError: Worker exited unexpectedly with signal SIGILL during started state\n";
+  const failed = (file: string) => ` FAIL  |game| ${file} > a stuck chunk is stopped\nAssertionError: expected 'done' to be 'stopped'\n`;
+  const yes = () => true;
+
+  it("reads a worker killed by a signal, and the test files it was running when vitest names them", () => {
+    expect(workerSignals(sigill)).toEqual([{ signal: "SIGILL", files: [] }]);
+    expect(workerSignals("Error: Worker exited unexpectedly with signal SIGSEGV during running state while running test files a.test.ts, b/c.test.ts\n")).toEqual([{ signal: "SIGSEGV", files: ["a.test.ts", "b/c.test.ts"] }]);
+    expect(workerSignals(failed("a.test.ts"))).toEqual([]);
+  });
+
+  it("runs a step whose only error is a crashed worker again whole, and it passes when the run does", async () => {
+    const ran: Step[] = [];
+    const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 245, output: sigill }], new Set(), async (s) => (ran.push(s), { step: s, ok: true, seconds: 120, output: "" }), yes);
+    expect(d!.ok).toBe(true);
+    expect(ran.map((s) => [s.name, s.args])).toEqual([["fast tests: a test worker killed by SIGILL, run again whole", step.args]]);
+    expect(d!.output).toContain("run again whole: passed in 120.0 s");
+  });
+
+  it("calls the step the machine's when its worker is killed again with no failing test, and the loop exits 75", async () => {
+    const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 245, output: sigill }], new Set(), async (s) => ({ step: s, ok: false, seconds: 130, output: sigill }), yes);
+    expect([d!.ok, d!.machine]).toEqual([false, "a test worker killed by SIGILL twice, with no failing test"]);
+    expect(finish("pnpm game", 0, [d!, { step: { name: "tsc x", cmd: "tsc", args: [] }, ok: true, seconds: 1, output: "" }])).toBe(MACHINE_EXIT);
+    // A test that fails when it is run again is no machine's: the loop fails as before.
+    const [e] = await rerunUnderLoad([{ step, ok: false, seconds: 245, output: sigill }], new Set(), async (s) => ({ step: s, ok: false, seconds: 130, output: failed("packages/core/test/a.test.ts") }), yes);
+    expect(e!.machine).toBeUndefined();
+    expect(finish("pnpm game", 0, [e!])).toBe(1);
+  });
+
+  it("runs a failing file the stage did not change alone, and leaves one it changed failed without running it", async () => {
+    const ran: Step[] = [];
+    const run = async (s: Step) => (ran.push(s), { step: s, ok: true, seconds: 3, output: "" });
+    const theirs = "packages/discover/test/stuck-chunk.test.ts";
+    const [d] = await rerunUnderLoad([{ step, ok: false, seconds: 140, output: failed(theirs) }], new Set(["yard/games/only-skating/content/cards.ts"]), run, yes);
+    expect(d!.ok).toBe(true);
+    expect(ran.map((s) => s.args)).toEqual([["run", "--project", "game*", "--maxWorkers=1", theirs]]);
+    ran.length = 0;
+    const [e] = await rerunUnderLoad([{ step, ok: false, seconds: 140, output: failed(theirs) }], new Set([`yard/${theirs}`]), run, yes);
+    expect([e!.ok, ran]).toEqual([false, []]);
+  });
+
+  it("reads a file against the step's --config folder first, as the stage's diff names it", () => {
+    const harness: Step = { name: "harness tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/vitest.config.ts"] };
+    expect(fromYard(harness, "jobs.test.ts", (p) => p === "harness/test/jobs.test.ts")).toBe("harness/test/jobs.test.ts");
+    expect(fromYard(step, "packages/core/test/a.test.ts", (p) => p === "packages/core/test/a.test.ts")).toBe("packages/core/test/a.test.ts");
   });
 });

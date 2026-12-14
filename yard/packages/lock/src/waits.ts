@@ -69,3 +69,34 @@ export function grantFactor(text: string): number {
   }
   return Math.min(GRANT_CAP, f);
 }
+
+/**
+ * A loop's run of a step again alone, noted at its start ("a+") and end ("a-"): a crashed test worker, or a test file the
+ * stage did not change that failed under load (loops/steps.ts rerunUnderLoad). That run asks whether the work is at
+ * fault, not how fast it is, so a stage end's budget does not count it (harness unit HX, gap 1).
+ */
+export function noteAlone(mark: "+" | "-", now: number = Date.now()): void {
+  const file = process.env[WAITS_ENV];
+  if (file === undefined || file === "") return;
+  try {
+    appendFileSync(file, `a${mark} ${now}\n`);
+  } catch {
+    // the timer then counts this run against the budget
+  }
+}
+
+/** How long a loop's runs again alone have taken so far, from its waits file's text; one still open counted to `now`. */
+export function aloneMs(text: string, now: number): number {
+  let since: number | null = null;
+  let total = 0;
+  for (const line of text.split("\n")) {
+    const m = /^a([+-]) (\d+)$/.exec(line.trim());
+    if (m === null) continue;
+    if (m[1] === "+") since = Number(m[2]);
+    else if (since !== null) {
+      total += Math.max(0, Number(m[2]) - since);
+      since = null;
+    }
+  }
+  return total + (since === null ? 0 : Math.max(0, now - since));
+}
