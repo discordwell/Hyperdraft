@@ -3628,7 +3628,8 @@ def stormsplitter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 
 def sunspine_lynx_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB: deal damage to each player equal to nonbasic lands they control."""
+    """Players can't gain life; damage can't be prevented; ETB: deal damage to
+    each player equal to nonbasic lands they control."""
     def etb_effect(event: Event, state: GameState) -> list[Event]:
         events: list[Event] = []
         for pid in state.players:
@@ -3653,12 +3654,23 @@ def sunspine_lynx_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def no_gain(event: Event, st: GameState) -> InterceptorResult:
         return InterceptorResult(action=InterceptorAction.PREVENT)
 
-    # "Damage can't be prevented" needs the engine: src/engine/pipeline/core.py
-    # runs every PREVENT interceptor on a DAMAGE event, and no card code can
-    # stop another's (tests/test_mtg_deck_census.py, KNOWN_GAPS).
+    # "Damage can't be prevented." holds for every source's damage: each DAMAGE
+    # event is marked cant_be_prevented, and the pipeline then runs no PREVENT
+    # interceptor on it (MTG-19's half of the contract, src/engine/pipeline/core.py).
+    def any_damage(event: Event, st: GameState) -> bool:
+        return event.type == EventType.DAMAGE and not event.payload.get('cant_be_prevented')
+
+    def unpreventable(event: Event, st: GameState) -> InterceptorResult:
+        marked = event.copy()
+        marked.payload['cant_be_prevented'] = True
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=marked)
+
     return [make_etb_trigger(obj, etb_effect),
             Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
                         priority=InterceptorPriority.PREVENT, filter=life_gain, handler=no_gain,
+                        duration='while_on_battlefield'),
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.TRANSFORM, filter=any_damage, handler=unpreventable,
                         duration='while_on_battlefield')]
 
 

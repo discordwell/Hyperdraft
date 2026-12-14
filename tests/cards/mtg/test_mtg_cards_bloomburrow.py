@@ -269,22 +269,37 @@ def test_stormchasers_talent_makes_otters_and_regrows_a_spell():
 
 
 @card_test(BLB, "Sunspine Lynx", text_sha="d727bb20c0b6686e16c8417e080a29b31d8f81299c8d9ac7c8aede9aea2099d2")
-@covers("Players can't gain life.",
+@covers("Players can't gain life.", "Damage can't be prevented.",
         "When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.")
 def test_sunspine_lynx_punishes_nonbasics_and_stops_life_gain():
+    """"Damage can't be prevented" is checked as the card's half of the contract
+    with MTG-19: every DAMAGE event, from any source, is processed marked
+    cant_be_prevented while Lynx is on the battlefield. That a prevention
+    effect then prevents nothing is MTG-19's PREVENT rule (the integration's
+    end-to-end check)."""
     t = Table()
     t.any_card("Mountain")  # basic: no damage
     for _ in range(2):
         t.any_card("Rockface Village", owner=t.opp)  # nonbasic
+    bear = t.card(*GROUND, owner=t.opp)
     lynx = t.card(BLB, "Sunspine Lynx", ZoneType.HAND)
     with play(t.game):
         t.enter(lynx)
     assert (t.life(), t.life(t.opp)) == (20, 18)
     t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
     assert t.life(t.opp) == 18
+
+    def damage_marks():
+        start = len(t.state.event_log)
+        t.game.emit(Event(type=EventType.DAMAGE, payload={"target": bear.id, "amount": 1, "source": bear.id},
+                          source=bear.id))
+        return [e.payload.get("cant_be_prevented") for e in t.state.event_log[start:] if e.type == EventType.DAMAGE]
+
+    assert damage_marks() == [True]  # another source's damage, too
     t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": lynx.id}))
     t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
     assert t.life(t.opp) == 21  # gone: life can be gained again
+    assert damage_marks() == [None]  # and damage can be prevented again
 
 
 @card_test(BLB, "Keen-Eyed Curator", text_sha="efbf6f06acab8cbde8c842208547ff6940cfd741840e675eac44b3cb34497d1c")
