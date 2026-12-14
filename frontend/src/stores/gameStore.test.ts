@@ -84,3 +84,36 @@ describe('gameStore saved connection', () => {
     startAndLeave();
   });
 });
+
+describe('gameStore auto-pass with lands untapped', () => {
+  const pass = { type: 'PASS' as const, card_id: null, ability_id: null, source_id: null, description: 'Pass priority', requires_targets: false, requires_mana: false };
+  const forestMana = { type: 'ACTIVATE_ABILITY' as const, card_id: null, ability_id: 'mana:0', source_id: 'forest', description: 'Activate Forest: {T}: Add {G}.', requires_targets: false, requires_mana: false };
+
+  function withActions(legal_actions: (typeof pass | typeof forestMana)[]) {
+    useGameStore.setState({
+      playerId: 'p1',
+      gameState: {
+        turn_number: 3, phase: 'PRECOMBAT_MAIN', step: 'MAIN', active_player: 'p1', priority_player: 'p1',
+        players: {}, battlefield: [], stack: [], pending_triggers: [], hand: [], graveyard: {},
+        legal_actions, game_mode: 'mtg',
+      } as never,
+    });
+    useGameStore.getState().setAutoPassMode('no_actions');
+  }
+
+  afterEach(() => useGameStore.setState({ gameState: null }));
+
+  // A guard (it passes at the base): since MTG-7 the server leaves auto-paid mana
+  // actions off a Magic client's list (session.py, `_auto_paid_mana_action`), so a
+  // person holding only untapped lands is sent Pass alone, and "no actions" passes.
+  it('passes in "no actions" mode when the server sends Pass alone', () => {
+    withActions([pass]);
+    expect(useGameStore.getState().hasActionsOtherThanPass()).toBe(false);
+    expect(useGameStore.getState().checkAutoPassConditions()).toEqual({ shouldPass: true });
+  });
+
+  it('does not pass while a land button is on the list, as the base server sent it', () => {
+    withActions([pass, forestMana]);
+    expect(useGameStore.getState().checkAutoPassConditions().shouldPass).toBe(false);
+  });
+});

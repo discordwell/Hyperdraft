@@ -237,3 +237,69 @@ def test_a_face_down_creature_is_not_named():
     texts = _log(session, bot)
     assert texts == ["A face-down card took 1 damage.", "A face-down card died."]
     assert not any("Secret Dragon" in t for t in texts)
+
+
+# ---------------------------------------------------------------------------
+# Mana actions leave the client's list
+# ---------------------------------------------------------------------------
+
+
+def _mana_actions(actions):
+    return [a.ability_id for a in actions if (a.ability_id or "").startswith("mana:")]
+
+
+def test_an_untapped_mountain_and_llanowar_elves_send_no_mana_action():
+    """The person's list holds Pass and no ``mana:`` action; the engine's own
+    list still offers both (auto-pay taps them when a cost needs it)."""
+    from src.cards.foundations import LLANOWAR_ELVES, MOUNTAIN
+
+    async def run():
+        session, game, human, bot = _session()
+        mountain = _put(game, human, "Mountain", card_def=MOUNTAIN)
+        elves = _put(game, human, "Llanowar Elves", card_def=LLANOWAR_ELVES)
+        task = await _priority_loop(session, game, human)
+        engine = game.priority_system.get_legal_actions(human)
+        assert {a.source_id for a in engine if (a.ability_id or "").startswith("mana:")} == {mountain.id, elves.id}
+        sent = session.get_client_state(human).legal_actions
+        assert _mana_actions(sent) == []
+        assert [a.type for a in sent] == ["PASS"]
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_a_mana_action_sent_to_action_is_still_taken():
+    """Off the client's list, a ``mana:`` action is still the engine's: sent
+    to /action it taps the Forest and adds {G}."""
+    from src.engine.mana import ManaType
+
+    async def run():
+        session, game, human, bot = _session()
+        forest = _land(game, human, "Forest")
+        task = await _priority_loop(session, game, human)
+        mana = next(a for a in game.priority_system.get_legal_actions(human) if a.source_id == forest.id)
+        answer = await session.handle_action(_act(human, "ACTIVATE_ABILITY", source_id=forest.id,
+                                                  ability_id=mana.ability_id))
+        assert answer == (True, "")
+        assert forest.state.tapped
+        assert game.mana_system.get_pool(human).get_count(ManaType.GREEN) == 1
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_shock_is_cast_by_auto_pay_with_the_mountain_off_the_list():
+    """A guard: the client's list has no Mountain button, and Shock is still
+    cast and paid by auto-pay tapping the Mountain (it passes at the base)."""
+    from src.cards.foundations import MOUNTAIN, SHOCK
+
+    async def run():
+        session, game, human, bot = _session()
+        mountain = _put(game, human, "Mountain", card_def=MOUNTAIN)
+        shock = _put(game, human, "Shock", ZoneType.HAND, card_def=SHOCK)
+        task = await _priority_loop(session, game, human)
+        assert await session.handle_action(_act(human, "CAST_SPELL", card_id=shock.id)) == (True, "")
+        assert await _asked(session, human, task) == "choice"
+        ok, message, _ = await session.handle_choice(game.get_pending_choice().id, human, [bot])
+        assert ok, message
+        assert mountain.state.tapped and shock.zone == ZoneType.STACK
+        await _stop(task)
+    asyncio.run(run())

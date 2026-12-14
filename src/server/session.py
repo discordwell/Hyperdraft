@@ -589,7 +589,8 @@ class GameSession:
         legal_actions = []
         if player_id == self.game.get_priority_player():
             for action in self.game.priority_system.get_legal_actions(player_id):
-                legal_actions.append(self._serialize_legal_action(action))
+                if not self._auto_paid_mana_action(game_state, action):
+                    legal_actions.append(self._serialize_legal_action(action))
 
         # MTG's combat. Other games' combat managers (Depths) keep no
         # combat_state; their combat goes out in the mode's own fields.
@@ -2377,6 +2378,19 @@ class GameSession:
             source_name=source_name,
             description=trig.description or '',
         )
+
+    def _auto_paid_mana_action(self, game_state: GameState, action: LegalAction) -> bool:
+        """A Magic mana ability whose source auto-pay can tap for a cost.
+
+        The client's list leaves it out: auto-pay taps the source when a cost
+        needs it, so a land is not a button and "pass when I have no actions"
+        works. The engine's list keeps it, and ``/action`` still takes it. A
+        mana ability auto-pay never uses (one that sacrifices its source, such
+        as a Treasure's) stays on the list."""
+        if game_state.game_mode != "mtg" or not (action.ability_id or "").startswith("mana:"):
+            return False
+        source = game_state.objects.get(action.source_id or action.card_id or "")
+        return source is not None and self.game.mana_system.taps_when_paying(source)
 
     def _serialize_legal_action(self, action: LegalAction) -> LegalActionData:
         """Serialize a legal action for the client."""
