@@ -56,8 +56,10 @@ Each on a plant of this seat's; the builders' tests were read and run, not count
    the first stop end while T5 is `gating`, measuring; A1 holds "needs T5"; both T5 and T7 merge, no lane clash, and
    T5's three rounds send no T7 round. A back to T3 reopens T7: in the second case of that file a gate check failing at
    every round of T5 runs its fix ladder out, T5 steps back to T3, and T7 goes to round 2. A tuned card does not:
-   `harness/test/hzck-contract.test.ts` on the third game's own contract (its pack read): its tuning raised leaves the
-   stamp; a hook added to its defining module or a promise reworded moves it, named. Not tried end to end: a T4 round
+   `harness/test/hzck-contract.test.ts` on the fixture game's module as it loads: its tuning raised leaves the stamp; a
+   hook added to its defining module or a promise added moves it, named. (Read first on the third game's own contract,
+   with the same result; the harness's tests may not name a live game, so the plant reads the fixture.) `node
+   harness/jobs/contract.ts` reads all six games' contracts. Not tried end to end: a T4 round
    merging on a game whose contract the dry run can read (its scratch game does not load; A's unit test holds the
    decision, `contractFollows` its call).
 2. **A measured gate is measured in full once.** Held. The same dry-run plant: T5 fails a band
