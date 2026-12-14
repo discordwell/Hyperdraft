@@ -79,6 +79,15 @@ _TYPE_NAMES = {
 }
 
 
+# What an activated ability's target may be (``ActivatedAbility.target_kind``),
+# and the reason a person is given for any other target.
+_ACTIVATION_TARGETS = {
+    "trader_or_player": "Choose a Trader or an opponent",
+    "trader": "Choose a Trader",
+    "fin_trader": "Choose a Trader you control",
+}
+
+
 def _cost_and_type(obj) -> str:
     """A hand card's printed cost and type, for a choice option: "3 Liquidity · Trader"."""
     cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
@@ -681,6 +690,25 @@ class FinanceTurnManager(TurnManager):
         ts.priority_player = None
         ts.step = TurnStep.RESOLVE
 
+    def _activate(self, player_id: str, source_id: str, index: int, targets: list) -> None:
+        """Use the ability ``_activation_refusal`` accepted: tap the source if
+        its cost says so, pay the Liquidity, and resolve at once (no stack,
+        no response window)."""
+        from .activated import record_activation
+
+        obj = self.state.objects[source_id]
+        ability = obj.state.activated_abilities[index]
+        if ability.requires_tap:
+            self._emit(Event(type=EventType.TAP, payload={"object_id": source_id},
+                             source=source_id, controller=player_id))
+        self.state.players[player_id].mana_crystals_available -= self._activation_cost(ability)
+        for ev in ability.effect_fn(obj, self.state, list(targets)) or []:
+            self._emit(ev)
+        record_activation(ability, self.state)
+        if self._is_ai_player(player_id) and self.action_log_handler is not None:
+            self.action_log_handler(player_id, "activate_ability", obj)
+        self._check_game_over()
+
     # ------------------------------------------------------------------
     # Phase 1: PRE_MARKET
     # ------------------------------------------------------------------
@@ -867,6 +895,61 @@ class FinanceTurnManager(TurnManager):
         if attacking and obj.state.summoning_sickness:
             return f"{obj.name} entered this turn"
         return f"{obj.name} cannot {'attack' if attacking else 'block'} this turn"
+
+    def _activation_refusal(self, player_id: str, source_id: Optional[str], index: int,
+                            targets: list) -> Optional[str]:
+        """Why ``player_id`` cannot use ability ``index`` of ``source_id`` on
+        ``targets`` now, in its main step, or None. Read-only.
+
+        Design call (FIN-7): a Trader whose cost taps it waits until it has
+        been its controller's since the turn began, as it does to attack; an
+        Asset or Structure may tap the turn it enters.
+        """
+        obj = self.state.objects.get(source_id) if source_id else None
+        battlefield = self.state.zones.get("battlefield")
+        if obj is None or battlefield is None or source_id not in battlefield.objects or obj.controller != player_id:
+            return f"{self._name(source_id)} is not yours"
+        abilities = obj.state.activated_abilities or []
+        if not 0 <= index < len(abilities):
+            return f"{obj.name} has no such ability"
+        ability = abilities[index]
+        if (ability.sac_self or ability.discard_self or ability.exile_self or ability.counter_removal
+                or ability.additional_cost_plan is not None):
+            return f"{obj.name}'s cost cannot be paid in Finance"
+        if ability.requires_tap and obj.state.tapped:
+            return f"{obj.name} is tapped"
+        if (ability.requires_tap and obj.state.summoning_sickness
+                and CardType.FIN_TRADER in obj.characteristics.types):
+            return f"{obj.name} entered this turn"
+        cost = self._activation_cost(ability)
+        available = self.state.players[player_id].mana_crystals_available
+        if available < cost:
+            return f"Need {cost} Liquidity, you have {available}"
+        if ability.targets_required and not self._activation_target_ok(ability, player_id, targets):
+            return _ACTIVATION_TARGETS.get(ability.target_kind, "Choose a target")
+        return None
+
+    @staticmethod
+    def _activation_cost(ability) -> int:
+        return ability.mana_cost.generic if ability.mana_cost is not None else 0
+
+    def activation_targets(self, ability, player_id: str) -> list[str]:
+        """Every target ``ability`` may take for ``player_id``: the opponent
+        first (where a player may be one), then Traders on the battlefield."""
+        kind = ability.target_kind
+        out = [pid for pid in self.state.players if pid != player_id] if kind == "trader_or_player" else []
+        battlefield = self.state.zones.get("battlefield")
+        for oid in battlefield.objects if battlefield else ():
+            obj = self.state.objects[oid]
+            if CardType.FIN_TRADER in obj.characteristics.types and (kind != "fin_trader" or obj.controller == player_id):
+                out.append(oid)
+        return out
+
+    def _activation_target_ok(self, ability, player_id: str, targets: list) -> bool:
+        first = targets[0] if targets else None
+        while isinstance(first, (list, tuple)):
+            first = first[0] if first else None
+        return first is not None and first in self.activation_targets(ability, player_id)
 
     def _name(self, object_id: Optional[str]) -> str:
         obj = self.state.objects.get(object_id) if object_id else None

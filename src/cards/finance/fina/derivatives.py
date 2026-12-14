@@ -1377,7 +1377,7 @@ IMPLIED_VOLATILITY_SURFACE = make_asset(
 def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def add_leverage(src_obj: GameObject, st: GameState, targets: list) -> list[Event]:
         events: list[Event] = []
-        target_id = targets[0].object_id if targets else None
+        target_id = targets[0] if targets else None
         if not target_id:
             return []
         target = st.objects.get(target_id)
@@ -1397,7 +1397,7 @@ def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Intercept
 
     make_activated_ability(
         obj,
-        cost="{2}, Tap",
+        cost="{2}, {T}",
         effect_fn=add_leverage,
         description="Add 1 Leverage counter to target Trader you control.",
         targets_required=1,

@@ -36,7 +36,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
-from .finance_turn import FinancePhase, FinanceTurnManager, TurnStep, _DEFAULT_HAND_LIMIT
+from .finance_turn import _ACTIVATION_TARGETS, _DEFAULT_HAND_LIMIT, FinancePhase, FinanceTurnManager, TurnStep
 from .types import CardType, Event
 
 Kind = Literal["main", "attack", "block", "respond", "choice"]
@@ -51,13 +51,14 @@ _PASS = ("FIN_PASS_RESPONSE", "pass", "FIN_PASS")
 _END = ("FIN_END_PHASE", "FIN_END_TURN", "end_phase", "end_turn")
 
 # Why an action of another kind is refused at a decision.
+_NOT_YOUR_MAIN = "Abilities are used in your Trading Session or Settlement"
 _WRONG_KIND = {
     "main": {"block": "Nothing is attacking you", "respond": "Nothing to respond to",
              "pass": "Nothing to respond to"},
-    "attack": {},
-    "block": {},
-    "respond": {},
-    "choice": {},
+    "attack": {"activate": _NOT_YOUR_MAIN},
+    "block": {"activate": _NOT_YOUR_MAIN},
+    "respond": {"activate": _NOT_YOUR_MAIN},
+    "choice": {"activate": _NOT_YOUR_MAIN},
 }
 _WAITING = {
     "main": "You cannot do that now",
@@ -161,6 +162,8 @@ def _decision(tm: FinanceTurnManager) -> Optional[FinDecision]:
 # Legal actions
 # ---------------------------------------------------------------------------
 
+_TARGET_REASONS = frozenset(_ACTIVATION_TARGETS.values()) | {"Choose a target"}
+
 CHOICE_CAP = 64
 """At most this many selections are listed for one choice (the heuristic pick first)."""
 
@@ -203,9 +206,39 @@ def _main_actions(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
         _cost, refusal = tm._play_cost(seat, card_id)
         actions.append(FinAction("play", seat, card=card_id, disabled_reason=refusal,
                                  label=f"Play {tm._name(card_id)}"))
+    actions += _activations(tm, seat)
     in_session = tm.fin_turn_state.phase == FinancePhase.TRADING_SESSION
     actions.append(FinAction("end", seat, label="Go to combat" if in_session else "End the turn"))
     return actions
+
+
+def _activations(tm: FinanceTurnManager, seat: str) -> list[FinAction]:
+    """One ``activate`` per (permanent, ability, target) of ``seat``'s; an
+    ability refused whatever its target is listed once, with its reason."""
+    zone = tm.state.zones.get("battlefield")
+    mine = [oid for oid in (zone.objects if zone else ()) if tm.state.objects[oid].controller == seat
+            and tm.state.objects[oid].state.activated_abilities]
+    actions = []
+    for source in _by_name(tm, mine):
+        name = tm._name(source)
+        for index, ability in enumerate(tm.state.objects[source].state.activated_abilities):
+            targets = _by_target(tm, tm.activation_targets(ability, seat)) if ability.targets_required else [None]
+            refusal = tm._activation_refusal(seat, source, index, [targets[0]] if targets and targets[0] else [])
+            if not targets or (refusal is not None and refusal not in _TARGET_REASONS):
+                actions.append(FinAction("activate", seat, card=source, index=index,
+                                         disabled_reason=refusal, label=f"Use {name}"))
+                continue
+            for target in targets:
+                on = "" if target is None else f" on {'opponent' if target in tm.state.players else tm._name(target)}"
+                actions.append(FinAction("activate", seat, card=source, index=index,
+                                         targets=() if target is None else (target,),
+                                         disabled_reason=refusal, label=_words(f"Use {name}{on}")))
+    return actions
+
+
+def _by_target(tm: FinanceTurnManager, ids: list[str]) -> list[str]:
+    players = [pid for pid in ids if pid in tm.state.players]
+    return players + _by_name(tm, [oid for oid in ids if oid not in tm.state.players])
 
 
 def _by_name(tm: FinanceTurnManager, ids) -> list[str]:
@@ -347,7 +380,7 @@ def _check(game, tm: FinanceTurnManager, d: Optional[FinDecision], a: FinAction)
         if a.kind == "end":
             return None, None
         if a.kind == "activate":
-            return "Abilities cannot be activated yet", None
+            return tm._activation_refusal(a.seat, a.card, a.index, _engine_targets(a.targets)), None
     elif d.kind == "attack" and a.kind == "attack":
         named = list(a.attackers)
         twice = next((aid for aid in named if named.count(aid) > 1), None)
@@ -385,6 +418,8 @@ def _take(game, tm: FinanceTurnManager, a: FinAction, prepared: Any) -> None:
     elif a.kind == "declare":
         ts.attackers_declared = list(a.attackers)
         tm._check_game_over()
+    elif a.kind == "activate":
+        tm._activate(a.seat, a.card, a.index, _engine_targets(a.targets))
     elif a.kind == "end":
         tm._end_main()
     elif a.kind == "attack":
