@@ -126,7 +126,7 @@ const check: Check = {
         path: r.shown,
         message: `${Math.round(100 * j.work.unnamed)}% of the health the starter takes off foes is dealt in events that name no card, over the ${Math.round(100 * LIMITS["strength.unnamed"].value)}% the reading allows (strength.unnamed): the measure cannot say which card did that work`,
         row: ROW,
-        fix: "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), then run the measure again",
+        fix: "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), or, for damage several cards made together (a line's landing), each card by its share (its event's `about.shares`), then run the measure again",
       });
     // A card an owner's kept row holds as built is read apart, with its row (ask delve A3-kept-verdict).
     const { faults: held, apart } = keptApart(faults, ctx, ROW);

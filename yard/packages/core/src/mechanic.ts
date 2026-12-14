@@ -30,7 +30,17 @@ export type MechanicRole = "defining" | "risk";
  * enemy, flies the card from its place and moves the place's numbers on the event's own cue; the narration names none
  * of it (the module's `tell` and `say` word it).
  */
-export type MechAbout = { readonly card?: CardUid; readonly block?: number; readonly foe?: EnemyUid };
+export type MechAbout = {
+  readonly card?: CardUid;
+  readonly block?: number;
+  readonly foe?: EnemyUid;
+  /**
+   * The cards that made what the event lands, each by its share (ask only-skating T5-strength-credit: a line's landing
+   * deals damage at the turn's end that no card's play holds). The measures credit the damage that follows the event in
+   * its step to these cards by share; a module that lands damage on its own event names them here.
+   */
+  readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
+};
 
 /**
  * A public event a module emits: logged as `{ e: "mech" }`, and heard by the risk module when the defining module emits
