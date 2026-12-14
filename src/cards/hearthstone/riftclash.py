@@ -372,7 +372,7 @@ MOLTEN_OVERSEER = make_minion(
 
 
 def _cinder_lance_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Resolve Cinder Lance against the chosen enemy minion."""
+    """Resolve Cinder Lance against the highest-Attack enemy minion."""
     if not target_id or target_id not in state.objects:
         return []
     events = [
@@ -404,54 +404,10 @@ def _cinder_lance_resolve(obj: GameObject, state: GameState, target_id: str) -> 
 
 
 def cinder_lance_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:
-    """Deal 3 damage to the chosen enemy minion; on-kill / on-survive branches.
-
-    PendingChoice: caster picks the target. AI preserves the
-    highest-attack pick via ``heuristic_pick``. Humans can pick a 3-HP
-    survivor to bank a Charge, or freeze a heavy threat.
-    """
-    enemies = _enemy_minion_ids(obj, state)
-    if enemies:
-        enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-
-        # Legacy explicit-target path.
-        if _targets:
-            explicit = _targets[0]
-            if isinstance(explicit, dict):
-                explicit = explicit.get('id')
-            if explicit in {m.id for m in enemy_objs}:
-                return _cinder_lance_resolve(obj, state, explicit)
-
-        from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-        best_id = _highest_attack_enemy_minion_id(obj, state)
-        options = [
-            {
-                'id': m.id,
-                'label': getattr(m.card_def, 'name', None) or m.name,
-                'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-            }
-            for m in enemy_objs
-        ]
-
-        def _resolve_handler(choice, selected, st):
-            tid = selected[0] if selected else best_id
-            if isinstance(tid, dict):
-                tid = tid.get('id', best_id)
-            return _cinder_lance_resolve(obj, st, tid)
-
-        return create_choice_and_resolve(
-            state,
-            choice_type='target',
-            player_id=obj.controller,
-            prompt='Choose an enemy minion to scorch with Cinder Lance.',
-            options=options,
-            source_id=obj.id,
-            min_choices=1,
-            max_choices=1,
-            handler=_resolve_handler,
-            heuristic_pick=[best_id],
-        )
+    """Deal 3 damage to the highest-Attack enemy minion; on-kill / on-survive branches."""
+    best_id = _highest_attack_enemy_minion_id(obj, state)
+    if best_id is not None:
+        return _cinder_lance_resolve(obj, state, best_id)
 
     hero = get_enemy_hero_id(obj, state)
     if hero:
@@ -911,56 +867,11 @@ def _ice_shackle_resolve(obj: GameObject, state: GameState, target_id: str) -> l
 
 
 def ice_shackle_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:
-    """Damage and freeze the chosen enemy minion; draw on refreeze.
-
-    PendingChoice: caster picks the target. AI preserves the
-    highest-attack pick. Humans can prioritise an already-frozen minion
-    to bank the draw, or refreeze the minion most likely to swing.
-    """
-    enemies = _enemy_minion_ids(obj, state)
-    if not enemies:
-        return []
-    enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-    if not enemy_objs:
-        return []
-
-    if _targets:
-        explicit = _targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in enemy_objs}:
-            return _ice_shackle_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
+    """Damage and freeze the highest-Attack enemy minion; draw on refreeze."""
     best_id = _highest_attack_enemy_minion_id(obj, state)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best_id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best_id)
-        return _ice_shackle_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to shackle with ice.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best_id],
-    )
+    if best_id is None:
+        return []
+    return _ice_shackle_resolve(obj, state, best_id)
 
 
 ICE_SHACKLE = make_spell(
