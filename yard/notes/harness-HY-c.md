@@ -17,10 +17,12 @@ prints, the screen checks and the art tools. Branch `yard-hy-c` (cut at `ab4cdf0
    final, raw, stand-in or nothing, with each path), the finals no key names (`unclaimed`), and `since`: keys added,
    dropped and renamed (a key gone and one new of the same kind and pose with the same name, else the same subject), keys
    whose words changed, and finals gained and lost. Every path is from the repository's root. It generates no image.
-   Proved on the fixture game `kiln` (`tools/art/test-handoff/repo`, `handoff.test.ts`, 8 tests): every key and none
+   Proved on the fixture game `kiln` (`tools/art/test-handoff/repo`, `handoff.test.ts`, 9 tests): every key and none
    besides, a card id and a foe id renamed with their names kept read as renamed, a place keyed again with its scene
    kept as renamed by subject, a dropped card takes its stage piece with it, finals gained and lost, nothing names the
-   machine's folders, a second run on the same content changes nothing; a scaffold game lists no key.
+   machine's folders, a second run on the same content changes nothing; a scaffold game lists no key; a checkout that
+   does not hold the art run is refused (run in this sparse checkout, it had read all 189 of Last Train's finals as
+   lost).
    Three defects met on the way, each fixed with a test red before:
    - a logo's final (`logo.<id>`, three on Last Train's trunk since LN375) was a name the art check could not place, so
      every art part reading those finals failed with `art.unnamed` (`check/batch.ts`, `check.test.ts`); the art tables
@@ -140,4 +142,22 @@ of it, or its client measures it. 4. Rows at 2 and 1 not reached (listed above).
 
 ## Suites
 
-See the log's last entry for the numbers at the head.
+The code head is the handoff's refusal of a checkout without its art run (after `875d13625`); the box ran the code before it, which that one file changes. On the second machine, two workers, shared:
+
+- at `76edc6205`: `pnpm typecheck` 45 projects clean; the shell 413 of 414 (`test/stage/names.test.ts` read "painted"
+  in my pose-lift test's comment, mended at `de5d60701`, green on the Mac); the client template 10 files, 20 tests;
+  the screen checks 30 files, 264; the story checks and the lint 56 (1 skipped).
+- at `875d13625`: protocol, wiki and core text 66 files, 470; `harness/brief/test` 89 (6 skipped);
+  `harness/test/machine` 59; `harness/test/dryrun` 43; `pnpm yard ledger check` ok. `harness/test` 606 of 614: red
+  only in `live-games.test.ts` (`machine/away-runs.test.ts` names beast and last-train: the base's, builder A's
+  T5-away-runs-live) and `research.test.ts` (no Python picture library there; 19 of 19 alone on the Mac).
+  `harness/intake/test` 140 of 141: `stop/test/story.test.ts` reads pictures (8 of 8 alone on the Mac).
+  `harness/test/stage` 80 of 81: the loaded-machine budget test, which passes alone (52 of 52). `harness/test/lanes-run`
+  55 of 57: `gate-measures.test.ts` passes alone (7 of 7); `machine-halt.test.ts` timed out once more alone (300 s, the
+  box's load near 7), then passed alone (5 of 5): a runner test no file of this unit reaches.
+
+On the Mac, one file at a time, one worker, under the worker lock (each needs Pillow, which the box lacks):
+`tools/art` handoff 9, finals-data 9, finals 34, catalog 18, built 15; `tools/art/check` check 26 (11 skipped), band 3,
+built 12, methods 9, references 13, scenes 9, screens 12 (4 skipped); `packages/sim/test/text-digest.test.ts` 2.
+`pnpm gfx --game stub-frame` green (43 frames, 0 failing; facts of 43 frames at 5 sizes, 26 of 26 plants shown) and
+`pnpm gfx:input --game stub-frame` 58 of 58, the stage contract's four specs among them, served on port 5600.

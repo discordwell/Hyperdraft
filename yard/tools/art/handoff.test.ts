@@ -140,6 +140,14 @@ describe("the art handoff of a game", async () => {
   });
 });
 
+// A checkout that does not hold the art run (a sparse one) read every final as gone: 189 lost on the fourth game.
+describe("the art handoff in a checkout without the art run", () => {
+  it("is refused, saying where the run should be", async () => {
+    const bare = copy([]);
+    await expect(writeHandoff(bare.m, { out: join(bare.root, "out"), at: AT, commit: "ddddddd" })).rejects.toThrow(/^art-runs\/yard-kiln is not on disk in this checkout/);
+  });
+});
+
 describe("the art handoff of a game whose content is the scaffold's", () => {
   it("lists no key, and says why", async () => {
     const top = mkdtempSync(join(tmpdir(), "yard-handoff-"));

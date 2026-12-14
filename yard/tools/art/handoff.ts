@@ -375,6 +375,9 @@ export async function makeHandoff(o: HandoffInput): Promise<Handoff> {
   const { recipe, packet, prompts } = recipeOf(l, o.style);
   const left = scaffoldIn(l.game);
   const scaffold = left.named || left.keys.length > 0;
+  // A checkout that does not hold the art run (a sparse one, or the pictures not pulled) would read every final as gone.
+  const run = join(m.root, m.art?.run ?? "");
+  if (!scaffold && (m.art === undefined || !existsSync(run))) throw new ManifestError(`${m.art?.run ?? "the art run"} is not on disk in this checkout, so no final can be read: pull the art run (git lfs pull, or add art-runs to a sparse checkout), then write the handoff`);
   const finals = new Set(existsSync(paths.finalDir) ? readdirSync(paths.finalDir).filter((f) => IMAGE.test(f)).map((f) => f.replace(IMAGE, "")) : []);
   const found = scaffold ? new Map<string, Found>() : await findKeys(l, o.style, paths, recipe, prompts);
   const enemies = new Set(Object.keys(l.game.content.enemies));
