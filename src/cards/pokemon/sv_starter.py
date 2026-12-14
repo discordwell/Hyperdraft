@@ -649,6 +649,11 @@ def _icy_wind_sleep(attacker, defender_id, state) -> list[Event]:
     return apply_status(defender_id, 'asleep', state) if defender_id else []
 
 
+def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
+    """Heal 30 damage from this Pokemon."""
+    return _potion_resolve(attacker.id, state)
+
+
 # =============================================================================
 # FIRE POKEMON
 # =============================================================================
@@ -834,7 +839,7 @@ VENUSAUR_EX = make_pokemon(
     attacks=[
         {"name": "Razor Leaf", "cost": [{"type": "G", "count": 2}], "damage": 80, "text": ""},
         {"name": "Giant Bloom", "cost": [{"type": "G", "count": 2}, {"type": "C", "count": 2}],
-         "damage": 260, "text": "Heal 30 damage from this Pokemon."},
+         "damage": 260, "text": "Heal 30 damage from this Pokemon.", "after_damage": _giant_bloom_heal},
     ],
     weakness_type=PokemonType.FIRE.value,
     retreat_cost=3,
