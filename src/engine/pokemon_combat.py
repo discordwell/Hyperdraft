@@ -381,20 +381,11 @@ class PokemonCombatManager:
             events.extend(prize_events)
 
         # Owner must promote a new active if the KO'd Pokemon was active,
-        # unless the knockout decided the game (the last Prize was taken):
-        # an open choice would sit on top of the end screen.
+        # unless the knockout decided the game: the last Prize was taken, or
+        # the owner has no Pokemon left in play (an empty Bench). An open
+        # choice would sit on top of the end screen.
         if was_active and not self._game_decided():
-            bench = self.state.zones.get(f"bench_{owner}")
-            if bench and bench.objects and self.state.zones.get(f"active_spot_{owner}"):
-                events.extend(self._promote(owner))
-            else:
-                events.append(Event(
-                    type=EventType.PKM_PROMOTE_ACTIVE,
-                    payload={
-                        'player': owner,
-                        'reason': 'knockout',
-                    },
-                ))
+            events.extend(self._promote(owner))
 
         return events
 
