@@ -68,3 +68,8 @@ A reads this; B builds it first. Say in harness-HY-a.notes.md if a field is want
 - For builder C: core/src/text/render.ts words a relic by `moduleRelicText(game, relic)` where it is not null (before
   `says` and the passives); the shell's study page draws `StudyView.back` (finishing goes back to the stop's choices);
   protocol narrate.ts lossLine names a `by: { src: "module" }` loss by the module's `Mechanic.cause` (T7-pen-source).
+- Census verdicts on the trunk's own results, judged read only with the scaler reading (theory: 4 of last-train's move,
+  none elsewhere): last-train 14 duds to 9 (Runaway Boiler, Firebox Blast, Ash Hopper, Steer Into It, Spark Shower to
+  unread; I missed Steer Into It, the scaler `ram`); only-skating 3 and beast 1 unchanged. Delve has no census result.
+- Box at 9d431363f: typecheck 45 clean; fast tests of my packages 1449 of 1451 (no-ids: "runner" in timing.ts, mended;
+  runlog-read: a 60 s timeout under load, run alone in the final run).
