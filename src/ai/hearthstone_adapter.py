@@ -12,7 +12,8 @@ import random
 from typing import Optional, TYPE_CHECKING
 
 from .engine import AIEngine
-from src.engine.hearthstone_cost import effective_cost, pricing_modifiers, printed_cost, spend_modifiers
+from src.engine.hearthstone_cost import effective_cost, printed_cost
+from src.engine.hearthstone_play import attack, play_card, use_hero_power
 from src.engine.types import ZoneType
 
 if TYPE_CHECKING:
@@ -178,17 +179,15 @@ class HearthstoneAIAdapter:
             if not self._should_continue_playing(game_state, player_id):
                 break
             card_action = self._choose_card_to_play(game_state, player_id, game)
-            if card_action:
-                play_events = await self._execute_card_play(card_action, game_state, game)
-                events.extend(play_events)
-                # Check SBAs after each card play (battlecries may kill minions)
-                if hasattr(game, 'turn_manager') and hasattr(game.turn_manager, '_check_state_based_actions'):
-                    await game.turn_manager._check_state_based_actions()
-                # Stop immediately if someone died mid-turn
-                if game.is_game_over():
-                    return events
-            else:
+            if not card_action:
                 break
+            play_events = await self._execute_card_play(card_action, game_state, game)
+            if not play_events:  # the rule refused the play
+                break
+            events.extend(play_events)
+            # Stop immediately if someone died mid-turn
+            if game.is_game_over():
+                return events
 
         # Hero power phase (use leftover mana for hero power)
         if self._should_use_hero_power(game_state, player_id):
@@ -205,16 +204,14 @@ class HearthstoneAIAdapter:
                 if not self._should_continue_playing(game_state, player_id):
                     break
                 card_action = self._choose_card_to_play(game_state, player_id, game)
-                if card_action:
-                    play_events = await self._execute_card_play(card_action, game_state, game)
-                    events.extend(play_events)
-                    # Check SBAs after each card play
-                    if hasattr(game, 'turn_manager') and hasattr(game.turn_manager, '_check_state_based_actions'):
-                        await game.turn_manager._check_state_based_actions()
-                    if game.is_game_over():
-                        return events
-                else:
+                if not card_action:
                     break
+                play_events = await self._execute_card_play(card_action, game_state, game)
+                if not play_events:  # the rule refused the play
+                    break
+                events.extend(play_events)
+                if game.is_game_over():
+                    return events
 
         # Attack phase
         attack_events = await self._execute_attacks(player_id, game_state, game)
@@ -664,172 +661,10 @@ class HearthstoneAIAdapter:
         return effective_cost(card, player_id, state)
 
     async def _execute_card_play(self, card_action: dict, state: 'GameState', game) -> list['Event']:
-        """Play the chosen card."""
-        from src.engine.types import Event, EventType
-
-        card_id = card_action['card_id']
+        """Play the chosen card at the spell targets this bot chooses; [] when the rule refuses it."""
         card = card_action['card']
-
-        # Move card to battlefield or resolve spell
-        events = []
-
-        player_id = card.owner
-        player = state.players.get(player_id)
-        cost = self._get_mana_cost(card, state, player_id) if player else 0
-        priced = pricing_modifiers(card, player_id, state)
-
-        # Cast the card
-        from src.engine.types import CardType
-
-        from src.engine.types import ZoneType
-
-        if CardType.MINION in card.characteristics.types:
-            # Check board limit BEFORE deducting mana (7 minions max in Hearthstone)
-            if state.game_mode == "hearthstone":
-                battlefield = state.zones.get('battlefield')
-                if battlefield:
-                    minion_count = sum(
-                        1 for oid in battlefield.objects
-                        if oid in state.objects
-                        and state.objects[oid].controller == player_id
-                        and CardType.MINION in state.objects[oid].characteristics.types
-                    )
-                    if minion_count >= 7:
-                        return events
-
-            # Deduct mana after board-full check
-            if player:
-                player.mana_crystals_available -= cost
-
-            # Play minion to battlefield via ZONE_CHANGE event (triggers ETB)
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        elif CardType.SPELL in card.characteristics.types:
-            # Deduct mana
-            if player:
-                player.mana_crystals_available -= cost
-
-            # Emit SPELL_CAST event (triggers "whenever you cast a spell" effects)
-            spell_cast_event = Event(
-                type=EventType.SPELL_CAST,
-                payload={'spell_id': card_id, 'caster': player_id},
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(spell_cast_event)
-            events.append(spell_cast_event)
-
-            # Execute spell effect BEFORE moving to graveyard
-            # Defer SBA checks so AOE damage resolves simultaneously
-            card_def = card.card_def
-            if card_def and hasattr(card_def, 'spell_effect') and card_def.spell_effect:
-                targets_nested = self._choose_spell_targets(card, state, player_id)
-                # Flatten nested target lists: [[id1], [id2]] -> [id1, id2]
-                targets = [t for sublist in targets_nested for t in sublist]
-                effect_events = card_def.spell_effect(card, state, targets)
-                try:
-                    if game.pipeline:
-                        game.pipeline.sba_deferred = True
-                    for ev in effect_events:
-                        if game.pipeline:
-                            game.pipeline.emit(ev)
-                        events.append(ev)
-                finally:
-                    if game.pipeline:
-                        game.pipeline.sba_deferred = False
-                # Single SBA check after all spell damage resolves
-                if hasattr(game, 'turn_manager') and hasattr(game.turn_manager, '_check_state_based_actions'):
-                    await game.turn_manager._check_state_based_actions()
-
-            # Move spell to graveyard AFTER effect resolves
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': f'graveyard_{player_id}',
-                    'to_zone_type': ZoneType.GRAVEYARD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        elif CardType.WEAPON in card.characteristics.types:
-            # Deduct mana
-            if player:
-                player.mana_crystals_available -= cost
-
-            # Play weapon to battlefield (triggers equip interceptor via ZONE_CHANGE)
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        elif CardType.SECRET in card.characteristics.types:
-            # Secrets mirror the weapon branch: hand → battlefield via
-            # ZONE_CHANGE so the secret's setup_interceptor (which is
-            # gated duration='while_on_battlefield') goes live and can
-            # react to opponent actions on the next turn.
-            #
-            # Audit commit 535b7598 surfaced that without this branch the
-            # MINION/WEAPON/SPELL elif chain silently no-ops on SECRET,
-            # so mana was never deducted, hand never decremented, and no
-            # interceptor ever fired — affecting 16 secrets across
-            # Mage/Paladin/Hunter and 3 shipping starter-deck cards.
-            #
-            # NOTE: Real Hearthstone forbids a duplicate active secret
-            # and caps secrets at 5 per player. The legal-action
-            # generator doesn't enforce that today — TODO follow-on.
-            if player:
-                player.mana_crystals_available -= cost
-
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        # Track cards played this turn (for Combo, etc.) and spend the modifiers that priced the card
-        if player:
-            player.cards_played_this_turn += 1
-            spend_modifiers(player, priced)
-
-        return events
+        targets = [t for group in self._choose_spell_targets(card, state, card.owner) for t in group]
+        return play_card(game, card.owner, card_action['card_id'], targets).events
 
     # ─── Board Evaluation ────────────────────────────────────────
 
@@ -1086,7 +921,7 @@ class HearthstoneAIAdapter:
         if not player.hero_power_used and player.hero_power_id:
             hp_obj = state.objects.get(player.hero_power_id)
             if hp_obj:
-                hp_cost = printed_cost(hp_obj) or 2
+                hp_cost = self._get_mana_cost(hp_obj, state, player_id)
                 if available_mana - burn_mana_spent >= hp_cost:
                     hp_text = (hp_obj.card_def.text or '').lower() if hp_obj.card_def else ''
                     hp_dmg = re.search(r'deal\s+(\d+)\s+damage', hp_text)
@@ -1185,7 +1020,7 @@ class HearthstoneAIAdapter:
         if not opponent.hero_power_used and opponent.hero_power_id:
             hp_obj = state.objects.get(opponent.hero_power_id)
             if hp_obj and hp_obj.card_def:
-                hp_cost = printed_cost(hp_obj) or 2
+                hp_cost = self._get_mana_cost(hp_obj, state, opponent_id)
                 if opponent.mana_crystals_available >= hp_cost:
                     hp_text = (hp_obj.card_def.text or '').lower()
                     hp_dmg = re.search(r'deal\s+(\d+)\s+damage', hp_text)
@@ -1448,7 +1283,7 @@ class HearthstoneAIAdapter:
             return False
 
         hp_text = (hp_obj.card_def.text or '').lower()
-        hp_cost = printed_cost(hp_obj) or 2
+        hp_cost = self._get_mana_cost(hp_obj, state, player_id)
         if player.mana_crystals_available < hp_cost:
             return False
 
@@ -1492,7 +1327,7 @@ class HearthstoneAIAdapter:
         if player.hero_power_id:
             hp_obj = state.objects.get(player.hero_power_id)
             if hp_obj:
-                hp_cost = printed_cost(hp_obj) or 2
+                hp_cost = self._get_mana_cost(hp_obj, state, player_id)
         if player.mana_crystals_available < hp_cost:
             return False
 
@@ -1575,41 +1410,8 @@ class HearthstoneAIAdapter:
         return True
 
     async def _use_hero_power(self, player_id: str, state: 'GameState', game) -> list['Event']:
-        """Activate hero power."""
-        from src.engine.types import Event, EventType, EventStatus
-
-        player = state.players.get(player_id)
-        if not player or not player.hero_power_id:
-            return []
-
-        events = []
-
-        # Emit hero power activation event
-        power_event = Event(
-            type=EventType.HERO_POWER_ACTIVATE,
-            payload={'hero_power_id': player.hero_power_id, 'player': player_id},
-            source=player.hero_power_id
-        )
-        if game.pipeline:
-            processed_events = game.pipeline.emit(power_event)
-
-            # Only deduct mana if the hero power event itself wasn't prevented
-            if power_event.status == EventStatus.PREVENTED:
-                return events
-
-            events.extend(processed_events)
-        else:
-            events.append(power_event)
-
-        # Deduct mana after successful activation (use actual cost)
-        hp_cost = 2
-        hp_obj = state.objects.get(player.hero_power_id)
-        if hp_obj:
-            hp_cost = printed_cost(hp_obj) or 2
-        player.mana_crystals_available -= hp_cost
-        player.hero_power_used = True
-
-        return events
+        """Activate hero power; [] when the rule refuses it."""
+        return use_hero_power(game, player_id).events
 
     # ─── Attack Phase ────────────────────────────────────────────
 
@@ -2055,10 +1857,11 @@ class HearthstoneAIAdapter:
         return False
 
     async def _execute_attack(self, attacker_id: str, target_id: str, game) -> list['Event']:
-        """Execute an attack."""
-        if hasattr(game, 'combat_manager') and hasattr(game.combat_manager, 'declare_attack'):
-            return await game.combat_manager.declare_attack(attacker_id, target_id)
-        return []
+        """Execute an attack; [] when the rule refuses it."""
+        attacker = game.state.objects.get(attacker_id)
+        if attacker is None:
+            return []
+        return attack(game, attacker.controller, attacker_id, target_id).events
 
     # ─── Deck Archetype Detection ────────────────────────────────
 

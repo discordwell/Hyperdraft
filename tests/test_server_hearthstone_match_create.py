@@ -372,6 +372,8 @@ def test_hs_end_turn_does_not_clear_next_pending_action_future():
         session._pending_action_future = second_future
         session._pending_player_id = active_player
         session._action_processed_event = second_event
+        # The engine's answer, as the turn manager stores it for the end turn it took.
+        session.game.turn_manager.human_action_result = (True, "Turn ended")
         first_event.set()
 
         success, _ = await asyncio.wait_for(task, timeout=2.0)

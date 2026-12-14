@@ -1,11 +1,10 @@
 """One price for a Hearthstone card, read the same way on every path.
 
-The human path (``HearthstoneTurnManager._execute_human_card_play``), the
-legal list and ``apply_hearthstone_action`` (``hearthstone_legal_actions``)
-and the legacy bot (``HearthstoneAIAdapter``) price a card with
-``effective_cost``. Each takes ``pricing_modifiers`` before the card resolves
-and, once the card is paid for, spends them with ``spend_modifiers``, so a
-modifier the card's own effect writes (Preparation's) is not spent by it.
+Every play and every Hero Power is paid for in ``hearthstone_play``, which
+prices it with ``effective_cost``, takes ``pricing_modifiers`` before it
+resolves and spends them with ``spend_modifiers`` once it is paid for, so a
+modifier the card's own effect writes (Preparation's) is not spent by it. The
+legal list and the legacy bot read the same ``effective_cost``.
 
 The convention. A cost modifier is a dict on ``player.cost_modifiers``:
 
@@ -20,8 +19,8 @@ The convention. A cost modifier is a dict on ``player.cost_modifiers``:
   their player's turn (``HearthstoneTurnManager._run_end_phase``).
 - ``id`` and ``source`` (optional): which card wrote it.
 
-Hero powers are not priced here yet: every path reads their printed cost
-until ``Game.use_hero_power`` pays through ``effective_cost`` (HS-6).
+A Hero Power is priced the same way, by modifiers of type ``HERO_POWER``
+(Rift Conflagration's "Your next Hero Power this turn costs (0)").
 """
 
 from __future__ import annotations

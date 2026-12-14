@@ -389,7 +389,7 @@ def test_object_created_string_abilities_are_keywords():
 
 
 def test_mirror_image_tokens_still_have_taunt():
-    import asyncio
+    from src.engine.hearthstone_play import play_card
 
     from src.cards.hearthstone.hero_powers import HERO_POWERS
     from src.cards.hearthstone.heroes import HEROES
@@ -410,7 +410,7 @@ def test_mirror_image_tokens_still_have_taunt():
         characteristics=MIRROR_IMAGE.characteristics, card_def=MIRROR_IMAGE,
     )
 
-    asyncio.run(game.turn_manager._execute_human_card_play(card.id, mage.id))
+    play_card(game, mage.id, card.id)
 
     images = [
         game.state.objects[oid] for oid in game.state.zones["battlefield"].objects

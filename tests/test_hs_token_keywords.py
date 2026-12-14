@@ -12,13 +12,14 @@ import asyncio
 
 import pytest
 
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
 from src.cards.hearthstone.basic import BLOODFEN_RAPTOR
 from src.cards.hearthstone.hero_powers import HERO_POWERS
 from src.cards.hearthstone.heroes import HEROES
 from src.cards.hearthstone.hunter import UNLEASH_THE_HOUNDS
 from src.cards.hearthstone.mage import MIRROR_IMAGE
 from src.engine.game import Game
-from src.engine.hearthstone_legal_actions import _execute_card_play
+from src.engine.hearthstone_play import play_card
 from src.engine.queries import has_ability
 from src.engine.types import CardType, Event, EventType, ZoneType
 
@@ -64,11 +65,13 @@ def _tokens_named(game: Game, name: str, controller_id: str):
 
 
 async def _play_as_human(game: Game, player_id: str, card_id: str):
-    return await game.turn_manager._execute_human_card_play(card_id, player_id)
+    return play_card(game, player_id, card_id).events
 
 
 async def _play_as_bot(game: Game, player_id: str, card_id: str):
-    return await _execute_card_play(game, player_id, card_id, [])
+    card = game.state.objects[card_id]
+    return await HearthstoneAIAdapter(difficulty="hard")._execute_card_play(
+        {"card_id": card_id, "card": card}, game.state, game)
 
 
 @pytest.mark.parametrize("play", [_play_as_human, _play_as_bot], ids=["human_path", "bot_path"])
