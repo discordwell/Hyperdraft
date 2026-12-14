@@ -22,12 +22,12 @@ depths_adapter.py):
 Spelling notes / deviations from the design doc:
   - The "surface a vessel" event is named ``DEPTHS_SURFACE_VESSEL`` (not
     ``DEPTHS_SURFACE``) so it doesn't collide with the SURFACE turn phase.
-  - Detection persistence is implemented as a duration string on
-    ``ObjectState.detected_until`` (one of ``end_of_turn`` |
-    ``until_leaves`` | ``forever``) plus the ``ObjectState.detected``
-    boolean. Ping decay clears the flag for ``end_of_turn`` durations
-    only. Cards that want permanent detection set ``detected_until``
-    to ``forever``.
+  - Detection is the ``ObjectState.detected`` boolean plus
+    ``ObjectState.detected_until``: ``end_of_turn`` (combat's), the last
+    turn number it lasts through (a card's scan: the next turn),
+    ``until_leaves`` or ``forever``. Every detection is a DEPTHS_DETECT
+    event (``detect_event``) that one handler applies; the Surface phase's
+    end clears what has run out.
   - Mines are kept on the battlefield until they fire; the system
     interceptor that emits ``DEPTHS_MINE_TRIGGER`` follows it with a
     ``DAMAGE`` event and an ``OBJECT_DESTROYED`` for the mine
@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
+from .queries import has_ability
 from .types import (
     CardDefinition,
     CardType,
@@ -525,6 +526,70 @@ def opposing_mines_at(
 def detection_cost(band: DepthBand) -> int:
     """Sonar to detect a Vessel at ``band`` without silent running: 1 + its difficulty."""
     return 1 + DETECTION_DIFFICULTY.get(band, 0)
+
+
+# =============================================================================
+# Detection
+# =============================================================================
+#
+# Every detection is a DEPTHS_DETECT event (``detect_event``), applied by one
+# system handler at REACT, so a prevention (Iron Discipline) stops it. Combat's
+# detection lasts to the end of the turn; a card's (``scan_event``) through the
+# opponent's next turn. The Surface phase's end clears what has run out.
+
+def detect_event(
+    target_id: str,
+    source_id: Optional[str],
+    controller: Optional[str],
+    *,
+    until="end_of_turn",
+    **extra,
+) -> Event:
+    """``controller`` detects the Vessel ``target_id`` until ``until``: ``"end_of_turn"``
+    or the last turn number it lasts through.
+
+    The payload names the Vessel as ``object_id`` and as ``attacker_id``, the
+    key combat's readers use; ``extra`` is added to it.
+    """
+    return Event(
+        type=EventType.DEPTHS_DETECT,
+        payload={"object_id": target_id, "attacker_id": target_id, "until": until, **extra},
+        source=source_id,
+        controller=controller,
+    )
+
+
+def scan_event(state: GameState, target_id: str, source_id: Optional[str], controller: Optional[str]) -> Event:
+    """A card's detection: it lasts through the next turn, the opponent's."""
+    return detect_event(target_id, source_id, controller, until=state.turn_number + 1)
+
+
+def _last_turn_detected(until, turn: int) -> float:
+    """The last turn a detection with ``until`` lasts through, seen on turn ``turn``."""
+    if until is None or until == "end_of_turn":
+        return turn
+    if isinstance(until, int):
+        return until
+    return float("inf")  # "until_leaves", "forever"
+
+
+def raise_detection_cost(state: GameState, player_id: str, amount: int = 1) -> None:
+    """Until the end of this turn, each detection of a Vessel ``player_id``
+    controls costs ``amount`` more Sonar (Sonar Jammer)."""
+    record = getattr(state, "depths_detection_raise", None)
+    if record is None:
+        record = {}
+        state.depths_detection_raise = record
+    turn, raised = record.get(player_id, (state.turn_number, 0))
+    if turn != state.turn_number:
+        raised = 0
+    record[player_id] = (state.turn_number, raised + amount)
+
+
+def detection_cost_raise(state: GameState, player_id: Optional[str]) -> int:
+    """The Sonar ``raise_detection_cost`` adds this turn to detecting ``player_id``'s Vessels."""
+    turn, raised = (getattr(state, "depths_detection_raise", None) or {}).get(player_id, (None, 0))
+    return raised if turn == state.turn_number else 0
 
 
 # =============================================================================
@@ -1056,10 +1121,13 @@ def _install_depths_system_interceptors(game) -> None:
 
       1. Mine triggers — on DEPTHS_DIVE / DEPTHS_SURFACE_VESSEL, check
          for opposing mines at the destination band and fire
-         DEPTHS_MINE_TRIGGER + DAMAGE.
-      2. Sonar Decay — on PHASE_END for the SURFACE phase, clear
-         ``state.detected`` for any vessel whose detection persistence
-         is ``end_of_turn`` and emit DEPTHS_PING_DECAY markers.
+         DEPTHS_MINE_TRIGGER + DAMAGE (+ a detection for a Mine that
+         detects). A Bottom-crawler Vessel sets off no Mine.
+      2. Sonar Decay — on PHASE_END for the SURFACE phase of turn T, clear
+         each detection that lasts no longer than T and emit
+         DEPTHS_PING_DECAY markers.
+      2b. Detection — on DEPTHS_DETECT, mark the Vessel detected until the
+         event's ``until``, never shortening a longer detection.
       3. Charges — on DEPTHS_RESUPPLY, apply its ``tc_gain`` / ``sc_gain``
          up to its ``cap`` (the Dive's turn cap; ``MAX_CHARGE_CAP`` for a card).
       4. depth_band tracking — when a Vessel enters the battlefield via
@@ -1087,6 +1155,9 @@ def _install_depths_system_interceptors(game) -> None:
         if to_band is None:
             to_band = vessel.state.depth_band
         if to_band is None:
+            return InterceptorResult(action=InterceptorAction.PASS)
+
+        if has_ability(vessel, "bottom_crawler", st):
             return InterceptorResult(action=InterceptorAction.PASS)
 
         new_events: list[Event] = []
@@ -1123,6 +1194,8 @@ def _install_depths_system_interceptors(game) -> None:
                 source=mine.id,
                 controller=mine.controller,
             ))
+            if mine.card_def is not None and getattr(mine.card_def, "depths_mine_detects", False):
+                new_events.append(scan_event(st, vessel.id, mine.id, mine.controller))
             # Mines are one-shot — destroy after firing.
             new_events.append(Event(
                 type=EventType.OBJECT_DESTROYED,
@@ -1161,13 +1234,14 @@ def _install_depths_system_interceptors(game) -> None:
         battlefield = st.zones.get("battlefield")
         if not battlefield:
             return InterceptorResult(action=InterceptorAction.PASS)
+        turn = st.turn_number
         for oid in battlefield.objects:
             obj = st.objects.get(oid)
             if not obj or not is_vessel(obj):
                 continue
             if not obj.state.detected:
                 continue
-            if obj.state.detected_until in (None, "end_of_turn"):
+            if _last_turn_detected(obj.state.detected_until, turn) <= turn:
                 obj.state.detected = False
                 obj.state.detected_until = None
                 new_events.append(Event(
@@ -1186,6 +1260,34 @@ def _install_depths_system_interceptors(game) -> None:
         priority=InterceptorPriority.REACT,
         filter=_decay_filter,
         handler=_decay_handler,
+        duration="forever",
+    ))
+
+    # ------------------------------------------------------------------
+    # (2b) Detection: every DEPTHS_DETECT, combat's and each card's
+    # ------------------------------------------------------------------
+    def _detect_filter(event: Event, st: GameState) -> bool:
+        return st.game_mode == "depths" and event.type == EventType.DEPTHS_DETECT
+
+    def _detect_handler(event: Event, st: GameState) -> InterceptorResult:
+        obj = st.objects.get(event.payload.get("object_id") or event.payload.get("attacker_id"))
+        if not obj or not is_vessel(obj):
+            return InterceptorResult(action=InterceptorAction.PASS)
+        until = event.payload.get("until", "end_of_turn")
+        turn = st.turn_number
+        if (not obj.state.detected
+                or _last_turn_detected(until, turn) > _last_turn_detected(obj.state.detected_until, turn)):
+            obj.state.detected_until = until
+        obj.state.detected = True
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(),
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.REACT,
+        filter=_detect_filter,
+        handler=_detect_handler,
         duration="forever",
     ))
 
@@ -1256,6 +1358,23 @@ def _install_depths_system_interceptors(game) -> None:
     def _undetect_filter(event: Event, st: GameState) -> bool:
         return (st.game_mode == "depths"
                 and event.type == EventType.DEPTHS_BECOME_UNDETECTED)
+
+    def _was_detected_handler(event: Event, st: GameState) -> InterceptorResult:
+        # Before anything reacts: say whether the Vessel was detected, which
+        # Silent Service Doctrine reads once it is flipped.
+        obj = st.objects.get(event.payload.get("object_id"))
+        event.payload["was_detected"] = bool(obj is not None and obj.state.detected)
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(),
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.TRANSFORM,
+        filter=_undetect_filter,
+        handler=_was_detected_handler,
+        duration="forever",
+    ))
 
     def _undetect_handler(event: Event, st: GameState) -> InterceptorResult:
         oid = event.payload.get("object_id")

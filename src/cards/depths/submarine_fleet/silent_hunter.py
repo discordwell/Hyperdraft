@@ -14,14 +14,6 @@ the card-shape contract stays consistent across the parallel archetype
 agents.
 
 Engine gaps flagged with ``# TODO:`` comments inline:
-    * Detection-cost-mod cards (Sonar Jammer, Thermocline Cloak's SH
-      cousin, Cold-Cathode Periscope's static detect-mod variant)
-      depend on a ``QUERY_DETECTION_COST`` event the engine doesn't
-      yet expose. The card text stays accurate; the effect_fn stubs
-      to ``[]`` until the query event ships.
-    * Counter-detection (``Failed Ping``) requires a stack/dispatch
-      hook that the depths engine doesn't have yet — the action
-      stubs to a Sonar-drain proxy.
     * "Look at top card of opponent's library" (Hydrophone Operator)
       requires a SCRY/PEEK primitive that the depths engine doesn't
       surface — left as a stub.
@@ -46,6 +38,8 @@ from src.engine.depths import (
     DepthBand,
     charge_event,
     is_vessel,
+    raise_detection_cost,
+    scan_event,
 )
 from src.engine.types import (
     CardDefinition,
@@ -139,22 +133,6 @@ def _make_become_undetected_event(target_id: str, source_id: str, controller: st
         source=source_id,
         controller=controller,
     )
-
-
-def _flip_undetected(state: GameState, target_id: str) -> None:
-    """Mutate the target Vessel's ``state.detected`` flag to False, clearing
-    any persistence marker."""
-    obj = state.objects.get(target_id)
-    if obj is None or not is_vessel(obj):
-        return
-    obj.state.detected = False
-    obj.state.detected_until = None
-    # Drop any duration list set up by mark_detected.
-    if hasattr(obj.state, "detected_durations"):
-        try:
-            obj.state.detected_durations = []
-        except Exception:
-            pass
 
 
 # ---------------------------------------------------------------------------
@@ -354,10 +332,9 @@ ACOUSTIC_DECOY = make_mine(
 # ---------------------------------------------------------------------------
 
 def _sonar_jammer_cast(obj: GameObject, state: GameState) -> list[Event]:
-    # TODO: detection-cost mod requires QUERY_DETECTION_COST event in engine.
-    #       Until then, drain 1 Sonar Charge from each opponent as a proxy
-    #       so the card has *some* tempo impact.
-    return [charge_event(pid, obj.id, sc=-1) for pid in state.players if pid != obj.controller]
+    # Read by depths_combat.detection_cost through depths.detection_cost_raise.
+    raise_detection_cost(state, obj.controller, 1)
+    return []
 
 
 SONAR_JAMMER = make_action(
@@ -369,20 +346,19 @@ SONAR_JAMMER = make_action(
 
 
 # ---------------------------------------------------------------------------
-# 10. Failed Ping — counter detection attempt; opp loses 2 SC
+# 10. Failed Ping — each opponent loses 2 SC. (It printed "counter target
+# detection attempt", which has no moment: Actions resolve in your own main
+# phase, and detections are made on your turn by the other seat.)
 # ---------------------------------------------------------------------------
 
 def _failed_ping_cast(obj: GameObject, state: GameState) -> list[Event]:
-    # TODO: counter-detection requires the engine to surface a stackable
-    #       DEPTHS_DETECT pending check. For now apply the Sonar-drain
-    #       portion of the effect — the counter portion is a no-op.
     return [charge_event(pid, obj.id, sc=-2) for pid in state.players if pid != obj.controller]
 
 
 FAILED_PING = make_action(
     name="Failed Ping",
     cost="{2S}",
-    text="Counter target detection attempt; opponent loses 2 Sonar.",
+    text="Each opponent loses 2 Sonar.",
     cast_effect_fn=_failed_ping_cast,
 )
 
@@ -482,14 +458,15 @@ COLD_CATHODE_PERISCOPE = make_weapon(
 
 def _iron_discipline_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """PREVENT-priority interceptor: vetoes DEPTHS_DETECT against your DEEP
-    vessels."""
+    vessels. Every detection is that event (combat's and each card's), so a
+    prevented one marks nothing and costs nothing."""
     src_id = obj.id
     controller = obj.controller
 
     def _filter(event: Event, st: GameState) -> bool:
         if event.type != EventType.DEPTHS_DETECT:
             return False
-        target_id = event.payload.get("attacker_id") or event.payload.get("target_id")
+        target_id = event.payload.get("object_id") or event.payload.get("attacker_id")
         if not target_id:
             return False
         target = st.objects.get(target_id)
@@ -719,7 +696,6 @@ def _whisper_below_cast(obj: GameObject, state: GameState) -> list[Event]:
     events: list[Event] = []
     if target_id:
         target = state.objects.get(target_id)
-        _flip_undetected(state, target_id)
         events.append(_make_become_undetected_event(target_id, obj.id, obj.controller))
         # Dive 1 band if not already at CRUSH and not Flagship.
         if (target is not None and is_vessel(target)
@@ -760,7 +736,8 @@ def _silent_service_setup(obj: GameObject, state: GameState) -> list[Interceptor
     controller = obj.controller
 
     def _filter(event: Event, st: GameState) -> bool:
-        if event.type != EventType.DEPTHS_BECOME_UNDETECTED:
+        # ``was_detected`` is written by the system before the Vessel is flipped.
+        if event.type != EventType.DEPTHS_BECOME_UNDETECTED or not event.payload.get("was_detected"):
             return False
         target_id = event.payload.get("object_id")
         target = st.objects.get(target_id) if target_id else None
@@ -951,20 +928,7 @@ def _black_sea_veteran_setup(obj: GameObject, state: GameState) -> list[Intercep
         candidates = _opposing_undetected_vessels(st, controller)
         if not candidates:
             return []
-        target = candidates[0]
-        target.state.detected = True
-        target.state.detected_until = "end_of_turn"
-        return [Event(
-            type=EventType.DEPTHS_DETECT,
-            payload={
-                "defender": controller,
-                "attacker_id": target.id,
-                "cost_paid": 0,
-                "reason": "black_sea_veteran_free_detect",
-            },
-            source=src_id,
-            controller=controller,
-        )]
+        return [scan_event(st, candidates[0].id, src_id, controller)]
 
     return [make_crush_dive_trigger(obj, _effect)]
 
@@ -1127,19 +1091,7 @@ def _periscope_sweep_cast(obj: GameObject, state: GameState) -> list[Event]:
     if target is None or not is_vessel(target):
         return events
 
-    target.state.detected = True
-    target.state.detected_until = "end_of_turn"
-    events.append(Event(
-        type=EventType.DEPTHS_DETECT,
-        payload={
-            "defender": obj.controller,
-            "attacker_id": target_id,
-            "cost_paid": 0,
-            "reason": "periscope_sweep",
-        },
-        source=obj.id,
-        controller=obj.controller,
-    ))
+    events.append(scan_event(state, target_id, obj.id, obj.controller))
 
     # Cost check: parse the printed mana cost as a ChargeCost; total <= 3
     # means tap as well.

@@ -51,7 +51,7 @@ from src.cards.depths.submarine_fleet._factories import (
     make_depths_dive_phase_trigger,
     spend_weapon_charge,
 )
-from src.engine.depths import charge_event, is_vessel
+from src.engine.depths import charge_event, is_vessel, scan_event
 
 
 # =============================================================================
@@ -419,8 +419,8 @@ BRIDGE_LOGBOOK = make_doctrine(
 # Actions (12)
 # =============================================================================
 
-# The token Decoy Buoy creates. ``depths_intercept_once`` stands for its
-# printed "can intercept once"; nothing reads it yet (DEP-6).
+# The token Decoy Buoy creates. ``depths_intercept_once`` is its printed "can
+# intercept once": combat marks it when it intercepts and refuses it after.
 DECOY_TOKEN = make_vessel(
     name="Decoy",
     cost=None,
@@ -678,22 +678,7 @@ def _sonar_sweep_cast(obj: GameObject, state: GameState) -> list[Event]:
         band = target.state.depth_band
         if band not in (DepthBand.SURFACE, DepthBand.PERISCOPE):
             continue
-        if target.state.detected:
-            continue
-        # Direct flip + DEPTHS_DETECT marker so triggers fire.
-        target.state.detected = True
-        if not getattr(target.state, "detected_until", None):
-            target.state.detected_until = "end_of_turn"
-        events.append(Event(
-            type=EventType.DEPTHS_DETECT,
-            payload={
-                "object_id": target.id,
-                "controller": obj.controller,
-                "source": "sonar_sweep",
-            },
-            source=obj.id,
-            controller=obj.controller,
-        ))
+        events.append(scan_event(state, target.id, obj.id, obj.controller))
     return events
 
 
