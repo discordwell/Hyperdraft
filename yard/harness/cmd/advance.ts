@@ -93,6 +93,7 @@ import {
   Tx,
   afterGate,
   asksWaitLine,
+  followContract,
   tuningOwner,
   workFor,
   firstRuns,
@@ -116,6 +117,7 @@ import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
 import { asksFull, carryMeasured, measuredLines, recordRead } from "../run/measured.ts";
+import { type ContractParts, contractChanges } from "../jobs/contract.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
 import { packOf, plant } from "../run/blind.ts";
@@ -1111,6 +1113,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       lines.push(...trunk.lines);
       if (!trunk.ok) continue;
     }
+    // A stage that follows a need on the contract alone reads the contract its round launches on (`contractFollows`).
+    if ((g.onContract ?? []).length > 0 && g.lanes.length > 0 && st.part === 0) st.contract = contractIn(o, g.id).at;
     if (st.work[st.part] === "play") lines.push(...(await plantBlindPair(o, dir, g.id, st.round, st.role)));
     launches.push(launchOf(o, dir, run, g.id, st.round, st.part, st.work[st.part]!, st.role, st.why, index!, folder));
     const mine = asksOf(readAsks(dir), g.id);
@@ -1362,6 +1366,7 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     await afterGate(s, t, input(file, e.merged ?? ""));
     carryReferee(dir, o.game, s, t, id, st.round);
     carryMeasured(dir, o.game, s, t, id);
+    contractFollows(o, s, t, id);
     return true;
   }
   // Refused by the machine alone (stage.ts MACHINE_FAULTS): no fix round, for the work was not at fault.
@@ -1382,6 +1387,46 @@ async function measuredGate(o: AdvanceOptions, s: RunState, id: StageId): Promis
   const index = await briefIndex(o.harness);
   const checksAt = (stage: StageId): readonly string[] => (index.checks[stage] ?? []).map((c) => c.id);
   return measuresFor(checksAt(id)).length > 0 ? { ownerOf: (check: string) => tuningOwner(id, check, checksAt, (x) => s.stages[x]!.status === "done") } : null;
+}
+
+/** The mechanic's contract as a stage's lane holds it now (harness/jobs/contract.ts), or null with why. */
+function contractIn(o: AdvanceOptions, id: StageId): { readonly at: { readonly stamp: string; readonly parts: ContractParts } | null; readonly why: string | null } {
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
+  if (!existsSync(join(lane, "harness", "jobs", "contract.ts"))) return { at: null, why: "the lane's harness does not read the contract" };
+  const r = spawnSync(process.execPath, ["harness/jobs/contract.ts", "--game", o.game], { cwd: lane, encoding: "utf8" });
+  try {
+    if (r.status === 0) return { at: JSON.parse(r.stdout.trim().split("\n").at(-1) ?? "null") as { stamp: string; parts: ContractParts }, why: null };
+  } catch {
+    // Read below as unread.
+  }
+  return { at: null, why: (r.stderr || r.stdout || `exit ${String(r.status)}`).trim().split("\n").at(-1)!.slice(0, 200) };
+}
+
+/**
+ * Once a stage merges that others follow on the contract alone (graph.ts `onContract`: the slice follows the mechanic in
+ * text): each such stage that has run goes round again when the merged contract is not the one its round launched on,
+ * naming what changed, and stands when it is (LN381: a tuned or new card reaches the screen as content). A contract
+ * either side could not read sends it round, as before.
+ */
+function contractFollows(o: AdvanceOptions, s: RunState, t: Tx, id: StageId): void {
+  const followers = STAGES.filter((g) => (g.onContract ?? []).includes(id)).map((g) => g.id).filter((x) => {
+    const st = s.stages[x]!;
+    return st.started !== null && st.status !== "pending" && st.status !== "held";
+  });
+  if (followers.length === 0) return;
+  const now = contractIn(o, id);
+  const round = s.stages[id]!.round;
+  for (const x of followers) {
+    const was = s.stages[x]!.contract ?? null;
+    const before = was as { stamp: string; parts: ContractParts } | null;
+    if (now.at !== null && before !== null && before.stamp === now.at.stamp) {
+      t.log("listed", `contract-kept|${x}|${id}|r${round}`, { stage: x, by: id, round, what: `${id} round ${round} changed neither the plan's promises nor the modules' contract: ${x} stands, and a tuned or new card reaches it as content` });
+      continue;
+    }
+    const what = now.at !== null && before !== null ? contractChanges(before.parts, now.at.parts).join(", ") : null;
+    const why = what !== null ? `${id} round ${round} changed ${what || "the mechanic's contract"}: the screen follows the core mechanic (LN381)` : `${id} round ${round} merged and the mechanic's contract could not be read on both sides (${now.why ?? `${x}'s round launched before it was read`}): ${x} follows, as before`;
+    followContract(s, t, x, why);
+  }
 }
 
 /** The asks a stage held for the harness still waits on (`AsksWait.asks`): those filed and open. */

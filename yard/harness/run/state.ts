@@ -118,6 +118,11 @@ export type StageState = {
   listed: Listed;
   /** What its gate's measuring made and carried, for a stage whose gate reads a job's measures (`Measured`). */
   measured?: Measured | null;
+  /**
+   * For a stage that follows a need only on a change of the core mechanic (graph.ts `onContract`): the mechanic's
+   * contract its round launched on (harness/jobs/contract.ts), or null when it could not be read.
+   */
+  contract?: { readonly stamp: string; readonly parts: unknown } | null;
 };
 
 /**
@@ -802,6 +807,14 @@ function backRole(s: RunState, id: StageId): "again" | "following" | null {
   if (b === undefined) return null;
   const st = s.stages[id]!;
   return b.how === "again" && st.round === b.round && st.started === null ? "again" : "following";
+}
+
+/**
+ * A need of a stage that follows it on the contract alone (graph.ts `onContract`) changed the core mechanic: the stage
+ * and every stage after it go round again, as a step back sends them (LN381).
+ */
+export function followContract(s: RunState, tx: Tx, id: StageId, why: string): void {
+  reopen(s, tx, [id, ...dependentsOf(id)], why);
 }
 
 /** Stages whose input changed go round again. A stage that has not yet run is left as it is. */
