@@ -28,7 +28,11 @@ this turn, and passes or ends the turn when none is left:
 Determinism: the recorder runs in its own interpreter with
 ``PYTHONHASHSEED=0``, the global ``random`` seeded, ``state.rng_seed`` set
 before any deck is shuffled, and ``uuid.uuid4`` drawing from a seeded RNG (so
-play that orders by id is the same each run). Ids are then renumbered by the
+play that orders by id is the same each run). Only the game's own code
+(``src``) draws from that RNG; any other caller of ``uuid4`` draws from a second
+one, so a package that draws ids (``opentelemetry``, which newer ``fastapi``
+imports, draws 6 at import) cannot move the game's ids, and the game is the
+same on every machine. Ids are then renumbered by the
 rule of PLAN section 2.1 (``src.ai.core.fork.renumber``). Wall-clock values are written as
 ``<t>``; ``BLANKED`` names each field. An empty ``mode_state`` is dropped so
 snapshots stay comparable with the ones recorded before that field existed.
@@ -81,14 +85,20 @@ _SETTLE_TIMEOUT_S = 180.0
 # ---------------------------------------------------------------------------
 
 def seed_ids(seed: int) -> None:
-    """Make ``uuid.uuid4`` draw from a seeded RNG.
+    """Make ``uuid.uuid4`` draw from seeded RNGs: one for the game's code, one for everything else.
 
     Must run before ``src`` is imported: ``src.engine.types`` and
     ``src.server.session`` bind ``uuid4`` with ``from uuid import uuid4``.
+    A caller outside ``src`` (a library, at import or at use) draws from its
+    own stream, so how many ids an installed package draws never shifts the
+    ids the game deals by.
     """
-    rng = random.Random(f"uuid4:{seed}")
+    game = random.Random(f"uuid4:{seed}")
+    other = random.Random(f"uuid4-other:{seed}")
 
     def _uuid4() -> uuid.UUID:
+        caller = sys._getframe(1).f_globals.get("__name__", "")
+        rng = game if caller == "src" or caller.startswith("src.") else other
         return uuid.UUID(int=rng.getrandbits(128), version=4)
 
     uuid.uuid4 = _uuid4  # type: ignore[assignment]

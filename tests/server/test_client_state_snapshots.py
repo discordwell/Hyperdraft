@@ -15,6 +15,10 @@ the client sees, or to how a game plays, is deliberate, re-record that mode::
 
 import asyncio
 import enum
+import json
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -39,6 +43,37 @@ def test_client_state_matches_recording(mode):
     assert len(actual) == len(expected["snapshots"]), (
         f"{mode}: {len(actual)} snapshots recorded, {len(expected['snapshots'])} expected"
     )
+
+
+# The recorder's own entry point with 6 uuid4 draws from outside ``src`` between
+# seeding the ids and the game: what ``opentelemetry`` draws when a newer
+# ``fastapi`` imports it, which moved four recorded games on the Linux suite box.
+_PACKAGE_DRAWS_IDS = """
+import sys, uuid
+from tests.server import snapshot_recorder as recorder
+seeded = recorder.seed_ids
+def seed_then_draw(seed):
+    seeded(seed)
+    for _ in range(6):
+        uuid.uuid4()
+recorder.seed_ids = seed_then_draw
+sys.exit(recorder.main(sys.argv[1:]))
+"""
+
+
+def test_a_package_that_draws_ids_does_not_move_the_recorded_game(tmp_path):
+    """Clankers deals by a hash of each seat's id, so a shifted id stream changes its first hand."""
+    plain = recorder.record("clankers")
+    out = tmp_path / "clankers.json"
+    run = subprocess.run(
+        [sys.executable, "-c", _PACKAGE_DRAWS_IDS, "clankers", "--out", str(out)],
+        cwd=str(recorder.REPO_ROOT), capture_output=True, text=True, timeout=900,
+        env=dict(os.environ, PYTHONHASHSEED="0", PYTHONPATH=str(recorder.REPO_ROOT)),
+    )
+    assert run.returncode == 0, run.stderr[-4000:]
+    drawn = json.loads(out.read_text())["snapshots"]
+
+    assert recorder.first_difference(plain, drawn) is None
 
 
 def test_renumber_follows_the_id_rule():
