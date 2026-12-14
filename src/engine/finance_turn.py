@@ -348,11 +348,16 @@ class FinanceTurnManager(TurnManager):
                     self.state.turn_data.pop(f"short_sell_bonus_counters_{obj_id}", None)
 
         # Untap all Traders (and other tapped permanents) controlled by player.
+        # A frozen one (Bandwidth Predator) stays tapped through this one
+        # Pre-Market, and is no longer frozen.
         battlefield = self.state.zones.get("battlefield")
         if battlefield:
             for obj_id in list(battlefield.objects):
                 obj = self.state.objects.get(obj_id)
                 if obj is None or obj.controller != player_id:
+                    continue
+                if obj.state.frozen:
+                    obj.state.frozen = False
                     continue
                 if not getattr(obj.state, "tapped", False):
                     continue

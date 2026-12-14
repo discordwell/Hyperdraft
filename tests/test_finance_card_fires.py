@@ -383,3 +383,109 @@ def test_direct_market_access_lasts_while_it_is_in_play():
     life = t.opp.life
     t.turn(t.owner)
     assert life - t.opp.life == 4
+
+
+# ---------------------------------------------------------------------------
+# Unblocked damage to Capital Reserve, and Bandwidth Predator's freeze
+# ---------------------------------------------------------------------------
+
+def _hand(t, player) -> int:
+    return len(t.zone_ids("hand", player))
+
+
+@pytest.mark.parametrize("blocked", [False, True], ids=["unblocked", "blocked"])
+def test_front_running_algo_draws_on_an_unblocked_hit(blocked):
+    """Front-Running Algo: "When this deals unblocked damage to Capital
+    Reserve, draw a card." """
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Front-Running Algo",),
+                          opp_floor=("Order Router",))
+    algo, router = floors[t.owner.id][0], floors[t.opp.id][0]
+    _seat(t, t.owner, attack=[algo.id])
+    _seat(t, t.opp, block={algo.id: router.id} if blocked else None)
+    hand = _hand(t, t.owner)
+
+    t.turn(t.owner)
+
+    # Research draws 1 and the seat plays nothing; the hit draws 1 more.
+    assert _hand(t, t.owner) == hand + 1 + (0 if blocked else 1)
+
+
+@pytest.mark.parametrize("alone", [True, False], ids=["alone", "with another"])
+def test_latency_arbitrageur_deals_one_more_attacking_alone(alone):
+    """Latency Arbitrageur (3/2): "When this attacks alone and deals unblocked
+    damage, it deals 1 additional damage." Alone: 3 + 3 + 1. With Tick Sniper:
+    3, plus the Sniper's 2."""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Latency Arbitrageur", "Tick Sniper"))
+    arb, sniper = floors[t.owner.id]
+    _seat(t, t.owner, attack=[arb.id] if alone else [arb.id, sniper.id])
+    life = t.opp.life
+
+    t.turn(t.owner)
+
+    assert life - t.opp.life == (7 if alone else 3 + 2)
+
+
+@pytest.mark.parametrize("alone", [True, False], ids=["alone", "with another"])
+def test_fill_or_kill_executor_gains_two_liquidity_alone_and_unblocked(alone):
+    """Fill-or-Kill Executor: "When this attacks alone and is not blocked,
+    gain 2 Liquidity this turn." The owner has 5 of 5 at the attack."""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Fill-or-Kill Executor", "Tick Sniper"))
+    executor, sniper = floors[t.owner.id]
+    seat = _seat(t, t.owner, attack=[executor.id] if alone else [executor.id, sniper.id])
+
+    t.turn(t.owner)
+
+    settlement = seat.seen[-1]  # the first play decision after combat
+    assert settlement["liquidity"][t.owner.id] == 5 + (2 if alone else 0)
+
+
+def test_a_trader_bandwidth_predator_damaged_stays_tapped_through_one_pre_market():
+    """Bandwidth Predator: "When this deals damage to a Trader, that Trader does
+    not untap next Pre-Market." It attacks with Tick Sniper, Risk Manager
+    blocks it and takes damage, and is tapped (as if it had attacked): it stays
+    tapped at its controller's next Pre-Market and untaps at the one after."""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Bandwidth Predator", "Tick Sniper"),
+                          opp_floor=("Risk Manager",))
+    predator, sniper = floors[t.owner.id]
+    manager = floors[t.opp.id][0]
+    _seat(t, t.owner, attack=[predator.id, sniper.id])
+    _seat(t, t.opp, block={predator.id: manager.id})
+
+    t.turn(t.owner)
+    assert manager.state.damage == 1  # 2 power, Risk Manager prevents 1 as it blocks
+    manager.state.tapped = True
+
+    t.turn(t.opp)
+    assert manager.state.tapped
+    _seat(t, t.owner)
+    t.turn(t.owner)
+    t.turn(t.opp)
+    assert not manager.state.tapped
+
+
+def test_co_location_master_cycle_draws_when_it_hits_alone():
+    """Co-Location Master Cycle: "When this attacks alone and damages a Capital
+    Reserve, draw a card." (No served deck holds it; it shares the trigger.)"""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Co-Location Master Cycle",))
+    cycle = floors[t.owner.id][0]
+    _seat(t, t.owner, attack=[cycle.id])
+    hand = _hand(t, t.owner)
+
+    t.turn(t.owner)
+
+    assert _hand(t, t.owner) == hand + 1 + 1
+
+
+def test_covered_call_gains_one_when_its_trader_hits_unblocked():
+    """Covered Call: "Attach to a Trader: it gets +1/+0 and, when it attacks
+    unblocked, gain 1 Liquidity." (No served deck holds it.) Played this turn,
+    it attaches to Market Maker, which then attacks."""
+    t, call, floors = _table(order="Covered Call", owner_floor=("Market Maker",))
+    maker = floors[t.owner.id][0]
+    seat = _seat(t, t.owner, plays=[call.id], attack=[maker.id])
+
+    t.turn(t.owner)
+
+    assert call.state.attached_to == maker.id
+    before, after = seat.seen[1], seat.seen[-1]  # after the play; the first decision after combat
+    assert after["liquidity"][t.owner.id] == before["liquidity"][t.owner.id] + 1

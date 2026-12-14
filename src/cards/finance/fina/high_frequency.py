@@ -63,6 +63,44 @@ def _make_alpha_strike_setup(power_mod: int = 3):
     return setup
 
 
+def _unblocked_hit_trigger(obj: GameObject, effect, *, alone: bool = False) -> Interceptor:
+    """A trigger for "when this deals unblocked damage to Capital Reserve".
+
+    Unblocked combat damage reaches a player as a LIFE_CHANGE whose reason is
+    ``finance_combat_unblocked`` and whose source is the attacker
+    (``FinanceCombatManager.resolve_combat_damage``). With ``alone``, only
+    when this Trader is its controller's only attacker. ``effect(event,
+    state)`` returns the events to emit.
+    """
+    def _filter(event: Event, state: GameState) -> bool:
+        return (event.type == EventType.LIFE_CHANGE
+                and event.payload.get("reason") == "finance_combat_unblocked"
+                and event.source == obj.id
+                and (not alone or count_attacking_traders(obj.controller, state) == 1))
+
+    def _handler(event: Event, state: GameState) -> InterceptorResult:
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=effect(event, state))
+
+    icp = Interceptor(
+        id=new_id(),
+        source=obj.id,
+        controller=obj.controller,
+        priority=InterceptorPriority.REACT,
+        filter=_filter,
+        handler=_handler,
+        duration="while_on_battlefield",
+    )
+    icp.is_triggered_ability = True
+    icp.effect_fn = effect
+    return icp
+
+
+def _draw_one(obj: GameObject):
+    def effect(event: Event, state: GameState) -> list[Event]:
+        return [Event(type=EventType.DRAW, payload={"player": obj.controller, "count": 1}, source=obj.id)]
+    return effect
+
+
 def _make_phase_start_trigger(phase_name: str, effect_fn_inner, *, controller_only: bool = True):
     """
     Return a setup_interceptors function that fires effect_fn_inner on
@@ -187,40 +225,7 @@ def _front_running_algo_setup(obj: GameObject, state: GameState) -> list[Interce
     def attack_fn(event: Event, state: GameState) -> list[Event]:
         return alpha_strike_bonus(obj, state)
 
-    # The draw-on-unblocked-damage effect listens for DAMAGE events where
-    # the source is this Trader and the target is a player (Capital Reserve).
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.DAMAGE:
-            return False
-        return (event.payload.get("source") == obj.id
-                and event.payload.get("target_player") is not None)
-
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "amount": 1},
-                source=obj.id,
-            )],
-        )
-
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: [Event(
-        type=EventType.DRAW,
-        payload={"player": obj.controller, "amount": 1},
-        source=obj.id,
-    )]
-    return [make_attack_trigger(obj, attack_fn), dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), _unblocked_hit_trigger(obj, _draw_one(obj))]
 
 
 FRONT_RUNNING_ALGO = make_trader(
@@ -293,39 +298,17 @@ def _latency_arbitrageur_setup(obj: GameObject, state: GameState) -> list[Interc
     def attack_fn(event: Event, state: GameState) -> list[Event]:
         return alpha_strike_bonus(obj, state)
 
-    # Listen for unblocked damage to player — deal +1 more.
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.DAMAGE
-                and event.payload.get("source") == obj.id
-                and event.payload.get("target_player") is not None)
+    def one_more(event: Event, state: GameState) -> list[Event]:
+        # Not "finance_combat_unblocked", so it does not trigger itself.
+        return [Event(
+            type=EventType.LIFE_CHANGE,
+            payload={"player": event.payload.get("player"), "amount": -1,
+                     "source": obj.id, "reason": "latency_arbitrageur"},
+            source=obj.id,
+            controller=obj.controller,
+        )]
 
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        target_player = event.payload.get("target_player")
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.LIFE_CHANGE,
-                payload={"player": target_player, "amount": -1},
-                source=obj.id,
-            )],
-        )
-
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: [Event(
-        type=EventType.LIFE_CHANGE,
-        payload={"player": ev.payload.get("target_player"), "amount": -1},
-        source=obj.id,
-    )]
-    return [make_attack_trigger(obj, attack_fn), dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), _unblocked_hit_trigger(obj, one_more, alone=True)]
 
 
 LATENCY_ARBITRAGEUR = make_trader(
@@ -438,27 +421,11 @@ def _fill_or_kill_executor_setup(obj: GameObject, state: GameState) -> list[Inte
     def attack_fn(event: Event, state: GameState) -> list[Event]:
         return alpha_strike_bonus(obj, state)
 
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.DAMAGE
-                and event.payload.get("source") == obj.id
-                and event.payload.get("target_player") is not None)
-
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
+    def gain(event: Event, state: GameState) -> list[Event]:
         gain_liquidity_this_turn(state, obj.controller, 2)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
+        return []
 
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: []
-    return [make_attack_trigger(obj, attack_fn), dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), _unblocked_hit_trigger(obj, gain, alone=True)]
 
 
 FILL_OR_KILL_EXECUTOR = make_trader(
@@ -515,13 +482,16 @@ def _bandwidth_predator_setup(obj: GameObject, state: GameState) -> list[Interce
         return (target_obj is not None
                 and CardType.FIN_TRADER in target_obj.characteristics.types)
 
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        target_id = event.payload.get("target")
-        # Mark the target as frozen (won't untap next pre-market).
-        target_obj = state.objects.get(target_id)
+    def freeze(event: Event, state: GameState) -> list[Event]:
+        # The target stays tapped through its controller's next Pre-Market
+        # (FinanceTurnManager._run_pre_market reads and clears ``frozen``).
+        target_obj = state.objects.get(event.payload.get("target"))
         if target_obj is not None:
             target_obj.state.frozen = True
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
+        return []
+
+    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=freeze(event, state))
 
     dmg_icp = Interceptor(
         id=new_id(),
@@ -532,8 +502,10 @@ def _bandwidth_predator_setup(obj: GameObject, state: GameState) -> list[Interce
         handler=dmg_handler,
         duration="while_on_battlefield",
     )
+    # The pipeline runs a triggered ability's effect_fn, not its handler; an
+    # effect_fn that returned [] is why ``frozen`` was never set.
     dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: []
+    dmg_icp.effect_fn = freeze
     return [make_attack_trigger(obj, attack_fn), dmg_icp]
 
 
@@ -2335,25 +2307,6 @@ def _co_location_master_cycle_setup(obj: GameObject, state: GameState) -> list[I
             )],
         )
 
-    def dmg_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.DAMAGE:
-            return False
-        if event.payload.get("source") != obj.id:
-            return False
-        return event.payload.get("target_player") is not None
-
-    def dmg_handler(event: Event, state: GameState) -> InterceptorResult:
-        if count_attacking_traders(obj.controller, state) != 1:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "amount": 1},
-                source=obj.id,
-            )],
-        )
-
     cast_icp = Interceptor(
         id=new_id(),
         source=obj.id,
@@ -2371,23 +2324,8 @@ def _co_location_master_cycle_setup(obj: GameObject, state: GameState) -> list[I
         source=obj.id,
     )]
 
-    dmg_icp = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=dmg_filter,
-        handler=dmg_handler,
-        duration="while_on_battlefield",
-    )
-    dmg_icp.is_triggered_ability = True
-    dmg_icp.effect_fn = lambda ev, st: (
-        [Event(type=EventType.DRAW,
-               payload={"player": obj.controller, "amount": 1},
-               source=obj.id)]
-        if count_attacking_traders(obj.controller, st) == 1 else []
-    )
-    return [make_attack_trigger(obj, attack_fn), cast_icp, dmg_icp]
+    return [make_attack_trigger(obj, attack_fn), cast_icp,
+            _unblocked_hit_trigger(obj, _draw_one(obj), alone=True)]
 
 
 CO_LOCATION_MASTER_CYCLE = make_trader(

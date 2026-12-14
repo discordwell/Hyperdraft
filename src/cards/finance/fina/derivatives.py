@@ -1953,24 +1953,20 @@ def _covered_call_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             transformed_event=new_event,
         )
 
-    # REACT on DAMAGE event where source is the host Trader and target is a player
-    # (unblocked damage = direct to player)
+    # Unblocked combat damage reaches the player as a LIFE_CHANGE whose reason
+    # is finance_combat_unblocked and whose source is the attacker.
     def unblocked_filter(event: Event, state: GameState) -> bool:
         host_id = obj.state.attached_to
         return (
-            event.type == EventType.DAMAGE
+            event.type == EventType.LIFE_CHANGE
             and host_id is not None
-            and event.payload.get("source") == host_id
-            and event.payload.get("target") in (state.players if hasattr(state, "players") else {})
+            and event.payload.get("reason") == "finance_combat_unblocked"
+            and event.source == host_id
         )
 
     def unblocked_effect(event: Event, state: GameState) -> InterceptorResult:
         gain_liquidity_this_turn(state, obj.controller, 1)
         return InterceptorResult(action=InterceptorAction.PASS)
-
-    # Alternative: listen to ATTACK_DECLARED on host and check is_unblocked
-    # For now use a simpler PHASE_based approach — RECONCILE TODO: tie to
-    # unblocked-attack confirmation event when available in engine.
 
     return [
         Interceptor(
