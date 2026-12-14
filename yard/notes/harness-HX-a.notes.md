@@ -116,3 +116,12 @@ the theory said. The fake-ssh test (harness/test/machine/away.test.ts) plays a l
 - The box's, not the code's: research tests (no /usr/share/dict/words there: green here, 19 of 19); stop/story test
   (pictures are pointers there: green here); bind.test.ts and runs.test.ts hook timeouts under the box's load (bind
   green here alone); stage.test.ts afterAll saw another seat's worktree appear in the box's shared repository.
+
+### 2026-12-14 ~10:00 UTC: the last trunk merge
+
+The trunk brought the session's own runner change (`fb495e896`: a gate's measures job named by a stamp, no trunk merge
+under a running job) and the sixth game's T4 lane merge. It merged with no conflict. At `fcefbddf1` on the box:
+typecheck 45 clean; gate-measures, machine-hold, machine-halt and asks-hold 17 of 17; jobs, progress, job-start and
+open-asks 75 of 75; ledger ok. The third game's running gate job (started by the trunk's runner) writes its progress
+inside its chunks' folder, which `jobProgressAt` reads. No process of this seat is left on either machine; the box keeps
+`wt/hx-a`, `wt/hx-a2`, `wt/measure-stub` and `runs|jobs/stub` of the proofs, all under its root.
