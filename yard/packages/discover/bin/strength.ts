@@ -1,6 +1,6 @@
 // pnpm discover:strength --game <id>|<module>#<export> [--regular] [--out FILE] [--workers N] [--seed N]
 //                        [--fights N] [--drafts N] [--draft-size N] [--keep N] [--beam N] [--cards a,b] [--cache DIR] [--no-cache]
-//                        [--summary FILE] [--cause FILE] [--cause-fights N] [--reward-fights N] [--no-reward-work]
+//                        [--summary FILE] [--cause FILE] [--cause-fights N] [--reward-fights N] [--no-reward-work] [--full]
 //
 // Each reward card is also read in the starter with one copy added, on the gauntlet's first --reward-fights fights (30
 // by default), its work judged as a starter card's (HQ's not-built 1); --no-reward-work skips it.
@@ -17,6 +17,11 @@
 // arm holds its slots of the machine's worker lock; results are kept in the cache folder (default beside FILE), so a
 // stopped measure starts again where it was. --seed picks the fights' shuffles and the drafts: 1 is the dev pool, 2 the
 // confirm pool.
+//
+// Changed only (harness unit HZ-b, LN378; src/fight-standing.ts): each fight is kept by the cards its deck holds and its
+// case, not by the whole content, so after a fix round only the fights of the changed cards and cases are played; the
+// result says which cards it made again and why (`making`). `--full` is taken and changes nothing: a kept fight is the
+// same fight.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -24,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import type { Fight, Gauntlet, Pilot } from "../src/index.ts";
-import { DiskCache, Lab, Pool, gameRefOf, measureOn, loadGame, rewardPool, startOf } from "../src/index.ts";
+import { DiskCache, Lab, Pool, contentParts, fightKeyOf, fightMaking, fightStamps, fightWasOf, gameRefOf, measureOn, loadGame, rewardPool, startOf } from "../src/index.ts";
 import { makeBot, progressPath, readFightsCause } from "@yard/sim";
 import { fightSeed, fightStart } from "../src/lab.ts";
 import { withSlots } from "../../lock/src/index.ts";
@@ -76,7 +81,12 @@ const pilot: Pilot = { bot: { bot: "t2", ...(beam === undefined ? {} : { t2: { b
 const hash = contentHash(game.content);
 const gameDir = isId ? join(YARD, "games", gameArg) : null;
 const engine = engineHash(YARD, gameDir);
-const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), strengthSalt(hash, engine), { file: progressPath(flag("--progress"), out), tool: "discover:strength", game: isId ? gameArg : ref.export });
+// Each fight keyed by its own cards and case (Pool.fightContent), not by the whole content.
+const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), strengthSalt("by-fight", engine), { file: progressPath(flag("--progress"), out), tool: "discover:strength", game: isId ? gameArg : ref.export });
+const parts = contentParts(game);
+runPool.fightContent = fightKeyOf(parts);
+const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
+const was = fightWasOf(out, "discover:strength", gameName);
 const lab = new Lab(runPool, ref, gauntlet, pilot);
 const log = (l: string): void => console.log(l);
 
@@ -117,9 +127,12 @@ const rewardWork = has("--no-reward-work")
   : await withSlots(1, () => rewardWorkOf({ game, bot: makeBot(game, pilot.bot), starter: { deck: start.build.deck, relics: [] }, gauntlet, credit: walkStep as never, cards: pool, fights: rewardFights }), { what: "strength reward work" });
 if (rewardWork !== undefined) log(`strength: ${rewardWork.length} reward cards' work read in the starter, ${rewardWork[0]?.work.fights ?? 0} fights each`);
 
+const stamps = fightStamps(parts, engine, { pilot: pilot.bot, shape, seed, difficulty, dead: junk }, starterIds, ids, cases);
+const making = fightMaking("strength", has("--full") ? "full" : "changed", was, stamps, runPool.fights, runPool.cached);
+for (const l of making.lines) log(l);
 const result: StrengthMeasured = {
   tool: "discover:strength",
-  game: isId ? gameArg : `${ref.module}#${ref.export}`,
+  game: gameName,
   contentHash: hash,
   engineHash: engine,
   difficulty,
@@ -135,6 +148,9 @@ const result: StrengthMeasured = {
   work,
   ...(rewardWork === undefined ? {} : { rewardWork }),
   spent: { fights: runPool.fights, threadHours: Math.round((runPool.threadSeconds() / 3600) * 1000) / 1000 },
+  stamps,
+  making,
+  at: new Date().toISOString(),
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
@@ -142,7 +158,7 @@ const judged = judgeStrength(result, { times: LIMITS["strength.times"].value, bo
 writeFileSync(out.replace(/\.json$/, ".md"), renderStrength(result, judged));
 // A stage's job (harness/jobs/T5.job.ts) folds what a chunk writes: where the result is, and what it fails.
 const summary = flag("--summary");
-if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:strength", file: out, seed, threadHours: result.spent.threadHours, carries: judged.fails.map((f) => ({ card: f.card, context: f.context, times: f.times })), work: judged.workFails.map((f) => ({ card: f.card, excess: f.excess })) })}\n`);
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:strength", file: out, seed, threadHours: result.spent.threadHours, carries: judged.fails.map((f) => ({ card: f.card, context: f.context, times: f.times })), work: judged.workFails.map((f) => ({ card: f.card, excess: f.excess })), making })}\n`);
 log(`strength: wrote ${out} and its .md; ${runPool.fights} fights played, ${runPool.cached} read from the cache; ${result.spent.threadHours} thread-hours`);
 await runPool.close();
 // A pool whose every arm was read from the cache may still wait on the lock for slots it never used: the result is

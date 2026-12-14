@@ -79,7 +79,27 @@ export type ContentParts = {
   closure(ids: readonly string[]): string[];
   /** The hash of those cards' definitions (a card the content lacks, such as the census's dead card, as null). */
   own(ids: readonly string[]): string;
+  /**
+   * What one fight of a case rests on besides the cards its deck holds: the content but the other cases and the foes
+   * they alone field, and the pool's own cards. A foe retuned changes the fights it stands in, and no other.
+   */
+  fight(caseId: string): string;
+  /** Each card's, case's and foe's own hash, and the base: what the next making names as changed. */
+  readonly print: ContentPrint;
 };
+
+/** A content's parts, each by its own hash, so a later making names what changed since (`printChanges`). */
+export type ContentPrint = { readonly base: string; readonly cards: Readonly<Record<string, string>>; readonly cases: Readonly<Record<string, string>>; readonly foes: Readonly<Record<string, string>> };
+
+/** What changed between two prints, in words: the cards, cases and foes by id, and whether the base moved. */
+export function printChanges(was: ContentPrint | undefined, now: ContentPrint): string {
+  if (was === undefined) return "not named (the earlier result kept no print of its content)";
+  const diff = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): string[] => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).sort();
+  const parts = [["cards", diff(was.cards, now.cards)], ["cases", diff(was.cases, now.cases)], ["foes", diff(was.foes, now.foes)]] as const;
+  const said = parts.filter(([, xs]) => xs.length > 0).map(([what, xs]) => `${what} ${xs.length > 8 ? `${xs.slice(0, 8).join(", ")} and ${xs.length - 8} more` : xs.join(", ")}`);
+  if (was.base !== now.base && said.length === 0) said.push("what every run meets");
+  return said.length === 0 ? "nothing" : said.join("; ");
+}
 
 const OFFERED = new Set(["common", "uncommon", "rare"]);
 
@@ -121,12 +141,39 @@ export function contentParts(game: Game): ContentParts {
   const inBase = new Set(closure([...Object.values(cards).filter((d) => !offered(d)).map((d) => d.id as string), ...content.starterDeck, content.hardJunk, ...namedIn(rest, ids, new Set())]));
   const base = h({ rest, cards: Object.values(cards).map((d) => (inBase.has(d.id) ? d : { id: d.id, type: d.type, rarity: d.rarity })) });
   const pool = Object.values(cards).filter((d) => offered(d) && !inBase.has(d.id)).map((d) => d.id as string);
+  // A fight: the base without the cases and the foes, then its case and the foes it names, read to the end.
+  const { cases, enemies, ...fixed } = rest;
+  const foeIds = new Set(Object.keys(enemies));
+  const foesOf = (start: Iterable<string>): string[] => {
+    const seen = new Set<string>();
+    const todo = [...start];
+    while (todo.length > 0) {
+      const f = todo.pop()!;
+      if (seen.has(f)) continue;
+      seen.add(f);
+      todo.push(...namedIn((enemies as Record<string, unknown>)[f], foeIds, new Set(), f));
+    }
+    return [...seen].sort();
+  };
+  const baseCards = Object.values(cards).filter((d) => inBase.has(d.id));
+  const fights = new Map<string, string>();
+  const fight = (c: string): string => {
+    let f = fights.get(c);
+    if (f === undefined) {
+      const def = (cases as Record<string, unknown>)[c] ?? null;
+      fights.set(c, (f = h({ fixed, baseCards, case: def, foes: foesOf(namedIn(def, foeIds, new Set())).map((x) => [x, (enemies as Record<string, unknown>)[x]]) })));
+    }
+    return f;
+  };
+  const each = (xs: Readonly<Record<string, unknown>>): Record<string, string> => Object.fromEntries(Object.entries(xs).map(([k, v]) => [k, h(v)]));
   return {
     hash: contentHash(content),
     base,
     pool,
     closure: (xs) => closure(xs).sort(),
     own: (xs) => h(closure(xs).sort().map((c) => [c, cards[c] ?? null])),
+    fight,
+    print: { base, cards: each(cards), cases: each(cases as Readonly<Record<string, unknown>>), foes: each(enemies as Readonly<Record<string, unknown>>) },
   };
 }
 
