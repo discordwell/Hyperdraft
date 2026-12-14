@@ -7,10 +7,10 @@
 // scratch repository with a bare remote, the dry run's stub session, the real `yard job`, and a stand-in measure that
 // writes the progress file the lab tools write (run/progress.ts).
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { gateSpecOf, jobHaltOf } from "../../cmd/advance.ts";
+import { gateSpecOf, jobHaltOf, jobPastBudget } from "../../cmd/advance.ts";
 import { measuresOf } from "../../cmd/status.ts";
 import { waitForJob } from "../../cmd/wait.ts";
 import { gateJobPlanFile, jobAlive, readJobPlan } from "../../run/job-start.ts";
@@ -56,11 +56,11 @@ if (mode === "stuck") {
 `;
 
 /** The trunk's gate-measures spec maker replaced by one that runs the stand-in, as harness/jobs/gate.ts would run growth.ts. */
-function plantMeasures(run: DryRun, mode: "done" | "stuck" | "held", stamp: string | null = null): string {
+function plantMeasures(run: DryRun, mode: "done" | "stuck" | "held", stamp: string | null = null, wallBudget = 600): string {
   const standin = join(run.root, "standin-growth.mjs");
   writeFileSync(standin, STANDIN);
   const prog = join(run.dir, "lab", "growth.progress.json");
-  const spec = { what: "the gate's measures: growth", fixed: 1, of: "the measures the gate's checks read", arms: 1, chunks: [{ id: "growth", cmd: [process.execPath, standin, "{out}", "--progress", prog, mode] }], chunkThreadSeconds: 1, workers: 1, wallBudget: 600 };
+  const spec = { what: "the gate's measures: growth", fixed: 1, of: "the measures the gate's checks read", arms: 1, chunks: [{ id: "growth", cmd: [process.execPath, standin, "{out}", "--progress", prog, mode] }], chunkThreadSeconds: 1, workers: 1, wallBudget };
   const file = join(run.lanes.repo, "yard", "harness", "jobs", "gate.ts");
   mkdirSync(join(file, ".."), { recursive: true });
   // With a stamp, as gate.ts prints under `--stamp`: the spec and the name of what its measures rest on.
@@ -185,6 +185,43 @@ describe("a gate whose checks read a long measure", () => {
       expect(run.journal().some((r) => r.key === "round|T1|r2")).toBe(false);
     } finally {
       // A stand-in a stopped job left running ends itself.
+      writeFileSync(`${prog}.go`, "");
+    }
+  });
+
+  // The third game's T5 gate, 2026-12-14: its census on the second machine needed more than one start's wall budget.
+  // A start past its budget ends with no result and says to start it again; two such ends read as a job that failed
+  // twice, and the checks were to make the measures in line.
+  it("starts a job that ran past its wall budget again, more than once, and reads its gate when a start finishes", async () => {
+    const run = new DryRun({ name: "a gate's measures past the wall budget", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    const prog = plantMeasures(run, "held", "0123456789ab", 2);
+    const measures = () => ofKind(run.journal(), "gate").filter((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|"));
+    const cells = () => ofKind(run.journal(), "cell").filter((r) => r.stage === "T1");
+    const ended = async (): Promise<void> => {
+      const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+      await until(() => !jobAlive(plan));
+    };
+    try {
+      await drive(run, () => undefined, () => measures().length > 0);
+      await ended();
+      const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+      expect(jobPastBudget(plan.log)).toBe(true);
+      expect(existsSync(plan.out)).toBe(false);
+      await run.advance();
+      await ended();
+      expect(measures().length).toBe(2);
+      // The third start finds its measure let go, and finishes inside its budget.
+      writeFileSync(`${prog}.go`, "");
+      await run.advance();
+      expect(measures().map((r) => r.key)).toEqual([1, 2, 3].map((n) => `measures|T1|r1|0123456789ab|${n}`));
+      expect(cells()).toEqual([]);
+      expect(ofKind(run.journal(), "gate").some((r) => String(r.key).startsWith("measures-gave-up|"))).toBe(false);
+      await ended();
+      await run.advance();
+      const t1 = run.state().stages["T1"]!;
+      expect([t1.status, t1.outcome, t1.round, t1.hold]).toEqual(["done", "passed", 1, null]);
+    } finally {
       writeFileSync(`${prog}.go`, "");
     }
   });

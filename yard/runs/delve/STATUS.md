@@ -22,7 +22,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 1 | first | 45.7 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | gating | 1 | first | 46.4 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
@@ -46,8 +46,10 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 
 ## Measures running
 
-- A3's gate's measures (round 1) (process 20147, since 2026-12-14T11:16:44.735Z; its log jobs/A3/r1/gate/bd0aa14626be.log)
-  no progress file yet
+- A3's gate's measures (round 1) (process 13367, since 2026-12-14T11:58:38.350Z; its log jobs/A3/r1/gate/bd0aa14626be.log)
+  job:A3: 0 of 7 chunks done; FAILED: 0 of 7 chunks done when this start ended
+    sim:cause: 6 of 40 chunks done; oldest running runs 6 (runs, seeds 1000213 to 1000241) for 11 min
+      a chunk is stuck past 32 min (the fence over 6 finished chunks, Q3 5 min); no stop yet: 6 of the 10 chunks played whole a stop needs: the fence is drawn twice as wide and stops a chunk only past 180 min
 
 ## Open asks: 25 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 

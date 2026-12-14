@@ -1506,7 +1506,9 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
       return "stuck";
     }
     const tries = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
-    if (tries >= 2) {
+    // A start that ran past its wall budget stopped itself with its chunks kept, and says to start it again: it is
+    // no failed start. Counted as one, a long census's second start sent its measures in line (2026-12-14).
+    if (tries >= (jobPastBudget(plan.log) ? HALTED_STARTS : 2)) {
       t.log("gate", `measures-gave-up|${id}|r${st.round}|${key}`, { stage: id, round: st.round, log: relative(dir, plan.log), what: "the gate's measures ended with no result twice: the checks make what they lack in line" });
       return "go";
     }
@@ -1530,6 +1532,16 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
 
 /** How many times a gate's measures job the machine halted is started before the run halts for the machine. */
 export const HALTED_STARTS = 6;
+
+/** Whether a job's last start ended past its wall budget: its log's last line says so (cmd/job.ts, exit 3). */
+export function jobPastBudget(log: string): boolean {
+  try {
+    const lines = readFileSync(log, "utf8").split("\n").filter((l) => l.trim() !== "");
+    return /wall budget .*start it again to continue$/.test(lines.at(-1) ?? "");
+  } catch {
+    return false;
+  }
+}
 
 /** What halted a job whose result says it is not complete; null for a finished job's result, or one that cannot be read. */
 export function jobHaltOf(out: string): { readonly reason: string; readonly message: string } | null {
