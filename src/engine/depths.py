@@ -615,6 +615,28 @@ def _card_cost_str(obj: GameObject) -> Optional[str]:
     return obj.characteristics.mana_cost
 
 
+def default_band(obj: GameObject) -> DepthBand:
+    """The band a Vessel lands at when no band is chosen: its card's, else SURFACE."""
+    default_attr = getattr(obj.card_def, "depths_default_depth", None) if obj.card_def else None
+    return _coerce_depth_band(default_attr) or DepthBand.SURFACE
+
+
+def _cost_text(cost: ChargeCost) -> str:
+    """A fixed cost as the cards print it: ``{4T,8S}``; ``{0}`` when free."""
+    parts = [f"{n}{pool}" for n, pool in ((cost.torpedo, "T"), (cost.sonar, "S"), (cost.hybrid, "")) if n]
+    return "{" + ",".join(parts or ["0"]) + "}"
+
+
+def deploy_cost(obj: GameObject, band=None) -> str:
+    """The price of deploying ``obj`` at ``band``: its printed cost, plus 1 Sonar
+    for each band below its default band (the price of a dive). A band at or
+    above the default, or no band, costs the printed cost."""
+    cost = parse_charge_cost(_card_cost_str(obj))
+    chosen = _coerce_depth_band(band) or default_band(obj)
+    cost.sonar += max(0, chosen.value - default_band(obj).value)
+    return _cost_text(cost)
+
+
 def deploy_vessel(
     game,
     player_id: str,
@@ -624,9 +646,11 @@ def deploy_vessel(
 ) -> tuple[bool, str, list[Event]]:
     """Pay the cost, move a Vessel from HAND to BATTLEFIELD.
 
-    Vessels default to SURFACE depth unless ``depth_band`` is supplied. The
-    new permanent enters with summoning sickness so it can't attack the same
-    turn.
+    The Vessel lands at ``depth_band`` when given, else at its card's default
+    band (else SURFACE). A band below the default costs 1 Sonar a band on top
+    of the printed cost (``deploy_cost``); the whole price is checked before
+    any of it is paid. The new permanent enters with summoning sickness so it
+    can't attack the same turn.
     """
     state = game.state
     obj = _hand_obj(state, player_id, card_id)
@@ -635,18 +659,11 @@ def deploy_vessel(
     if not is_vessel(obj):
         return False, "Card is not a Vessel", []
 
-    cost_str = _card_cost_str(obj)
+    band = _coerce_depth_band(depth_band) or default_band(obj)
+    cost_str = deploy_cost(obj, band)
     cs = _charge_system(game)
-    if cost_str and not cs.pay_cost(player_id, cost_str):
+    if not cs.pay_cost(player_id, cost_str):
         return False, cs.shortfall(player_id, cost_str), []
-
-    # Honour the caller's explicit choice → card_def.depths_default_depth →
-    # SURFACE fallback. Without the middle hop, every Vessel spawns at SURFACE
-    # regardless of design (Snorkel Stalker -> PERISCOPE, Type-XXI Phantom ->
-    # DEEP, etc.) — Pilot B confirmed in /ultra-loop iter-3.
-    explicit = _coerce_depth_band(depth_band)
-    default_attr = getattr(obj.card_def, "depths_default_depth", None) if obj.card_def else None
-    band = explicit or _coerce_depth_band(default_attr) or DepthBand.SURFACE
 
     events = _move_object_zone(game, obj, ZoneType.BATTLEFIELD, source=obj.id)
 
