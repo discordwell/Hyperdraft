@@ -51,6 +51,12 @@ would make a measure in line (lab-result.ts `readOrMake`/`readOrMakeTrust`, bold
 
 ## Progress
 
+- 08:40 Theory before the speed measure: the sim's step bench will read the box about 2 to 2.5 times slower a worker
+  than this machine (11.7 to 12.6 us an action here under a load of 14 to 26), not the 4 times the census chunks
+  showed, since the census rate on the box also carried the other program's suites and 3 workers on 4 cores.
+- 08:35 Suites on the box at c22baa40e: typecheck red on my own walkStep comparison (mended `02fdaf056`), ledger ok,
+  machine 66 of 67 (away.test.ts "runs at the lane's commit": passes 8 of 8 alone on the Mac; run again), brief 89.
+
 - 08:30 T7.md (HY-3 A's part): the art handoff line, under the 500-word page, the HG guards kept, a guard for the
   handoff line added: `a778dfca8`. HX-NH1's T7 line left: C has not built the stage-contract check yet.
 - 08:25 walkStep credits a module's event's damage by share (B's MechAbout.shares, read untyped): red (12 to "something
