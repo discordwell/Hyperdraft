@@ -203,3 +203,10 @@
 {"at":"2026-12-13T22:37:53.498Z","key":"note|LN363","event":"note","row":"LN363","by":"maintainer","what":"appended to late-notes.md","placed":"A3"}
 {"at":"2026-12-13T23:52:08.069Z","key":"job-ended|T5|r1|p0|24653","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first","what":"the job (process 24653) ended with no result; its output is in results/T5/r1/p0.job.log, and it is launched again"}
 {"at":"2026-12-13T23:52:08.069Z","key":"trunk|T5|r1|p0|launch","event":"trunk","stage":"T5","round":1,"part":0,"when":"launch","from":"da221056d7de12ac2c48f9ae0ef5394a19acb3c8","to":"e908270885549af2cfef19bdb990641582b5782e"}
+{"at":"2026-12-14T02:22:35.377Z","key":"note|LN368","event":"note","row":"LN368","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-14T03:57:17.444Z","key":"note|LN371","event":"note","row":"LN371","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-14T03:57:17.444Z","key":"intake|2026-12-14T03:57:17.444Z","event":"note","what":"intake","rows":["LN371"],"fixes":[]}
+{"at":"2026-12-14T05:53:22.656Z","key":"result|T5|r1|p0","event":"result","stage":"T5","round":1,"part":0,"work":"job","result":"results/T5/r1/p0.json"}
+{"at":"2026-12-14T05:53:22.656Z","key":"hours|T5|r1|p0","event":"agent-hours","stage":"T5","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-14T05:53:22.656Z","key":"ready|T5|r1|p1","event":"ready","stage":"T5","round":1,"part":1,"work":"play","role":"first"}
+{"at":"2026-12-14T05:53:22.656Z","key":"trunk|T5|r1|p1|launch","event":"trunk","stage":"T5","round":1,"part":1,"when":"launch","from":"e908270885549af2cfef19bdb990641582b5782e","to":"f4a2596ddd34ad5f7dd47b5d18ee60ddcd4b5f9b"}
