@@ -150,9 +150,13 @@ export function treePath(p: string, repo: string | null = null): string | null {
 
 // ---- what a record still names of a machine -------------------------------------------------------------------------
 
-/** The folders an absolute path of a machine starts with (macOS, Linux, a drive letter). */
-const ABSOLUTE = /(?<![\w.~:/-])(?:\/(?:Users|home|private|tmp|var|opt|Volumes|mnt|root|srv|usr|etc)\/[^\s"'`<>|()[\]{},;]*|[A-Z]:\\[^\s"'`<>|]*)/g;
-const IPV4 = /(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\w.])/g;
+/**
+ * The folders an absolute path of one machine starts with (an account's, a temp folder, a mount, a drive letter). The
+ * system's own folders (`/usr/bin/env` in a script's first line) name no machine.
+ */
+const ABSOLUTE = /(?<![\w.~:/-])(?:\/(?:Users|home|private|tmp|var|opt|Volumes|mnt|root|srv)\/[^\s"'`<>|()[\]{},;]*|[A-Z]:\\[^\s"'`<>|]*)/g;
+/** An IPv4 address: no octet written with a leading zero, so a clock time (16.11.00.50) is not one. */
+const IPV4 = /(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\w.])/g;
 const IPV6 = /(?<![\w:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![\w:])/g;
 /** Local addresses that name no machine. */
 const LOCAL = new Set(["127.0.0.1", "0.0.0.0", "::1", "::"]);
@@ -183,7 +187,9 @@ export function machineNames(text: string, hosts: readonly string[]): readonly N
     for (const m of l.matchAll(IPV4)) if (!LOCAL.has(m[0]) && !/\bv$/i.test(l.slice(0, m.index))) out.push({ line: i + 1, what: "an address", text: m[0] });
     for (const m of l.matchAll(IPV6)) {
       const a = m[0];
-      if (LOCAL.has(a) || !(a.includes("::") || /[a-fA-F]/.test(a)) || a.split(":").filter(Boolean).length < 2) continue;
+      // Eight groups, or fewer with `::`, and a hex letter or `::`: a time of day and a label ("dead:1:") are not one.
+      const groups = a.split(":").filter(Boolean).length;
+      if (LOCAL.has(a) || !(a.includes("::") || /[a-fA-F]/.test(a)) || (a.includes("::") ? groups < 2 : groups !== 8)) continue;
       out.push({ line: i + 1, what: "an address", text: a });
     }
   });

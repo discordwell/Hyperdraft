@@ -14,7 +14,7 @@ import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { writePlanForm } from "../run/job-start.ts";
 import * as L from "../run/lanes.ts";
-import { machineNames, recordRootsOf } from "../run/record-path.ts";
+import { type RecordRoots, machineNames, recordRootsOf } from "../run/record-path.ts";
 import { forbiddenHosts, writeRecordForm } from "../run/run-folder.ts";
 
 export const about = "--relative [--game <id>] [--runs <folder>]: the committed run records written with no folder of this machine";
@@ -22,9 +22,10 @@ export const about = "--relative [--game <id>] [--runs <folder>]: the committed 
 /** What one rewrite did to a game's records. */
 export type RecordsRewrite = { readonly game: string; readonly changed: readonly string[]; readonly left: readonly string[] };
 
-/** Rewrites the committed records of each of `games` under `runs` (a folder of the checkout `top`). */
-export async function rewriteRecords(top: string, runs: string, games: readonly string[]): Promise<readonly RecordsRewrite[]> {
-  const roots = await recordRootsOf(top);
+/** Rewrites the committed records of each of `games` under `runs` (a folder of the checkout `top`), from `roots` (this
+ * machine's, as `top` finds them, unless given). */
+export async function rewriteRecords(top: string, runs: string, games: readonly string[], given: RecordRoots | null = null): Promise<readonly RecordsRewrite[]> {
+  const roots = given ?? (await recordRootsOf(top));
   const hosts = forbiddenHosts(top);
   return games.map((game) => {
     const rel = relative(top, join(runs, game));

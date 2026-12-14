@@ -99,7 +99,7 @@ describe("the commit of a run's records", () => {
     }
     expect(kinds).toEqual(["an absolute folder", "an absolute folder", "an absolute folder", "an absolute folder", "a host name", "an address", "an address", ...own.map(() => "a host name")]);
     // What names no machine commits: a time of day, a version, a local address, every record form.
-    write(dir, "notes/T5-fine.md", ["at 2026-12-14T11:58:52.933Z", "engine v1.2.3.4", "served on 127.0.0.1:4800", "lane:yard/games/demo/x.ts", "~/.cache/yard/workers", "yard/runs/demo/state.json", "scratch:demo/scratch/T5", ""].join("\n"));
+    write(dir, "notes/T5-fine.md", ["at 2026-12-14T11:58:52.933Z", "engine v1.2.3.4", "a picture's title, a clock time 16.11.00.50", "- dead:1: not read", "#!/usr/bin/env python3", "served on 127.0.0.1:4800", "lane:yard/games/demo/x.ts", "~/.cache/yard/workers", "yard/runs/demo/state.json", "scratch:demo/scratch/T5", ""].join("\n"));
     expect((await commitRunFolder({ repo: s.repo, dir, game: "demo", now: NOW })).lines).toEqual([]);
   });
 

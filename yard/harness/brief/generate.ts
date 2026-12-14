@@ -354,7 +354,7 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
   const duty = dutyOf(seat.duty);
   const fills = new Set(duty.fills ?? []);
   const lines = [
-    `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. In it, in your notes and in your result, name a file from the lane's root (${code("yard/games/...")}) or the run folder (${code("run/...")}), never by a folder of this machine (${code("/Users/...")}, ${code("~")}, a temp folder): the run's record is public, and its commit refuses one. Then return the result your StructuredOutput tool asks for:`,
+    `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. In it, in your notes and in your result, name a file from the lane's root (${code("yard/games/...")}) or the run folder (${code("run/...")}), never by a folder of this machine (the account's home folder or a temp folder): the run's record is public, and its commit refuses one. Then return the result your StructuredOutput tool asks for:`,
     "- `report`: that path, as written here (`run/...`).",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
