@@ -3430,29 +3430,14 @@ LASYD_PROWLER = make_creature(
 )
 
 
-def _remember_x(obj: GameObject) -> Interceptor:
-    """A spell's resolve is not handed its X; the stack item holds it. Copy it
-    onto the card as it is cast (``obj.state.x_value``)."""
-    def cast(event: Event, st: GameState) -> bool:
-        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
-
-    def remember(event: Event, st: GameState) -> InterceptorResult:
-        item = next((i for i in st._game.stack.items if i.card_id == obj.id), None)
-        obj.state.x_value = int(getattr(item, 'x_value', 0) or 0)
-        return InterceptorResult(action=InterceptorAction.REACT)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                       filter=cast, handler=remember, duration='forever')
-
-
-def natures_rhythm_resolve(targets: list, state: GameState) -> list[Event]:
+def natures_rhythm_resolve(targets: list, state: GameState, x_value: int = 0) -> list[Event]:
     """Search for a creature card with mana value X or less onto the battlefield."""
     from src.cards.interceptor_helpers import open_library_search
 
     spell = resolving(state, "Nature's Rhythm")
     if spell is None:
         return []
-    x = int(getattr(spell.state, 'x_value', 0) or 0)
+    x = int(x_value or 0)
     return open_library_search(
         state, spell.controller, spell.id,
         filter_fn=lambda o, st: CardType.CREATURE in o.characteristics.types and mana_value(o) <= x,
@@ -3467,7 +3452,6 @@ NATURES_RHYTHM = make_sorcery(
     colors={Color.GREEN},
     text="Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.\nHarmonize {X}{G}{G}{G}{G} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by an amount of generic mana equal to its power. Then exile this spell.)",
     rarity="rare",
-    setup_interceptors=lambda obj, state: [_remember_x(obj)],
     resolve=natures_rhythm_resolve,
 )
 

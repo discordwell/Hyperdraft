@@ -102,3 +102,20 @@ def test_a_resolve_that_takes_x_value_gets_the_x_it_was_cast_with():
     t.resolve()
     assert seen == [3]
 
+
+def test_natures_rhythm_reads_its_x_from_the_stack():
+    """Nature's Rhythm cast for X=2 offers only the creature of mana value 2,
+    through the play path, and has no cast-time copy of X (the interceptor
+    that wrote it onto the card is deleted: its definition has no setup)."""
+    t = Table()
+    bear = t.any_card("Grizzly Bears", ZoneType.LIBRARY)  # mana value 2
+    t.any_card("Fire Elemental", ZoneType.LIBRARY)  # mana value 5
+    rhythm = t.card(TDM, "Nature's Rhythm", ZoneType.HAND)
+    assert rhythm.card_def.setup_interceptors is None
+    t.lands("Forest", 4)
+    t.cast(rhythm, x=2)
+    offered = []
+    t.resolve(answers=[lambda c: offered.extend(o.get("id", o) if isinstance(o, dict) else o
+                                                for o in c.options) or [bear.id]])
+    assert offered == [bear.id]
+    assert bear.zone == ZoneType.BATTLEFIELD
