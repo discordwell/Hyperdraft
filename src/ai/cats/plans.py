@@ -159,11 +159,6 @@ def _pair(world: C.CatsState, me: int, sneaky: tuple[bool, bool]) -> _Pair:
     return pair
 
 
-def keep_values(world: C.CatsState, me: int) -> dict[str, float]:
-    """Each of this seat's card names -> the share of the other seat's list, by copies, it beats as Counter."""
-    return _pair(world, me, printed(world)).keep
-
-
 def _draws_on_lose(spec: C.CardSpec) -> bool:
     return any(type(e) is C.Triggered and e.when == C.LOSE and e.do == C.DRAW for e in spec.effects)
 
