@@ -251,7 +251,8 @@ def test_play_conditions(table):
     ball = table.card(ULTRA_BALL, ZoneType.HAND)
     assert "Rare Candy needs" in table.reason(action_type="PKM_PLAY_ITEM", card_id=candy.id)
     table.card(BLASTOISE_EX, ZoneType.HAND)
-    assert "Rare Candy needs" in table.reason(action_type="PKM_PLAY_ITEM", card_id=candy.id)  # no Wartortle
+    # No Wartortle in the game: the line comes from the card definitions.
+    assert table.reason(action_type="PKM_PLAY_ITEM", card_id=candy.id) is None
     table.card(WARTORTLE, ZoneType.LIBRARY)
     assert table.reason(action_type="PKM_PLAY_ITEM", card_id=candy.id) is None
     squirtle.state.turns_in_play = 0

@@ -44,7 +44,7 @@ from src.cards.pokemon.sv_starter import (
     make_water_deck,
 )
 from src.engine.game import Game
-from src.engine.pokemon_legal_actions import apply_pokemon_action
+from src.engine.pokemon_legal_actions import apply_pokemon_action, legal_pokemon_actions
 from src.engine.types import EventType, ZoneType
 
 
@@ -455,6 +455,28 @@ def test_a_tool_asks_for_its_holder(benched):
     assert bench.state.attached_tool == belt.id
     assert active.state.attached_tool is None
     assert table.game.state.pending_choice is None
+
+
+def test_rare_candy_reads_the_evolution_line_with_no_stage_1_left():
+    """Rare Candy looked for a Stage 1 card in the game by name, and an
+    evolution deletes the card it evolves with, so with no Wartortle left
+    anywhere Rare Candy with Squirtle and Blastoise ex was refused."""
+    table = Table()
+    table.card(LAPRAS, ZoneType.ACTIVE_SPOT)
+    squirtle = table.card(SQUIRTLE, ZoneType.BENCH)
+    table.card(CHARMANDER, ZoneType.ACTIVE_SPOT, owner=table.them)
+    candy = table.card(RARE_CANDY, ZoneType.HAND)
+    table.card(BLASTOISE_EX, ZoneType.HAND)
+    assert not [o for o in table.game.state.objects.values() if o.name == "Wartortle"]
+
+    listed = [a for a in legal_pokemon_actions(table.game, table.me) if a["label"] == "Play Item Rare Candy"]
+    ok, reason, _events = apply_pokemon_action(
+        table.game, table.me, {"action_type": "PKM_PLAY_ITEM", "card_id": candy.id})
+
+    assert squirtle.name == "Blastoise ex"
+    assert candy.id not in table.zone("hand")
+    assert (ok, reason) == (True, "")
+    assert len(listed) == 1
 
 
 # ---------------------------------------------------------------------------

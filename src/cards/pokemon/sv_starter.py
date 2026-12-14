@@ -236,8 +236,11 @@ def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
     """The (Basic id, Stage 2 id) pairs Rare Candy can evolve for ``player_id``.
 
     A Basic of the seat's in play that has been in play a turn and has not
-    evolved this turn, with a Stage 2 in the seat's hand whose Stage 1, found
-    as an object in the game by name, evolves from that Basic.
+    evolved this turn, with a Stage 2 in the seat's hand whose Stage 1
+    evolves from that Basic. The Stage 1 is read from its card definition in
+    this set, so the pair does not depend on a Stage 1 card being left in the
+    game (an evolution removes the card it evolves with); a Stage 1 of
+    another set (Beyond Ravnica's) is found as an object in the game by name.
     """
     hand = state.zones.get(f"hand_{player_id}")
     if not hand:
@@ -275,12 +278,16 @@ def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
             stage1_name = stage2.card_def.evolves_from
             if not stage1_name:
                 continue
-            stage1_matches_basic = any(
-                obj.card_def
-                and obj.name == stage1_name
-                and obj.card_def.evolves_from == basic.name
-                for obj in state.objects.values()
-            )
+            stage1 = SV_STARTER_CARDS.get(stage1_name)
+            if stage1 is not None:
+                stage1_matches_basic = stage1.evolves_from == basic.name
+            else:
+                stage1_matches_basic = any(
+                    obj.card_def
+                    and obj.name == stage1_name
+                    and obj.card_def.evolves_from == basic.name
+                    for obj in state.objects.values()
+                )
             if stage1_matches_basic:
                 pairs.append((basic.id, stage2.id))
     return pairs
