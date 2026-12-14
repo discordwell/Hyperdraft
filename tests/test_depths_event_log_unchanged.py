@@ -10,8 +10,11 @@ the winner.
 
 Comparing two runs (PLAN section 2.1): each side runs in its own interpreter
 with ``PYTHONHASHSEED=0``, ``random.seed(SEED)``, ``state.rng_seed = SEED``
-and ``uuid.uuid4`` drawing from a seeded RNG, so play that orders by id is the
-same each run. Ids are then renumbered by ``src.ai.core.fork.renumber``.
+and ``uuid.uuid4`` drawing from the client-state recorder's seeded streams
+(``tests.server.snapshot_recorder.seed_ids``): the game's own code (``src``)
+draws from one, every other caller from another, so a package that draws ids
+cannot move the game's ids, and play that orders by id is the same each run
+on every machine. Ids are then renumbered by ``src.ai.core.fork.renumber``.
 
 The fixture was recorded at the wave-1 base (7fdc571e6). Re-record it only
 after a deliberate change to how a medium game plays::
@@ -31,28 +34,15 @@ import os
 import random
 import subprocess
 import sys
-import uuid
 from pathlib import Path
 from typing import Any
+
+from tests.server.snapshot_recorder import seed_ids
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "depths" / "medium_game_event_log.json.gz"
 SEED = 20261212
 MAX_TURNS = 80
 DECKS = ("SUBS_wolfpack", "SUBS_silent_hunter")
-
-
-# ---------------------------------------------------------------------------
-# Determinism (PLAN section 2.1)
-# ---------------------------------------------------------------------------
-
-def seed_ids(seed: int) -> None:
-    """Make ``uuid.uuid4`` draw from a seeded RNG. Run before importing ``src``."""
-    rng = random.Random(f"uuid4:{seed}")
-
-    def _uuid4() -> uuid.UUID:
-        return uuid.UUID(int=rng.getrandbits(128), version=4)
-
-    uuid.uuid4 = _uuid4  # type: ignore[assignment]
 
 
 def _jsonable(value: Any) -> Any:
@@ -133,10 +123,11 @@ def _code_root() -> str:
     return str(Path(list(spec.submodule_search_locations)[0]).parent)
 
 
-def record_in_child(out: Path) -> dict:
+def record_in_child(out: Path, program: list[str] | None = None) -> dict:
+    """Record in a fresh interpreter: this file run as a script, or ``program``."""
     env = dict(os.environ, PYTHONHASHSEED="0", PYTHONPATH=_code_root())
     subprocess.run(
-        [sys.executable, str(Path(__file__).resolve()), "--out", str(out)],
+        [sys.executable, *(program or [str(Path(__file__).resolve())]), "--out", str(out)],
         env=env, check=True, stdout=subprocess.DEVNULL, timeout=600,
     )
     return _load(out)
@@ -168,6 +159,29 @@ def test_seeded_medium_game_event_log_matches_base_fixture(tmp_path):
     )
     assert {k: v for k, v in actual.items() if k != "events"} == \
         {k: v for k, v in expected.items() if k != "events"}
+
+
+# This file's own recording with 6 uuid4 draws from outside ``src`` between
+# seeding the ids and the game: what ``opentelemetry`` draws when a newer
+# ``fastapi`` is imported, which moved four client-state recordings (T4).
+_PACKAGE_DRAWS_IDS = """
+import sys, uuid
+from pathlib import Path
+import tests.test_depths_event_log_unchanged as log
+seeded = log.seed_ids
+def seed_then_draw(seed):
+    seeded(seed)
+    for _ in range(6):
+        uuid.uuid4()
+log.seed_ids = seed_then_draw
+log._dump(log.record(), Path(sys.argv[2]))
+"""
+
+
+def test_a_package_that_draws_ids_does_not_move_the_recorded_game(tmp_path):
+    plain = record_in_child(tmp_path / "plain.json.gz")
+    drawn = record_in_child(tmp_path / "drawn.json.gz", ["-c", _PACKAGE_DRAWS_IDS])
+    assert drawn == plain
 
 
 if __name__ == "__main__":
