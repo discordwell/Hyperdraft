@@ -1,4 +1,4 @@
-"""Cats on the ladder (`src.ai.core.bench`): the six served decks, random-legal and Regular.
+"""Cats on the ladder (`src.ai.core.bench`): the six served decks, random-legal, Regular and the legacy tiers.
 
 Caps. A game is 9 rounds, so `turns` is ceil(1.5 x 9) = 14 rounds and never
 binds. `decisions` is 1.5 times the most bot calls in one of 600 random-legal
@@ -6,8 +6,16 @@ games (the 36 ordered pairings, run seed 1, through this registry), measured
 2026-12-13: the most was 27 calls (9 rounds of Pounce, Counter and claim), so
 `decisions` is ceil(1.5 x 27) = 41.
 
-Bots. `random` chooses among the enabled actions with `bot_rng(seed)`; `regular`
-is `bot.Bot(seat, "regular", rng)`. The legacy bot and Hard come with CATS-7.
+Bots:
+
+- `random` chooses among the enabled actions with `bot_rng(seed)`;
+- `regular` is `bot.Bot(seat, "regular", rng)`;
+- `legacy` is the legacy bot's Hard tier (`src/ai/cats_adapter.py`), the rung
+  `bench.bar` judges criterion 1 against; it reads the other seat's hidden hand.
+  `legacy-medium` and `legacy-easy` are its other two tiers. Each is
+  `CatsAIAdapter(tier, seat).choose(state)` answered as the port's action. None
+  draws on its seed: Easy draws from the state's own numbers, so a paired run
+  replays.
 """
 from __future__ import annotations
 
@@ -15,18 +23,40 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.ai.cats.bot import Bot
-from src.ai.cats.port import PORT, SEATS, CatsGame, new_game
+from src.ai.cats.port import PORT, SEAT_INDEX, SEATS, CatsGame, claim_action, new_game, play_action
+from src.ai.cats_adapter import CatsAIAdapter
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
+from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
 from src.cards.cats.CATS.decks import CATS_DECKS
+from src.engine import cats_core as C
 
 GAME = "cats"
 CAPS = Caps(turns=14, decisions=41)
 
+
+class Legacy:
+    """A tier of the legacy bot as a port bot: its core action, answered as the action `port.legal` lists."""
+
+    def __init__(self, seat: str, tier: str):
+        self.bot = CatsAIAdapter(tier, seat=SEAT_INDEX[seat])
+
+    def decide(self, game: CatsGame, decision: Decision, port: GamePort) -> Action:
+        a = self.bot.choose(game.state)
+        return play_action(game.state, a.card) if a.kind == C.PLAY else claim_action(game.state, a.seat, a.pile)
+
+
+def _legacy(tier: str) -> bench.Factory:
+    return lambda seed, deck: lambda seat: Legacy(seat, tier)
+
+
 BOTS: dict[str, bench.Factory] = {
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
     "regular": lambda seed, deck: lambda seat: Bot(seat, "regular", bot_rng(seed)),
+    "legacy": _legacy("hard"),
+    "legacy-medium": _legacy("medium"),
+    "legacy-easy": _legacy("easy"),
 }
 
 
