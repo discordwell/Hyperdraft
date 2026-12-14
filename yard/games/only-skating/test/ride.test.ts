@@ -238,6 +238,8 @@ function marbleSavesOne(game: Game): void {
   let s = withBlock(game, playOne(game, fightOf(game, FX.seven, OLLIES, { parts: ["marble_bearings"] }), "ollie"), 5);
   const first = endTurn(game, s, "ride");
   expect(lineEvs(first.events, "bailed")).toEqual([]);
+  // The save is said, so the screen and the text game can tell it.
+  expect(lineEvs(first.events, "saved").map((e) => e.n)).toEqual([6]);
   const saved = lineIn(game, first.state);
   expect([saved.tricks.length, saved.bails, saved.marbleSpent]).toEqual([1, 0, true]);
   s = withBlock(game, playOne(game, first.state, "ollie"), 5);

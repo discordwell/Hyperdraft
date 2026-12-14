@@ -145,8 +145,15 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   knight: { name: "Unbending Sentry", hp: 40, cycle: [move("Plate Wall", null, block(12)), move("Hammer", "club", hit(12)), TURN] },
   // sim `the_provost`: 52 health; the whistle with a hit of 7, a pistol of 12, a trooper called.
   marshal: { name: "The Provost", hp: 52, cycle: [move("Whistle", "fist", hit(7, "example"), line("whistle")), move("Pistol", "gun", hit(12, "example")), move("Call the Watch", null, { call: "trooper", upTo: 2 })] },
-  // sim `cathedral`: 72 health; three hits of 3, then Block 10 and a hit of 7.
-  shrine_walker: { name: "The Walking Cathedral", hp: 72, cycle: [move("Organ Blast", "club", hits(3, 3)), move("Stained Glass", "club", block(10), hit(7))] },
+  // sim `cathedral`: 72 health; three hits of 3, then Block 10 and a hit of 7. The Wrights' hard fight asks their act
+  // (4.1: fell the one who holds it), which the simulation's cathedral never did: it opens as a Wright does, with a
+  // hit of 7 that seizes a trick, once a fight (the Wright's soft-lock, LN154).
+  shrine_walker: {
+    name: "The Walking Cathedral",
+    hp: 72,
+    first: [move("Seize", "fist", hit(7), line("seize"))],
+    cycle: [move("Organ Blast", "club", hits(3, 3)), move("Stained Glass", "club", block(10), hit(7))],
+  },
   // sim `unbending`: 60 health; Block 14, hit 13, a turn spent turning.
   knight_captain: { name: "Unbending Captain", hp: 60, cycle: [move("Plate Wall", null, block(14)), move("Great Hammer", "club", hit(13)), TURN] },
   // sim `pay_wagon` (round 2, every act hits): 120 health; the header.

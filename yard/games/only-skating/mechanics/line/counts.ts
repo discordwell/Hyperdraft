@@ -19,11 +19,9 @@
 // read the list before this file has run.
 
 import type { CountDef, EncSim } from "../../../../packages/core/src/index.ts";
-import { changeStacks } from "../../../../packages/core/src/index.ts";
-import { STATUS } from "../../content/keys.ts";
 import type { LineState } from "../types.ts";
 import { landingHalf, lineCount } from "./landing.ts";
-import { closingFor } from "./ride.ts";
+import { closeIn, closingFor } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -50,14 +48,10 @@ export function setLine(es: EncSim, s: LineState, n: number): void {
   if (now < want) s.tricks.push({ uid: SET_UID, key: SET_KEY, tier: 0, kind: null, adds: want - now });
 }
 
-/** Ridden set to `n`, every foe's closing in with it, as a ride sets it (ride.ts, whose own setter is not exported). */
+/** Ridden set to `n`, every foe's closing in with it, as a ride sets it (ride.ts `closeIn`). */
 export function setRidden(es: EncSim, s: LineState, n: number): void {
   s.ridden = whole(n);
-  const to = closingFor(lineTuning(es.game), s.ridden);
-  for (const e of es.enc.enemies) {
-    const now = (e.statuses as Record<string, number>)[STATUS.closing] ?? 0;
-    if (now !== to) changeStacks(es, { unit: "enemy", uid: e.uid }, STATUS.closing, to - now);
-  }
+  closeIn(es, closingFor(lineTuning(es.game), s.ridden));
 }
 
 /** The half turns the line lands with set to `n`: the Wind Ups that count go first when it is lower, the wound half turns take the rest. */

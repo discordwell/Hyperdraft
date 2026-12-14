@@ -21,21 +21,19 @@ import { readerAt } from "./scales.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
-/**
- * Fork step-720's other arm (13.3): "three times, on a curve". The curve starts at the built arm's quarter a half turn
- * and bends up to this at the 720, and keeps bending past it: 1 + a·h + b·h², a = `spinStep`, b set so that h =
- * `seven20` lands at three times (1.3125, 1.75, 2.3125, 3, 3.8125 at one to five half turns on the draft numbers).
- */
-const CURVE_AT_720 = 3;
-
 /** The source the line's hits are made by (core `EffectSource`; the narration names it by the module's `cause`). */
 export const LINE_SOURCE: EffectSource = { src: "module", id: LINE };
 
-/** The multiplier of `half` half turns: 1 + a quarter each below the 720; four times at it; a half more each past it (fork step-720: three times on a curve). */
+/**
+ * The multiplier of `half` half turns: 1 + a quarter each below the 720; four times at it; a half more each past it.
+ * Fork step-720's other arm (13.3), "three times, on a curve", starts at the built arm's quarter a half turn and bends
+ * up to `curveAt720` at the 720, and keeps bending past it: 1 + a·h + b·h², a = `spinStep`, b set so that h = `seven20`
+ * lands at `curveAt720` (1.3125, 1.75, 2.3125, 3, 3.8125 at one to five half turns on the draft numbers).
+ */
 export function spinTimes(t: LineTuning, half: number): number {
   if (half <= 0) return 1;
   if (t.step720 === "curve") {
-    const b = (CURVE_AT_720 - 1 - t.spinStep * t.seven20) / (t.seven20 * t.seven20);
+    const b = (t.curveAt720 - 1 - t.spinStep * t.seven20) / (t.seven20 * t.seven20);
     return 1 + t.spinStep * half + b * half * half;
   }
   return half < t.seven20 ? 1 + t.spinStep * half : t.at720 + t.pastStep * (half - t.seven20);
@@ -151,6 +149,9 @@ export function land(es: EncSim, s: LineState, foe: number): void {
     reached.push(uid);
     dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, left, true);
     const still = enemyByUid(es, uid);
+    const down = e.maxHp - (still === null ? 0 : Math.max(0, still.hp));
+    while (s.mostTaken.length < uid) s.mostTaken.push(0);
+    s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, down);
     const rattled = still === null ? 0 : ((still.statuses as Record<string, number>)[STATUS.rattled] ?? 0);
     if (rattled > 0) changeStacks(es, { unit: "enemy", uid }, STATUS.rattled, -rattled);
     // What is left after a foe falls goes on (promise 6); a foe that stands takes all of it.

@@ -9,9 +9,8 @@ import { giftSizes, giftWorks } from "../state.ts";
 import type { LineState, SpotShape } from "../types.ts";
 import { SPOT_KIND } from "../types.ts";
 import { caseLineOf } from "./data.ts";
+import { lineTuning } from "./tuning.ts";
 
-/** Section 8: Slate Grip Tape, "every new line starts with 1 Hold". */
-const SLATE_GRIP_HOLD = 1;
 const SLATE_GRIP_TAPE = relicId("slate_grip_tape");
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground. */
 const NO_SPOT: SpotShape = "floor";
@@ -19,7 +18,7 @@ const NO_SPOT: SpotShape = "floor";
 /** The Hold a new line starts with: Grip's while it works (2.5), and Slate Grip Tape's. */
 export function newLineHold(es: EncSim): number {
   const grip = giftWorks(es, "grip") ? giftSizes(es.game).grip.hold : 0;
-  const tape = es.run.relics.includes(SLATE_GRIP_TAPE) ? SLATE_GRIP_HOLD : 0;
+  const tape = es.run.relics.includes(SLATE_GRIP_TAPE) ? lineTuning(es.game).parts.slateGrip : 0;
   return grip + tape;
 }
 
@@ -48,6 +47,7 @@ export function initLine(es: EncSim): LineState {
     seized: [],
     marbleSpent: false,
     landedOn: [],
+    mostTaken: [],
   };
 }
 

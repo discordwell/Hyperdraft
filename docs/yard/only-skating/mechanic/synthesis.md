@@ -121,7 +121,8 @@ the referee read them again for the decided page.
   goes on to the next foe standing, left to right, each through its own Block. Then the line is empty.
 - **Riding.** The line stays open. Its tricks and its spin carry into her next turn, and it has ridden one more turn.
 - **Closing in.** While the line rides, every hit on her is 2 more for each turn it has ridden. The intents show the
-  bigger number.
+  bigger number. As built (T4): while a line is open, the intents already count the ride she is about to make, since
+  a turn ended with nothing chosen rides (the line's `none`); a landing takes the plain hits.
 - **The spot.** Every fight is at a spot the story names, with a kind of its own: rails and ledges for grinds, stairs
   and gaps for flips, bowls and ramps for spin, floors for grabs. A trick of the spot's kind adds 2 more. A foe can
   close the spot (the Attendants rope it off until that Attendant falls; the Teeming eat it for the fight).
@@ -210,7 +211,7 @@ comment, built as an arm and not as the default.
   - *worth* = the gift's share × (the health the fights before the boss are expected to take, plus, at the chance
     *p*, the boss's and the later acts');
   - *cost* = (1 − *p*) × a Bailiff's cost, 1.5 times more for each debt already owed, plus breath's cost for each
-    fight left;
+    fight left, the boss's included, half of it at the chance *p* (as built at T4, the simulation's form);
   - *p*, the chance a 720 lets this debt go before its boss: 0.6 for each debt ahead of it and itself when the deck
     holds five half turns (its spin cards' half turns, 1 for each *Wind Up*, 1 for *Bell-Metal Bearings*); 0.05
     otherwise.
@@ -321,7 +322,7 @@ way (land against ride, or a landing on another foe) than against a matched neut
 | The Owing | her as one of them | push a debt on her unless she landed on them | land on the Owing | 19%, 20% |
 | The Licensed | her loot, licensed | charge coin for every turn her line rides | land each turn, or pay | 4%, 2% |
 | The Huntsman | the fastest thing left | his net falls on a riding line of 25 or more | stay under his mark, or land | 12%, 14% |
-| The Mummers | her to fall on cue | the cue: a hit that bails a riding line through Block; only Hold saves it | Hold, or land | 23%, 23% |
+| The Mummers | her to fall on cue | the cue: a hit that bails a riding line through Block; Hold saves it, and so does *Marble Bearings*' one save a fight (as built at T4) | Hold, or land | 23%, 23% |
 | The Oathless | her signed up | hand her *Sign Here* (0: draw 2, you owe one more debt; it leaves with the fight); hit 3 harder for each debt she owes | come owing nothing, or land 720s | 17%, 16% |
 | The Forewarned | her turned back | hidden while her line rides (B5.23-hidden); the answer is to land, and the next turn shows them | land to see them | 1%, 2% |
 | The Bailiffs | what she owes | their own fight, 2 harder a hit for each debt she owes; and every debt's collector | a 720, or beat them | 0%, 0% |

@@ -129,7 +129,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING, debt: DebtT
     case "bell_metal_bearings":
       return `Your ${t.bellMetal} spin trick each turn turns a half turn more.`;
     case "slate_grip_tape":
-      return "Every new line starts with 1 Hold.";
+      return `Every new line starts with ${p.slateGrip} Hold.`;
     case "organ_pipe_trucks":
       return `Every grind that gives Block gives ${p.trucksBlock} more.`;
     case "shrine_nose":

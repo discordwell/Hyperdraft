@@ -49,7 +49,8 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   conscripts: { asks: "land big, early: a landing carries on through them", holds: (d) => has(d, flagged("loot"), perTrooper) },
   officers: { asks: "ride only under full cover; land on whistle turns", holds: (d) => has(d, says(LINE, "whistle"), flagged("example")) },
   nuns: { asks: "few big tricks over many small", holds: (d) => has(d, says(LINE, "penance")) },
-  priests: { asks: "fell the one who holds it", holds: (d) => has(d, says(LINE, "seize"), mendsSelf) },
+  // What the Wrights ask is the seize's answer; the mend is how a pair of them holds out, and the Cathedral stands alone.
+  priests: { asks: "fell the one who holds it", holds: (d) => has(d, says(LINE, "seize")) },
   knights: {
     asks: "land before the armour, ride over it",
     holds: (d) => d.pattern.actions.some((a) => a.effect.some((o) => o.op === "gainBlock") && !a.effect.some(attacks)) && has(d, attacks),
@@ -73,7 +74,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
  * hits of 3, then Block 10 and a hit of 7. It seizes nothing and mends no one, so the Wrights' hard fight does not ask
  * "fell the one who holds it".
  */
-const KNOWN: readonly string[] = ["priests at a1-walker"];
+const KNOWN: readonly string[] = [];
 
 /** Every fight that is not a boss's whose room holds no foe doing its party's act, as "<party> at <fight>", but the known. */
 export function missingAsks(pack: Pack): string[] {

@@ -12,6 +12,7 @@
 
 import type { Plan } from "../../../harness/checks/types.ts";
 import { CARD_KEYS, FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
+import { GRABS } from "../mechanics/line/scales.ts";
 import { SCALE_COUNTS } from "../mechanics/types.ts";
 import { story } from "./story.ts";
 
@@ -57,7 +58,7 @@ export const PROMISES = [
  * text says it grows with, at every tier, and that no other card's text says. The keys are `scales`'s own words
  * (types.ts `SCALE_COUNTS`); the words unit words every reader to these.
  */
-const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
+const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS] | typeof GRABS.scale, string | RegExp>> = {
   [SCALE_COUNTS.grinds]: "for each grind in the line",
   [SCALE_COUNTS.flips]: "for each flip in the line",
   [SCALE_COUNTS.held]: "for each hit this line has held through",
@@ -65,6 +66,8 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.kinds]: "for each kind of trick in the line",
   [SCALE_COUNTS.bails]: "if your line has bailed this fight",
   [SCALE_COUNTS.gifts]: "for each gift of the gods you hold",
+  // Fork hold-reader's other arm: Hang On counts grabs in the line (scales.ts `GRABS`).
+  [GRABS.scale]: GRABS.said,
 };
 
 export const plan: Plan = {

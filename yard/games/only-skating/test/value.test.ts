@@ -22,8 +22,8 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import { giftSizes } from "../mechanics/state.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
-import { act, edit, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
-import { FIXTURE_STATUSES, FOE, FX, fixture, foesOn, plantHand, withContent, withLine } from "./helpers/fixture.ts";
+import { act, edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { FIXTURE_STATUSES, FOE, FX, fixture, foesOn, plantHand, withContent, withLine, withTuning } from "./helpers/fixture.ts";
 
 const YARD = new URL("../../../", import.meta.url).pathname;
 
@@ -172,6 +172,17 @@ describe("the line's value at a search's leaf", () => {
     expect(valueOf(fixture, a) - valueOf(fixture, b)).toBeGreaterThan(FOE_HP * KEEP * 6 * 0.5);
   });
 
+  it("a reader is priced at the step its words and its landing read: on fork quick-line's seven arm Roll Away is worth one more a flip the next hand brings", () => {
+    const flips: CardKey[] = [...STARTER, "roll_away", "kickflip", "kickflip", "heelflip", "heelflip", "pressure_flip"];
+    const seven = withTuning({ quickLine: "seven" });
+    const built = ridden(fixture, ["roll_away", "ollie"], flips);
+    const more = ridden(seven, ["roll_away", "ollie"], flips);
+    const next = nextHand(read(fixture, built));
+    expect(next.kinds.flip).toBeGreaterThan(0);
+    const rode = timesAt(lineTuning(fixture), next.half);
+    expect(valueOf(seven, more) - valueOf(fixture, built)).toBeCloseTo(FOE_HP * KEEP * next.kinds.flip * rode, 9);
+  });
+
   it("Hold left above what a fresh line starts with is worth HOLD a pip", () => {
     const s = ridden(fixture, ["ollie", "ollie"], STARTER);
     const held = edit(fixture, s, (es) => void ((es.enc.mech![LINE] as unknown as LineState).hold = 2));
@@ -298,10 +309,24 @@ describe("promise 23: `progress` never falls", () => {
     expect(rises).toBeGreaterThan(10);
   });
 
-  it("promise 23: where a foe mends, a mend gives no progress back: a foe counts once it is down", () => {
+  it("promise 23: where a foe mends, a mend gives no progress back: a foe counts the most a landing has left it down", () => {
     const { falls, rises } = progressFalls(mending);
     expect(falls).toEqual([]);
     expect(rises).toBeGreaterThan(0);
+  });
+
+  it("in a fight with a foe that mends, a landing that leaves it standing still counts, and its mend takes none of it back", () => {
+    let s = plantHand(mending, fightOf(mending, FX.rail, STARTER), ["ollie", "ollie"]);
+    s = playAll(mending, s, ["ollie", "ollie"]);
+    const [foe] = foesOn(mending, s);
+    s = endTurn(mending, s, `land:${foe}`).state;
+    const after = read(mending, s).enc.enemies.find((e) => e.uid === foe)!;
+    expect(after.hp).toBeGreaterThan(0);
+    const p = progressOf(mending, s);
+    expect(p).toBeCloseTo((after.maxHp - after.hp) / after.maxHp, 9);
+    expect(p).toBeGreaterThan(0);
+    const mended = edit(mending, s, (es) => void (es.enc.enemies.find((e) => e.uid === foe)!.hp = after.maxHp));
+    expect(progressOf(mending, mended)).toBe(p);
   });
 
   it("progress is the share of the starting foes' health the landings took: a foe come in later counts for nothing, and the fight's foes down is 1", () => {

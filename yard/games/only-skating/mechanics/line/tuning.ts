@@ -14,6 +14,7 @@ export const LINE_TUNING: LineTuning = {
   at720: 4,
   pastStep: 0.5,
   step720: "four",
+  curveAt720: 3,
   // 2.3, fork unwind.
   unwind: "half",
   // 2.2, promise 8.
@@ -41,6 +42,7 @@ export const LINE_TUNING: LineTuning = {
     patchworkKinds: 4,
     patchworkMore: 0.25,
     wirePadsKeeps: 1 / 3,
+    slateGrip: 1,
     crackedDeck: 1,
     hookBearings: 2,
   },

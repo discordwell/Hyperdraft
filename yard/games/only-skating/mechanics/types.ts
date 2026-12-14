@@ -147,7 +147,7 @@ export const DEBT_FOE_EVS: readonly DebtFoeEv[] = ["push", "sign"];
 /**
  * A hit word on a foe's `attack` operation (core `AttackOp.flags`), read by the modules' `beforeBlock` and worded by
  * `hitWords`:
- * - `cue` (the Mummers): bails a riding line through Block; only Hold saves it;
+ * - `cue` (the Mummers): bails a riding line through Block; Hold saves it, as Marble Bearings saves a fight's first bail;
  * - `loot` (the Levy, the Licensed, the Pay Wagon): what passes her Block also takes that much coin (ask T1-threat-loot);
  * - `example` (the Provosts): a bail in front of this foe costs her `LineTuning.exampleCost` more.
  */
@@ -214,6 +214,11 @@ export type LineState = {
   marbleSpent: boolean;
   /** Each foe she landed on this turn (the Owing's push reads it). */
   landedOn: number[];
+  /**
+   * By arrival (a foe's uid less 1), the most health a landing has left that foe down: what `progress` keeps through a
+   * mend (promise 23), never lowered.
+   */
+  mostTaken: number[];
 };
 
 /** The landing a payload would make, as `observe` shows it and the `landed` and `spun` events carry it (promise 3). */
@@ -260,6 +265,8 @@ export const LINE_EV = {
   held: "held",
   /** A bail; n: the count lost. */
   bailed: "bailed",
+  /** Marble Bearings saved the fight's first bail; n: the line's count kept. */
+  saved: "saved",
 } as const;
 export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
 
@@ -355,6 +362,8 @@ export type LineTuning = {
   readonly pastStep: number;
   /** Fork step-720: `four` (×4 at the 720) or `curve` (three times, on a curve). */
   readonly step720: "four" | "curve";
+  /** The curve arm's multiplier at the 720 (13.3: "three times, on a curve"). */
+  readonly curveAt720: number;
   /** Fork unwind: `half` (a riding line loses a half turn a ride) or `turn` (spin counts one turn's tricks). */
   readonly unwind: "half" | "turn";
   /** Closing in: every hit on her is this much more for each turn the line has ridden (promise 8). */
@@ -386,6 +395,8 @@ export type LineTuning = {
     readonly patchworkKinds: number;
     readonly patchworkMore: number;
     readonly wirePadsKeeps: number;
+    /** Slate Grip Tape: the Hold every new line starts with. */
+    readonly slateGrip: number;
     readonly crackedDeck: number;
     readonly hookBearings: number;
   };

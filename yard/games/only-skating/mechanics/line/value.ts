@@ -23,7 +23,7 @@
 // `relicWorth`: each part the line reads by its id, in health a fight, from its own number in the tuning and how often
 // a fight meets what it reads. Cracked Deck, Hook Bearings and Bailiff's Receipt are the debt's to price (debt/value.ts).
 
-import type { CardUid, EncSim, EnemyId, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
 import { PART_KEYS, type PartKey } from "../../content/keys.ts";
 import { giftSizes, giftWorks } from "../state.ts";
@@ -32,6 +32,7 @@ import { TRICK_KINDS } from "../types.ts";
 import { cardLineOf } from "./data.ts";
 import { countOf, landingHalf, lineCount, spinTimes } from "./landing.ts";
 import { unwound } from "./ride.ts";
+import { readerAt } from "./scales.ts";
 import { newLineHold } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -100,7 +101,7 @@ export function nextHand(es: EncSim): NextHand {
     adds: tricks.reduce((n, h) => n + h.line.adds[h.tier], 0) * drawn * played,
     half: held.reduce((n, h) => n + (h.line.half ?? 0) + (h.line.acts?.includes("windUp") === true ? 1 : 0), 0) * drawn * played,
     kinds,
-    readers: held.flatMap((h) => (h.line.reader === undefined ? [] : [{ count: h.line.reader.count, per: h.line.reader.per[h.tier], drawn }])),
+    readers: held.flatMap((h) => (h.line.reader === undefined ? [] : [{ count: h.line.reader.count, per: readerAt(lineTuning(es.game), h.line, h.tier)!.per, drawn }])),
   };
 }
 
@@ -144,8 +145,10 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // A reader in the line reads the next hand's tricks of its kind; a reader the next hand brings reads what the line holds.
   let readers = 0;
   for (const x of s.tricks) {
-    const r = es.run.deck[x.uid as CardUid] === undefined ? undefined : cardLineOf(es.game, defOf(es.game, es.run, x.uid as CardUid))?.reader;
-    if (r !== undefined) readers += r.per[x.tier > 0 ? 1 : 0] * nextAdds(s, next, r.count);
+    const d = es.run.deck[x.uid as CardUid] === undefined ? null : cardLineOf(es.game, defOf(es.game, es.run, x.uid as CardUid));
+    // The step where the card's words and its landing read it (scales.ts `readerAt`: fork quick-line's `seven` arm).
+    const r = d === null ? null : readerAt(t, d, x.tier);
+    if (r !== null) readers += r.per * nextAdds(s, next, d!.reader!.count);
   }
   // Only the counts of tricks: what the line holds of the rest a fresh line reads as well (gifts, bails) or not at all.
   for (const r of next.readers) if (OF_TRICKS.has(r.count)) readers += READER_PLAYED * r.drawn * r.per * countOf(es, s, r.count);
@@ -156,16 +159,13 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
 
-/** Whether a foe of the case can mend (a `mend` in its pattern): its own or another's health given back. */
-function mends(game: Game, enemy: EnemyId): boolean {
-  return enemyDef(game.content, enemy).pattern.actions.some((a) => a.effect.some((op) => op.op === "mend"));
-}
-
-/** The share of the fight's starting foes' health the landings have taken, 0 to 1. Never falls (promise 23). */
+/**
+ * The share of the fight's starting foes' health the landings have taken, 0 to 1. Each foe counts the most it has been
+ * down after a landing (`mostTaken`) or now, whichever is more, and all of it once it is down, so a mend gives nothing
+ * back and progress never falls (promise 23).
+ */
 export function lineProgress(es: EncSim, s: LineState): number {
-  void s;
   const kase = caseDef(es.game.content, es.enc.caseId);
-  const mending = [...kase.enemies, ...kase.waves.flatMap((w) => w.enemies)].some((slot) => mends(es.game, slot.enemy));
   let start = 0;
   let taken = 0;
   es.enc.arrived.forEach((origin, i) => {
@@ -175,7 +175,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
     const on = es.enc.enemies.find((e) => e.uid === i + 1);
     const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
     start += max;
-    taken += on === undefined ? max : mending ? 0 : max - Math.max(0, on.hp);
+    taken += on === undefined ? max : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
   });
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }
@@ -210,7 +210,7 @@ function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
     // A half turn more on the second spin trick of a turn: a quarter more of the line it lands.
     bell_metal_bearings: f.twoSpins * t.spinStep * f.line * FOE_HP,
     // A Hold on every new line.
-    slate_grip_tape: HOLD * f.rides * f.turns,
+    slate_grip_tape: p.slateGrip * HOLD * f.rides * f.turns,
     organ_pipe_trucks: p.trucksBlock * f.grinds * BLOCK,
     shrine_nose: p.shrineNose * f.turns * FOE_HP,
     trench_wheels: p.trenchWheels * f.turns * f.rides * FOE_HP,

@@ -164,7 +164,7 @@ export function lineHitWords(game: Game, flag: string): string | null {
   if (!isHitFlag(flag)) return null;
   switch (flag) {
     case "cue":
-      return "bails a riding line through Block; only Hold saves it";
+      return "bails a riding line through Block; Hold saves it";
     case "loot":
       return "takes as much of your coin as gets past your Block";
     case "example":

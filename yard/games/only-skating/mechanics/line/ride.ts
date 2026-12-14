@@ -40,7 +40,7 @@ export function riding(es: EncSim, s: LineState): boolean {
 export const closingFor = (t: LineTuning, ridden: number): number => t.closing * ridden;
 
 /** Sets every foe's closing-in stacks to `n` (core `changeStacks`: no triggers), a foe come in since the last ride included. */
-function closeIn(es: EncSim, n: number): void {
+export function closeIn(es: EncSim, n: number): void {
   for (const e of es.enc.enemies) {
     const now = (e.statuses as Record<string, number>)[STATUS.closing] ?? 0;
     if (now !== n) changeStacks(es, { unit: "enemy", uid: e.uid }, STATUS.closing, n - now);
@@ -106,6 +106,7 @@ function lineStep(es: EncSim, s: LineState, hit: IncomingHit): HitAnswer {
   }
   if (holds(es.run, "marble_bearings") && !s.marbleSpent) {
     s.marbleSpent = true;
+    emitMech(es, LINE, LINE_EV.saved, lineCount(es, s), undefined, by === null ? undefined : { foe: by });
     return through;
   }
   bail(es, s, by);

@@ -179,6 +179,8 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
       return `Hold keeps the line: ${ev.n} Hold left.`;
     case LINE_EV.bailed:
       return `Bail: the line of ${ev.n} is lost.`;
+    case LINE_EV.saved:
+      return `Marble Bearings: no bail, the line of ${ev.n} rides on.`;
     default:
       return null;
   }

@@ -107,7 +107,7 @@ describe("scales: what each card the line fires grows with (13.7)", () => {
 
   it("a reader's words are the plan's words for its count, and every count has words in the plan", () => {
     for (const c of LINE_COUNTS) expect([c, plan.scalesSaid?.[SCALE_COUNTS[c]]]).toEqual([c, SAID[c]]);
-    expect(Object.keys(plan.scalesSaid ?? {}).sort()).toEqual(Object.values(SCALE_COUNTS).sort());
+    expect(Object.keys(plan.scalesSaid ?? {}).sort()).toEqual([...Object.values(SCALE_COUNTS), GRABS.scale].sort());
   });
 
   it("read as the gate reads it: every statement agrees with its card's words at both tiers, and mechanic.scales and mechanic.scales-said pass", async () => {
@@ -133,7 +133,8 @@ describe("scales: what each card the line fires grows with (13.7)", () => {
   it("on fork hold-reader's other arm, Hang On states grabs in the line and its words say so, in that arm's words", () => {
     const grabs = withTuning({ holdReader: "grabs" });
     expect(lineScales(grabs, cardOf("hang_on", grabs))).toEqual([GRABS.scale]);
-    expect(disagreements(grabs, { ...plan.scalesSaid, [GRABS.scale]: GRABS.said })).toEqual([]);
+    expect(plan.scalesSaid?.[GRABS.scale]).toBe(GRABS.said);
+    expect(disagreements(grabs)).toEqual([]);
   });
 
   it("a reader's words say what the landing counts it for, the Held Line's on hold-reader's other arm too", () => {

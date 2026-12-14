@@ -223,7 +223,7 @@ describe("the hit words do what their words say", () => {
     expect(covered.run.gold).toBe(99);
   });
 
-  it("the cue bails a riding line through Block, and only Hold saves it", () => {
+  it("the cue bails a riding line through Block, and Hold saves it", () => {
     const bailed = endTurn(G, plays(G, start("cue"), ["ollie", "brace", "brace"]), "ride").state;
     expect(lineIn(G, bailed).tricks.length).toBe(0);
     const held = endTurn(G, plays(G, start("cue"), ["tail_grab", "brace", "brace"]), "ride").state;
