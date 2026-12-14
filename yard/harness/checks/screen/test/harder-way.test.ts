@@ -51,17 +51,17 @@ describe("screen.harder-way", () => {
     }
     const v = await onPage(stub, f);
     expect(faultsOf(v).filter((x) => x.startsWith("screen.one-way"))).toHaveLength(GRID_NAMES.length);
-    // Ask delve T7-pay-order: a pack that leaves the rule that goes straight on unstated makes the page the content's,
-    // and the fault names the check that holds it before T7; a pack that states it (the scaffold's, since the HU check)
-    // is the client's to mend.
+    // One way on is fine (LN379), so the fault never sends the content to another way: the page goes straight on. A pack
+    // that leaves the rule that goes straight on unstated is told to state it (ask delve T7-pay-order).
     const { oneWay: _, ...unstated } = stub.content;
     const one = (await onPage({ ...stub, content: unstated } as typeof stub, f)).faults!.find((x) => x.code === "screen.one-way")!;
-    expect(one.message).toMatch(/content\.board-ways, held at T4 and T5/);
+    expect(one.row).toBe("B5.21-one-way-board");
+    expect(one.message).not.toMatch(/content\.board-ways/);
     expect(one.fix).toMatch(/oneWay: "on"/);
     const stated = { ...stub, content: { ...stub.content, oneWay: "on" as const } };
     const mine = (await onPage(stated, f)).faults!.find((x) => x.code === "screen.one-way")!;
     expect(mine.message).not.toMatch(/content\.board-ways/);
-    expect(mine.fix).toBe("go straight on with no page, or offer another way");
+    expect(mine.fix).toBe("go straight on with no page: one way on needs no choice");
   });
 
   // Regression (ask delve T7-pay-title, 2026-12-11): the act 3 elite The Shield-bearer pays "The shield-bearer's

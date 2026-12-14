@@ -32,7 +32,8 @@ describe("the rows brief 5.46 narrowed", () => {
     const row = (id: string) => h.rows.find((r) => r.id === id)!;
     expect(row("LN380").holder).toEqual({ kind: "check", id: "balance.no-cruise" });
     expect(row("LN70").holder).toEqual({ kind: "check", id: "bold.far-stronger" });
-    for (const id of ["B5.21-one-way-board", "LN379"]) expect(row(id).holder).toEqual({ kind: "pending", unit: "harness", then: "check:gate:screen.harder-way" });
+    // The page with one choice is the screen check's, bound at the merge (harness unit HZ check).
+    for (const id of ["B5.21-one-way-board", "LN379"]) expect(row(id).holder).toEqual({ kind: "check", id: "screen.harder-way" });
   });
 
   // LN378: a reading kept from an earlier content after a fix round is never shown as fresh.

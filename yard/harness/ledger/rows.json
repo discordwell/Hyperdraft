@@ -4605,9 +4605,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.harder-way"
+      "kind": "check",
+      "id": "screen.harder-way"
     },
     "proposed": []
   },
@@ -6438,9 +6437,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.harder-way"
+      "kind": "check",
+      "id": "screen.harder-way"
     },
     "proposed": []
   },
