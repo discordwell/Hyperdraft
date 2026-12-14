@@ -12,7 +12,7 @@
 
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { LIMITS } from "../targets.ts";
-import { causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
+import { type ToolChunk, causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
 import { measuringRung } from "./ladder.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -43,7 +43,7 @@ export function measuresFor(checks: readonly string[]): readonly MeasureId[] {
   return MEASURE_ORDER.filter((m) => wanted.has(m));
 }
 
-type Chunk = { readonly id: string; readonly cmd: readonly string[] };
+type Chunk = ToolChunk;
 
 /** The job spec that makes `measures` for `game` where its gate reads them (`runs`), or null when there are none. */
 export function gateJobSpec(game: string, runs: string, stage: string, measures: readonly MeasureId[]): Record<string, unknown> | null {

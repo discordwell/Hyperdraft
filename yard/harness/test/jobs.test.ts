@@ -6,7 +6,7 @@
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts jobs   (from yard/)
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -116,6 +116,22 @@ describe("T5's job", () => {
     expect(() => forksJob({ forks: [{ id: "a", measure: "m" }], job: spec }, "forks.json")).toThrow(/fork a: 'direction' is written before anything is measured/);
     expect(() => forksJob({ forks: [], job: spec }, "forks.json")).toThrow(/'forks' lists the forks/);
     expect(() => forksJob({ forks: [{ id: "a", measure: "m", direction: "d" }] }, "forks.json")).toThrow(/'job' is the spec/);
+  });
+
+  // Asks T4-forks-lift (last-train, only-skating): the game's fork chunks ran before the census chunk that writes the
+  // selective drafter's table, so on the job's first start every arm drafted by the reference player's run policy.
+  it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", async () => {
+    const games = readdirSync(join(YARD, "games")).filter((g) => existsSync(join(YARD, "games", g, "bible", "forks.json")));
+    expect(games.length).toBeGreaterThan(0);
+    for (const game of games) {
+      const s = (await loadSpec({ game, stage: "T5", round: 1, yard: YARD, runs: join(YARD, "runs") }, null))!;
+      const own = (JSON.parse(readFileSync(join(YARD, "games", game, "bible", "forks.json"), "utf8")) as { job: { chunks: { id: string }[] } }).job.chunks.map((c) => c.id);
+      const ids = s.chunks.map((c) => c.id);
+      expect(ids[0], game).toBe("census");
+      expect(ids.slice(1, 1 + own.length), game).toEqual(own);
+      expect(s.chunks.filter((c) => !own.includes(c.id)).every((c) => c.slots === "tool"), game).toBe(true);
+      expect(s.chunks.filter((c) => own.includes(c.id)).every((c) => c.slots === undefined), game).toBe(true);
+    }
   });
 
   it("is defined, and says what T4 owes when the game has no forks file", async () => {

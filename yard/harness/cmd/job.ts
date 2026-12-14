@@ -32,16 +32,17 @@
 // (run it again to continue).
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { setPriority } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { machineSlots, withSlots } from "../../packages/lock/src/index.ts";
+import { COVER_ENV, KIND_ENV, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
 import { lockText, tryLock, unlock } from "../run/lanes.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
 import { keyFile, signerAt } from "../readers/sign.ts";
-import { type Progress, chunksOfOut, progressOf, writeProgress } from "../run/progress.ts";
+import { type Progress, chunksOfOut, jobProgressOf, progressOf, writeProgress } from "../run/progress.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
 
@@ -57,6 +58,13 @@ export type JobChunk = {
   readonly to?: number;
   /** Its command, with {from} {to} {chunk} {workers} {out} filled in. Default: the job's `cmd`. */
   readonly cmd?: readonly string[];
+  /**
+   * `tool`: its command's own pools take their slots from the machine's worker lock (a discover or sim measuring tool),
+   * so the job holds none for it and does not cover it: each pool leases as a measure and gives a thread back at its
+   * next job's end when a stage's end waits (harness unit HX, gap 1). Absent: the job holds `workers` slots while the
+   * chunk runs and covers what it starts (a command that does not ask the lock itself, or asks it twice).
+   */
+  readonly slots?: "tool";
 };
 
 /**
@@ -132,7 +140,8 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
     seen.add(id);
     const own = x["cmd"] === undefined ? undefined : argv(x["cmd"], `chunk ${id}'s cmd`);
     if (own === undefined && cmd === undefined) fail(`chunk '${id}' has no command and the job names none`);
-    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}) };
+    if (x["slots"] !== undefined && x["slots"] !== "tool") fail(`chunk '${id}': 'slots' is "tool" (its command's pools take their own slots) or absent`);
+    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}), ...(x["slots"] === "tool" ? { slots: "tool" as const } : {}) };
   });
   const workers = num("workers", 1);
   if (!Number.isInteger(workers)) fail("'workers' is a whole number");
@@ -353,7 +362,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     // Where the job stands, while it runs (run/progress.ts): its chunks done of how many and the one running, and the
     // progress files its chunks' tools write, so `yard status` and `yard wait` find them. A job's chunks are different
     // measures, so no fence is drawn over their times: each tool draws its own over its own chunks.
-    const progressFile = join(o.chunks, "progress.json");
+    const progressFile = jobProgressOf(o.chunks);
     const startedAt = new Date().toISOString();
     const parts = [...new Set(spec.chunks.flatMap((c) => {
       const f = progressOf(c.cmd ?? spec.cmd ?? [], spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd);
@@ -398,17 +407,17 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       const argv = c.cmd ?? spec.cmd!;
       current = { c, at: Date.now() };
       put("running");
-      const r = await withSlots(
-        spec.workers,
-        async ({ slots, env }) => {
-          const vals = { from: String(c.from ?? ""), to: String(c.to ?? ""), chunk: c.id, workers: String(slots), out: tmp };
-          const cmd = fill(argv, vals);
-          const t = Date.now();
-          const res = await runTracked(started, `chunk-${c.id.toLowerCase()}`, cmd[0]!, cmd.slice(1), spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd, budgetLeft, { ...process.env, ...env, YARD_JOB_CHUNK: c.id, YARD_JOB_WORKERS: String(slots) });
-          return { res, slots, ms: Date.now() - t };
-        },
-        { what: `job ${o.stage} ${c.id}` },
-      );
+      // Every claim a chunk makes is a measure's: a stage's end goes before it (packages/lock shares.ts).
+      const play = async (slots: number, env: Readonly<Record<string, string>>) => {
+        const vals = { from: String(c.from ?? ""), to: String(c.to ?? ""), chunk: c.id, workers: String(slots), out: tmp };
+        const cmd = fill(argv, vals);
+        const t = Date.now();
+        // A tool chunk is covered by no lease, the job's or one the job itself ran under: its pools ask the lock.
+        const { [COVER_ENV]: _outer, ...own } = process.env;
+        const res = await runTracked(started, `chunk-${c.id.toLowerCase()}`, cmd[0]!, cmd.slice(1), spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd, budgetLeft, { ...(c.slots === "tool" ? own : process.env), ...env, [KIND_ENV]: "measure", YARD_JOB_CHUNK: c.id, YARD_JOB_WORKERS: String(slots) });
+        return { res, slots, ms: Date.now() - t };
+      };
+      const r = c.slots === "tool" ? await play(spec.workers, {}) : await withSlots(spec.workers, ({ slots, env }) => play(slots, env), { what: `job ${o.stage} ${c.id}`, kind: "measure" });
       if (stopReason !== null) break;
       if (r.res.hung) {
         rmSync(tmp, { force: true });
@@ -546,6 +555,13 @@ export async function main(argv: readonly string[]): Promise<number> {
     roots = laneRoots(topOf(process.cwd()));
   } catch {
     roots = [];
+  }
+  // A measuring job runs at the machine's lowest priority, and every process it starts after it (harness unit HX, gap
+  // 1): between the lock's grants the cores go to a stage's end and the rounds' own work first.
+  try {
+    setPriority(19);
+  } catch {
+    // a system that refuses it: the lock's grant still puts a stage's end first
   }
   const r = await runJob({ stage, game: values.game, round, out, spec, chunks, cwd: process.cwd(), roots: roots.length > 0 ? roots : [process.cwd()] });
   return r.code;
