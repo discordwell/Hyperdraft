@@ -117,6 +117,7 @@ import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
 import { asksFull, carryMeasured, measuredLines, recordRead } from "../run/measured.ts";
+import { hasClient, latestCopy, newestCopyStop, readCopy } from "../run/play-copy.ts";
 import { type ContractParts, contractChanges } from "../jobs/contract.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
@@ -792,7 +793,20 @@ function measuredPart(s: RunState): string[] {
   return lines.length === 0 ? [] : ["## Measured gates and open tuning carried", "", ...lines, ""];
 }
 
-function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], now: string, standing: Standing, lanes: string): void {
+/**
+ * Whether the game can be played now, and how (LN382): the copy a stage's end last built, or the trunk's client built by
+ * the play command, or the text game before the game has a client. STATUS.md says it in its first lines.
+ */
+export function playNowLine(dir: string, repo: string, game: string): string {
+  const copy = latestCopy(dir);
+  const newest = newestCopyStop(dir);
+  const c = newest === null ? copy : (readCopy(dir, newest) ?? copy);
+  if (c !== null) return `Play now: \`pnpm yard play --game ${game}\` serves the copy ${c.stage}'s end built at ${c.commit.slice(0, 12)} (${c.built}); \`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands.`;
+  if (hasClient(repo, game)) return `Play now: \`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands; no stage has left a copy yet.`;
+  return `Play now: the text game, \`pnpm yard play --game ${game} --text\`; the screen comes with the slice (T7).`;
+}
+
+function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], now: string, standing: Standing, lanes: string, play: string): void {
   const grade = gradeOf(s);
   const flagAt = LIMITS["agent.stage-flagged"].value;
   const rows = STAGES.map((g) => {
@@ -809,6 +823,8 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
   const expected = nextStop !== undefined && run.stops.includes(nextStop) && phaseStart !== null ? new Date(Date.parse(phaseStart) + phaseBudget[nextStop - 1]! * 3_600_000).toISOString() : null;
   const text = [
     `# ${run.game}: ${standing}`,
+    "",
+    play,
     "",
     `Grade so far: ${grade.grade}${grade.why.length ? ` (${grade.why.join("; ")})` : ""}`,
     ...(s.halt ? ["", `HALTED: ${s.halt.message}`] : []),
@@ -1123,7 +1139,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   commit(merges);
   // A ready stage that cannot start in its lane launches nothing: the run waits, and the lines say on what.
   const standing = launches.length === 0 && standingOf(s) === "launches printed" ? "waiting" : standingOf(s);
-  writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o));
+  writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o), playNowLine(dir, o.repo, o.game));
   const owed = s.stages[LAST]!.status === "gating" ? owedRows(dir, journal) : [];
   for (const n of [1, 2, 3] as const) {
     const stop = s.stops[`${n}`];
