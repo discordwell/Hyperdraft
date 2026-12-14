@@ -144,6 +144,12 @@ describe("the mechanic contract's check, the independent check's plants", async 
     expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 
+  it("fails a module whose fellToWin, cardWorth or hub.leave.worth is given and is no function (ask last-train T4-fell-to-win)", async () => {
+    const odd = { ...cairn, fellToWin: [], cardWorth: 3 } as never;
+    const v = await check.run(withModules(odd, echo), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => [f.code, f.path])).toEqual([["mechanic.type", "rules.mechanics.defining.cardWorth"], ["mechanic.type", "rules.mechanics.defining.fellToWin"]]);
+  });
+
   it("fails a defining module whose turn end throws on any payload but the empty one", async () => {
     const broken = { ...cairn, hooks: { ...cairn.hooks, turnEnd: (es: Parameters<NonNullable<typeof cairn.hooks.turnEnd>>[0], s: Parameters<NonNullable<typeof cairn.hooks.turnEnd>>[1], end: Parameters<NonNullable<typeof cairn.hooks.turnEnd>>[2]) => { if (end.payload !== "") throw new Error("cairn: a stack it cannot work"); cairn.hooks.turnEnd!(es, s, end); } } };
     const v = await check.run(withModules(broken, echo), ctxOf("x4-fixture", PLAN));

@@ -530,3 +530,19 @@ Each is absent on the first game's modules, so its play and words are unchanged;
   T3-lose-for-run).
 - **A foe at 0 that stays**: the probe fells a room through `defeatEnemies` where the defining module keeps foes at 0,
   so its walks run on such a game (asks beast T4-cleared-stays, T4-held-falls-masked; `yard/harness/test/contract-stays.test.ts`).
+
+## What HX-b added (harness unit HX, builder B)
+
+Each is absent on the first game's modules, so its play and words are unchanged; `mechanic.contract` holds each to be a
+function where stated.
+
+- **`fellToWin(es, s)`** (built at last-train's T4; ask last-train T4-fell-to-win): the foes whose fall alone wins the
+  fight where the module's rules end it before every foe falls; carried on the observation as `EncounterView.fellToWin`
+  and said by the text game's goal line.
+- **`cardWorth(game, card, upgraded)`** (ask beast T5-run-blind): what one play of a card does through the module's
+  operations, in the leaf's unit; the run policy weighs it as it weighs `relicWorth` (`packages/sim/test/card-worth.test.ts`).
+- **`hub.leave`, with an optional `worth(game, payload)`** (ask only-skating T3-hub-refuse): the module's offers between
+  fights are ones a player may leave; the run policy takes one only where its worth is above 0, and the lookahead weighs
+  each against leaving it (`packages/sim/test/hub-leave.test.ts`).
+- **`CountDef.standsIn`** (ask last-train T4-counts-reading): the cases whose fights alone a count stands in (a boss's own
+  count); `content.counts-explained` lists such a count apart when no run met those fights.
