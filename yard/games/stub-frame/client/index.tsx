@@ -21,6 +21,7 @@ import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
 import { game } from "../../../harness/scaffold/content/index.ts";
 import { audioOf } from "./audio.ts";
 import { FACE, skins } from "./skin.tsx";
+import { BoxTheatre } from "./theatre.tsx";
 
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -168,6 +169,12 @@ const ownOps: GameClient<Shape> = {
 /** The planted pages by name. */
 export const planted = { "own-cost": ownCost, "own-ops": ownOps } as const;
 
-const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : null;
+/**
+ * `?theatre=boxes`: the fight drawn on a 3D stage of the fixture's own (theatre.tsx), as a game whose stage was built
+ * outside its round draws it; the stage's contract is held there (packages/shell/gfx/input/stage-contract.spec.ts).
+ */
+const boxes: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: BoxTheatre } };
+
+const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : params?.get("theatre") === "boxes" ? boxes : null;
 
 export default defineGame<Shape>(plantedByAddress ?? client);
