@@ -2347,6 +2347,25 @@ Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
   variety issues. Relics too". What holds for cards holds for relics: the
   same measure, and the same test of a relic that cannot be counted on.
 
+### 5.44 The slice's visuals go to Codex (2026-12-13)
+
+> With the visuals from 5.6.3, is it ready to be handed off for visuals?
+> What's the status? What stands between us now? Okay, tuning, that's
+> fine. Can you hand the slice off to Codex? For visuals when it's ready
+
+Rows LN371 (Last Train) and LN372 (the skating game). "5.6.3" is Codex's
+model, as he confirmed the same day: "Yeah I meant 6.3, the Codex model.
+Just hand it off to the Codex agent when the visuals are ready." Asked after hearing that neither
+game has a screen yet and that tuning stands before the slice.
+
+- **Last Train and the skating game**: when a game's slice works, its
+  visuals are handed to Codex. The slice stage builds the playable screen
+  (controls, beats, a plain fallback stage), makes no new picture batch of
+  its own, and gives Codex the real layout and beats to draw the game by.
+  That the handoff covers every picture, not the stage alone, is the
+  maintainer's reading.
+- Tuning comes first, and that is accepted.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
