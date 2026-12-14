@@ -36,7 +36,7 @@ Effect signature: ``(obj: GameObject, state: GameState, targets: list[Target]) -
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from .casting_costs import CostPlan, CostStep, _parse_int, _parse_permanent_type_list, parse_cost_expression

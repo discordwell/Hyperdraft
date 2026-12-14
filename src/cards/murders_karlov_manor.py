@@ -17,21 +17,19 @@ from src.cards.card_factories import (
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
-    GameObject, GameState, ZoneType, CardType, Color,
-    Characteristics, ObjectState, CardDefinition,
+    GameObject, GameState, ZoneType, CardType, Color, PendingChoice,
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Optional
 
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
-    make_spell_cast_trigger, make_damage_trigger, make_life_gain_trigger,
+    make_spell_cast_trigger, make_damage_trigger,
     make_end_step_trigger, make_leaves_battlefield_trigger,
     make_additional_land_play,
-    other_creatures_you_control, other_creatures_with_subtype,
-    creatures_you_control, creatures_with_subtype,
+    creatures_you_control,
     create_modal_choice, create_sacrifice_choice, create_target_choice,
     create_hand_reveal_choice,
     make_replacement_interceptor,
@@ -42,14 +40,11 @@ from src.cards.interceptor_helpers import (
     make_turned_face_up_trigger,
     make_disguise_setup,
     suspect_creature,
-    collect_evidence,
     make_dynamic_pt_boost,
     count_permanents_with_subtype,
     count_permanents_of_type,
     make_cost_reduction,
-    make_cycling_setup,
     make_modal_resolve,
-    ModeSpec,
     normalize_target,
 )
 from src.engine.targeting import (
@@ -743,7 +738,6 @@ def insidious_roots_setup(obj: GameObject, state: GameState) -> list[Interceptor
             return False
         if event.payload.get('from_zone_type') != ZoneType.GRAVEYARD:
             return False
-        leaving_id = event.payload.get('object_id')
         # Would need to check if it's a creature card
         return True  # Simplified
 
