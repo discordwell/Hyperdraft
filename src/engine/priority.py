@@ -50,14 +50,12 @@ from .casting_costs import (
     describe_plan,
 )
 from .warp import (
-    parse_warp_cost,
-    card_has_warp,
-    has_warp_been_used,
-    mark_warp_used,
-    mark_warp_cast,
-    is_warp_pending,
-    schedule_warp_exile_for_object,
+    clear_warp_exile,
+    clear_warp_pending,
     is_warp_castable_from_hand,
+    mark_warp_cast,
+    parse_warp_cost,
+    schedule_warp_exile_for_object,
 )
 from .impending import (
     parse_impending_cost,
@@ -1293,9 +1291,8 @@ class PrioritySystem:
                         mana_cost=cost_for_cast
                     ))
 
-                # EOE Warp: alternate cast cost from hand. Each card may be
-                # warp-cast at most once; we add this as an additional cast
-                # option alongside the printed cost.
+                # EOE Warp: an alternate cost from the hand, offered beside
+                # the printed cost.
                 if is_warp_castable_from_hand(card, self.state, player_id):
                     warp_cost = parse_warp_cost(
                         getattr(getattr(card, "card_def", None), "text", None)
@@ -2532,7 +2529,6 @@ class PrioritySystem:
 
         for idx, line in enumerate(ability_lines):
             normalized = line.replace('−', '-').strip()
-            lower = normalized.lower()
 
             # A station ability ("12+ | ...") works only while the permanent
             # has that many charge counters.
@@ -3013,9 +3009,8 @@ class PrioritySystem:
 
             paid_cost = chosen.alt_mana_cost or ManaCost.parse(card.characteristics.mana_cost or "")
         elif action.ability_id == "hand:warp" and is_warp_castable_from_hand(card, self.state, action.player_id):
-            # EOE Warp: cast from hand for the warp cost. Mark this card as
-            # having used its warp; mark the in-flight object so the cast
-            # site can register the end-step exile after ETB.
+            # EOE Warp: cast from hand for the warp cost; the cast site marks
+            # the spell so its permanent is exiled at the next end step.
             warp_cost = parse_warp_cost(getattr(getattr(card, "card_def", None), "text", None))
             if warp_cost is None:
                 return []
@@ -3351,6 +3346,8 @@ class PrioritySystem:
             # ensures an aborted cast (rare path) leaves the card still flagged.
             if card.zone == ZoneType.EXILE and getattr(card.state, 'adventure_exile', False):
                 card.state.adventure_exile = False
+            # Warp: a card cast from its warp exile has left it.
+            clear_warp_exile(card)
 
             # OTJ Plot: mark the plotted cast as consumed so the card can't
             # be cast for free a second time. ``plotted_turn`` is cleared
@@ -3444,14 +3441,14 @@ class PrioritySystem:
                 source_id=action.card_id,
             )
 
-            # EOE Warp: mark the in-flight object so end-step exile is
-            # registered after ETB, and mark the card definition as having
-            # used its warp cast (one warp per card per game).
+            # EOE Warp: mark the spell so its permanent is exiled at the next
+            # end step (a spell cast any other way is not, even if an earlier
+            # warped cast of this card was countered).
             extra_events: list[Event] = []
-            if used_warp:
+            if not used_warp:
+                clear_warp_pending(card)
+            else:
                 mark_warp_cast(card)
-                if getattr(card, "card_def", None) is not None:
-                    mark_warp_used(card.card_def)
                 # Schedule the end-step exile interceptor immediately. The
                 # interceptor itself only triggers an exile if the object is
                 # on the battlefield at the next end step, so it's safe to

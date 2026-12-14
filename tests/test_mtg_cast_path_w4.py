@@ -314,3 +314,85 @@ def _resolve_answering_any_choice(t: Table) -> None:
         choice = t.state.pending_choice
         t.game.submit_choice(choice.id, choice.player, first(choice))
         t._run(t.game.priority_system.run_priority_loop())
+
+
+# ---------------------------------------------------------------------------
+# Step 5: warp end to end
+# ---------------------------------------------------------------------------
+
+
+def _warp(t: Table, card) -> None:
+    offers = [la for la in _casts(t, card) if la.ability_id == "hand:warp"]
+    assert [la.description for la in offers] == [f"Cast {card.name} (warp {{2}}{{R}})"]
+    _execute(t, t.you, type=ActionType.CAST_SPELL, card_id=card.id, ability_id="hand:warp")
+    t.resolve()
+
+
+def _end_step(t: Table) -> None:
+    t._run(t.game.turn_manager._run_ending_phase())
+
+
+def _a_later_turn(t: Table, mountains: int) -> None:
+    from src.engine.turn import Phase, Step
+    t.state.turn_number += 1
+    ts = t.game.turn_manager.turn_state
+    ts.turn_number, ts.phase, ts.step = t.state.turn_number, Phase.PRECOMBAT_MAIN, Step.MAIN
+    for obj in t.battlefield(t.you):
+        obj.state.tapped = False
+    t.lands("Mountain", mountains)
+
+
+def test_a_warped_nova_hellkite_is_exiled_at_the_next_end_step():
+    """A guard: it holds at the base too."""
+    t = Table()
+    hellkite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    t.lands("Mountain", 3)
+    _warp(t, hellkite)
+    assert hellkite.zone == ZoneType.BATTLEFIELD
+    _end_step(t)
+    assert hellkite.zone == ZoneType.EXILE
+
+
+def test_a_warped_hellkite_is_offered_from_exile_on_a_later_turn_for_its_mana_cost():
+    t = Table()
+    hellkite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    t.lands("Mountain", 3)
+    _warp(t, hellkite)
+    _end_step(t)
+    for obj in t.battlefield(t.you):
+        obj.state.tapped = False
+    t.lands("Mountain", 2)
+    assert _casts(t, hellkite) == [], "not the turn it was exiled"
+    _a_later_turn(t, 0)
+    offers = _casts(t, hellkite)
+    assert [(la.description, la.ability_id, la.mana_cost.to_string()) for la in offers] == [
+        ("Cast Nova Hellkite (from exile)", None, "{3}{R}{R}")]
+    t.cast(hellkite)
+    t.resolve()
+    assert hellkite.zone == ZoneType.BATTLEFIELD
+    _end_step(t)
+    assert hellkite.zone == ZoneType.BATTLEFIELD, "cast from exile for its mana cost, it stays"
+
+
+def test_a_hellkite_cast_for_its_mana_cost_is_not_exiled():
+    """A guard: it holds at the base too."""
+    t = Table()
+    hellkite = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    t.lands("Mountain", 5)
+    t.cast(hellkite)
+    t.resolve()
+    _end_step(t)
+    assert hellkite.zone == ZoneType.BATTLEFIELD
+
+
+def test_every_copy_of_nova_hellkite_can_be_warped():
+    """Warp has no limit per game: the four copies a deck holds share one
+    CardDefinition, and the second is warped after the first."""
+    t = Table()
+    first = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    second = t.card(EOE, "Nova Hellkite", ZoneType.HAND)
+    t.lands("Mountain", 3)
+    _warp(t, first)
+    _a_later_turn(t, 0)
+    _warp(t, second)
+    assert second.zone == ZoneType.BATTLEFIELD
