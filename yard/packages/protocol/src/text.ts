@@ -363,7 +363,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart.
   const standing = v.standing?.length ?? 0;
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
+  // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
+  // the chassis's "Exhaust", the game's own as it gives it ("Used up").
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
