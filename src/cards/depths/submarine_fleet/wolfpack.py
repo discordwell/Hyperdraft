@@ -203,7 +203,7 @@ U_BOAT_WOLF_CUB = make_vessel(
     hull=1,
     cost="{1T}",
     default_depth=DepthBand.SURFACE,
-    text="Cheap pack body.",
+    text="",
 )
 
 COASTAL_RAIDER = make_vessel(
@@ -224,7 +224,7 @@ SURFACE_SKIRMISHER = make_vessel(
     hull=2,
     cost="{2T}",
     default_depth=DepthBand.SURFACE,
-    text="Vanilla aggressor.",
+    text="",
 )
 
 
@@ -347,7 +347,7 @@ ECHO_REPEATER = make_vessel(
     hull=3,
     cost="{2T,1S}",
     default_depth=DepthBand.PERISCOPE,
-    text="When this attacks alongside another attacking Submarine, that other Submarine gets homing EOT.",
+    text="When this attacks alongside another attacking Submarine, that other Submarine gets Homing EOT.",
     setup_interceptors=echo_repeater_setup,
 )
 
@@ -532,7 +532,7 @@ BRASS_CONDUIT_MATE = make_crew(
     power_mod=0,
     toughness_mod=1,
     keywords_to_grant=["silent_running"],
-    text="Equipped Submarine gets +0/+1 and silent_running.",
+    text="Equipped Submarine gets +0/+1 and Silent Running.",
 )
 
 
@@ -673,7 +673,7 @@ GUNNERY_OFFICER = make_crew(
     name="Gunnery Officer",
     cost="{1T,1S}",
     keywords_to_grant=["homing"],
-    text="Equipped Submarine has homing.",
+    text="Equipped Submarine has Homing.",
 )
 
 
@@ -812,7 +812,7 @@ def loaded_tubes_effect(obj: GameObject, state: GameState) -> list[Event]:
 LOADED_TUBES = make_action(
     name="Loaded Tubes",
     cost="{1T}",
-    text="Target Submarine gets +3/+0 and homing EOT.",
+    text="Target Submarine gets +3/+0 and Homing EOT.",
     cast_effect_fn=loaded_tubes_effect,
     target={"side": "any", "subtype": "Submarine"},
 )

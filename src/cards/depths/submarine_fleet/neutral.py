@@ -66,7 +66,7 @@ DIESEL_ELECTRIC_SUB = make_vessel(
     hull=2,
     default_depth=DepthBand.SURFACE,
     subtypes={"Submarine"},
-    text="Vanilla generic body.",
+    text="",
 )
 
 COASTAL_PATROL_BOAT = make_vessel(
@@ -76,7 +76,7 @@ COASTAL_PATROL_BOAT = make_vessel(
     hull=2,
     default_depth=DepthBand.SURFACE,
     subtypes={"Submarine"},
-    text="Vanilla.",
+    text="",
 )
 
 STEAM_PINNACE = make_vessel(
@@ -86,7 +86,7 @@ STEAM_PINNACE = make_vessel(
     hull=1,
     default_depth=DepthBand.SURFACE,
     subtypes={"Submarine"},
-    text="Vanilla.",
+    text="",
 )
 
 
@@ -156,7 +156,7 @@ SONAR_TECH = make_crew(
     name="Sonar Tech",
     cost="{1S}",
     keywords_to_grant=["silent_running"],
-    text="Equipped Vessel has silent_running.",
+    text="Equipped Vessel has Silent Running.",
 )
 
 

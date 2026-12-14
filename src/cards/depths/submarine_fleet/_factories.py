@@ -29,6 +29,7 @@ from src.engine.types import (
     InterceptorResult,
     new_id,
 )
+from src.cards.depths.keywords import CRUSH_DIVE
 from src.engine.depths import DepthBand
 
 
@@ -459,7 +460,7 @@ def make_crush_dive_trigger(obj: GameObject, effect_fn) -> Interceptor:
     """Crush-Dive: ``effect_fn(event, state)`` runs when ``obj`` dives or
     surfaces (SUBS.md §2), at most once each turn.
 
-    The interceptor is tagged ``depths_mechanic = "Crush-Dive"``, which the
+    The interceptor is tagged ``depths_mechanic = CRUSH_DIVE``, which the
     card-text test reads.
     """
     src_id = obj.id
@@ -473,7 +474,7 @@ def make_crush_dive_trigger(obj: GameObject, effect_fn) -> Interceptor:
         return src is not None and src.zone == ZoneType.BATTLEFIELD
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
-        if not fires_once_this_turn(state.objects[src_id], state, "Crush-Dive"):
+        if not fires_once_this_turn(state.objects[src_id], state, CRUSH_DIVE):
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
@@ -489,7 +490,7 @@ def make_crush_dive_trigger(obj: GameObject, effect_fn) -> Interceptor:
         handler=_handler,
         duration="while_on_battlefield",
     )
-    interceptor.depths_mechanic = "Crush-Dive"
+    interceptor.depths_mechanic = CRUSH_DIVE
     return interceptor
 
 

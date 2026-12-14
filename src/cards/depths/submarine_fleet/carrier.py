@@ -351,7 +351,7 @@ PILOT_CADET = make_vessel(
     cost="{1T}",
     subtypes={"Drone"},
     default_depth=DepthBand.SURFACE,
-    text="Vanilla token-style body.",
+    text="",
 )
 
 
@@ -433,7 +433,7 @@ ANTI_SUB_DRONE = make_vessel(
     subtypes={"Drone"},
     default_depth=DepthBand.PERISCOPE,
     keywords={"homing", "reach"},
-    text="Homing, reach.",
+    text="Homing. Reach.",
 )
 
 
@@ -642,7 +642,7 @@ FLEET_ADMIRAL_YAMAMOTO = make_vessel(
     default_depth=DepthBand.PERISCOPE,
     is_legendary=True,
     text="When this enters, create three Drones. At your end step, create "
-         "three more Drones. Your Drones get +0/+1 and have homing.",
+         "three more Drones. Your Drones get +0/+1 and have Homing.",
     setup_interceptors=fleet_admiral_yamamoto_setup,
 )
 
@@ -1038,7 +1038,7 @@ def carrier_air_wing_doctrine_setup(obj: GameObject, state: GameState) -> list:
 CARRIER_AIR_WING_DOCTRINE = make_doctrine(
     name="Carrier Air Wing Doctrine",
     cost="{3T}",
-    text="Your Drones get +0/+1 and have homing.",
+    text="Your Drones get +0/+1 and have Homing.",
     setup_interceptors=carrier_air_wing_doctrine_setup,
 )
 

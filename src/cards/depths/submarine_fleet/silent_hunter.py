@@ -272,7 +272,7 @@ ECHO_CHAMBER_MATE = make_crew(
     name="Echo Chamber Mate",
     cost="{2S}",
     setup_interceptors=_echo_chamber_setup,
-    text="Equipped Vessel has silent_running; whenever a detection attempt against equipped fails, draw 1.",
+    text="Equipped Vessel has Silent Running; whenever a detection attempt against equipped fails, draw 1.",
 )
 
 
@@ -285,7 +285,7 @@ COLD_HULL_ENGINEER = make_crew(
     cost="{1S}",
     toughness_mod=1,
     keywords_to_grant=["silent_running"],
-    text="Equipped Vessel has silent_running and +0/+1.",
+    text="Equipped Vessel has Silent Running and +0/+1.",
 )
 
 
@@ -459,7 +459,7 @@ COLD_CATHODE_PERISCOPE = make_weapon(
     name="Cold-Cathode Periscope",
     cost="{1S}",
     setup_interceptors=_cold_cathode_setup,
-    text='Equipped Vessel has silent_running. {1S}: that Vessel gains +1/+0 EOT.',
+    text='Equipped Vessel has Silent Running. {1S}: that Vessel gains +1/+0 EOT.',
 )
 
 
@@ -786,7 +786,7 @@ def _dead_stop_cast(obj: GameObject, state: GameState) -> list[Event]:
 DEAD_STOP_MANEUVER = make_action(
     name="Dead-Stop Maneuver",
     cost="{1S}",
-    text="Target Vessel you control becomes undetected and gains silent_running EOT.",
+    text="Target Vessel you control becomes undetected and gains Silent Running EOT.",
     cast_effect_fn=_dead_stop_cast,
     target={"side": "own"},
 )
@@ -888,7 +888,7 @@ WOLF_AT_THE_DOOR = make_vessel(
     default_depth=DepthBand.DEEP,
     keywords=["silent_running"],
     setup_interceptors=_wolf_at_the_door_setup,
-    text="Silent Running. While undetected, has homing.",
+    text="Silent Running. While undetected, has Homing.",
 )
 
 
@@ -1002,7 +1002,7 @@ def _acoustic_camouflage_setup(obj: GameObject, state: GameState) -> list[Interc
 ACOUSTIC_CAMOUFLAGE = make_doctrine(
     name="Acoustic Camouflage",
     cost="{2T,2S}",
-    text="Your Vessels enter the battlefield with silent_running.",
+    text="Your Vessels enter the battlefield with Silent Running.",
     setup_interceptors=_acoustic_camouflage_setup,
 )
 

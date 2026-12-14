@@ -773,7 +773,7 @@ SOUND_CHANNEL_PILOT = make_crew(
     name="Sound-Channel Pilot",
     cost="{2T,2S}",
     keywords_to_grant=["homing", "reach"],
-    text="Equipped Vessel has homing and reach.",
+    text="Equipped Vessel has Homing and Reach.",
 )
 
 # TODO: Cold-Water Engineer — needs trigger-doubler hook (no engine shim
@@ -899,7 +899,7 @@ def _abyssal_doctrine_setup(obj: GameObject, state: GameState) -> list[Intercept
 ABYSSAL_DOCTRINE = make_doctrine(
     name="Abyssal Doctrine",
     cost="{4T,3S}",
-    text="Your Vessels at DEEP/CRUSH get homing and silent_running.",
+    text="Your Vessels at DEEP/CRUSH get Homing and Silent Running.",
     setup_interceptors=_abyssal_doctrine_setup,
 )
 
@@ -938,7 +938,7 @@ DEEP_PULSE_BOMB = make_action(
 FINAL_SURGE = make_action(
     name="Final Surge",
     cost="{X(T/S)}",
-    text="Target Vessel you control gains +X/+0 EOT and homing.",
+    text="Target Vessel you control gains +X/+0 EOT and Homing.",
     cast_effect_fn=_final_surge_cast,
     target={"side": "own"},
 )
