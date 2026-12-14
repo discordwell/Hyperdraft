@@ -69,8 +69,10 @@ def test_heiters_deathrattle_resurrects_the_cheapest_minion_as_printed():
 def test_a_minion_resurrected_after_losing_its_divine_shield_has_it_again():
     game, a, _ = _game()
     squire = _make(game, classic.ARGENT_SQUIRE, a.id, ZoneType.BATTLEFIELD)
-    squire.state.divine_shield = True
-    squire.state.divine_shield = False  # popped before it died
+    assert squire.state.divine_shield is True
+    # Silenced before it died: its keywords and the flag are gone.
+    game.emit(Event(type=EventType.SILENCE_TARGET, payload={"target": squire.id}))
+    assert squire.state.divine_shield is False
     _destroy(game, squire)
 
     game.emit(Event(type=EventType.RETURN_FROM_GRAVEYARD, payload={
