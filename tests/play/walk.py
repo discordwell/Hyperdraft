@@ -259,12 +259,13 @@ class _Walk:
             raise self.fault("exception", "the session finished while its game is not over", offer)
         task = self.start_task
         if task is not None and task.done() and not task.cancelled():
-            if task.exception() is not None:
-                exc = task.exception()
+            exc = task.exception()
+            if exc is not None:
                 raise self.fault("exception", f"POST /start raised {type(exc).__name__}: {exc}", offer) from exc
-            if task.result().status_code != 200:
-                raise self.fault("exception", f"POST /start answered HTTP {task.result().status_code}: "
-                                 f"{task.result().text[:500]}", offer)
+            response = task.result()
+            if response.status_code != 200:
+                raise self.fault("exception", f"POST /start answered HTTP {response.status_code}: "
+                                 f"{response.text[:500]}", offer)
 
     async def request(self, method: str, path: str, offer: Optional[Offer] = None, **kwargs) -> Any:
         try:

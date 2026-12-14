@@ -224,6 +224,15 @@ def test_a_bot_fault_the_server_logs_and_swallows_fails_the_walk(monkeypatch):
     assert fault.kind == "exception" and "planted bot fault" in fault.detail, fault
 
 
+def test_a_setup_fault_the_server_swallows_fails_the_walk(monkeypatch):
+    async def setup_game(self, session):
+        raise RuntimeError("planted setup fault")
+
+    monkeypatch.setattr(scp_mode.SCPModeAdapter, "setup_game", setup_game)
+    fault = _fault()
+    assert fault.kind == "exception" and "finished while its game is not over" in fault.detail, fault
+
+
 def test_a_disabled_offer_the_server_takes_fails_the_walk(monkeypatch):
     _plant(monkeypatch, lambda s, r, entry: (True, "Action accepted") if entry and entry["disabled_reason"] else None)
     fault = _fault()
