@@ -42,9 +42,9 @@ Key fields:
 - `minecraft_grid` — your 3×3 board state per player (grid of placed cards).
 - `minecraft_combat` — combat sub-state (phase, defending_player, etc.).
 - `mode_state` — `oil` (oil counters per player), `oil_to_lose` (5: that many
-  loses the game), `attack` (what each mob on the battlefield hits for when it
-  attacks now, night, pack and lord bonuses included) and `avatar` (each
-  player's avatar `attack` and `armor`).
+  loses the game), `attack` (what each mob on the battlefield deals in combat
+  now, attacking or blocking, night, pack and lord bonuses included) and
+  `avatar` (each player's avatar `attack` and `armor`).
 
 ## Submitting actions
 
@@ -62,8 +62,8 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 | `MC_ASSIGN_WORKER`         | `source_id` (worker), `biome_index`                   | Send a worker to mine a biome slot. |
 | `MC_AVATAR_ACTION`         | `action_kind`: `mine` or `explore` with `biome_index`; `attack` with `target_column` (0-2), no `target_id` | Once per turn. An attack hits the frontmost card in that column of the opponent's 3×3, or their avatar if the column is empty. |
 | `MC_EXPLORE_BIOME`         | `biome_index`                                         | Spends the avatar action and costs no material; upgrades a biome slot one level, up to level 3. |
-| `MC_DECLARE_ATTACKERS`     | `attackers:[{attacker_id, target_id, target_column}]` | Combat. |
-| `MC_DECLARE_BLOCKERS`      | `blockers:[{attacker_id, blocker_id}]`                | When you're the defender. |
+| `MC_DECLARE_ATTACKERS`     | `attackers:[{attacker_id, target_column}]`            | Combat: every attacker in one declaration, dealing damage in list order. Each must be your untapped, ready mob; one that is not refuses the whole declaration with its reason. |
+| `MC_DECLARE_BLOCKERS`      | `blockers:[{attacker_id, blocker_id}]`                | When you're the defender. One blocker per attacker, and a mob blocks once a turn (`minecraft_combat.legal_blockers` lists who may). One illegal pair refuses the whole answer with its reason, and you are asked again. |
 | `MC_END_TURN`              | none                                                  | End your turn. |
 
 ## Pending choice flow

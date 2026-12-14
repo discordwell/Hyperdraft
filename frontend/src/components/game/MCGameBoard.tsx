@@ -5,7 +5,7 @@ import { useCardInspector } from '../../hooks/useCardInspector';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
 import { useCardZoneStore } from '../../stores/cardZoneStore';
-import { readMinecraftModeState, type MinecraftModeState } from '../../hooks/useMinecraftGame';
+import { readMinecraftModeState, type MinecraftAttack, type MinecraftModeState } from '../../hooks/useMinecraftGame';
 import ZoneHighlight from '../cards/ZoneHighlight';
 import { RefusalNote } from '../draft/RefusalNote';
 
@@ -50,7 +50,8 @@ interface MCGameBoardProps {
   onAvatarMine: (biomeIndex: number) => void;
   onAvatarExplore: (biomeIndex: number) => void;
   onAvatarAttack: (targetColumn: number) => void;
-  onAttack: (attackerId: string, targetColumn: number) => void;
+  /** Sends every picked attacker in one declaration, in pick order. */
+  onAttack: (attacks: MinecraftAttack[]) => void;
   onDeclareBlockers: (blockers: { attacker_id: string; blocker_id: string }[]) => void;
   onEndTurn: () => void;
 }
@@ -143,7 +144,7 @@ function CardTile({
   onClick,
 }: {
   card: CardData;
-  /** What this mob hits for when it attacks now; shown in place of its power. */
+  /** What this mob deals in combat now, attacking or blocking; shown in place of its power. */
   attack?: number;
   compact?: boolean;
   selected?: boolean;
@@ -167,7 +168,7 @@ function CardTile({
         {(card.power !== null || card.toughness !== null) && (
           <div className="shrink-0 rounded bg-black px-1 text-[11px] font-bold text-amber-100">
             {attack !== undefined
-              ? <span title={`Hits for ${attack} when it attacks now`}>{attack}</span>
+              ? <span title={`Deals ${attack} in combat`}>{attack}</span>
               : card.power ?? '-'} / {card.toughness ?? '-'}
           </div>
         )}
@@ -505,7 +506,9 @@ export function MCGameBoard({
   onEndTurn,
 }: MCGameBoardProps) {
   const [blockAssignments, setBlockAssignments] = useState<Record<string, string>>({});
+  // The mob waiting for a column, and the attackers picked so far, in order.
   const [attackingMobId, setAttackingMobId] = useState<string | null>(null);
+  const [picks, setPicks] = useState<MinecraftAttack[]>([]);
   const [avatarTargeting, setAvatarTargeting] = useState(false);
   const [showOppBiomes, setShowOppBiomes] = useState(false);
   const inspector = useCardInspector();
@@ -568,10 +571,22 @@ export function MCGameBoard({
         : gameState.battlefield.find((c) => c.id === attack.target_id)?.name || 'Target',
     }))
     .filter((entry) => entry.card), [pendingAttacks, gameState.battlefield, opponentId]);
+  // Exactly the server's list: a mob that blocked this turn is not on it.
   const blockableMobs = useMemo(() => {
     const legal = new Set(combatPrompt.legal_blockers || []);
-    return myMobs.filter((mob) => canBlockMob(mob) && (!legal.size || legal.has(mob.id)));
+    return myMobs.filter((mob) => canBlockMob(mob) && legal.has(mob.id));
   }, [combatPrompt.legal_blockers, myMobs, canBlockMob]);
+
+  // A picked mob that can no longer attack (it mined, or left) drops out.
+  const readyPicks = picks.filter((pick) => myMobs.some((mob) => mob.id === pick.attacker_id && canUseMob(mob)));
+
+  // Picks belong to this turn.
+  useEffect(() => {
+    if (isMyTurn) return;
+    setPicks([]);
+    setAttackingMobId(null);
+    setAvatarTargeting(false);
+  }, [isMyTurn]);
 
   // Per-attacker eligibility: aerial attackers can only be blocked by aerial / reach.
   const blockersForAttacker = (attackerCard: CardData | null) => {
@@ -655,9 +670,23 @@ export function MCGameBoard({
       return;
     }
     if (attackingMobId) {
-      onAttack(attackingMobId, column);
+      const id = attackingMobId;
+      setPicks((prev) => (prev.some((p) => p.attacker_id === id)
+        ? prev.map((p) => (p.attacker_id === id ? { ...p, target_column: column } : p))
+        : [...prev, { attacker_id: id, target_column: column }]));
       setAttackingMobId(null);
     }
+  };
+
+  const sendPicks = () => {
+    onAttack(readyPicks);
+    setPicks([]);
+  };
+
+  const endTurn = () => {
+    setPicks([]);
+    setAttackingMobId(null);
+    onEndTurn();
   };
 
   const isTargeting = !!attackingMobId || avatarTargeting;
@@ -798,11 +827,14 @@ export function MCGameBoard({
                             <option value="">No block</option>
                             {eligible
                               .filter((mob) => !assignedElsewhere.has(mob.id) || blockAssignments[attack.attacker_id] === mob.id)
-                              .map((mob) => (
-                                <option key={mob.id} value={mob.id} title="A blocker deals back its power, with no attack bonus">
-                                  {mob.name} ({mob.power}/{mob.toughness})
-                                </option>
-                              ))}
+                              .map((mob) => {
+                                const atk = modeState.attack[mob.id] ?? mob.power;
+                                return (
+                                  <option key={mob.id} value={mob.id} title={`Deals ${atk} back to the attacker it blocks, none to a Ranged one`}>
+                                    {mob.name} ({atk}/{mob.toughness})
+                                  </option>
+                                );
+                              })}
                           </select>
                           {isAerial && eligible.length === 0 && (
                             <div className="text-[10px] text-orange-300">No Aerial / Reach defender.</div>
@@ -821,7 +853,16 @@ export function MCGameBoard({
                 <div className="text-xs font-bold uppercase tracking-wide text-slate-300">Materials</div>
                 <div className="flex min-w-0 items-center gap-2">
                   <RefusalNote reason={refusal} className="min-w-0 text-right" />
-                  <button onClick={onEndTurn} disabled={!isMyTurn} className="shrink-0 bg-red-700 px-4 py-1.5 text-sm font-black text-white disabled:opacity-40">End Turn</button>
+                  {readyPicks.length > 0 && (
+                    <button
+                      onClick={sendPicks}
+                      title={`Send ${readyPicks.length} attacker${readyPicks.length === 1 ? '' : 's'}`}
+                      className="shrink-0 bg-orange-700 px-4 py-1.5 text-sm font-black text-white"
+                    >
+                      Attack {readyPicks.length}
+                    </button>
+                  )}
+                  <button onClick={endTurn} disabled={!isMyTurn} className="shrink-0 bg-red-700 px-4 py-1.5 text-sm font-black text-white disabled:opacity-40">End Turn</button>
                 </div>
               </div>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(70px,1fr))] gap-2">
@@ -853,18 +894,25 @@ export function MCGameBoard({
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-2">
                   {myMobs.map((card) => {
                     const targeting = attackingMobId === card.id;
+                    const pick = readyPicks.find((p) => p.attacker_id === card.id);
+                    const marked = targeting || !!pick;
                     return (
-                      <div key={card.id} className={targeting ? 'border border-yellow-400 p-0.5' : ''}>
-                        <CardTile card={card} attack={modeState.attack[card.id]} selected={targeting} />
+                      <div key={card.id} className={marked ? 'border border-yellow-400 p-0.5' : ''}>
+                        <CardTile card={card} attack={modeState.attack[card.id]} selected={marked} />
                         <button
                           disabled={!canUseMob(card)}
+                          title={pick ? `Attacks column ${pick.target_column + 1}. Click to remove` : undefined}
                           onClick={() => {
                             setAvatarTargeting(false);
+                            if (pick) {
+                              setPicks((prev) => prev.filter((p) => p.attacker_id !== card.id));
+                              return;
+                            }
                             setAttackingMobId(targeting ? null : card.id);
                           }}
-                          className={`mt-1 w-full px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40 ${targeting ? 'bg-yellow-600' : 'bg-orange-700'}`}
+                          className={`mt-1 w-full px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40 ${marked ? 'bg-yellow-600' : 'bg-orange-700'}`}
                         >
-                          {targeting ? 'Cancel' : 'Attack'}
+                          {targeting ? 'Cancel' : pick ? `Col ${pick.target_column + 1}` : 'Attack'}
                         </button>
                       </div>
                     );

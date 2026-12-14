@@ -46,7 +46,7 @@ def _object(game, player_id, name, zone):
 
 def _avatar_hit(game, attacker, defender) -> int:
     before = defender.life
-    ok, msg, _ = mc.avatar_attack(game, attacker.id)
+    ok, msg, _ = mc.avatar_attack(game, attacker.id, target_column=0)
     assert ok, msg
     return before - defender.life
 

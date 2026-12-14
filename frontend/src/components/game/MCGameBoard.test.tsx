@@ -439,7 +439,7 @@ describe('MCGameBoard numbers', () => {
     const wolf = makeCard({ id: 'wolf', name: 'Wolf Pack', power: 3, toughness: 2 });
     renderSeats({ battlefield: [wolf], mode_state: { oil: {}, oil_to_lose: 5, attack: { wolf: 5 }, avatar: {} } });
 
-    expect(screen.getByTitle('Hits for 5 when it attacks now')).toHaveTextContent('5');
+    expect(screen.getByTitle('Deals 5 in combat')).toHaveTextContent('5');
     expect(screen.queryByText(/3 \/ 2/)).not.toBeInTheDocument();
   });
 
@@ -450,5 +450,112 @@ describe('MCGameBoard numbers', () => {
     expect(note).toHaveTextContent('Worker is not ready');
     expect(note.closest('aside')).toBeNull();
     expect(within(note.parentElement as HTMLElement).getByRole('button', { name: 'End Turn' })).toBeInTheDocument();
+  });
+});
+
+function mob(id: string, name: string, overrides: Partial<CardData> = {}): CardData {
+  return makeCard({ id, name, controller: 'alice', owner: 'alice', ...overrides });
+}
+
+// The column buttons above the opponent's grid; column index i reads "Col i+1".
+function columnButton(index: number): HTMLElement {
+  const section = screen.getByText('Opponent Base').closest('section') as HTMLElement;
+  return within(section).getAllByRole('button')[index];
+}
+
+// Picks the first mob whose button reads "Attack", then a column (index 0 to 2).
+function pickNext(column: number) {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Attack' })[0]);
+  fireEvent.click(columnButton(column));
+}
+
+describe('MCGameBoard attacks', () => {
+  const mobs = [mob('z1', 'Zombie'), mob('z2', 'Spider')];
+
+  it('sends every picked attacker in one declaration, in pick order', () => {
+    const onAttack = vi.fn();
+    renderBoard({ mobs, canUseMob: () => true, onAttack });
+
+    pickNext(1);
+    expect(onAttack).not.toHaveBeenCalled();
+    pickNext(2);
+    expect(onAttack).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Col 2' })).toHaveAttribute('title', 'Attacks column 2. Click to remove');
+
+    fireEvent.click(screen.getByTitle('Send 2 attackers'));
+
+    expect(onAttack).toHaveBeenCalledTimes(1);
+    expect(onAttack).toHaveBeenCalledWith([
+      { attacker_id: 'z1', target_column: 1 },
+      { attacker_id: 'z2', target_column: 2 },
+    ]);
+    expect(screen.queryByTitle(/^Send /)).not.toBeInTheDocument();
+  });
+
+  it('removes a picked mob when its button is clicked', () => {
+    const onAttack = vi.fn();
+    renderBoard({ mobs, canUseMob: () => true, onAttack });
+    pickNext(1);
+    pickNext(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Col 2' }));
+    expect(screen.getByRole('button', { name: 'Attack 1' })).toHaveAttribute('title', 'Send 1 attacker');
+    fireEvent.click(screen.getByRole('button', { name: 'Attack 1' }));
+
+    expect(onAttack).toHaveBeenCalledWith([{ attacker_id: 'z2', target_column: 2 }]);
+  });
+
+  it('clears the picks when the turn passes', () => {
+    const { rerender } = renderBoard({ mobs, canUseMob: () => true });
+    pickNext(0);
+    expect(screen.getByTitle('Send 1 attacker')).toBeInTheDocument();
+
+    rerender({ mobs, canUseMob: () => false, isMyTurn: false });
+    rerender({ mobs, canUseMob: () => true, isMyTurn: true });
+
+    expect(screen.queryByTitle(/^Send /)).not.toBeInTheDocument();
+  });
+});
+
+describe('MCGameBoard block prompt', () => {
+  const attacker = makeCard({ id: 'g', name: 'Iron Golem', power: 3, toughness: 4 });
+
+  function renderBlock(legal: string[], mine: CardData[], attack: Record<string, number> = {}) {
+    const gameState = {
+      ...baseState,
+      active_player: 'bob',
+      battlefield: [attacker, ...mine],
+      minecraft_combat: {
+        phase: 'declare_blockers',
+        attacking_player: 'bob',
+        defending_player: 'alice',
+        attackers: [{ attacker_id: 'g', target_id: 'alice' }],
+        legal_blockers: legal,
+      },
+      mode_state: { oil: {}, oil_to_lose: 5, attack, avatar: {} },
+    } as unknown as GameState;
+    render(<MCGameBoard {...boardProps({ gameState, myMobs: mine, isMyTurn: false, canBlockMob: () => true })} />);
+    return within(screen.getByRole('combobox')).getAllByRole('option') as HTMLOptionElement[];
+  }
+
+  it('offers no mob when the server lists none', () => {
+    const options = renderBlock([], [mob('a', 'Zombie')]);
+
+    expect(options.map((o) => o.value)).toEqual(['']);
+    expect(screen.getByText('No ready mobs can block.')).toBeInTheDocument();
+  });
+
+  it("offers exactly the server's legal blockers", () => {
+    const options = renderBlock(['a'], [mob('a', 'Zombie'), mob('b', 'Spider')]);
+
+    expect(options.map((o) => o.value)).toEqual(['', 'a']);
+  });
+
+  it('reads a blocker by its ATK, the number it deals back', () => {
+    const wolf = mob('w', 'Wolf Pack', { power: 3, toughness: 2 });
+    const options = renderBlock(['w'], [wolf], { w: 5 });
+
+    expect(options[1]).toHaveTextContent('Wolf Pack (5/2)');
+    expect(options[1]).toHaveAttribute('title', 'Deals 5 back to the attacker it blocks, none to a Ranged one');
   });
 });

@@ -1294,7 +1294,7 @@ def test_card_enchanting_table_play_raises_equipped_weapon():
     ), f"Expected PT_MODIFICATION on the sword, got {[e.type for e in events]}"
     assert get_power(sword, game.state) == 1
     life = p2.life
-    assert mc.avatar_attack(game, p1.id)[0]
+    assert mc.avatar_attack(game, p1.id, target_column=0)[0]
     assert p2.life == life - 5
 
 
