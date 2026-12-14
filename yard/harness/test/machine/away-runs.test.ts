@@ -8,14 +8,14 @@ import { runsOf, runsOfChunks } from "../../cmd/job.ts";
 
 describe("the runs folder a job's measures are read back into", () => {
   it("is read from a gate job's chunks folder", () => {
-    expect(runsOfChunks("beast", "/work/yard/runs/beast/jobs/T5/r7/gate/f5ecd96df6dd")).toBe("/work/yard/runs");
-    expect(runsOfChunks("last-train", "/a/runs/last-train/jobs/T5/r1/gate/0123456789ab")).toBe("/a/runs");
+    expect(runsOfChunks("stub-map", "/work/yard/runs/stub-map/jobs/T5/r7/gate/f5ecd96df6dd")).toBe("/work/yard/runs");
+    expect(runsOfChunks("stub", "/a/runs/stub/jobs/T5/r1/gate/0123456789ab")).toBe("/a/runs");
   });
   it("takes the game's own folder where a folder above has its name, and gives none outside a runs folder", () => {
-    expect(runsOfChunks("beast", "/beast/jobs/x/runs/beast/jobs/T5/r1/gate/k")).toBe("/beast/jobs/x/runs");
-    expect(runsOfChunks("beast", "/tmp/elsewhere/chunks")).toBeNull();
+    expect(runsOfChunks("stub-map", "/stub-map/jobs/x/runs/stub-map/jobs/T5/r1/gate/k")).toBe("/stub-map/jobs/x/runs");
+    expect(runsOfChunks("stub-map", "/tmp/elsewhere/chunks")).toBeNull();
   });
   it("is read from a stage job's result file", () => {
-    expect(runsOf("/work/yard/runs/beast/results/T5/r7/p0.json")).toBe("/work/yard/runs");
+    expect(runsOf("/work/yard/runs/stub-map/results/T5/r7/p0.json")).toBe("/work/yard/runs");
   });
 });

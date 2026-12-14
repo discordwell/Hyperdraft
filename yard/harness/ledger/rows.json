@@ -5404,10 +5404,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.play-or-install",
-      "told": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5421,10 +5419,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.carriages-fire-in-order",
-      "told": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5470,10 +5466,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.install-thins-the-deck",
-      "told": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5705,10 +5699,8 @@
     "scope": "game:delve",
     "alone": "A task on three named games, of which this is one.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.improve-three-pools-census",
-      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5802,10 +5794,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own power and its cost.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.chaos-by-choice-census",
-      "told": "The player may choose the power of Chaos, and choosing it always costs the player later."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5819,10 +5809,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own rule.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.big-trick-skips-the-cost-census",
-      "told": "A big enough trick lets the player skip what Chaos's power would cost."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -6257,10 +6245,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.players-weigh-an-offer-census",
-      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+      "kind": "check",
+      "id": "content.players-weigh-an-offer-census"
     },
     "proposed": []
   },
@@ -6273,10 +6259,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.taking-everything-loses",
-      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+      "kind": "check",
+      "id": "balance.taking-everything-loses"
     },
     "proposed": []
   },

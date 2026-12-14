@@ -27,6 +27,7 @@ import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+import { LIFTS } from "./art.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -278,12 +279,16 @@ function Study(props: Dressed) {
   const o = pageObs(props.model);
   const legal = props.model.legal;
   const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
+  const back = o?.screen.view === "study" && o.screen.back === true;
+  const finish = legal.find((l) => l.action.t === "finishStudy");
   return (
     <>
       <Bar {...props} />
       <Body region="study" window={windowOf(props)}>
         {o?.screen.view === "study" && <Offered zone="study" cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
-        <Actions legal={legal} except={(l) => l.action.t === "upgrade"} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+        {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
+        <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+        {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
       </Body>
     </>
   );
@@ -386,7 +391,8 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     backdrop: `bg/${enc.case.id}`,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
+      const art = e === undefined ? "hero" : `enemy/${e.enemy}`;
+      return { id: f.id, art, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
     }),
     acting: null,
     bandTop: l.bandTop,

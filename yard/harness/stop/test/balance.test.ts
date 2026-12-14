@@ -252,6 +252,36 @@ describe("damage credited by the log", () => {
   });
 });
 
+describe("damage a module's event names by share", () => {
+  // Only-skating's play round, 2026-12-14 (ask T5-strength-credit): a line's landing deals damage at the turn's end
+  // that no card's play holds, and every card read 0% of it. The landing's event names the cards behind it by share
+  // (core MechAbout.shares), and the damage after it in its step is theirs by share, as the strength measure reads it
+  // (discover strength.ts creditNamedLoss).
+  const before = { run: { deck: { 7: { card: "drive" }, 8: { card: "pick" } } } } as never;
+  const game = { content: { cards: { drive: { name: "Drive Home" }, pick: { name: "Pick" } }, relics: {} } } as never;
+  it("credits the damage after the event to its cards by share, until a card is played", () => {
+    const got = new Map<string, number>();
+    const log = [
+      { block: "play", children: [{ e: "cardMoved", card: 8, from: "hand", to: "resolving" }, { e: "hp", unit: { unit: "enemy", uid: 1 }, delta: -2, after: 20, cause: "damage" }] },
+      {
+        block: "endTurn",
+        children: [
+          { e: "mech", by: "line", ev: "landed", n: 1, about: { shares: [{ card: 7, share: 3 }, { card: 8, share: 1 }] } },
+          { e: "hp", unit: { unit: "enemy", uid: 1 }, delta: -8, after: 12, cause: "damage" },
+          { e: "hp", unit: { unit: "enemy", uid: 2 }, delta: -4, after: 6, cause: "damage" },
+        ],
+      },
+      { block: "play", children: [{ e: "cardMoved", card: 8, from: "hand", to: "resolving" }, { e: "hp", unit: { unit: "enemy", uid: 1 }, delta: -1, after: 11, cause: "damage" }] },
+    ];
+    const r = walkStep(game, before, log, ["Drive Home", "Pick"], (s, n) => got.set(s, (got.get(s) ?? 0) + n));
+    expect([...got]).toEqual([
+      ["Pick", 2 + 3 + 1],
+      ["Drive Home", 9],
+    ]);
+    expect([...r.sources].sort()).toEqual(["Drive Home", "Pick"]);
+  });
+});
+
 describe("the words for a lifted move", () => {
   const run = (lifts: RunRead["lifts"]): RunRead => ({ run: "r", file: "f", startedAt: null, build: null, difficulty: "hard", variant: null, seed: 1, reach: { result: "lost", act: 1, fight: "X", won: 0 }, fights: [{ name: "X", tier: "normal", act: 1, result: "lost", turns: 4, maxHp: 50, hpIn: 50, hpOut: 0, firstFoeTurn: 5, ends: 10, blind: 6, lifted: lifts.steps }], picks: [], choices: [], damage: [], lifts, reference: { why: "not played" }, readOn: null });
   const words = (r: RunRead): string => balanceParts({ game: "g", title: "G", runs: [r], refused: [], reference: null, departures: [], folders: [] }, { ids: false }).find((p) => p.title === "Moves hidden from you")!.lines[1]!;

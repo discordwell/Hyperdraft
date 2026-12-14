@@ -27,6 +27,12 @@ export type LiftContext = {
   readonly deck: readonly string[];
   /** By card id: each card a reward can offer that was read. A card not here is not taken. */
   readonly cards: Readonly<Record<string, CardLift>>;
+  /**
+   * A route's deck (the census's route contexts, harness unit HY-b): the starter and the route's cards, each card read
+   * where it is meant to pay. Read beside the nearest plain context once the run holds one of the route's cards more
+   * than the starter does, so a drafter that has started a route takes its partners.
+   */
+  readonly route?: string;
 };
 
 /** The census's table. A drafter reads the context whose deck is nearest its own (fewest copies apart). */
@@ -95,14 +101,21 @@ function apart(a: readonly string[], b: readonly string[]): number {
   return d;
 }
 
-/** The table's context whose deck is nearest `deck`, the first of equals, or null for a table with none. */
+/** The table's plain context (not a route's) whose deck is nearest `deck`, the first of equals, or null for a table with none. */
 export function nearestContext(table: LiftTable, deck: readonly string[]): LiftContext | null {
   let best: { readonly c: LiftContext; readonly d: number } | null = null;
   for (const c of table.contexts) {
+    if (c.route !== undefined) continue;
     const d = apart(c.deck, deck);
     if (best === null || d < best.d) best = { c, d };
   }
   return best?.c ?? null;
+}
+
+/** The route contexts a run holding `deck` has started: it holds more copies of one of the route's cards than `plain`'s deck. */
+export function startedRoutes(table: LiftTable, plain: LiftContext | null, deck: readonly string[]): LiftContext[] {
+  const copies = (d: readonly string[], c: string): number => d.reduce((n, x) => n + (x === c ? 1 : 0), 0);
+  return table.contexts.filter((r) => r.route !== undefined && Object.keys(r.cards).some((c) => copies(deck, c) > copies(plain?.deck ?? [], c)));
 }
 
 /**
@@ -127,13 +140,16 @@ export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: nu
       return offered[Math.floor(unit(mix(key, s.salt, 7)) * offered.length)]!.key;
     }
     case "lift": {
-      const ctx = nearestContext(d.table!, obs.run.deck.map((c) => c.card));
+      const deck = obs.run.deck.map((c) => c.card);
+      const ctx = nearestContext(d.table!, deck);
+      const started = startedRoutes(d.table!, ctx, deck);
       let best: { readonly key: ActionKey; readonly lift: number } | null = null;
       for (const o of offered) {
         const card = (o.action as Extract<Action, { t: "takeCard" }>).card;
-        const l = ctx?.cards[card];
-        if (l === undefined || !(l.lo > 0)) continue;
-        if (best === null || l.lift > best.lift) best = { key: o.key, lift: l.lift };
+        for (const l of [ctx?.cards[card], ...started.map((r) => r.cards[card])]) {
+          if (l === undefined || !(l.lo > 0)) continue;
+          if (best === null || l.lift > best.lift) best = { key: o.key, lift: l.lift };
+        }
       }
       return best?.key ?? skip;
     }

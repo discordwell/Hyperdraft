@@ -46,7 +46,7 @@ const seeds = seedsOf(flags.pool, flags.runs, flags.from);
 const arm = `${describeSpec(flags)}, ${flags.difficulty}, ${flags.pool} seeds ${flags.from} to ${flags.from + flags.runs - 1}`;
 
 const t0 = performance.now();
-const progress = new ProgressFile({ file: progressPath(own.get("--progress"), flags.out ?? undefined), tool: "sim:cause", game: flags.gameId });
+const progress = new ProgressFile({ file: progressPath(own.get("--progress"), flags.out ?? undefined), tool: "sim:cause", game: flags.gameId, workers: flags.workers });
 let r: Awaited<ReturnType<typeof readRunsCause>>;
 try {
   r = await readRunsCause({ game: flags.game, gameId: flags.gameId, spec: flags.spec, seeds, difficulty: flags.difficulty, overrides: flags.overrides, arm }, { workers: flags.workers, limits, headline, progress });
@@ -62,6 +62,10 @@ const hd = reading.headline;
 console.log(`player-cause on ${reading.game}: ${arm}`);
 console.log(`  turns: ${reading.turns.beaten} of ${reading.turns.read} beaten by more than ${limits.margin} HP (${(100 * reading.turns.share).toFixed(1)}%; line ${(100 * limits.turnShare).toFixed(1)}%), mean gain ${reading.turns.meanGain} HP; ${reading.turns.chance} not judged (the wider best stops at a draw)`);
 console.log(`  ${hd.name}: ${hd.base.toFixed(3)} -> ${hd.wider.toFixed(3)} wider (x${limits.width}), ${hd.diff >= 0 ? "+" : ""}${hd.diff.toFixed(3)} [${hd.lo.toFixed(3)}, ${hd.hi.toFixed(3)}], ${hd.gained} gained, ${hd.lost} lost${hd.stalled === undefined ? "" : `; stalled ${hd.stalled.base} and ${hd.stalled.wider}`}`);
+if (reading.drafts !== undefined) {
+  const d = reading.drafts;
+  console.log(`  the run policy: taking the first card of every reward, runs won ${d.headline.base.toFixed(3)} -> ${d.headline.wider.toFixed(3)}, ${d.headline.diff >= 0 ? "+" : ""}${d.headline.diff.toFixed(3)} [${d.headline.lo.toFixed(3)}, ${d.headline.hi.toFixed(3)}]; the player took ${d.took.player.taken} of ${d.took.player.offered} cards offered`);
+}
 for (const g of reading.turns.worst.slice(0, 5)) console.log(`    seed ${g.seed} fight ${g.fight} turn ${g.turn}: +${g.gain} HP. Played: ${g.made}. Wider: ${g.wider}`);
 console.log(`  verdict: ${reading.verdict}${reading.reasons.map((x) => `\n    ${x}`).join("")}`);
 console.log(`  wall ${wall.toFixed(0)} s`);

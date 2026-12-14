@@ -75,7 +75,7 @@ export function hereText(text: string, here: { readonly yard: string; readonly r
 
 type Ran = { readonly code: number; readonly out: string; readonly err: string };
 
-function sh(m: Machine, line: string, input?: string): Ran {
+export function sh(m: Machine, line: string, input?: string): Ran {
   const r = spawnSync(sshCmd(), ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15", m.ssh, line], { encoding: "utf8", input: input ?? "", maxBuffer: 64 * 1024 * 1024 });
   return { code: r.status ?? 255, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
@@ -282,7 +282,9 @@ async function main(argv: readonly string[]): Promise<number> {
     return 1;
   }
   const start = (): string | null => {
-    const r = sh(m, startLine(m, p, runKey, argvThere, { YARD_JOB_CHUNK: chunk, YARD_JOB_WORKERS: String(m.workers) }, outThere));
+    // YARD_MACHINE: a tool's timing names where its chunks ran (sim progress.ts `machineHere`), so the next job's
+    // estimate scales them by this machine's speed (harness/jobs/estimate.ts).
+    const r = sh(m, startLine(m, p, runKey, argvThere, { YARD_JOB_CHUNK: chunk, YARD_JOB_WORKERS: String(m.workers), YARD_MACHINE: m.name }, outThere));
     if (r.code !== 0) return `the tool could not be started: ${(r.err || r.out).trim()}`;
     say(`${r.out.trim().split("\n").at(-1)} at ${sha.slice(0, 12)}: ${cmd.slice(1).join(" ").slice(0, 160)}`);
     return null;

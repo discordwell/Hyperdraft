@@ -251,6 +251,14 @@ const check: Check = {
     const recorded = ctx.plant === null ? recordedRuns(game, ctx, parseFlags(splitFlags(SKILLS.expert.flags)).spec) : [];
     let r = await readEnds(game, ctx, recorded);
     let blind: string | null = null;
+    const { inlineMeasureBarred } = await import("../../run/verdict.ts");
+    if (r.ends === null && ctx.plant === null && inlineMeasureBarred()) {
+      // Inside `advance` no measure is made in line (harness unit HY, gap 1a): the gate's measures job made it, or the
+      // check reads nothing and holds its stage.
+      const { notMadeInLine } = await import("../content/lab-result.ts");
+      const f = notMadeInLine("the reading of fights that cannot end", shownPath(ctx));
+      return { check: check.id, state: "fail", examined: 0, stamp: { ...ctx.stamp, player: "none", difficulty: "hard", acts: "whole runs", seeds: "none" }, faults: [f], evidence: `${f.message} (${r.why ?? "no reading"})` };
+    }
     if (r.ends === null && ctx.plant === null) {
       blind = await makeEnds(ctx, recorded);
       r = await readEnds(game, ctx, recorded);

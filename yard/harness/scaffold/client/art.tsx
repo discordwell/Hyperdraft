@@ -76,6 +76,13 @@ const FINALS: Readonly<Record<string, string>> = {};
 /** The art run's id of the hero's figure: its finals are `char.<HERO_ART>.<pose>`. */
 const HERO_ART: string | null = null;
 
+/**
+ * Each figure's poses painted off the ground (a jump, a ride in the air), by the art key the stage asks (`hero`,
+ * `enemy/<id>`): `liftsOf(<the finals' manifest>.characters.<id>)` (packages/shell/src/game.ts), so the stage raises
+ * the pose and keeps its shadow on the floor. Empty while no pose is painted in the air.
+ */
+export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = {};
+
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: (key, pose) => {

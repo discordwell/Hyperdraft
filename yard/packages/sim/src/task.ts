@@ -21,6 +21,8 @@ import { RUN_TABLE, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
+import type { OfferRule } from "./offers.ts";
+import { OfferRuleBot } from "./offers.ts";
 import { WatchedBot, widerSpec } from "./player-cause.ts";
 import { FirstTimer } from "./first-timer.ts";
 import type { DraftSpec } from "./drafter.ts";
@@ -69,6 +71,8 @@ export type BotSpec = {
   readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
   /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a census's lift table. */
   readonly draft?: DraftSpec;
+  /** An offer a module lets the player leave: taken every time, or left every time (offers.ts). Absent: the player weighs it. */
+  readonly offers?: OfferRule;
 };
 
 /** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
@@ -120,6 +124,11 @@ export function botOptions(spec: BotSpec): BotOptions {
 }
 
 export function makeBot(game: Game, spec: BotSpec): Bot {
+  if (spec.offers !== undefined) {
+    const { offers, ...own } = spec;
+    const o = botOptions(own);
+    return new OfferRuleBot(game, makeBot(game, own), offers, { run: o.run, variant: o.variant });
+  }
   if (spec.route !== undefined) {
     const { route, ...own } = spec;
     return new RandomRoute(makeBot(game, own), route.salt);

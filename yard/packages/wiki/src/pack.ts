@@ -8,7 +8,7 @@
 // The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
 
 import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiPerson, WikiTerm } from "@yard/core";
-import { modulesOf, statusTableOf, wordsOf } from "@yard/core";
+import { modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
 import type { WikiGame } from "./build.ts";
@@ -72,15 +72,17 @@ function canonicalOf(d: StatusDef): CanonicalId | undefined {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
- * The rule book of a game's mechanic modules: each module's rules a section, numbered in turn from 1. A module's text
- * that cites another game's numbered rules, where this game's words name none, is told without them (cases.ts asCited).
+ * The rule book of a game's mechanic modules: each module's rules a section, numbered in turn from 1, as the game's
+ * tuning plays them (core `rulesOf`: a module's `rulesAt`, so a fork arm or variant says its own rule; ask only-skating
+ * T4-wiki-rules-at). A module's text that cites another game's numbered rules, where this game's words name none, is
+ * told without them (cases.ts asCited).
  */
 export function packBook(game: Game, titles: Readonly<Record<string, string>> = {}): RuleBook {
   const sections: { id: string; title: string; rules: number[] }[] = [];
   const rules: Rule[] = [];
   for (const m of modulesOf(game)) {
     const section = { id: m.id, title: titles[m.id] ?? cap(m.id), rules: [] as number[] };
-    for (const r of m.rules) {
+    for (const r of rulesOf(game, m)) {
       const n = rules.length + 1;
       const text = asCited(game, r.text);
       const terms = [...text.matchAll(/\*\*([^*]+?)\*\*/g)].map((x) => x[1]!.replace(/:$/, "").trim());

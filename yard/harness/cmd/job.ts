@@ -37,14 +37,16 @@ import { setPriority } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { COVER_ENV, KIND_ENV, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
+import { COVER_ENV, KIND_ENV, capacity, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
 import { lockText, topOf, tryLock, unlock } from "../run/lanes.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
 import { keyFile, signerAt } from "../readers/sign.ts";
 import { type Progress, chunksOfOut, jobProgressOf, progressOf, writeProgress } from "../run/progress.ts";
-import { type Machine, measuresAt } from "../run/machines.ts";
+import { type Machine, machinesOf } from "../run/machines.ts";
+import { type JobPlace, estimateChunks, placeJob, speedFactor } from "../jobs/estimate.ts";
+import { holdPlace, runningAt } from "../run/jobs-at.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
 
@@ -72,6 +74,11 @@ export type JobChunk = {
    * measures (run/machines.ts; harness unit HX, gap 2), at the lane's head commit, and come back the same.
    */
   readonly measure?: true;
+  /**
+   * The base name of the result a lab tool's chunk writes in the game's lab folder (`census` for `lab/census.json`), so
+   * the job is priced by that tool's last finished run there (harness/jobs/estimate.ts; harness unit HY, gap 1b).
+   */
+  readonly lab?: string;
 };
 
 /**
@@ -149,7 +156,8 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
     if (own === undefined && cmd === undefined) fail(`chunk '${id}' has no command and the job names none`);
     if (x["slots"] !== undefined && x["slots"] !== "tool") fail(`chunk '${id}': 'slots' is "tool" (its command's pools take their own slots) or absent`);
     if (x["measure"] !== undefined && x["measure"] !== true) fail(`chunk '${id}': 'measure' is true (it plays games and reads no picture) or absent`);
-    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}), ...(x["slots"] === "tool" ? { slots: "tool" as const } : {}), ...(x["measure"] === true ? { measure: true as const } : {}) };
+    if (x["lab"] !== undefined && (typeof x["lab"] !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(x["lab"]))) fail(`chunk '${id}': 'lab' is the base name of its result in the game's lab folder (census for lab/census.json)`);
+    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}), ...(x["slots"] === "tool" ? { slots: "tool" as const } : {}), ...(x["measure"] === true ? { measure: true as const } : {}), ...(typeof x["lab"] === "string" ? { lab: x["lab"] } : {}) };
   });
   const workers = num("workers", 1);
   if (!Number.isInteger(workers)) fail("'workers' is a whole number");
@@ -199,19 +207,25 @@ export type ChunkFile = {
   readonly at: string;
   /** The command the chunk ran, as its job defines it ({from} and the rest not filled). */
   readonly cmd: readonly string[];
+  /** The machine it ran on, when not this one (run/machines.ts): the next job's estimate scales its time by that machine's speed. */
+  readonly machine?: string;
   readonly result: unknown;
 };
 
 const hours = (s: number): string => `${(s / 3600).toFixed(s < 360 ? 2 : 1)}`;
 
-/** The bill (3.6), printed before the job runs: declared parts, the estimate, and on a restart what is done and left. */
-export function billLines(stage: string, round: number, spec: JobSpec, done: readonly ChunkFile[]): string[] {
+/**
+ * The bill (3.6), printed before the job runs: declared parts, the estimate, and on a restart what is done and left.
+ * With `place` (harness/jobs/estimate.ts), the estimate is each chunk's from its last finished run, with where the job
+ * runs and its wall budget; without, the spec's flat figure.
+ */
+export function billLines(stage: string, round: number, spec: JobSpec, done: readonly ChunkFile[], place: JobPlace | null = null): string[] {
   const n = spec.chunks.length;
   const est = spec.chunkThreadSeconds * n;
   const lines = [
     `job ${stage}, round ${round}: ${spec.what}`,
     `  the bill: ${spec.arms} arm${spec.arms === 1 ? "" : "s"} x ${"fixed" in spec ? `${spec.fixed} ${spec.of}, a fixed set measured whole: no sample, no interval` : `${spec.seeds} seeds, expected interval ${spec.interval}`}; ${n} chunk${n === 1 ? "" : "s"} on ${spec.workers} worker${spec.workers === 1 ? "" : "s"} each`,
-    `  estimate: ${hours(est)} thread-hours (${Math.round(spec.chunkThreadSeconds)} thread-seconds a chunk), about ${hours(est / spec.workers)} h of wall time; wall budget ${hours(spec.wallBudget)} h a start`,
+    ...(place === null ? [`  estimate: ${hours(est)} thread-hours (${Math.round(spec.chunkThreadSeconds)} thread-seconds a chunk), about ${hours(est / spec.workers)} h of wall time; wall budget ${hours(spec.wallBudget)} h a start`] : place.lines),
     ...(spec.lacks ?? []).map((l) => `  refused, not measured here: ${l.part}: it lacks ${l.tool}`),
   ];
   if (done.length > 0) {
@@ -242,6 +256,8 @@ export type JobOptions = {
   readonly key?: string;
   /** Where a chunk marked `measure` runs: on the machine the machines file names, at this commit (main reads it). */
   readonly away?: Away | null;
+  /** The estimate, where the job runs and its wall budget (harness/jobs/estimate.ts), printed in the bill. */
+  readonly place?: JobPlace | null;
 };
 
 /** A job's measures on another machine: the machine, the lane's commit they run at, and the runs folder they map. */
@@ -343,7 +359,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     for (const f of existsSync(o.chunks) ? readdirSync(o.chunks) : []) if (f.endsWith(".tmp")) rmSync(join(o.chunks, f), { force: true });
 
     const { done, refused } = chunksOnFile(o.chunks, spec, key);
-    for (const l of billLines(o.stage, o.round, spec, done)) print(l);
+    for (const l of billLines(o.stage, o.round, spec, done, o.place ?? null)) print(l);
     if (refused.length > 0) print(`  not counted, run again: ${refused.length} chunk file${refused.length === 1 ? "" : "s"} on disk this job's runner did not write for its command as it stands (${refused.join(", ")})`);
     const doneIds = new Set(done.map((c) => c.id));
     const todo = spec.chunks.filter((c) => !doneIds.has(c.id));
@@ -468,7 +484,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
         return { code: 1, done: count, of: n };
       }
       rmSync(tmp, { force: true });
-      writeAtomic(file, signedResult(key, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), cmd: argv, result } satisfies ChunkFile));
+      writeAtomic(file, signedResult(key, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), cmd: argv, ...(away === null ? {} : { machine: away.machine.name }), result } satisfies ChunkFile));
       count++;
       current = null;
       put("running");
@@ -524,21 +540,11 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
 }
 
 /**
- * Where a job's measures run (run/machines.ts): on the machine the machines file names, at the commit the folder the
- * job runs in holds, or here (null). What is not committed in that folder is not measured there, and the job says so.
+ * A job's measures on `machine`, at the commit the folder the job runs in holds, or here (null) when that folder has no
+ * commit or the job's chunks lie in no game's runs folder. What is not committed in that folder is not measured there,
+ * and the job says so.
  */
-export function awayOf(cwd: string, game: string, out: string, chunks: string, print: (line: string) => void): Away | null {
-  let repo: string;
-  try {
-    repo = topOf(cwd);
-  } catch {
-    return null;
-  }
-  const at = measuresAt(repo);
-  if (at.at === "here") {
-    if (at.refused !== null) print(`  the measures run here: the machines file is refused: ${at.refused}`);
-    return null;
-  }
+export function awayOf(cwd: string, game: string, out: string, chunks: string, machine: Machine, print: (line: string) => void): Away | null {
   const git = (args: readonly string[]) => spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
   const sha = git(["rev-parse", "HEAD"]).stdout.trim();
   const runs = runsOf(out) ?? runsOfChunks(game, chunks);
@@ -547,8 +553,23 @@ export function awayOf(cwd: string, game: string, out: string, chunks: string, p
     return null;
   }
   const dirty = git(["status", "--porcelain", "--untracked-files=no", "--", "."]).stdout.split("\n").filter(Boolean).length;
-  print(`  the measures run on ${at.machine.name} at ${sha.slice(0, 12)}, on at most ${at.machine.workers} of its workers${dirty > 0 ? `; ${dirty} file${dirty === 1 ? "" : "s"} changed here and not committed ${dirty === 1 ? "is" : "are"} not measured there` : ""}`);
-  return { machine: at.machine, sha, runs };
+  print(`  the measures run on ${machine.name} at ${sha.slice(0, 12)}, on at most ${machine.workers} of its workers${dirty > 0 ? `; ${dirty} file${dirty === 1 ? "" : "s"} changed here and not committed ${dirty === 1 ? "is" : "are"} not measured there` : ""}`);
+  return { machine, sha, runs };
+}
+
+/**
+ * Where a job runs and its wall budget (harness/jobs/estimate.ts): the chunks left priced from their last finished
+ * runs, each place the machines file of `repo` allows priced by its speed and the jobs running there, the one that would
+ * finish first chosen, and here when that one is full. With no repository (a job run outside a checkout), here.
+ */
+export function jobPlace(o: { readonly repo: string | null; readonly game: string; readonly out: string; readonly chunks: string; readonly spec: JobSpec; readonly done: readonly string[]; readonly hereSlots: number }): { readonly place: JobPlace; readonly refused: readonly string[] } {
+  const m = o.repo === null ? { here: { jobs: null, speed: null }, away: [], refused: [] } : machinesOf(o.repo);
+  const runs = runsOf(o.out) ?? runsOfChunks(o.game, o.chunks);
+  const left: JobSpec = { ...o.spec, chunks: o.spec.chunks.filter((c) => !o.done.includes(c.id)) };
+  const speedOf = (name: string) => speedFactor(m.here.speed, m.away.find((x) => x.name === name)?.speed ?? null);
+  const est = estimateChunks(left, o.game, runs, o.chunks, speedOf);
+  const place = placeJob(o.spec, est, m.here, m.away, o.hereSlots, (p) => (o.repo === null ? 0 : runningAt(o.repo, p).length));
+  return { place, refused: m.refused };
 }
 
 /**
@@ -602,8 +623,16 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const out = resolve(values.out);
   const chunks = values.chunks === undefined ? chunksFor(out) : resolve(values.chunks);
+  let repo: string | null = null;
+  try {
+    repo = topOf(process.cwd());
+  } catch {
+    repo = null;
+  }
+  const done = chunksDone(chunks, spec, keyFile(process.cwd()));
+  const { place, refused } = jobPlace({ repo, game: values.game, out, chunks, spec, done: done.map((c) => c.id), hereSlots: capacity() });
   if (values.bill) {
-    for (const l of billLines(stage, round, spec, chunksDone(chunks, spec, keyFile(process.cwd())))) console.log(l);
+    for (const l of billLines(stage, round, { ...spec, wallBudget: place.wallBudget }, done, place)) console.log(l);
     return 0;
   }
   if (existsSync(out)) {
@@ -631,8 +660,15 @@ export async function main(argv: readonly string[]): Promise<number> {
   } catch {
     // a system that refuses it: the lock's grant still puts a stage's end first
   }
-  const away = awayOf(process.cwd(), values.game, out, chunks, (l) => console.log(l));
-  const r = await runJob({ stage, game: values.game, round, out, spec, chunks, cwd: process.cwd(), roots: roots.length > 0 ? roots : [process.cwd()], away });
-  return r.code;
+  for (const why of refused) console.log(`  the measures run here: the machines file is refused: ${why}`);
+  const away = place.at.machine === null ? null : awayOf(process.cwd(), values.game, out, chunks, place.at.machine, (l) => console.log(l));
+  // The job counts at the place it runs for its life, so the next job prices that place by it (run/jobs-at.ts).
+  const release = repo === null ? () => undefined : holdPlace(repo, away === null ? "here" : away.machine.name, { game: values.game, stage, out });
+  try {
+    const r = await runJob({ stage, game: values.game, round, out, spec: { ...spec, wallBudget: place.wallBudget }, chunks, cwd: process.cwd(), roots: roots.length > 0 ? roots : [process.cwd()], away, place });
+    return r.code;
+  } finally {
+    release();
+  }
 }
 

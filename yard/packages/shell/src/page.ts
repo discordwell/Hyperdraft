@@ -77,6 +77,10 @@ export const ATTR = {
   stopKind: "data-stop-kind",
   /** A path of the run's map, as "<from>><to>" by the stops' ids, on the element that draws it. */
   path: "data-path",
+  /** A road of the map a party has closed (`MapFacts.shut`), as "<from>><to>", on the mark drawn across it. */
+  pathShut: "data-path-shut",
+  /** A stop taken off the map (`MapStopFacts.lifted`), on the element that draws it, with `ATTR.stop`. */
+  stopLifted: "data-stop-lifted",
   /**
    * A mark drawn on a stop of the run's map (`MapStopFacts.left`, `.waits`), by what it marks (`left`, `waits`), on the
    * element that draws it; `ATTR.markOf` names the stop, and `ATTR.markN` the count a `waits` mark shows.
@@ -287,7 +291,16 @@ export type MapFacts = {
   readonly at: string | null;
   /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
   readonly next?: readonly string[];
+  /**
+   * The roads closed this act (a party across a road; ask only-skating T6-map-shut): each by its two stops, the word
+   * drawn across it, and what it means in the game's words, its tooltip. The map draws the mark on the road, and the
+   * road as one no route takes. Absent: none.
+   */
+  readonly shut?: readonly MapShut[];
 };
+
+/** A road of the map closed (`MapFacts.shut`): its stops, the word drawn across it ("BUST"), and what it means. */
+export type MapShut = { readonly from: string; readonly to: string; readonly mark: string; readonly says: string };
 
 /**
  * The kind a stop hidden on purpose shows until it is reached (core content.ts `UNKNOWN_STOP`): the one kind a map may
@@ -330,6 +343,11 @@ export type MapStopFacts = {
    * map marks the stop with the count (`ATTR.stopMark` `waits`).
    */
   readonly waits?: { readonly n: number; readonly says: string };
+  /**
+   * Taken off the map (a stop a lord has lifted; ask only-skating T6-map-shut): drawn as a hole where it stood, never
+   * pressed, its tooltip saying what became of it in the game's words. Absent: it stands.
+   */
+  readonly lifted?: { readonly says: string };
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */

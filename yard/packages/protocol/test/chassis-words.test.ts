@@ -87,6 +87,18 @@ describe("a game's words for the chassis's text", () => {
     expect(piles([4])).toBe("Draw pile: 2 (1 unseen). Discard: 0. Exhausted: 0. Standing: 1.");
   });
 
+  // Regression (ask last-train T5-standing-word): the piles line said "Standing: 3" for cards laid in cars just under
+  // the goal line's "Beat the 1 standing": one word for two things on one screen.
+  it("counts what stands on a module's board by the game's word for it", () => {
+    const line = text(
+      fight({ standingPile: "In cars" }, (v) => {
+        v.exhausted = [copy(v.window[0]!)];
+        (v as { standing?: readonly number[] }).standing = [4];
+      }),
+    ).find((l) => l.startsWith("Draw pile:"));
+    expect(line).toBe("Draw pile: 2 (1 unseen). Discard: 0. Exhausted: 0. In cars: 1.");
+  });
+
   it("says when the story starts in the game's words, and nothing where the game states none", () => {
     expect(storyStartsWord({})).toBeNull();
     expect(storyStartsWord({ storyStarts: "once the first fight is won" })).toBe("once the first fight is won");
