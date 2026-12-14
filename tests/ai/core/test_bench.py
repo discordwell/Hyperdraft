@@ -63,11 +63,20 @@ def test_twenty_pairs_replay_identically_under_two_hash_seeds():
 
 
 # ---------------------------------------------------------------- Proof 2: same run, same JSON
+def _first_game_that_differs(first: dict[str, Any], second: dict[str, Any]) -> str:
+    for g1, g2 in zip(first["games"], second["games"]):
+        if g1 != g2:
+            key = next(k for k in g1 if g1[k] != g2.get(k))
+            return (f"game {g1['pairing']} index {g1['index']} game {g1['game']}: "
+                    f"{key} {g1[key]!r} != {g2[key]!r}")
+    return "every game is equal; a summary field differs"
+
+
 def test_the_same_run_twice_gives_the_same_json_but_for_timing():
     first, second = (bench.run(SCP, "legacy", "legacy-medium", 12) for _ in range(2))
     strip = [json.dumps({k: v for k, v in r.items() if k != "timing"}) for r in (first, second)]
 
-    assert strip[0] == strip[1]
+    assert strip[0] == strip[1], _first_game_that_differs(first, second)
     assert first["outcomes"]["error"] == 0 and len(first["games"]) == 24
 
 
