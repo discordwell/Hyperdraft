@@ -128,4 +128,4 @@ def test_exposed_targets_are_no_longer_sent():
     session, game, p1, p2 = _new_session()
     _play(game, p2.id, "Cobblestone Wall", cell={"x": 1, "y": 2})
     _play(game, p2.id, "Bed", cell={"x": 0, "y": 0})
-    assert session.get_client_state(p1.id).minecraft_exposed_targets == {}
+    assert "minecraft_exposed_targets" not in session.get_client_state(p1.id).model_dump()

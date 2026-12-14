@@ -358,7 +358,7 @@ def _pkm_move(session, human, states, tried):
 
 _YGO_REQUEST = {
     "YGO_NORMAL_SUMMON", "YGO_SET_MONSTER", "YGO_FLIP_SUMMON", "YGO_CHANGE_POSITION",
-    "YGO_SET_SPELL_TRAP", "YGO_SPECIAL_SUMMON", "YGO_END_PHASE",
+    "YGO_SET_SPELL_TRAP", "YGO_END_PHASE",
 }
 
 
