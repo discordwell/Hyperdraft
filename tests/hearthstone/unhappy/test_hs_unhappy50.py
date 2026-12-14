@@ -145,8 +145,7 @@ class TestSI7AgentCombo:
         p1.cards_played_this_turn = 0  # No combo
 
         obj = make_obj(game, SI7_AGENT, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = SI7_AGENT.battlecry(obj, game.state)
+        events = SI7_AGENT.battlecry(obj, game.state)
 
         assert events == []
 
@@ -175,8 +174,7 @@ class TestEdwinVanCleef:
         p1.cards_played_this_turn = 3
 
         obj = make_obj(game, EDWIN_VANCLEEF, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = EDWIN_VANCLEEF.battlecry(obj, game.state)
+        events = EDWIN_VANCLEEF.battlecry(obj, game.state)
 
         assert len(events) == 1
         assert events[0].payload['power_mod'] == 6   # 3 * 2
@@ -188,8 +186,7 @@ class TestEdwinVanCleef:
         p1.cards_played_this_turn = 0
 
         obj = make_obj(game, EDWIN_VANCLEEF, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = EDWIN_VANCLEEF.battlecry(obj, game.state)
+        events = EDWIN_VANCLEEF.battlecry(obj, game.state)
 
         assert events == []
 
@@ -199,8 +196,7 @@ class TestEdwinVanCleef:
         p1.cards_played_this_turn = 1
 
         obj = make_obj(game, EDWIN_VANCLEEF, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = EDWIN_VANCLEEF.battlecry(obj, game.state)
+        events = EDWIN_VANCLEEF.battlecry(obj, game.state)
 
         assert len(events) == 1
         assert events[0].payload['power_mod'] == 2
@@ -212,8 +208,7 @@ class TestEdwinVanCleef:
         p1.cards_played_this_turn = 5
 
         obj = make_obj(game, EDWIN_VANCLEEF, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = EDWIN_VANCLEEF.battlecry(obj, game.state)
+        events = EDWIN_VANCLEEF.battlecry(obj, game.state)
 
         assert events[0].payload['power_mod'] == 10  # 5 * 2
         assert events[0].payload['toughness_mod'] == 10
@@ -325,8 +320,7 @@ class TestDefiasRingleader:
         p1.cards_played_this_turn = 1
 
         obj = make_obj(game, DEFIAS_RINGLEADER, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = DEFIAS_RINGLEADER.battlecry(obj, game.state)
+        events = DEFIAS_RINGLEADER.battlecry(obj, game.state)
 
         assert len(events) == 1
         assert events[0].type == EventType.CREATE_TOKEN
@@ -340,8 +334,7 @@ class TestDefiasRingleader:
         p1.cards_played_this_turn = 0
 
         obj = make_obj(game, DEFIAS_RINGLEADER, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = DEFIAS_RINGLEADER.battlecry(obj, game.state)
+        events = DEFIAS_RINGLEADER.battlecry(obj, game.state)
 
         assert events == []
 
@@ -358,8 +351,7 @@ class TestKidnapper:
         yeti = make_obj(game, CHILLWIND_YETI, p2)
 
         obj = make_obj(game, KIDNAPPER, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = KIDNAPPER.battlecry(obj, game.state)
+        events = KIDNAPPER.battlecry(obj, game.state)
         for e in events:
             game.emit(e)
 
@@ -374,8 +366,7 @@ class TestKidnapper:
         yeti = make_obj(game, CHILLWIND_YETI, p2)
 
         obj = make_obj(game, KIDNAPPER, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = KIDNAPPER.battlecry(obj, game.state)
+        events = KIDNAPPER.battlecry(obj, game.state)
 
         assert events == []
 
@@ -422,9 +413,7 @@ class TestBladeFlurry:
             name=BLADE_FLURRY.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=BLADE_FLURRY.characteristics, card_def=BLADE_FLURRY
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = BLADE_FLURRY.spell_effect(obj, game.state, named)
+        events = BLADE_FLURRY.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -468,9 +457,7 @@ class TestConceal:
             name=CONCEAL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=CONCEAL.characteristics, card_def=CONCEAL
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = CONCEAL.spell_effect(obj, game.state, named)
+        events = CONCEAL.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -499,9 +486,7 @@ class TestDeadlyPoison:
             name=DEADLY_POISON.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=DEADLY_POISON.characteristics, card_def=DEADLY_POISON
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = DEADLY_POISON.spell_effect(obj, game.state, named)
+        events = DEADLY_POISON.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -618,9 +603,7 @@ class TestShadowstep:
             name=SHADOWSTEP.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHADOWSTEP.characteristics, card_def=SHADOWSTEP
         )
-        named, choice = _named(game.state, obj, [yeti.id])
-        with playing(game.state, obj.id, named, choice):
-            events = SHADOWSTEP.spell_effect(obj, game.state, named)
+        events = SHADOWSTEP.spell_effect(obj, game.state, [yeti.id])
 
         # Before emitting the RETURN_TO_HAND event, cost should be modified
         # (the effect modifies cost first, then returns the event list)
@@ -662,9 +645,7 @@ class TestBetrayal:
             name=BETRAYAL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=BETRAYAL.characteristics, card_def=BETRAYAL
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = BETRAYAL.spell_effect(obj, game.state, named)
+        events = BETRAYAL.spell_effect(obj, game.state, [])
         assert events == []
 
 

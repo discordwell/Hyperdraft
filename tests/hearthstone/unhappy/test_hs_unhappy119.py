@@ -405,9 +405,7 @@ def test_starfall_choice_single_target():
         characteristics=STARFALL.characteristics,
         card_def=STARFALL
     )
-    named, choice = _named(game.state, obj, [target.id])
-    with playing(game.state, obj.id, named, choice):
-        events = STARFALL.spell_effect(obj, game.state, named)
+    events = STARFALL.spell_effect(obj, game.state, [target.id])
     for e in events:
         game.emit(e)
 
@@ -430,9 +428,7 @@ def test_starfall_choice_aoe():
         characteristics=STARFALL.characteristics,
         card_def=STARFALL
     )
-    named, choice = _named(game.state, obj, [])
-    with playing(game.state, obj.id, named, choice):
-        events = STARFALL.spell_effect(obj, game.state, named)
+    events = STARFALL.spell_effect(obj, game.state, [])
     for e in events:
         game.emit(e)
 
@@ -455,9 +451,7 @@ def test_power_of_the_wild_choice_buff():
         characteristics=POWER_OF_THE_WILD.characteristics,
         card_def=POWER_OF_THE_WILD
     )
-    named, choice = _named(game.state, obj, [])
-    with playing(game.state, obj.id, named, choice):
-        events = POWER_OF_THE_WILD.spell_effect(obj, game.state, named)
+    events = POWER_OF_THE_WILD.spell_effect(obj, game.state, [])
     for e in events:
         game.emit(e)
 
@@ -478,9 +472,7 @@ def test_power_of_the_wild_choice_token():
         characteristics=POWER_OF_THE_WILD.characteristics,
         card_def=POWER_OF_THE_WILD
     )
-    named, choice = _named(game.state, obj, [])
-    with playing(game.state, obj.id, named, choice):
-        events = POWER_OF_THE_WILD.spell_effect(obj, game.state, named)
+    events = POWER_OF_THE_WILD.spell_effect(obj, game.state, [])
     for e in events:
         game.emit(e)
 

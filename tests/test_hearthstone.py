@@ -303,15 +303,23 @@ def test_shadowflame_heuristic_pick_preserves_ai_max_attack_target():
 
 
 def test_shadowflame_no_friendly_minions_short_circuits():
-    """With no friendly minion, Shadowflame cannot be played and spends nothing."""
-    game, p1, p2 = _hs_scene()
-    _make_obj(game, BLOODFEN_RAPTOR, p2)
-    answer, card = _play(game, SHADOWFLAME, p1)
+    """With no friendly minions on board, Shadowflame is a no-op:
+    returns [] and does NOT stash a PendingChoice (would be unsatisfiable)."""
+    game, p1, _p2 = _make_shadowflame_scene()
+    # p2 has a minion, but that doesn't count for the caster (p1).
+    _make_obj(game, BLOODFEN_RAPTOR, _p2)
 
-    assert (answer.ok, answer.reason) == (False, "No legal target")
+    shadowflame_obj = game.create_object(
+        name=SHADOWFLAME.name,
+        owner_id=p1.id,
+        zone=ZoneType.BATTLEFIELD,
+        characteristics=SHADOWFLAME.characteristics,
+        card_def=SHADOWFLAME,
+    )
+    events = SHADOWFLAME.spell_effect(shadowflame_obj, game.state, [])
+
+    assert events == []
     assert game.state.pending_choice is None
-    assert card.zone == ZoneType.HAND
-    assert p1.mana_crystals_available == 10
 
 
 # ============================================================
@@ -403,7 +411,7 @@ def test_sap_no_enemy_minions_short_circuits():
 def test_sap_legacy_explicit_target_bypasses_choice():
     """A test that passes targets=[explicit] uses the legacy path."""
     game, p1, p2 = _hs_scene()
-    _make_obj(game, BOULDERFIST_OGRE, p2)
+    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     wisp = _make_obj(game, WISP, p2)
 
     # Explicitly pick the Wisp; legacy path should bounce it without a choice.
@@ -868,7 +876,7 @@ def test_hand_of_protection_no_friendly_minions_short_circuits():
 
 def test_hand_of_protection_legacy_explicit_target_bypasses_choice():
     game, p1, _p2 = _hs_scene()
-    _make_obj(game, CHILLWIND_YETI, p1)
+    yeti = _make_obj(game, CHILLWIND_YETI, p1)
     boar = _make_obj(game, STONETUSK_BOAR, p1)
 
     _hop, events = _cast(game, HAND_OF_PROTECTION, p1, targets=[boar.id])

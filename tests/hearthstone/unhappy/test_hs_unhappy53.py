@@ -229,9 +229,7 @@ class TestDivineFavor:
             name=DIVINE_FAVOR.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=DIVINE_FAVOR.characteristics, card_def=DIVINE_FAVOR
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = DIVINE_FAVOR.spell_effect(obj, game.state, named)
+        events = DIVINE_FAVOR.spell_effect(obj, game.state, [])
 
         assert events == []
 
@@ -351,8 +349,7 @@ class TestArgentProtector:
         wisp = make_obj(game, WISP, p1)
 
         obj = make_obj(game, ARGENT_PROTECTOR, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = ARGENT_PROTECTOR.battlecry(obj, game.state)
+        events = ARGENT_PROTECTOR.battlecry(obj, game.state)
 
         # Check that divine_shield was set
         # Argent Protector sets state.divine_shield directly
@@ -464,8 +461,7 @@ class TestGuardianOfKings:
         p1.life = 20
 
         obj = make_obj(game, GUARDIAN_OF_KINGS, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = GUARDIAN_OF_KINGS.battlecry(obj, game.state)
+        events = GUARDIAN_OF_KINGS.battlecry(obj, game.state)
         for e in events:
             game.emit(e)
 

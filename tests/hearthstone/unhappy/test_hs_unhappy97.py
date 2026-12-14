@@ -228,8 +228,7 @@ class TestHoundmasterBeastTargeting:
 
         houndmaster_obj = make_obj(game, HOUNDMASTER, p1)
         if HOUNDMASTER.battlecry:
-            with playing(game.state, houndmaster_obj.id, *_named(game.state, houndmaster_obj)):
-                events = HOUNDMASTER.battlecry(houndmaster_obj, game.state)
+            events = HOUNDMASTER.battlecry(houndmaster_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -333,12 +332,11 @@ class TestStarvingBuzzardDrawTrigger:
 
         # Summon a Beast and emit ZONE_CHANGE event
         raptor = make_obj(game, BLOODFEN_RAPTOR, p1)
-        with playing(game.state, raptor.id, *_named(game.state, game.state.objects[raptor.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': raptor.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
-                source=raptor.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': raptor.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
+            source=raptor.id
+        ))
 
         # Check event log for new draw event
         draw_count_after = len([e for e in game.state.event_log if e.type == EventType.DRAW])
@@ -416,12 +414,11 @@ class TestMurlocTidecallerSummonTrigger:
 
         # Summon another Murloc and emit ZONE_CHANGE event
         raider = make_obj(game, MURLOC_RAIDER, p1)
-        with playing(game.state, raider.id, *_named(game.state, game.state.objects[raider.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': raider.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
-                source=raider.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': raider.id, 'from_zone_type': ZoneType.HAND, 'to_zone_type': ZoneType.BATTLEFIELD},
+            source=raider.id
+        ))
 
         # Tidecaller should have gained +1 Attack (1 -> 2)
         assert get_power(tidecaller, game.state) == 2
@@ -441,8 +438,7 @@ class TestHungryCrabMurlocTargeting:
 
         crab_obj = make_obj(game, HUNGRY_CRAB, p1)
         if HUNGRY_CRAB.battlecry:
-            with playing(game.state, crab_obj.id, *_named(game.state, crab_obj)):
-                events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
+            events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -465,8 +461,7 @@ class TestHungryCrabMurlocTargeting:
 
         crab_obj = make_obj(game, HUNGRY_CRAB, p1)
         if HUNGRY_CRAB.battlecry:
-            with playing(game.state, crab_obj.id, *_named(game.state, crab_obj)):
-                events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
+            events = HUNGRY_CRAB.battlecry(crab_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -593,8 +588,7 @@ class TestPirateSynergies:
 
         raider_obj = make_obj(game, BLOODSAIL_RAIDER, p1)
         if BLOODSAIL_RAIDER.battlecry:
-            with playing(game.state, raider_obj.id, *_named(game.state, raider_obj)):
-                events = BLOODSAIL_RAIDER.battlecry(raider_obj, game.state)
+            events = BLOODSAIL_RAIDER.battlecry(raider_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -634,8 +628,7 @@ class TestPirateSynergies:
 
         corsair_obj = make_obj(game, BLOODSAIL_CORSAIR, p1)
         if BLOODSAIL_CORSAIR.battlecry:
-            with playing(game.state, corsair_obj.id, *_named(game.state, corsair_obj)):
-                events = BLOODSAIL_CORSAIR.battlecry(corsair_obj, game.state)
+            events = BLOODSAIL_CORSAIR.battlecry(corsair_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -666,8 +659,7 @@ class TestDragonSynergies:
 
         drake_obj = make_obj(game, TWILIGHT_DRAKE, p1)
         if TWILIGHT_DRAKE.battlecry:
-            with playing(game.state, drake_obj.id, *_named(game.state, drake_obj)):
-                events = TWILIGHT_DRAKE.battlecry(drake_obj, game.state)
+            events = TWILIGHT_DRAKE.battlecry(drake_obj, game.state)
             for e in events:
                 game.emit(e)
 
@@ -680,8 +672,7 @@ class TestDragonSynergies:
 
         drake_obj = make_obj(game, AZURE_DRAKE, p1)
         if AZURE_DRAKE.battlecry:
-            with playing(game.state, drake_obj.id, *_named(game.state, drake_obj)):
-                events = AZURE_DRAKE.battlecry(drake_obj, game.state)
+            events = AZURE_DRAKE.battlecry(drake_obj, game.state)
             for e in events:
                 game.emit(e)
 

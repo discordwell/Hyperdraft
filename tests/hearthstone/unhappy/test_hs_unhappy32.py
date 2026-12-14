@@ -169,9 +169,9 @@ class TestCabalShadowPriest:
         game, p1, p2 = new_hs_game()
         big = make_obj(game, CHILLWIND_YETI, p2)  # 4/5
 
-        played = make_obj(game, CABAL_SHADOW_PRIEST, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = CABAL_SHADOW_PRIEST.battlecry(played, game.state)
+        events = CABAL_SHADOW_PRIEST.battlecry(
+            make_obj(game, CABAL_SHADOW_PRIEST, p1), game.state
+        )
 
         assert events == []
 
@@ -179,9 +179,9 @@ class TestCabalShadowPriest:
         """Cabal with no valid targets shouldn't crash."""
         game, p1, p2 = new_hs_game()
 
-        played = make_obj(game, CABAL_SHADOW_PRIEST, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = CABAL_SHADOW_PRIEST.battlecry(played, game.state)
+        events = CABAL_SHADOW_PRIEST.battlecry(
+            make_obj(game, CABAL_SHADOW_PRIEST, p1), game.state
+        )
         assert events == []
 
 
@@ -210,8 +210,7 @@ class TestSI7Agent:
         p1.cards_played_this_turn = 0  # No combo
 
         si7 = make_obj(game, SI7_AGENT, p1)
-        with playing(game.state, si7.id, *_named(game.state, si7)):
-            events = SI7_AGENT.battlecry(si7, game.state)
+        events = SI7_AGENT.battlecry(si7, game.state)
 
         assert events == []
 
@@ -248,9 +247,9 @@ class TestFelguard:
         game, p1, p2 = new_hs_game()
         assert p1.mana_crystals == 10
 
-        played = make_obj(game, FELGUARD, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = FELGUARD.battlecry(played, game.state)
+        events = FELGUARD.battlecry(
+            make_obj(game, FELGUARD, p1), game.state
+        )
 
         assert len(events) >= 1
         mana_event = events[0]
@@ -263,9 +262,9 @@ class TestFelguard:
         game, p1, p2 = new_hs_game()
         p1.mana_crystals = 0
 
-        played = make_obj(game, FELGUARD, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = FELGUARD.battlecry(played, game.state)
+        events = FELGUARD.battlecry(
+            make_obj(game, FELGUARD, p1), game.state
+        )
         assert events == []
 
 
@@ -279,9 +278,9 @@ class TestLordJaraxxus:
         game, p1, p2 = new_hs_game()
         assert p1.life == 30
 
-        played = make_obj(game, LORD_JARAXXUS, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            LORD_JARAXXUS.battlecry(played, game.state)
+        LORD_JARAXXUS.battlecry(
+            make_obj(game, LORD_JARAXXUS, p1), game.state
+        )
 
         assert p1.life == 15
         assert p1.max_life == 15
@@ -290,9 +289,9 @@ class TestLordJaraxxus:
         """Lord Jaraxxus should equip a 3/8 weapon."""
         game, p1, p2 = new_hs_game()
 
-        played = make_obj(game, LORD_JARAXXUS, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            LORD_JARAXXUS.battlecry(played, game.state)
+        LORD_JARAXXUS.battlecry(
+            make_obj(game, LORD_JARAXXUS, p1), game.state
+        )
 
         assert p1.weapon_attack == 3
         assert p1.weapon_durability == 8
@@ -302,9 +301,9 @@ class TestLordJaraxxus:
         game, p1, p2 = new_hs_game()
         p1.armor = 10
 
-        played = make_obj(game, LORD_JARAXXUS, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            LORD_JARAXXUS.battlecry(played, game.state)
+        LORD_JARAXXUS.battlecry(
+            make_obj(game, LORD_JARAXXUS, p1), game.state
+        )
 
         assert p1.armor == 0
 
@@ -313,9 +312,9 @@ class TestLordJaraxxus:
         game, p1, p2 = new_hs_game()
         old_hp = p1.hero_power_id
 
-        played = make_obj(game, LORD_JARAXXUS, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            LORD_JARAXXUS.battlecry(played, game.state)
+        LORD_JARAXXUS.battlecry(
+            make_obj(game, LORD_JARAXXUS, p1), game.state
+        )
 
         # Hero power should have changed
         assert p1.hero_power_id != old_hp
@@ -363,9 +362,9 @@ class TestCrossMechanicBatch32:
         game, p1, p2 = new_hs_game()
         assert p1.life == 30
 
-        played = make_obj(game, LORD_JARAXXUS, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            LORD_JARAXXUS.battlecry(played, game.state)
+        LORD_JARAXXUS.battlecry(
+            make_obj(game, LORD_JARAXXUS, p1), game.state
+        )
 
         assert p1.life == 15
 
@@ -374,9 +373,9 @@ class TestCrossMechanicBatch32:
         game, p1, p2 = new_hs_game()
         p1.life = 5
 
-        played = make_obj(game, LORD_JARAXXUS, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            LORD_JARAXXUS.battlecry(played, game.state)
+        LORD_JARAXXUS.battlecry(
+            make_obj(game, LORD_JARAXXUS, p1), game.state
+        )
 
         assert p1.life == 15  # Sets to 15 regardless
 
@@ -385,12 +384,8 @@ class TestCrossMechanicBatch32:
         game, p1, p2 = new_hs_game()
         p1.mana_crystals = 5
 
-        played = make_obj(game, FELGUARD, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events1 = FELGUARD.battlecry(played, game.state)
-        played = make_obj(game, FELGUARD, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events2 = FELGUARD.battlecry(played, game.state)
+        events1 = FELGUARD.battlecry(make_obj(game, FELGUARD, p1), game.state)
+        events2 = FELGUARD.battlecry(make_obj(game, FELGUARD, p1), game.state)
 
         all_events = events1 + events2
         add_mana = [e for e in all_events if e.type == EventType.ADD_MANA]

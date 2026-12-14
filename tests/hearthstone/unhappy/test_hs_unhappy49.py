@@ -159,9 +159,7 @@ class TestWrathChooseOne:
             name=WRATH.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=WRATH.characteristics, card_def=WRATH
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = WRATH.spell_effect(obj, game.state, named)
+        events = WRATH.spell_effect(obj, game.state, [])
         assert events == []
 
     def test_wrath_has_from_spell_flag(self):
@@ -274,9 +272,7 @@ class TestStarfallChooseOne:
             name=STARFALL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=STARFALL.characteristics, card_def=STARFALL
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = STARFALL.spell_effect(obj, game.state, named)
+        events = STARFALL.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -361,9 +357,7 @@ class TestKeeperOfTheGrove:
         game, p1, p2 = new_hs_game()
 
         obj = make_obj(game, KEEPER_OF_THE_GROVE, p1)
-        # The Silence option, with no enemy minion to name.
-        with playing(game.state, obj.id, [], 1):
-            events = KEEPER_OF_THE_GROVE.battlecry(obj, game.state)
+        events = KEEPER_OF_THE_GROVE.battlecry(obj, game.state)
         assert events == []
 
 

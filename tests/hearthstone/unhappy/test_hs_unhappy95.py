@@ -1046,12 +1046,11 @@ class TestHeroPowerEdgeCases:
         hero_power_obj = game.state.objects.get(p1.hero_power_id)
         if hero_power_obj:
             p1.mana_crystals_available -= 2
-            with playing(game.state, hero_power_obj.id, *_named(game.state, game.state.objects[hero_power_obj.id])):
-                game.emit(Event(
-                    type=EventType.HERO_POWER_ACTIVATE,
-                    payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
-                    source=hero_power_obj.id
-                ))
+            game.emit(Event(
+                type=EventType.HERO_POWER_ACTIVATE,
+                payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
+                source=hero_power_obj.id
+            ))
             p1.hero_power_used = True
 
         hand_after = len(game.state.zones.get(hand_key).objects) if game.state.zones.get(hand_key) else 0
@@ -1075,12 +1074,11 @@ class TestHeroPowerEdgeCases:
         hero_power_obj = game.state.objects.get(p1.hero_power_id)
         if hero_power_obj:
             p1.mana_crystals_available -= 2
-            with playing(game.state, hero_power_obj.id, *_named(game.state, game.state.objects[hero_power_obj.id])):
-                game.emit(Event(
-                    type=EventType.HERO_POWER_ACTIVATE,
-                    payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
-                    source=hero_power_obj.id
-                ))
+            game.emit(Event(
+                type=EventType.HERO_POWER_ACTIVATE,
+                payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
+                source=hero_power_obj.id
+            ))
             p1.hero_power_used = True
 
         # Should heal 2 (but capped at 30)
@@ -1102,12 +1100,11 @@ class TestHeroPowerEdgeCases:
             if hero_power_obj:
                 p1.mana_crystals_available = 10  # Reset mana
                 p1.hero_power_used = False  # Reset hero power
-                with playing(game.state, hero_power_obj.id, *_named(game.state, game.state.objects[hero_power_obj.id])):
-                    game.emit(Event(
-                        type=EventType.HERO_POWER_ACTIVATE,
-                        payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
-                        source=hero_power_obj.id
-                    ))
+                game.emit(Event(
+                    type=EventType.HERO_POWER_ACTIVATE,
+                    payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
+                    source=hero_power_obj.id
+                ))
                 p1.hero_power_used = True
 
         minions_before = get_battlefield_count(game, p1)
@@ -1138,12 +1135,11 @@ class TestHeroPowerEdgeCases:
         hero_power_obj = game.state.objects.get(p1.hero_power_id)
         if hero_power_obj:
             p1.mana_crystals_available -= 2
-            with playing(game.state, hero_power_obj.id, *_named(game.state, game.state.objects[hero_power_obj.id])):
-                game.emit(Event(
-                    type=EventType.HERO_POWER_ACTIVATE,
-                    payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
-                    source=hero_power_obj.id
-                ))
+            game.emit(Event(
+                type=EventType.HERO_POWER_ACTIVATE,
+                payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
+                source=hero_power_obj.id
+            ))
             p1.hero_power_used = True
 
         minions_after = get_battlefield_count(game, p1)
@@ -1171,12 +1167,11 @@ class TestHeroPowerEdgeCases:
         hero_power_obj = game.state.objects.get(p1.hero_power_id)
         if hero_power_obj:
             p1.mana_crystals_available -= 2
-            with playing(game.state, hero_power_obj.id, *_named(game.state, game.state.objects[hero_power_obj.id])):
-                game.emit(Event(
-                    type=EventType.HERO_POWER_ACTIVATE,
-                    payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
-                    source=hero_power_obj.id
-                ))
+            game.emit(Event(
+                type=EventType.HERO_POWER_ACTIVATE,
+                payload={'hero_power_id': hero_power_obj.id, 'player': p1.id},
+                source=hero_power_obj.id
+            ))
             p1.hero_power_used = True
 
         # Note: In Hearthstone, damage goes through armor first, then life

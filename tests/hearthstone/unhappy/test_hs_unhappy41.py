@@ -426,13 +426,12 @@ class TestUnboundElemental:
         ee = make_obj(game, EARTH_ELEMENTAL, p1)  # Has "Overload" in text
 
         # Simulate playing Earth Elemental via ZONE_CHANGE
-        with playing(game.state, ee.id, *_named(game.state, game.state.objects[ee.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': ee.id, 'from_zone_type': ZoneType.HAND,
-                         'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-                source=ee.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': ee.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=ee.id
+        ))
 
         pt_mods = [e for e in game.state.event_log
                    if e.type == EventType.PT_MODIFICATION and

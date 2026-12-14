@@ -152,9 +152,7 @@ class TestWrath:
             name=WRATH.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=WRATH.characteristics, card_def=WRATH
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = WRATH.spell_effect(obj, game.state, named)
+        events = WRATH.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -194,9 +192,7 @@ class TestKeeperOfTheGrove:
         """Keeper with no enemy minions should not crash."""
         game, p1, p2 = new_hs_game()
         keeper = make_obj(game, KEEPER_OF_THE_GROVE, p1)
-        # The Silence option, with no enemy minion to name.
-        with playing(game.state, keeper.id, [], 1):
-            events = KEEPER_OF_THE_GROVE.battlecry(keeper, game.state)
+        events = KEEPER_OF_THE_GROVE.battlecry(keeper, game.state)
         assert events == []
 
 
@@ -316,9 +312,7 @@ class TestStarfall:
             name=STARFALL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=STARFALL.characteristics, card_def=STARFALL
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = STARFALL.spell_effect(obj, game.state, named)
+        events = STARFALL.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -500,9 +494,7 @@ class TestMarkOfNature:
             name=MARK_OF_NATURE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MARK_OF_NATURE.characteristics, card_def=MARK_OF_NATURE
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = MARK_OF_NATURE.spell_effect(obj, game.state, named)
+        events = MARK_OF_NATURE.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -536,9 +528,7 @@ class TestSavagery:
             name=SAVAGERY.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SAVAGERY.characteristics, card_def=SAVAGERY
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SAVAGERY.spell_effect(obj, game.state, named)
+        events = SAVAGERY.spell_effect(obj, game.state, [])
         assert events == []
 
 

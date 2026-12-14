@@ -149,9 +149,7 @@ class TestSoulfire:
             name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SOULFIRE.spell_effect(obj, game.state, named)
+        events = SOULFIRE.spell_effect(obj, game.state, [])
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) == 0
@@ -196,9 +194,7 @@ class TestMortalCoil:
             name=MORTAL_COIL.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_COIL.characteristics, card_def=MORTAL_COIL
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = MORTAL_COIL.spell_effect(obj, game.state, named)
+        events = MORTAL_COIL.spell_effect(obj, game.state, [])
 
         draw_events = [e for e in events if e.type == EventType.DRAW]
         assert len(draw_events) == 0
@@ -239,9 +235,7 @@ class TestPowerOverwhelming:
             name=POWER_OVERWHELMING.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=POWER_OVERWHELMING.characteristics, card_def=POWER_OVERWHELMING
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = POWER_OVERWHELMING.spell_effect(obj, game.state, named)
+        events = POWER_OVERWHELMING.spell_effect(obj, game.state, [])
         assert events == []
 
 
@@ -321,9 +315,7 @@ class TestShadowflame:
             name=SHADOWFLAME.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHADOWFLAME.characteristics, card_def=SHADOWFLAME
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SHADOWFLAME.spell_effect(obj, game.state, named)
+        events = SHADOWFLAME.spell_effect(obj, game.state, [])
         assert events == []
         # Phase 4: no friendly minions → no pending choice should be set
         # (would be unsatisfiable with min_choices=1, empty options).
@@ -341,8 +333,7 @@ class TestAlexstrasza:
         assert p2.life == 30
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        with playing(game.state, alex.id, *_named(game.state, alex)):
-            events = ALEXSTRASZA.battlecry(alex, game.state)
+        events = ALEXSTRASZA.battlecry(alex, game.state)
 
         assert len(events) >= 1
         assert events[0].type == EventType.DAMAGE
@@ -355,8 +346,7 @@ class TestAlexstrasza:
         p1.life = 10  # Self below 15
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        with playing(game.state, alex.id, *_named(game.state, alex)):
-            events = ALEXSTRASZA.battlecry(alex, game.state)
+        events = ALEXSTRASZA.battlecry(alex, game.state)
 
         heal_events = [e for e in events if e.type == EventType.LIFE_CHANGE]
         assert len(heal_events) >= 1
@@ -369,8 +359,7 @@ class TestAlexstrasza:
         p2.life = 15
 
         alex = make_obj(game, ALEXSTRASZA, p1)
-        with playing(game.state, alex.id, *_named(game.state, alex)):
-            events = ALEXSTRASZA.battlecry(alex, game.state)
+        events = ALEXSTRASZA.battlecry(alex, game.state)
 
         assert events == []
 
@@ -390,8 +379,7 @@ class TestLeeroyJenkins:
         """Leeroy battlecry should summon 2 Whelps for the opponent."""
         game, p1, p2 = new_hs_game()
         leeroy = make_obj(game, LEEROY_JENKINS, p1)
-        with playing(game.state, leeroy.id, *_named(game.state, leeroy)):
-            events = LEEROY_JENKINS.battlecry(leeroy, game.state)
+        events = LEEROY_JENKINS.battlecry(leeroy, game.state)
 
         whelp_events = [e for e in events
                         if e.type == EventType.CREATE_TOKEN and
@@ -414,8 +402,7 @@ class TestDeathwing:
         m2 = make_obj(game, CHILLWIND_YETI, p2)
 
         dw = make_obj(game, DEATHWING, p1)
-        with playing(game.state, dw.id, *_named(game.state, dw)):
-            events = DEATHWING.battlecry(dw, game.state)
+        events = DEATHWING.battlecry(dw, game.state)
 
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
         destroyed_ids = {e.payload['object_id'] for e in destroy_events}
@@ -430,8 +417,7 @@ class TestDeathwing:
         h2 = make_obj(game, WISP, p1, zone=ZoneType.HAND)
 
         dw = make_obj(game, DEATHWING, p1)
-        with playing(game.state, dw.id, *_named(game.state, dw)):
-            events = DEATHWING.battlecry(dw, game.state)
+        events = DEATHWING.battlecry(dw, game.state)
 
         discard_events = [e for e in events if e.type == EventType.DISCARD]
         assert len(discard_events) >= 2
@@ -440,8 +426,7 @@ class TestDeathwing:
         """Deathwing on empty board with empty hand should not crash."""
         game, p1, p2 = new_hs_game()
         dw = make_obj(game, DEATHWING, p1)
-        with playing(game.state, dw.id, *_named(game.state, dw)):
-            events = DEATHWING.battlecry(dw, game.state)
+        events = DEATHWING.battlecry(dw, game.state)
         # Only heroes should be on board, no minions to destroy
         destroy_events = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
         assert len(destroy_events) == 0
@@ -456,8 +441,7 @@ class TestOnyxia:
         """Onyxia should summon Whelps up to 7 total minions."""
         game, p1, p2 = new_hs_game()
         onyxia = make_obj(game, ONYXIA, p1)
-        with playing(game.state, onyxia.id, *_named(game.state, onyxia)):
-            events = ONYXIA.battlecry(onyxia, game.state)
+        events = ONYXIA.battlecry(onyxia, game.state)
 
         whelp_events = [e for e in events
                         if e.type == EventType.CREATE_TOKEN and
@@ -472,8 +456,7 @@ class TestOnyxia:
         m2 = make_obj(game, WISP, p1)
         m3 = make_obj(game, WISP, p1)
         onyxia = make_obj(game, ONYXIA, p1)  # 4 minions now
-        with playing(game.state, onyxia.id, *_named(game.state, onyxia)):
-            events = ONYXIA.battlecry(onyxia, game.state)
+        events = ONYXIA.battlecry(onyxia, game.state)
 
         whelp_events = [e for e in events
                         if e.type == EventType.CREATE_TOKEN]
@@ -492,8 +475,7 @@ class TestStampedingKodo:
         low_atk = make_obj(game, WISP, p2)  # 1/1
 
         kodo = make_obj(game, STAMPEDING_KODO, p1)
-        with playing(game.state, kodo.id, *_named(game.state, kodo)):
-            events = STAMPEDING_KODO.battlecry(kodo, game.state)
+        events = STAMPEDING_KODO.battlecry(kodo, game.state)
 
         assert len(events) >= 1
         assert events[0].type == EventType.OBJECT_DESTROYED
@@ -505,8 +487,7 @@ class TestStampedingKodo:
         high_atk = make_obj(game, CHILLWIND_YETI, p2)  # 4/5
 
         kodo = make_obj(game, STAMPEDING_KODO, p1)
-        with playing(game.state, kodo.id, *_named(game.state, kodo)):
-            events = STAMPEDING_KODO.battlecry(kodo, game.state)
+        events = STAMPEDING_KODO.battlecry(kodo, game.state)
 
         assert events == []
 
@@ -514,8 +495,7 @@ class TestStampedingKodo:
         """Kodo with no valid targets should not crash."""
         game, p1, p2 = new_hs_game()
         kodo = make_obj(game, STAMPEDING_KODO, p1)
-        with playing(game.state, kodo.id, *_named(game.state, kodo)):
-            events = STAMPEDING_KODO.battlecry(kodo, game.state)
+        events = STAMPEDING_KODO.battlecry(kodo, game.state)
         assert events == []
 
 
@@ -528,8 +508,7 @@ class TestColdlightOracle:
         """Coldlight Oracle should make both players draw 2 cards."""
         game, p1, p2 = new_hs_game()
         cl = make_obj(game, COLDLIGHT_ORACLE, p1)
-        with playing(game.state, cl.id, *_named(game.state, cl)):
-            events = COLDLIGHT_ORACLE.battlecry(cl, game.state)
+        events = COLDLIGHT_ORACLE.battlecry(cl, game.state)
 
         p1_draws = [e for e in events
                     if e.type == EventType.DRAW and
@@ -557,8 +536,7 @@ class TestMindControlTech:
         e4 = make_obj(game, WISP, p2)
 
         mct = make_obj(game, MIND_CONTROL_TECH, p1)
-        with playing(game.state, mct.id, *_named(game.state, mct)):
-            events = MIND_CONTROL_TECH.battlecry(mct, game.state)
+        events = MIND_CONTROL_TECH.battlecry(mct, game.state)
 
         steal_events = [e for e in events
                         if e.type == EventType.CONTROL_CHANGE and
@@ -573,8 +551,7 @@ class TestMindControlTech:
         e3 = make_obj(game, WISP, p2)
 
         mct = make_obj(game, MIND_CONTROL_TECH, p1)
-        with playing(game.state, mct.id, *_named(game.state, mct)):
-            events = MIND_CONTROL_TECH.battlecry(mct, game.state)
+        events = MIND_CONTROL_TECH.battlecry(mct, game.state)
 
         assert events == []
 
@@ -582,6 +559,5 @@ class TestMindControlTech:
         """MCT with no enemy minions should not crash."""
         game, p1, p2 = new_hs_game()
         mct = make_obj(game, MIND_CONTROL_TECH, p1)
-        with playing(game.state, mct.id, *_named(game.state, mct)):
-            events = MIND_CONTROL_TECH.battlecry(mct, game.state)
+        events = MIND_CONTROL_TECH.battlecry(mct, game.state)
         assert events == []

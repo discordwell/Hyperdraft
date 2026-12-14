@@ -124,9 +124,9 @@ class TestCrazedAlchemist:
         target = make_obj(game, CHILLWIND_YETI, p2)  # 4/5
 
         # Trigger battlecry manually
-        played = make_obj(game, CRAZED_ALCHEMIST, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = CRAZED_ALCHEMIST.battlecry(played, game.state)
+        events = CRAZED_ALCHEMIST.battlecry(
+            make_obj(game, CRAZED_ALCHEMIST, p1), game.state
+        )
 
         # After swap, target should be 5/4
         assert target.characteristics.power == 5
@@ -136,8 +136,7 @@ class TestCrazedAlchemist:
         """Crazed Alchemist on empty board (only self) should not crash."""
         game, p1, p2 = new_hs_game()
         alch = make_obj(game, CRAZED_ALCHEMIST, p1)
-        with playing(game.state, alch.id, *_named(game.state, alch)):
-            events = CRAZED_ALCHEMIST.battlecry(alch, game.state)
+        events = CRAZED_ALCHEMIST.battlecry(alch, game.state)
         assert events == []
 
 
@@ -152,8 +151,7 @@ class TestMadBomber:
         bomber = make_obj(game, MAD_BOMBER, p1)
         target = make_obj(game, CHILLWIND_YETI, p2)
 
-        with playing(game.state, bomber.id, *_named(game.state, bomber)):
-            events = MAD_BOMBER.battlecry(bomber, game.state)
+        events = MAD_BOMBER.battlecry(bomber, game.state)
         assert len(events) == 3
         for e in events:
             assert e.type == EventType.DAMAGE
@@ -165,8 +163,7 @@ class TestMadBomber:
         bomber = make_obj(game, MAD_BOMBER, p1)
 
         random.seed(42)  # Set seed for reproducibility
-        with playing(game.state, bomber.id, *_named(game.state, bomber)):
-            events = MAD_BOMBER.battlecry(bomber, game.state)
+        events = MAD_BOMBER.battlecry(bomber, game.state)
 
         all_targets = {e.payload['target'] for e in events}
         # At minimum, both heroes are valid targets
@@ -184,9 +181,9 @@ class TestHarrisonJones:
         p2.weapon_attack = 4
         p2.weapon_durability = 2
 
-        played = make_obj(game, HARRISON_JONES, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = HARRISON_JONES.battlecry(played, game.state)
+        events = HARRISON_JONES.battlecry(
+            make_obj(game, HARRISON_JONES, p1), game.state
+        )
 
         assert p2.weapon_attack == 0
         assert p2.weapon_durability == 0
@@ -200,9 +197,9 @@ class TestHarrisonJones:
         assert p2.weapon_attack == 0
         assert p2.weapon_durability == 0
 
-        played = make_obj(game, HARRISON_JONES, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = HARRISON_JONES.battlecry(played, game.state)
+        events = HARRISON_JONES.battlecry(
+            make_obj(game, HARRISON_JONES, p1), game.state
+        )
         assert events == []
 
     def test_opponent_hero_state_cleared(self):
@@ -214,9 +211,9 @@ class TestHarrisonJones:
         hero.state.weapon_attack = 3
         hero.state.weapon_durability = 2
 
-        played = make_obj(game, HARRISON_JONES, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            HARRISON_JONES.battlecry(played, game.state)
+        HARRISON_JONES.battlecry(
+            make_obj(game, HARRISON_JONES, p1), game.state
+        )
 
         assert hero.state.weapon_attack == 0
         assert hero.state.weapon_durability == 0
@@ -233,9 +230,9 @@ class TestCaptainGreenskin:
         p1.weapon_attack = 3
         p1.weapon_durability = 2
 
-        played = make_obj(game, CAPTAIN_GREENSKIN, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            CAPTAIN_GREENSKIN.battlecry(played, game.state)
+        CAPTAIN_GREENSKIN.battlecry(
+            make_obj(game, CAPTAIN_GREENSKIN, p1), game.state
+        )
 
         assert p1.weapon_attack == 4
         assert p1.weapon_durability == 3
@@ -245,9 +242,9 @@ class TestCaptainGreenskin:
         game, p1, p2 = new_hs_game()
         assert p1.weapon_attack == 0
 
-        played = make_obj(game, CAPTAIN_GREENSKIN, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = CAPTAIN_GREENSKIN.battlecry(played, game.state)
+        events = CAPTAIN_GREENSKIN.battlecry(
+            make_obj(game, CAPTAIN_GREENSKIN, p1), game.state
+        )
         assert events == []
 
 
@@ -263,8 +260,7 @@ class TestAncientMage:
         mage = make_obj(game, ANCIENT_MAGE, p1)
         right = make_obj(game, WISP, p1)
 
-        with playing(game.state, mage.id, *_named(game.state, mage)):
-            ANCIENT_MAGE.battlecry(mage, game.state)
+        ANCIENT_MAGE.battlecry(mage, game.state)
 
         # Check that spell damage interceptors were registered for adjacent minions
         left_ints = [i for i in game.state.interceptors.values() if i.source == left.id]
@@ -276,8 +272,7 @@ class TestAncientMage:
         """Ancient Mage with no adjacent minions shouldn't crash."""
         game, p1, p2 = new_hs_game()
         mage = make_obj(game, ANCIENT_MAGE, p1)
-        with playing(game.state, mage.id, *_named(game.state, mage)):
-            events = ANCIENT_MAGE.battlecry(mage, game.state)
+        events = ANCIENT_MAGE.battlecry(mage, game.state)
         assert events == []
 
 
@@ -443,15 +438,15 @@ class TestCrossMechanicBatch31:
         p2.weapon_attack = 4
         p2.weapon_durability = 2
 
-        played = make_obj(game, HARRISON_JONES, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            HARRISON_JONES.battlecry(played, game.state)
+        HARRISON_JONES.battlecry(
+            make_obj(game, HARRISON_JONES, p1), game.state
+        )
         assert p2.weapon_attack == 0
 
         # Greenskin with no weapon should be a no-op
-        played = make_obj(game, CAPTAIN_GREENSKIN, p2)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            events = CAPTAIN_GREENSKIN.battlecry(played, game.state)
+        events = CAPTAIN_GREENSKIN.battlecry(
+            make_obj(game, CAPTAIN_GREENSKIN, p2), game.state
+        )
         assert events == []
         assert p2.weapon_attack == 0
 
@@ -488,9 +483,9 @@ class TestCrossMechanicBatch31:
         big.characteristics.power = 1
         big.characteristics.toughness = 7
 
-        played = make_obj(game, CRAZED_ALCHEMIST, p1)
-        with playing(game.state, played.id, *_named(game.state, played)):
-            CRAZED_ALCHEMIST.battlecry(played, game.state)
+        CRAZED_ALCHEMIST.battlecry(
+            make_obj(game, CRAZED_ALCHEMIST, p1), game.state
+        )
 
         assert big.characteristics.power == 7
         assert big.characteristics.toughness == 1
@@ -503,8 +498,7 @@ class TestCrossMechanicBatch31:
 
         # Seed so bomber always hits acolyte
         random.seed(0)
-        with playing(game.state, bomber.id, *_named(game.state, bomber)):
-            events = MAD_BOMBER.battlecry(bomber, game.state)
+        events = MAD_BOMBER.battlecry(bomber, game.state)
         for e in events:
             game.emit(e)
 

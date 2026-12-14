@@ -749,7 +749,7 @@ class TestHeroPowerEveryTurn:
 
         loop = asyncio.new_event_loop()
         try:
-            result = loop.run_until_complete(game.use_hero_power(p1.id, _power_target(game, p1.id)))
+            result = loop.run_until_complete(game.use_hero_power(p1.id))
             assert result is False, "Hero power should fail with only 1 mana"
             assert p2.life == 30, "No damage dealt when hero power fails"
         finally:

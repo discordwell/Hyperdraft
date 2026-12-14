@@ -167,8 +167,8 @@ def test_ultra_does_not_score_minion_only_removal_as_lethal_burn():
         mana_cost="{2}",
         characteristics=Characteristics(types={CardType.SPELL}, mana_cost="{2}"),
         text="Deal 3 damage to a minion.",
+        requires_target=True,
     )
-    declare(removal_def, PlaySpec(target=TargetSpec()))
     removal = game.create_object(
         name=removal_def.name,
         owner_id=p1.id,

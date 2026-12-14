@@ -180,9 +180,7 @@ class TestShadowWords:
             name=SHADOW_WORD_PAIN.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHADOW_WORD_PAIN.characteristics, card_def=SHADOW_WORD_PAIN
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SHADOW_WORD_PAIN.spell_effect(obj, game.state, named)
+        events = SHADOW_WORD_PAIN.spell_effect(obj, game.state, [])
 
         # No valid targets (yeti has 4 attack)
         assert events == []
@@ -210,9 +208,7 @@ class TestShadowWords:
             name=SHADOW_WORD_DEATH.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHADOW_WORD_DEATH.characteristics, card_def=SHADOW_WORD_DEATH
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SHADOW_WORD_DEATH.spell_effect(obj, game.state, named)
+        events = SHADOW_WORD_DEATH.spell_effect(obj, game.state, [])
 
         assert events == []
 
@@ -406,9 +402,7 @@ class TestShadowMadness:
             name=SHADOW_MADNESS.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHADOW_MADNESS.characteristics, card_def=SHADOW_MADNESS
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SHADOW_MADNESS.spell_effect(obj, game.state, named)
+        events = SHADOW_MADNESS.spell_effect(obj, game.state, [])
 
         assert events == []
 
@@ -440,8 +434,7 @@ class TestCabalShadowPriest:
         raptor = make_obj(game, BLOODFEN_RAPTOR, p2)  # 3/2
 
         obj = make_obj(game, CABAL_SHADOW_PRIEST, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = CABAL_SHADOW_PRIEST.battlecry(obj, game.state)
+        events = CABAL_SHADOW_PRIEST.battlecry(obj, game.state)
 
         assert events == []
 

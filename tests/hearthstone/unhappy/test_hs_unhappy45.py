@@ -195,7 +195,7 @@ class TestLesserHeal:
         hp_obj = game.state.objects.get(p1.hero_power_id)
         events = lesser_heal_effect(hp_obj, game.state)
 
-        # With no target named, the effect does nothing.
+        # Effect returns empty list when at max HP
         assert len(events) == 0
 
     def test_lesser_heal_with_auchenai(self):
@@ -489,8 +489,7 @@ class TestTotemicCall:
 
         # Only Wrath of Air Totem should be available
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = totemic_call_effect(hp_obj, game.state)
+        events = totemic_call_effect(hp_obj, game.state)
 
         assert len(events) == 1
         assert events[0].payload['token']['name'] == 'Wrath of Air Totem'
@@ -508,8 +507,7 @@ class TestTotemicCall:
         make_obj(game, WRATH_OF_AIR_TOTEM, p1)
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = totemic_call_effect(hp_obj, game.state)
+        events = totemic_call_effect(hp_obj, game.state)
 
         assert len(events) == 0
 
@@ -544,9 +542,7 @@ class TestTotemicCall:
             name=FROSTBOLT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=FROSTBOLT.characteristics, card_def=FROSTBOLT
         )
-        named, choice = _named(game.state, spell_obj, [p2.hero_id])
-        with playing(game.state, spell_obj.id, named, choice):
-            events = FROSTBOLT.spell_effect(spell_obj, game.state, named)
+        events = FROSTBOLT.spell_effect(spell_obj, game.state, [p2.hero_id])
         for e in events:
             game.emit(e)
 
@@ -584,7 +580,7 @@ class TestHeroPowerEdgeCases:
         p1.mana_crystals_available = 1  # Not enough (costs 2)
 
         result = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id, _power_target(game, p1.id))
+            game.use_hero_power(p1.id)
         )
         assert result is False
 

@@ -569,13 +569,12 @@ def test_hero_power_once_per_turn():
     assert p2.life == 29
 
     # Try to use again without resetting flag - should be prevented by interceptor
-    with playing(game.state, p1.hero_power_id, *_named(game.state, game.state.objects[p1.hero_power_id])):
-        game.emit(Event(
-            type=EventType.HERO_POWER_ACTIVATE,
-            payload={'hero_power_id': p1.hero_power_id, 'player': p1.id},
-            source=p1.hero_power_id,
-            controller=p1.id
-        ))
+    game.emit(Event(
+        type=EventType.HERO_POWER_ACTIVATE,
+        payload={'hero_power_id': p1.hero_power_id, 'player': p1.id},
+        source=p1.hero_power_id,
+        controller=p1.id
+    ))
 
     # Should still have 29 life (second use prevented)
     assert p2.life == 29, "Hero power should not activate twice in one turn"

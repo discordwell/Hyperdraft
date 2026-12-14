@@ -406,8 +406,7 @@ class TestAzureDrakeDrawsBattlecry:
         hand_before = get_hand_size(game, p1)
 
         drake = make_obj(game, AZURE_DRAKE, p1)
-        with playing(game.state, drake.id, *_named(game.state, drake)):
-            events = AZURE_DRAKE.battlecry(drake, game.state)
+        events = AZURE_DRAKE.battlecry(drake, game.state)
         for e in events:
             game.emit(e)
 
@@ -421,8 +420,7 @@ class TestAzureDrakeDrawsBattlecry:
         """Azure Drake battlecry returns a DRAW event with count 1."""
         game, p1, p2 = new_hs_game()
         drake = make_obj(game, AZURE_DRAKE, p1)
-        with playing(game.state, drake.id, *_named(game.state, drake)):
-            events = AZURE_DRAKE.battlecry(drake, game.state)
+        events = AZURE_DRAKE.battlecry(drake, game.state)
 
         assert len(events) == 1, f"Expected 1 event from battlecry, got {len(events)}"
         assert events[0].type == EventType.DRAW
@@ -443,8 +441,7 @@ class TestNoviceEngineerDraw:
         hand_before = get_hand_size(game, p1)
 
         novice = make_obj(game, NOVICE_ENGINEER, p1)
-        with playing(game.state, novice.id, *_named(game.state, novice)):
-            events = NOVICE_ENGINEER.battlecry(novice, game.state)
+        events = NOVICE_ENGINEER.battlecry(novice, game.state)
         for e in events:
             game.emit(e)
 
@@ -458,8 +455,7 @@ class TestNoviceEngineerDraw:
         """Novice Engineer battlecry returns exactly 1 DRAW event."""
         game, p1, p2 = new_hs_game()
         novice = make_obj(game, NOVICE_ENGINEER, p1)
-        with playing(game.state, novice.id, *_named(game.state, novice)):
-            events = NOVICE_ENGINEER.battlecry(novice, game.state)
+        events = NOVICE_ENGINEER.battlecry(novice, game.state)
 
         assert len(events) == 1
         assert events[0].type == EventType.DRAW
@@ -479,8 +475,7 @@ class TestGnomishInventorDraw:
         hand_before = get_hand_size(game, p1)
 
         inventor = make_obj(game, GNOMISH_INVENTOR, p1)
-        with playing(game.state, inventor.id, *_named(game.state, inventor)):
-            events = GNOMISH_INVENTOR.battlecry(inventor, game.state)
+        events = GNOMISH_INVENTOR.battlecry(inventor, game.state)
         for e in events:
             game.emit(e)
 
@@ -494,8 +489,7 @@ class TestGnomishInventorDraw:
         """Gnomish Inventor battlecry returns exactly 1 DRAW event."""
         game, p1, p2 = new_hs_game()
         inventor = make_obj(game, GNOMISH_INVENTOR, p1)
-        with playing(game.state, inventor.id, *_named(game.state, inventor)):
-            events = GNOMISH_INVENTOR.battlecry(inventor, game.state)
+        events = GNOMISH_INVENTOR.battlecry(inventor, game.state)
 
         assert len(events) == 1
         assert events[0].type == EventType.DRAW
@@ -526,9 +520,7 @@ class TestArcaneIntellectDraw2:
         """Arcane Intellect produces 2 separate DRAW events (each with count 1)."""
         game, p1, p2 = new_hs_game()
         obj = make_obj(game, ARCANE_INTELLECT, p1)
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = ARCANE_INTELLECT.spell_effect(obj, game.state, named)
+        events = ARCANE_INTELLECT.spell_effect(obj, game.state, [])
 
         assert len(events) == 2, (
             f"Arcane Intellect should emit 2 DRAW events, got {len(events)}"
@@ -562,9 +554,7 @@ class TestSprintDraw4:
         """Sprint produces 1 DRAW event with count=4."""
         game, p1, p2 = new_hs_game()
         obj = make_obj(game, SPRINT, p1)
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SPRINT.spell_effect(obj, game.state, named)
+        events = SPRINT.spell_effect(obj, game.state, [])
 
         assert len(events) == 1, (
             f"Sprint should emit 1 DRAW event, got {len(events)}"

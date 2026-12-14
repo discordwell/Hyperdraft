@@ -349,9 +349,7 @@ def test_divine_spirit_inner_fire_combo():
         name=INNER_FIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=INNER_FIRE.characteristics, card_def=INNER_FIRE
     )
-    named, choice = _named(game.state, inner_obj, targets=None)
-    with playing(game.state, inner_obj.id, named, choice):
-        events = INNER_FIRE.spell_effect(inner_obj, game.state, named)
+    events = INNER_FIRE.spell_effect(inner_obj, game.state, targets=None)
     for e in events:
         game.emit(e)
 
@@ -616,9 +614,7 @@ def test_malygos_spell_damage_five():
         name=ARCANE_EXPLOSION.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
         characteristics=ARCANE_EXPLOSION.characteristics, card_def=ARCANE_EXPLOSION
     )
-    named, choice = _named(game.state, ae_obj, targets=None)
-    with playing(game.state, ae_obj.id, named, choice):
-        events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, named)
+    events = ARCANE_EXPLOSION.spell_effect(ae_obj, game.state, targets=None)
     for e in events:
         game.emit(e)
 

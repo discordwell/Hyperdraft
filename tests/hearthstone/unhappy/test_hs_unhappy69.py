@@ -323,8 +323,7 @@ class TestGuardianOfKingsHeal6:
         p1.life = 20
 
         guardian = make_obj(game, GUARDIAN_OF_KINGS, p1)
-        with playing(game.state, guardian.id, *_named(game.state, guardian)):
-            events = GUARDIAN_OF_KINGS.battlecry(guardian, game.state)
+        events = GUARDIAN_OF_KINGS.battlecry(guardian, game.state)
         for e in events:
             game.emit(e)
 
@@ -338,8 +337,7 @@ class TestGuardianOfKingsHeal6:
         p1.life = 28
 
         guardian = make_obj(game, GUARDIAN_OF_KINGS, p1)
-        with playing(game.state, guardian.id, *_named(game.state, guardian)):
-            events = GUARDIAN_OF_KINGS.battlecry(guardian, game.state)
+        events = GUARDIAN_OF_KINGS.battlecry(guardian, game.state)
         for e in events:
             game.emit(e)
 
@@ -395,8 +393,7 @@ class TestVoodooDoctorHeal2:
         p1.life = 20
 
         doctor = make_obj(game, VOODOO_DOCTOR, p1)
-        with playing(game.state, doctor.id, *_named(game.state, doctor)):
-            events = VOODOO_DOCTOR.battlecry(doctor, game.state)
+        events = VOODOO_DOCTOR.battlecry(doctor, game.state)
         for e in events:
             game.emit(e)
 
@@ -410,8 +407,7 @@ class TestVoodooDoctorHeal2:
         p1.life = 29
 
         doctor = make_obj(game, VOODOO_DOCTOR, p1)
-        with playing(game.state, doctor.id, *_named(game.state, doctor)):
-            events = VOODOO_DOCTOR.battlecry(doctor, game.state)
+        events = VOODOO_DOCTOR.battlecry(doctor, game.state)
         for e in events:
             game.emit(e)
 
@@ -504,8 +500,7 @@ class TestSelfDamageEffects:
         life_before = p1.life
 
         imp = make_obj(game, FLAME_IMP, p1)
-        with playing(game.state, imp.id, *_named(game.state, imp)):
-            events = FLAME_IMP.battlecry(imp, game.state)
+        events = FLAME_IMP.battlecry(imp, game.state)
         for e in events:
             game.emit(e)
 
@@ -520,8 +515,7 @@ class TestSelfDamageEffects:
         life_before = p1.life
 
         pit_lord = make_obj(game, PIT_LORD, p1)
-        with playing(game.state, pit_lord.id, *_named(game.state, pit_lord)):
-            events = PIT_LORD.battlecry(pit_lord, game.state)
+        events = PIT_LORD.battlecry(pit_lord, game.state)
         for e in events:
             game.emit(e)
 
@@ -536,8 +530,7 @@ class TestSelfDamageEffects:
         p1.life = 3  # Low HP
 
         pit_lord = make_obj(game, PIT_LORD, p1)
-        with playing(game.state, pit_lord.id, *_named(game.state, pit_lord)):
-            events = PIT_LORD.battlecry(pit_lord, game.state)
+        events = PIT_LORD.battlecry(pit_lord, game.state)
         for e in events:
             game.emit(e)
 

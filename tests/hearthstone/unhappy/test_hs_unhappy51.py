@@ -211,8 +211,7 @@ class TestEarthElemental:
         p1.overloaded_mana = 0
 
         obj = make_obj(game, EARTH_ELEMENTAL, p1)
-        with playing(game.state, obj.id, *_named(game.state, obj)):
-            events = EARTH_ELEMENTAL.battlecry(obj, game.state)
+        events = EARTH_ELEMENTAL.battlecry(obj, game.state)
 
         assert p1.overloaded_mana == 3
 

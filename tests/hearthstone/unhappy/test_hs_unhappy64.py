@@ -227,8 +227,7 @@ class TestLifeTap:
         game, p1, p2 = new_hs_game_classes("Warlock", "Warrior")
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = life_tap_effect(hp_obj, game.state)
+        events = life_tap_effect(hp_obj, game.state)
 
         assert len(events) == 2, f"Life Tap should produce 2 events, got {len(events)}"
         assert events[0].type == EventType.DAMAGE, (
@@ -267,8 +266,7 @@ class TestReinforce:
         game, p1, p2 = new_hs_game_classes("Paladin", "Warrior")
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = reinforce_effect(hp_obj, game.state)
+        events = reinforce_effect(hp_obj, game.state)
 
         assert len(events) == 1, f"Reinforce should produce exactly 1 event, got {len(events)}"
         assert events[0].type == EventType.CREATE_TOKEN
@@ -295,8 +293,7 @@ class TestSteadyShot:
         game, p1, p2 = new_hs_game_classes("Hunter", "Warrior")
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = steady_shot_effect(hp_obj, game.state)
+        events = steady_shot_effect(hp_obj, game.state)
 
         assert len(events) == 1
         assert events[0].payload['target'] == p2.hero_id, (
@@ -374,8 +371,7 @@ class TestTotemicCall:
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
         random.seed(42)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = totemic_call_effect(hp_obj, game.state)
+        events = totemic_call_effect(hp_obj, game.state)
 
         assert len(events) == 1
         token = events[0].payload['token']
@@ -463,8 +459,7 @@ class TestArmorUp:
         p1.armor = 0
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
-            events = armor_up_effect(hp_obj, game.state)
+        events = armor_up_effect(hp_obj, game.state)
 
         assert len(events) == 1, f"Armor Up should produce 1 event, got {len(events)}"
         assert events[0].type == EventType.ARMOR_GAIN
@@ -512,7 +507,7 @@ class TestHeroPowerOncePerTurn:
         p1.mana_crystals_available = 10
 
         result = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id, _power_target(game, p1.id))
+            game.use_hero_power(p1.id)
         )
         assert result is False, "Hero power should be blocked when hero_power_used is True"
 

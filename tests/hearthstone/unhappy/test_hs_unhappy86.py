@@ -722,13 +722,12 @@ class TestOverloadMechanics:
 
         # Play Earth Elemental (battlecry causes overload)
         earth = make_obj(game, EARTH_ELEMENTAL, p1, zone=ZoneType.HAND)
-        with playing(game.state, earth.id, *_named(game.state, game.state.objects[earth.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': earth.id, 'from_zone_type': ZoneType.HAND,
-                         'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-                source=earth.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': earth.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=earth.id
+        ))
 
         assert p1.overloaded_mana == 3, f"Earth Elemental should overload 3, got {p1.overloaded_mana}"
 
@@ -994,13 +993,12 @@ class TestAdditionalEdgeCases:
         game, p1, p2 = new_hs_game()
 
         earth = make_obj(game, EARTH_ELEMENTAL, p1, zone=ZoneType.HAND)
-        with playing(game.state, earth.id, *_named(game.state, game.state.objects[earth.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': earth.id, 'from_zone_type': ZoneType.HAND,
-                         'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-                source=earth.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': earth.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=earth.id
+        ))
 
         # Check that Earth Elemental has taunt
         assert 'taunt' in earth.characteristics.keywords, "Earth Elemental should have taunt"

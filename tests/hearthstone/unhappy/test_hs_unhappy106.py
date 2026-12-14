@@ -557,8 +557,7 @@ class TestFacelessManipulator:
         # Manually trigger battlecry (takes 2 args: obj, state - randomly picks target)
         if FACELESS_MANIPULATOR.battlecry:
             random.seed(42)
-            with playing(game.state, faceless.id, *_named(game.state, faceless)):
-                events = FACELESS_MANIPULATOR.battlecry(faceless, game.state)
+            events = FACELESS_MANIPULATOR.battlecry(faceless, game.state)
             for e in events:
                 game.emit(e)
 
@@ -576,8 +575,7 @@ class TestFacelessManipulator:
         # Trigger battlecry
         if FACELESS_MANIPULATOR.battlecry:
             random.seed(42)
-            with playing(game.state, faceless.id, *_named(game.state, faceless)):
-                events = FACELESS_MANIPULATOR.battlecry(faceless, game.state)
+            events = FACELESS_MANIPULATOR.battlecry(faceless, game.state)
             for e in events:
                 game.emit(e)
 
@@ -598,8 +596,7 @@ class TestFacelessManipulator:
         # Trigger battlecry
         if FACELESS_MANIPULATOR.battlecry:
             random.seed(42)
-            with playing(game.state, faceless.id, *_named(game.state, faceless)):
-                events = FACELESS_MANIPULATOR.battlecry(faceless, game.state)
+            events = FACELESS_MANIPULATOR.battlecry(faceless, game.state)
             for e in events:
                 game.emit(e)
 
@@ -742,8 +739,7 @@ class TestMadBomberRandomDamage:
 
         # Manually trigger battlecry
         if MAD_BOMBER.battlecry:
-            with playing(game.state, bomber.id, *_named(game.state, bomber)):
-                events = MAD_BOMBER.battlecry(bomber, game.state)
+            events = MAD_BOMBER.battlecry(bomber, game.state)
             for e in events:
                 game.emit(e)
 
@@ -760,8 +756,7 @@ class TestMadBomberRandomDamage:
 
         # Trigger battlecry
         if MAD_BOMBER.battlecry:
-            with playing(game.state, bomber.id, *_named(game.state, bomber)):
-                events = MAD_BOMBER.battlecry(bomber, game.state)
+            events = MAD_BOMBER.battlecry(bomber, game.state)
             for e in events:
                 game.emit(e)
 

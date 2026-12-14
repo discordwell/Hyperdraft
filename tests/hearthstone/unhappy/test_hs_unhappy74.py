@@ -281,23 +281,20 @@ class TestSpellGoesToGraveyard:
         )
 
         # Simulate casting: invoke spell effect, then move to graveyard
-        named, choice = _named(game.state, fb, [p2.hero_id])
-        with playing(game.state, fb.id, named, choice):
-            events = FIREBALL.spell_effect(fb, game.state, named)
+        events = FIREBALL.spell_effect(fb, game.state, [p2.hero_id])
         for e in events:
             game.emit(e)
 
         # Move spell to graveyard (as the game would do after resolution)
-        with playing(game.state, fb.id, *_named(game.state, game.state.objects[fb.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': fb.id,
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone_type': ZoneType.GRAVEYARD,
-                },
-                source=fb.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={
+                'object_id': fb.id,
+                'from_zone_type': ZoneType.HAND,
+                'to_zone_type': ZoneType.GRAVEYARD,
+            },
+            source=fb.id
+        ))
 
         graveyard_key = f"graveyard_{p1.id}"
         assert fb.zone == ZoneType.GRAVEYARD, (

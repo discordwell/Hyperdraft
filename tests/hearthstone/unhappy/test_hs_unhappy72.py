@@ -302,13 +302,12 @@ class TestMurlocTidecallerTrigger:
 
         # Summon another Murloc via ZONE_CHANGE
         raider = make_obj(game, MURLOC_RAIDER, p1)
-        with playing(game.state, raider.id, *_named(game.state, game.state.objects[raider.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': raider.id, 'from_zone_type': ZoneType.HAND,
-                         'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-                source=raider.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': raider.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=raider.id
+        ))
 
         power_after = get_power(tidecaller, game.state)
         assert power_after == 2, (
@@ -325,13 +324,12 @@ class TestMurlocTidecallerTrigger:
 
         # Summon a non-Murloc
         yeti = make_obj(game, CHILLWIND_YETI, p1)
-        with playing(game.state, yeti.id, *_named(game.state, game.state.objects[yeti.id])):
-            game.emit(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
-                         'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
-                source=yeti.id
-            ))
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': yeti.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': p1.id},
+            source=yeti.id
+        ))
 
         power_after = get_power(tidecaller, game.state)
         assert power_after == power_before, (
@@ -355,8 +353,7 @@ class TestColdlightSeerBattlecry:
         assert toughness_before == 1, f"Raider base toughness should be 1, got {toughness_before}"
 
         seer = make_obj(game, COLDLIGHT_SEER, p1)
-        with playing(game.state, seer.id, *_named(game.state, seer)):
-            events = COLDLIGHT_SEER.battlecry(seer, game.state)
+        events = COLDLIGHT_SEER.battlecry(seer, game.state)
         for e in events:
             game.emit(e)
 
@@ -370,8 +367,7 @@ class TestColdlightSeerBattlecry:
         """Coldlight Seer does not buff its own Health."""
         game, p1, p2 = new_hs_game()
         seer = make_obj(game, COLDLIGHT_SEER, p1)
-        with playing(game.state, seer.id, *_named(game.state, seer)):
-            events = COLDLIGHT_SEER.battlecry(seer, game.state)
+        events = COLDLIGHT_SEER.battlecry(seer, game.state)
         for e in events:
             game.emit(e)
 
@@ -386,8 +382,7 @@ class TestColdlightSeerBattlecry:
         game, p1, p2 = new_hs_game()
         yeti = make_obj(game, CHILLWIND_YETI, p1)
         seer = make_obj(game, COLDLIGHT_SEER, p1)
-        with playing(game.state, seer.id, *_named(game.state, seer)):
-            events = COLDLIGHT_SEER.battlecry(seer, game.state)
+        events = COLDLIGHT_SEER.battlecry(seer, game.state)
         for e in events:
             game.emit(e)
 
@@ -410,8 +405,7 @@ class TestHungryCrabDestroysMurloc:
         raider = make_obj(game, MURLOC_RAIDER, p1)
         crab = make_obj(game, HUNGRY_CRAB, p1)
 
-        with playing(game.state, crab.id, *_named(game.state, crab)):
-            events = HUNGRY_CRAB.battlecry(crab, game.state)
+        events = HUNGRY_CRAB.battlecry(crab, game.state)
         assert len(events) == 2, (
             f"Hungry Crab battlecry should return 2 events (destroy + buff), "
             f"got {len(events)}"
@@ -433,8 +427,7 @@ class TestHungryCrabDestroysMurloc:
         yeti = make_obj(game, CHILLWIND_YETI, p1)
         crab = make_obj(game, HUNGRY_CRAB, p1)
 
-        with playing(game.state, crab.id, *_named(game.state, crab)):
-            events = HUNGRY_CRAB.battlecry(crab, game.state)
+        events = HUNGRY_CRAB.battlecry(crab, game.state)
         assert len(events) == 0, (
             f"Hungry Crab should return no events without a Murloc target, "
             f"got {len(events)}"
@@ -454,8 +447,7 @@ class TestHungryCrabDestroysMurloc:
         assert power_before == 1
         assert toughness_before == 2
 
-        with playing(game.state, crab.id, *_named(game.state, crab)):
-            events = HUNGRY_CRAB.battlecry(crab, game.state)
+        events = HUNGRY_CRAB.battlecry(crab, game.state)
         for e in events:
             game.emit(e)
 
@@ -574,8 +566,7 @@ class TestHoundmasterBuff:
         yeti = make_obj(game, CHILLWIND_YETI, p1)
         houndmaster = make_obj(game, HOUNDMASTER, p1)
 
-        with playing(game.state, houndmaster.id, *_named(game.state, houndmaster)):
-            events = HOUNDMASTER.battlecry(houndmaster, game.state)
+        events = HOUNDMASTER.battlecry(houndmaster, game.state)
         assert len(events) == 0, (
             f"Houndmaster should return no events without a Beast target, "
             f"got {len(events)}"
@@ -673,9 +664,7 @@ class TestKillCommandConditional:
             name=KILL_COMMAND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
         )
-        named, choice = _named(game.state, obj, [enemy_yeti.id])
-        with playing(game.state, obj.id, named, choice):
-            events = KILL_COMMAND.spell_effect(obj, game.state, named)
+        events = KILL_COMMAND.spell_effect(obj, game.state, [enemy_yeti.id])
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -693,9 +682,7 @@ class TestKillCommandConditional:
             name=KILL_COMMAND.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=KILL_COMMAND.characteristics, card_def=KILL_COMMAND
         )
-        named, choice = _named(game.state, obj, [enemy_yeti.id])
-        with playing(game.state, obj.id, named, choice):
-            events = KILL_COMMAND.spell_effect(obj, game.state, named)
+        events = KILL_COMMAND.spell_effect(obj, game.state, [enemy_yeti.id])
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -767,9 +754,7 @@ class TestSacrificialPact:
             name=SACRIFICIAL_PACT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SACRIFICIAL_PACT.characteristics, card_def=SACRIFICIAL_PACT
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SACRIFICIAL_PACT.spell_effect(obj, game.state, named)
+        events = SACRIFICIAL_PACT.spell_effect(obj, game.state, [])
 
         assert len(events) == 2, (
             f"Sacrificial Pact should return 2 events (destroy + heal), got {len(events)}"
@@ -793,9 +778,7 @@ class TestSacrificialPact:
             name=SACRIFICIAL_PACT.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SACRIFICIAL_PACT.characteristics, card_def=SACRIFICIAL_PACT
         )
-        named, choice = _named(game.state, obj, [])
-        with playing(game.state, obj.id, named, choice):
-            events = SACRIFICIAL_PACT.spell_effect(obj, game.state, named)
+        events = SACRIFICIAL_PACT.spell_effect(obj, game.state, [])
 
         assert len(events) == 0, (
             f"Sacrificial Pact with no Demons should return no events, got {len(events)}"
