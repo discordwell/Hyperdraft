@@ -66,8 +66,10 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
 
 export const facts: FactsTable<Shape> = {
-  // The client template's budgets; the fight's is the owner's, from the targets, never the game's.
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  // The client template's budgets but two; the fight's is the owner's, from the targets, never the game's. The water
+  // tower's page is the chart with the heal and the stoker's line over it, so it takes the chart's 40; an ending says
+  // its two lines of the story by their speakers (Devil and Daisy, Clinker and Daisy), so it takes delve's 20.
+  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 40, ending: 20 },
   // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
   // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
   paid: (field, log) => {
