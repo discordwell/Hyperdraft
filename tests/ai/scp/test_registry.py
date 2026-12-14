@@ -1,5 +1,5 @@
-"""SCP's ladder registry: the new rungs play the legacy bot, a mixed game asks each seat through its own
-interface, and a random-legal pair replays under any hash seed."""
+"""SCP's ladder registry: each rung seats the new bot on its factions and plays the legacy bot, a mixed game asks
+each seat through its own interface, and a random-legal pair replays under any hash seed."""
 from __future__ import annotations
 
 import json
@@ -22,18 +22,37 @@ from src.engine import scp_actions as A
 from tests.test_scp_actions import give, rec
 
 ROOT = Path(__file__).resolve().parents[3]
-SHORT = Caps(turns=10, decisions=R.CAPS.decisions)
+SHORT = Caps(turns=6, decisions=R.CAPS.decisions)
 
 
-@pytest.mark.parametrize("rung", ["random", "regular", "hard"])
+NEW_RUNGS = ["random", "regular", "hard", "regular-foundation", "hard-foundation", "regular-insurgency",
+             "hard-insurgency"]
+
+
+@pytest.mark.parametrize("rung", NEW_RUNGS)
 def test_each_new_rung_plays_a_pair_against_legacy(monkeypatch, rung):
-    monkeypatch.setattr(R, "CAPS", SHORT)  # ten half-turns: the pair is about the driver, not the result
+    monkeypatch.setattr(R, "CAPS", SHORT)  # six half-turns: the pair is about the driver, not the result
     result = bench.run(R, rung, "legacy", 1)
 
     assert result["outcomes"]["error"] == 0, [g["error"] for g in result["games"]]
     first, second = result["games"]
     assert first["bots"] == [rung, "legacy"] and second["bots"] == ["legacy", rung]
     assert all(sum(g["calls"]) > 0 for g in result["games"])
+
+
+@pytest.mark.parametrize("rung, foundation, insurgency", [
+    ("hard", Bot, Bot), ("regular", Bot, Bot), ("hard-foundation", Bot, SCPAIAdapter),
+    ("regular-foundation", Bot, SCPAIAdapter), ("hard-insurgency", SCPAIAdapter, Bot),
+    ("regular-insurgency", SCPAIAdapter, Bot),
+])
+def test_each_rung_seats_the_new_bot_on_its_factions(rung, foundation, insurgency):
+    match = R.build_match(7, "SCP_dr_light", "SCP_black_lodge_cell", R.BOTS[rung](7, "SCP_dr_light"),
+                          R.BOTS[rung](7, "SCP_black_lodge_cell"))
+    fid, iid = list(match.game.state.players)
+    assert type(match.bots[fid]) is foundation and type(match.bots[iid]) is insurgency
+    for seat, bot in match.bots.items():
+        if isinstance(bot, Bot):
+            assert bot.seat == seat and bot.difficulty == rung.split("-")[0]
 
 
 def test_a_hard_foundation_answers_every_rez_stop_of_the_legacy_insurgencys_runs(monkeypatch):

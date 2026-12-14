@@ -19,17 +19,25 @@ Bots.
 - ``legacy`` is today's ``hard`` tier, frozen under that name until SCP-8's
   swap; ``legacy-medium`` and ``legacy-easy`` are the other tiers.
 - ``random`` chooses uniformly among the enabled actions, on either seat.
-- ``regular`` and ``hard`` play the new Foundation bot (``src.ai.scp.bot``) with
-  a Foundation deck. With an Insurgency deck they play legacy ``hard`` until
-  SCP-7 builds the Insurgency's bot.
+- ``regular`` and ``hard`` play the new bot (``src.ai.scp.bot``) with either
+  faction's deck.
+- ``regular-foundation`` and ``hard-foundation`` play the new bot with a
+  Foundation deck and legacy ``hard`` with an Insurgency deck;
+  ``regular-insurgency`` and ``hard-insurgency`` the other way round. Against
+  ``legacy`` such a rung reads one faction: in a pair both games face the same
+  legacy bot on the other faction, so the paired share is 0.5 plus half the
+  difference between the new bot's score and legacy hard's with that faction's
+  deck (the bar per faction, PLAN §4.9 item 16).
 
 Play. A game whose bots are all legacy runs as before: ``run_turn`` with
 ``DispatchSCPAIAdapter``. A game with a port bot is played one decision at a
 time from ``scp_actions.start``, each decision asked of its seat: a port bot
 through ``decide`` and ``PORT.apply``, a legacy bot through SCP-4's seams, as
-the server asks them (``src/server/modes/scp.py``). A legacy Insurgency's run
-asks a port Foundation for each rez; a sentry that fires inside that run still
-trashes the oldest breaker (``scp.infiltrate``), until SCP-8 deletes the legacy bot.
+the server asks them (``src/server/modes/scp.py``). With port bots on both seats
+every decision goes through ``PORT``. A legacy Insurgency's run asks a port
+Foundation for each rez; a sentry that fires inside that run still trashes the
+oldest breaker (``scp.infiltrate``, ``scp.py:1010``), until SCP-8 deletes the
+legacy bot.
 """
 from __future__ import annotations
 
@@ -64,10 +72,11 @@ def _legacy(tier: str):
     return lambda seed, deck: SCPAIAdapter(tier)
 
 
-def _new(tier: str):
-    """The new Foundation bot with a Foundation deck; legacy hard with an Insurgency deck until SCP-7."""
+def _new(tier: str, factions: tuple[str, ...] = (scp.FOUNDATION, scp.INSURGENCY)):
+    """The new bot with a deck of one of ``factions``, legacy hard with the other faction's deck."""
     def factory(seed: int, deck: str):
-        if deck in D.SCP_FOUNDATION_DECKS:
+        faction = scp.FOUNDATION if deck in D.SCP_FOUNDATION_DECKS else scp.INSURGENCY
+        if faction in factions:
             return lambda seat: Bot(seat, tier, bot_rng(seed))
         return SCPAIAdapter("hard")
     return factory
@@ -77,6 +86,8 @@ BOTS = {
     "legacy": _legacy("hard"), "legacy-medium": _legacy("medium"), "legacy-easy": _legacy("easy"),
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
     "regular": _new("regular"), "hard": _new("hard"),
+    "regular-foundation": _new("regular", (scp.FOUNDATION,)), "hard-foundation": _new("hard", (scp.FOUNDATION,)),
+    "regular-insurgency": _new("regular", (scp.INSURGENCY,)), "hard-insurgency": _new("hard", (scp.INSURGENCY,)),
 }
 
 
