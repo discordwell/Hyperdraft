@@ -220,7 +220,7 @@ def test_a_refused_move_says_why_and_changes_nothing(case):
 
 
 def test_a_prevented_hero_power_is_refused_and_costs_nothing():
-    game, a, _ = _game()
+    game, a, b = _game()
 
     def prevent(event, state):
         return InterceptorResult(action=InterceptorAction.PREVENT)
@@ -231,7 +231,7 @@ def test_a_prevented_hero_power_is_refused_and_costs_nothing():
         handler=prevent, duration="forever"))
     before = _snapshot(game, with_log=False)
 
-    assert use_hero_power(game, a.id) == (False, "The Hero Power cannot be used now", [])
+    assert use_hero_power(game, a.id, b.hero_id) == (False, "The Hero Power cannot be used now", [])
     assert _snapshot(game, with_log=False) == before
 
 

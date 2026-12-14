@@ -1,9 +1,11 @@
 """Hearthstone's legal list and ``apply_hearthstone_action``, for every caller.
 
-``legal_hearthstone_actions`` lists the moves the one rule
-(``hearthstone_play``) takes now, and ``apply_hearthstone_action`` applies a
-move: a listed action, or a person's move as the turn manager passes it. The
-packet helpers show a seat only what it may see.
+``legal_hearthstone_actions`` lists every move the one rule
+(``hearthstone_play``) takes now: each hand card at each legal target, Choose
+One option and board place it accepts, and the Hero Power at each legal
+target. ``apply_hearthstone_action`` applies a move: a listed action, or a
+person's move as the turn manager passes it. The packet helpers show a seat
+only what it may see.
 """
 
 from __future__ import annotations
@@ -14,7 +16,10 @@ import json
 from typing import Any
 
 from src.engine.hearthstone_cost import effective_cost
-from src.engine.hearthstone_play import attack, hero_power_refusal, play_card, play_refusal, use_hero_power
+from src.engine.hearthstone_play import (
+    attack, hero_power_refusal, minion_count, play_card, play_refusal, use_hero_power,
+)
+from src.engine.hearthstone_targets import legal_targets, spec_of
 from src.engine.queries import get_power, get_toughness, has_ability
 from src.engine.types import CardType, Event
 
@@ -129,7 +134,8 @@ async def apply_hearthstone_action(game, player_id: str, action: dict) -> tuple[
     payload = action.get("payload", {})
 
     if action_type == "HS_PLAY_CARD":
-        return play_card(game, player_id, payload.get("card_id"), payload.get("targets") or [])
+        return play_card(game, player_id, payload.get("card_id"), payload.get("targets") or [],
+                         payload.get("choice"), payload.get("slot"))
     if action_type == "HS_HERO_POWER":
         return use_hero_power(game, player_id, payload.get("target_id"))
     if action_type == "HS_ATTACK":
@@ -164,6 +170,21 @@ def packet_hash(packet: dict) -> str:
     return hashlib.sha256(data.encode("utf-8")).hexdigest()[:16]
 
 
+def _play_variants(game, player_id: str, card) -> list[tuple[list[str], int | None, int | None]]:
+    """Every (targets, choice, slot) a play of ``card`` may name: options in printed
+    order, targets in ``legal_targets`` order, places 0 to n for a minion."""
+    spec = spec_of(card)
+    choices = list(range(len(spec.options))) if spec and spec.options else [None]
+    slots = [None]
+    if CardType.MINION in card.characteristics.types:
+        slots = list(range(minion_count(game, player_id) + 1))
+    variants = []
+    for choice in choices:
+        targets = [[t] for t in legal_targets(game.state, player_id, card, choice)] or [[]]
+        variants.extend((t, choice, slot) for t in targets for slot in slots)
+    return variants
+
+
 def _legal_play_card_actions(game, player_id: str) -> list[dict]:
     state = game.state
     player = state.players.get(player_id)
@@ -176,11 +197,7 @@ def _legal_play_card_actions(game, player_id: str) -> list[dict]:
         card = state.objects.get(card_id)
         if not card:
             continue
-        targets = _chosen_spell_targets(card, state, player_id)
-        if play_refusal(game, player_id, card_id, targets) is not None:
-            continue
         cost = effective_cost(card, player_id, state)
-
         tags = ["tempo"]
         if CardType.SPELL in card.characteristics.types:
             tags = ["spell"]
@@ -192,20 +209,35 @@ def _legal_play_card_actions(game, player_id: str) -> list[dict]:
             tags.append("resource")
         if "deal" in _card_text(card) and "damage" in _card_text(card):
             tags.append("damage")
+        spec = spec_of(card)
+        options = spec.options if spec else ()
 
-        target_suffix = ""
-        if targets:
-            target_suffix = ":" + "-".join(targets)
-        actions.append(
-            {
-                "id": f"play:{card_id}{target_suffix}",
-                "type": "HS_PLAY_CARD",
-                "payload": {"action_type": "HS_PLAY_CARD", "card_id": card_id, "targets": targets},
-                "label": f"Play {card.name}" + (_target_label(game, targets) if targets else ""),
-                "tags": tags,
-                "score_hint": _play_score(card, state, player_id, cost),
-            }
-        )
+        for targets, choice, slot in _play_variants(game, player_id, card):
+            if play_refusal(game, player_id, card_id, targets, choice, slot) is not None:
+                continue
+            payload = {"action_type": "HS_PLAY_CARD", "card_id": card_id, "targets": targets}
+            action_id = f"play:{card_id}" + "".join(f":{t}" for t in targets)
+            label = f"Play {card.name}"
+            if choice is not None:
+                payload["choice"] = choice
+                action_id += f":c{choice}"
+                label += f": {options[choice].label}"
+            if targets:
+                label += _target_label(game, player_id, targets[0])
+            if slot is not None:
+                payload["slot"] = slot
+                action_id += f":s{slot}"
+                label += f" in slot {slot}"
+            actions.append(
+                {
+                    "id": action_id,
+                    "type": "HS_PLAY_CARD",
+                    "payload": payload,
+                    "label": label,
+                    "tags": list(tags),
+                    "score_hint": _play_score(card, state, player_id, cost),
+                }
+            )
     return actions
 
 
@@ -238,26 +270,37 @@ def _legal_attune_actions(game, player_id: str) -> list[dict]:
 
 def _legal_hero_power_actions(game, player_id: str) -> list[dict]:
     state = game.state
-    if hero_power_refusal(game, player_id) is not None:
+    player = state.players.get(player_id)
+    hp_obj = state.objects.get(player.hero_power_id) if player and player.hero_power_id else None
+    if hp_obj is None:
         return []
-    player = state.players[player_id]
-    hp_obj = state.objects[player.hero_power_id]
 
     tags = ["resource"] if "draw" in _card_text(hp_obj) else ["tempo"]
     if "armor" in _card_text(hp_obj) or "restore" in _card_text(hp_obj):
         tags.append("stabilize")
     if "damage" in _card_text(hp_obj):
         tags.append("damage")
-    return [
-        {
-            "id": "hero_power",
-            "type": "HS_HERO_POWER",
-            "payload": {"action_type": "HS_HERO_POWER"},
-            "label": f"Use hero power: {hp_obj.name}",
-            "tags": tags,
-            "score_hint": 16 if player.mana_crystals_available <= 3 else 10,
-        }
-    ]
+    actions = []
+    for target_id in legal_targets(state, player_id, hp_obj) or [None]:
+        if hero_power_refusal(game, player_id, target_id) is not None:
+            continue
+        payload = {"action_type": "HS_HERO_POWER"}
+        action_id, label = "hero_power", f"Use hero power: {hp_obj.name}"
+        if target_id is not None:
+            payload["target_id"] = target_id
+            action_id += f":{target_id}"
+            label += _target_label(game, player_id, target_id)
+        actions.append(
+            {
+                "id": action_id,
+                "type": "HS_HERO_POWER",
+                "payload": payload,
+                "label": label,
+                "tags": list(tags),
+                "score_hint": 16 if player.mana_crystals_available <= 3 else 10,
+            }
+        )
+    return actions
 
 
 def _legal_attack_actions(game, player_id: str) -> list[dict]:
@@ -309,18 +352,6 @@ def _legal_attack_actions(game, player_id: str) -> list[dict]:
                 }
             )
     return actions
-
-
-def _chosen_spell_targets(card, state, player_id: str) -> list[str]:
-    if CardType.SPELL not in card.characteristics.types:
-        return []
-    if not getattr(card.card_def, "requires_target", False):
-        return []
-    from src.ai.hearthstone_adapter import HearthstoneAIAdapter
-
-    adapter = HearthstoneAIAdapter(difficulty="hard")
-    nested = adapter._choose_spell_targets(card, state, player_id)
-    return [target for group in nested for target in group]
 
 
 def _play_score(card, state, player_id: str, cost: int) -> int:
@@ -492,9 +523,12 @@ def _card_text(card) -> str:
     return str(card.card_def.text if card.card_def else "").lower()
 
 
-def _target_label(game, targets: list[str]) -> str:
-    names = [game.state.objects[t].name for t in targets if t in game.state.objects]
-    return f" targeting {', '.join(names)}" if names else ""
+def _target_label(game, player_id: str, target_id: str) -> str:
+    target = game.state.objects[target_id]
+    mine = target.controller == player_id
+    if CardType.HERO in target.characteristics.types:
+        return " at your hero" if mine else " at the enemy hero"
+    return f" at {'your' if mine else 'enemy'} {target.name}"
 
 
 def _opponent_id(state, player_id: str) -> str | None:

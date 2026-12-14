@@ -16,6 +16,7 @@ from src.engine.types import (
     Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, new_id,
 )
 from src.engine.turn_state import _get_rng
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare, undamaged
 
 
 # =============================================================================
@@ -611,25 +612,23 @@ WATER_ELEMENTAL = make_minion(
 # Classic Spells
 # =============================================================================
 
-FIREBALL = make_spell(
+FIREBALL = declare(make_spell(
     name="Fireball",
     mana_cost="{4}",
     text="Deal 6 damage.",
     colors={Color.RED},
     rarity="Common",
     spell_effect=fireball_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
-FROSTBOLT = make_spell(
+FROSTBOLT = declare(make_spell(
     name="Frostbolt",
     mana_cost="{2}",
     text="Deal 3 damage to a character and Freeze it.",
     colors={Color.BLUE},
     rarity="Common",
     spell_effect=frostbolt_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 ARCANE_INTELLECT = make_spell(
     name="Arcane Intellect",
@@ -637,8 +636,7 @@ ARCANE_INTELLECT = make_spell(
     text="Draw 2 cards.",
     colors={Color.BLUE},
     rarity="Common",
-    spell_effect=arcane_intellect_effect,
-    requires_target=False
+    spell_effect=arcane_intellect_effect
 )
 
 CONSECRATION = make_spell(
@@ -647,19 +645,17 @@ CONSECRATION = make_spell(
     text="Deal 2 damage to all enemies.",
     colors={Color.WHITE},
     rarity="Common",
-    spell_effect=consecration_effect,
-    requires_target=False
+    spell_effect=consecration_effect
 )
 
-BACKSTAB = make_spell(
+BACKSTAB = declare(make_spell(
     name="Backstab",
     mana_cost="{0}",
     text="Deal 2 damage to an undamaged minion.",
     colors={Color.BLACK},
     rarity="Common",
     spell_effect=backstab_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec(where=undamaged)))
 
 ARCANE_MISSILES = make_spell(
     name="Arcane Missiles",
@@ -667,8 +663,7 @@ ARCANE_MISSILES = make_spell(
     text="Deal 3 damage randomly split among all enemies.",
     colors={Color.BLUE},
     rarity="Common",
-    spell_effect=arcane_missiles_effect,
-    requires_target=False
+    spell_effect=arcane_missiles_effect
 )
 
 
@@ -696,8 +691,7 @@ FLAMESTRIKE = make_spell(
     text="Deal 4 damage to all enemy minions.",
     colors={Color.RED},
     rarity="Common",
-    spell_effect=flamestrike_effect,
-    requires_target=False
+    spell_effect=flamestrike_effect
 )
 
 def polymorph_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -735,15 +729,14 @@ def polymorph_effect(obj: GameObject, state: GameState, targets: list) -> list[E
         source=obj.id
     )]
 
-POLYMORPH = make_spell(
+POLYMORPH = declare(make_spell(
     name="Polymorph",
     mana_cost="{4}",
     text="Transform a minion into a 1/1 Sheep.",
     colors={Color.BLUE},
     rarity="Common",
     spell_effect=polymorph_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec()))
 
 def sprint_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
     """Draw 4 cards."""
@@ -759,8 +752,7 @@ SPRINT = make_spell(
     text="Draw 4 cards.",
     colors={Color.BLACK},
     rarity="Common",
-    spell_effect=sprint_effect,
-    requires_target=False
+    spell_effect=sprint_effect
 )
 
 def mind_control_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -805,15 +797,14 @@ def mind_control_effect(obj: GameObject, state: GameState, targets: list) -> lis
         source=obj.id
     )]
 
-MIND_CONTROL = make_spell(
+MIND_CONTROL = declare(make_spell(
     name="Mind Control",
     mana_cost="{10}",
     text="Take control of an enemy minion.",
     colors={Color.BLUE},
     rarity="Rare",
     spell_effect=mind_control_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec(side="enemy")))
 
 # =============================================================================
 # Classic Weapons
@@ -2742,13 +2733,12 @@ def dream_effect(obj: GameObject, state: GameState, targets: list) -> list[Event
     )]
 
 
-DREAM = make_spell(
+DREAM = declare(make_spell(
     name="Dream",
     mana_cost="{0}",
     text="Return a minion to its owner's hand.",
     spell_effect=dream_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def nightmare_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -2797,13 +2787,12 @@ def nightmare_effect(obj: GameObject, state: GameState, targets: list) -> list[E
     )]
 
 
-NIGHTMARE = make_spell(
+NIGHTMARE = declare(make_spell(
     name="Nightmare",
     mana_cost="{0}",
     text="Give a minion +5/+5. At the start of your next turn, destroy it.",
     spell_effect=nightmare_effect,
-    requires_target=True
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def ysera_awakens_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:

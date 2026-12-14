@@ -2,6 +2,7 @@
 from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorResult, InterceptorAction, new_id
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare, with_subtype
 from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_all_minions, get_enemy_hero_id,
     get_friendly_minions, other_friendly_minions, make_static_pt_boost
@@ -46,13 +47,12 @@ def arcane_shot_effect(obj, state, targets):
     return []
 
 
-ARCANE_SHOT = make_spell(
+ARCANE_SHOT = declare(make_spell(
     name="Arcane Shot",
     mana_cost="{1}",
     text="Deal 2 damage.",
-    requires_target=True,
     spell_effect=arcane_shot_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # 2. HUNTERS_MARK - 1 mana spell, Change a minion's Health to 1
@@ -76,13 +76,12 @@ def hunters_mark_effect(obj, state, targets):
     return []
 
 
-HUNTERS_MARK = make_spell(
+HUNTERS_MARK = declare(make_spell(
     name="Hunter's Mark",
     mana_cost="{1}",
     text="Change a minion's Health to 1.",
-    requires_target=True,
     spell_effect=hunters_mark_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 # 3. TIMBER_WOLF - 1/1 Beast, cost 1, Your other Beasts have +1 Attack
@@ -123,13 +122,12 @@ def kill_command_effect(obj, state, targets):
     return []
 
 
-KILL_COMMAND = make_spell(
+KILL_COMMAND = declare(make_spell(
     name="Kill Command",
     mana_cost="{3}",
     text="Deal 3 damage. If you have a Beast, deal 5 instead.",
-    requires_target=True,
     spell_effect=kill_command_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # 6. ANIMAL_COMPANION - 3 mana spell, Summon a random Beast companion
@@ -341,13 +339,12 @@ def bestial_wrath_effect(obj, state, targets):
     return events
 
 
-BESTIAL_WRATH = make_spell(
+BESTIAL_WRATH = declare(make_spell(
     name="Bestial Wrath",
     mana_cost="{1}",
     text="Give a friendly Beast +2 Attack and Immune this turn.",
-    requires_target=True,
     spell_effect=bestial_wrath_effect
-)
+), PlaySpec(target=TargetSpec(side="friendly", where=with_subtype("Beast"))))
 
 
 # 2. EXPLOSIVE_TRAP - 2 mana Secret, When your hero is attacked, deal 2 damage to all enemies

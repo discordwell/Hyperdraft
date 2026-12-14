@@ -13,8 +13,9 @@ from typing import Optional, TYPE_CHECKING
 
 from .engine import AIEngine
 from src.engine.hearthstone_cost import effective_cost, printed_cost
-from src.engine.hearthstone_play import attack, play_card, use_hero_power
-from src.engine.types import ZoneType
+from src.engine.hearthstone_play import attack, play_card, play_refusal, use_hero_power
+from src.engine.hearthstone_targets import legal_targets
+from src.engine.types import CardType, ZoneType
 
 if TYPE_CHECKING:
     from src.engine.types import GameState, Event, GameObject
@@ -337,13 +338,10 @@ class HearthstoneAIAdapter:
             if cost > available_for_cards:
                 continue
 
-            # Skip targeted spells with no valid targets
-            if CardType.SPELL in card.characteristics.types:
-                card_def = card.card_def
-                if card_def and getattr(card_def, 'requires_target', False):
-                    targets = self._choose_spell_targets(card, state, player_id)
-                    if not targets:
-                        continue
+            # Skip a card the rule refuses with this bot's target and option
+            # (no legal target, a Secret already in play).
+            if self._refused(game, card, state, player_id):
+                continue
 
             playable_cards.append({
                 'card_id': card_id,
@@ -362,6 +360,7 @@ class HearthstoneAIAdapter:
             state,
             player_id,
             board_full,
+            game,
         )
         if coin_play:
             return {
@@ -399,6 +398,7 @@ class HearthstoneAIAdapter:
         state: 'GameState',
         player_id: str,
         board_full: bool,
+        game,
     ) -> Optional[dict]:
         """Play The Coin first when it unlocks a clearly better card this turn."""
         settings = self._get_hs_settings(player_id)
@@ -430,11 +430,8 @@ class HearthstoneAIAdapter:
             cost = self._get_mana_cost(card, state, player_id)
             if cost != available_mana + 1:
                 continue
-            if CardType.SPELL in card.characteristics.types:
-                card_def = card.card_def
-                if card_def and getattr(card_def, 'requires_target', False):
-                    if not self._choose_spell_targets(card, state, player_id):
-                        continue
+            if self._refused(game, card, state, player_id, extra_mana=1):
+                continue
 
             best_enabled = max(best_enabled, self._score_card_play(card, state, player_id))
 
@@ -660,11 +657,27 @@ class HearthstoneAIAdapter:
             return printed_cost(card)
         return effective_cost(card, player_id, state)
 
+    def _play_choices(self, card: 'GameObject', state: 'GameState', player_id: str) -> tuple[list[str], Optional[int]]:
+        """The targets and option this bot names when it plays ``card``."""
+        choice = self._choose_option(card, state, player_id)
+        targets = [t for group in self._choose_spell_targets(card, state, player_id, choice) for t in group]
+        return targets, choice
+
+    def _refused(self, game, card: 'GameObject', state: 'GameState', player_id: str, extra_mana: int = 0) -> bool:
+        """Whether the rule refuses ``card`` with this bot's choices, ``extra_mana`` more mana given (The Coin)."""
+        player = state.players[player_id]
+        player.mana_crystals_available += extra_mana
+        try:
+            targets, choice = self._play_choices(card, state, player_id)
+            return play_refusal(game, player_id, card.id, targets, choice) is not None
+        finally:
+            player.mana_crystals_available -= extra_mana
+
     async def _execute_card_play(self, card_action: dict, state: 'GameState', game) -> list['Event']:
-        """Play the chosen card at the spell targets this bot chooses; [] when the rule refuses it."""
+        """Play the chosen card at the target and option this bot chooses; [] when the rule refuses it."""
         card = card_action['card']
-        targets = [t for group in self._choose_spell_targets(card, state, card.owner) for t in group]
-        return play_card(game, card.owner, card_action['card_id'], targets).events
+        targets, choice = self._play_choices(card, state, card.owner)
+        return play_card(game, card.owner, card_action['card_id'], targets, choice).events
 
     # ─── Board Evaluation ────────────────────────────────────────
 
@@ -1084,121 +1097,180 @@ class HearthstoneAIAdapter:
 
     # ─── Spell Targeting ─────────────────────────────────────────
 
-    def _choose_spell_targets(self, card: 'GameObject', state: 'GameState', player_id: str) -> list[list[str]]:
-        """Choose targets for a spell. Returns list of target lists."""
-        card_def = card.card_def
-        if not card_def or not card_def.requires_target:
-            return []
+    def _choose_option(self, card: 'GameObject', state: 'GameState', player_id: str) -> Optional[int]:
+        """The Choose One option this bot takes for ``card``; None for a card without options."""
+        return None
 
+    def _choose_spell_targets(
+        self, card: 'GameObject', state: 'GameState', player_id: str, choice: Optional[int] = None,
+    ) -> list[list[str]]:
+        """The target this bot names for a card or Hero Power (option ``choice``): ``[[id]]``, or ``[]`` when none is legal.
+
+        It picks from the card's legal targets only; a pick outside them falls
+        back to the first legal target.
+        """
+        legal = legal_targets(state, player_id, card, choice)
+        if not legal:
+            return []
+        pick = self._pick_target(card, state, player_id, legal, choice)
+        return [[pick if pick in legal else legal[0]]]
+
+    def _effect_text(self, card: 'GameObject', choice: Optional[int]) -> str:
+        """The words the target is for: the option's label, or the card's text."""
+        from src.engine.hearthstone_targets import spec_of
+        spec = spec_of(card)
+        if choice is not None and spec and spec.options:
+            return spec.options[choice].label.lower()
+        return ((card.card_def.text if card.card_def else '') or '').lower()
+
+    def _pick_target(self, card, state, player_id: str, legal: list[str], choice: Optional[int]) -> Optional[str]:
+        text = self._effect_text(card, choice)
+        if card.name == 'Fireblast':
+            return self._fireblast_target(state, player_id, legal)
+        if 'deal' in text and ('give' in text or '+' in text):
+            return self._damage_and_buff_target(text, state, player_id, legal)
+        if 'deal' not in text and ('restore' in text or 'heal' in text):
+            return self._heal_target(state, player_id, legal)
+        if 'deal' not in text and any(word in text for word in ('give', '+', 'double')):
+            return self._best_friendly_minion(state, player_id, legal)
         settings = self._get_hs_settings(player_id)
         if settings['use_smart_targeting']:
-            return self._smart_spell_targeting(card, state, player_id)
-        return self._basic_spell_targeting(card, state, player_id)
+            picked = self._smart_spell_targeting(card, state, player_id, legal, text)
+        else:
+            picked = self._basic_spell_targeting(card, state, player_id, legal)
+        return picked or self._highest_threat_enemy(state, player_id, legal)
 
-    def _basic_spell_targeting(self, card: 'GameObject', state: 'GameState', player_id: str) -> list[list[str]]:
-        """Original name-matching spell targeting for easy/medium."""
-        from src.engine.types import CardType
+    def _legal_minions(self, state, player_id: str, legal: list[str], *, friendly: bool) -> list[str]:
+        out = []
+        for oid in legal:
+            obj = state.objects.get(oid)
+            if obj and CardType.MINION in obj.characteristics.types and (obj.controller == player_id) == friendly:
+                out.append(oid)
+        return out
 
-        card_def = card.card_def
-
-        # Find an enemy target (prefer minions with highest health, fall back to hero)
-        enemy_minions = []
-        enemy_hero_id = None
-
-        battlefield = state.zones.get('battlefield')
-        if battlefield:
-            for obj_id in battlefield.objects:
-                obj = state.objects.get(obj_id)
-                if obj and obj.controller != player_id:
-                    if CardType.MINION in obj.characteristics.types and not obj.state.stealth:
-                        enemy_minions.append(obj_id)
-
+    def _legal_hero(self, state, player_id: str, legal: list[str], *, friendly: bool) -> Optional[str]:
         for pid, player in state.players.items():
-            if pid != player_id and player.hero_id:
-                enemy_hero_id = player.hero_id
+            if (pid == player_id) == friendly and player.hero_id in legal:
+                return player.hero_id
+        return None
+
+    def _highest_threat_enemy(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        enemies = self._legal_minions(state, player_id, legal, friendly=False)
+        if enemies:
+            return max(enemies, key=lambda m: self._score_threat(state.objects[m], state))
+        return self._legal_hero(state, player_id, legal, friendly=False)
+
+    def _best_friendly_minion(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        friendly = self._legal_minions(state, player_id, legal, friendly=True)
+        if not friendly:
+            return None
+        return max(friendly, key=lambda m: self._calculate_minion_value(state.objects[m], state))
+
+    def _heal_target(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """Its own hero when it is missing Health, else its most damaged friendly character."""
+        player = state.players.get(player_id)
+        own_hero = self._legal_hero(state, player_id, legal, friendly=True)
+        if own_hero and player and player.life < (getattr(player, 'max_life', 30) or 30):
+            return own_hero
+        friendly = self._legal_minions(state, player_id, legal, friendly=True)
+        damaged = [m for m in friendly if state.objects[m].state.damage > 0]
+        if damaged:
+            return max(damaged, key=lambda m: (state.objects[m].state.damage,
+                                               self._calculate_minion_value(state.objects[m], state)))
+        return own_hero or (friendly[0] if friendly else None)
+
+    def _damage_and_buff_target(self, text: str, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """Deal damage and give Attack (Cruel Taskmaster): kill an enemy it can, else buff a friendly that survives."""
+        from src.engine.queries import get_toughness
+        match = re.search(r'deal\s+(\d+)\s+damage', text)
+        amount = int(match.group(1)) if match else 1
+        health = lambda m: get_toughness(state.objects[m], state) - state.objects[m].state.damage  # noqa: E731
+        killable = [m for m in self._legal_minions(state, player_id, legal, friendly=False) if health(m) <= amount]
+        if killable:
+            return max(killable, key=lambda m: self._score_threat(state.objects[m], state))
+        survivors = [m for m in self._legal_minions(state, player_id, legal, friendly=True) if health(m) > amount]
+        if survivors:
+            return max(survivors, key=lambda m: self._calculate_minion_value(state.objects[m], state))
+        return None
+
+    def _fireblast_target(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """A killable enemy minion (the highest Attack), else the enemy hero; the hero when it dies to it."""
+        from src.engine.queries import get_power, get_toughness
+        enemy_hero = self._legal_hero(state, player_id, legal, friendly=False)
+        opponent = next((p for pid, p in state.players.items() if pid != player_id), None)
+        if opponent and opponent.life + opponent.armor <= 1 and enemy_hero:
+            return enemy_hero
+        killable = [m for m in self._legal_minions(state, player_id, legal, friendly=False)
+                    if get_toughness(state.objects[m], state) - state.objects[m].state.damage <= 1]
+        if killable:
+            return max(killable, key=lambda m: get_power(state.objects[m], state))
+        return enemy_hero
+
+    def _basic_spell_targeting(self, card: 'GameObject', state: 'GameState', player_id: str, legal: list[str]) -> Optional[str]:
+        """Original name-matching spell targeting for easy/medium, among ``legal``."""
+        from src.engine.queries import get_power, get_toughness
+
+        enemy_minions = self._legal_minions(state, player_id, legal, friendly=False)
+        enemy_hero_id = self._legal_hero(state, player_id, legal, friendly=False)
 
         # For damage spells, prefer enemy hero; for transform/control, prefer minions
-        spell_name = card_def.name.lower() if card_def.name else ''
+        spell_name = card.name.lower()
         if 'backstab' in spell_name:
             # Backstab only works on undamaged minions
-            undamaged = [m for m in enemy_minions
-                         if m in state.objects and state.objects[m].state.damage == 0]
+            undamaged = [m for m in enemy_minions if state.objects[m].state.damage == 0]
             if undamaged:
-                from src.engine.queries import get_toughness
-                best = max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
-                return [[best]]
-            return []  # No valid targets, don't waste the card
-        elif 'polymorph' in spell_name or 'mind control' in spell_name:
+                return max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
+            return None
+        if 'polymorph' in spell_name or 'mind control' in spell_name:
             # These only target minions, not heroes — pick highest-threat (power)
-            valid_minions = [m for m in enemy_minions if m in state.objects]
-            if valid_minions:
-                from src.engine.queries import get_power as _gp
-                best = max(valid_minions, key=lambda m: _gp(state.objects[m], state))
-                return [[best]]
-            return []  # No valid minion targets, don't waste the card
-        else:
-            # Damage spells - target enemy hero
-            if enemy_hero_id:
-                return [[enemy_hero_id]]
-
-        # Fallback
-        if enemy_minions:
-            return [[enemy_minions[0]]]
+            if enemy_minions:
+                return max(enemy_minions, key=lambda m: get_power(state.objects[m], state))
+            return None
         if enemy_hero_id:
-            return [[enemy_hero_id]]
-        return []
+            return enemy_hero_id
+        return enemy_minions[0] if enemy_minions else None
 
-    def _smart_spell_targeting(self, card: 'GameObject', state: 'GameState', player_id: str) -> list[list[str]]:
-        """Category-based spell targeting for hard/ultra."""
-        from src.engine.types import CardType
+    def _smart_spell_targeting(
+        self, card: 'GameObject', state: 'GameState', player_id: str, legal: list[str], text: str,
+    ) -> Optional[str]:
+        """Category-based spell targeting for hard/ultra, among ``legal``."""
         from src.engine.queries import get_toughness, has_ability
 
-        card_def = card.card_def
-        text = (card_def.text or '').lower() if card_def else ''
-
-        enemy_minions = self._get_enemy_minions(state, player_id)
-        enemy_hero_id = None
-        for pid, player in state.players.items():
-            if pid != player_id and player.hero_id:
-                enemy_hero_id = player.hero_id
+        enemy_minions = self._legal_minions(state, player_id, legal, friendly=False)
+        enemy_hero_id = self._legal_hero(state, player_id, legal, friendly=False)
 
         # Category: Transform / Take Control → always highest threat minion
         if 'transform' in text or 'take control' in text or 'destroy' in text:
-            valid = [m for m in enemy_minions if m in state.objects]
-            if valid:
-                best = max(valid, key=lambda m: self._score_threat(state.objects[m], state))
-                return [[best]]
-            return []
+            if enemy_minions:
+                return max(enemy_minions, key=lambda m: self._score_threat(state.objects[m], state))
+            return None
 
         # Category: Undamaged condition → filter valid, pick highest health
         if 'undamaged' in text:
-            undamaged = [m for m in enemy_minions
-                         if m in state.objects and state.objects[m].state.damage == 0]
+            undamaged = [m for m in enemy_minions if state.objects[m].state.damage == 0]
             if undamaged:
-                best = max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
-                return [[best]]
-            return []
+                return max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
+            return None
 
         # Category: Burn / damage spell with target
         dmg_match = re.search(r'deal\s+(\d+)\s+damage', text)
         if dmg_match:
             spell_damage = int(dmg_match.group(1))
-            can_hit_face = self._damage_spell_can_hit_enemy_hero(text)
+            can_hit_face = self._damage_spell_can_hit_enemy_hero(text) and enemy_hero_id is not None
 
             # Check lethal: if burn to face wins the game, go face
             settings = self._get_hs_settings(player_id)
             if settings['use_lethal_calc'] and can_hit_face:
                 lethal_info = self._calculate_lethal(player_id, state)
-                if lethal_info['is_lethal'] and enemy_hero_id:
-                    return [[enemy_hero_id]]
+                if lethal_info['is_lethal']:
+                    return enemy_hero_id
 
-            valid = [m for m in enemy_minions if m in state.objects]
-            if not valid:
-                return [[enemy_hero_id]] if can_hit_face and enemy_hero_id else []
+            if not enemy_minions:
+                return enemy_hero_id if can_hit_face else None
 
             # Prefer killable threats to avoid wasting burn on unkillable targets.
             killable = []
-            for minion_id in valid:
+            for minion_id in enemy_minions:
                 minion = state.objects[minion_id]
                 minion_health = get_toughness(minion, state) - minion.state.damage
                 has_shield = has_ability(minion, 'divine_shield', state) or minion.state.divine_shield
@@ -1213,35 +1285,20 @@ class HearthstoneAIAdapter:
 
             if killable:
                 killable.sort(key=lambda x: x[1], reverse=True)
-                return [[killable[0][0]]]
+                return killable[0][0]
 
             # No killable minion: Ultra pushes face more aggressively when ahead.
-            if can_hit_face and enemy_hero_id:
+            if can_hit_face:
                 board_score = self._evaluate_board_state(player_id, state)
                 archetype = self._detect_deck_archetype(player_id, state)
                 if self._is_ultra(player_id) and (board_score > 0.20 or archetype == 'aggro'):
-                    return [[enemy_hero_id]]
+                    return enemy_hero_id
 
             # Otherwise, remove the highest threat even if unkillable.
-            best = max(valid, key=lambda m: self._score_threat(state.objects[m], state))
-            return [[best]]
-
-        # Category: Buff spell → target own minions
-        if '+' in text or 'give' in text or 'gains' in text:
-            friendly = self._get_friendly_minions(state, player_id)
-            if friendly:
-                # Pick highest value friendly to buff
-                best = max(friendly, key=lambda m: self._calculate_minion_value(state.objects[m], state)
-                           if m in state.objects else 0)
-                return [[best]]
-            return []
+            return max(enemy_minions, key=lambda m: self._score_threat(state.objects[m], state))
 
         # Fallback: target enemy hero for damage, minion otherwise
-        if enemy_hero_id:
-            return [[enemy_hero_id]]
-        if enemy_minions:
-            return [[enemy_minions[0]]]
-        return []
+        return enemy_hero_id or (enemy_minions[0] if enemy_minions else None)
 
     def _damage_spell_can_hit_enemy_hero(self, text: str) -> bool:
         """Return False for removal text that is restricted to minions."""
@@ -1410,8 +1467,11 @@ class HearthstoneAIAdapter:
         return True
 
     async def _use_hero_power(self, player_id: str, state: 'GameState', game) -> list['Event']:
-        """Activate hero power; [] when the rule refuses it."""
-        return use_hero_power(game, player_id).events
+        """Activate hero power at the target this bot names; [] when the rule refuses it."""
+        player = state.players.get(player_id)
+        power = state.objects.get(player.hero_power_id) if player and player.hero_power_id else None
+        targets = self._choose_spell_targets(power, state, player_id) if power else []
+        return use_hero_power(game, player_id, targets[0][0] if targets else None).events
 
     # ─── Attack Phase ────────────────────────────────────────────
 

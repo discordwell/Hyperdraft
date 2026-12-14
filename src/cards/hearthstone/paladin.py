@@ -9,6 +9,7 @@ from src.cards.interceptor_helpers import (
 
 # Re-import from classic.py
 from src.cards.hearthstone.classic import CONSECRATION, TRUESILVER_CHAMPION
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare
 
 
 # ============================================================================
@@ -134,13 +135,12 @@ def humility_effect(obj, state, targets):
         source=obj.id
     )]
 
-HUMILITY = make_spell(
+HUMILITY = declare(make_spell(
     name="Humility",
     mana_cost="{1}",
     text="Change a minion's Attack to 1.",
-    requires_target=True,
     spell_effect=humility_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def holy_light_effect(obj, state, targets):

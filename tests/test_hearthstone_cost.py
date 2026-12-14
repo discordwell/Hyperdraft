@@ -35,6 +35,7 @@ from src.engine.hearthstone_cost import (
 )
 from src.engine.hearthstone_legal_actions import apply_hearthstone_action, legal_hearthstone_actions
 from src.engine.hearthstone_play import play_card
+from src.engine.hearthstone_targets import legal_targets
 from src.engine.types import (
     CardType, Event, EventType, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType,
     new_id,
@@ -105,15 +106,19 @@ def _take_out_of_hand(game, card):
 # --- The three paths ----------------------------------------------------------
 
 def _offer(game, card, player):
-    return next((a for a in legal_hearthstone_actions(game, player.id)
-                 if a["type"] == "HS_PLAY_CARD" and a["payload"]["card_id"] == card.id), None)
+    """The listed play of ``card``, aimed at the enemy hero when it may be."""
+    enemy = next(p for pid, p in game.state.players.items() if pid != player.id)
+    offered = [a for a in legal_hearthstone_actions(game, player.id)
+               if a["type"] == "HS_PLAY_CARD" and a["payload"]["card_id"] == card.id]
+    return next((a for a in offered if a["payload"]["targets"] == [enemy.hero_id]), offered[0] if offered else None)
 
 
 def _human_plays(game, card, player, mana) -> bool:
     """What the person's turn calls; a spell that needs a target is aimed at the enemy hero."""
     _set_mana(player, mana)
     enemy = next(p for pid, p in game.state.players.items() if pid != player.id)
-    targets = [enemy.hero_id] if card.card_def.requires_target else []
+    legal = legal_targets(game.state, player.id, card)
+    targets = [enemy.hero_id if enemy.hero_id in legal else legal[0]] if legal else []
     play_card(game, player.id, card.id, targets)
     return card.zone != ZoneType.HAND
 
