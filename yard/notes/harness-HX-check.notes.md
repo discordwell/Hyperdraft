@@ -30,3 +30,13 @@ the Mac runs one test file at a time, one worker.
   end's own reading says whether it is the game's or the harness's); a shared worker's several files each run alone to
   find whose; a worker that died before any file, or by SIGKILL (the system's out-of-memory kill), stays the machine's.
   After: EXIT 1, only the crashing file named. `loops/steps-crash.test.ts` red before, green after.
+- `jobs.test.ts` red on the box after the gate fix: T5's chunk list pinned without the pool census; pinned with it.
+- Claim 1, the dry run (`hxck-machine.test.ts`, box seat hx-a-ck): theory: a covered fork chunk of another game on 8 of
+  8 slots makes the stage end wait to its chunk's end (45 s) and then merge, or hold for the machine; no round. Read:
+  3 of 3 (50 s: it waited and merged); a game's own failing test opened round 2; a harness test held as TEST_HOLD with
+  the test named. Theory held.
+- Claim 3, the fence (`hxck-fence.test.ts`): theory: B's rule names nothing on a cached measure and names and stops a
+  hang on a cold one, but a hang among the few chunks a warm cache leaves to play (fewer than 10 played: no stop) is
+  named after an hour and never stopped. Read at the merge: the first two pass, the third red ("0 played: running").
+  A defect (the job held its gate until its own budget). Fixed: with no fence that stops, a chunk is stopped past
+  `UNFENCED_STOP_S` (3 h). B's two files and mine green after.
