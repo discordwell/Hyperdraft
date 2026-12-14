@@ -178,6 +178,21 @@ function liquidityCost(card: CardData): number {
   return isNaN(n) ? 0 : n;
 }
 
+/**
+ * Why a hand card cannot be played now, in the engine's words
+ * (FinanceTurnManager._play_cost), or null when it can.
+ *
+ * A guess from the printed cost: the client is not sent a card's cost after
+ * reductions (Dark Flow Engine, the Derivatives cost query), so a reduced card
+ * reads as unaffordable when it is not.
+ */
+export function playRefusal(card: CardData, isMyTurn: boolean, liquidity: number): string | null {
+  if (!isMyTurn) return 'Not your turn';
+  const cost = liquidityCost(card);
+  if (liquidity < cost) return `Need ${cost} Liquidity, you have ${liquidity}`;
+  return null;
+}
+
 // ---- A Trader's numbers -------------------------------------------------
 //
 // One form everywhere a Trader shows: Aggression, then the Defense it has
@@ -648,6 +663,7 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
 function HandCard({
   card,
   playable,
+  refusal,
   selected,
   liquidity,
   onClick,
@@ -655,6 +671,8 @@ function HandCard({
 }: {
   card: CardData;
   playable: boolean;
+  /** Why it cannot be played now; shown on hover. */
+  refusal: string | null;
   selected: boolean;
   liquidity: number;
   onClick: () => void;
@@ -695,16 +713,15 @@ function HandCard({
         onClick();
       }}
       onContextMenu={e => { e.preventDefault(); onShowDetail(card); }}
-      disabled={!playable}
       className={`relative border-2 ${border} bg-[#050d1a] text-left transition overflow-hidden
-        ${playable ? 'hover:brightness-125 cursor-pointer' : 'cursor-default opacity-50'}
+        ${playable ? 'hover:brightness-125' : 'opacity-50'}
         ${selected ? 'shadow-[0_0_10px_#ffd70066]' : ''}
       `}
-      title="Right-click to inspect"
+      title={refusal ?? 'Right-click to inspect'}
       style={{
         minWidth: 120,
         maxWidth: 160,
-        cursor: handCard.draggable ? 'grab' : (playable ? 'pointer' : 'default'),
+        cursor: handCard.draggable ? 'grab' : 'pointer',
         transform: handCard.isPrimed ? 'translateY(-6px)' : undefined,
         filter: handCard.isPrimed ? `drop-shadow(0 0 8px ${FIN_ACCENT})` : undefined,
         transition: 'transform 120ms ease, filter 120ms ease',
@@ -1084,6 +1101,11 @@ export function FinanceGameBoard({
     );
   };
 
+  // Why a hand card cannot be played now. A caller whose canPlayCard says no
+  // for a reason the board cannot see gets a plain one.
+  const refusalOf = (card: CardData): string | null =>
+    playRefusal(card, isMyTurn, myLiquidity) ?? (canPlayCard(card) ? null : 'Cannot play right now');
+
   const handleHandCardClick = (card: CardData) => {
     // Route the play confirmation through the shared CardInspector. The
     // inspector's Play action is what actually fires onPlayCard — this
@@ -1093,13 +1115,6 @@ export function FinanceGameBoard({
     // are unaffected.
     const playable = canPlayCard(card);
     const cost = liquidityCost(card);
-    const canAfford = myLiquidity >= cost;
-
-    let disabledReason: string | undefined;
-    if (!isMyTurn) disabledReason = 'Not your turn';
-    else if (!canAfford) disabledReason = `Need ${cost}L (have ${myLiquidity})`;
-    else if (!playable) disabledReason = 'Cannot play right now';
-
     const statsLine = isTrader(card) ? traderNumbersText(card) : undefined;
 
     inspector.open(
@@ -1117,7 +1132,7 @@ export function FinanceGameBoard({
           label: 'Play',
           variant: 'primary',
           disabled: !playable,
-          disabledReason,
+          disabledReason: refusalOf(card) ?? undefined,
           onClick: () => {
             onPlayCard(card.id);
             setSelectedHandCardId(null);
@@ -1570,6 +1585,7 @@ export function FinanceGameBoard({
                   key={card.id}
                   card={card}
                   playable={canPlayCard(card)}
+                  refusal={refusalOf(card)}
                   selected={selectedHandCardId === card.id}
                   liquidity={myLiquidity}
                   onClick={() => handleHandCardClick(card)}

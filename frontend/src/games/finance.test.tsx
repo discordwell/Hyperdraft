@@ -477,6 +477,60 @@ describe('The right-click card box', () => {
   });
 });
 
+describe('A card you cannot play says why', () => {
+  const dear = card('d', 'Front-Running Algo', 'p1', { mana_cost: '{2}' });
+  const cheap = card('c', 'Spoofing Algo', 'p1', { mana_cost: '{1}' });
+  const affordable = (c: CardData) => parseInt((c.mana_cost ?? '0').replace(/\D/g, '') || '0', 10) <= 1;
+
+  it('opens the inspector with Play disabled and the reason, also on hover', () => {
+    const play = vi.fn();
+    render(<>
+      <FinanceGameBoard {...props({
+        gameState: { ...gameState(), hand: [dear, cheap] },
+        myHand: [dear, cheap],
+        myLiquidity: 1,
+        canPlayCard: affordable,
+        onPlayCard: play,
+      })} />
+      <CardInspector />
+    </>);
+
+    expect(faceOf('Front-Running Algo')).toHaveAttribute('title', 'Need 2 Liquidity, you have 1');
+    fireEvent.click(faceOf('Front-Running Algo'));
+    const inspector = screen.getByRole('dialog');
+    expect(within(inspector).getByRole('button', { name: 'Play' })).toBeDisabled();
+    expect(inspector).toHaveTextContent('Need 2 Liquidity, you have 1');
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('says "Not your turn" on the bot\'s turn', () => {
+    render(<FinanceGameBoard {...props({
+      gameState: { ...gameState(), active_player: 'p2', hand: [cheap] },
+      myHand: [cheap],
+      isMyTurn: false,
+    })} />);
+    expect(faceOf('Spoofing Algo')).toHaveAttribute('title', 'Not your turn');
+  });
+
+  it('plays an affordable card from the inspector on your turn', () => {
+    const play = vi.fn();
+    render(<>
+      <FinanceGameBoard {...props({
+        gameState: { ...gameState(), hand: [dear, cheap] },
+        myHand: [dear, cheap],
+        myLiquidity: 1,
+        canPlayCard: affordable,
+        onPlayCard: play,
+      })} />
+      <CardInspector />
+    </>);
+
+    fireEvent.click(faceOf('Spoofing Algo'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Play' }));
+    expect(play).toHaveBeenCalledWith('c');
+  });
+});
+
 // ---- The board at rest, mid-game: the word count may not rise ------------
 
 const REST_HAND_TEXT = [
