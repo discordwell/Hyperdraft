@@ -313,13 +313,15 @@ def _holds(s: Snap, target: str) -> bool:
 
 
 def score(s: Snap, weights: dict[str, float]) -> float:
-    """The evaluation of a snap; ``DECIDED`` or its negative when a seat has won there."""
-    if s.burned_out:
-        return DECIDED
-    if s.insurgency_won:
-        return -DECIDED
+    """The evaluation of a snap, moved by ``DECIDED`` up or down when a seat has won there. The evaluation
+    stays in the sum, so when every line loses to some reply the bot still plays the least bad one."""
     v = values(s)
-    return sum(weights[name] * v[name] for name in FEATURE_NAMES)
+    total = sum(weights[name] * v[name] for name in FEATURE_NAMES)
+    if s.burned_out:
+        return DECIDED + total
+    if s.insurgency_won:
+        return -DECIDED + total
+    return total
 
 
 def _feature(name: str) -> Callable[[Any, str], float]:

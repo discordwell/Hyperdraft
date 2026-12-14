@@ -76,3 +76,13 @@ def test_the_evaluation_is_the_linear_sum_of_its_features():
     linear = LinearEval.load(FT.WEIGHTS, FT.FEATURES)
 
     assert abs(EVALUATION(g, fid) - linear(g, fid)) < 1e-9
+
+
+def test_a_lost_position_still_ranks_by_its_evaluation():
+    """When every reply wins the game for the Insurgency, the lines still differ by what they leave."""
+    g, fid, _iid = insurgency_to_move()
+    snap = FT.snapshot(g, fid)
+    poorer = FT.replace(snap, funding=0, insurgency_won=True)
+    richer = FT.replace(snap, funding=10, insurgency_won=True)
+
+    assert FT.score(poorer, EVALUATION.weights) < FT.score(richer, EVALUATION.weights) < -FT.DECIDED / 2
