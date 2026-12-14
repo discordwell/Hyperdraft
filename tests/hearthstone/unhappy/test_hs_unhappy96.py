@@ -754,7 +754,8 @@ class TestNatPagle:
         # Test multiple turns
         draw_count = 0
         for seed in range(10):
-            random.seed(seed)
+            # Nat Pagle draws from the game's RNG (_get_rng), so seed that.
+            game.state._rng = random.Random(seed)
             game.state.event_log.clear()
 
             game.emit(Event(

@@ -239,7 +239,7 @@ class TestSapBounce:
         )
 
     def test_sap_with_full_hand_goes_to_hand_anyway(self):
-        """Sap with opponent at 10 cards goes to hand anyway (engine doesn't enforce limit on RETURN_TO_HAND)."""
+        """Sap with the opponent at 10 cards: the minion goes to its owner's graveyard (HS-6's hand limit)."""
         game, p1, p2 = new_hs_game()
 
         # Fill P2's hand to 10
@@ -255,11 +255,11 @@ class TestSapBounce:
         p2_hand_after = get_hand_size(game, p2)
         battlefield_after = len(get_battlefield_minions(game))
 
-        # Current implementation: RETURN_TO_HAND doesn't enforce hand size limit
-        # Hand can exceed 10 temporarily
-        assert p2_hand_after == p2_hand_before + 1, (
-            f"P2 hand should increase by 1 (no limit on RETURN_TO_HAND), went from {p2_hand_before} to {p2_hand_after}"
+        # A card returned to a full hand is burned, as an overdrawn card is.
+        assert p2_hand_after == p2_hand_before == 10, (
+            f"P2 hand should stay at 10, went from {p2_hand_before} to {p2_hand_after}"
         )
+        assert enemy_yeti.zone == ZoneType.GRAVEYARD
         assert battlefield_after == battlefield_before - 1, (
             f"Minion should be removed from battlefield, went from {battlefield_before} to {battlefield_after}"
         )
@@ -303,7 +303,7 @@ class TestVanishBounce:
         )
 
     def test_vanish_with_full_hand_exceeds_limit(self):
-        """Vanish with full hand exceeds limit (RETURN_TO_HAND doesn't enforce hand size)."""
+        """Vanish with 9 cards in hand: one minion returns, the hand is full, the others are burned (HS-6)."""
         game, p1, p2 = new_hs_game()
 
         # P2 has 9 cards in hand
@@ -321,11 +321,11 @@ class TestVanishBounce:
 
         p2_hand_after = get_hand_size(game, p2)
 
-        # Current implementation: all 3 minions return (9+3=12)
-        # Hand size limit is only enforced on DRAW and ADD_TO_HAND, not RETURN_TO_HAND
-        assert p2_hand_after == p2_hand_before + 3, (
-            f"P2 hand should increase by 3 (all minions returned), went from {p2_hand_before} to {p2_hand_after}"
+        # The first minion returned fills the hand; the other two go to the graveyard.
+        assert p2_hand_after == 10, (
+            f"P2 hand should be 10 (one minion returned), went from {p2_hand_before} to {p2_hand_after}"
         )
+        assert sorted(m.zone.name for m in (m1, m2, m3)) == ["GRAVEYARD", "GRAVEYARD", "HAND"]
 
     def test_vanish_on_empty_board_no_error(self):
         """Vanish on empty board doesn't cause errors."""
@@ -775,7 +775,7 @@ class TestHandSizeLimits:
         )
 
     def test_bounce_to_10_card_hand_exceeds_limit(self):
-        """Bounce to 10-card hand exceeds limit (RETURN_TO_HAND doesn't enforce)."""
+        """Bounce to a 10-card hand: the minion goes to the graveyard, the hand stays at 10 (HS-6)."""
         game, p1, p2 = new_hs_game()
 
         # P2 has 10 cards
@@ -792,10 +792,11 @@ class TestHandSizeLimits:
         p2_hand_after = get_hand_size(game, p2)
         battlefield_after = len(get_battlefield_minions(game))
 
-        # RETURN_TO_HAND doesn't enforce hand size limit
-        assert p2_hand_after == p2_hand_before + 1, (
-            f"Hand should exceed 10 (11), got {p2_hand_after}"
+        # A card returned to a full hand is burned, as an overdrawn card is.
+        assert p2_hand_after == p2_hand_before == 10, (
+            f"Hand should stay at 10, got {p2_hand_after}"
         )
+        assert enemy_yeti.zone == ZoneType.GRAVEYARD
         assert battlefield_after == battlefield_before - 1, (
             f"Minion should be bounced"
         )

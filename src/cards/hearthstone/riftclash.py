@@ -1050,7 +1050,7 @@ def rift_conflagration_effect(obj: GameObject, state: GameState, _targets=None) 
         )
 
     # "Your next Hero Power this turn costs (0)", written as Kirin Tor Mage writes
-    # "costs (0)". No path prices hero powers through effective_cost until HS-6.
+    # "costs (0)". Every path prices the Hero Power through effective_cost.
     player = state.players.get(obj.controller)
     if player is not None:
         player.cost_modifiers.append({

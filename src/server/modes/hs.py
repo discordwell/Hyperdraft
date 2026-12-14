@@ -5,7 +5,6 @@ engine events, and the hero-power queries. The game loop is the base one.
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
@@ -66,8 +65,10 @@ class HearthstoneModeAdapter(ModeAdapter):
         if request.player_id != active_player:
             return False, "Not your turn"
 
-        # Build HS action dict from the request
-        target_id = request.targets[0][0] if request.targets and request.targets[0] else None
+        # Build HS action dict from the request: every target id, flattened
+        # (the play), and the first one (the Hero Power and the attack).
+        targets = [tid for group in request.targets or [] for tid in group]
+        target_id = targets[0] if targets else None
 
         # Validate attack has required fields
         if request.action_type == "HS_ATTACK":
@@ -84,6 +85,7 @@ class HearthstoneModeAdapter(ModeAdapter):
             "card_id": request.card_id,
             "attacker_id": request.source_id,  # source_id used for attacker
             "target_id": target_id,
+            "targets": targets,
         }
 
         return await self.submit_human_action(session, request, action_dict)
@@ -175,13 +177,12 @@ class HearthstoneModeAdapter(ModeAdapter):
         return hp.name if hp else None
 
     def get_hero_power_cost(self, session: "GameSession", player: Any) -> int:
-        if not player.hero_power_id:
+        from src.engine.hearthstone_cost import effective_cost
+
+        hp = session.game.state.objects.get(player.hero_power_id) if player.hero_power_id else None
+        if hp is None:
             return 2
-        hp = session.game.state.objects.get(player.hero_power_id)
-        if hp and hp.characteristics.mana_cost:
-            nums = re.findall(r"\{(\d+)\}", hp.characteristics.mana_cost)
-            return sum(int(n) for n in nums) if nums else 2
-        return 2
+        return effective_cost(hp, player.id, session.game.state)
 
     def get_hero_power_text(self, session: "GameSession", player: Any) -> Optional[str]:
         if not player.hero_power_id:

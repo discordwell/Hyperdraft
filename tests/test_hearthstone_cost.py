@@ -1,10 +1,10 @@
 """One price for a Hearthstone card on every path (``src/engine/hearthstone_cost.py``).
 
-A card is played on three paths: the human path
-(``HearthstoneTurnManager._execute_human_card_play``), the legal list and
-``apply_hearthstone_action``, and the legacy bot
-(``HearthstoneAIAdapter._get_mana_cost`` and ``_execute_card_play``). Each
-prices it with ``effective_cost`` and spends the modifiers that priced it.
+A card is played on three paths: the human path (``hearthstone_play.play_card``,
+which the person's turn calls), the legal list and ``apply_hearthstone_action``,
+and the legacy bot (``HearthstoneAIAdapter._get_mana_cost`` and
+``_execute_card_play``). Each prices it with ``effective_cost`` and spends the
+modifiers that priced it.
 
 Regression tests (each failed at 7851c1f6f): the human path added every
 modifier with the wrong sign to every card type and spent none; the legal list
@@ -34,6 +34,7 @@ from src.engine.hearthstone_cost import (
     spend_modifiers,
 )
 from src.engine.hearthstone_legal_actions import apply_hearthstone_action, legal_hearthstone_actions
+from src.engine.hearthstone_play import play_card
 from src.engine.types import (
     CardType, Event, EventType, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType,
     new_id,
@@ -109,8 +110,11 @@ def _offer(game, card, player):
 
 
 def _human_plays(game, card, player, mana) -> bool:
+    """What the person's turn calls; a spell that needs a target is aimed at the enemy hero."""
     _set_mana(player, mana)
-    asyncio.run(game.turn_manager._execute_human_card_play(card.id, player.id))
+    enemy = next(p for pid, p in game.state.players.items() if pid != player.id)
+    targets = [enemy.hero_id] if card.card_def.requires_target else []
+    play_card(game, player.id, card.id, targets)
     return card.zone != ZoneType.HAND
 
 
@@ -377,27 +381,6 @@ def test_a_human_mage_with_an_apprentice_in_play_casts_mana_wyrm_with_one_mana()
 
     assert _play("human", game, mage.MANA_WYRM, mage_player) == 1
     assert _play("human", game, FIREBALL, mage_player) == 3
-
-
-def test_hero_powers_stay_at_their_printed_cost_on_every_path():
-    game, a, _ = _game()
-    _play("human", game, riftclash.RIFT_CONFLAGRATION, a)
-
-    offered = []
-    for mana in range(4):
-        _set_mana(a, mana)
-        if any(x["type"] == "HS_HERO_POWER" for x in legal_hearthstone_actions(game, a.id)):
-            offered.append(mana)
-    assert offered == [2, 3]
-
-    _set_mana(a, 1)
-    assert BOT._should_use_hero_power(game.state, a.id) is False
-    assert asyncio.run(game.use_hero_power(a.id, None)) is False
-    assert a.mana_crystals_available == 1
-
-    _set_mana(a, 3)
-    asyncio.run(BOT._use_hero_power(a.id, game.state, game))
-    assert a.mana_crystals_available == 1
 
 
 # --- One convention for every writer ---------------------------------------------

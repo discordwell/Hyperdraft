@@ -17,7 +17,6 @@ from enum import Enum, auto
 from .types import (
     GameState, Event, EventType, ZoneType, new_id
 )
-from .hearthstone_cost import effective_cost, pricing_modifiers, spend_modifiers
 from .turn import TurnManager, Phase, Step, TurnState
 
 if TYPE_CHECKING:
@@ -62,6 +61,8 @@ class HearthstoneTurnManager(TurnManager):
         self.hearthstone_ai_handler = None
         self.ai_players = set()  # Set of AI player IDs
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
+        # (ok, reason) of the human's last move, read by the server as its answer.
+        self.human_action_result: tuple[bool, str] | None = None
 
     async def run_turn(self, player_id: str = None) -> list[Event]:
         """
@@ -274,16 +275,16 @@ class HearthstoneTurnManager(TurnManager):
         """
         Run a human player's main phase via the action handler callback.
 
-        Loops, calling human_action_handler to get each action, until
-        the player sends HS_END_TURN or the game ends.
+        Loops, calling human_action_handler to get each action, until the
+        player sends HS_END_TURN or the game ends. Each move goes through
+        ``apply_hearthstone_action``, and its ``(ok, reason)`` is stored as
+        ``human_action_result`` before the handler is asked again (the
+        server's answer to the move).
         """
+        from .hearthstone_legal_actions import apply_hearthstone_action
+
         events = []
         player_id = self.hs_turn_state.active_player_id
-        game = None
-        if hasattr(self, 'pipeline') and hasattr(self.pipeline, 'game'):
-            game = self.pipeline.game
-        elif hasattr(self.state, '_game'):
-            game = self.state._game
 
         for _ in range(200):  # Safety cap
             if self._is_game_over():
@@ -294,161 +295,16 @@ class HearthstoneTurnManager(TurnManager):
             if action is None:
                 break
 
-            action_type = action.get('action_type', '')
-
-            if action_type == 'HS_END_TURN':
-                # End the turn
+            if action.get('action_type') == 'HS_END_TURN':
+                self.human_action_result = (True, "Turn ended")
                 events.extend(await self.end_turn())
                 break
 
-            elif action_type == 'HS_PLAY_CARD':
-                card_id = action.get('card_id')
-                if card_id:
-                    play_events = await self._execute_human_card_play(card_id, player_id)
-                    events.extend(play_events)
-
-            elif action_type == 'HS_ATTUNE_CARD':
-                card_id = action.get('card_id')
-                if card_id and game:
-                    await game.attune_card(player_id, card_id)
-
-            elif action_type == 'HS_ATTACK':
-                attacker_id = action.get('attacker_id')
-                target_id = action.get('target_id')
-                if attacker_id and target_id and self.combat_manager:
-                    await self.combat_manager.declare_attack(attacker_id, target_id)
-
-            elif action_type == 'HS_HERO_POWER':
-                target_id = action.get('target_id')
-                if game:
-                    await game.use_hero_power(player_id, target_id)
-
-            # Check SBAs after each action
-            await self._check_state_based_actions()
-
-        return events
-
-    async def _execute_human_card_play(self, card_id: str, player_id: str) -> list[Event]:
-        """
-        Execute a card play from hand for a human player.
-
-        Reuses the same event emission pattern as scripts/play/stormrift_play.py.
-        """
-        events = []
-
-        obj = self.state.objects.get(card_id)
-        if not obj:
-            return events
-
-        player = self.state.players.get(player_id)
-        if not player:
-            return events
-
-        cost = effective_cost(obj, player_id, self.state)
-        if player.mana_crystals_available < cost:
-            return events
-        priced = pricing_modifiers(obj, player_id, self.state)
-
-        from .types import CardType
-
-        if CardType.MINION in obj.characteristics.types:
-            # Check board limit (7 minions max)
-            battlefield = self.state.zones.get('battlefield')
-            if battlefield:
-                my_minions = sum(
-                    1 for oid in battlefield.objects
-                    if oid in self.state.objects
-                    and self.state.objects[oid].controller == player_id
-                    and CardType.MINION in self.state.objects[oid].characteristics.types
-                )
-                if my_minions >= 7:
-                    return events
-
-            player.mana_crystals_available -= cost
-            spend_modifiers(player, priced)
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD,
-                },
-                source=card_id,
+            ok, reason, action_events = await apply_hearthstone_action(
+                self.state._game, player_id, {"type": action.get('action_type'), "payload": action}
             )
-            if self.pipeline:
-                self.pipeline.emit(zone_event)
-            events.append(zone_event)
-            player.cards_played_this_turn += 1
-
-        elif CardType.SPELL in obj.characteristics.types:
-            player.mana_crystals_available -= cost
-            spend_modifiers(player, priced)
-
-            spell_event = Event(
-                type=EventType.SPELL_CAST,
-                payload={'spell_id': card_id, 'caster': player_id},
-                source=card_id,
-            )
-            if self.pipeline:
-                self.pipeline.emit(spell_event)
-            events.append(spell_event)
-
-            # Execute spell effect
-            card_def = obj.card_def
-            if card_def and card_def.spell_effect:
-                try:
-                    if self.pipeline:
-                        self.pipeline.sba_deferred = True
-                    effect_events = card_def.spell_effect(obj, self.state, [])
-                    for ev in effect_events:
-                        if self.pipeline:
-                            self.pipeline.emit(ev)
-                        events.append(ev)
-                finally:
-                    if self.pipeline:
-                        self.pipeline.sba_deferred = False
-                await self._check_state_based_actions()
-
-            # Move to graveyard
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': f'graveyard_{player_id}',
-                    'to_zone_type': ZoneType.GRAVEYARD,
-                },
-                source=card_id,
-            )
-            if self.pipeline:
-                self.pipeline.emit(zone_event)
-            events.append(zone_event)
-            player.cards_played_this_turn += 1
-
-        elif CardType.WEAPON in obj.characteristics.types:
-            player.mana_crystals_available -= cost
-            spend_modifiers(player, priced)
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD,
-                },
-                source=card_id,
-            )
-            if self.pipeline:
-                self.pipeline.emit(zone_event)
-            events.append(zone_event)
-            player.cards_played_this_turn += 1
-
-        # SBA check after play
-        await self._check_state_based_actions()
+            self.human_action_result = (ok, reason)
+            events.extend(action_events)
 
         return events
 
@@ -593,6 +449,10 @@ class HearthstoneTurnManager(TurnManager):
             self.pipeline.emit(game_start)
 
     async def _check_state_based_actions(self) -> None:
+        """The state-based check, for callers that await it."""
+        self.check_state_based_actions()
+
+    def check_state_based_actions(self) -> None:
         """
         Check and process state-based actions in Hearthstone:
         - Players with life <= 0 lose the game
