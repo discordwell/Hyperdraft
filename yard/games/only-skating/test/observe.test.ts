@@ -131,11 +131,10 @@ function shownIsDealt(game: Game, s: GameState): string[] {
       faults.push(`${p}: the screen shows ${shown}, the plan's landing ${landed?.n}`);
       continue;
     }
-    // What the step takes, foe by foe: the named foe first, then the rest standing left to right (the grabber alone while Grabbed).
+    // What the step takes, foe by foe: the named foe first, then the rest standing left to right (while Grabbed she names
+    // the grabber, and what is left past him carries on as from any foe: the T4 verifier's finding 18).
     const after = foesAfterTurnEnd(game, s, p);
-    const t = lineIn(game, s);
-    const grabbed = t.grabbedBy !== null && es.enc.enemies.some((e) => e.uid === t.grabbedBy);
-    const order = [parsed.foe, ...(grabbed ? [] : es.enc.enemies.map((e) => e.uid as number).filter((u) => u !== parsed.foe))];
+    const order = [parsed.foe, ...es.enc.enemies.map((e) => e.uid as number).filter((u) => u !== parsed.foe)];
     let left = shown;
     let first = true;
     for (const uid of order) {

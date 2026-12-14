@@ -20,6 +20,7 @@ import type { DebtRun, LineState } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { act, edit, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { FX, fixture, foesOn, plantHand } from "./helpers/fixture.ts";
+import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 type Id = (typeof LINE_COUNT_IDS)[number];
 const game = fixture;
@@ -126,6 +127,13 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
     },
   ],
+  sand: [
+    // An Ollie and a Boneless landed through the lord's 6 of sand: 4 of the 10 (taken away, the landing takes all 10).
+    () => {
+      const s = change(line(FX.rail, ["ollie", "boneless"]), (t) => void (t.sand = 6));
+      return { s, key: `endTurn:land:${foe(s)}`, shows: "objective at turn-end" };
+    },
+  ],
   spin: [
     // A 360 landed: x1.5.
     () => {
@@ -141,7 +149,7 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
 };
 
 describe("the line's counts: one for each count a fight shows", () => {
-  it("five counts, in 13.6's order, each with the sentence a player would say, claims in core's terms, and a core mechanic of 13.1", () => {
+  it("six counts, in 13.6's order, each with the sentence a player would say, claims in core's terms, and a core mechanic of 13.1 but sand", () => {
     expect(lineCounts().map((c) => c.id)).toEqual([...LINE_COUNT_IDS]);
     expect(game.rules.mechanics.defining.counts!.map((c) => c.id)).toEqual([...LINE_COUNT_IDS]);
     for (const c of lineCounts()) {
@@ -153,7 +161,8 @@ describe("the line's counts: one for each count a fight shows", () => {
         expect(COUNT_MOVES).toContain(d.move);
         expect(COUNT_GATES).toContain(d.when);
       }
-      expect(CORE_MECHANICS as readonly string[]).toContain(c.mechanic);
+      if (c.id === "sand") expect(c.mechanic).toBeUndefined();
+      else expect(CORE_MECHANICS as readonly string[]).toContain(c.mechanic);
       expect(c.empties).toBeUndefined();
     }
     expect(def("spin").mechanic).toBe("spin");
@@ -172,7 +181,7 @@ describe("the line's counts: one for each count a fight shows", () => {
         let s = fightOf(game, fight, deck);
         for (let i = 0; i < 80 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; i++) {
           const v = viewOf(s);
-          expect([count(s, "line"), count(s, "ridden"), count(s, "hold"), count(s, "held"), count(s, "spin")]).toEqual([v.line, v.ridden, v.hold, v.held, v.half]);
+          expect([count(s, "line"), count(s, "ridden"), count(s, "hold"), count(s, "held"), count(s, "spin"), count(s, "sand")]).toEqual([v.line, v.ridden, v.hold, v.held, v.half, v.sand]);
           seen++;
           s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key).state;
         }
@@ -185,6 +194,8 @@ describe("the line's counts: one for each count a fight shows", () => {
     const s = line(FX.carry, ["fifty_fifty", "pop_out", "three_sixty", "wind_up", "tail_grab"]);
     const set = (id: Id, n: number, from = s) => withCount(game, from, ref(id), n);
     for (const id of LINE_COUNT_IDS) for (const n of [0, 1, 7]) expect(count(set(id, n), id), `${id} ${n}`).toBe(n);
+    // Sand, which no fight of the fixture throws, is on the screen as its count reads it.
+    expect(viewOf(set("sand", 7)).sand).toBe(7);
     // The line to 0 is a new empty line, its spin and closing in gone with its tricks.
     const empty = lineOf(set("line", 0));
     expect([empty.tricks, empty.half, empty.windUps, empty.ridden]).toEqual([[], 0, 0, 0]);
@@ -210,8 +221,8 @@ describe("the line's counts: one for each count a fight shows", () => {
   it("each sentence claims the sources play shows raising and lowering its count", () => {
     const seen = Object.fromEntries(LINE_COUNT_IDS.map((id) => [id, { raisedBy: new Set<string>(), loweredBy: new Set<string>() }])) as Record<Id, { raisedBy: Set<string>; loweredBy: Set<string> }>;
     /** One step's move of a count: a card's play or the turn. */
-    const step1 = (id: Id, before: GameState, key: string): void => {
-      const after = act(game, before, key).state;
+    const step1 = (id: Id, before: GameState, key: string, on: Game = game): void => {
+      const after = act(on, before, key).state;
       const d = count(after, id) - count(before, id);
       const source = key.startsWith("play:") ? "card" : "turn";
       if (d > 0) seen[id].raisedBy.add(source);
@@ -245,6 +256,12 @@ describe("the line's counts: one for each count a fight shows", () => {
     const spun = line(FX.rail, ["three_sixty"]);
     step1("spin", spun, `endTurn:land:${foe(spun)}`);
     step1("spin", line(FX.rail, ["three_sixty", "brace", "brace", "brace"]), "endTurn:ride");
+    // Sand: the lord's word in their turn raises it; the landing it takes from ends it.
+    const lord = withTestFoes(fixture);
+    const thrown = plantHand(lord, fightOf(lord, testFight("sand"), [...STARTER]), ["ollie"]);
+    step1("sand", play(lord, thrown, inHand(lord, thrown, "ollie")[0]!).state, `endTurn:land:${foesOn(lord, thrown)[0]}`, lord);
+    const sanded = change(line(FX.rail, ["ollie"]), (t) => void (t.sand = 6));
+    step1("sand", sanded, `endTurn:land:${foe(sanded)}`);
 
     for (const id of LINE_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;

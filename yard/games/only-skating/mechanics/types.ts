@@ -53,7 +53,7 @@ export const SPOT_KIND: Readonly<Record<SpotShape, TrickKind>> = {
  * - `spinning`: whether the line holds a half turn (Late Flip: "5 more if the line is spinning");
  * - `kinds`: kinds of trick in the line (Mixtape);
  * - `bails`: whether the line has bailed this fight (Everybody Falls);
- * - `gifts`: gifts of the gods she holds and that work (Owe It, read from `debt/public.ts`).
+ * - `gifts`: gifts of the gods she holds, one whose Bailiff stands among them (Owe It, read from `mechanics/state.ts`).
  */
 export type LineCount = "grinds" | "flips" | "held" | "spinning" | "kinds" | "bails" | "gifts";
 export const LINE_COUNTS: readonly LineCount[] = ["grinds", "flips", "held", "spinning", "kinds", "bails", "gifts"];
@@ -192,10 +192,9 @@ export type LineState = {
   bails: number;
   /** The line came through their turn as this turn started (Speed; Trench Wheels). */
   cameThrough: boolean;
-  /** This turn's tricks and spin tricks so far (Shrine Nose, Trench Wheels, Bell-Metal Bearings), and last turn's tricks (penance). */
+  /** This turn's tricks and spin tricks so far (Shrine Nose, Trench Wheels, Bell-Metal Bearings; the Sisters' penance reads her turn's in theirs). */
   tricksThisTurn: number;
   spinsThisTurn: number;
-  tricksLastTurn: number;
   /** Scouted already this turn (L26). */
   scouted: boolean;
   /** The fight's spot: its shape, the kind it favours, and whether it is open (a rope closes it until `ropedBy` falls; the Teeming eat it). */
@@ -206,8 +205,6 @@ export type LineState = {
   whistled: boolean;
   /** What the lord's sand takes from her next landing. */
   sand: number;
-  /** The Huntsman's net: a riding line of this or more is lost at his act (0: none marked). */
-  net: number;
   /** Tricks a Wright holds out of her discard pile, by the Wright's uid. */
   seized: { readonly by: number; readonly uid: number }[];
   /** Marble Bearings' save is spent this fight. */

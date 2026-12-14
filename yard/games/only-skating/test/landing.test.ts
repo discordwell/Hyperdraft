@@ -252,7 +252,9 @@ describe("the landing", () => {
     expect(dealsOn(fixture, plantLine(fixture, patch, four.slice(0, 3)), boss!)).toBe(15);
   });
 
-  it("while Grabbed the landing hits the grabber alone, carries on to no one, and shakes her free", () => {
+  // As built at T4 the landing stopped at the grabber; promise 6 and the rules' text say what is left carries on (the T4
+  // verifier's finding 18), and so it does: she names only the grabber, and his fall frees what is left.
+  it("while Grabbed the landing is on the grabber; if he falls the rest carries on to the next foe standing, and she is shaken free", () => {
     let s = fresh(fixture, FX.carry, STARTER, ["ollie", "ollie", "ollie", "ollie", "ollie"]);
     const [plain, guard] = foesOn(fixture, s);
     s = edit(fixture, s, (es) => {
@@ -261,7 +263,7 @@ describe("the landing", () => {
     });
     s = endTurn(fixture, playAll(fixture, s, ["ollie", "ollie", "ollie", "ollie", "ollie"]), `land:${guard}`).state;
     expect(foesOn(fixture, s)).toEqual([plain]);
-    expect(hpOf(fixture, s, plain!)).toBe(40);
+    expect(hpOf(fixture, s, plain!)).toBe(40 - (30 - 10));
     expect(lineIn(fixture, s).grabbedBy).toBeNull();
   });
 

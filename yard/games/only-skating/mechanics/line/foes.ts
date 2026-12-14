@@ -10,8 +10,8 @@
 // - Polish and a heave take the last `n` tricks played. A line left with none is a new empty line (`freshLine`): its
 //   spin, Ridden and closing in go with its tricks. Neither is a bail.
 // - The net (`mark`) falls at the Huntsman's act on a riding line whose count is `n` or more: the line bails
-//   (`ride.ts` `bail`, so the debt hears a bail). It is no hit, so Hold does not save it. `net` keeps his mark while a
-//   foe that throws one stands, for the screen.
+//   (`ride.ts` `bail`, so the debt hears a bail). It is no hit, so Hold does not save it. Its mark is his word's number,
+//   which the screen reads off the foes standing (`netMark`), and no count of the line (the T4 verifier's finding 21).
 // - A grab holds until she lands (she can land only on the grabber, so a landing is on him) or he falls.
 // - A Wright's seize puts the trick nearest the top of her discard pile on the exhausted pile, held, until he falls.
 // - Penance is its own hit, `n` for each trick of her turn just ended (`tricksThisTurn`, which her next turn's start
@@ -210,7 +210,15 @@ export function settleFoes(es: EncSim, s: LineState): void {
     for (const x of freed) toDiscard(es, x.uid as CardUid);
     emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "A seized trick goes" : `${freed.length} seized tricks go`} back to her discard pile.`);
   }
-  if (s.net > 0 && !es.enc.enemies.some((e) => saysToLine(es.game, e.enemy, "mark"))) s.net = 0;
+}
+
+/** The net's mark, the largest `mark` a foe standing says in its pattern (0: no foe throws one), for the screen. */
+export function netMark(es: EncSim): number {
+  let most = 0;
+  for (const e of es.enc.enemies)
+    for (const a of enemyDef(es.game.content, e.enemy).pattern.actions)
+      for (const o of flatOps(a.effect)) if (o.op === "mech" && o.id === LINE && o.ev === "mark" && typeof o.n === "number") most = Math.max(most, o.n);
+  return most;
 }
 
 /**
@@ -237,7 +245,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
 }
 
 /** An effect's operations in order, each `if`'s branches in place. */
-function flatOps(ops: readonly unknown[]): { readonly op: string; readonly id?: string; readonly ev?: string }[] {
+function flatOps(ops: readonly unknown[]): { readonly op: string; readonly id?: string; readonly ev?: string; readonly n?: unknown }[] {
   return ops.flatMap((op) => {
     const o = op as { op: string; id?: string; ev?: string; then?: readonly unknown[]; else?: readonly unknown[] };
     return o.op === "if" ? [...flatOps(o.then ?? []), ...flatOps(o.else ?? [])] : [o];
@@ -271,11 +279,9 @@ function rope(es: EncSim, s: LineState, by: EnemyUid | null): void {
   emitMech(es, LINE, FOE_EV.roped, 1, () => (eaten ? "Roped: no grinds next turn." : "Roped: no grinds next turn, and the spot is closed until the roper falls."));
 }
 
-/** The Huntsman's net: his mark at `k`; a riding line of `k` or more bails. */
+/** The Huntsman's net: a riding line of `k` or more bails. */
 function net(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
-  if (k <= 0) return;
-  s.net = k;
-  if (riding(es, s) && lineCount(es, s) >= k) bail(es, s, by);
+  if (k > 0 && riding(es, s) && lineCount(es, s) >= k) bail(es, s, by);
 }
 
 /** A Wright's seize: the `k` tricks nearest the top of her discard pile, held on the exhausted pile until he falls. */

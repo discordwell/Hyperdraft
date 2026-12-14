@@ -102,6 +102,11 @@ describe("the weighing", () => {
     const later = (a: "2" | "3") => t[a].plain + t[a].hard + t[a].boss + DEBT_TUNING.weigh.laterPlain * t[a].plain;
     expect(healthAhead(game3, runAt(game3, 1, STARTER, 2))).toEqual({ before: 4 * t["1"].plain + t["1"].hard, boss: t["1"].boss, later: later("2") + later("3"), fights: 6 });
     expect(healthAhead(game3, runAt(game3, 3, STARTER, 10))).toEqual({ before: 0, boss: t["3"].boss, later: 0, fights: 1 });
+    // Standing on the boss (its fight under way): no boss of this act ahead, and no fight of it; the later acts' still are
+    // (the T4 verifier's finding 16, W05).
+    const atBoss = runAt(game3, 1, STARTER, 10);
+    atBoss.map = { ...atBoss.map!, at: stopId(ROAD.length, 0) };
+    expect(healthAhead(game3, atBoss)).toEqual({ before: 0, boss: 0, later: later("2") + later("3"), fights: 0 });
   });
 
   // sim7.py `weigh(run, g, act, si, 0)` with `R2=on`, on these runs (the T4 debt-hub seat's scratch, simweigh.py):
@@ -169,6 +174,14 @@ describe("the weighing", () => {
     expect(both.includes("speed")).toBe(weighGift(game3, run, r, "speed", 1) > DEBT_TUNING.weigh.margin);
     // The starter at the last Rest takes neither.
     expect(weighedTakes(game3, runAt(game3, 1, STARTER, 10), r, ["speed", "nerve"])).toEqual([]);
+    // With a margin Speed clears alone and not with Nerve owed ahead of it, Nerve is taken and Speed is not (the T4
+    // verifier's finding 16, W11: each gift weighed as the first taken took both).
+    const alone = weighGift(game3, run, r, "speed", 0);
+    const after = weighGift(game3, run, r, "speed", 1);
+    const margin = (alone + after) / 2;
+    expect(weighGift(game3, run, r, "nerve", 0)).toBeGreaterThan(margin);
+    const tight = withTuning({}, game3, { weigh: { ...DEBT_TUNING.weigh, margin } });
+    expect(weighedTakes(tight, run, r, ["speed", "nerve"])).toEqual(["nerve"]);
   });
 
   it("weighs on the map of the fixture game's own act when the run has no map: nothing before the boss", () => {

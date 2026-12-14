@@ -9,8 +9,9 @@
 // `menu`: each gift shown and not taken, `{ name: "Speed", price: "a debt", gives: "1 more energy on a turn your line
 // came through." }`, and Walk on (price "nothing owed"), in the order `debt.offer` gives: `weighed`, the gifts the
 // weighing takes (weigh.ts, best first), then Walk on, then the rest; `always`, every gift before Walk on; `never`,
-// Walk on first. `unasked` (LN318's example) lists the first gift shown alone, with no Walk on, so every harness player
-// takes it: the gods give it, and what she decides is how to meet its debt.
+// Walk on first. `unasked` (LN318's example) lists the first gift shown alone, with no Walk on, as an act the game gives
+// (core `HubOffer.forced`): the board offers nothing else until she has it, so a person cannot walk past it as a harness
+// player never does (the T4 verifier's finding 19). The gods give it, and what she decides is how to meet its debt.
 //
 // `apply`: a gift adds itself and its debt and leaves the menu; Walk on ends the offer, and so does the last gift
 // shown. Nothing else of the run changes: no health, coin or card (promise 13). An offer ended or left is kept in
@@ -110,8 +111,8 @@ function offerAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace): Offe
 /** The offer's answer as the measures keep it (LN322): the act, the gifts shown, and those taken. */
 export const answered = (act: number, o: Offer): DebtRun["offers"][number] => ({ act, shown: o.shown.length, taken: o.taken.length });
 
-function giftOffer(game: Game, g: Gift): HubOffer {
-  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: "a debt", gives: giftGives(game, g) };
+function giftOffer(game: Game, g: Gift, forced = false): HubOffer {
+  return { payload: `${TAKE}${g}`, name: GIFT_NAME[g], price: "a debt", gives: giftGives(game, g), ...(forced ? { forced: true as const } : {}) };
 }
 
 const WALK: HubOffer = { payload: WALK_ON, name: "Walk on", price: "nothing owed" };
@@ -124,7 +125,7 @@ function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): HubOffer[] {
   const gifts = (gs: readonly Gift[]) => gs.map((g) => giftOffer(game, g));
   switch (debtTuning(game).offer) {
     case "unasked":
-      return gifts(left);
+      return left.map((g) => giftOffer(game, g, true));
     case "always":
       return [...gifts(left), WALK];
     case "never":

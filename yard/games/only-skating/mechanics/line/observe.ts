@@ -5,8 +5,9 @@
 // ("Bail: the line of 40 is lost."); and a reader's number now ("(15 now)").
 //
 // Every count the line declares (counts.ts) is on the view, as the screen says it: `line`, `ridden`, `hold`, `held`,
-// and `half` (count `spin`; the screen says it in degrees). No other count is: closing in is Ridden drawn on the foe
-// (13.4), and the bails of the fight are Everybody Falls' to read, in its number now (13.6 declares five counts).
+// `half` (count `spin`; the screen says it in degrees) and `sand`. No other count is: closing in is Ridden drawn on the
+// foe (13.4), the net's mark is the Huntsman's word, read off the foes standing, and the bails of the fight are
+// Everybody Falls' to read, in its number now.
 
 import type { CardUid, EncSim, EnemyState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { cardLabel, defOf, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
@@ -14,6 +15,7 @@ import type { LineState, LineTrick, SpotShape, TrickKind } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { cardLineOf } from "./data.ts";
 import { grabber, landingHalf, landingOf, lineCount, spinTimes, trickWorth } from "./landing.ts";
+import { netMark } from "./foes.ts";
 import { closingFor } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -47,7 +49,7 @@ export type LineView = {
   readonly grabbedBy: string | null;
   readonly roped: boolean;
   readonly whistled: boolean;
-  /** What the sand takes off her next landing, and the net's mark (0: none). */
+  /** What the sand takes off her next landing (count `sand`), and the net's mark, a foe's word (0: no foe throws one). */
   readonly sand: number;
   readonly net: number;
   /** The tricks a Wright holds out of her discard pile: each card's name, and the Wright's. */
@@ -113,7 +115,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     roped: s.roped,
     whistled: s.whistled,
     sand: s.sand,
-    net: s.net,
+    net: netMark(es),
     seized: s.seized.map((x) => ({ card: cardName(es, x.uid), by: foeByUid(es, x.by) ?? "a foe" })),
   };
   return view as unknown as Json;

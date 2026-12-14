@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game, MapRules, MapState, MapStop } from "../../src/index.ts";
 import { LAST_STOP } from "../../src/content.ts";
-import { mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf } from "../../src/run/map.ts";
+import { dealOnEntry, mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { seed } from "../../src/ids.ts";
 import { mkCase, world } from "./world.ts";
@@ -134,6 +134,68 @@ describe("the generator's promises, over many seeds", () => {
       const pool = Object.values(game.content.cases).filter((c) => c.tier === "normal" && c.act === 1).length;
       expect(new Set(fights.slice(0, pool)).size).toBe(Math.min(pool, fights.length));
     }
+  });
+});
+
+/** Every case a road meets twice, over every road of the map (stops bound as the map was made). */
+function roadRepeats(m: MapState): string[] {
+  const byId = new Map(m.stops.map((s) => [s.id, s]));
+  const out: string[] = [];
+  const walk = (s: MapStop, met: ReadonlySet<string>): void => {
+    if (s.case !== null && met.has(s.case)) out.push(`${s.id} holds ${s.case} again`);
+    const now = s.case === null ? met : new Set([...met, s.case]);
+    for (const t of s.to) walk(byId.get(t)!, now);
+  };
+  for (const s of rowOf(m, 0)) walk(s, new Set());
+  return out;
+}
+
+// MapRules.once (only-skating T4 fixer, 2026-12-13; B5.27-map-made): a road meets each fight once in an act where the
+// pool allows. Five plain fights over six rows: a pool dealt row by row comes round again on one road.
+describe("MapRules.once: a road meets each fight once", () => {
+  const pool = ["n1", "n2", "n3", "n4", "n5"].map((x) => mkCase(x));
+  const five = (rules: MapRules): Game => {
+    const g = world({ cases: pool });
+    return { ...g, content: { ...g.content, map: rules } };
+  };
+  const rules: MapRules = { ...RULES, kinds: { ...KINDS, fight: { ...KINDS["fight"]!, does: { does: "fight", tier: "normal", cases: pool.map((c) => c.id) } } }, rows: 6, width: [2, 3], spacing: { first: ["fight"], notTwice: ["elite", "rest", "shop", "study"], from: { fight: 0, elite: 2, rest: 2, shop: 1, study: 1 } } };
+  const seeds = SEEDS.slice(0, 120);
+
+  it("without it a road meets a fight twice on most maps; with it on none, and every map keeps its other promises", () => {
+    const loose = five(rules);
+    expect(seeds.filter((s) => roadRepeats(mapOf(loose, s)).length > 0).length).toBeGreaterThan(seeds.length / 2);
+    const once = five({ ...rules, once: true });
+    for (const s of seeds) {
+      const m = mapOf(once, s);
+      expect(roadRepeats(m), `seed ${s}`).toEqual([]);
+      expect(mapFaults(once, m), `seed ${s}`).toEqual([]);
+    }
+  });
+
+  it("names a road that meets one fight twice", () => {
+    const once = five({ ...rules, once: true });
+    const m = mapOf(once, 1);
+    const a = rowOf(m, 1)[0]!;
+    const b = m.stops.find((x) => x.id === a.to[0])!;
+    const kase = m.stops.find((x) => x.case !== null && x.kind === "fight")!.case;
+    const planted: MapState = { ...m, stops: m.stops.map((x) => (x.id === a.id || x.id === b.id ? { ...x, kind: "fight", case: kase } : x)) };
+    expect(mapFaults(once, planted)).toContain(`${b.id} holds ${kase}, which a road to it has met already`);
+    expect(mapFaults(five(rules), planted).some((f) => f.includes("has met already"))).toBe(false);
+  });
+
+  it("a fight dealt as it is entered from a pool a bound kind shares deals none the road took or holds ahead", () => {
+    const kinds: MapRules["kinds"] = { ...KINDS, fight: { does: { does: "fight", tier: "normal", cases: ["n1", "n2", "n3"].map((x) => mkCase(x).id) }, word: "Fight", weight: 5 }, again: { does: { does: "fight", tier: "normal", cases: ["n1", "n2", "n3"].map((x) => mkCase(x).id) }, word: "Fight", weight: 0, dealt: "entered" } };
+    const g = five({ ...RULES, kinds });
+    const run = initialRun(g, { seed: seed(1), difficulty: "regular" });
+    // A road of three: a fight holding n1, then the stop dealt as entered, then a fight holding n2.
+    const stops: MapStop[] = [
+      { id: "1a", row: 0, col: 0, kind: "fight", case: mkCase("n1").id, to: ["2a"] },
+      { id: "2a", row: 1, col: 0, kind: "again", case: null, to: ["3a"] },
+      { id: "3a", row: 2, col: 0, kind: "fight", case: mkCase("n2").id, to: ["4a"] },
+      { id: "4a", row: 3, col: 0, kind: LAST_STOP, case: null, to: [] },
+    ];
+    const m: MapState = { act: 1, stops, at: "2a", taken: ["1a", "2a"], passed: [] };
+    expect(dealOnEntry(g, run, m, stops[1]!)).toBe(mkCase("n3").id);
   });
 });
 

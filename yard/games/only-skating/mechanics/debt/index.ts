@@ -11,7 +11,8 @@ import { debtAfterDraw, debtCardOp, debtCheck, debtCleared, debtComing, debtDraw
 import { debtHub } from "./hub.ts";
 import { debtCounts, debtNarrate, debtObserve, debtRules, debtTell } from "./observe.ts";
 import { debtCarried, debtRunClose, debtRunInit } from "./run.ts";
-import { DEBT_TUNING } from "./tuning.ts";
+import { lineTuning } from "../line/tuning.ts";
+import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 import { debtRelicWorth, debtValue } from "./value.ts";
 
 export const debt: Mechanic<DebtState, DebtRun> = {
@@ -25,6 +26,8 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   get rules() {
     return debtRules();
   },
+  // The rules as the game's tuning plays them: a fork's arm says its own (the T4 verifier's finding 20).
+  rulesAt: (game) => debtRules(debtTuning(game), lineTuning(game)),
   check: debtCheck,
   init: (es) => debtInit(es),
   run: { init: debtRunInit, close: debtRunClose, carried: debtCarried },

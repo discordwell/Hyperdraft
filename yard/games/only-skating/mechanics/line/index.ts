@@ -17,9 +17,9 @@ import { lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineBeforeBlock, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
-import { LINE_TUNING } from "./tuning.ts";
+import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { lineProgress, lineRelicWorth, lineValue } from "./value.ts";
-import { lineCardText, lineRules } from "./words.ts";
+import { lineCardText, lineRules, rulesAt } from "./words.ts";
 
 export const line: Mechanic<LineState> = {
   id: LINE,
@@ -31,6 +31,8 @@ export const line: Mechanic<LineState> = {
   writes: [LINE, "enemies", "statuses", "block", "hand", "piles", "gold", "energy"],
   tuning: LINE_TUNING,
   rules: lineRules(),
+  // The rules as the game's tuning plays them: a fork's arm says its own (the T4 verifier's finding 20).
+  rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es) => initLine(es),
   hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, turnEnd: lineTurnEnd },

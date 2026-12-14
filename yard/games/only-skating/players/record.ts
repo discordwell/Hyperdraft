@@ -325,7 +325,6 @@ export function neutralState(state: GameState): GameState {
     line.roped = false;
     line.whistled = false;
     line.sand = 0;
-    line.net = 0;
     line.spot = { ...line.spot, open: true, ropedBy: null };
   }
   for (const e of s.screen.enc.enemies) e.block = 0;

@@ -13,7 +13,9 @@ target's number is written here: targets live in `yard/harness/targets.ts`, and 
 name. The owner's 720 is built as given (section 2.3) and did not move in round 2.
 
 Stage T4 (mechanic in text), round 1, 2026-12-13, changed only what its build made untrue. Each such section opens
-with an **As built (T4)** note. T4 changed no number or rule.
+with an **As built (T4)** note. T4 changed no number. Its fixer brought three rules back to this page where the build
+had left it (a landing that fells the grabber carries on, 2.2; *Owe It* and *Cracked Deck* count every gift held, 2.5;
+the unasked gift is given, 2.5) and added three members to core (11.3).
 
 ## On one page
 
@@ -166,7 +168,14 @@ the referee read them again for the decided page.
 
 **As built (T4).** The weighing's table of what each fight is expected to cost, by act and tier, is now below with
 the rule that reads it (LN345). `debt.offer` has a fourth value, `unasked`: LN318's example as given, with its dated
-comment, built as an arm and not as the default.
+comment, built as an arm and not as the default. Played by the run policy on its own drafting (dev seeds 1000 to
+1019), the weighing leaves 92%, 98% and 100% of the gifts shown in Acts 1 to 3, not the share this page reads. Its
+terms hold for that player: measured on the starter's Act 1 fights a free gift saves Nerve 0.37 of a fight, Luck
+0.17, Speed 0.12, Air 0.08 and Grip none, about the table's shares, and owing a bare debt costs under a health a fight.
+Its decks hold no spin (no 720, so every gift's Bailiff comes and a gift taken at the last Rest gives nothing), and by
+Act 2 most runs owe bare debts from foes, each of which makes the next Bailiff dearer. A deck holding a 540, a 360 and
+a Wind Up leaves 77% in Act 1 and 98% and 94% after. T5 reads the share on drafted populations (ask `T4-forks-lift`)
+and sizes the gifts and the Bailiff (LN348).
 
 - **The offer, and walking on (LN321, LN324).** The offer is the risk module's act between fights. It can always be
   left, and leaving it is often right.
@@ -280,6 +289,9 @@ where it bites. No count pays only at one far number: spin pays at every half tu
 **No count the screen does not show (the referee's T8).** Round 1 let every foe's hits grow by 1 each time it
 acted, with no count shown. It did Ridden's job under no name, a player could not explain the number, and it is
 gone. A boss's own growing act is an intent that shows its number (4.1).
+
+**As built (T4).** The lord's sand is a count the screen shows, `sand` (13.6): thrown in their turn, gone with the
+landing it takes from. The Huntsman's net is his word's number, read off the foes standing, and no count.
 
 **Statuses** (chassis behaviours): on a foe, *Rattled* (takes half again from the next landing that reaches it) and
 *Slowed* (its hits a quarter less this turn); on her, *Grabbed* (cannot ride; lands only on the grabber), *Roped* (no
@@ -564,7 +576,10 @@ shows that.
 
 **As built (T4).** `content/map.ts` builds these rows. The story's six follow-ups stand on a kind of their own,
 worded Fight and dealt as she enters, so until she reaches one it shows no party or spot (ask `T4-follow-marks`).
-Every other fight shows both before it is chosen.
+Every other fight shows both before it is chosen. A road meets each fight once in an act (core `MapRules.once`): a
+fight bound as the map is made holds no piece a road to it holds, and a follow-up's stop deals no piece the road has
+met or holds ahead while one may stand there. Where the act's pieces at that row run out, a road meets one again
+(0.8% of roads over 200 seeds, from half before).
 
 **The page is the story's (its 6.3), row by row.** Row 1: the first fight, one of two or three. Row 1.5: home, a
 talk; in Act 1 it is the stash, with the run's opening pick of two things and the one wrapped gift (2.5). Rows 2 to
@@ -618,7 +633,9 @@ Two members are added: `draw` for fork `draw-grows`, and `hooks.afterDraw` for f
 ### 11.2 `debt`, the risk module
 
 **As built (T4).** There is no `energy` member: Speed's energy is `hooks.afterDraw` (LN344, 11.3). `writes` also
-names the hand, energy and arrivals. `debt.offer` has a fourth value, `unasked` (2.5).
+names the hand, energy and arrivals. `debt.offer` has a fourth value, `unasked` (2.5): its one gift is listed alone
+as an act the game gives (core `HubOffer.forced`), so the board offers no way on until she has it. Each module's
+rules follow the game's tuning (`rulesAt`), so a fork's arm says its own rule.
 
 | Member | What it is here |
 |---|---|
@@ -639,8 +656,10 @@ names the hand, energy and arrivals. `debt.offer` has a fourth value, `unasked` 
 
 ### 11.3 What T4 changes in core, and the asks
 
-**As built (T4).** T4 changes nothing in core. Item 1 was a new `energy` member. Core already has `hooks.afterDraw`,
-and Speed uses it (LN344).
+**As built (T4).** Item 1 was a new `energy` member. Core already has `hooks.afterDraw`, and Speed uses it (LN344).
+The fixer added three members to core, each optional and read by no other game: `MapRules.once` (a road meets each
+fight once, 10), `HubOffer.forced` (an act the game gives, 2.5) and `Mechanic.rulesAt` (a module's rules as the
+game's tuning plays them).
 
 The first item needs no work; the rest are filed.
 
@@ -683,7 +702,8 @@ attack is moved into a module, and no landing happens outside a turn's end.
 
 ## 12. What it costs to build
 
-**As built (T4).** No core member: Speed is `debt`'s `hooks.afterDraw` (LN344).
+**As built (T4).** No core member for Speed: it is `debt`'s `hooks.afterDraw` (LN344). Core has three optional
+members the fixer added for faults the build showed (11.3).
 
 Two modules of about 1,250 lines between them (the line about 600, debts about 450 with the weighing, the enemy ops
 about 200). A client of S to M: the line and what it lands for, the spin dial, Ridden, Hold pips full and spent, the
@@ -811,6 +831,7 @@ here.
 | `line` | `held`, "held through" | fight | "Every hit my line held through is a spent pip, and Hang On pays for each." | turn | turn | hurts, turn-end | the line |
 | `line` | `spin`, "spin" | fight | "Every half turn adds a quarter. Land a 720 and it's four times, and the gods let one go." | card | turn | hurts, turn-end; count, turn-end | spin |
 | `debt` | `debts`, "cracks" | fight | "Every crack is a Bailiff at the boss. Until then, getting hit while I owe costs me a card." | card, turn | turn | costs, turn-start; hand, turn-start | debts |
+| `line` | `sand`, "sand" (as built at T4) | fight | "Sand in my wheels takes that much off my next landing." | turn | turn | objective, turn-end | none |
 
 `hold`'s move is on another count (it keeps the line); `held` pays only through *Hang On*; `spin`'s second move is on
 `debts` (a 720 lets one go). The claims are what play must show; `content.counts-explained` and `content.count-twice`
@@ -1123,7 +1144,7 @@ Round 1's table, kept. Round 2 changed five things in it, marked "(round 2)".
 ## 17. Where the judges disagreed, and what was decided
 
 **As built (T4).** The gifts row's "one small core member for Speed" is `debt`'s `hooks.afterDraw`; core gets no
-member (LN344). The offer row's `debt.offer` has a fourth value, `unasked` (2.5). The table is kept as the record.
+member for it (LN344). The offer row's `debt.offer` has a fourth value, `unasked` (2.5). The table is kept as the record.
 
 Round 1's table, kept; the last three rows are round 2's.
 

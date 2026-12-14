@@ -903,6 +903,14 @@ export type MapRules = {
    * it stand, and `mapFaults` names a map that does not. Absent: kinds stand by weight alone.
    */
   readonly counts?: Readonly<Record<StopKind, KindCount>>;
+  /**
+   * A road meets each fight at most once in an act, where the kind's pool allows it (only-skating T4 fixer, 2026-12-13;
+   * B5.27-map-made: its follow-ups' kind dealt a plain piece a stop of the map already held, and a kind's pool, dealt
+   * row by row, came round again on one road): a stop bound as the map is made takes a case of its pool that no stop
+   * with a path to it holds, and `mapFaults` names a road that meets one case twice. Absent: each kind's pool is dealt
+   * row by row, again from the top once it runs out, whatever roads meet.
+   */
+  readonly once?: true;
 };
 
 /**

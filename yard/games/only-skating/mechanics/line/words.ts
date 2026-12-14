@@ -200,7 +200,7 @@ export function rulesAt(t: LineTuning = LINE_TUNING): readonly MechRule[] {
       id: "line.scout",
       text: `Scouting takes the best of the cards you look at: the rarest, then the one that costs most. ${t.scoutTwice === "all" ? "Scouting a second time in a turn takes all 3." : "Scouting a second time in a turn also draws 1 card."}`,
     },
-    { id: "line.marks", text: "Grabbed: you cannot ride, and you land only on the foe that grabbed you. Roped: you cannot play grinds this turn. Whistled: you cannot ride this turn." },
+    { id: "line.marks", text: "Grabbed: you cannot ride, and you can land only on the foe that grabbed you; if it falls, the rest carries on. Roped: you cannot play grinds this turn. Whistled: you cannot ride this turn." },
     { id: "line.hits", text: "A foe's hit grows only when its intent says so. The only other thing that makes a hit bigger is a riding line." },
     { id: "line.first-turn", text: "No rule stops a first-turn win: a line big enough may fell any foe on your first turn, a boss too." },
     { id: "line.no-countdown", text: "Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number." },

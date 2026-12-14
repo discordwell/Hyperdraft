@@ -161,4 +161,7 @@ export const MAP: MapRules = {
   // Every act's page holds a hard fight or three, each reached by more than one road, so a road can choose one (LN325:
   // a part stands behind a hard fight; B5.24-harder-offered).
   counts: { hard: { least: 1, most: 3, ways: 2 } },
+  // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
+  // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
+  once: true,
 };

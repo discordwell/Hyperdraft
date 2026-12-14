@@ -3,7 +3,7 @@
 // its spin (fork step-720's arm through `step720`), Patchwork Deck's quarter on four kinds, Air's quarter on a line
 // that has ridden, less the lord's sand; then the `landed` and `spun` events, in that order (so a screen and the text
 // game say the landing before its hits); then hit on the foe named and carried on through each next foe's Block, left
-// to right (core `dealHit`), only the grabber while she is Grabbed; then the line emptied. `landingOf` is the same
+// to right (core `dealHit`); then the line emptied. While she is Grabbed she names only the grabber (payload.ts). `landingOf` is the same
 // reckoning without a write: what `observe` shows and what the step deals (promise 3).
 //
 // A hit of the landing is an attack, so a Rattled foe takes half again of it (core `computeHit`, the game's takes-more
@@ -13,7 +13,7 @@
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { changeStacks, computeHit, dealHit, defOf, emitMech, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { STATUS, part } from "../../content/keys.ts";
-import { debtOf, debtRunOf, giftSizes, giftWorks } from "../state.ts";
+import { giftSizes, giftWorks, giftsHeld } from "../state.ts";
 import type { Landing, LineCount, LineState, LineTrick, LineTuning } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { cardLineOf } from "./data.ts";
@@ -44,13 +44,14 @@ export function landingHalf(s: LineState): number {
   return s.half + (s.tricks.some((t) => t.kind === "spin") ? s.windUps : 0);
 }
 
-/** The gifts of the gods she holds that work now: let off for good, or owed with no Bailiff standing for them (Owe It, Cracked Deck). */
-export function giftsThatWork(es: EncSim): number {
-  const d = debtOf(es);
-  const r = d ?? debtRunOf(es.run);
-  if (r === null) return 0;
-  const off = new Set((d?.standing ?? []).map((b) => b.debt));
-  return r.free.length + r.owed.filter((x) => x.gift !== null && !off.has(x.id)).length;
+/**
+ * The gifts of the gods she holds (Owe It, "for each gift of the gods you hold"; Cracked Deck, "for each gift of the gods
+ * you hold"): let off for good, or owed with its debt, a gift whose Bailiff stands among them (2.5: while he stands his
+ * gift does not work, and it is hers until he is beaten). The T4 verifier's finding 6: the count left those out, where
+ * the cards' words and the page say hold.
+ */
+export function giftsYouHold(es: EncSim): number {
+  return giftsHeld(es).length;
 }
 
 /** A count of the line as a reader reads it now (types.ts `LineCount`). */
@@ -69,7 +70,7 @@ export function countOf(es: EncSim, s: LineState, count: LineCount): number {
     case "bails":
       return s.bails;
     case "gifts":
-      return giftsThatWork(es);
+      return giftsYouHold(es);
   }
 }
 
@@ -136,8 +137,9 @@ export function land(es: EncSim, s: LineState, foe: number): void {
   emitMech(es, LINE, LINE_EV.landed, hitOn(es, at, left), undefined, { foe: at });
   if (half > 0) emitMech(es, LINE, LINE_EV.spun, half, undefined, { foe: at });
   const held = grabber(es, s);
-  // The named foe first, then the rest standing left to right; while Grabbed, the grabber alone (4.1: land only on him).
-  const order = held !== null ? [at] : [at, ...es.enc.enemies.map((e) => e.uid).filter((u) => u !== at)];
+  // The named foe first, then the rest standing left to right (promise 6). While Grabbed she names only the grabber (the
+  // menu, payload.ts), and if he falls the rest carries on as from any foe (the T4 verifier's finding 18).
+  const order = [at, ...es.enc.enemies.map((e) => e.uid).filter((u) => u !== at)];
   const reached: EnemyUid[] = [];
   for (const uid of order) {
     if (left <= 0 || es.enc.outcome !== null) break;

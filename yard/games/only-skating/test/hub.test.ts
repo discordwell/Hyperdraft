@@ -296,6 +296,25 @@ describe("the gods' offer", () => {
     }
   });
 
+  // The T4 verifier's finding 19 (2026-12-13): the gift was an act like any other, and a person who went on to the next
+  // stop never owed it. Given, it is all the board offers until she has it.
+  it("LN318, LN319: under the unasked arm the board offers nothing but the gods' gift until she has it, so no way on walks past it", () => {
+    const g = tuned({ offer: "unasked" });
+    const legal = (s: GameState) => observe(g, s).legal.map((l) => l.key);
+    for (const row of [STASH, REST]) {
+      const s = boardAt(g, row);
+      expect(menu(g, s).every((o) => o.forced === true)).toBe(true);
+      expect(legal(s), `row ${row}`).toEqual([`mech:${DEBT}:${payloads(g, s)[0]!}`]);
+      const after = take(g, s, payloads(g, s)[0]!);
+      expect(legal(after).length).toBeGreaterThan(0);
+      expect(legal(after).some((k) => k.startsWith(`mech:${DEBT}:`))).toBe(false);
+    }
+    // The weighed offer gives nothing: its gifts and Walk on stand beside the ways on.
+    const w = boardAt(game3, REST);
+    expect(menu(game3, w).some((o) => o.forced === true)).toBe(false);
+    expect(observe(game3, w).legal.some((l) => !l.key.startsWith(`mech:${DEBT}:`))).toBe(true);
+  });
+
   it("keeps each offer's answer for the measures: an ended one as it ends, and one left open as the next fight closes", () => {
     const s = take(game3, take(game3, boardAt(game3, REST), giftsListed(game3, boardAt(game3, REST))[0]!.payload), WALK_ON);
     expect(debtRunOf(s).offers).toEqual([{ act: 1, shown: 2, taken: 1 }]);

@@ -61,7 +61,6 @@ export function ride(es: EncSim, s: LineState): void {
 export function lineTurnStart(es: EncSim, s: LineState): void {
   // This turn's tallies. Last turn's landings have done their work: the grab was freed at the landing (landing.ts
   // `land`), and the Owing's push read them in their turn.
-  s.tricksLastTurn = s.tricksThisTurn;
   s.tricksThisTurn = 0;
   s.spinsThisTurn = 0;
   s.scouted = false;

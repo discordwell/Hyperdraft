@@ -16,7 +16,7 @@ import { bailiffsStanding } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { cardLineOf } from "./data.ts";
-import { giftsThatWork, lineCount, trickWorth } from "./landing.ts";
+import { giftsYouHold, lineCount, trickWorth } from "./landing.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** Scout (section 8): it looks at this many cards on top of the draw pile. */
@@ -40,7 +40,7 @@ function addTrick(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (data.kind !== null && data.kind === s.spot.kind && s.spot.open) adds += t.spotBonus;
   if (first && has(es, "shrine_nose")) adds += t.parts.shrineNose;
   if (first && s.ridden > 0 && has(es, "trench_wheels")) adds += t.parts.trenchWheels;
-  if (has(es, "cracked_deck")) adds += giftsThatWork(es) * t.parts.crackedDeck;
+  if (has(es, "cracked_deck")) adds += giftsYouHold(es) * t.parts.crackedDeck;
   if (has(es, "hook_bearings") && bailiffsStanding(es) > 0) adds += t.parts.hookBearings;
   let half = data.half ?? 0;
   if (data.kind === "spin") {

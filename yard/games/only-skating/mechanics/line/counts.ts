@@ -1,6 +1,7 @@
 // The counts the line keeps on a fight's screen (unit line-value; 13.6; BRIEF 5.33, LN172, LN174, LN177): `line`,
 // `ridden`, `hold`, `held` and `spin`, each with how to read and set it, the sentence from 13.6, what that sentence
-// claims, and its core mechanic ("the line", "spin"; 13.1). The probes stage reads them in play
+// claims, and its core mechanic ("the line", "spin"; 13.1); and `sand`, the lord's mark on her next landing, which the
+// screen shows and no core mechanic owns (the T4 verifier's finding 21: it was a number on the screen with no count). The probes stage reads them in play
 // (`content.counts-explained`, `content.count-twice`); test/counts.test.ts shows each claim on a fight.
 //
 // Each count reads what the screen shows (observe.ts `LineView`): the line's count before spin, readers read now
@@ -30,7 +31,7 @@ export const CORE_MECHANICS = ["the line", "spin"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the line declares, in 13.6's order. */
-export const LINE_COUNT_IDS = ["line", "ridden", "hold", "held", "spin"] as const;
+export const LINE_COUNT_IDS = ["line", "ridden", "hold", "held", "spin", "sand"] as const;
 export type LineCountId = (typeof LINE_COUNT_IDS)[number];
 
 /** A trick a count's `set` adds to the line: plain, held by no card (card uids count from 1). */
@@ -127,5 +128,15 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       },
       mechanic: "spin",
     },
-  ] satisfies readonly (CountDef<LineState> & { readonly id: LineCountId; readonly mechanic: CoreMechanic })[];
+    {
+      id: "sand",
+      name: "sand",
+      on: "fight",
+      read: (_es, s) => s.sand,
+      set: (_es, s, n) => void (s.sand = whole(n)),
+      says: "Sand in my wheels takes that much off my next landing.",
+      // Thrown in their turn, gone with the landing it takes from; taken away, the landing takes more of the fight.
+      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "objective", when: "turn-end" }] },
+    },
+  ] satisfies readonly (CountDef<LineState> & { readonly id: LineCountId; readonly mechanic?: CoreMechanic })[];
 }

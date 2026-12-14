@@ -3,16 +3,18 @@
 // fixture), with the plan's promises 22 (the line's half), 26 (its closing) and 30, and the breaks each example catches.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { changeStacks, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import type { EncSim, EncounterView, EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
+import { changeStacks, cloneState, legalAction, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STATUS } from "../content/keys.ts";
 import { lineEnemyOp, lineHitWords, settleFoes, STRONGBOX, takeLoot } from "../mechanics/line/foes.ts";
 import { line } from "../mechanics/line/index.ts";
-import { lineOf } from "../mechanics/state.ts";
-import type { LineState, LineTrick } from "../mechanics/types.ts";
-import { HIT_FLAGS, LINE_FOE_EVS } from "../mechanics/types.ts";
+import { bringBailiff, debtTurnStart } from "../mechanics/debt/fight.ts";
+import { debt } from "../mechanics/debt/index.ts";
+import { debtOf, lineOf } from "../mechanics/state.ts";
+import type { DebtRun, DebtState, LineState, LineTrick } from "../mechanics/types.ts";
+import { HIT_FLAGS, LINE, LINE_FOE_EVS } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { fixture, foesOn, handUid, plantHand, withLine } from "./helpers/fixture.ts";
 import type { TestFoe } from "./helpers/foes.ts";
@@ -85,7 +87,7 @@ describe("the parties' words to the line", () => {
     let under = plays(G, start("mark"), ["ollie", "brace", "brace"]);
     under = endTurn(G, under, "ride").state;
     expect(lineIn(G, under).tricks.length).toBe(1);
-    expect(lineIn(G, under).net).toBe(10);
+    expect((observe(G, cloneState(under)).screen as EncounterView).mech![LINE] as unknown as { net: number }).toMatchObject({ net: 10 });
 
     let over = plays(G, start("mark"), ["ollie", "ollie", "brace", "brace"]);
     over = edit(G, over, (es) => {
@@ -329,7 +331,7 @@ const DRIVEN: readonly { readonly state: string; readonly foe: TestFoe; readonly
   { state: "Whistled every turn", foe: "whistle", plant: (l) => void (l.whistled = true) },
   { state: "polish every turn", foe: "polish", plant: () => {} },
   { state: "a mending bite", foe: "bite", plant: () => {} },
-  { state: "the net", foe: "mark", plant: (l) => void (l.net = 10) },
+  { state: "the net", foe: "mark", plant: () => {} },
   { state: "the heave", foe: "heave", plant: () => {} },
   { state: "the sand", foe: "sand", plant: (l) => void (l.sand = 6) },
 ];
@@ -349,6 +351,23 @@ function drivenEnds(game: Game): Record<string, End> {
 describe("promise 22: no fight is left that she can neither win nor lose", () => {
   it("promise 22: each driven state of the line (Grabbed, Roped and Whistled every turn, polish every turn, a mending bite, the net, the heave, the sand) ends in a win or a loss inside the turn limit", () => {
     const ends = drivenEnds(G);
+    for (const [state, end] of Object.entries(ends)) expect(["victory", "loss"], state).toContain(end);
+  }, 240_000);
+
+  // The debt's half (the T4 verifier's finding 5, 2026-12-13: the page's row names eight driven states, and no test
+  // planted the debt's three): a Bailiff standing from the first turn, Winded on every turn, and no energy on any turn.
+  it("promise 22: each driven state of the debt (a Bailiff standing, Winded every turn, an empty energy every turn) ends in a win or a loss inside the turn limit", () => {
+    const owingOne = (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: r.nextId, gift: null, from: "card" }], nextId: r.nextId + 1 });
+    const fight = (game: Game, deck: readonly CardKey[] = DRIVEN_DECK) => fightOf(game, testFight("dummy"), deck, { debt: owingOne });
+    const standing = edit(G, fight(G), (es) => void bringBailiff(es, debtOf(es)!, debtOf(es)!.owed[0]!.id));
+    expect(read(G, standing).enc.enemies).toHaveLength(2);
+    const winded: Game = { ...G, rules: { ...G.rules, mechanics: { ...G.rules.mechanics, risk: { ...debt, hooks: { ...debt.hooks, turnStart: (es: EncSim, s: DebtState) => (debtTurnStart(es, s), void (s.winded = true)) } } as unknown as Mechanic } } };
+    const empty: Game = { ...G, content: { ...G.content, economy: { ...G.content.economy, energy: 0 } } };
+    const ends: Record<string, End> = {
+      "a Bailiff standing": playOut(G, standing),
+      "Winded every turn": playOut(winded, fight(winded)),
+      "an empty energy every turn": playOut(empty, fight(empty, [...DRIVEN_DECK, "heelflip", "heelflip"])),
+    };
     for (const [state, end] of Object.entries(ends)) expect(["victory", "loss"], state).toContain(end);
   }, 240_000);
 

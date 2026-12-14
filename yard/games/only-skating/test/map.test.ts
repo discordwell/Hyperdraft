@@ -200,6 +200,59 @@ describe("the fights each kind deals (story 7)", () => {
     expect(dealOnEntry(game, run, { ...map, dealt }, stop)).not.toBe(fight("a1-knees"));
   });
 
+  // B5.27-map-made, the T4 verifier's finding 1 (2026-12-13): 17 of 20 greedy runs fought one fight twice in an act, at a
+  // follow-up's stop that dealt a plain piece a fight of the map held, and where a kind's pool came round again on one
+  // road. Every road of every act is walked, its follow-ups' stops dealt as a run that wins each fight would deal them.
+  it("meets each fight once on a road: no stop holds a case its road met, and a follow-up's stop deals a fresh piece while one may stand there", () => {
+    expect(MAP.once).toBe(true);
+    const twice: string[] = [];
+    for (const [n, a, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      const pool = kindPools(game, a, MAP).get("again")!;
+      const ahead = (id: string): Set<string> => {
+        const out = new Set<string>();
+        const todo = [...byId.get(id)!.to];
+        for (let t = todo.pop(); t !== undefined; t = todo.pop()) {
+          const x = byId.get(t)!;
+          if (x.case !== null) out.add(x.case);
+          todo.push(...x.to);
+        }
+        return out;
+      };
+      const walk = (road: readonly string[]): void => {
+        const at = byId.get(road[road.length - 1]!)!;
+        if (at.kind !== LAST_STOP) {
+          for (const t of at.to) walk([...road, t]);
+          return;
+        }
+        let run = initialRun(game, { seed: seed(n), difficulty: "regular" });
+        let m: MapState = { ...map, taken: [], dealt: {} };
+        const met = new Set<string>();
+        // Pieces a follow-up's stop dealt with none fresh that may stand there: the act's pieces at its row are all met or
+        // ahead, so the road meets one again where the pool runs out, and nowhere else.
+        const forced = new Set<string>();
+        for (const id of road.slice(0, -1)) {
+          const s = byId.get(id)!;
+          m = { ...m, at: id, taken: [...m.taken, id] };
+          let c = s.case;
+          if (s.kind === "again") {
+            c = dealOnEntry(game, run, m, s)!;
+            m = { ...m, dealt: { ...m.dealt, [id]: c } };
+            const later = ahead(id);
+            const fresh = pool.filter((x) => (OWN_ROWS[x] ?? 0) <= s.row && (FOLLOWS[x] === undefined || run.closed.includes(FOLLOWS[x]!)) && !met.has(x) && !later.has(x));
+            if ((met.has(c) || later.has(c)) && fresh.length > 0) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} deals ${c}, and ${fresh[0]} was fresh`);
+            if (fresh.length === 0) forced.add(c);
+          } else if (c !== null && met.has(c) && !forced.has(c)) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} holds ${c} again`);
+          if (c === null) continue;
+          met.add(c);
+          run = { ...run, closed: [...run.closed, c] };
+        }
+      };
+      for (const s of rowOf(map, 0)) walk([s.id]);
+    }
+    expect(twice.slice(0, 5)).toEqual([]);
+  });
+
   it("stands each piece no lower than its own row, the story's row for it", () => {
     for (const [k, p] of Object.entries(page)) {
       if (FIGHTS[k]!.first) continue;

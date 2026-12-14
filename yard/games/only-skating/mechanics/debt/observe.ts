@@ -7,7 +7,7 @@ import type { CountDef, EncSim, Json, MechEvent, MechRule, Words } from "../../.
 import { story } from "../../bible/story.ts";
 import { LINE_TUNING } from "../line/tuning.ts";
 import { giftWorks } from "../state.ts";
-import type { DebtState, Gift } from "../types.ts";
+import type { DebtState, DebtTuning, Gift, LineTuning } from "../types.ts";
 import { DEBT, DEBT_EV, GIFTS } from "../types.ts";
 import { GIFT_NAMES, bailiffSize, openDebt, refreshDues } from "./fight.ts";
 import { DEBT_TUNING } from "./tuning.ts";
@@ -139,14 +139,17 @@ export function debtCounts(): readonly CountDef<DebtState>[] {
 
 const acts = (xs: readonly number[]): string => `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`;
 
-export function debtRules(): readonly MechRule[] {
-  const t = DEBT_TUNING;
-  const seven20 = LINE_TUNING.seven20;
+export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_TUNING): readonly MechRule[] {
+  const seven20 = line.seven20;
   const half = t.bailiff.perOwed === 0.5 ? "half again" : `${t.bailiff.perOwed * 100}% more`;
+  const sized = (xs: readonly number[]): number[] => xs.map((x) => Math.round((x * t.bailiff.scale) / 100));
   return [
     {
       id: "debt.gift",
-      text: "At Act 1's stash and at every Rest the dark gods offer gifts. A gift works from the moment it is taken, and each one is a debt: a crack in your board. Nothing is taken at the gift, and you can always walk on.",
+      text:
+        t.offer === "unasked"
+          ? "At Act 1's stash and at every Rest the dark gods give you a gift, asked or not. A gift works from the moment it is given, and each one is a debt: a crack in your board. Nothing is taken at the gift."
+          : "At Act 1's stash and at every Rest the dark gods offer gifts. A gift works from the moment it is taken, and each one is a debt: a crack in your board. Nothing is taken at the gift, and you can always walk on.",
     },
     {
       id: "debt.breath",
@@ -162,7 +165,7 @@ export function debtRules(): readonly MechRule[] {
     },
     {
       id: "debt.bailiff",
-      text: `A Bailiff has ${acts(t.bailiff.hp)} health and hits for ${acts(t.bailiff.hit)} in Acts 1, 2 and 3, both ${half} for each other debt you owe as he comes in. While he stands, his gift does not work and you are Winded. Beaten, he takes his gift with him and the debt is paid.`,
+      text: `A Bailiff has ${acts(sized(t.bailiff.hp))} health and hits for ${acts(sized(t.bailiff.hit))} in Acts 1, 2 and 3, both ${half} for each other debt you owe as he comes in. While he stands, his gift does not work and you are Winded. Beaten, he takes his gift with him and the debt is paid.`,
     },
     {
       id: "debt.720",
