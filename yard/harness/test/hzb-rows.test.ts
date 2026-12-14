@@ -12,6 +12,8 @@ import farStronger from "../checks/bold/far-stronger.check.ts";
 import noCruise from "../checks/balance/no-cruise.check.ts";
 import carries from "../plants/balance/pick-carries-run.plant.ts";
 import card from "../plants/bold/far-stronger-card.plant.ts";
+import dudCensus from "../checks/content/dud-census.check.ts";
+import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { centre } from "../../packages/discover/test/fixtures/strength.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,6 +33,27 @@ describe("the rows brief 5.46 narrowed", () => {
     expect(row("LN380").holder).toEqual({ kind: "check", id: "balance.no-cruise" });
     expect(row("LN70").holder).toEqual({ kind: "check", id: "bold.far-stronger" });
     for (const id of ["B5.21-one-way-board", "LN379"]) expect(row(id).holder).toEqual({ kind: "pending", unit: "harness", then: "check:gate:screen.harder-way" });
+  });
+
+  // LN378: a reading kept from an earlier content after a fix round is never shown as fresh.
+  it("names the content a kept census reading was read on in the fault it raises", async () => {
+    const root = mkdtempSync(join(tmpdir(), "yard-hzb-"));
+    try {
+      const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null };
+      const stub = await loadGame("stub");
+      const { rewardPool, packStamped } = await import("../../packages/discover/src/index.ts");
+      const dud = rewardPool(stub)[0]!;
+      const r = await soundCensus(stub, "stub", (c) => (c === dud ? { pay: -0.35 } : null));
+      const kept = r.arms.map((a) => ({ ...a, read: a.arm.added.includes(dud) ? { on: "0123456789abcdef", at: "2026-12-13T10:00:00.000Z" } : { on: r.contentHash, at: "2026-12-14T10:00:00.000Z" } }));
+      const making = { version: 1, mode: "changed", whyAll: null, made: [], stood: [], sample: null, replay: null, lines: ["census: 2 of 2 arms kept"] };
+      const v = await dudCensus.run(stub, plantLab(ctx, "content.dud-card", "census", { ...r, arms: packStamped(kept), making }));
+      const f = v.faults!.filter((x) => x.code === "content.dud-card");
+      expect(f.length).toBeGreaterThan(0);
+      for (const x of f) expect(x.message).toContain("(read on content 0123456789abcdef of 2026-12-13, kept: what it rests on did not change past the measure's noise)");
+      expect(v.evidence).toContain("census: 2 of 2 arms kept");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("fails a card that wins the run by itself and lists a card far stronger than the rest, failing nothing", async () => {

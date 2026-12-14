@@ -47,12 +47,17 @@ const check: Check = {
     const cmd = labCommand(ctx, "census");
     const first = j?.players[0];
     if (j !== null && first !== undefined) {
+      // A reading kept from an earlier content says so (changed-only measures, LN378): never shown as fresh.
+      const standing = (player: string, card: string): string => {
+        const a = m!.arms.find((x) => x.arm.id === `${player}:card:${card}`);
+        return a?.read === undefined || a.read.on === m!.contentHash ? "" : ` (read on content ${a.read.on}${a.read.at === "" ? "" : ` of ${a.read.at.slice(0, 10)}`}, kept: what it rests on did not change past the measure's noise)`;
+      };
       for (const c of j.duds) {
         const why = whyOf(c);
         faults.push({
           code: "content.dud-card",
           path: c.card,
-          message: `${c.name} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), ${c.grown === null ? "not read in a grown deck" : `and ${est(c.grown)} in the deck the census's table drafter grows through the run`}, not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
+          message: `${c.name}${standing(c.player, c.card)} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), ${c.grown === null ? "not read in a grown deck" : `and ${est(c.grown)} in the deck the census's table drafter grows through the run`}, not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
           row: ROW,
           fix: `retune ${c.name} from its cause (LN85): ${causeOf(c)}. Keep the card and the round: never drop it or redo the round for it. Then run ${cmd} again`,
         });
@@ -103,7 +108,7 @@ const check: Check = {
       stamp: labStamp(ctx, m),
       faults,
       entries: (j?.flips ?? []).map((f) => ({ path: f.card })),
-      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, ...(losing === null ? [] : [losing]), trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
+      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, ...(m?.making?.lines ?? []), ...(losing === null ? [] : [losing]), trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
     };
   },
 };

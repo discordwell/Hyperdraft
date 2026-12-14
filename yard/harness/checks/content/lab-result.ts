@@ -84,11 +84,11 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
   let r: T;
   try {
     r = JSON.parse(readFileSync(file, "utf8")) as T;
-    // The census and the growth measure keep each arm's runs packed as rows of numbers.
+    // The census and the growth measure keep each arm's runs packed as rows of numbers, each with its stamps.
     const arms = (r as { readonly arms?: unknown }).arms;
     if (Array.isArray(arms)) {
-      const { unpackArms } = await import("../../../packages/discover/src/census.ts");
-      r = { ...r, arms: unpackArms(arms) };
+      const { unpackStamped } = await import("../../../packages/discover/src/arm-standing.ts");
+      r = { ...r, arms: unpackStamped(arms) };
     }
   } catch (e) {
     fault(`content.no-${tool}`, `the ${tool} result does not parse: ${e instanceof Error ? e.message : String(e)}`, `run it again: ${cmd}`);
