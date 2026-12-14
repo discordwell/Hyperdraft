@@ -8,9 +8,10 @@
 // - an engine change plays every arm again and says why;
 // - an arm standing on changed shared content is shown with the content it was read on, never as fresh.
 
-import { describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
-import { ArmStander, Pool, censusAgainst, contentParts, judgeCensus, knownGame, measureCensus, renderCensus, sampleRead } from "../src/index.ts";
+import { ArmStander, Pool, censusAgainst, contentParts, judgeCensus, measureCensus, renderCensus, sampleRead } from "../src/index.ts";
 import type { ArmStanding, CensusMeasured, MakeMode, StampedArm } from "../src/index.ts";
 import { after } from "./fixtures/round.ts";
 import type { Round } from "./fixtures/round.ts";
@@ -21,11 +22,20 @@ const RUNS = 6;
 
 type Census = CensusMeasured & { readonly arms: readonly StampedArm[] };
 
-/** The census of the pack after `round` (null: as it was), keeping what `was` holds by `mode`; `engine` stands in for the engine's hash. */
+/** The pack's module: the same reference for every round, as a game's own is, read by each census's own worker thread. */
+const ref = { module: fileURLToPath(new URL("./fixtures/round.ts", import.meta.url)), export: "game" };
+afterAll(() => void delete process.env["YARD_HZ_ROUND"]);
+
+/**
+ * The census of the pack after `round` (null: as it was), keeping what `was` holds by `mode`; `engine` stands in for the
+ * engine's hash. One worker thread a census, started after the round is named, so its runs are the round's: a thread
+ * keeps the first game it loads under a reference (census.ts), and a census on this thread would play the first round's
+ * pack for every round.
+ */
 async function census(round: Round | null, was: Census | null, mode: MakeMode = "changed", engine = "e1"): Promise<Census> {
   const game: Game = after(round);
-  const ref = { module: "test:round", export: "game" };
-  knownGame(ref, game);
+  if (round === null) delete process.env["YARD_HZ_ROUND"];
+  else process.env["YARD_HZ_ROUND"] = round;
   const parts = contentParts(game);
   const standing: ArmStanding = {
     tool: "census",
@@ -38,8 +48,9 @@ async function census(round: Round | null, was: Census | null, mode: MakeMode = 
     now: "2026-12-14T12:00:00.000Z",
   };
   const stand = new ArmStander(standing);
-  const pool = new Pool(0);
+  const pool = new Pool(1);
   const arms = await measureCensus({ pool, ref, game, difficulty: "hard", players, cards: CARDS, runs: RUNS, seedPool: "dev", from: 0, per: 3, engine: [], payLine: 0, stand, log: () => {} });
+  await pool.close();
   return { tool: "discover:census", game: "round", contentHash: parts.hash, engineHash: engine, playerHash: "p1", difficulty: "hard", players, seeds: { pool: "dev", from: 0, runs: RUNS }, starter: [], deck: [], cards: CARDS.map((c) => ({ card: c, name: c })), engine: [], arms, spent: { runs: 0, threadHours: 0 }, making: stand.making("arm") };
 }
 

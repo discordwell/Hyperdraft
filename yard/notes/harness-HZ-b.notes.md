@@ -108,3 +108,16 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
   timeout, 24 of 24 alone on the Mac; research.test.ts 7: the research tools' Python on the box); intake and stop
   (bind.test.ts a 10 s hook timeout, 13 of 13 alone on the Mac; stop story.test.ts: an art run's pictures); art check
   tests (pictures, LFS pointers on the box). Story and art tool steps passed run again alone.
+
+## A test that read one round for every round (found 2026-12-14, mended)
+
+- standing.test.ts played every round's census on this thread under one reference; census.ts keeps the first game a
+  thread loads under a reference, so every census played the first round's pack: the decisions (made, kept) were
+  right, being read from the stamps, but "a kept arm is what a fresh census plays" compared the first pack with itself,
+  and every paired sample read a shift of 0. Found by a scratch read of the sample on the starter and foe rounds (both
+  0.000). Mended: each census in its own worker thread, the round named before it starts (as fight-standing.test.ts
+  already did). The bin-level read on the box (step 2) ran each census in its own process and is not touched by it.
+- Theory for the sample on the probe pack, 40 runs an arm (packages/discover/test/fixtures/sample-read.ts), before
+  running: the starter round (Strike hits 7) re-deals nearly every run; on 30 runs a reading's shift has about twice
+  the spread of the measure's own interval, so the sample reads moved and every shared arm is made again. The foe round
+  (the boss's foe +10 health) changes runs only from the boss on: moved too, less surely. The rename: 0, they stand.
