@@ -512,9 +512,10 @@ def _otc_behemoth_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             and CardType.FIN_TRADER in o.characteristics.types
         )
         if attacking_count == 1:
-            # Mark opponents as order-locked this turn
+            # The turn manager refuses the opponent's Orders this turn
+            # (FinanceTurnManager._order_refusal).
             for opp_id in _get_opponent_ids(obj, state):
-                state.turn_data[f"fin_order_locked_{opp_id}"] = True
+                state.turn_data[f"fin_orders_locked_{opp_id}"] = obj.name
         return []
 
     return [
@@ -1361,7 +1362,8 @@ def _lit_market_decoy_resolve(event: Event, state: GameState) -> list[Event]:
     controller = event.payload.get("controller") or event.controller
     if not controller:
         return []
-    # Grant permission to play one Dark Pool Order for free this turn
+    # One Dark Pool Order staged this turn costs 0
+    # (FinanceTurnManager._price); staging it clears the flag.
     state.turn_data[f"fin_free_dark_pool_{controller}"] = True
     return [Event(
         type=EventType.DRAW,

@@ -429,12 +429,24 @@ def test_retail_flow_chaser_no_alpha_multi():
     assert not pt_mods, f"Multi-attack: no alpha; got {len(pt_mods)} PT_MODIFICATION"
 
 
+def _order_refusal(game, player_id: str):
+    """Why the turn manager refuses ``player_id`` playing an Order now."""
+    order = game.create_object(
+        name="Probe Order", owner_id=player_id, zone=ZoneType.HAND,
+        characteristics=Characteristics(types={CardType.FIN_ORDER}, mana_cost="{0}"),
+        card_def=CardDefinition(name="Probe Order", mana_cost="{0}", domain="FINA", text="",
+                                characteristics=Characteristics(types={CardType.FIN_ORDER}, mana_cost="{0}")),
+    )
+    return game.turn_manager._play_cost(player_id, order.id)[1]
+
+
 def test_spoofing_algo_alpha_strike_solo():
-    """Spoofing Algo: solo attack sets fin_orders_suppressed for opponent."""
+    """Spoofing Algo: "When this attacks alone, opponent cannot play Orders until Market Close." """
     game, p1, p2 = _make_game()
     obj = _place(game, p1.id, SPOOFING_ALGO)
+    assert _order_refusal(game, p2.id) is None
     _fire_attack(game, obj)
-    assert game.state.turn_data.get(f"fin_orders_suppressed_{p2.id}") is True
+    assert _order_refusal(game, p2.id) == "Spoofing Algo stops your Orders until Market Close"
 
 
 def test_front_running_algo_alpha_strike_solo():
@@ -1078,7 +1090,7 @@ def test_otc_behemoth_attack_alone_locks_opponents_orders():
     game, p1, p2 = _make_game()
     obj = _place(game, p1.id, OTC_BEHEMOTH)
     _fire_attack(game, obj)
-    assert game.state.turn_data.get(f"fin_order_locked_{p2.id}")
+    assert _order_refusal(game, p2.id) == "OTC Behemoth stops your Orders until Market Close"
 
 
 def test_internalized_flow_monster_etb_leverage_3():

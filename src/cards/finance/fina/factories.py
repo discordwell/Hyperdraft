@@ -98,12 +98,16 @@ def make_order(
     setup_interceptors: Optional[SetupFn] = None,
     dark_pool: bool = False,
     dark_pool_consumer: bool = False,
+    counters: frozenset[CardType] = frozenset(),
 ) -> CardDefinition:
-    """An Order. ``dark_pool_consumer`` cannot be cast while the Dark Pool slot is empty."""
+    """An Order. ``dark_pool_consumer`` cannot be cast while the Dark Pool slot
+    is empty. ``counters`` names the card types a counter counters: it is cast
+    only in response to one of them (``FinanceTurnManager._order_refusal``)."""
     cd = _card(name, cost, CardType.FIN_ORDER, text=text, rarity=rarity,
                resolve=resolve, setup_interceptors=setup_interceptors)
     cd._dark_pool = dark_pool
     cd._dark_pool_consumer = dark_pool_consumer
+    cd._counters = frozenset(counters)
     return cd
 
 

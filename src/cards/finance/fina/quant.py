@@ -830,6 +830,7 @@ INFORMATION_RATIO_ENFORCER = make_order(
     text="Counter target Order or Strategy unless its controller pays {2}.",
     rarity="uncommon",
     resolve=_information_ratio_enforcer_resolve,
+    counters=frozenset({CardType.FIN_ORDER, CardType.FIN_STRATEGY}),
 )
 
 
@@ -1018,6 +1019,7 @@ REGIME_CHANGE_DETECTION = make_order(
     text="Counter target Strategy.",
     rarity="uncommon",
     resolve=_regime_change_detection_resolve,
+    counters=frozenset({CardType.FIN_STRATEGY}),
 )
 
 

@@ -212,12 +212,11 @@ def _spoofing_algo_setup(obj: GameObject, state: GameState) -> list[Interceptor]
     def attack_fn(event: Event, state: GameState) -> list[Event]:
         evts = _alpha_strike_bonus(obj, state)
         if _count_attacking_traders(obj.controller, state) == 1:
-            # Mark a turn_data flag that the opponent's Order play is suppressed.
-            # The turn manager reads 'fin_orders_suppressed_<player_id>' to enforce.
+            # The turn manager refuses the opponent's Orders this turn
+            # (FinanceTurnManager._order_refusal).
             for pid in state.players:
                 if pid != obj.controller:
-                    key = f"fin_orders_suppressed_{pid}"
-                    state.turn_data[key] = True
+                    state.turn_data[f"fin_orders_locked_{pid}"] = obj.name
         return evts
 
     return [make_attack_trigger(obj, attack_fn)]
@@ -1019,6 +1018,7 @@ EXECUTION_GLITCH = make_order(
     text="Counter target Order.",
     resolve=_execution_glitch_resolve,
     rarity="uncommon",
+    counters=frozenset({CardType.FIN_ORDER}),
 )
 
 

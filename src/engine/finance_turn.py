@@ -16,9 +16,10 @@ Five-phase turn structure for the Finance TCG:
 Every phase emits ``PHASE_START`` / ``PHASE_END`` events with payload
 ``{"phase": "<name>", "player": <id>}`` so card triggers can hook them.
 
-Orders (FIN_ORDER) can be played at instant speed during the opponent's
-Research, Trading Session, Settlement, and Market Close phases, and during
-your own Pre-Market, Research, and Market Close phases.
+Cards are played in their controller's Trading Session and Settlement. An
+Order can also be cast in response to an Order or Strategy the opponent casts
+(``_run_priority_loop``); ``_order_refusal`` holds the rest of the Order
+timing, and ``_price`` is what a play and a response both cost.
 
 Primary pattern: HearthstoneTurnManager (hearthstone_turn.py).
 Secondary pattern: DepthsTurnManager (depths_turn.py).
@@ -753,8 +754,9 @@ class FinanceTurnManager(TurnManager):
         """The Liquidity a play costs, or why it is refused. Changes nothing.
 
         Checked in this order: the card exists and is in the player's hand,
-        Liquidity covers the cost, a Dark Pool consumer finds a staged Order,
-        and the card's ``cast_prerequisite`` holds.
+        the Order timing allows it (``_order_refusal``), Liquidity covers its
+        price (``_price``), a Dark Pool consumer finds a staged Order, and the
+        card's ``cast_prerequisite`` holds.
         """
         obj = self.state.objects.get(card_id) if card_id else None
         if obj is None:
@@ -767,35 +769,12 @@ class FinanceTurnManager(TurnManager):
         if not self._card_is_in_player_hand(player_id, card_id):
             return None, f"{obj.name} is not in your hand"
 
-        # Compute mana cost (simple numeric extraction — finance uses {N}).
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            nums = re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in nums)
+        # A play is made with the stack empty, so a counter has nothing to counter.
+        refusal = self._order_refusal(player_id, obj, top=None)
+        if refusal is not None:
+            return None, refusal
 
-        # Dynamic cost override.
-        if (
-            getattr(obj, "card_def", None) is not None
-            and hasattr(obj.card_def, "dynamic_cost")
-            and obj.card_def.dynamic_cost
-        ):
-            cost = obj.card_def.dynamic_cost(obj, self.state)
-
-        # Cost modifiers (discount effects).
-        for mod in getattr(player, "cost_modifiers", []):
-            if mod.get("amount"):
-                cost = max(0, cost + mod["amount"])
-
-        # bug #28: apply registered QUERY_COST cost-reduction interceptors
-        # (e.g. Dark Flow Engine "Dark Pool Orders cost {1} less"). Without this
-        # call, those interceptors are registered but never consulted.
-        from .cost_query import get_effective_mana_cost as _gemc
-        from .mana import ManaCost as _ManaCost
-        base = _ManaCost(generic=cost)
-        reduced = _gemc(obj, player_id, self.state, base_cost=base)
-        cost = max(0, reduced.generic)
-
-        # Liquidity check.
+        cost = self._price(player_id, obj)
         if player.mana_crystals_available < cost:
             return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
 
@@ -814,6 +793,61 @@ class FinanceTurnManager(TurnManager):
                 return None, f"{obj.name} cannot be played now"
 
         return cost, None
+
+    def _price(self, player_id: str, obj) -> int:
+        """What ``obj`` costs ``player_id`` now, as a play or as a response.
+
+        The printed cost, or the card's ``dynamic_cost``; then the player's
+        cost modifiers; then the QUERY_COST reductions (Dark Flow Engine).
+        A Dark Pool Order costs 0 while Lit-Market Decoy's
+        ``fin_free_dark_pool_<player>`` is set this turn.
+        """
+        from .cost_query import get_effective_mana_cost
+        from .mana import ManaCost
+
+        card_def = obj.card_def
+        if (
+            card_def is not None
+            and getattr(card_def, "_dark_pool", False)
+            and self.state.turn_data.get(f"fin_free_dark_pool_{player_id}")
+        ):
+            return 0
+        cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
+        if card_def is not None and getattr(card_def, "dynamic_cost", None):
+            cost = card_def.dynamic_cost(obj, self.state)
+        for mod in getattr(self.state.players[player_id], "cost_modifiers", []):
+            if mod.get("amount"):
+                cost = max(0, cost + mod["amount"])
+        reduced = get_effective_mana_cost(obj, player_id, self.state, base_cost=ManaCost(generic=cost))
+        return max(0, reduced.generic)
+
+    def _order_refusal(self, player_id: str, obj, top) -> Optional[str]:
+        """Why the Order timing refuses ``obj`` now, or None (PLAN §3.6).
+
+        An Order is played in its controller's Trading Session or Settlement,
+        or cast in response to the Order or Strategy on top of the stack
+        (``top``, None for a play). Beyond that:
+        - "opponent cannot play Orders" (Spoofing Algo, OTC Behemoth) refuses
+          every Order of the locked player this turn;
+        - a counter needs a card of the kind it counters on top of the stack.
+        """
+        if CardType.FIN_ORDER not in obj.characteristics.types:
+            return None
+        locked_by = self.state.turn_data.get(f"fin_orders_locked_{player_id}")
+        if locked_by:
+            return f"{locked_by} stops your Orders until Market Close"
+        counters = getattr(obj.card_def, "_counters", None)
+        if counters:
+            if top is None:
+                return "Nothing to counter"
+            top_obj = self.state.objects.get(top.card_id)
+            if top_obj is None or not (top_obj.characteristics.types & counters):
+                kinds = " or ".join(
+                    _TYPE_NAMES[t] for t in (CardType.FIN_ORDER, CardType.FIN_STRATEGY) if t in counters
+                )
+                article = "an" if kinds.startswith("O") else "a"
+                return f"{obj.name} counters {article} {kinds}"
+        return None
 
     async def _play_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> list[Event]:
         """Play ``card_id``, which ``_play_cost`` accepted at ``cost``."""
@@ -931,6 +965,8 @@ class FinanceTurnManager(TurnManager):
                 # Track DP play count (used by Liquidity Event etc.)
                 key = f"fin_dp_played_{player_id}"
                 self.state.turn_data[key] = self.state.turn_data.get(key, 0) + 1
+                # Lit-Market Decoy's free Dark Pool Order is used.
+                self.state.turn_data.pop(f"fin_free_dark_pool_{player_id}", None)
                 # No graveyard event for staged DP Orders — they leave the slot
                 # only when the system interceptor fires FIN_MARKET_EVENT.
             else:
@@ -1069,8 +1105,8 @@ class FinanceTurnManager(TurnManager):
         return None
 
     def _response_cost(self, player_id: str, card_id: str) -> tuple[int, None] | tuple[None, str]:
-        """The Liquidity a responding Order costs, or why it cannot be cast.
-        Changes nothing."""
+        """The Liquidity a responding Order costs (``_price``, as a play's),
+        or why it cannot be cast now. Changes nothing."""
         obj = self.state.objects.get(card_id)
         if obj is None:
             return None, "Choose an Order to respond with"
@@ -1086,44 +1122,19 @@ class FinanceTurnManager(TurnManager):
         if CardType.FIN_ORDER not in card_types:
             return None, f"{obj.name} is not an Order"
 
-        # Compute cost (same path as _play_card_action).
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            nums = re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in nums)
-        if (
-            getattr(obj, "card_def", None) is not None
-            and hasattr(obj.card_def, "dynamic_cost")
-            and obj.card_def.dynamic_cost
-        ):
-            cost = obj.card_def.dynamic_cost(obj, self.state)
-        for mod in getattr(player, "cost_modifiers", []):
-            if mod.get("amount"):
-                cost = max(0, cost + mod["amount"])
-        if player.mana_crystals_available < cost:
-            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
-
+        # Dark Pool Orders stage face-down; they do not go on the stack.
         card_def = getattr(obj, "card_def", None)
-        # Dark Pool Orders cannot be played as responses (they stage,
-        # they don't resolve). Skip for now — stack semantics don't fit.
         if card_def and getattr(card_def, "_dark_pool", False):
             return None, f"{obj.name} is a Dark Pool Order and cannot respond"
 
-        return cost, None
-
-    async def _cast_response_to_stack(
-        self,
-        player_id: str,
-        card_id: str,
-        targets: list,
-    ) -> list[Event]:
-        """Cast a responding Order onto the stack. Mirrors the cost-pay
-        and FIN_PLAY_CARD emission of ``_play_card_action`` for spells.
-        A response that cannot be cast returns no events."""
-        cost, refusal = self._response_cost(player_id, card_id)
+        refusal = self._order_refusal(player_id, obj, top=self.fin_stack.peek())
         if refusal is not None:
-            return []
-        return self._cast_response_paid(player_id, card_id, targets, cost)
+            return None, refusal
+
+        cost = self._price(player_id, obj)
+        if player.mana_crystals_available < cost:
+            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
+        return cost, None
 
     def _cast_response_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> list[Event]:
         """Cast ``card_id``, which ``_response_cost`` accepted at ``cost``."""
