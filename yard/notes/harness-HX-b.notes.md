@@ -104,3 +104,14 @@ What I will not do in discover for gap 2: ssh, rsync, the config file, the job's
   plain runs saw no card raise it, met it seldom, or saw it show too little, whatever the turn did (counts-read.ts);
   a boss's own count declares CountDef.standsIn and is listed apart when no run met it; the ruling on a move past the
   next turn's start is written in counts-explained.check.ts. Tests in harness/test/counts-reading.test.ts.
+
+- 2026-12-14 06:20 More asks: T3-hub-refuse (core HubActs.leave; the run policy takes a leavable offer only where the
+  module's worth is above 0, the lookahead weighs each against leaving; packages/sim/test/hub-leave.test.ts red on the
+  old policy, green now); T4-l62-probe-heat (the contract probe walks two runs whose defining counts are raised above
+  their start; mechanic-contract.test.ts red on the old check); T5-run-blind (core Mechanic.cardWorth, weighed by the
+  policy; growth-use untrusted without a reading). The empty-turn probe after the mend: 60 runs, 1,183 turns, 4 turns
+  ending empty with plays in hand (was 28), 0 beaten by a 5x search (was 1).
+- THEORY for delve's Temper before its cruise reading (census of delve_temper, delve_drive, delve_fold by the strongest
+  player, 100 Hard runs an arm, on the box): Temper, taken first with no card after it, wins 75% or more and its
+  later fights cost a third or less of the starter's climb: named. Drive Home lifts the runs (its work is 30% of the
+  starter's damage) and its later fights climb as the starter's: not named. Raise the Fold: not named.
