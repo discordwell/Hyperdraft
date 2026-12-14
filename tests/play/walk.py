@@ -28,6 +28,14 @@ the server needs set while the walk runs (``running``). An offer goes to ``/acti
 ``"choice"``, the body ``{"choice_id", "player_id", "selected"}``, one offer per answer the client
 would send). The person's ``player_id`` is in every body.
 
+How the walk waits: ``/start`` runs as a task beside the walk, because the transport answers a request
+only once its background task is done, and in most games that task runs the game loop until the game
+ends. The walk yields to it until it has ended (Cats, Clankers, SCP: requests drive the game) or the
+session waits on the person (a pending action, choice or mulligan future); a game's ``settle`` then
+returns once the person decides again, for SCP by awaiting the bot turn End Turn leaves running. A loop
+still running at the end is cancelled. In a game whose loop ends inside ``/start``'s task, that task
+archives the finished match's replay under ``storage/replays``: its ``running`` turns that off.
+
 The corpus
 ----------
 ``tests/fixtures/corpus/<game>/seed-<n>.json.gz`` holds every client state the person was sent in the
@@ -89,6 +97,9 @@ GENERIC_REFUSALS = (
     "Not allowed",
     "Error",
 )
+
+# A guard against a hang only: how long /start may take to set the game up or to wait on the person.
+START_TIMEOUT_S = 120.0
 
 FAULT_KINDS = ("refused_offer", "accepted_disabled", "reasonless_refusal", "refusal_changed_state",
                "no_change", "exception", "stuck", "no_end")
@@ -198,6 +209,7 @@ class _Walk:
         self.person = ""
         self.step = 0
         self.offer: Optional[Offer] = None  # the offer whose request or wait is under way
+        self.start_task: Optional[asyncio.Task] = None
         self.states: list[dict] = []
         self.ids: dict[str, None] = {}
 
@@ -245,6 +257,14 @@ class _Walk:
                              offer)
         if self.session is not None and self.session.is_finished and not self.session.game.is_game_over():
             raise self.fault("exception", "the session finished while its game is not over", offer)
+        task = self.start_task
+        if task is not None and task.done() and not task.cancelled():
+            if task.exception() is not None:
+                exc = task.exception()
+                raise self.fault("exception", f"POST /start raised {type(exc).__name__}: {exc}", offer) from exc
+            if task.result().status_code != 200:
+                raise self.fault("exception", f"POST /start answered HTTP {task.result().status_code}: "
+                                 f"{task.result().text[:500]}", offer)
 
     async def request(self, method: str, path: str, offer: Optional[Offer] = None, **kwargs) -> Any:
         try:
@@ -282,6 +302,29 @@ class _Walk:
         except Exception as exc:  # noqa: BLE001
             raise self.fault("exception", f"waiting for the bot raised {type(exc).__name__}: {exc}", self.offer) from exc
         self.check_server(self.offer)
+
+    async def start(self) -> None:
+        """POST /start, and wait until its background task has set the game up and either ended (a game
+        whose requests drive it: Cats, Clankers, SCP) or waits on the person (a game whose loop runs in
+        that task until the game ends). httpx's ASGI transport answers a request only once its background
+        task is done, so the request runs as a task beside the walk."""
+        self.start_task = asyncio.ensure_future(self.client.post(f"/api/match/{self.session.id}/start"))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + START_TIMEOUT_S
+        while not self.start_task.done() and not _waits_on_person(self.session, self.person):
+            if loop.time() > deadline:
+                raise self.fault("exception", f"POST /start neither ended nor waited on the person in "
+                                 f"{START_TIMEOUT_S:.0f} s")
+            await asyncio.sleep(0)
+        self.check_server()
+
+    async def stop(self) -> None:
+        """End a game loop still running in /start's task."""
+        task = self.start_task
+        if task is not None and not task.done():
+            task.cancel()
+            with contextlib.suppress(BaseException):
+                await task
 
     # --- one decision ---
 
@@ -350,6 +393,14 @@ class _Walk:
                 "person": body["person"], "states": body["states"], "end": body["end"]}
 
 
+def _waits_on_person(session: Any, person: str) -> bool:
+    """The server's game loop waits on the person: an action, a choice or a keep-or-mulligan answer."""
+    pending = ((session._pending_action_future, session._pending_player_id),
+               (session._pending_choice_future, session._pending_choice_player_id),
+               (session._pending_mulligan_futures.get(person), person))
+    return any(future is not None and not future.done() and pid == person for future, pid in pending)
+
+
 def _where_changed(before: dict, after: dict) -> str:
     keys = [k for k in {*before, *after} if before.get(k) != after.get(k)]
     return ", ".join(sorted(keys)) or "state"
@@ -389,12 +440,10 @@ async def walk(game: GameWalk, seed: int) -> WalkResult:
                 try:
                     game.prepare(run.session, seed)
                     run.session.on_state_change = run.on_push
-                    response = await run.request("POST", f"/api/match/{run.session.id}/start")
-                    if response.status_code != 200:
-                        raise run.fault("exception", f"POST /start answered HTTP {response.status_code}: "
-                                        f"{response.text[:500]}")
+                    await run.start()
                     end = await run.play()
                 finally:
+                    await run.stop()
                     await session_manager.remove_session(run.session.id)
                 return WalkResult(corpus=run.corpus(end), ids=frozenset(run.ids))
     finally:
