@@ -12,6 +12,7 @@ from src.engine.game import (
     make_pokemon, make_trainer_item, make_trainer_supporter,
     make_trainer_stadium, make_pokemon_tool, make_basic_energy,
 )
+from src.engine.pokemon_choices import PokemonChoice, open_choice
 from src.engine.turn_state import _get_rng
 from src.engine.types import PokemonType, Event, EventType, ZoneType, CardType
 
@@ -20,52 +21,10 @@ from src.engine.types import PokemonType, Event, EventType, ZoneType, CardType
 # TRAINER CARD EFFECTS
 # =============================================================================
 
-def _choose_ai_bench_switch_target(state, player_id, candidates):
-    """Use the active Pokemon AI's promotion heuristic for Switch targets."""
-    game = getattr(state, '_game', None)
-    turn_manager = getattr(game, 'turn_manager', None) if game else None
-    ai_handler = getattr(turn_manager, 'pokemon_ai_handler', None)
-    ai_players = getattr(turn_manager, 'ai_players', set())
-    if not ai_handler or player_id not in ai_players:
-        return None
-
-    chooser = getattr(ai_handler, 'choose_promote', None)
-    if not chooser:
-        return None
-    chosen = chooser(player_id, state)
-    return chosen if chosen in candidates else None
-
-
-def _choose_ai_boss_orders_target(state, player_id, candidates):
-    """Let AI profiles select a Boss's Orders target when resolving the card."""
-    game = getattr(state, '_game', None)
-    turn_manager = getattr(game, 'turn_manager', None) if game else None
-    ai_handler = getattr(turn_manager, 'pokemon_ai_handler', None)
-    ai_players = getattr(turn_manager, 'ai_players', set())
-    if not ai_handler or player_id not in ai_players:
-        return None
-
-    chooser = getattr(ai_handler, 'choose_boss_target', None)
-    if not chooser:
-        return None
-    chosen = chooser(player_id, state, candidates)
-    return chosen if chosen in candidates else None
-
-
-def _choose_ai_potion_target(state, player_id, candidates):
-    """Let AI profiles choose the highest-leverage Potion target."""
-    game = getattr(state, '_game', None)
-    turn_manager = getattr(game, 'turn_manager', None) if game else None
-    ai_handler = getattr(turn_manager, 'pokemon_ai_handler', None)
-    ai_players = getattr(turn_manager, 'ai_players', set())
-    if not ai_handler or player_id not in ai_players:
-        return None
-
-    chooser = getattr(ai_handler, 'choose_potion_target', None)
-    if not chooser:
-        return None
-    chosen = chooser(player_id, state, candidates)
-    return chosen if chosen in candidates else None
+def _with_card(state, object_ids):
+    """The objects of ``object_ids`` that have a card definition, in order."""
+    objects = (state.objects.get(object_id) for object_id in object_ids)
+    return [obj for obj in objects if obj and obj.card_def]
 
 
 def _choose_ai_nest_ball_target(state, player_id, candidates):
@@ -482,80 +441,25 @@ def _switch_resolve(player_id: str, target_id: str, state) -> list[Event]:
 def _switch_effect(event, state):
     """Switch your Active Pokemon with 1 of your Benched Pokemon.
 
-    Phase 4 migration: caster picks the bench Pokemon to promote via
-    PendingChoice. Heuristic preserves the v1 pick (AI handler's
-    ``choose_promote`` if registered; otherwise highest-HP-plus-energy).
+    The player chooses the Benched Pokemon. The card's own pick, a bot's
+    fallback, is the most HP plus 5 per attached Energy.
     """
     player_id = event.payload.get('player')
     if not player_id:
         return []
-    active_key = f"active_spot_{player_id}"
-    bench_key = f"bench_{player_id}"
-    active_zone = state.zones.get(active_key)
-    bench_zone = state.zones.get(bench_key)
-    if not active_zone or not active_zone.objects or not bench_zone or not bench_zone.objects:
+    active_zone = state.zones.get(f"active_spot_{player_id}")
+    bench_zone = state.zones.get(f"bench_{player_id}")
+    if not active_zone or not active_zone.objects or not bench_zone:
         return []
-
-    best_bench_id = _choose_ai_bench_switch_target(
-        state, player_id, list(bench_zone.objects))
-
-    # Non-AI fallback: pick highest HP plus most attached energy.
-    if not best_bench_id:
-        best_score = -999
-        for pkm_id in bench_zone.objects:
-            pkm = state.objects.get(pkm_id)
-            if not pkm:
-                continue
-            score = 0
-            if pkm.card_def:
-                score += (pkm.card_def.hp or 0) / 10.0
-                energy_count = len(getattr(pkm.state, 'attached_energy', []))
-                score += energy_count * 5
-            if score > best_score:
-                best_score = score
-                best_bench_id = pkm_id
-
-    if not best_bench_id:
+    benched = _with_card(state, bench_zone.objects)
+    if not benched:
         return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    options: list[dict] = []
-    for pkm_id in bench_zone.objects:
-        pkm = state.objects.get(pkm_id)
-        if not pkm or not pkm.card_def:
-            continue
-        max_hp = pkm.card_def.hp or 0
-        current_hp = max_hp - (pkm.state.damage_counters * 10)
-        ptype = pkm.card_def.pokemon_type or '?'
-        attached = len(getattr(pkm.state, 'attached_energy', []))
-        options.append({
-            "id": pkm_id,
-            "label": pkm.name or pkm.card_def.name or pkm_id,
-            "description": f"HP {current_hp}/{max_hp} · {attached} Energy · Type {ptype}",
-        })
-    if not options:
-        return []
-    if best_bench_id not in {o["id"] for o in options}:
-        best_bench_id = options[0]["id"]
-
-    def _resolve_handler(choice, selected, st):
-        target_id = selected[0] if selected else best_bench_id
-        if isinstance(target_id, dict):
-            target_id = target_id.get("id", best_bench_id)
-        return _switch_resolve(player_id, target_id, st)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type="target",
-        player_id=player_id,
-        prompt="Switch your Active Pokemon with which Benched Pokemon?",
-        options=options,
-        source_id="Switch",
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best_bench_id],
+    best = max(benched, key=lambda pkm: (pkm.card_def.hp or 0) / 10.0
+               + len(getattr(pkm.state, 'attached_energy', [])) * 5)
+    return open_choice(
+        state, PokemonChoice.SWITCH, player_id, "Choose your new Active Pokémon.",
+        [(pkm.id, pkm.name) for pkm in benched], pick=(1, 1), default=[best.id],
+        resolve=lambda ids, st: _switch_resolve(player_id, ids[0], st), source="Switch",
     )
 
 
@@ -620,79 +524,27 @@ def _boss_orders_resolve(opp_id: str, target_id: str, state) -> list[Event]:
 def _boss_orders_effect(event, state):
     """Switch in 1 of your opponent's Benched Pokemon to the Active Spot.
 
-    Phase 4 migration: caster picks the opp bench Pokemon to drag out via
-    PendingChoice. Heuristic preserves the v1 pick (AI handler's
-    ``choose_boss_target`` if registered; otherwise weakest body).
+    The player chooses the Benched Pokemon. The card's own pick, a bot's
+    fallback, is the one with the least HP left.
     """
     player_id = event.payload.get('player')
     if not player_id:
         return []
-    # Find opponent
-    opp_id = None
-    for pid in state.players:
-        if pid != player_id:
-            opp_id = pid
-            break
+    opp_id = next((pid for pid in state.players if pid != player_id), None)
     if not opp_id:
         return []
-    active_key = f"active_spot_{opp_id}"
-    bench_key = f"bench_{opp_id}"
-    active_zone = state.zones.get(active_key)
-    bench_zone = state.zones.get(bench_key)
-    if not active_zone or not active_zone.objects or not bench_zone or not bench_zone.objects:
+    active_zone = state.zones.get(f"active_spot_{opp_id}")
+    bench_zone = state.zones.get(f"bench_{opp_id}")
+    if not active_zone or not active_zone.objects or not bench_zone:
         return []
-    # AI profiles can prefer a high-prize or game-winning target; deterministic
-    # fallback remains the weakest bench Pokemon.
-    chosen_id = _choose_ai_boss_orders_target(state, player_id, list(bench_zone.objects))
-    worst_id = None
-    worst_hp = 9999
-    for pkm_id in bench_zone.objects:
-        pkm = state.objects.get(pkm_id)
-        if pkm and pkm.card_def:
-            hp = (pkm.card_def.hp or 0) - (pkm.state.damage_counters * 10)
-            if hp < worst_hp:
-                worst_hp = hp
-                worst_id = pkm_id
-    if not chosen_id:
-        chosen_id = worst_id or bench_zone.objects[0]
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    options: list[dict] = []
-    for pkm_id in bench_zone.objects:
-        pkm = state.objects.get(pkm_id)
-        if not pkm or not pkm.card_def:
-            continue
-        max_hp = pkm.card_def.hp or 0
-        current_hp = max_hp - (pkm.state.damage_counters * 10)
-        ptype = pkm.card_def.pokemon_type or '?'
-        options.append({
-            "id": pkm_id,
-            "label": pkm.name or pkm.card_def.name or pkm_id,
-            "description": f"HP {current_hp}/{max_hp} · Type {ptype}",
-        })
-    if not options:
+    benched = _with_card(state, bench_zone.objects)
+    if not benched:
         return []
-    if chosen_id not in {o["id"] for o in options}:
-        chosen_id = options[0]["id"]
-
-    def _resolve_handler(choice, selected, st):
-        target_id = selected[0] if selected else chosen_id
-        if isinstance(target_id, dict):
-            target_id = target_id.get("id", chosen_id)
-        return _boss_orders_resolve(opp_id, target_id, st)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type="target",
-        player_id=player_id,
-        prompt="Drag which of your opponent's Benched Pokemon out to Active?",
-        options=options,
-        source_id="Boss's Orders",
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[chosen_id],
+    weakest = min(benched, key=lambda pkm: (pkm.card_def.hp or 0) - pkm.state.damage_counters * 10)
+    return open_choice(
+        state, PokemonChoice.BOSS_ORDERS, player_id, "Choose your opponent's new Active Pokémon.",
+        [(pkm.id, pkm.name) for pkm in benched], pick=(1, 1), default=[weakest.id],
+        resolve=lambda ids, st: _boss_orders_resolve(opp_id, ids[0], st), source="Boss's Orders",
     )
 
 
@@ -742,69 +594,23 @@ def _potion_resolve(target_id: str, state) -> list[Event]:
 def _potion_effect(event, state):
     """Heal 30 damage from 1 of your Pokemon.
 
-    Phase 4 migration: caster picks which damaged Pokemon to heal via
-    PendingChoice. Heuristic preserves the v1 pick (AI handler's
-    ``choose_potion_target`` if registered; otherwise the most-damaged body).
+    The player chooses among their damaged Pokemon. The card's own pick, a
+    bot's fallback, is the one with the most damage.
     """
     player_id = event.payload.get('player')
     if not player_id:
         return []
-    # Find the most damaged Pokemon
-    candidates = []
-    best_id = None
-    most_damage = 0
-    for zone_key, zone in state.zones.items():
+    damaged = []
+    for zone in state.zones.values():
         if zone.type in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH) and zone.owner == player_id:
-            for pkm_id in zone.objects:
-                pkm = state.objects.get(pkm_id)
-                if pkm and pkm.state.damage_counters > 0:
-                    candidates.append(pkm_id)
-                if pkm and pkm.state.damage_counters > most_damage:
-                    most_damage = pkm.state.damage_counters
-                    best_id = pkm_id
-    ai_target = _choose_ai_potion_target(state, player_id, candidates)
-    if ai_target:
-        best_id = ai_target
-    if not best_id or most_damage == 0:
+            damaged.extend(pkm for pkm in _with_card(state, zone.objects) if pkm.state.damage_counters > 0)
+    if not damaged:
         return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    options: list[dict] = []
-    for cand_id in candidates:
-        pkm = state.objects.get(cand_id)
-        if not pkm or not pkm.card_def:
-            continue
-        max_hp = pkm.card_def.hp or 0
-        current_hp = max_hp - (pkm.state.damage_counters * 10)
-        ptype = pkm.card_def.pokemon_type or '?'
-        options.append({
-            "id": cand_id,
-            "label": pkm.name or pkm.card_def.name or cand_id,
-            "description": f"HP {current_hp}/{max_hp} · Type {ptype}",
-        })
-    if not options:
-        return []
-    if best_id not in {o["id"] for o in options}:
-        best_id = options[0]["id"]
-
-    def _resolve_handler(choice, selected, st):
-        target_id = selected[0] if selected else best_id
-        if isinstance(target_id, dict):
-            target_id = target_id.get("id", best_id)
-        return _potion_resolve(target_id, st)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type="target",
-        player_id=player_id,
-        prompt="Heal 30 damage from which of your Pokemon?",
-        options=options,
-        source_id="Potion",
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best_id],
+    most = max(damaged, key=lambda pkm: pkm.state.damage_counters)
+    return open_choice(
+        state, PokemonChoice.POTION, player_id, "Choose a Pokémon to heal.",
+        [(pkm.id, pkm.name) for pkm in damaged], pick=(1, 1), default=[most.id],
+        resolve=lambda ids, st: _potion_resolve(ids[0], st), source="Potion",
     )
 
 
