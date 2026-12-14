@@ -23,7 +23,7 @@ import { pathToFileURL } from "node:url";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { flat, makeBot, publicModel } from "@yard/sim";
+import { flat, hpAfterFight, makeBot, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { kindOf } from "./harvest.ts";
 import type { Est } from "./stats.ts";
@@ -109,11 +109,18 @@ export type ArmAgg = {
   readonly reorders: number;
   /** Player turns, and those whose hand and standing cards held the whole engine, by act. */
   readonly meet: readonly { readonly act: number; readonly turns: number; readonly met: number }[];
+  /**
+   * The health a fight cost, as a share of the player's most, summed by act (index 0 is Act 1), and the fights summed
+   * (the cruise reading, src/cruise.ts: once a pick carries a run, its later fights cost a small share of its first).
+   * Absent in a result read before 2026-12-14.
+   */
+  readonly cost?: readonly number[];
+  readonly costFights?: readonly number[];
 };
 
 export type CensusChunk = { readonly runs: readonly CensusRun[]; readonly agg: ArmAgg };
 
-export const emptyAgg = (): ArmAgg => ({ fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [] });
+export const emptyAgg = (): ArmAgg => ({ fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [], cost: [], costFights: [] });
 
 /** Two arms' readings summed. */
 export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
@@ -138,6 +145,8 @@ export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
     movedUp: moved,
     reorders: a.reorders + b.reorders,
     meet: [...meet.values()].sort((x, y) => x.act - y.act),
+    cost: add(a.cost ?? [], b.cost ?? []).map((x) => Math.round(x * 1000) / 1000),
+    costFights: add(a.costFights ?? [], b.costFights ?? []),
   };
 }
 
@@ -219,7 +228,7 @@ function drafted(game: Game, state: GameState, legal: readonly { readonly key: A
   return best !== undefined && best.v > 0 ? best.l.key : (skip?.key ?? null);
 }
 
-type Tally = { fights: number; first: Record<string, { with: number; even: number }>; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }> };
+type Tally = { fights: number; first: Record<string, { with: number; even: number }>; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }>; cost: number[]; costFights: number[] };
 
 /** Plays one run of an arm and adds what its fights showed to `t`. */
 /** The chance that a hand of `h` dealt evenly from `n` cards holds at least one of `k` copies. */
@@ -256,6 +265,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     fights,
   });
   let encKey: string | null = null;
+  let hpStart = 0;
   const opened = (st: GameState): void => {
     if (st.screen.screen !== "encounter") {
       encKey = null;
@@ -263,6 +273,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     }
     if (st.screen.enc.key === encKey) return;
     encKey = st.screen.enc.key;
+    hpStart = st.run.hp;
     turn = 0;
     dealt = [];
     for (const up of moves.splice(0)) {
@@ -321,6 +332,11 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
       if (r.state.screen.screen !== "encounter" || r.state.screen.enc.key !== state.screen.enc.key) {
         const won = r.state.run.lastEncounter?.result === "victory";
         if (won) fights++;
+        // What the fight cost: the health it took before its end, all of it when it was lost.
+        const a = Math.max(0, state.run.act - 1);
+        const left = won ? hpAfterFight(flat(r.events), state.run.hp) : 0;
+        t.cost[a] = (t.cost[a] ?? 0) + Math.max(0, hpStart - left) / Math.max(1, state.run.maxHp);
+        t.costFights[a] = (t.costFights[a] ?? 0) + 1;
         if (won && state.screen.enc.tier === "boss") bosses.push(state.run.act);
         t.fights++;
         const len = Math.max(1, state.screen.enc.turn);
@@ -363,12 +379,12 @@ export async function censusJob(job: CensusJob): Promise<CensusChunk> {
   if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
   if (games.size > 32) games.clear();
   if (bots.size > 32) bots.clear();
-  const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map() };
+  const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map(), cost: [], costFights: [] };
   const runs = job.seeds.map((s) => playCensusRun(game!, bot!, job, s, t));
   const r1 = (x: number): number => Math.round(x * 1000) / 1000;
   return {
     runs,
-    agg: { fights: t.fights, first: Object.fromEntries(Object.entries(t.first).map(([c, f]) => [c, { with: f.with, even: r1(f.even) }])), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act) },
+    agg: { fights: t.fights, first: Object.fromEntries(Object.entries(t.first).map(([c, f]) => [c, { with: f.with, even: r1(f.even) }])), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act), cost: Array.from(t.cost, (x) => r1(x ?? 0)), costFights: Array.from(t.costFights, (x) => x ?? 0) },
   };
 }
 
