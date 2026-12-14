@@ -928,9 +928,9 @@ def fired_cards(events) -> list[str]:
 
 def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter | None = None,
                 times: list | None = None, policy=None, cores=("FORGE-Δ", "FORGE-Δ"),
-                tally=None) -> tuple[core.State, int]:
+                tally=None, watch=None) -> tuple[core.State, int]:
     """One game, both seats taking a uniformly random enabled action from random.Random(seed). `tally`, if given,
-    is called with each accepted action's events."""
+    is called with each accepted action's events, and `watch` with the state after it."""
     s = core.new_game(seed, [("a", cores[0], deck_a), ("b", cores[1], deck_b)])
     rng = random.Random(seed)
     n = 0
@@ -953,6 +953,8 @@ def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter
             fired.update(fired_cards(result.events))
         if tally is not None:
             tally(result.events)
+        if watch is not None:
+            watch(s)
         if check:
             assert invariant_faults(s) == [], f"seed {seed} after {action.id}: {invariant_faults(s)}"
         n += 1
@@ -1042,6 +1044,92 @@ def test_ethos_fuzz_30_random_games_hold_the_invariants():
     assert sum(found.drawn[name] for name in DRAW_CARDS) > 0
 
 
+# ── MIRTH on the core (CLK-5 step 4): the fuzz, the fire and window census ───
+
+MIRTH_MODULE = "src.cards.clankers.CLAN.data.mirth"
+
+
+def mirth_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_mirth")
+
+
+def mirth_every_card_deck() -> tuple[str, ...]:
+    """Each of the 37 MIRTH cards on the core that is not a Core (the 36 of mirth.py and Sparkbot), once; 16 chassis
+    to carry the parts and fill Synchronize's window and pass it, and 7 parts and transients to feed the attach and
+    Synchronize cards."""
+    every = [c.name for m, c in ported_cards() if m == MIRTH_MODULE and c.kind != core.CORE] + ["Sparkbot"]
+    carry = ["Linked Crawler"] * 3 + ["Joyful Walker"] * 3 + ["Magenta Buzzer"] * 2 + ["Crowd Marcher"] * 2 + [
+        "Hum-Swarm Alpha", "Workshop Prototype", "Workshop Prototype", "Workshop Prototype", "Bulwark Frame",
+        "Bulwark Frame"]
+    feed = ["Joybuzzer"] * 2 + ["Wired Toolkit"] * 2 + ["Stinger Pack", "Joybomb", "Swarm Surge"]
+    assert (len(every), len(carry), len(feed)) == (37, 16, 7)
+    return tuple(every + carry + feed)
+
+
+MIRTH_PAIRS = (("mirth mirror", mirth_deck, mirth_deck, ("MIRTHBOT-1", "MIRTHBOT-1")),
+               ("mirth v forge", mirth_deck, forge_deck, ("MIRTHBOT-1", "FORGE-Δ")),
+               ("mirth v ethos", mirth_deck, ethos_deck, ("MIRTHBOT-1", "ETHOS-7")),
+               ("mirth every card", mirth_every_card_deck, mirth_every_card_deck, ("Affection.exe", "MIRTHBOT-1")))
+# MIRTH cards with an effect that random play may never fire, with the reason (none: every one fires).
+MIRTH_NEVER_FIRES: dict[str, str] = {}
+
+
+def synchronize_chassis(s: core.State, seat_id: str) -> int:
+    return sum(1 for o in s.seats[seat_id].floor if core.card_named(s.objects[o].card).kind == core.CHASSIS
+               and core.has_keyword(core.card_named(s.objects[o].card), core.SYNCHRONIZE))
+
+
+def mirth_fuzz(games: int, times: list | None = None) -> SimpleNamespace:
+    """`games` random games of each MIRTH deck pair, every check on; what fired, the choices asked by verb, the
+    attaches made by effects, and how often a seat stood with Synchronize chassis in and past the window (once per
+    seat per apply)."""
+    out = SimpleNamespace(fired=Counter(), choices=Counter(), attached=Counter(), window=Counter(), turns={},
+                          actions={}, draws={})
+
+    def tally(events):
+        for e in events:
+            if e["kind"] == "choice":
+                out.choices[e["do"]] += 1
+            elif e["kind"] == "effect" and e["do"] == core.ATTACH_PART:
+                out.attached[e["card"]] += 1
+
+    def watch(s):
+        for seat_id in s.order:
+            n = synchronize_chassis(s, seat_id)
+            if n:
+                out.window["on" if core.SYNCHRONIZE_MIN <= n <= core.SYNCHRONIZE_MAX else
+                           "off, 4 or more" if n > core.SYNCHRONIZE_MAX else "off, 1"] += 1
+
+    for label, deck_a, deck_b, cores in MIRTH_PAIRS:
+        a, b = deck_a(), deck_b()
+        out.turns[label], out.actions[label], out.draws[label] = [], [], 0
+        for seed in range(games):
+            s, n = play_random(seed, a, b, fired=out.fired, cores=cores, tally=tally, watch=watch, times=times)
+            out.turns[label].append(s.turn)
+            out.actions[label].append(n)
+            out.draws[label] += core.outcome(s).winner is None
+    return out
+
+
+@pytest.mark.slow
+def test_mirth_fuzz_800_random_games_hold_the_invariants_every_effect_fires_and_the_window_shuts_at_4():
+    found = mirth_fuzz(200)
+    assert [len(v) for v in found.turns.values()] == [200, 200, 200, 200]
+    mirth = [c for m, c in ported_cards() if m == MIRTH_MODULE]
+    assert {c.name for c in mirth if core.all_effects(c) and found.fired[c.name] == 0} == set(MIRTH_NEVER_FIRES)
+    assert set(found.attached) == {"Tinkerling", "Quickforge Drudge", "Curiosity Routine"}
+    assert found.choices[core.ATTACH_PART] > 0 and found.window["off, 4 or more"] > 0
+    print("choices asked by verb:", dict(found.choices))
+    print("attaches made by effects:", dict(found.attached))
+    print("seat-applies by Synchronize count:", dict(found.window))
+
+
+def test_mirth_fuzz_40_random_games_hold_the_invariants():
+    found = mirth_fuzz(10)
+    assert [len(v) for v in found.turns.values()] == [10, 10, 10, 10]
+    assert found.fired["MIRTHBOT-1"] > 0 and found.window["on"] > 0
+
+
 def _mutables(root) -> set[int]:
     """The ids of every list, dict, set, Random and mutable record reachable from `root`."""
     found: set[int] = set()
@@ -1097,8 +1185,9 @@ def test_clone_is_a_full_independent_copy_and_fast():
 _REPLAY = """
 import hashlib, json, random, sys
 from src.engine import clankers_core as core
-from tests.test_clankers_core import ethos_deck, forge_deck
-deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7")}[sys.argv[1]]
+from tests.test_clankers_core import ethos_deck, forge_deck, mirth_deck
+deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7"),
+                   "mirth": (mirth_deck, "MIRTHBOT-1")}[sys.argv[1]]
 s = core.new_game(11, [("a", core_name, deck()), ("b", core_name, deck())])
 rng = random.Random(11)
 log = []
@@ -1133,6 +1222,11 @@ def test_one_seed_plays_the_same_ethos_game_under_any_hash_seed():
     assert runs[0] == runs[1] and runs[0]["actions"] > 0
 
 
+def test_one_seed_plays_the_same_mirth_game_under_any_hash_seed():
+    runs = replays("mirth")
+    assert runs[0] == runs[1] and runs[0]["actions"] > 0
+
+
 def test_a_game_never_calls_the_global_random(monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError("the global random was called")
@@ -1143,6 +1237,8 @@ def test_a_game_never_calls_the_global_random(monkeypatch):
     s, n = play_random(3, forge_deck(), forge_deck(), check=False)
     assert core.outcome(s) is not None and n > 0
     s, n = play_random(3, ethos_deck(), ethos_deck(), check=False, cores=("ETHOS-7", "ETHOS-7"))
+    assert core.outcome(s) is not None and n > 0
+    s, n = play_random(3, mirth_deck(), mirth_deck(), check=False, cores=("MIRTHBOT-1", "MIRTHBOT-1"))
     assert core.outcome(s) is not None and n > 0
 
 
@@ -1177,6 +1273,25 @@ def test_clone_of_an_ethos_game_is_a_full_independent_copy_and_fast():
         step_without_attacking(s, rng)
     timings["choice"] = clone_checks(s, random.Random(99))
     print("ethos clone median seconds:", timings, "at turn", s.turn, "choice of", s.choice["source"])
+    assert timings[8] < 0.015
+
+
+def test_clone_of_a_mirth_game_is_a_full_independent_copy_and_fast():
+    """CLAN_mirth asks no choice, so the waiting attach choice comes from the MIRTH every-card mirror."""
+    rng = random.Random(5)
+    s = core.new_game(5, [("a", "MIRTHBOT-1", mirth_deck()), ("b", "MIRTHBOT-1", mirth_deck())])
+    timings = {}
+    for turn in (4, 8, 12):
+        while not (s.turn == turn and core.pending(s).kind == "main"):
+            step_without_attacking(s, rng)
+        timings[turn] = clone_checks(s, random.Random(turn))
+    rng = random.Random(7)
+    s = core.new_game(7, [("a", "Affection.exe", mirth_every_card_deck()), ("b", "MIRTHBOT-1", mirth_every_card_deck())])
+    while not (core.pending(s).kind == "choice" and core.card_named(s.objects[s.choice["source"]].card).name in (
+            "Tinkerling", "Quickforge Drudge", "Curiosity Routine")):
+        step_without_attacking(s, rng)
+    timings["attach choice"] = clone_checks(s, random.Random(99))
+    print("mirth clone median seconds:", timings, "at turn", s.turn, "choice of", s.objects[s.choice["source"]].card)
     assert timings[8] < 0.015
 
 
