@@ -8,9 +8,11 @@ Branch `hd-w4/CATS-6`, base `360f486bf` (wave 4). `<scratch>` is this unit's scr
 - `src/ai/cats/port.py` is the Cats `GamePort`. `src/ai/cats/plans.py` and `bot.py` are the Regular bot. `src/ai/cats/registry.py` puts Cats on the ladder.
   - `python3 scripts/ladder.py run --game cats --a regular --b random` works.
 - `tests/ai/cats/puzzle_setup.py` builds PUZ-cats' 21 positions on the core, with every card named. All 21 hold under the core's rules, and Regular passes all 21.
-- **The bar is still missed after round 2.** Against random-legal, Regular's paired share on run seed 1 is **0.943 [0.920, 0.964]** (376 won, 22 lost, 2 drawn, 0 errors). The bar is 0.95.
+- **The bar is still missed after round 3.** Against random-legal, Regular's paired share on run seed 1 is **0.943 [0.920, 0.964]** (376 won, 22 lost, 2 drawn, 0 errors). The bar is 0.95.
   - Round 2 replaced the policy (see "Round 2"). Over 4,000 games on the tuning seeds it scores 0.9504, against round 1's 0.9365.
-  - Run seed 1 has now been played three times: 0.914 and 0.927 in round 1, 0.943 in round 2.
+  - Run seed 1 has been played with three policies: 0.914 and 0.927 in round 1, 0.943 in round 2. Round 3 did not change the policy. Its rerun gives round 2's games exactly.
+  - Round 3 measured whether a search over Regular's rollouts gains anything. With only what the seat sees, it does not. See "Round 3".
+- The whole suite at the head shows 81 new ids, all passed, and no other change (see "suite_diff").
 - The median decision is 46 µs on the proof run (`timing.labels.regular.p50_ms` 0.046), under the 50 µs bar.
 - No player sees anything different. No server file changed, and the recordings are unchanged.
 
@@ -24,7 +26,8 @@ Branch `hd-w4/CATS-6`, base `360f486bf` (wave 4). `<scratch>` is this unit's scr
 6. `b415fe336` step 5: `plans.py`: price the own Snack's forced claims into a claim's value. This was tuned on seeds 101-110.
 7. `305d056fb` this report (round 1).
 8. `c28f4cf0f` round 2: `plans.py`: play each card by the plan of the whole hand, Trinket throws priced, own Snacks priced when played; `port.py`: deck orders cached by names; `test_bot.py`: three tests.
-9. This report's round-2 section.
+9. `0c06c4164` this report's round-2 section.
+10. This report's round-3 section. Round 3 changed no code.
 
 Step 4 changed no position, so it has no commit (the brief's rule).
 
@@ -406,15 +409,34 @@ Exit 0, with no escalation.
 
 **10. The server imports.** `python3 -c "import src.server.main"` exited 0.
 
-**11. suite_diff.** See "suite_diff" below: 78 new ids, all passed, and 1 changed id that is timing-flaky and not caused by this unit.
+**11. suite_diff.** See "suite_diff" below. At `0c06c4164` there are 81 new ids, all passed, and nothing else changed.
 
 **Recordings.** `tests/server/test_client_state_snapshots.py` on this machine gave `14 passed in 29.63s` at the head (`c28f4cf0f`) and `14 passed in 31.01s` at the base checkout (`hd-bots`, `360f486bf`). `tests/test_build_yard.py` reads nothing this unit changed, so it was not rerun.
 
 ## suite_diff
 
-**Round 2:** the whole suite at `c28f4cf0f` was started on the suite box and had not finished when this report was committed; its result is not in this report. The text below is round 1's run at `b415fe336`.
+**Round 3, at `0c06c4164`.** This is the last commit that changed a file under `src/`, `tests/` or `scripts/`. Round 3 changed only this report. The suite ran on the coordinator's Linux suite box through its `remote_suite.sh`, the same way the base files were made:
 
-The whole suite ran once at `b415fe336` (the last code commit) on the coordinator's Linux suite box, through its `remote_suite.sh`, as the base files were made:
+```
+$ SUITE_TOOLS=<scratch>/hd/base4 <scratch>/hd/remote_suite.sh <worktree> <scratch> after
+pytest exit 1
+direct files 17
+exit 0
+(after.head: 0c06c416429bf8da4d9341944d431228d0a85489)
+(after.pytest.log: 253 failed, 15693 passed, 216 skipped, 162 xfailed, 50 warnings in 545.43s)
+$ python3 <scratch>/hd/base4/suite_diff.py base.xml after.xml --direct base_direct.txt after_direct.txt
+NEW      tests.ai.cats.test_bot::test_a_claim_keeps_the_own_snack_below_4_while_the_hand_holds_own_snacks: passed
+... (81 NEW lines, every one an id in tests.ai.cats, every one passed)
+16243 base ids, 16324 after, 81 differences
+```
+
+- **81 NEW ids, all passed.** By file: `test_bot` 18, `test_fork` 4, `test_port` 16, `test_puzzles` 34, `test_redeal` 6 and `test_registry` 3. These are round 1's 78 ids plus round 2's three `test_bot` ids. They are listed under "Test ids".
+- **No CHANGED id and no deleted id.** The direct-run files report no difference. The base has 253 failures and so does the head. 15,612 passed at the base and 15,693 at the head, which is 81 more.
+- `tests.test_scp_actions::test_fork_is_independent_and_cheap` passed on the box this time (0.248 s). In round 1 it was the one CHANGED id, a wall-clock bound.
+- The 81 new ids do not exist at the base, so they cannot be rerun there. I reran them by id twice at the head on this machine: `81 passed in 3.16s` and `81 passed in 3.13s`.
+- No test file was deleted, so there is no `--deleted`.
+
+**Round 1, at `b415fe336`, kept for the record.** The whole suite ran once at `b415fe336` (the last code commit) on the coordinator's Linux suite box, through its `remote_suite.sh`, as the base files were made:
 
 ```
 $ SUITE_TOOLS=<scratch>/hd/base4 <scratch>/hd/remote_suite.sh <worktree> <scratch> after
@@ -502,7 +524,7 @@ No test file was deleted, so there is no `--deleted`. The direct-run files repor
 
 ## What this brief asked that I did not do
 
-- **The bar of 0.95 against random-legal is not met:** 0.943 [0.920, 0.964] on run seed 1 after round 2 (0.914 and 0.927 in round 1). The numbers, per-deck table and ten lost games are above. The coordinator decides.
+- **The bar of 0.95 against random-legal is not met:** 0.943 [0.920, 0.964] on run seed 1 after round 2 (0.914 and 0.927 in round 1). Round 3 did not change the policy. The numbers, per-deck table and ten lost games are above. What round 3 measured is under "Round 3". The coordinator decides.
 - **The fork test against a live server session** (PLAN §1.3) is not written, as the brief's "Scope" says. The server holds a bare `CatsState` until CATS-10, so CATS-10 adds it.
 - **The `legacy` and `hard` rungs** are CATS-7's.
 - **A failing-at-the-base run for item 8's regression test** was not made by reversing source. The loader is a test file, and the base loader cannot build a core state. The brief's own demonstration (the shuffle removed in my file) is above, and so is Bartholomew's draw at the base (+1) and at the head (+2).
@@ -514,7 +536,8 @@ No test file was deleted, so there is no `--deleted`. The direct-run files repor
   - `apply` costs p50 24 µs and p95 43 µs per step;
   - a Regular decision costs p50 32 µs (Pounce), 35 µs (Counter) and 175 µs (claim, 2 to 3 `apply` calls inside).
 
-  A whole Regular rollout of about 26 steps therefore costs about 2 ms. That is an estimate from these medians, not measured. So 32 worlds of rollouts per decision will not fit in 50 ms without a cheaper rollout policy for claims, for example immediate points only. `canonical()` costs about 7 to 10 µs. A world from `fork_for_seat` is already dealt, so a rollout can call `plans.choose` on its state directly. The first decision of a pair of lists builds its rows once (about 4.5 ms in round 2, which builds both the Pounce and the Counter rows).
+  A whole Regular rollout of about 26 steps therefore costs about 2 ms. That is an estimate from these medians, not measured. So 32 worlds of rollouts per decision will not fit in 50 ms without a cheaper rollout policy for claims, for example immediate points only.
+- **CATS-7, how strong Hard can be against random-legal** (measured in round 3, see "Round 3"). A throwaway one-ply search scored each action in 30 worlds redealt from the seat's view, with Regular rollouts. That is close to Hard's plan. On 200 tuning-seed games it scored 0.9225, and Regular scored 0.925 on the same games. If Hard keeps the 0.95 bar against random-legal, Hard as planned may not meet it either. `canonical()` costs about 7 to 10 µs. A world from `fork_for_seat` is already dealt, so a rollout can call `plans.choose` on its state directly. The first decision of a pair of lists builds its rows once (about 4.5 ms in round 2, which builds both the Pounce and the Counter rows).
 - **CATS-7:** the plans read `cats_core._printed` through `port.printed`. That is a private core function, because step 1 allowed one public name. Whoever owns `cats_core.py` next may make it public.
 - **The core reads as wrong in two places once a bot plays it** (for CATS-10's retune, or whoever owns the rules):
   - A draw into an empty hand at the round's end stops the 5-card refill. Rule 7 runs the round-end effects before refilling.
@@ -569,3 +592,77 @@ The verifier's round-1 report listed one blocking finding and four notes. Each o
 **Files in round 2:** `src/ai/cats/plans.py` (the policy), `src/ai/cats/port.py` (`deck_index` also cached by names), `tests/ai/cats/test_bot.py` (three tests) and this report. No file outside "Files you own" changed: `git diff --stat 360f486bf..HEAD` lists the 15 paths of round 1.
 
 **A process slip.** While cutting a change of my own to `port.py`, I used `git checkout -- src/ai/cats/port.py`. The brief allows that only after a base or planted-fault run. It also dropped my uncommitted `deck_index` edit, which I made again by hand. Nothing committed was touched.
+
+## Round 3
+
+The verifier's round-2 report listed two blocking findings and three notes. Round 3 changed no code. Its one commit is this section and the lines of the report that point to it.
+
+**1. blocks: proof 7's share is below the 0.95 bar.**
+
+- **Reproduced.** At `0c06c4164` the same command printed `paired share of regular: 0.943, 95% interval [0.920, 0.964] over 200 pairs` and `376 won, 22 lost, 2 drawn ... 0 errors`. Its JSON equals round 2's except for timing (`<scratch>/proof7.r3.out`, `regular_vs_random.r3.json`). The policy is unchanged, so this reruns the same games and is not a fourth policy tried on seed 1.
+- **Can a better policy fix the cause?** I measured that before changing anything. I used three throwaway probes, on tuning seeds only (`<scratch>/r3_ceiling.py`, `r3_honest.py`, `r3_regret.py`; none is committed):
+  - **search**: at each decision with two or more choices, each legal action is played out 30 times, with Regular playing the seat and random-legal the other seat. The action with the best mean result is played.
+    - **honest search** plays each rollout in a world redealt from the seat's view, through the port's `_dealt` with an rng.
+    - **clairvoyant search** plays each rollout from the true state. It reads the other hand and the library order, so it is an upper bound and not a bot anyone could ship.
+
+  | Games (seeds × pairs) | Regular | Honest search | Clairvoyant search |
+  |---|---|---|---|
+  | 101-110 × 10 (200 games) | 0.925 (15 lost) | 0.9225 (15 lost, 1 drawn) | 0.960 (8 lost) |
+  | 101-106 × 20 (240 games; 120 of them are in the row above) | 0.954 (11 lost) | not run | 0.954 (11 lost) |
+
+  I stopped the second clairvoyant run after 6 of its 10 seeds, at about 9.5 CPU-minutes, because of the brief's 10-minute limit. Over the 320 distinct games, the clairvoyant search lost 13 and Regular lost 19.
+- **The regret probe.** I ran 100 Regular games (seeds 101-110 × 5 pairs). At each of Regular's 1,317 decisions with a choice, I scored every action with 24 honest rollouts, using the same worlds for every action. Then I summed, over decisions, the best action's mean minus the mean of Regular's choice. The sum is 11.9 games:
+  - 7.00 over 400 Pounces;
+  - 3.04 over 396 Counters;
+  - 1.85 over 521 claims.
+
+  Most of it is in the early rounds: 5.47 of the Pounces' 7.00 is in rounds 1 to 4, and 0.17 is in round 9. Only 10 decisions show a gap of 0.15 or more. A maximum of noisy means is biased upward, so part of this sum is noise. The honest search, which plays the best mean at every decision, did no better than Regular (the table above). So I read the gaps as noise, not as a rule the policy gets wrong. That reading is a judgement. I did not measure the noise floor.
+- **What this shows.**
+  - A search over Regular's rollouts that sees only what the seat sees gains nothing measurable over Regular: 0.9225 against 0.925 on the same 200 games.
+  - Seeing the hidden cards gains about 0.02 on 320 games (13 losses against 19). That gap is noisy.
+  - What holds the share near 0.95 is the deal and what the seat cannot see. No decision rule I could find, and no tuning constant round 2 tried, explains it.
+- **The bar's arithmetic** (binomial, without the pairing or the draws).
+  - Regular scores 0.9504 over 4,000 tuning games.
+  - At that share, a 400-game run has a standard error of about 0.011, so one run lands at 0.95 or above about half the time.
+  - To pass a 400-game run 19 times in 20, a bot needs a true share near 0.968. The clairvoyant search did not reach that on these games.
+- **Not done.** I made no policy change and no new seed-1 run, because no change measured better on the tuning seeds. The bar is not lowered.
+  - The coordinator decides between the verifier's two options: accept 0.943 for Regular and move the 0.95 bar to CATS-7's Hard, or ask for more.
+  - The honest-search row bears on the first option. A search close to Hard's plan (30 worlds, Regular rollouts) did not beat Regular against random-legal here. This is under "Breaks for others".
+
+**2. blocks: proof 11 (suite_diff) was never run at the head.**
+
+- **Real.** `after.head` held `b415fe336`, and `c28f4cf0f` changed `plans.py`, `port.py` and `test_bot.py` after it. The round-2 suite log was empty.
+- **Done** at `0c06c4164`, the last commit that changed a file under `src/`, `tests/` or `scripts/`, with the command the run gives. The result:
+  - 81 NEW ids, all passed and all under `tests.ai.cats`;
+  - no CHANGED id;
+  - no direct-run difference;
+  - pytest `253 failed, 15693 passed, 216 skipped, 162 xfailed` against the base's `253 failed, 15612 passed`.
+- The 81 ids pass twice by id at the head. Details are under "suite_diff".
+
+**3. note: the round-2 policy is not the rule set the brief writes.** No change. The deviation and its reason (4,000 tuning games: round 1's rules 0.9365, the hand plan 0.9504) are under "The Regular policy as built". The brief (`docs/draft-door/wave-4/CATS-6.md`) is not one of this unit's files, so I did not edit its "Keep value" and "Pounce" bullets. If the coordinator accepts the deviation, those bullets should be changed to match the code.
+
+**4. note: run seed 1 has been played three times.** No new policy ran on seed 1 in round 3. Round 3's rerun is the same computation as round 2's, with the same JSON apart from timing.
+
+**5. note: claims are slow, and the port calls a private core function.** No change.
+- At the head, claims take p50 167.3 µs and p95 273.1 µs. All decisions take p50 42.9 µs, at load average 12.9 (`<scratch>/proof7_kinds.r3.out`). CATS-7's rollouts should use a cheaper claim policy. That stays under "Breaks for others".
+- `port.printed` still calls `cats_core._printed`. This unit may add one public name to `cats_core.py` (step 1). Making `_printed` public would add a second, so the next owner of `cats_core.py` should do it.
+
+**Every proof, rerun at `0c06c4164`** (round 3 changed only this report):
+
+| Proof | Result at the head |
+|---|---|
+| Step 1 | `core_digests.py` writes 504 digests; `cmp` with `core.base.json` prints nothing. |
+| 1 | `510 passed in 32.96s`, `510 passed in 32.45s`. |
+| 2 | `178 passed`. Bartholomew: `hand before 3, after pile_nap 5: grew by 2`. Position table: 21 rows, none `no`, the same as round 1's. |
+| 3 | `verify_answers.py` exits 0. Its output equals round 1's apart from the card-load lines. |
+| 4 | Fork p50 0.214, 0.217 and 0.222 ms at rounds 2, 4 and 8; `fork_for_seat` 0.234-0.242 ms; load average 13.1. |
+| 5 | Redeal: expected top-5 matches 7.8e-6 to 9.8e-6, seen [0, 0], random steps 0. `10 passed` with proof 4. |
+| 6 | `-k 'one_view or twin'`: `4 passed`. |
+| 7 | 0.943 [0.920, 0.964], 376-22-2, 0 errors, below the bar. `timing.labels.regular.p50_ms` is 0.0459, which passes. Per kind (p50/p95 in µs): main 30.3/58.4, respond 33.3/65.8, choice 167.3/273.1, one action 1.7/1.8. `apply` per step: p50 22.7, p95 39.7. |
+| 8 | `ruff check --select F` on the 14 changed `.py` files: `All checks passed!` |
+| 9 | `ci_quick.sh --base 360f486bf... cats`: `464 passed`, exit 0, no escalation. |
+| 10 | `import src.server.main` exits 0. |
+| 11 | As finding 2 above. |
+| Recordings | `tests/server/test_client_state_snapshots.py` on this machine: `14 passed` at the head and `14 passed` at the base checkout. `tests/test_build_yard.py` reads nothing this unit changed, so I did not rerun it. |
+
+**Files in round 3:** only this report. `git diff --stat 360f486bf..HEAD` lists the same 15 paths as before.
