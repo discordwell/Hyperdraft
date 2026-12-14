@@ -2101,6 +2101,7 @@ TICKER_TAPE_DERIVATIVE = make_derivative(
     text="Attach to a Trader: it gains Alpha Strike.",
     setup_interceptors=_ticker_tape_derivative_setup,
     rarity="common",
+    grants_alpha_strike=True,
 )
 
 
