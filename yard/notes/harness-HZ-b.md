@@ -46,7 +46,10 @@ the base's and the card's numbers are not); a per-reading paired sample (one sam
   the whole content's hash, so a round that retunes three reward cards played all 76 census chunks again (0 cached,
   229 s), though 13 of 16 first-wave arms could not have changed. Theory right.
 - (3) Changed-only census and growth (`src/arm-standing.ts` ArmStander, `census-read.ts` measureCensus `stand`): each
-  arm kept from the result at `--out` when its stamp stands. Plants (`packages/discover/test/standing.test.ts`, 6 of 6):
+  arm kept from the result at `--out` when its stamp stands. Plants (`packages/discover/test/standing.test.ts`, 6 of 6
+  on the box at `28984bd9d`, each census in its own worker thread: an earlier form played every round's census on one
+  thread, where census.ts keeps the first pack loaded under a reference, so its "kept equals fresh" compared one pack
+  with itself; found by the sample read below reading 0.000 on a starter change, mended in `28984bd9d`):
   three cards make exactly their three first-wave arms again, each kept arm the very runs a fresh census plays and the
   judged census equal; one card makes one arm; a starter card and a foe every run meets run the paired sample; a
   change no run reads (the pack renamed) moves nothing and every arm stands, the page naming the content it was read
@@ -54,6 +57,14 @@ the base's and the card's numbers are not); a per-reading paired sample (one sam
   (each a card's arm against the dead card's) on the first 3 blocks of seeds, played again on the new content and
   paired by seed with their kept runs; a reading moved when its shift passes the half-width of its own interval over
   every run it was read on; any moved, every shared arm is made again.
+- The sample on the planted rounds (`packages/discover/test/fixtures/sample-read.ts`, box, 40 runs an arm, greedy
+  player). Theory first: the starter round re-deals nearly every run, so moved; the foe round (the boss's foe +10
+  health) moved too, less surely; the rename 0. Read: the starter moved (the bare starter against the dead card by
+  0.757, noise 0.254; Heavy Block by 1.660, noise 0.404), all 9 arms made again; the foe did not (the most, -0.051
+  against 0.498), all 9 kept and marked as read on the earlier content; the rename 0.000, kept. Wrong on the foe: the
+  greedy player's runs seldom reach the boss, so few runs change. On 30 runs a reading's shift spreads about twice as
+  wide as the measure's own interval, so a change that re-deals most runs reads as moved: the sample keeps readings
+  where a change leaves most runs as they were, and makes them again otherwise.
 - Time for a three-card round on the probe pack's census (box, strongest player, 40 runs an arm, 2 workers): full 76
   chunks in 302 s; changed only 26 chunks in 98 s (32%). Theory written before: 26 chunks, a third. The 26: the three
   cards' arms (12), two one-block replays (base, dead: the same), and the grown arms (12: they draft the whole pool by
@@ -152,3 +163,17 @@ log says so.
   still be a real move the sample is too small to show. The log says the sample's size and the largest shift.
 
 ## Suites
+
+On the second machine (2 workers; at most one call of B's at a time; other programs' suites beside it):
+
+- `c480ec0c5`: `node loops/typecheck.ts` clean (35 s). `pnpm game --game stub --workers 2`: 4 of 37 steps failed
+  (2,013 s); `--game stub-map`: 4 of 38 (1,725 s); `--game stub-frame`: 4 of 35 (1,835 s). The same failures each
+  time, none in B's files: the art check and research tests (pictures are LFS pointers there; the research tools'
+  Python); the stop page's story test (an art run's pictures); `lock.test.ts` "a folder it cannot write" (the box runs
+  as root); `runlog-read.test.ts` (a 60 s timeout under load; 12 of 12 alone on the Mac); `runs.test.ts` and
+  `intake/test/bind.test.ts` (hook timeouts under load; 24 of 24 and 13 of 13 alone on the Mac);
+  `gate-measures-cover.test.ts` (GATE_MEASURES lacks HY-b's two checks: HY-b's line for the checker) and
+  `live-games.test.ts` (away-runs.test.ts names beast: only-skating's open ask T5-away-runs-live), both the base's.
+  The story and art tool steps passed when run again alone.
+- `28984bd9d`: typecheck clean (31 s); standing.test.ts 6 of 6 and fight-standing.test.ts 2 of 2; the sample read
+  above.
