@@ -3,10 +3,10 @@
  * every REST call goes through a mocked fetch, so the request bodies the
  * server would receive can be read.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameState } from '../types';
+import type { CardData, GameState, PendingChoice } from '../types';
 
 vi.mock('../hooks/useSocket', () => ({
   useSocket: () => ({ isConnected: true }),
@@ -17,6 +17,14 @@ import { GameView } from './GameView';
 
 const ME = 'p-me';
 const BOT = 'p-bot';
+
+function creature(id: string, name: string, controller: string, over: Partial<CardData> = {}): CardData {
+  return {
+    id, name, mana_cost: '{1}', types: ['CREATURE'], subtypes: [], power: 2, toughness: 2,
+    text: '', tapped: false, counters: {}, damage: 0, controller, owner: controller,
+    ...over,
+  } as CardData;
+}
 
 function mtgState(over: Partial<GameState> = {}): GameState {
   return {
@@ -53,6 +61,12 @@ function jsonResponse(body: unknown) {
 let fetchMock: ReturnType<typeof vi.fn>;
 /** What the next /choice or /action answers; defaults to accepted with no state. */
 let answer: Record<string, unknown>;
+
+function bodiesOf(urlPart: string) {
+  return fetchMock.mock.calls
+    .filter(([url]) => String(url).includes(urlPart))
+    .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+}
 
 function renderView() {
   return render(
@@ -112,5 +126,145 @@ describe('the header', () => {
     fireEvent.click(screen.getByRole('button', { name: '← Lab' }));
     expect(screen.getByText('Leave the match?')).toBeInTheDocument();
     expect(screen.queryByText('Draft page')).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Combat on the board
+// ---------------------------------------------------------------------------
+
+const CLAW = creature('c-claw', 'Hired Claw', ME);
+const WATCHER = creature('c-watch', 'Watcher', ME);
+const STAY = creature('c-stay', 'Stay Home', ME);
+const UGIN = creature('c-ugin', 'Ugin, Eye of the Storms', BOT, { types: ['PLANESWALKER'], power: null, toughness: null } as Partial<CardData>);
+
+function attackChoice(attackers: CardData[], defenders: { id: string; name: string }[]): PendingChoice {
+  return {
+    id: 'pc-attack',
+    choice_type: 'declare_attackers',
+    player: ME,
+    prompt: 'Choose your attackers',
+    options: attackers.flatMap((a) => defenders.map((d) => ({
+      id: `${a.id}>${d.id}`, attacker_id: a.id, defender_id: d.id, label: `${a.name} → ${d.name}`,
+    }))),
+    source_id: ME,
+    min_choices: 0,
+    max_choices: attackers.length,
+  } as unknown as PendingChoice;
+}
+
+function combatState(choice: PendingChoice, battlefield: CardData[], over: Partial<GameState> = {}): GameState {
+  return mtgState({
+    phase: 'COMBAT', step: 'DECLARE_ATTACKERS', priority_player: null as unknown as string,
+    legal_actions: [], battlefield, pending_choice: choice, ...over,
+  });
+}
+
+const click = (name: string) => fireEvent.click(screen.getByLabelText(name));
+const confirm = () => fireEvent.click(within(screen.getByTestId('combat-bar')).getByRole('button', { name: 'Confirm' }));
+
+describe('attacks and blocks on the board', () => {
+  it('sends exactly the two attackers clicked, each at the opponent', async () => {
+    start(combatState(attackChoice([CLAW, WATCHER, STAY], [{ id: BOT, name: 'Bot' }]), [CLAW, WATCHER, STAY]));
+    renderView();
+    click('Hired Claw');
+    click('Watcher');
+    expect(within(screen.getByTestId('combat-bar')).getByText('Hired Claw → Bot')).toBeInTheDocument();
+    confirm();
+    await waitFor(() => expect(bodiesOf('/choice')).toHaveLength(1));
+    expect(bodiesOf('/choice')[0]).toMatchObject({
+      choice_id: 'pc-attack', player_id: ME, selected: [`${CLAW.id}>${BOT}`, `${WATCHER.id}>${BOT}`],
+    });
+  });
+
+  it('a click on a second click of an attacker takes it back out', async () => {
+    start(combatState(attackChoice([CLAW, WATCHER], [{ id: BOT, name: 'Bot' }]), [CLAW, WATCHER]));
+    renderView();
+    click('Hired Claw');
+    click('Watcher');
+    click('Hired Claw');
+    confirm();
+    await waitFor(() => expect(bodiesOf('/choice')).toHaveLength(1));
+    expect(bodiesOf('/choice')[0].selected).toEqual([`${WATCHER.id}>${BOT}`]);
+  });
+
+  it("aims the attacker at an opposing planeswalker clicked after it", async () => {
+    const defenders = [{ id: BOT, name: 'Bot' }, { id: UGIN.id, name: 'Ugin' }];
+    start(combatState(attackChoice([CLAW, WATCHER], defenders), [CLAW, WATCHER, UGIN]));
+    renderView();
+    click('Watcher');
+    click('Hired Claw');
+    click('Ugin, Eye of the Storms');
+    expect(within(screen.getByTestId('combat-bar')).getByText('Hired Claw → Ugin')).toBeInTheDocument();
+    confirm();
+    await waitFor(() => expect(bodiesOf('/choice')).toHaveLength(1));
+    expect(bodiesOf('/choice')[0].selected).toEqual([`${WATCHER.id}>${BOT}`, `${CLAW.id}>${UGIN.id}`]);
+  });
+
+  it('"No attack" sends no attackers', async () => {
+    start(combatState(attackChoice([CLAW], [{ id: BOT, name: 'Bot' }]), [CLAW]));
+    renderView();
+    fireEvent.click(screen.getByRole('button', { name: 'No attack' }));
+    await waitFor(() => expect(bodiesOf('/choice')).toHaveLength(1));
+    expect(bodiesOf('/choice')[0].selected).toEqual([]);
+  });
+
+  it('sends a block as the blocker, then the attacker it blocks', async () => {
+    const brute = creature('c-brute', 'Brute', BOT, { power: 3, toughness: 3, tapped: true });
+    const first = creature('c-first', 'First Guard', ME);
+    const second = creature('c-second', 'Second Guard', ME, { toughness: 4 });
+    const choice = {
+      id: 'pc-block', choice_type: 'declare_blockers', player: ME, prompt: 'Choose your blockers',
+      options: [first, second].map((b) => ({
+        id: `${b.id}>${brute.id}`, blocker_id: b.id, attacker_id: brute.id, label: `${b.name} blocks Brute`,
+      })),
+      source_id: ME, min_choices: 0, max_choices: 2,
+    } as unknown as PendingChoice;
+    start(combatState(choice, [brute, first, second], {
+      active_player: BOT, step: 'DECLARE_BLOCKERS',
+      combat: { attackers: [{ attacker_id: brute.id, defending_player: ME }], blockers: [], blocked_attackers: [] },
+    } as Partial<GameState>));
+    renderView();
+    click('First Guard');
+    click('Brute');
+    click('Second Guard');
+    click('Brute');
+    click('Second Guard');
+    click('Second Guard');
+    // Second Guard was picked, then picked again: unpicked and unassigned.
+    expect(within(screen.getByTestId('combat-bar')).getByText('First Guard blocks Brute')).toBeInTheDocument();
+    confirm();
+    await waitFor(() => expect(bodiesOf('/choice')).toHaveLength(1));
+    expect(bodiesOf('/choice')[0]).toMatchObject({ choice_id: 'pc-block', selected: [`${first.id}>${brute.id}`] });
+  });
+
+  it('a refused declaration shows its reason next to Confirm and keeps the choice and the picks', async () => {
+    const bird = creature('c-bird', 'Storm Bird', BOT, { tapped: true });
+    const bear = creature('c-bear', 'Ground Bear', ME);
+    const choice = {
+      id: 'pc-block', choice_type: 'declare_blockers', player: ME, prompt: 'Choose your blockers',
+      options: [{ id: `${bear.id}>${bird.id}`, blocker_id: bear.id, attacker_id: bird.id, label: 'Ground Bear blocks Storm Bird' }],
+      source_id: ME, min_choices: 0, max_choices: 1,
+    } as unknown as PendingChoice;
+    start(combatState(choice, [bird, bear], { active_player: BOT, step: 'DECLARE_BLOCKERS' }));
+    answer = { success: false, message: 'Storm Bird has flying: only a creature with flying or reach can block it' };
+    renderView();
+    click('Ground Bear');
+    click('Storm Bird');
+    confirm();
+    const bar = screen.getByTestId('combat-bar');
+    expect(await within(bar).findByRole('alert')).toHaveTextContent(
+      'Storm Bird has flying: only a creature with flying or reach can block it');
+    expect(within(bar).getByText('Ground Bear blocks Storm Bird')).toBeInTheDocument();
+    expect(useGameStore.getState().gameState?.pending_choice?.id).toBe('pc-block');
+    expect(useGameStore.getState().combatSelection()).toEqual([`${bear.id}>${bird.id}`]);
+  });
+
+  it('opens no choice modal for an attack or a block choice', () => {
+    start(combatState(attackChoice([CLAW], [{ id: BOT, name: 'Bot' }]), [CLAW]));
+    renderView();
+    expect(screen.getByTestId('combat-bar')).toBeInTheDocument();
+    expect(screen.queryByText('Make a Choice')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Hired Claw → Bot/ })).not.toBeInTheDocument();
   });
 });

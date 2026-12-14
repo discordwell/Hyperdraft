@@ -11,6 +11,7 @@ import { useDiscoveryStore } from '../stores/discoveryStore';
 import { useGameStore } from '../stores/gameStore';
 import { useCardZoneStore } from '../stores/cardZoneStore';
 import { useAltP } from '../hooks/useAltP';
+import { useRefusal } from '../components/draft/RefusalNote';
 
 // Engine accent palette for overlay-mode pending_choice highlighting.
 // Mirrors the per-engine accents used by each game's hand-card primitive.
@@ -132,9 +133,10 @@ export function GameView() {
     playLand,
     selectCard,
     selectAction,
-    toggleAttacker,
+    combatChoice,
+    combatClick,
+    combatSelection,
     canAct,
-    canDeclareAttackers,
     setError,
     setAutoPassMode,
     enablePassUntilEndOfTurn,
@@ -218,9 +220,10 @@ export function GameView() {
   // Handle card clicks
   const handleCardClick = useCallback(
     (card: CardData, zone: 'hand' | 'battlefield') => {
-      // If in declare attackers step, toggle attacker
-      if (canDeclareAttackers && zone === 'battlefield') {
-        toggleAttacker(card.id);
+      // While the person's attack or block choice is open, a creature click
+      // picks an attacker or a blocker, or aims one (gameStore.combatClick).
+      if (combatChoice && zone === 'battlefield') {
+        combatClick(card.id);
         return;
       }
 
@@ -252,10 +255,10 @@ export function GameView() {
       selectCard(card.id);
     },
     [
-      canDeclareAttackers,
+      combatChoice,
+      combatClick,
       canAct,
       gameState,
-      toggleAttacker,
       castSpell,
       playLand,
       selectCard,
@@ -426,6 +429,28 @@ export function GameView() {
     if (gameState.pending_choice.player !== playerId) return null;
     return gameState.pending_choice;
   }, [gameState?.pending_choice, playerId]);
+
+  // Attack and block choices are answered on the board, not in the modal.
+  // Confirm sends the picked option ids through /choice; a refused
+  // declaration shows its reason next to Confirm and keeps the picks and
+  // the choice open.
+  const combatRefusal = useRefusal();
+  const [isSubmittingCombat, setIsSubmittingCombat] = useState(false);
+  const submitCombat = useCallback(async (selectedIds: string[]) => {
+    if (!matchId || !playerId || !combatChoice) return;
+    setIsSubmittingCombat(true);
+    try {
+      await combatRefusal.submit(async () => {
+        const result = await matchAPI.submitChoice(matchId, combatChoice.id, playerId, selectedIds);
+        if (result.success && result.new_state) setGameState(result.new_state);
+        return { ok: result.success, reason: result.message };
+      });
+    } catch {
+      // The note already shows why.
+    } finally {
+      setIsSubmittingCombat(false);
+    }
+  }, [matchId, playerId, combatChoice, combatRefusal, setGameState]);
 
   // Phase 5b: MTG cast-time targets ship as overlay-mode pending choices.
   // GameBoard renders click-to-target highlights for these; ChoiceModal
@@ -681,8 +706,15 @@ export function GameView() {
           gameState={gameState}
           playerId={playerId}
           selectedCardId={ui.selectedCardId}
+          combatChoice={combatChoice}
           selectedAttackers={ui.selectedAttackers}
           selectedBlockers={ui.selectedBlockers}
+          pendingBlocker={ui.pendingBlocker}
+          onCombatPlayerClick={combatClick}
+          onCombatConfirm={() => submitCombat(combatSelection())}
+          onCombatSkip={() => submitCombat([])}
+          combatRefusal={combatRefusal.reason}
+          isSubmittingCombat={isSubmittingCombat}
           onCardClick={handleCardClick}
           onPlayLand={handlePlayLand}
           onCastSpell={handleCastSpell}
@@ -708,7 +740,7 @@ export function GameView() {
             cast-time targeting (MTG rules don't allow aborting a cast
             once initiated). The choice will time out server-side if the
             player doesn't pick. */}
-        {pendingChoice && (
+        {pendingChoice && !combatChoice && (
           <ChoiceModal
             pendingChoice={pendingChoice}
             battlefield={gameState.battlefield}

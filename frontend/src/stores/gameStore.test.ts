@@ -117,3 +117,21 @@ describe('gameStore auto-pass with lands untapped', () => {
     expect(useGameStore.getState().checkAutoPassConditions().shouldPass).toBe(false);
   });
 });
+
+describe('gameStore auto-pass while a choice is open', () => {
+  afterEach(() => useGameStore.setState({ gameState: null }));
+
+  it("does not pass while the person's own choice is open (the server would refuse it)", () => {
+    useGameStore.setState({
+      playerId: 'p1',
+      gameState: {
+        turn_number: 3, phase: 'PRECOMBAT_MAIN', step: 'MAIN', active_player: 'p1', priority_player: 'p1',
+        players: {}, battlefield: [], stack: [], pending_triggers: [], hand: [], graveyard: {}, game_mode: 'mtg',
+        legal_actions: [{ type: 'PASS', card_id: null, ability_id: null, source_id: null, description: 'Pass priority', requires_targets: false, requires_mana: false }],
+        pending_choice: { id: 'c1', choice_type: 'surveil', player: 'p1', prompt: 'Surveil 1', options: [], source_id: 's', min_choices: 0, max_choices: 1 },
+      } as never,
+    });
+    useGameStore.getState().setAutoPassMode('no_actions');
+    expect(useGameStore.getState().checkAutoPassConditions().shouldPass).toBe(false);
+  });
+});

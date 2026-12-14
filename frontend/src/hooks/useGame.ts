@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useMemo, useEffect, useRef } from 'react';
-import { useGameStore } from '../stores/gameStore';
+import { combatChoiceOf, useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
 import type { LegalActionData, ActionType } from '../types';
@@ -23,15 +23,13 @@ export function useGame() {
     ui,
     selectCard,
     selectAction,
-    toggleAttacker,
-    setBlocker,
-    clearCombatSelections,
+    combatClick,
+    combatSelection,
     buildActionRequest,
     setLoading,
     setError,
     getMyBattlefield,
     getOpponentBattlefield,
-    getOpponentId,
     isMyTurn,
     canAct,
     hasActionsOtherThanPass,
@@ -231,28 +229,12 @@ export function useGame() {
     };
   }, [gameState]);
 
-  // Combat helpers
-  const isInCombat = useMemo(() => {
-    return gameState?.phase === 'COMBAT';
-  }, [gameState]);
-
-  const canDeclareAttackers = useMemo(() => {
-    return (
-      isInCombat &&
-      gameState?.step === 'DECLARE_ATTACKERS' &&
-      isMyTurn() &&
-      canAct()
-    );
-  }, [isInCombat, gameState, isMyTurn, canAct]);
-
-  const canDeclareBlockers = useMemo(() => {
-    return (
-      isInCombat &&
-      gameState?.step === 'DECLARE_BLOCKERS' &&
-      !isMyTurn() &&
-      canAct()
-    );
-  }, [isInCombat, gameState, isMyTurn, canAct]);
+  // Combat: the board is in attack (block) mode while the person's
+  // declare_attackers (declare_blockers) choice is open, whatever the step.
+  const combatChoice = useMemo(
+    () => (isSpectator ? null : combatChoiceOf(gameState, playerId)),
+    [gameState, playerId, isSpectator],
+  );
 
   return {
     // State
@@ -274,9 +256,9 @@ export function useGame() {
     selectAction,
 
     // Combat
-    toggleAttacker,
-    setBlocker,
-    clearCombatSelections,
+    combatChoice,
+    combatClick,
+    combatSelection,
 
     // Auto-pass
     setAutoPassMode,
@@ -289,14 +271,10 @@ export function useGame() {
     canCast,
     canPlayLand,
     availableActions,
-    isInCombat,
-    canDeclareAttackers,
-    canDeclareBlockers,
     isMyTurn,
     canAct,
     getMyBattlefield,
     getOpponentBattlefield,
-    getOpponentId,
 
     // UI state
     setLoading,

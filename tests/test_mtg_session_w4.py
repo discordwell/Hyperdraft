@@ -518,3 +518,36 @@ def test_a_choice_in_another_game_is_answered_at_once():
         assert ok, message
         assert loop.time() - began < 1.0
     asyncio.run(run())
+
+
+# ---------------------------------------------------------------------------
+# Combat answered with the ids the board sends
+# ---------------------------------------------------------------------------
+
+
+def test_two_attackers_picked_on_the_board_attack():
+    """The board sends, for each creature clicked, the option whose attacker
+    is that creature and whose defender is the opposing player
+    (gameStore.toggleAttacker). Two of three creatures attack the bot."""
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        claw = _put(game, human, "Hired Claw", power=1, toughness=2)
+        watcher = _put(game, human, "Watcher", power=2, toughness=2)
+        stay = _put(game, human, "Stay Home", power=3, toughness=3)
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        while (asked := await _asked(session, human, task)) == "action":
+            assert (await session.handle_action(_act(human, "PASS")))[0]
+        sent = _sent_choice(session, human)
+        players = set(session.get_client_state(human).players)
+        clicked = [claw.id, watcher.id]
+        board_ids = [o["id"] for a in clicked for o in sent["options"]
+                     if o["attacker_id"] == a and o["defender_id"] in players]
+        assert board_ids == [f"{claw.id}>{bot}", f"{watcher.id}>{bot}"]
+        ok, message, _ = await session.handle_choice(sent["id"], human, board_ids)
+        assert ok, message
+        await _drive(session, human, task, lambda c: [])
+        attackers = game.combat_manager.combat_state.attackers
+        assert sorted(d.attacker_id for d in attackers) == sorted(clicked)
+        assert not stay.state.tapped
+        assert game.state.players[bot].life == 20 - 1 - 2
+    asyncio.run(run())
