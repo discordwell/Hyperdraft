@@ -11,13 +11,61 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.engine.types import CardType, ZoneType
 from src.server.models import GameLogEntry
 
-from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry
+from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, fits_log_line, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
     from src.server.models import PlayerActionRequest
+
+
+# How Play plays a hand card, by the card's type, and the engine action each
+# way is. The board sends DEPTHS_PLAY_CARD for every card and reads the same
+# word from ``mode_state.depths_cards``.
+_PLAY_BY_TYPE = (
+    (CardType.DEPTHS_VESSEL, "deploy"),
+    (CardType.DEPTHS_MINE, "mine"),
+    (CardType.INSTANT, "cast"),
+    (CardType.SORCERY, "cast"),
+    (CardType.ENCHANTMENT, "cast"),
+    (CardType.DEPTHS_CREW, "attach"),
+    (CardType.DEPTHS_WEAPON, "attach"),
+)
+_PLAY_ACTIONS = {
+    "deploy": "DEPTHS_DEPLOY_VESSEL",
+    "mine": "DEPTHS_LAY_MINE",
+    "cast": "DEPTHS_CAST_SPELL",
+    "attach": "DEPTHS_ATTACH",
+}
+
+
+def play_kind(obj: Any) -> Optional[str]:
+    """How Play plays ``obj``: "deploy", "mine", "cast", "attach", or None."""
+    types = obj.characteristics.types
+    return next((kind for card_type, kind in _PLAY_BY_TYPE if card_type in types), None)
+
+
+def printed_band(obj: Any) -> Optional[str]:
+    """The band a card goes to when none is chosen, by name, or None."""
+    band = getattr(obj.card_def, "depths_default_depth", None) if obj.card_def else None
+    return getattr(band, "name", band)
+
+
+def _hand_card(session: "GameSession", player_id: str, card_id: Optional[str]) -> Any:
+    """The card ``card_id`` in ``player_id``'s hand, or None."""
+    return next((obj for obj in session.game.get_hand(player_id) if obj.id == card_id), None)
+
+
+def _not_in_hand(session: "GameSession", card_id: Optional[str]) -> str:
+    """The refusal for a card that is not in the player's hand. A card in a
+    public zone is named; a hidden one (another hand, a library) only by id."""
+    if not card_id:
+        return "Choose a card to play"
+    obj = session.game.state.objects.get(card_id)
+    public = obj is not None and obj.zone in (ZoneType.BATTLEFIELD, ZoneType.GRAVEYARD, ZoneType.EXILE)
+    return f"{obj.name if public else card_id}: not in your hand"
 
 
 _ANSWER_ID_FIELDS = ("attacker_id", "target_id", "interceptor_id")
@@ -157,14 +205,31 @@ class DepthsModeAdapter(ModeAdapter):
         action_dict: dict[str, Any] = {"action_type": request.action_type}
 
         atype = request.action_type
+        depth_band = getattr(request, "depth_band", None)
 
-        if atype in ("DEPTHS_DEPLOY_VESSEL", "DEPTHS_PLAY_CARD"):
+        if atype == "DEPTHS_PLAY_CARD":
+            # Played by the card's type, as the action that type names.
+            card = _hand_card(session, request.player_id, request.card_id)
+            if card is None:
+                return False, _not_in_hand(session, request.card_id)
+            kind = play_kind(card)
+            if kind is None:
+                return False, f"{card.name} cannot be played"
+            if kind == "mine":
+                depth_band = depth_band or printed_band(card)
+                if not depth_band:
+                    return False, f"Choose a band for {card.name}"
+            if kind == "attach" and not (request.targets and request.targets[0]):
+                return False, f"Choose a Vessel for {card.name}"
+            atype = _PLAY_ACTIONS[kind]
+
+        if atype == "DEPTHS_DEPLOY_VESSEL":
             if not request.card_id:
                 return False, "DEPTHS_DEPLOY_VESSEL requires card_id"
             action_dict = {
                 "action_type": "DEPTHS_DEPLOY_VESSEL",
                 "card_id": request.card_id,
-                "depth_band": getattr(request, "depth_band", None),
+                "depth_band": depth_band,
             }
         elif atype == "DEPTHS_DIVE":
             vessel_id = getattr(request, "vessel_id", None) or request.source_id
@@ -194,7 +259,7 @@ class DepthsModeAdapter(ModeAdapter):
             action_dict = {
                 "action_type": "DEPTHS_LAY_MINE",
                 "card_id": request.card_id,
-                "depth_band": getattr(request, "depth_band", None),
+                "depth_band": depth_band,
             }
         elif atype == "DEPTHS_ACTIVATE_ABILITY":
             action_dict = {
@@ -249,6 +314,8 @@ class DepthsModeAdapter(ModeAdapter):
         if atype == "DEPTHS_DEPLOY_VESSEL":
             card = session.game.state.objects.get(request.card_id or "")
             text = f"{player_name} deployed {card.name if card else 'a vessel'}."
+        elif atype == "DEPTHS_PLAY_CARD":
+            text = self._play_line(session, request, player_name)
         elif atype == "DEPTHS_DECLARE_ATTACKERS":
             text = f"{player_name} declared attackers."
         elif atype == "DEPTHS_DETECT":
@@ -270,6 +337,21 @@ class DepthsModeAdapter(ModeAdapter):
         else:
             text = f"{player_name} acted."
         return log_entry(session, text, atype.lower(), request.player_id)
+
+    @staticmethod
+    def _play_line(session: "GameSession", request: "PlayerActionRequest", player_name: str) -> str:
+        """What a Play did, by the card's type, in at most 8 words."""
+        card = _hand_card(session, request.player_id, request.card_id)
+        kind = play_kind(card) if card is not None else None
+        if kind == "mine":
+            return f"{player_name} laid a mine."
+        if kind == "cast":
+            return f"{player_name} cast {card.name}."
+        if kind == "attach":
+            host = session.game.state.objects.get(request.targets[0][0])
+            text = f"{player_name} attached {card.name} to {host.name if host else 'a Vessel'}."
+            return text if fits_log_line(text) else f"{player_name} attached {card.name}."
+        return f"{player_name} deployed {card.name if card is not None else 'a vessel'}."
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """The turn phase, the combat context, each seat's charge cap for this
