@@ -12,7 +12,7 @@ rather than inventing a new `depths_cost` attribute.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 from src.engine.types import (
     CardDefinition,

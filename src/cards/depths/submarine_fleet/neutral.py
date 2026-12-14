@@ -22,7 +22,6 @@ Open implementation questions (see ``# TODO:`` markers below):
 
 from __future__ import annotations
 
-from typing import Optional
 
 from src.engine.types import (
     CardDefinition,
@@ -48,7 +47,6 @@ from src.cards.depths.submarine_fleet._factories import (
     make_mine,
     make_vessel,
     make_weapon,
-    make_drone_token,
     make_depths_dive_phase_trigger,
     spend_weapon_charge,
 )

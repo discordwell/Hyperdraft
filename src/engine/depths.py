@@ -36,7 +36,7 @@ Spelling notes / deviations from the design doc:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
@@ -44,7 +44,6 @@ from .queries import has_ability
 from .types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -1232,8 +1231,6 @@ def _install_depths_system_interceptors(game) -> None:
     from ``new_id`` draws from ``uuid4``, and in a seeded game one more draw
     shifts every later id and every tie broken by id.
     """
-    state = game.state
-
     # ------------------------------------------------------------------
     # (1) Mine triggers on DIVE / SURFACE_VESSEL
     # ------------------------------------------------------------------

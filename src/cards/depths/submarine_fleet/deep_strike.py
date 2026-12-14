@@ -30,7 +30,6 @@ from src.engine.depths import (
     charge_event,
     get_flagship,
     is_vessel,
-    vessels_at_depth,
 )
 from src.engine.types import (
     CardDefinition,
@@ -53,7 +52,6 @@ from ._factories import (
     make_crew,
     make_crush_dive_trigger,
     make_doctrine,
-    make_mine,
     make_vessel,
     make_weapon,
     make_depths_end_phase_trigger,

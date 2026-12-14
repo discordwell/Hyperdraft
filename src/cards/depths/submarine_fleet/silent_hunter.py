@@ -25,13 +25,9 @@ events, the stubs get real bodies.
 
 from __future__ import annotations
 
-from typing import Optional
 
 from src.cards.interceptor_helpers import (
-    make_etb_trigger,
     make_attack_trigger,
-    make_static_pt_boost,
-    make_dynamic_pt_boost,
     make_keyword_grant,
 )
 from src.engine.depths import (
@@ -871,7 +867,6 @@ THREAT_BOARD_ANALYST = make_crew(
 def _wolf_at_the_door_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Conditional homing: grant ``homing`` while ``state.detected == False``."""
     src_id = obj.id
-    controller = obj.controller
 
     def _affects_filter(target: GameObject, st: GameState) -> bool:
         if target.id != src_id:

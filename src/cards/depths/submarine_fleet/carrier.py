@@ -86,7 +86,6 @@ from src.engine import (
     InterceptorPriority,
     InterceptorResult,
     ZoneType,
-    new_id,
 )
 from src.engine.depths import (
     charge_event,
@@ -764,14 +763,13 @@ def drone_pen_mate_setup(obj: GameObject, state: GameState) -> list:
         return True
 
     def handler(event: Event, st: GameState):
-        from src.engine import InterceptorAction, InterceptorResult
         new_obj_id = event.payload.get("object_id")
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=[_pt_mod_event(new_obj_id, obj.id, power=1)],
         )
 
-    from src.engine import Interceptor, InterceptorPriority, new_id as _new_id
+    from src.engine import new_id as _new_id
     return [Interceptor(
         id=_new_id(),
         source=obj.id,
@@ -1059,13 +1057,12 @@ def air_group_doctrine_setup(obj: GameObject, state: GameState) -> list:
         return "Drone" in new_obj.characteristics.subtypes
 
     def handler(event: Event, st: GameState):
-        from src.engine import InterceptorAction, InterceptorResult
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=[charge_event(obj.controller, obj.id, tc=1)],
         )
 
-    from src.engine import Interceptor, InterceptorPriority, new_id as _new_id
+    from src.engine import new_id as _new_id
     return [Interceptor(
         id=_new_id(),
         source=obj.id,

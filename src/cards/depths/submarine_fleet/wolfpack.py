@@ -36,12 +36,9 @@ from src.cards.depths.submarine_fleet._factories import (
 from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_death_trigger,
-    make_etb_trigger,
-    make_keyword_grant,
     make_static_pt_boost,
 )
 from src.engine import (
-    CardType,
     Event,
     EventType,
     GameObject,
