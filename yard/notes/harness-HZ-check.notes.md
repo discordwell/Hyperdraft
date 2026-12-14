@@ -30,3 +30,18 @@
   about full0's time. Rats +10 health (the first fight of every run): shared, the paired sample runs; I expect it to
   move (every run meets the rats early), so every shared arm is made again, and the log says which reading moved.
   The earlier result's engine stamp changed: every arm made, "the engine changed".
+- 23:40 UTC (the session came back; the box's census rounds had finished, the copy of their output here was cut after
+  the foe round; read from the box's files, then removed). Census rounds, probe pack, strongest player, 20 runs an arm,
+  2 workers, no chunk cache:
+  - full0: 19 arms (16 first wave, 3 grown), 76 chunks, 110 s.
+  - three cards (k04, k07, k12): 6 of 19 made (the three cards and the three grown arms), 13 kept exactly and marked
+    with full0's content, replay of base and dead the same; 26 chunks, 43 s (39% of the time; my theory said about a
+    quarter: wrong by the grown arms and the replay). The 13 kept arms' runs equal a fresh --full census of the same
+    content (three-full, 110 s); its verdict the same (k13 a dud in both).
+  - rats +10 health (first fight of every run): 0 of 19 made; the sample (4 readings, 15 runs) moved none, the most
+    0.495 against 0.812; 15 chunks, 28 s. My theory said moved: wrong on the sample's verdict.
+  - the earlier result's engine stamp changed: all 19 made, "the engine changed (0000000000000000 to ...)", 111 s.
+  - Refuted: a fresh --full census of the rats round (154 s) reads the same verdicts, but runs won differ far past
+    their intervals on kept arms (Probe 11 +50 [26, 74] kept, +5 fresh; Probe 08 +45 to +10; Probe 04 +40 to +10;
+    Probe 07 +95 to +70). The sample weighed pay alone; no-cruise and the dud census read runs won. Fixed: the sample
+    weighs runs won too (hzck-sample.test.ts, red before on the Mac at 34 s, green after).
