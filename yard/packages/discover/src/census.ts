@@ -110,9 +110,9 @@ export type ArmAgg = {
   /** Player turns, and those whose hand and standing cards held the whole engine, by act. */
   readonly meet: readonly { readonly act: number; readonly turns: number; readonly met: number }[];
   /**
-   * The health a fight cost, as a share of the player's most, summed by act (index 0 is Act 1), and the fights summed
-   * (the cruise reading, src/cruise.ts: once a pick carries a run, its later fights cost a small share of its first).
-   * Absent in a result read before 2026-12-14.
+   * The health a fight cost, as a share of the player's most, summed by the fight's place in its run (index 0 is each
+   * run's first fight), and the fights summed (the cruise reading, src/cruise.ts: once a pick carries a run, its later
+   * fights cost a small share of its first). Absent in a result read before 2026-12-14.
    */
   readonly cost?: readonly number[];
   readonly costFights?: readonly number[];
@@ -266,6 +266,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
   });
   let encKey: string | null = null;
   let hpStart = 0;
+  let fightNo = 0;
   const opened = (st: GameState): void => {
     if (st.screen.screen !== "encounter") {
       encKey = null;
@@ -332,11 +333,11 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
       if (r.state.screen.screen !== "encounter" || r.state.screen.enc.key !== state.screen.enc.key) {
         const won = r.state.run.lastEncounter?.result === "victory";
         if (won) fights++;
-        // What the fight cost: the health it took before its end, all of it when it was lost.
-        const a = Math.max(0, state.run.act - 1);
+        // What the fight cost, by its place in the run: the health it took before its end, all of it when it was lost.
         const left = won ? hpAfterFight(flat(r.events), state.run.hp) : 0;
-        t.cost[a] = (t.cost[a] ?? 0) + Math.max(0, hpStart - left) / Math.max(1, state.run.maxHp);
-        t.costFights[a] = (t.costFights[a] ?? 0) + 1;
+        t.cost[fightNo] = (t.cost[fightNo] ?? 0) + Math.max(0, hpStart - left) / Math.max(1, state.run.maxHp);
+        t.costFights[fightNo] = (t.costFights[fightNo] ?? 0) + 1;
+        fightNo++;
         if (won && state.screen.enc.tier === "boss") bosses.push(state.run.act);
         t.fights++;
         const len = Math.max(1, state.screen.enc.turn);

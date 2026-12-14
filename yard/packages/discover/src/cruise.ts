@@ -5,8 +5,9 @@
 // card, on the same seeds as the starter alone. A pick carries the run when, with nothing taken after it,
 //
 // - its runs win far over the band (`cruise.wins-line`†): the rest of the run's card choices do not matter, and
-// - its later fights cost a small share of its first act's (`cruise.cost-share`†), less than half the starter's own share
-//   on the same seeds: once it is online the fights ask nothing.
+// - its later fights cost a small share of its first few (`cruise.cost-share`†; the first `cruise.early-fights` of each
+//   run, the owner's "first couple of fights"), less than half the starter's own share on the same seeds: once it is
+//   online the fights ask nothing. A run is read by its fights' order, so a game of one act reads as one of three.
 //
 // A strong card that does not carry the run lifts the runs won and still leaves later fights costing what the game's
 // rising foes cost, or wins within the band with no picks after it. An arm whose runs reach too few later fights is not
@@ -17,17 +18,17 @@ import { armId } from "./census-read.ts";
 import type { ArmAgg, CensusRun } from "./census.ts";
 import { emptyAgg } from "./census.ts";
 
-export type CruiseLine = { readonly wins: number; readonly costShare: number; readonly leastLate: number };
+export type CruiseLine = { readonly wins: number; readonly costShare: number; readonly leastLate: number; readonly earlyFights: number };
 
 export type CruiseCost = {
   /** Runs, and the share won. */
   readonly runs: number;
   readonly wins: number;
-  /** The health a fight cost as a share of the most, in Act 1 and after it; fights read after it. */
+  /** The health a fight cost as a share of the most, in each run's first few fights and after them; fights read after. */
   readonly early: number | null;
   readonly late: number | null;
   readonly lateFights: number;
-  /** Later fights' cost over Act 1's, or null where either is unread. */
+  /** Later fights' cost over the first few's, or null where either is unread. */
   readonly share: number | null;
 };
 
@@ -38,13 +39,14 @@ export type CruiseRead = { readonly player: string; readonly starter: CruiseCost
 const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 
 /** What an arm's fights cost, early and late, and its runs won. */
-export function costOf(runs: readonly CensusRun[], agg: ArmAgg, leastLate: number): CruiseCost {
+export function costOf(runs: readonly CensusRun[], agg: ArmAgg, leastLate: number, earlyN: number): CruiseCost {
   const cost = agg.cost ?? [];
   const fights = agg.costFights ?? [];
-  const earlyFights = fights[0] ?? 0;
-  const lateFights = fights.slice(1).reduce((a, b) => a + b, 0);
-  const early = earlyFights === 0 ? null : (cost[0] ?? 0) / earlyFights;
-  const late = lateFights < leastLate ? null : cost.slice(1).reduce((a, b) => a + b, 0) / lateFights;
+  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+  const earlyFights = sum(fights.slice(0, earlyN));
+  const lateFights = sum(fights.slice(earlyN));
+  const early = earlyFights === 0 ? null : sum(cost.slice(0, earlyN)) / earlyFights;
+  const late = lateFights < leastLate ? null : sum(cost.slice(earlyN)) / lateFights;
   return {
     runs: runs.length,
     wins: runs.length === 0 ? 0 : r3(runs.filter((r) => r.result === "won").length / runs.length),
@@ -63,17 +65,17 @@ export function readCruise(m: CensusMeasured, line: CruiseLine): CruiseRead {
   const player = m.players[0]?.name ?? "strongest";
   const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
   const base = byId.get(armId(player, "base"));
-  const starter = costOf(base?.runs ?? [], base?.agg ?? emptyAgg(), line.leastLate);
+  const starter = costOf(base?.runs ?? [], base?.agg ?? emptyAgg(), line.leastLate, line.earlyFights);
   const stale = cruiseStale(m);
   const arms: CruiseArm[] = [];
   for (const c of m.cards) {
     const a = byId.get(armId(player, `card:${c.card}`));
     if (a === undefined) continue;
-    const x = costOf(a.runs, a.agg, line.leastLate);
-    const unread = stale ?? (x.share === null ? (x.lateFights < line.leastLate ? `its runs reach ${x.lateFights} fights after Act 1, under the ${line.leastLate} the reading needs: the pick never comes online for the measuring player` : "its first act's fights cost nothing to read against") : null);
+    const x = costOf(a.runs, a.agg, line.leastLate, line.earlyFights);
+    const unread = stale ?? (x.share === null ? (x.lateFights < line.leastLate ? `its runs reach ${x.lateFights} fights after their first ${line.earlyFights}, under the ${line.leastLate} the reading needs: the pick never comes online for the measuring player` : `its runs' first ${line.earlyFights} fights cost nothing to read against`) : null);
     const fewerThanStarter = starter.share === null || x.share === null ? true : x.share <= starter.share / 2;
     const carries = unread === null && x.wins >= line.wins && x.share !== null && x.share <= line.costShare && fewerThanStarter;
     arms.push({ ...x, card: c.card, name: c.name, carries, unread });
   }
-  return { player, starter, arms, unread: stale ?? (arms.length === 0 ? "the census holds no card's arm" : arms.every((a) => a.unread !== null) ? "no card's runs reach enough fights after Act 1" : null) };
+  return { player, starter, arms, unread: stale ?? (arms.length === 0 ? "the census holds no card's arm" : arms.every((a) => a.unread !== null) ? `no card's runs reach enough fights after their first ${line.earlyFights}` : null) };
 }

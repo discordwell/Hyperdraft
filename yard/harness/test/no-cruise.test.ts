@@ -1,6 +1,7 @@
 // No pick turns the rest of a run into a cruise (harness unit HX-b; ledger LN296; BRIEF 5.40): the band names a card that,
 // taken first with nothing after it, wins every Hard run while its later fights cost a tenth of its first act's, passes
 // one as strong whose later fights cost what rising foes cost, and reads again a census made before it kept fights' cost.
+// A run is read by its fights' order (its first three against the rest), so a game of one act is read too.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,7 +32,7 @@ describe("balance.no-cruise", () => {
     const v = await noCruise.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toEqual([`balance.pick-carries-run ${cruise}`]);
-    expect(v.faults![0]!.message).toMatch(/taken first with no card after it, carries the run: its runs win 100% of Hard runs \(the starter alone \d+%\), at or over the line of 75% \(cruise\.wins-line†\), and its fights after Act 1 cost 3% of the most against 30% in Act 1, a share of 0\.10 \(the starter's own 1\.50\)/);
+    expect(v.faults![0]!.message).toMatch(/taken first with no card after it, carries the run: its runs win 100% of Hard runs \(the starter alone \d+%\), at or over the line of 75% \(cruise\.wins-line†\), and its fights after each run's first 3 cost 3% of the most against 30% in those, a share of 0\.10 \(the starter's own 1\.50\)/);
     expect(v.evidence).toContain(`wins 100%, later fights at a share of 1.50`);
     expect(v.faults!.some((f) => f.path === strong)).toBe(false);
   });
@@ -46,10 +47,10 @@ describe("balance.no-cruise", () => {
     const { rewardPool } = await import("../../packages/discover/src/index.ts");
     const [first] = rewardPool(stub);
     const r = await costedCensus(stub, ctxOf(), () => null);
-    const short = { ...r, arms: r.arms.map((a) => (a.arm.added[0] === first ? { ...a, agg: { ...a.agg, cost: [8], costFights: [40] } } : a)) };
+    const short = { ...r, arms: r.arms.map((a) => (a.arm.added[0] === first ? { ...a, agg: { ...a.agg, cost: [8, 8, 8, 2], costFights: [40, 40, 40, 10] } } : a)) };
     const v = await noCruise.run(stub, plantLab(ctxOf(), "cruise-short", "census", short));
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/not read, its runs reach too few fights after Act 1: /);
+    expect(v.evidence).toMatch(/not read, its runs reach too few fights after their first 3: /);
   });
 
   it("reads again a census made before it kept what a fight cost", async () => {
