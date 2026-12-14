@@ -108,7 +108,11 @@ export const slice: Slice<Shape> = {
     const took = a !== null && before.screen.view === "board" && BOARD.has(a.t) ? [{ act: before.run.act as number, day: before.run.day, action: a }] : [];
     const healed = a !== null && a.t === "offDuty" && a.what === "rest" ? step.after.inner.run.hp - before.run.hp : null;
     const won = wonBy(step.before, step.after, step.shown);
-    const lost = step.after.inner.screen.view === "encounter" ? lostBy(step.shown) : [];
+    // A car taken off stays marked through the rest of the turn it is seen in: until a new loss, the whistle or the
+    // fight's end (a card played right after it would otherwise wipe the mark before it is read).
+    const fresh = lostBy(step.shown);
+    const whistle = a !== null && a.t === "endTurn";
+    const lost = step.after.inner.screen.view !== "encounter" ? [] : fresh.length > 0 || whistle ? fresh : (local.lost ?? []);
     return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, taken: [...local.taken, ...took], ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }) };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === local.aim) ? local : { ...local, aim: null }),

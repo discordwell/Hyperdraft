@@ -14,7 +14,7 @@ import { lostLine } from "../fight.tsx";
 import { trainLayout } from "../layout.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
-import { lostBy, wonBy } from "../slice.tsx";
+import { lostBy, slice, wonBy } from "../slice.tsx";
 
 const mech = (ev: string, flatcar: number, card: number, n = 0): LtEvent => ({ e: "mech", by: TRAIN, ev, n, about: { block: flatcar - 1, card } }) as unknown as LtEvent;
 const act = (label: string, children: Log<LtEvent>): Block<LtEvent> => ({ block: "enemyAct", label, children });
@@ -31,6 +31,22 @@ describe("a car the last step took off", () => {
   it("says how it went and where its card is", () => {
     expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Flatcar 1: car lost", line: "The Brand Inspector knocked it loose: a hit got past your Block. Headbutt went to your discard pile." });
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
+  });
+});
+
+describe("a car's mark", () => {
+  const fight = { inner: { screen: { view: "encounter" }, run: { act: 1, day: 2, hp: 50 } } } as unknown as Shape["obs"];
+  const step = (action: unknown, shown: Log<LtEvent>) => ({ key: "k", action, before: fight, after: fight, shown, lines: [], ended: null }) as never;
+  const lost = { flatcar: 1, card: 7, how: "loose" as const, by: "The Brand Inspector" };
+  const local = { aim: null, rest: null, seamAt: 0, taken: [], lost: [lost] };
+
+  it("stays through the turn it is seen in, a card played after it included", () => {
+    expect(slice.onStep!(step({ t: "inner", action: { t: "play", card: 3, target: null } }, []), local).lost).toEqual([lost]);
+  });
+
+  it("goes at the whistle, and a new loss takes its place", () => {
+    expect(slice.onStep!(step({ t: "inner", action: { t: "endTurn", payload: "" } }, []), local).lost).toBeUndefined();
+    expect(slice.onStep!(step({ t: "inner", action: { t: "endTurn", payload: "" } }, [act("Hook Car", [mech("hook", 4, 9)])]), local).lost).toEqual([{ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }]);
   });
 });
 
