@@ -1055,6 +1055,7 @@ class PrioritySystem:
                 )
             except Exception:
                 _effective_cost = ability.mana_cost
+        waterbend = getattr(ability, 'waterbend', False) and _effective_cost is not None
         if not can_pay_activation(
             ability, source, self.state, action.player_id,
             mana_system=self.mana_system,
@@ -1062,7 +1063,8 @@ class PrioritySystem:
             is_main_phase=_is_main,
             stack_empty=_stack_empty,
             x_value=_x,
-            effective_mana_cost=_effective_cost,
+            effective_mana_cost=(self._waterbend_offer_cost(ability, source, action.player_id, _effective_cost)
+                                 if waterbend else _effective_cost),
         ):
             return []
         # CR 602.2b: what pays a chosen cost part is picked now, after the
@@ -1071,6 +1073,17 @@ class PrioritySystem:
         steps = chosen_cost_steps(ability)
         if len(picks) < len(steps):
             return self._ask_activation_cost(action, ability, source, steps[len(picks)], picks, _x)
+        # Waterbend: the artifacts and creatures that help are chosen, then
+        # tapped, each paying {1} of the generic cost; mana pays the rest.
+        if waterbend:
+            helping = action.data.get("waterbend_help")
+            if helping is None:
+                return self._ask_waterbend_help(action, ability, source, _effective_cost)
+            for oid in helping:
+                self.state.objects[oid].state.tapped = True  # now, so mana pays none of it
+                events.append(Event(type=EventType.TAP, payload={'object_id': oid},
+                                    source=source.id, controller=action.player_id))
+            _effective_cost = self._reduce_generic_cost(_effective_cost, len(helping))
         # Pay costs (mana paid via mana_system; tap/sac/etc emit events).
         events.extend(pay_activation_cost(
             ability, source, self.state, action.player_id,
@@ -1194,6 +1207,99 @@ class PrioritySystem:
             max_choices=needed,
             handler=handler,
             heuristic_pick=self._bot_cost_pick(step, candidates, needed, source.id),
+        )
+
+    def _waterbend_helpers(self, ability, source, player_id: str) -> list[str]:
+        """The untapped artifacts and creatures ``player_id`` controls that can
+        help pay a waterbend cost, each paying {1}: the source too, unless its
+        own cost taps it."""
+        from .queries import get_types
+        battlefield = self.state.zones.get('battlefield')
+        helpers = []
+        for oid in (battlefield.objects if battlefield else []):
+            obj = self.state.objects.get(oid)
+            if obj is None or obj.controller != player_id or obj.state.tapped:
+                continue
+            if oid == source.id and ability.requires_tap:
+                continue
+            if get_types(obj, self.state) & {CardType.ARTIFACT, CardType.CREATURE}:
+                helpers.append(oid)
+        return helpers
+
+    def _makes_mana_now(self, obj, player_id: str) -> bool:
+        return any(self._mana_ability_payable(obj, ab, player_id) for ab in mana_abilities(obj, player_id, self.state))
+
+    def _waterbend_offer_cost(self, ability, source, player_id: str, cost: ManaCost) -> ManaCost:
+        """A waterbend ability's cost for the offer: {1} less of the generic
+        part for each helper that makes no mana now. One that does already
+        counts as a mana source, so it is not counted twice."""
+        free = [oid for oid in self._waterbend_helpers(ability, source, player_id)
+                if not self._makes_mana_now(self.state.objects[oid], player_id)]
+        return self._reduce_generic_cost(cost, len(free))
+
+    def _waterbend_rest_payable(self, cost: ManaCost, helping: list[str], player_id: str) -> bool:
+        """Whether mana pays what ``helping`` (tapped first) leaves of ``cost``."""
+        rest = self._reduce_generic_cost(cost, len(helping))
+        if rest.is_free() or self.mana_system is None:
+            return True
+        objs = [self.state.objects[oid] for oid in helping]
+        for obj in objs:
+            obj.state.tapped = True
+        try:
+            return self.mana_system.can_cast(player_id, rest)
+        finally:
+            for obj in objs:
+                obj.state.tapped = False
+
+    def _ask_waterbend_help(self, action: PlayerAction, ability, source, cost: ManaCost) -> list[Event]:
+        """Ask which artifacts and creatures tap to help pay a waterbend cost
+        (any number up to its generic part; none is an answer), then re-enter
+        the activation with them in ``action.data["waterbend_help"]``. An
+        answer that leaves more than mana can pay is refused and the prompt
+        stays. A bot seat helps with what makes no mana first, then with
+        mana makers only as far as mana cannot pay the rest."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        player_id = action.player_id
+        candidates = self._waterbend_helpers(ability, source, player_id)
+        most = min(cost.generic, len(candidates))
+
+        def go_on(helping: list[str]) -> list[Event]:
+            data = {**action.data, "waterbend_help": list(helping)}
+            return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
+
+        if most == 0:
+            return go_on([])
+
+        def validator(choice, selected):
+            if self._waterbend_rest_payable(cost, self._coerce_selected_ids(selected), player_id):
+                return True, ""
+            return False, "Not enough mana for the rest: tap more to help"
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        order = self._bot_cost_pick(CostStep(kind="tap"), candidates, len(candidates), source.id)
+        makes_mana = {oid for oid in order if self._makes_mana_now(self.state.objects[oid], player_id)}
+        bot_pick = [oid for oid in order if oid not in makes_mana][:most]
+        for oid in (oid for oid in order if oid in makes_mana):
+            if len(bot_pick) >= most or self._waterbend_rest_payable(cost, bot_pick, player_id):
+                break
+            bot_pick.append(oid)
+
+        return create_choice_and_resolve(
+            self.state,
+            choice_type="tap",
+            player_id=player_id,
+            prompt=f"{source.name}: tap artifacts and creatures to help (each pays {{1}})",
+            options=[{"id": oid, "label": self.state.objects[oid].name} for oid in candidates],
+            source_id=source.id,
+            min_choices=0,
+            max_choices=most,
+            handler=handler,
+            heuristic_pick=bot_pick,
+            validator=validator,
         )
 
     def _bot_cost_pick(self, step, candidates: list[str], needed: int, source_id: str) -> list[str]:
@@ -2439,6 +2545,8 @@ class PrioritySystem:
                     )
                 except Exception:
                     effective_cost = ability.mana_cost
+                if getattr(ability, 'waterbend', False):
+                    effective_cost = self._waterbend_offer_cost(ability, obj, player_id, effective_cost)
             if not can_pay_activation(
                 ability, obj, self.state, player_id,
                 mana_system=self.mana_system,

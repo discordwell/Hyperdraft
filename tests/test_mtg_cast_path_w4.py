@@ -478,6 +478,8 @@ def test_gene_pollinator_tapped_by_hand_asks_which_permanent_and_taps_the_one_ch
 
 
 def test_gene_pollinator_with_one_permanent_to_tap_asks_nothing():
+    """A guard (the base never asked): exactly as many candidates as the cost
+    takes are tapped without asking."""
     t = Table()
     forest = t.any_card("Forest")
     pollinator = t.card(EOE, "Gene Pollinator")
@@ -506,3 +508,57 @@ def test_a_hand_tapped_mana_sources_tap_carries_for_mana_and_a_cost_tap_does_not
     plains = t.any_card("Plains")
     t.activate(plains, "Add {W}")
     assert _taps(t)[-1] == ("Plains", True)
+
+
+# ---------------------------------------------------------------------------
+# Step 8: waterbend's help
+# ---------------------------------------------------------------------------
+
+
+def _iceberg_table(plains: int, bears: int):
+    t = Table()
+    for _ in range(5):
+        t.any_card("Island", ZoneType.LIBRARY)
+    iceberg = t.card(TLA, "Aang's Iceberg")
+    return t, iceberg, t.lands("Plains", plains), [t.any_card("Grizzly Bears") for _ in range(bears)]
+
+
+def _waterbend_offered(t: Table, iceberg) -> list:
+    return [la for la in t.offered(iceberg) if "Waterbend {3}" in la.description]
+
+
+def test_aangs_icebergs_waterbend_lets_creatures_help_pay():
+    from src.engine import EventType
+    t, iceberg, (plains,), bears = _iceberg_table(1, 2)
+    assert _waterbend_offered(t, iceberg)
+    t.activate(iceberg, "Waterbend {3}")
+    choice = t.state.pending_choice
+    assert choice.choice_type == "tap" and sorted(_ids(choice)) == sorted(b.id for b in bears)
+    assert (choice.min_choices, choice.max_choices) == (0, 2)
+    ok, error, _ = t.game.submit_choice(choice.id, t.you.id, [bears[0].id])
+    assert not ok and "tap more" in error, "one helper leaves {2} for one Plains"
+    t.answer([b.id for b in bears])
+    assert all(b.state.tapped for b in bears) and plains.state.tapped
+    t.resolve(answers=[lambda scry: []])
+    assert iceberg.zone == ZoneType.GRAVEYARD
+    markers = [e for e in t.state.event_log if e.type == EventType.BENDING_WATERBEND]
+    assert [e.payload["amount"] for e in markers] == [3]
+
+
+def test_aangs_icebergs_waterbend_with_no_artifact_or_creature_needs_three_mana():
+    t, iceberg, _, _ = _iceberg_table(2, 0)
+    assert _waterbend_offered(t, iceberg) == []
+    t, iceberg, plains, _ = _iceberg_table(3, 0)
+    t.activate(iceberg, "Waterbend {3}")
+    assert t.state.pending_choice is None, "nothing can help, so nothing is asked"
+    assert all(p.state.tapped for p in plains)
+
+
+def test_a_bot_waterbends_with_what_makes_no_mana_first():
+    t, iceberg, _, bears = _iceberg_table(0, 3)
+    elves = t.any_card("Llanowar Elves")
+    t.game.priority_system.set_ai_player(t.you.id)
+    t.activate(iceberg, "Waterbend {3}")
+    assert t.state.pending_choice is None, "a bot seat is answered at once"
+    assert all(b.state.tapped for b in bears) and not elves.state.tapped
+    assert len(t.game.priority_system.stack.get_items()) == 1
