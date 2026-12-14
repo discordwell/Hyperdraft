@@ -23,9 +23,8 @@ import asyncio
 import pytest
 
 from src.ai.core.fork import state_digest
-from src.ai.core.port import Decision
 from src.ai.mtg import port as mtg_port
-from src.ai.mtg.port import PORT, choice_actions, player_action, priority_actions
+from src.ai.mtg.port import PORT, choice_actions, player_action, priority_actions, selection
 from src.ai.mtg.registry import deal
 from src.engine.combat import AttackDeclaration
 from src.engine.priority import ActionType, PlayerAction
@@ -61,7 +60,7 @@ def play_run_turn(seed, deck_a, deck_b, turns=TURNS):
         if choice is None or ps.is_ai_player(choice.player) or game.is_game_over():
             return False
         for action in choice_actions(game, choice.player):
-            ok, _reason, _events = game.submit_choice(choice.id, choice.player, mtg_port.json.loads(action.id[7:]))
+            ok, _reason, _events = game.submit_choice(choice.id, choice.player, selection(action.id))
             if ok:
                 return True
         raise AssertionError(f"no selection of {choice.choice_type} is accepted")

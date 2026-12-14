@@ -84,10 +84,17 @@ SEGMENTS = (
     "end_combat", "after_combat", "main2", "end_step", "cleanup", "cleanup_end", "turn_end",
 )
 
-# Cards whose own cast, play or activation, or whose resolution, draws, searches, scries,
-# surveils, mills, shuffles, reveals or calls the game's RNG. tests/ai/mtg/test_port.py finds
-# the set from behaviour (the census) and fails when it differs.
-CHANCE_CARDS: frozenset[str] = frozenset()
+# The served cards whose cast, land play or activation, played out, draws, searches, scries,
+# surveils, mills, moves a card out of a library, shows a hidden card in a choice or calls the
+# game's RNG. tests/ai/mtg/test_port.py finds the set from behaviour (the chance census) and fails
+# when it differs. A trigger of another permanent (a landfall draw) is not counted.
+CHANCE_CARDS: frozenset[str] = frozenset({
+    "Aang's Iceberg", "Agna Qel'a", "Analyze the Pollen", "Boomerang Basics", "Consult the Star Charts",
+    "Deep-Cavern Bat", "Duress", "Earthbender Ascension", "Elegant Parlor", "Escape Tunnel", "Fabled Passage",
+    "Fecund Greenshell", "Insatiable Avarice", "Jeskai Revelation", "Meticulous Archive", "Nature's Rhythm",
+    "Promising Vein", "Quantum Riddler", "Stock Up", "Thundering Falls", "Ugin, Eye of the Storms",
+    "Undercity Sewers", "Vivien Reid", "Winternight Stories",
+})
 
 _PREFIX = {
     ActionType.PLAY_LAND: "land", ActionType.CAST_SPELL: "cast", ActionType.ACTIVATE_ABILITY: "act",
@@ -879,14 +886,21 @@ def _apply_block(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     return True, ""
 
 
+def selection(action_id: str) -> list:
+    """The option ids a ``choose:`` action id names. Raises ``ValueError`` on any other id."""
+    prefix, _, text = action_id.partition(":")
+    selected = json.loads(text) if prefix == "choose" else None
+    if not isinstance(selected, list):
+        raise ValueError(f"Unknown selection {action_id!r}")
+    return selected
+
+
 def _apply_choice(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     cur = _cursor(game)
     try:
-        selected = json.loads(action_id.partition(":")[2])
-    except ValueError:
-        return False, f"Unknown selection {action_id!r}"
-    if not isinstance(selected, list):
-        return False, f"Unknown selection {action_id!r}"
+        selected = selection(action_id)
+    except ValueError as refused:
+        return False, str(refused)
     mull = cur["mull"]
     if mull is not None and mull["bottom"]:
         hand = game.state.zones[f"hand_{d.seat}"].objects
@@ -1061,11 +1075,20 @@ class MTGPort:
         return View.of(seat, _view(game, seat))
 
     def outcome(self, game: Any) -> Optional[Outcome]:
+        """The winner (None for a draw), the cause, the turn. The cause is the last PLAYER_LOSES
+        event's reason; a seat that drew from an empty library loses with no event (the mode
+        adapter sets ``has_lost``), so its cause is "empty library"."""
         if not game.is_game_over():
             return None
-        loses = [e for e in game.state.event_log if e.type == EventType.PLAYER_LOSES]
-        cause = str(loses[-1].payload.get("reason") or "lost") if loses else "lost"
-        return Outcome(game.get_winner(), cause, game.state.turn_number)
+        state = game.state
+        loses = [e for e in state.event_log if e.type == EventType.PLAYER_LOSES]
+        if loses:
+            cause = str(loses[-1].payload.get("reason") or "lost")
+        elif any(p.has_lost and not state.zones[f"library_{pid}"].objects for pid, p in state.players.items()):
+            cause = "empty library"
+        else:
+            cause = "lost"
+        return Outcome(game.get_winner(), cause, state.turn_number)
 
     def known_lists(self, game: Any) -> dict[str, list[str]]:
         """Per seat, the sorted names of every non-token card it owns, in any zone."""
