@@ -312,7 +312,7 @@ class FinanceTurnManager(TurnManager):
         """Ask the seat that owes ``d`` and apply its answer.
 
         A legacy bot (in ``ai_players`` with an adapter) answers through
-        ``finance_actions.legacy_answer``. A person answers through the
+        ``finance_actions.legacy_step``. A person answers through the
         server's ``human_action_handler`` (main, respond, block) and
         ``human_choice_handler`` (a choice); ``human_action_result`` holds the
         answer to each action dict. A seat with neither ends its main step,
@@ -345,14 +345,16 @@ class FinanceTurnManager(TurnManager):
             self._advance(stop_at_turn_end=True)
             return
 
+        if bot is not None:
+            A.legacy_step(game, bot, d, stop_at_turn_end=True)
+            return
+
         if d.kind == "main":
             if ts.main_asks >= _ACTION_LOOP_CAP:
                 take(A.FinAction("end", seat))
                 return
             ts.main_asks += 1
-            if bot is not None:
-                take(A.legacy_answer(game, bot, d))  # a refused play changes nothing; asked again
-            elif self.human_action_handler is not None:
+            if self.human_action_handler is not None:
                 action = await self.human_action_handler(seat, self.state)
                 if action is None:
                     take(A.FinAction("end", seat))
@@ -364,19 +366,10 @@ class FinanceTurnManager(TurnManager):
             return
 
         if d.kind == "attack":
-            if bot is not None:
-                take(A.legacy_answer(game, bot, d))
-            else:
-                take(A.FinAction("attack", seat, attackers=A.takeable_attackers(game, seat, ts.attackers_declared)))
+            take(A.FinAction("attack", seat, attackers=A.takeable_attackers(game, seat, ts.attackers_declared)))
             return
 
         if d.kind == "block":
-            if bot is not None:
-                answer = A.legacy_answer(game, bot, d)
-                if not take(answer).ok:
-                    # A bot's blocks the engine refuses: the ones it can take.
-                    take(A.takeable_blocks(game, answer))
-                return
             if seat in self.ai_players or self.human_action_handler is None:
                 take(A.FinAction("block", seat))
                 return
@@ -399,13 +392,6 @@ class FinanceTurnManager(TurnManager):
             return
 
         if d.kind == "respond":
-            if bot is not None:
-                if hasattr(bot, "choose_response_action"):
-                    if not take(A.legacy_answer(game, bot, d)).ok:
-                        take(A.FinAction("pass", seat))  # a refused response is a pass
-                else:
-                    take(A.FinAction("pass", seat))
-                return
             if seat in self.ai_players or self.human_action_handler is None:
                 take(A.FinAction("pass", seat))
                 return

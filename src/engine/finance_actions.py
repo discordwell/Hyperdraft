@@ -36,7 +36,9 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
-from .finance_turn import _ACTIVATION_TARGETS, _DEFAULT_HAND_LIMIT, FinancePhase, FinanceTurnManager, TurnStep
+from .finance_turn import (
+    _ACTION_LOOP_CAP, _ACTIVATION_TARGETS, _DEFAULT_HAND_LIMIT, FinancePhase, FinanceTurnManager, TurnStep,
+)
 from .types import CardType, Event
 
 Kind = Literal["main", "attack", "block", "respond", "choice"]
@@ -515,6 +517,31 @@ def legacy_answer(game, adapter, d: FinDecision) -> FinAction:
     pick = (choice.callback_data or {}).get("heuristic_pick")
     picks = [] if pick is None else list(pick) if isinstance(pick, list) else [pick]
     return FinAction("choose", seat, picks=tuple(picks))
+
+
+def legacy_step(game, adapter, d: FinDecision, *, stop_at_turn_end: bool = False) -> FinResult:
+    """Ask a legacy bot for ``d`` (``legacy_answer``) and apply its answer by
+    the rules ``run_turn`` has always kept: a refused play changes nothing and
+    the seat is asked again, up to ``_ACTION_LOOP_CAP`` asks a main step, then
+    the step ends; a refused response is a pass; refused blocks are cut to
+    the ones the engine takes."""
+    tm: FinanceTurnManager = game.turn_manager
+    ts = tm.fin_turn_state
+    if d.kind == "main":
+        if ts.main_asks >= _ACTION_LOOP_CAP:
+            return _apply(game, FinAction("end", d.seat), stop_at_turn_end=stop_at_turn_end)
+        ts.main_asks += 1
+    if d.kind == "respond" and not hasattr(adapter, "choose_response_action"):
+        return _apply(game, FinAction("pass", d.seat), stop_at_turn_end=stop_at_turn_end)
+    action = legacy_answer(game, adapter, d)
+    result = _apply(game, action, stop_at_turn_end=stop_at_turn_end)
+    if result.ok or d.kind == "main":
+        return result
+    if d.kind == "respond":
+        return _apply(game, FinAction("pass", d.seat), stop_at_turn_end=stop_at_turn_end)
+    if d.kind == "block":
+        return _apply(game, takeable_blocks(game, action), stop_at_turn_end=stop_at_turn_end)
+    return result
 
 
 def takeable_attackers(game, seat: str, ids) -> tuple[str, ...]:
