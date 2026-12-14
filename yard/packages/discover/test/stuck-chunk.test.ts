@@ -2,8 +2,8 @@
 // 2026-12-13 the second game's growth measure had 199 of 200 chunks done and its last sat more than five hours in one
 // decision of the measuring player, a rollout whose fight could not end; the process used its processor the whole
 // time and printed nothing, and the gate stood nine hours. The plant: the stuck fixture's boss is a Wall no deck fells
-// and that never hits, and one chunk's measuring player has the rollout's fight cut raised (sim LookaheadParams
-// `fightTurns`, the test hook), as the second game's had none. Its fellows end in a second or two; the fence over their
+// and that never hits, and one chunk's measuring player has the rollout's fight cut and action cap raised (sim
+// LookaheadParams `fightTurns` and `actions`, the test hooks), as the second game's had no fight cut. Its fellows end in a second or two; the fence over their
 // times names it stuck, then the pool ends its thread and the measure fails with the chunk, never a pass or a wait.
 
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -24,7 +24,9 @@ const spec = parseFlags(["--bot", "p4", "--policy", "prior", "--la-kinds", "card
 const arm = (id: string) => ({ id, player: "strongest", added: [], draft: "none" as const, dealAny: [] });
 const job = (seed: number, planted = false): CensusJob => ({
   game: ref,
-  bot: planted ? { ...spec, lookahead: { ...spec.lookahead, fightTurns: 1_000_000_000 } } : spec,
+  // Both of the rollout's bounds are lifted: with the action cap left, the plant ended by itself on a loaded machine
+  // before its slowed fellows' fence stopped it, and the measure passed (the sixth game's T3 stage end, 2026-12-13).
+  bot: planted ? { ...spec, lookahead: { ...spec.lookahead, fightTurns: 1_000_000_000, actions: Number.MAX_SAFE_INTEGER } } : spec,
   difficulty: "hard",
   arm: arm(planted ? "planted" : "plain"),
   seeds: [seed],
