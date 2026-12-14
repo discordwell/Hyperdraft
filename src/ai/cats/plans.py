@@ -52,8 +52,11 @@ lists (and the seats' Sneaky reading) and cached.
 **Claim** (`choice`, offered only with two or more legal piles): each legal pile
 scores the points the claim adds now (the core's total after it, minus before),
 plus `DRAW_VALUE` per card in the seat's hand once the round has ended (so a
-draw counts, and a draw that stops an empty hand's refill costs), plus the
-expected best points of the claims still to come. Their number is binomial over
+draw counts, and a draw that stops an empty hand's refill costs), plus
+`FORCED_RISK` times the points the seat's hand cards would lose if each later
+won a trick the core forces into a pile (line 43: filling the own Snack to 4
+while holding own Snacks), plus the expected best points of the claims still to
+come. Their number is binomial over
 the rounds left with p = `LATER_CLAIM_CHANCE`. Each later claim adds 2 cards and
 takes the exact marginal pile values under this seat's caps (`cap`) and pile
 scoring (`score`, its per-pile points with plain cards), the best allocation for
@@ -64,6 +67,7 @@ Constants:
 - `THROWAWAY = 0.5`: the share of unseen copies above which a Pounce is thrown.
 - `DRAW_VALUE = 1.0`: points per card in hand after a claim's round, while rounds remain.
 - `LATER_CLAIM_CHANCE = 0.5`: the chance the seat wins any later round.
+- `FORCED_RISK = 0.5`: the weight of a hand card's later forced loss in a claim's value.
 - `KEEP_PILES = (0, 0)` and `KEEP_HANDS = (4, 4)`: the numbers keep values are read at.
 """
 from __future__ import annotations
@@ -79,6 +83,7 @@ from src.engine import cats_core as C
 THROWAWAY = 0.5
 DRAW_VALUE = 1.0
 LATER_CLAIM_CHANCE = 0.5
+FORCED_RISK = 0.5
 KEEP_PILES = (0, 0)
 KEEP_HANDS = (4, 4)
 
@@ -332,6 +337,7 @@ def claim_values(world: C.CatsState, me: int) -> dict[str, float]:
         value = C.score(after, me).total - before
         if rounds:
             value += DRAW_VALUE * len(after.seats[me].hand)
+            value += FORCED_RISK * sum(min(0, _forced_gain(after, me, cid) or 0) for cid in world.seats[me].hand)
             if two:
                 i = C.SCORING_PILES.index(pile)
                 later = [row[1:] if j == i else row for j, row in enumerate(rows)]

@@ -197,3 +197,19 @@ def test_territorys_third_claim_pays_seven():
                            {"hand": ["Marshmallow"],
                             "territory": ["Empress Pomf", "Duchess Velvet", ("Lord Tufts", 0), ("Crumpet", 0)]}))
     assert choice(g) == "Territory"
+
+
+def test_a_claim_keeps_the_own_snack_below_4_while_the_hand_holds_own_snacks():
+    # Line 43. Snack at 2: a claim there scores +6 now, but then each own Snack in hand that wins a later trick
+    # is forced into Snack at 4 for -6. With three in hand, Nap's +4 is worth more; with none, Snack's +6 is.
+    def claim_at(hand):
+        return claim_after("Snack Rush", "Couch Empire", round=3, pounce="Mittens McSophisticated",
+                           counter="The Brigadier",
+                           seats=({"hand": ["The Brigadier", *hand],
+                                   "snack": ["Tabitha", ("Tabitha", 1)], "nap": ["Crumpet", ("Crumpet", 1)]},
+                                  {"hand": ["Biscuit", "Lord Tufts"]}))
+
+    snacks = claim_at(["The Whole Roast Chicken", "That One Thing Off The Counter", "Catnip Mouse"])
+    assert choice(snacks) == "Nap"
+    cats = claim_at(["Mister Whiskers", "Duchess Velvet", "The Bedraggled Earl"])
+    assert choice(cats) == "Snack"
