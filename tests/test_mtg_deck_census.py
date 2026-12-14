@@ -388,10 +388,9 @@ def computed_gaps() -> set:
 # What the engine does not carry out, per served card: (key, gap) -> (owner, reason).
 # ---------------------------------------------------------------------------
 
-KNOWN_GAPS = {
-    # Only an engine change carries these (each raised with the coordinator).
-    ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
-    ('MTG::Sunspine Lynx', 'partial'): ('engine', 'src/engine/pipeline/core.py runs every PREVENT interceptor on a DAMAGE event and no card code can stop another\'s; kept (4 copies) because Mono-Red Aggro\'s anti-nonbasic plan has no replacement, raised with the coordinator; missing: "Damage can\'t be prevented."'),
+KNOWN_GAPS: dict = {
+    # Badgermole Cub's and Sunspine Lynx's entries went with the end-to-end
+    # checks of tests/test_mtg_end_to_end_w5.py (MTG-20).
 }
 
 GAP_KINDS = {
