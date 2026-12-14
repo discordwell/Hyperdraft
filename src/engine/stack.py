@@ -482,10 +482,13 @@ class StackManager:
                 # Card scripts vary in their resolve signature:
                 # - Newer scripts: resolve(targets, state)
                 # - Legacy scripts: resolve(event, state)
+                # Either may take a keyword ``x_value``: the X it was cast with.
                 use_event = False
+                takes_x = False
                 try:
                     sig = inspect.signature(fn)
                     params = list(sig.parameters.values())
+                    takes_x = "x_value" in sig.parameters
                     if len(params) >= 2:
                         p0 = params[0]
                         if p0.name in {"event", "spell_event", "resolve_event"}:
@@ -495,6 +498,7 @@ class StackManager:
                 except Exception:
                     # Fall back to targets-style.
                     use_event = False
+                x_kwargs = {"x_value": item.x_value} if takes_x else {}
 
                 if use_event:
                     resolve_event = Event(
@@ -505,13 +509,14 @@ class StackManager:
                             # that resolve via an Event (e.g. "if this spell was cast
                             # from a graveyard...").
                             **(item.additional_data or {}),
+                            "x_value": item.x_value,
                         },
                         source=item.source_id,
                         controller=item.controller_id,
                     )
-                    events = fn(resolve_event, self.state) or []
+                    events = fn(resolve_event, self.state, **x_kwargs) or []
                 else:
-                    events = fn(targets_for_resolve, self.state) or []
+                    events = fn(targets_for_resolve, self.state, **x_kwargs) or []
             except Exception as e:
                 # Log error but don't crash the game.
                 card_name = None

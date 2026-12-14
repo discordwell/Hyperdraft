@@ -14,11 +14,12 @@ sys.path.insert(0, str(Path(__file__).parent / "cards" / "mtg"))
 from mtg_card_kit import Table  # noqa: E402
 
 from src.engine import EventType  # noqa: E402
-from src.engine.game import make_instant  # noqa: E402
+from src.engine.game import make_instant, make_sorcery  # noqa: E402
 from src.engine.types import ZoneType  # noqa: E402
 
 EOE = "src.cards.edge_of_eternities"
 FDN = "src.cards.foundations"
+TDM = "src.cards.tarkir_dragonstorm"
 
 
 def _events_from(t: Table, act) -> list:
@@ -81,3 +82,23 @@ def test_an_instant_with_no_resolve_still_resolves_by_its_text():
     t.resolve()
     assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Soldier Token"]
     assert spell.zone == ZoneType.GRAVEYARD
+
+
+# --- A spell's resolve is handed its X --------------------------------------
+
+def test_a_resolve_that_takes_x_value_gets_the_x_it_was_cast_with():
+    """The stack item held X and resolve_top never passed it."""
+    seen = []
+
+    def resolve(targets, state, x_value=None):
+        seen.append(x_value)
+        return []
+
+    probe = make_sorcery(name="Probe X", mana_cost="{X}{R}", text="Probe X does nothing.", resolve=resolve)
+    t = Table()
+    spell = t._create(probe, ZoneType.HAND, None)
+    t.lands("Mountain", 4)
+    t.cast(spell, x=3)
+    t.resolve()
+    assert seen == [3]
+
