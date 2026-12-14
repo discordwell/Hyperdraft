@@ -103,6 +103,18 @@ describe("the commit of a run's records", () => {
     expect((await commitRunFolder({ repo: s.repo, dir, game: "demo", now: NOW })).lines).toEqual([]);
   });
 
+  it("lets a brief name the folder of worker.md as its seat reads it, wherever it is", async () => {
+    // A second machine's test run keeps it outside the home folder (YARD_WORKER_MD), where the brief names it as it is.
+    const { s, dir } = tracked();
+    const worker = join(s.root, "worker");
+    write(worker, "worker.md", "the operator's rules\n");
+    process.env["YARD_WORKER_MD"] = worker;
+    write(dir, "briefs/T5/r1/p0/fixer.md", `Read ${join(worker, "worker.md")} before anything else.\n`);
+    expect((await commitRunFolder({ repo: s.repo, dir, game: "demo", now: NOW })).lines).toEqual([]);
+    expect(committed(s, "yard/runs/demo/briefs/T5/r1/p0/fixer.md")).toContain(join(worker, "worker.md"));
+    delete process.env["YARD_WORKER_MD"];
+  });
+
   it("never rewrites a signed result or a job's plan, and refuses a signed result that names a machine", async () => {
     const { s, dir } = tracked();
     const signed = `${JSON.stringify({ job: { complete: true }, file: join(s.repo, "x.json"), sig: "abc" })}\n`;

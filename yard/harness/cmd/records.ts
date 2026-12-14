@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { writePlanForm } from "../run/job-start.ts";
 import * as L from "../run/lanes.ts";
 import { type RecordRoots, machineNames, recordRootsOf } from "../run/record-path.ts";
-import { forbiddenHosts, writeRecordForm } from "../run/run-folder.ts";
+import { allowedFolders, forbiddenHosts, writeRecordForm } from "../run/run-folder.ts";
 
 export const about = "--relative [--game <id>] [--runs <folder>]: the committed run records written with no folder of this machine";
 
@@ -37,7 +37,7 @@ export async function rewriteRecords(top: string, runs: string, games: readonly 
       if (!existsSync(p) || statSync(p).size > 1 << 24) return [];
       const b = readFileSync(p);
       if (b.includes(0)) return [];
-      return machineNames(b.toString("utf8"), hosts).map((x) => `${f}:${x.line} (${x.what})`);
+      return machineNames(b.toString("utf8"), hosts, allowedFolders()).map((x) => `${f}:${x.line} (${x.what})`);
     });
     return { game, changed, left };
   });

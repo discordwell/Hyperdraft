@@ -171,15 +171,16 @@ export function hostNames(): readonly string[] {
 }
 
 /**
- * What `text` names of a machine, line by line: an absolute folder, one of `hosts` (this machine's names, each machine
- * file's ssh alias), an IPv4 or IPv6 address that is not a local one. A version number is not an address; an IPv6
+ * What `text` names of a machine, line by line: an absolute folder outside `allowed`, one of `hosts` (this machine's
+ * names, each machine file's ssh alias), an IPv4 or IPv6 address that is not a local one. A version number is not an address; an IPv6
  * form is one only with `::` or a hex letter, so a time of day is not one.
  */
-export function machineNames(text: string, hosts: readonly string[]): readonly Named[] {
+export function machineNames(text: string, hosts: readonly string[], allowed: readonly string[] = []): readonly Named[] {
   const out: Named[] = [];
+  const ok = (p: string): boolean => allowed.some((a) => a.length > 1 && (p === a || p.startsWith(`${a}/`)));
   const hostRes = hosts.filter((h) => h.trim() !== "").map((h) => new RegExp(`(?<![\\w.-])${escape(h)}(?![\\w-])`, "i"));
   text.split("\n").forEach((l, i) => {
-    for (const m of l.matchAll(ABSOLUTE)) out.push({ line: i + 1, what: "an absolute folder", text: m[0] });
+    for (const m of l.matchAll(ABSOLUTE)) if (!ok(m[0])) out.push({ line: i + 1, what: "an absolute folder", text: m[0] });
     for (const re of hostRes) {
       const m = re.exec(l);
       if (m !== null) out.push({ line: i + 1, what: "a host name", text: m[0] });

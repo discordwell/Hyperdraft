@@ -21,6 +21,7 @@ import { isAbsolute, join, relative } from "node:path";
 import { secretsIn } from "./guard.ts";
 import { type RecordRoots, hostNames, machineNames, recordRootsOf, recordText } from "./record-path.ts";
 import { readMachinesFile } from "./machines.ts";
+import { workerFolder } from "../brief/worker.ts";
 import * as L from "./lanes.ts";
 import { underTrunkLock } from "./stage.ts";
 
@@ -123,8 +124,21 @@ export function forbiddenHosts(repo: string): readonly string[] {
   return [...new Set([...hostNames(), ...aliases])];
 }
 
+/**
+ * The folders a record may name as they stand: the one that holds `worker.md`, which every brief opens by and its seat
+ * reads as written (brief/worker.ts; under the home folder it is written from `~`, elsewhere, as on a second machine's
+ * test run, as it is).
+ */
+export function allowedFolders(): readonly string[] {
+  try {
+    return [workerFolder()];
+  } catch {
+    return [];
+  }
+}
+
 /** Where a file to be committed names a machine: `path:line (what)`, never the text found. */
-export function machinesInChanges(top: string, rel: string, hosts: readonly string[]): string[] {
+export function machinesInChanges(top: string, rel: string, hosts: readonly string[], allowed: readonly string[] = allowedFolders()): string[] {
   const out: string[] = [];
   let file = "";
   let n = 0;
@@ -133,14 +147,14 @@ export function machinesInChanges(top: string, rel: string, hosts: readonly stri
     if (l.startsWith("+++ ")) file = l.slice(4).replace(/^"?b\//, "").replace(/"$/, "");
     else if (/^@@ -\S+ \+(\d+)/.test(l)) n = Number(/^@@ -\S+ \+(\d+)/.exec(l)![1]);
     else if (l.startsWith("+") && file !== "/dev/null") {
-      for (const x of machineNames(l.slice(1), hosts)) out.push(`${file}:${n} (${x.what})`);
+      for (const x of machineNames(l.slice(1), hosts, allowed)) out.push(`${file}:${n} (${x.what})`);
       n += 1;
     }
   }
   for (const f of untracked) {
     const text = textOf(join(top, f));
     if (text === null) continue;
-    for (const x of machineNames(text, hosts)) out.push(`${f}:${x.line} (${x.what})`);
+    for (const x of machineNames(text, hosts, allowed)) out.push(`${f}:${x.line} (${x.what})`);
   }
   return [...new Set(out)];
 }
