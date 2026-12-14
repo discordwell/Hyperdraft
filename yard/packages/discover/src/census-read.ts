@@ -16,6 +16,7 @@
 import type { BotSpec, GameRef, LiftTable } from "@yard/sim";
 import { chunk, seedsOf } from "@yard/sim";
 import type { Difficulty, Game } from "@yard/core";
+import { modulesOf } from "@yard/core";
 import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
 import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreBy, scoreOf, wonOf } from "./census.ts";
 import type { Pool } from "./pool.ts";
@@ -167,8 +168,50 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
   const table = grownTable(x.cards, byId, first.name);
   const grown = failing.length === 0 ? [] : [{ arm: { ...plain(first.name, "grown:dead", [CENSUS_DEAD]), draft: { table } }, bot: first.spec }, ...failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:grown`, [c]), draft: { table } }, bot: first.spec }))];
   if (grown.length > 0) x.log(`census: ${failing.length} failing cards read again in the deck the census's table drafter grows`);
-  const more = [...again, ...parts, ...meant, ...grown];
+  // LN323, LN324: where a module offers what the player may leave (core HubActs.leave), the first player is read again
+  // taking every such offer and leaving every one, on the same seeds (sim offers.ts), beside the base arm's judging.
+  const offers = modulesOf(x.game).some((m) => m.hub?.leave !== undefined)
+    ? (["take", "leave"] as const).map((rule) => ({ arm: plain(first.name, `offers:${rule}`, []), bot: { ...first.spec, offers: rule } }))
+    : [];
+  if (offers.length > 0) x.log("census: a module offers what the player may leave; 2 arms read the first player taking every offer and leaving every one");
+  const more = [...again, ...parts, ...meant, ...grown, ...offers];
   return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
+}
+
+/**
+ * How the first player answers the offers a module lets it leave (LN323, LN324): its runs judging (the base arm) beside
+ * the same player taking every offer and leaving every one, paired by seed. Null where the census read no such arms.
+ */
+export type OffersRead = {
+  readonly player: string;
+  /** Taking every offer less judging, and leaving every one less judging, in fights a run and in points of runs won. */
+  readonly take: { readonly score: Est; readonly won: Est };
+  readonly leave: { readonly score: Est; readonly won: Est };
+  /** Runs the judging player played seed for seed as each rule did: all of them means it weighs nothing. */
+  readonly sameAs: { readonly take: number; readonly leave: number; readonly runs: number };
+};
+
+export function offersRead(m: CensusMeasured): OffersRead | null {
+  const first = m.players[0]?.name;
+  if (first === undefined) return null;
+  const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
+  const base = byId.get(armId(first, "base"));
+  const take = byId.get(armId(first, "offers:take"));
+  const leave = byId.get(armId(first, "offers:leave"));
+  if (base === undefined || take === undefined || leave === undefined) return null;
+  const same = (a: ArmResult): number => {
+    const by = new Map(a.runs.map((r) => [r.seed, r]));
+    return base.runs.filter((r) => {
+      const o = by.get(r.seed);
+      return o !== undefined && o.score === r.score && o.result === r.result && o.fights === r.fights;
+    }).length;
+  };
+  return {
+    player: first,
+    take: { score: pairBy(take, base, scoreOf), won: pairBy(take, base, wonOf) },
+    leave: { score: pairBy(leave, base, scoreOf), won: pairBy(leave, base, wonOf) },
+    sameAs: { take: same(take), leave: same(leave), runs: base.runs.length },
+  };
 }
 
 /** The census's own table drafter's table: each card's pay in the bare starter (fights a run), by the first player. */

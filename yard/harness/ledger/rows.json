@@ -6257,10 +6257,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.players-weigh-an-offer-census",
-      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+      "kind": "check",
+      "id": "content.players-weigh-an-offer-census"
     },
     "proposed": []
   },
@@ -6273,10 +6271,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.taking-everything-loses",
-      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+      "kind": "check",
+      "id": "balance.taking-everything-loses"
     },
     "proposed": []
   },
