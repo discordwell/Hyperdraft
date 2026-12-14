@@ -462,3 +462,44 @@ def test_an_evolved_pokemon_is_built_as_the_engines_stack(evolved_from, under):
         assert card.zone.name == "BATTLEFIELD" and card.owner == built.seat
         assert not any(card.id in zone.objects for zone in state.zones.values())
     assert sum(obj.owner == built.seat for obj in state.objects.values()) == 60  # the whole Water deck
+
+
+def _hand_play(built: Built, card: str) -> list[dict]:
+    [card_id] = [i for i in built.game.state.zones[f"hand_{built.seat}"].objects
+                 if built.game.state.objects[i].name == card]
+    return [a for a in legal_now(built) if a["kind"] == "play_item" and a["source"] == card_id]
+
+
+def test_ultra_ball_is_listed_once_per_search_option_after_its_own_discard_pick():
+    position = _table({"active": "Squirtle", "hand": ["Ultra Ball", "Lapras", "Water Energy", "Pidgey"]})
+    built = build(position)
+    state = built.game.state
+    library = [state.objects[i] for i in state.zones[f"library_{built.seat}"].objects]
+    by_name = {}
+    for obj in library:
+        if "POKEMON" in {t.name for t in obj.characteristics.types}:
+            by_name.setdefault(obj.name, obj.id)
+
+    plays = _hand_play(built, "Ultra Ball")
+
+    assert sorted(a["targets"] for a in plays) == sorted((i,) for i in by_name.values())
+    [wartortle] = [a for a in plays if a["targets"] == (by_name["Wartortle"],)]
+    apply_now(built, wartortle)
+    assert state.pending_choice is None
+    hand = sorted(state.objects[i].name for i in state.zones[f"hand_{built.seat}"].objects)
+    assert len(hand) == 2 and "Wartortle" in hand
+    assert len(state.zones[f"graveyard_{built.seat}"].objects) == 3  # the two discards and the Ball
+
+
+def test_super_rod_is_listed_once_and_leaves_no_choice_open():
+    position = _table({"active": "Squirtle", "hand": ["Super Rod"],
+                       "graveyard": ["Squirtle", "Wartortle", "Water Energy", "Lapras"]})
+    built = build(position)
+    state = built.game.state
+
+    [play] = _hand_play(built, "Super Rod")
+    assert play["targets"] == ()
+    apply_now(built, play)
+
+    assert state.pending_choice is None
+    assert [state.objects[i].name for i in state.zones[f"graveyard_{built.seat}"].objects] == ["Lapras", "Super Rod"]

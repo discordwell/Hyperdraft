@@ -22,13 +22,15 @@ Basic's object id and the lower cards stay beneath it (``cards_beneath``). Every
 card of each seat's deck is in the game.
 
 Neither seat is a bot seat, so every choice the engine asks of a seat is left
-open. A Trainer whose choice picks one option (Switch, Potion, Boss's Orders,
-Nest Ball, Ultra Ball's search, the Rare Candy pair, a Tool's holder) opens a
-``target`` choice: ``legal_now`` lists such a play once per option, read by
-playing the card on a fork, and ``apply_now`` answers the choice with that
-option. A choice of several cards (Ultra Ball's two discards, Super Rod) is
-left open and the play listed once; its answer is PKM-5's. A knocked-out Active
-leaves the Active Spot empty and opens the seat's promotion.
+open. A play that may open a choice (an Item, a Supporter, an Ability, a
+Stadium's use) is read by making it on a fork. A choice of several cards
+(Ultra Ball's two discards, Super Rod) is answered with the card's own pick
+(``pokemon_choices.default_answer``), as the Codex referee answers it, and the
+play's ``targets`` stay empty for it. A choice that picks one option (Switch,
+Potion, Boss's Orders, Nest Ball, Ultra Ball's search, the Rare Candy pair, a
+Tool's holder) is a ``target`` choice: ``legal_now`` lists the play once per
+option and ``apply_now`` answers the choice with that option. A knocked-out
+Active leaves the Active Spot empty and opens the seat's promotion.
 """
 from __future__ import annotations
 
@@ -45,6 +47,7 @@ from src.ai.core.fork import fork
 from src.ai.core.port import DecisionKind
 from src.cards.pokemon.sv_starter import SV_STARTER_CARDS, make_fire_deck, make_water_deck
 from src.engine.game import Game
+from src.engine.pokemon_choices import default_answer
 from src.engine.pokemon_legal_actions import apply_pokemon_action, legal_pokemon_actions
 from src.engine.pokemon_stack import cards_beneath, put_on_top
 from src.engine.pokemon_status import ALL_CONDITIONS, ROTATION_CONDITIONS
@@ -59,7 +62,9 @@ DECISIONS = get_args(DecisionKind)
 # The PKM_* action types of legal_pokemon_actions, lowercased. ``promote`` is the
 # pick of a new Active after a knockout, which the engine asks of the seat.
 KINDS = ("play_basic", "evolve", "attach_energy", "play_item", "play_supporter", "play_stadium",
-         "retreat", "use_ability", "attack", "end_turn", "promote")
+         "retreat", "use_ability", "use_stadium", "attack", "end_turn", "promote")
+# The plays that may open a choice for the seat, read on a fork.
+CHOOSING = ("play_item", "play_supporter", "use_ability", "use_stadium")
 GAME_PATTERN_KEYS: tuple[str, ...] = ()
 DECKS = {"fire": make_fire_deck, "water": make_water_deck}
 PHASES = {"main": PokemonPhase.MAIN}
@@ -399,6 +404,9 @@ def _normalize(game, pid: str, raw: dict) -> dict:
         return _action(kind, _active_id(game, pid), (payload["bench_pokemon_id"],))
     if kind == "use_ability":
         return _action(kind, payload["pokemon_id"])
+    if kind == "use_stadium":
+        stadium = game.state.zones["stadium_zone"].objects
+        return _action(kind, stadium[0] if stadium else None)
     if kind == "attack":
         return _action(kind, _active_id(game, pid), modes=(int(payload["attack_index"]),))
     if kind == "end_turn":
@@ -417,19 +425,30 @@ def _option_id(option: Any) -> Any:
     return option.get("id") if isinstance(option, dict) else option
 
 
+def _answer_own_picks(game, pid: str) -> None:
+    """Answer each choice of several cards the seat owes with the card's own pick."""
+    while (choice := game.state.pending_choice) is not None and choice.player == pid \
+            and choice.choice_type == "pkm_select":
+        ok, reason, _events = game.submit_choice(choice.id, pid, default_answer(choice))
+        if not ok:
+            raise PuzzleError(f"the card's own pick {default_answer(choice)} was refused: {reason}")
+
+
 def _listed(built: Built, pid: str) -> list[tuple[dict, dict, Any]]:
     """(normalized action, engine action, target) for each legal action of ``pid``.
 
-    A Trainer whose card asks for a target is played on a fork; if it leaves a
-    target choice open for the seat, it is listed once per option.
+    A play that may open a choice is made on a fork, a choice of several cards
+    answered with the card's own pick; if a target choice is then open for the
+    seat, the play is listed once per option.
     """
     game = built.game
     out = []
     for raw in legal_pokemon_actions(game, pid):
         action = _normalize(game, pid, raw)
-        if action["kind"] in ("play_item", "play_supporter"):
+        if action["kind"] in CHOOSING:
             trial = fork(game)
             _dispatch(trial, pid, raw)
+            _answer_own_picks(trial, pid)
             choice = _open_target_choice(trial, pid)
             if choice is not None:
                 for option in choice.options:
@@ -532,6 +551,7 @@ def _apply(built: Built, pid: str, action: dict) -> None:
     for listed, raw, target in _listed(built, pid):
         if listed == action:
             _dispatch(built.game, pid, raw)
+            _answer_own_picks(built.game, pid)
             if target is not None:
                 choice = _open_target_choice(built.game, pid)
                 ok, reason, _events = built.game.submit_choice(choice.id, pid, [target])
