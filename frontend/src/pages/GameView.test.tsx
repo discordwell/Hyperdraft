@@ -13,6 +13,8 @@ vi.mock('../hooks/useSocket', () => ({
 }));
 
 import { useGameStore } from '../stores/gameStore';
+import { useCardInspectorStore } from '../hooks/useCardInspector';
+import CardInspector from '../components/cards/CardInspector';
 import { GameView } from './GameView';
 
 const ME = 'p-me';
@@ -72,7 +74,7 @@ function renderView() {
   return render(
     <MemoryRouter initialEntries={['/game/m-1']}>
       <Routes>
-        <Route path="/game/:matchId" element={<GameView />} />
+        <Route path="/game/:matchId" element={<><GameView /><CardInspector /></>} />
         <Route path="/draft" element={<div>Draft page</div>} />
       </Routes>
     </MemoryRouter>,
@@ -109,6 +111,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   useGameStore.getState().clearGame();
+  useCardInspectorStore.getState().close();
 });
 
 describe('the header', () => {
@@ -266,5 +269,57 @@ describe('attacks and blocks on the board', () => {
     expect(screen.getByTestId('combat-bar')).toBeInTheDocument();
     expect(screen.queryByText('Make a Choice')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Hired Claw → Bot/ })).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A warp cast can be chosen
+// ---------------------------------------------------------------------------
+
+const HELLKITE = creature('c-hk', 'Nova Hellkite', ME, { mana_cost: '{3}{R}{R}', power: 4, toughness: 2 });
+const cast = (ability_id: string | null, description: string) => ({
+  type: 'CAST_SPELL' as const, card_id: HELLKITE.id, ability_id, source_id: null, description,
+  requires_targets: false, requires_mana: true,
+});
+/** The hand card's face (the element whose click opens the inspector). */
+const handCard = (name: string) => {
+  const found = screen.getAllByLabelText(name);
+  return found[found.length - 1];
+};
+const PASS = { type: 'PASS' as const, card_id: null, ability_id: null, source_id: null, description: 'Pass priority', requires_targets: false, requires_mana: false };
+
+describe('a hand card with a warp cast', () => {
+  it('offers the normal cast and the warp cast, and sends the warp one picked', async () => {
+    start(mtgState({
+      hand: [HELLKITE],
+      legal_actions: [PASS, cast(null, 'Cast Nova Hellkite'), cast('hand:warp', 'Cast Nova Hellkite (warp {2}{R})')],
+    }));
+    answer = { success: true, message: '', new_state: null };
+    renderView();
+    // The action panel lists both by their descriptions.
+    expect(screen.getAllByRole('button', { name: /^Cast Nova Hellkite/ }).map((b) => b.textContent)).toEqual([
+      'Cast Nova Hellkite 💎', 'Cast Nova Hellkite (warp {2}{R}) 💎']);
+    fireEvent.click(handCard('Nova Hellkite'));
+    const inspector = await screen.findByRole('dialog');
+    expect(within(inspector).getByRole('button', { name: 'Cast Nova Hellkite' })).toBeInTheDocument();
+    fireEvent.click(within(inspector).getByRole('button', { name: 'Cast Nova Hellkite (warp {2}{R})' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Action' }));
+    await waitFor(() => expect(bodiesOf('/action')).toHaveLength(1));
+    expect(bodiesOf('/action')[0]).toMatchObject({ action_type: 'CAST_SPELL', card_id: HELLKITE.id, ability_id: 'hand:warp' });
+  });
+
+  it('a click casts the warp one when it is the only cast offered, and the card is playable', async () => {
+    // A guard (it passes at the base): the engine offers the warp cast alone
+    // when only it is affordable (step 0), and the hand takes it.
+    start(mtgState({ hand: [HELLKITE], legal_actions: [PASS, cast('hand:warp', 'Cast Nova Hellkite (warp {2}{R})')] }));
+    answer = { success: true, message: '', new_state: null };
+    renderView();
+    fireEvent.click(handCard('Nova Hellkite'));
+    const inspector = await screen.findByRole('dialog');
+    expect(within(inspector).queryByText('Not playable right now')).not.toBeInTheDocument();
+    fireEvent.click(within(inspector).getByRole('button', { name: 'Cast' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Action' }));
+    await waitFor(() => expect(bodiesOf('/action')).toHaveLength(1));
+    expect(bodiesOf('/action')[0]).toMatchObject({ action_type: 'CAST_SPELL', card_id: HELLKITE.id, ability_id: 'hand:warp' });
   });
 });

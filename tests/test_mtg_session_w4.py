@@ -526,8 +526,9 @@ def test_a_choice_in_another_game_is_answered_at_once():
 
 
 def test_two_attackers_picked_on_the_board_attack():
-    """The board sends, for each creature clicked, the option whose attacker
-    is that creature and whose defender is the opposing player
+    """A guard of the server contract the board relies on (it passes at the
+    base): the board sends, for each creature clicked, the option whose
+    attacker is that creature and whose defender is the opposing player
     (gameStore.toggleAttacker). Two of three creatures attack the bot."""
     async def run():
         session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)

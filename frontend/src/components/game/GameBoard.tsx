@@ -62,6 +62,8 @@ interface GameBoardProps {
   combatRefusal?: string | null;
   isSubmittingCombat?: boolean;
   onCardClick?: (card: CardData, zone: 'hand' | 'battlefield') => void;
+  /** Picks one of a hand card's several casts (HandView's inspector). */
+  onCastAction?: (action: LegalActionData) => void;
   onPlayLand?: (cardId: string) => void;
   onCastSpell?: (cardId: string, targets?: string[]) => void;
   onCastMultiTargetSpell?: (cardId: string, targets: string[][]) => void;
@@ -87,6 +89,7 @@ export function GameBoard({
   combatRefusal = null,
   isSubmittingCombat = false,
   onCardClick,
+  onCastAction,
   onPlayLand,
   onCastSpell,
   onCastMultiTargetSpell,
@@ -624,6 +627,7 @@ export function GameBoard({
             playableLands={playableLands}
             legalActions={gameState.legal_actions}
             onCardClick={(card) => handleCardClickInternal(card, 'hand')}
+            onCastAction={onCastAction}
             onGetValidDropZones={getValidDropZones}
             disabled={!canAct && !overlayPendingChoice}
           />

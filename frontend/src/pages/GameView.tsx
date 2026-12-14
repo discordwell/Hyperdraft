@@ -716,6 +716,7 @@ export function GameView() {
           combatRefusal={combatRefusal.reason}
           isSubmittingCombat={isSubmittingCombat}
           onCardClick={handleCardClick}
+          onCastAction={handleActionSelect}
           onPlayLand={handlePlayLand}
           onCastSpell={handleCastSpell}
           onCastMultiTargetSpell={handleCastMultiTargetSpell}

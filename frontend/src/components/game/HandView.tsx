@@ -71,6 +71,9 @@ interface HandViewProps {
   playableLands?: string[];
   legalActions?: LegalActionData[];
   onCardClick?: (card: CardData) => void;
+  /** Picks one of a card's casts, when the card has several (a normal cast
+   *  and a warp cast): the inspector shows one button per cast. */
+  onCastAction?: (action: LegalActionData) => void;
   onGetValidDropZones?: (card: CardData) => string[];
   disabled?: boolean;
 }
@@ -192,6 +195,7 @@ export function HandView({
   playableLands = [],
   legalActions = [],
   onCardClick,
+  onCastAction,
   onGetValidDropZones,
   disabled = false,
 }: HandViewProps) {
@@ -234,6 +238,19 @@ export function HandView({
             ? 'Insufficient mana'
             : 'Not playable right now'
           : undefined;
+      // A card with several casts (a normal cast and a warp cast) gets one
+      // button per cast, each named by the engine's description, so the
+      // person picks which; a click no longer takes the first one.
+      const casts = legalActions.filter((a) => a.type === 'CAST_SPELL' && a.card_id === card.id);
+      const castButtons = casts.length > 1 && onCastAction && !disabled
+        ? casts.map((cast, i) => ({
+            label: cast.description,
+            variant: i === 0 ? ('primary' as const) : ('secondary' as const),
+            onClick: () => {
+              onCastAction(cast);
+            },
+          }))
+        : null;
       inspector.open(
         {
           id: card.id,
@@ -244,7 +261,7 @@ export function HandView({
           stats: buildStats(card),
           engine: pickInspectorType(card),
         },
-        [
+        castButtons ?? [
           {
             label: isLand ? 'Play Land' : isTargeted ? 'Cast (pick target)' : 'Cast',
             variant: 'primary',
@@ -269,6 +286,7 @@ export function HandView({
       playableLands,
       disabled,
       onCardClick,
+      onCastAction,
     ],
   );
 
