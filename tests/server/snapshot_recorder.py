@@ -21,7 +21,10 @@ this turn, and passes or ends the turn when none is left:
 - Minecraft, Finance, Depths, Clankers, SCP: each card in hand in hand order,
   then the end of the turn; when the engine asks the human while it is not the
   active player, the empty block or detect answer. A Minecraft opening hand
-  the server offers the human is kept.
+  the server offers the human is kept. A Depths card is played as the client
+  plays it (``DEPTHS_PLAY_CARD``, read from ``mode_state.depths_cards``).
+- A choice the engine puts to the human: the first selection, in a fixed
+  order, the choice's own check takes (``_choice_answer``).
 - Cats: each card in hand in hand order, or each pile in turn when it won the
   trick.
 
@@ -53,6 +56,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import itertools
 import json
 import os
 import random
@@ -418,10 +422,50 @@ def _fin_move(session, human, states, tried):
     return _hand_then_end("FIN_PLAY_CARD", "FIN_END_TURN")(session, human, states, tried)
 
 
+def _depths_targets(human, spec: dict, battlefield) -> list[str]:
+    """The first ``count`` Vessels a targeted Depths card may choose, in the
+    battlefield order the person is sent: on its side, a Flagship only when
+    the spec allows one, of its subtype and bands where it names them."""
+    side = spec.get("side", "any")
+    picks = [
+        card.id for card in battlefield
+        if "DEPTHS_VESSEL" in card.types
+        and (side == "any" or (card.controller == human) == (side == "own"))
+        and (spec.get("flagship") or "Flagship" not in card.subtypes)
+        and (not spec.get("subtype") or spec["subtype"] in card.subtypes)
+        and (not spec.get("bands") or card.depth_band in spec["bands"])
+    ]
+    return picks[: spec.get("count", 1)]
+
+
+def _depths_play(human, card_id: str, entry: dict, battlefield):
+    """The ``DEPTHS_PLAY_CARD`` the client sends for one hand card, by how the
+    card plays (its ``mode_state.depths_cards`` entry), or None for a card
+    that does not play. A Vessel or a mine goes to its printed band; a
+    targeted card names its targets; a Crew or Weapon goes on the person's
+    first Vessel, its Flagship last."""
+    play = entry.get("play")
+    if play is None:
+        return None
+    targets = None
+    if play == "cast" and entry.get("target"):
+        targets = [[oid] for oid in _depths_targets(human, entry["target"], battlefield)] or None
+    elif play == "attach":
+        own = sorted((card for card in battlefield if "DEPTHS_VESSEL" in card.types and card.controller == human),
+                     key=lambda card: "Flagship" in card.subtypes)
+        targets = [[own[0].id]] if own else None
+    return _request(action_type="DEPTHS_PLAY_CARD", player_id=human, card_id=card_id, targets=targets)
+
+
 def _depths_move(session, human, states, tried):
     if session.game.get_active_player() != human:
         return _request(action_type="DEPTHS_DETECT", player_id=human)
-    return _hand_then_end("DEPTHS_DEPLOY_VESSEL", "DEPTHS_END_TURN")(session, human, states, tried)
+    view = states["human"]
+    entries = (view.mode_state or {}).get("depths_cards", {}) if view is not None else {}
+    battlefield = view.battlefield if view is not None else []
+    candidates = [_depths_play(human, cid, entries.get(cid) or {}, battlefield) for cid in _hand_ids(session, human)]
+    turn_key = getattr(session.game.turn_manager, "turn_number", None)
+    return _first_fresh(tried, turn_key, candidates, _request(action_type="DEPTHS_END_TURN", player_id=human))
 
 
 _FUTURE_MOVES = {
@@ -528,6 +572,43 @@ async def _run_session(session) -> None:
     await session.run_until_human_input()
 
 
+# The most selections tried for one choice before the first one is sent anyway.
+CHOICE_TRIES = 2000
+
+
+def _option_id(option: Any) -> Any:
+    if isinstance(option, dict):
+        return option.get("id", option.get("index", option))
+    return option
+
+
+def _choice_answer(choice) -> list:
+    """The first selection, in a fixed order, that ``choice.validate_selection`` takes.
+
+    Sizes run from ``min_choices`` to ``max_choices``; within a size, the
+    option ids in option order (``itertools.combinations``). The first
+    candidate is the first ``min_choices`` options, so a choice that takes
+    them is answered as before this search. With none taken within
+    ``CHOICE_TRIES`` (a ``divide_allocation``, whose answers are dicts, among
+    them) the first candidate is sent and the reason printed.
+    """
+    ids = [_option_id(option) for option in choice.options or []]
+    first = ids[: max(choice.min_choices, 0)]
+    tries = 0
+    reason = "no selection fits its sizes"
+    for size in range(max(choice.min_choices, 0), choice.max_choices + 1):
+        for selected in itertools.combinations(ids, size):
+            if tries == CHOICE_TRIES:
+                break
+            tries += 1
+            ok, reason = choice.validate_selection(list(selected))
+            if ok:
+                return list(selected)
+    print(f"[recorder] no {choice.choice_type} answer taken in {tries} tries ({reason}); "
+          f"sending the first {len(first)} options", file=sys.stderr, flush=True)
+    return first
+
+
 async def _play_future_mode(mode, session, human, recorder) -> None:
     move = _FUTURE_MOVES[mode]
     tried = _Tried()
@@ -542,13 +623,7 @@ async def _play_future_mode(mode, session, human, recorder) -> None:
             points += 1
             if waiting == "choice":
                 choice = session.game.get_pending_choice_for_player(human)
-                selected = []
-                for option in (choice.options or [])[: max(choice.min_choices, 0)]:
-                    if isinstance(option, dict):
-                        selected.append(option.get("id", option.get("index", option)))
-                    else:
-                        selected.append(option)
-                await _submit(session.handle_choice(choice.id, human, selected), loop_task)
+                await _submit(session.handle_choice(choice.id, human, _choice_answer(choice)), loop_task)
             else:
                 await _submit(session.handle_action(move(session, human, states, tried)), loop_task)
         if loop_task.done():
