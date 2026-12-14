@@ -78,9 +78,9 @@ if (mode.startsWith("slots ")) {
   const [, asked, work] = mode.split(" ");
   const { withSlots } = await import(process.env.N2_LOCK_MODULE);
   const waits = process.env.YARD_LOOP_WAITS;
-  if (waits) appendFileSync(waits, "+ " + Date.now() + "\n");
+  if (waits) appendFileSync(waits, "+ " + Date.now() + "\\n");
   await withSlots(Number(asked), async ({ slots }) => {
-    if (waits) appendFileSync(waits, "- " + Date.now() + "\ng " + asked + " " + slots + " " + Date.now() + "\n");
+    if (waits) appendFileSync(waits, "- " + Date.now() + "\\ng " + asked + " " + slots + " " + Date.now() + "\\n");
     console.log("ran on " + slots + " of " + asked + " workers");
     await new Promise((r) => setTimeout(r, (Number(work) * Number(asked)) / slots));
   }, { what: "a stage end's tests" });
@@ -96,7 +96,7 @@ if (mode.startsWith("over-once ")) {
 if (mode === "machine") {
   // \`pnpm game\`'s exit when only the machine failed it (loops/steps.ts MACHINE_EXIT).
   console.log("FAIL fast tests (245.0 s): Test Files 61 passed (62); Tests 1875 passed");
-  console.log("\npnpm game: 1 of 30 steps FAILED for the machine alone: fast tests (a test worker killed by SIGILL twice, with no failing test) in 400.0 s");
+  console.log("\\npnpm game: 1 of 30 steps FAILED for the machine alone: fast tests (a test worker killed by SIGILL twice, with no failing test) in 400.0 s");
   process.exit(75);
 }
 if (mode.startsWith("race ")) {

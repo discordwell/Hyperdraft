@@ -18,8 +18,9 @@ import { measuringRung } from "./ladder.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 
-/** A chunk the harness makes for a measuring tool: its pools take their own slots of the worker lock (job.ts `slots`). */
-export type ToolChunk = { readonly id: string; readonly cmd: readonly string[]; readonly slots: "tool" };
+/** A chunk the harness makes for a measuring tool: its pools take their own slots of the worker lock (job.ts `slots`),
+ * and it plays games and reads no picture, so a machines file may run it on another machine (job.ts `measure`). */
+export type ToolChunk = { readonly id: string; readonly cmd: readonly string[]; readonly slots: "tool"; readonly measure: true };
 
 export type Fork = { readonly id: string; readonly measure: string; readonly direction: string };
 
@@ -55,7 +56,9 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   // draft whole runs by, so no fork arm drafts by the reference player's run policy on the job's first start (asks
   // T4-forks-lift, last-train and only-skating); the growth measure reads it after.
   const [census, ...lab] = labChunks(m.id, ctx.runs ?? null);
-  return { ...spec, chunks: [census!, ...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), tiersChunk(m.id, ctx.runs ?? null), ...cause, ...lab, ...(ends === null ? [] : [ends])] };
+  // A game's fork chunks play whole runs and read no picture: measures, which a machines file may run elsewhere.
+  const forks = ((spec["chunks"] as readonly unknown[] | undefined) ?? []).map((c) => (typeof c === "object" && c !== null ? { ...c, measure: true } : c));
+  return { ...spec, chunks: [census!, ...forks, strengthChunk(m.id, ctx.runs ?? null), tiersChunk(m.id, ctx.runs ?? null), ...cause, ...lab, ...(ends === null ? [] : [ends])] };
 }
 
 /**
@@ -68,7 +71,7 @@ export function endsChunk(game: string, runs: string | null, flags: readonly str
   if (bin === null) return null;
   const file = join(runs ?? "runs", game, "lab", "fight-ends.json");
   const argv = endsArgv(game, flags, "{workers}", file);
-  return { id: "fight-ends", cmd: [process.execPath, "harness/jobs/ends-chunk.ts", file, "{out}", "--", ...argv.slice(0, argv.indexOf("--out"))], slots: "tool" };
+  return { id: "fight-ends", cmd: [process.execPath, "harness/jobs/ends-chunk.ts", file, "{out}", "--", ...argv.slice(0, argv.indexOf("--out"))], slots: "tool", measure: true };
 }
 
 /**
@@ -79,7 +82,7 @@ export function endsChunk(game: string, runs: string | null, flags: readonly str
  */
 export function strengthChunk(game: string, runs: string | null): ToolChunk {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
-  return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool" };
+  return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool", measure: true };
 }
 
 /**
@@ -88,7 +91,7 @@ export function strengthChunk(game: string, runs: string | null): ToolChunk {
  */
 export function tiersChunk(game: string, runs: string | null): ToolChunk {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength-tiers.json")];
-  return { id: "strength-tiers", cmd: [process.execPath, "packages/discover/bin/tiers.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool" };
+  return { id: "strength-tiers", cmd: [process.execPath, "packages/discover/bin/tiers.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"], slots: "tool", measure: true };
 }
 
 /**
@@ -98,7 +101,7 @@ export function tiersChunk(game: string, runs: string | null): ToolChunk {
  */
 export function causeChunk(game: string, runs: string | null, flags: readonly string[]): ToolChunk {
   const out = runs === null ? join("runs", game, "lab", "player-cause.json") : join(runs, game, "lab", "player-cause.json");
-  return { id: "player-cause", cmd: [process.execPath, "harness/jobs/cause-chunk.ts", "--", ...causeArgv(game, flags, "{workers}", out).slice(1), "--summary", "{out}"], slots: "tool" };
+  return { id: "player-cause", cmd: [process.execPath, "harness/jobs/cause-chunk.ts", "--", ...causeArgv(game, flags, "{workers}", out).slice(1), "--summary", "{out}"], slots: "tool", measure: true };
 }
 
 /**
@@ -111,5 +114,6 @@ export function labChunks(game: string, runs: string | null): readonly ToolChunk
     id: tool,
     cmd: [process.execPath, `packages/discover/bin/${tool}.ts`, "--game", game, "--workers", "{workers}", ...(runs === null ? [] : ["--out", join(runs, game, "lab", `${tool}.json`)]), "--summary", "{out}"],
     slots: "tool",
+    measure: true,
   }));
 }

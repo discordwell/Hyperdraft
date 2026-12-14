@@ -31,6 +31,7 @@
 // Exit: 0 done; 1 a chunk failed, its result does not fold, the job is already running, or a halt; 2 a usage error; 3 past its wall budget
 // (run it again to continue).
 
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setPriority } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -39,10 +40,11 @@ import { parseArgs } from "node:util";
 import { COVER_ENV, KIND_ENV, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
-import { lockText, tryLock, unlock } from "../run/lanes.ts";
+import { lockText, topOf, tryLock, unlock } from "../run/lanes.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
 import { keyFile, signerAt } from "../readers/sign.ts";
 import { type Progress, chunksOfOut, jobProgressOf, progressOf, writeProgress } from "../run/progress.ts";
+import { type Machine, measuresAt } from "../run/machines.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
 
@@ -65,6 +67,11 @@ export type JobChunk = {
    * chunk runs and covers what it starts (a command that does not ask the lock itself, or asks it twice).
    */
   readonly slots?: "tool";
+  /**
+   * `true`: the chunk plays games and reads no picture, so it may run on the machine the machines file names for
+   * measures (run/machines.ts; harness unit HX, gap 2), at the lane's head commit, and come back the same.
+   */
+  readonly measure?: true;
 };
 
 /**
@@ -141,7 +148,8 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
     const own = x["cmd"] === undefined ? undefined : argv(x["cmd"], `chunk ${id}'s cmd`);
     if (own === undefined && cmd === undefined) fail(`chunk '${id}' has no command and the job names none`);
     if (x["slots"] !== undefined && x["slots"] !== "tool") fail(`chunk '${id}': 'slots' is "tool" (its command's pools take their own slots) or absent`);
-    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}), ...(x["slots"] === "tool" ? { slots: "tool" as const } : {}) };
+    if (x["measure"] !== undefined && x["measure"] !== true) fail(`chunk '${id}': 'measure' is true (it plays games and reads no picture) or absent`);
+    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}), ...(x["slots"] === "tool" ? { slots: "tool" as const } : {}), ...(x["measure"] === true ? { measure: true as const } : {}) };
   });
   const workers = num("workers", 1);
   if (!Number.isInteger(workers)) fail("'workers' is a whole number");
@@ -232,7 +240,12 @@ export type JobOptions = {
   readonly overSlots?: { readonly windowMs: number; readonly sampleMs: number; readonly slots: number; readonly sample?: () => number };
   /** The key the result is signed with: this machine's (sign.ts `keyFile` of the folder the job runs in) by default. */
   readonly key?: string;
+  /** Where a chunk marked `measure` runs: on the machine the machines file names, at this commit (main reads it). */
+  readonly away?: Away | null;
 };
+
+/** A job's measures on another machine: the machine, the lane's commit they run at, and the runs folder they map. */
+export type Away = { readonly machine: Machine; readonly sha: string; readonly runs: string };
 
 export type JobOut = { readonly code: 0 | 1 | 3; readonly done: number; readonly of: number };
 
@@ -408,16 +421,25 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       current = { c, at: Date.now() };
       put("running");
       // Every claim a chunk makes is a measure's: a stage's end goes before it (packages/lock shares.ts).
-      const play = async (slots: number, env: Readonly<Record<string, string>>) => {
+      const play = async (slots: number, env: Readonly<Record<string, string>>, at: Away | null = null) => {
         const vals = { from: String(c.from ?? ""), to: String(c.to ?? ""), chunk: c.id, workers: String(slots), out: tmp };
-        const cmd = fill(argv, vals);
+        const filled = fill(argv, vals);
+        const cwdOf = spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd;
+        const cmd = at === null ? filled : [process.execPath, join(YARD, "harness", "jobs", "away.ts"), "--machine", JSON.stringify(at.machine), "--game", o.game, "--chunk", c.id, "--yard", cwdOf, "--runs", at.runs, "--sha", at.sha, "--out", tmp, ...(c.slots === "tool" ? [] : ["--covered", String(slots)]), "--", ...filled];
         const t = Date.now();
         // A tool chunk is covered by no lease, the job's or one the job itself ran under: its pools ask the lock.
         const { [COVER_ENV]: _outer, ...own } = process.env;
         const res = await runTracked(started, `chunk-${c.id.toLowerCase()}`, cmd[0]!, cmd.slice(1), spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd, budgetLeft, { ...(c.slots === "tool" ? own : process.env), ...env, [KIND_ENV]: "measure", YARD_JOB_CHUNK: c.id, YARD_JOB_WORKERS: String(slots) });
         return { res, slots, ms: Date.now() - t };
       };
-      const r = c.slots === "tool" ? await play(spec.workers, {}) : await withSlots(spec.workers, ({ slots, env }) => play(slots, env), { what: `job ${o.stage} ${c.id}`, kind: "measure" });
+      // A measure runs where the machines file says; there it takes that machine's slots, and holds none here.
+      const away = c.measure === true && o.away ? o.away : null;
+      const r =
+        away !== null
+          ? await play(Math.min(spec.workers, away.machine.workers), {}, away)
+          : c.slots === "tool"
+            ? await play(spec.workers, {})
+            : await withSlots(spec.workers, ({ slots, env }) => play(slots, env), { what: `job ${o.stage} ${c.id}`, kind: "measure" });
       if (stopReason !== null) break;
       if (r.res.hung) {
         rmSync(tmp, { force: true });
@@ -493,6 +515,34 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
   }
 }
 
+/**
+ * Where a job's measures run (run/machines.ts): on the machine the machines file names, at the commit the folder the
+ * job runs in holds, or here (null). What is not committed in that folder is not measured there, and the job says so.
+ */
+export function awayOf(cwd: string, game: string, out: string, chunks: string, print: (line: string) => void): Away | null {
+  let repo: string;
+  try {
+    repo = topOf(cwd);
+  } catch {
+    return null;
+  }
+  const at = measuresAt(repo);
+  if (at.at === "here") {
+    if (at.refused !== null) print(`  the measures run here: the machines file is refused: ${at.refused}`);
+    return null;
+  }
+  const git = (args: readonly string[]) => spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
+  const sha = git(["rev-parse", "HEAD"]).stdout.trim();
+  const runs = runsOf(out) ?? new RegExp(`^(.*)[/\\]${game}[/\\]jobs[/\\]`).exec(resolve(chunks))?.[1] ?? null;
+  if (!/^[0-9a-f]{40}$/.test(sha) || runs === null) {
+    print(`  the measures run here: ${runs === null ? "the job's chunks are not in a game's runs folder" : "the folder the job runs in has no commit"}, which the other machine checks out`);
+    return null;
+  }
+  const dirty = git(["status", "--porcelain", "--untracked-files=no", "--", "."]).stdout.split("\n").filter(Boolean).length;
+  print(`  the measures run on ${at.machine.name} at ${sha.slice(0, 12)}, on at most ${at.machine.workers} of its workers${dirty > 0 ? `; ${dirty} file${dirty === 1 ? "" : "s"} changed here and not committed ${dirty === 1 ? "is" : "are"} not measured there` : ""}`);
+  return { machine: at.machine, sha, runs };
+}
+
 /** The runs folder of a result file at <runs>/<game>/results/<stage>/r<n>/p<k>.json, or null. */
 export function runsOf(out: string): string | null {
   const m = /^(.*)[/\\][^/\\]+[/\\]results[/\\][^/\\]+[/\\]r\d+[/\\]p\d+\.json$/.exec(resolve(out));
@@ -549,7 +599,6 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
   }
   const { laneRoots } = await import("./bench.ts");
-  const { topOf } = await import("../run/lanes.ts");
   let roots: readonly string[] = [];
   try {
     roots = laneRoots(topOf(process.cwd()));
@@ -563,7 +612,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   } catch {
     // a system that refuses it: the lock's grant still puts a stage's end first
   }
-  const r = await runJob({ stage, game: values.game, round, out, spec, chunks, cwd: process.cwd(), roots: roots.length > 0 ? roots : [process.cwd()] });
+  const away = awayOf(process.cwd(), values.game, out, chunks, (l) => console.log(l));
+  const r = await runJob({ stage, game: values.game, round, out, spec, chunks, cwd: process.cwd(), roots: roots.length > 0 ? roots : [process.cwd()], away });
   return r.code;
 }
 
