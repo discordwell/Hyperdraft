@@ -35,3 +35,15 @@ describe("fights.safe-wait", () => {
     expect(v.faults!.map((f) => f.path)).toContain("tier normal");
   }, 120_000);
 });
+
+describe("the boss tier the plain runs reach too seldom (ask beast T5-wait-boss-tier)", () => {
+  it("is read from each act's start, as the lab reads elites, where the runs reached fewer boss fights than a tier needs", async () => {
+    const { makeBot, readWait, seedsOf } = await import("../../packages/sim/src/index.ts");
+    const game = growing(scaffold as unknown as Game);
+    const read = (bosses?: number) => readWait(game, () => makeBot(game, { bot: "greedy" }), "greedy", { seeds: seedsOf("dev", 4), difficulty: "hard", turns: 2, cap: 30, contentHash: "test", ...(bosses === undefined ? {} : { bosses }) });
+    const fights = (r: ReturnType<typeof read>) => r.tiers.find((t) => t.tier === "boss");
+    const without = fights(read());
+    const withLab = fights(read(1000));
+    expect((withLab?.fights ?? 0) + (withLab?.lostByPlain ?? 0)).toBeGreaterThan((without?.fights ?? 0) + (without?.lostByPlain ?? 0));
+  }, 300_000);
+});
