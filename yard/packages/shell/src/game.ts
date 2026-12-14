@@ -405,6 +405,13 @@ export type Delivered<E extends GameEvent> = {
   readonly replay: number;
 };
 
+/**
+ * A cue as the stage is given it: its beats and its place on the replay's clock, without the game's event it was made
+ * from. A stage moves by beats alone (`StageProps.replay`), so a replay draws the same whatever the game's state, and a
+ * stage built outside the round (`Theatre`) can read nothing of the game's.
+ */
+export type StageCue = Omit<Delivered<GameEvent>, "cue">;
+
 export type Replay<G extends GameShape> = {
   readonly shown: Log<EventOf<G>>;
   /** The presented view of the new state: where the replay must end. */
@@ -499,8 +506,12 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" }
   | { readonly beat: "defeat"; readonly who: FigureId; readonly how: "fall" | "flee"; readonly weight: Weight }
-  /** A figure shows a pose: the hero playing a card. */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string }
+  /**
+   * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
+   * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
+   * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   */
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
@@ -572,8 +583,21 @@ export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
 
+/**
+ * A stage drawn another way than the shell's 2D stage (a 3D one: cinema/stage.tsx `makeStage`, or one built outside a
+ * game's rounds), given what any stage is given and nothing more (`StageProps`): the scene's figures, each by a stable
+ * id for its place and its art key; the beats as they land on the replay's clock (`StageCue`, no game event); the motion
+ * level, read every frame; the design box's scale. It may not read the game's state: none reaches it. It moves a
+ * figure only by a beat, so a replay draws the same twice; it keeps the page's hooks (controls, numbers and piles stay
+ * the page's, over its canvas, which takes no input). The shell draws it only where WebGL2 is there and the page was not
+ * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
+ * checks read that stage.
+ */
+export type Theatre = ComponentType<StageProps>;
+
 export type StageTable = {
-  readonly renderer?: ComponentType<StageProps>;
+  /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
+  readonly renderer?: Theatre;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook };
@@ -593,8 +617,11 @@ export type StageProps = {
   readonly art: ArtTable;
   readonly tokens: ShellTokens["stage"];
   readonly clock: Clock;
-  /** The cues as they land, the replay's clock, and where the stage says how far a blow must travel. */
-  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach" | "setGoing" | "setPlaced">;
+  /**
+   * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
+   * says how far a blow must travel.
+   */
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;

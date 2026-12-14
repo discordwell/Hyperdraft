@@ -4,7 +4,8 @@
 // (IntentChips.tsx), placed by the game's view. A plate that takes an action (a foe aimed at) is a button with the
 // action's key.
 //
-// The page contract (page.ts): `data-plate-of` marks the plate, the one element per figure.
+// The page contract (page.ts): `data-plate-of` marks the plate, the one element per figure, and `data-plate-owner` whose
+// it is ("hero" or "enemy"), so a reader finds the hero by its plate whatever id the game gives its figure.
 
 import type { CSSProperties } from "react";
 import type { PlateModel, Rect } from "../../game.ts";
@@ -52,7 +53,7 @@ export function Plate(props: {
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style, ...arrivedStyle(arrived) }}>
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style, ...arrivedStyle(arrived) }}>
       {props.actionKey != null ? (
         <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
           {body}

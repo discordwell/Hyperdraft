@@ -788,7 +788,7 @@ export class Director {
         this.defeat(b.who, b.how, t);
         return;
       case "pose":
-        this.showPose(b.who, b.pose, t, dur);
+        this.showPose(b.who, b.pose, t, dur, b.as);
         return;
       case "cut":
         this.cutAt(t);
@@ -1519,9 +1519,11 @@ export class Director {
   }
 
   /** A figure shows a pose (playing a card): a small lift into it, carried on slowly, then back to rest after it. */
-  showPose(who: FigureId, pose: string, t: number, dur: number): void {
+  showPose(who: FigureId, named: string, t: number, dur: number, as?: string): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
+    // A play's pose names its card (game.ts Beat "pose"): a figure with no pose by that name shows `as`.
+    const pose = as !== undefined && !r.poses.includes(named) ? as : named;
     r.pose.cut(t, pose);
     const back = t + Math.max(dur, SETTLE_MS);
     if (this.reduced) {

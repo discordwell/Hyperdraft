@@ -5,7 +5,7 @@
 // and a skip's 4 times speed carries the stage with it; between replays it follows the page's clock. No motion reads
 // performance.now(), so a frozen clock freezes the stage for a picture.
 
-import type { Clock, Delivered, GameEvent, Replayer, StageScene } from "../game.ts";
+import type { Clock, Replayer, StageCue, StageScene } from "../game.ts";
 import type { DirectorEnv } from "./director.ts";
 import { Director } from "./director.ts";
 
@@ -44,7 +44,7 @@ export class StageClock {
   }
 
   /** A delivered cue's start and length in stage time. */
-  of(d: Pick<Delivered<GameEvent>, "at" | "dur" | "replay">): { readonly t: number; readonly dur: number } {
+  of(d: Pick<StageCue, "at" | "dur" | "replay">): { readonly t: number; readonly dur: number } {
     this.now();
     const p = this.replayer.progress();
     const f = (p?.replay === d.replay ? p.factor : 1) || 1;
@@ -70,7 +70,7 @@ export class StageDriver {
    * A cue from the replay: each of its beats, at its stage time. A snap (a skip to the end, or Instant) shows the end
    * state with no motion.
    */
-  onCue(d: Delivered<GameEvent>): void {
+  onCue(d: StageCue): void {
     if (d.snap) {
       this.director.snap();
       return;

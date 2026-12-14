@@ -7,7 +7,7 @@
 // clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import type { ArtTable, Clock, Delivered, FigureId, GameEvent, MotionLevel, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
+import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
 import type { BackdropSource } from "./backdrop.ts";
 import { Backdrops, backdropSource, coverRect, shadeTexture } from "./backdrop.ts";
@@ -291,7 +291,7 @@ export class StageApp {
    * A cue lands: drawn at the end of this frame, with the frame's other cues, so a blow lands on the frame its number
    * shows.
    */
-  onCue(d: Delivered<GameEvent>): void {
+  onCue(d: StageCue): void {
     this.driver.onCue(d);
     this.invalidate();
     this.tickLate();
