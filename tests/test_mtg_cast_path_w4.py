@@ -13,6 +13,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "cards" / "mtg"))
 
 from mtg_card_kit import Table  # noqa: E402
@@ -62,3 +64,40 @@ def test_cavern_of_souls_tapped_by_hand_pays_for_a_creature_spell_of_its_chosen_
     t.cast(elf)
     t.resolve()
     assert elf.zone == ZoneType.BATTLEFIELD
+
+
+# ---------------------------------------------------------------------------
+# Step 3: a modal spell is offered only when it can be cast
+# ---------------------------------------------------------------------------
+
+FDN = "src.cards.foundations"
+DSK = "src.cards.duskmourn"
+_EVERY_MODE_TARGETS = [(FDN, "Abrade"), (EOE, "Archenemy's Charm"), (DSK, "Get Out")]
+
+
+def _modal_table(module: str, name: str):
+    t = Table()
+    spell = t.card(module, name, ZoneType.HAND)
+    for basic in ("Plains", "Island", "Swamp", "Mountain", "Forest"):
+        t.lands(basic, 3)
+    return t, spell
+
+
+@pytest.mark.parametrize(("module", "name"), _EVERY_MODE_TARGETS)
+def test_a_modal_spell_whose_every_mode_targets_is_not_offered_with_nothing_to_target(module, name):
+    t, spell = _modal_table(module, name)
+    assert _casts(t, spell) == []
+
+
+@pytest.mark.parametrize(("module", "name"), _EVERY_MODE_TARGETS)
+def test_a_modal_spell_is_offered_once_one_mode_has_a_target(module, name):
+    t, spell = _modal_table(module, name)
+    t.any_card("Grizzly Bears")  # a creature you own and control
+    assert [la.description for la in _casts(t, spell)] == [f"Cast {name}"]
+
+
+def test_a_modal_spell_with_an_untargeted_mode_is_offered_with_nothing_to_target():
+    """A guard: it holds at the base too. Iroh's Demonstration's "1 damage to
+    each creature your opponents control" needs no target."""
+    t, spell = _modal_table(TLA, "Iroh's Demonstration")
+    assert [la.description for la in _casts(t, spell)] == ["Cast Iroh's Demonstration"]

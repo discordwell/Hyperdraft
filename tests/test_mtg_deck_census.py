@@ -56,11 +56,10 @@ The gaps:
   declares no `target_requirements`: it is cast with no target check (MTG-3).
   A modal spell built with `make_modal_resolve` (src/cards/interceptor_helpers.py)
   chooses its modes, then each chosen mode's targets, as it resolves, and the
-  cast check reads no mode (src/engine/priority.py, `_required_targets_exist`).
-  So it has no gap only when it is legal to cast with nothing to target: each
-  mode whose bullet says "target" declares that mode's `target_requirement`,
-  and some mode needs no target (Iroh's Demonstration's "1 damage to each
-  creature your opponents control").
+  cast check offers it only when `min_modes` of its modes can have their
+  targets (src/engine/priority.py, `_required_targets_exist`). So it has no
+  gap when each mode whose bullet says "target" declares that mode's
+  `target_requirement`.
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -300,7 +299,7 @@ def card_gaps(key: str, card_def) -> dict:
         if card_def.resolve is None:
             gaps["text_fallback"] = "no resolve: the stack's text resolver runs its text"
         if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements \
-                and not modal_with_an_untargeted_mode(card_def):
+                and not modal_declares_its_targets(card_def):
             gaps["untargeted"] = 'says "target" and declares no target_requirements'
     elif not has_live_code(card_def):
         unread = [words for words, kind in units if kind in ("activated", "other")]
@@ -330,11 +329,11 @@ def card_gaps(key: str, card_def) -> dict:
     return gaps
 
 
-def modal_with_an_untargeted_mode(card_def) -> bool:
-    """Whether a `make_modal_resolve` spell is legal to cast with nothing to
-    target: it declares a target requirement for each mode whose bullet says
-    "target", and one of its modes needs no target. Its modes are read from
-    the resolve's closure, in bullet order."""
+def modal_declares_its_targets(card_def) -> bool:
+    """Whether a `make_modal_resolve` spell declares a target requirement for
+    each mode whose bullet says "target". Its modes are read from the
+    resolve's closure (`mode_specs`), in bullet order, as the cast check reads
+    them (`priority.modal_spell_modes`)."""
     try:
         modes = inspect.getclosurevars(card_def.resolve).nonlocals.get("mode_specs") if card_def.resolve else None
     except TypeError:
@@ -342,14 +341,8 @@ def modal_with_an_untargeted_mode(card_def) -> bool:
     bullets = [line for line in (card_def.text or "").splitlines() if line.lstrip().startswith("•")]
     if not modes or len(modes) != len(bullets):
         return False
-
-    def requirements(mode) -> list:
-        req = mode.target_requirement
-        return [] if req is None else req if isinstance(req, list) else [req]
-
-    declared = all(requirements(mode)
-                   for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
-    return declared and any(all(r.min_targets() == 0 for r in requirements(mode)) for mode in modes)
+    return all(mode.target_requirement
+               for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
 
 
 # Served OTJ cards whose KNOWN_FAILURES entry in tests/test_otj_interceptors.py
@@ -583,18 +576,33 @@ def test_no_served_real_card_registers_an_inert_setup():
     assert inert == []
 
 
-@pytest.mark.parametrize(("set_code", "name", "untargeted"), [
-    ("FDN", "Abrade", True),
-    ("EOE", "Archenemy's Charm", True),
-    ("DSK", "Get Out", True),
-    ("TLA", "Iroh's Demonstration", False),
+@pytest.mark.parametrize(("set_code", "name"), [
+    ("FDN", "Abrade"),
+    ("EOE", "Archenemy's Charm"),
+    ("DSK", "Get Out"),
+    ("TLA", "Iroh's Demonstration"),
 ])
-def test_a_modal_spell_whose_every_mode_targets_is_untargeted(set_code, name, untargeted):
-    # The cast check reads no mode, so each of the first three is offered with
-    # nothing to target; Iroh's Demonstration's "1 damage to each creature your
-    # opponents control" needs none.
+def test_a_modal_spell_that_declares_each_modes_targets_has_no_target_gap(set_code, name):
+    # The cast check offers each only when one of its modes can have its
+    # targets, so a spell whose every mode targets is no longer cast with
+    # nothing to target (tests/test_mtg_cast_path_w4.py).
     card_def = dict(SET_REGISTRIES)[set_code][name]
-    assert ("untargeted" in card_gaps(f"MTG::{name}", card_def)) is untargeted
+    assert "untargeted" not in card_gaps(f"MTG::{name}", card_def)
+
+
+def test_a_modal_spell_whose_targeted_mode_declares_no_target_is_untargeted():
+    from src.cards.card_factories import make_instant
+    from src.cards.interceptor_helpers import ModeSpec, make_modal_resolve
+    from src.engine.targeting import target_creature
+    card_def = make_instant(
+        name="Test Charm", mana_cost="{R}", colors=set(),
+        text="Choose one —\n• Test Charm deals 2 damage to target creature.\n• Destroy target artifact.",
+        resolve=make_modal_resolve("Test Charm", modes=[
+            ModeSpec("2 damage", lambda st, caster, spell, targets=None: [], target_requirement=target_creature(count=1)),
+            ModeSpec("Destroy target artifact", lambda st, caster, spell: []),
+        ]),
+    )
+    assert "untargeted" in card_gaps("MTG::Test Charm", card_def)
 
 
 # ---------------------------------------------------------------------------

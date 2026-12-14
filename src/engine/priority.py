@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING, Any
 from enum import Enum, auto
 import asyncio
+import functools
 import inspect
 import re
 
@@ -104,6 +105,35 @@ _ESCAPE_RE = re.compile(
     r'escape\s*[—-]\s*((?:\{[^}]+\})+)\s*,\s*exile\s+(\w+)\s+(?:other\s+)?cards?\s+from your graveyard',
     re.IGNORECASE,
 )
+@functools.lru_cache(maxsize=None)
+def modal_spell_modes(resolve) -> Optional[tuple[tuple, int]]:
+    """A modal spell's modes and the fewest it chooses, or None for any other
+    resolve.
+
+    A ``make_modal_resolve`` spell (src/cards/interceptor_helpers.py) chooses
+    its modes, then each chosen mode's targets, as it resolves; its resolve
+    closes over the modes as ``mode_specs`` and the fewest as ``min_modes``.
+    The deck census reads the same two names the same way
+    (``modal_declares_its_targets`` in tests/test_mtg_deck_census.py).
+    """
+    if resolve is None:
+        return None
+    try:
+        nonlocals = inspect.getclosurevars(resolve).nonlocals
+    except TypeError:
+        return None
+    modes, fewest = nonlocals.get('mode_specs'), nonlocals.get('min_modes')
+    if not modes or not isinstance(fewest, int):
+        return None
+    return tuple(modes), fewest
+
+
+def _mode_requirements(mode) -> list:
+    """A modal spell's mode's target requirements: none, one or a list."""
+    req = getattr(mode, 'target_requirement', None)
+    return [] if req is None else list(req) if isinstance(req, list) else [req]
+
+
 _JUMP_START_RE = re.compile(r'\bjump-start\b', re.IGNORECASE)
 _RETRACE_RE = re.compile(r'\bretrace\b', re.IGNORECASE)
 _DELVE_RE = re.compile(r'\bdelve\b', re.IGNORECASE)
@@ -2250,12 +2280,30 @@ class PrioritySystem:
     def _required_targets_exist(self, card, player_id: str) -> bool:
         """CR 601.2c: a spell is cast only if each required target can be chosen.
 
-        Walks the card's ``target_requirements`` the way the cast handler's
-        target prompt does (``_emit_cast_target_choice_step``): each needs
-        ``min_targets()`` legal targets (one for a divided amount), and a
-        requirement built from earlier picks sees the first legal ones.
+        A spell with its own ``target_requirements`` needs each of them. A
+        modal spell (``make_modal_resolve``) needs at least ``min_modes`` modes
+        that can be chosen: a mode with no target requirement, or one whose
+        requirements can each be met.
         """
-        reqs = getattr(card.card_def, 'target_requirements', None) if card.card_def else None
+        card_def = card.card_def
+        reqs = getattr(card_def, 'target_requirements', None) if card_def else None
+        if reqs:
+            return self._targets_can_be_chosen(reqs, card, player_id)
+        modal = modal_spell_modes(card_def.resolve if card_def else None)
+        if modal is not None:
+            mode_specs, min_modes = modal
+            choosable = sum(
+                1 for mode in mode_specs
+                if self._targets_can_be_chosen(_mode_requirements(mode), card, player_id)
+            )
+            return choosable >= min_modes
+        return True
+
+    def _targets_can_be_chosen(self, reqs: list, card, player_id: str) -> bool:
+        """Whether each of ``reqs`` can be met now, walked the way the cast
+        handler's target prompt walks them (``_emit_cast_target_choice_step``):
+        each needs ``min_targets()`` legal targets (one for a divided amount),
+        and a requirement built from earlier picks sees the first legal ones."""
         if not reqs:
             return True
         from .targeting import TargetingSystem, resolve_target_requirement_spec
