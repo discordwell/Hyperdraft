@@ -2,11 +2,15 @@
 session, its round trip recorded at turns 4, 8 and 12, and a fork taken mid-turn plays on through
 ``finance_actions.apply``.
 
-The cost is recorded, not gated. PLAN §5's 15 ms of CPU at turn 8 holds on the Mac FIN-7 was built on (8.3
-to 11.8 ms) and fails on the Linux suite box (18.0 ms, 2026-12-14), and ``assert_fork_is_cheap``'s other
-half, no slower than a deep copy timed beside it, fails on both: every card's interceptors are registered in
-every zone, so a fork pickles about 166 interceptor closures by value while a deep copy shares them. By PLAN
-§1.3 Finance gets its own fork before FIN-9's bot; FIN-7's report gives the numbers."""
+PLAN §5's bound at turn 8 (``assert_fork_is_cheap``) does not hold for Finance yet, and its test says so as a
+strict expected failure. ``Game.create_object`` registers every card's interceptors in every zone, so a fork at
+turn 8 pickles 166 interceptors' closures by value, 126 of them from cards in a library or a hand, while a deep
+copy shares them: 9.6 ms against 7.7 ms on the Mac FIN-7 was built on, and 18.0 ms of CPU on the Linux suite
+box against the 15 ms limit (2026-12-14). Without those 126 the same fork takes 3.3 ms against a 6.4 ms deep
+copy on that Mac. The fix is the core's fork
+pickler, which PLAN §4.13 leaves out of wave 5 (the coordinator assigns a core unit with each port's fork
+costs) or a Finance fork before FIN-9's bot (PLAN §1.3). Either one turns the expected failure into a pass,
+which fails the strict mark until it is removed."""
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +24,7 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.ai.finance import registry as R
 from src.engine import finance_actions as A
 from tests.ai.core.test_fork import reachable
-from tests.test_scp_actions import FORK_LIMIT_MS, fork_cost
+from tests.test_scp_actions import FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
 
 TIMED_TURNS = (4, 8, 12)
 
@@ -93,6 +97,17 @@ def test_the_round_trip_is_recorded_at_turns_4_8_12(played):
           f"(PLAN §5's limit: {FORK_LIMIT_MS} ms of CPU at turn 8)")
     assert sorted(times) == list(TIMED_TURNS)
     assert all(cost.fork_cpu_ms > 0 for cost in times.values())
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "A Finance fork at turn 8 pickles the closures of every card's interceptors, those of cards in a library "
+    "or a hand included (Game.create_object registers them in every zone): slower than a deep copy, and over "
+    "15 ms of CPU on the Linux suite box. The core's fork pickler is a later core unit's (PLAN §4.13); remove "
+    "this mark when the fork holds."))
+def test_the_fork_is_cheap_at_turn_8(played):
+    """PLAN §5: at turn 8 a fork is no slower than a deep copy of the same game and costs at most 15 ms of CPU."""
+    _g, times, _at_8, _bots = played
+    assert_fork_is_cheap(times[8])
 
 
 def test_a_fork_taken_mid_turn_plays_on():
