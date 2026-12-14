@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -105,7 +105,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "upgrade":
       return `upgrade ${look.card(a.card)}`;
     case "finishStudy":
-      return w.finishUpgrades;
+      // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
+      return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
     case "mech": {
       // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;

@@ -279,12 +279,16 @@ function Study(props: Dressed) {
   const o = pageObs(props.model);
   const legal = props.model.legal;
   const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
+  const back = o?.screen.view === "study" && o.screen.back === true;
+  const finish = legal.find((l) => l.action.t === "finishStudy");
   return (
     <>
       <Bar {...props} />
       <Body region="study" window={windowOf(props)}>
         {o?.screen.view === "study" && <Offered zone="study" cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
-        <Actions legal={legal} except={(l) => l.action.t === "upgrade"} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+        {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
+        <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+        {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
       </Body>
     </>
   );

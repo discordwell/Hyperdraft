@@ -178,6 +178,12 @@ export type Words = {
    */
   readonly plainEnd?: string;
   /**
+   * The fix list's way back to a stop's choices while no card is fixed yet (StudyView.back; ask only-skating
+   * T5-fix-back), as its action is named: absent, "go back and choose again". The first game's study is on no map and has
+   * no way back, so it never reads this.
+   */
+  readonly studyBack?: string;
+  /**
    * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
    * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
    * first").
@@ -307,6 +313,9 @@ export const heroHealthWord = (w: Pick<Words, "health" | "heroHealth">): string 
 
 /** What the player does to the last standing, as a verb (Words.beat). */
 export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";
+
+/** The fix list's way back to a stop's choices, as its action is named (Words.studyBack). */
+export const studyBackWord = (w: Pick<Words, "studyBack">): string => w.studyBack ?? "go back and choose again";
 
 /** What a foe's defeat is, after "an enemy" (Words.defeated). */
 export const defeatedWord = (w: Pick<Words, "defeated">): string => w.defeated ?? "is defeated";
