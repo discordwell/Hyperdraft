@@ -645,7 +645,23 @@ def test_with_rng_seed_the_global_random_changes_nothing():
 def test_without_rng_seed_one_global_seed_still_replays():
     assert asyncio.run(_bot_digests(rng_seed=None)) == asyncio.run(_bot_digests(rng_seed=None))
     g, _fid, _iid = new_game()
-    assert scp.game_rng(g.state) is random and getattr(g.state, "_rng", None) is None
+    rng = scp.game_rng(g.state)
+    assert isinstance(rng, random.Random) and rng is g.state._rng and scp.game_rng(g.state) is rng
+
+
+def test_without_rng_seed_the_games_random_steps_ignore_the_global_stream():
+    """The game's first random step makes its RNG (from one global draw); no later step reads the
+    global stream. At the base, three global reseeds before the same damage gave two different pairs."""
+    g, _fid, iid = new_game()
+    scp.game_rng(g.state)
+    discarded = set()
+    for reseed in range(6):
+        copy = fork(g)
+        random.seed(1000 + reseed)
+        hand = set(scp.hand_ids(copy.state, iid))
+        scp.deal_damage(copy, iid, 2)
+        discarded.add(frozenset(hand - set(scp.hand_ids(copy.state, iid))))
+    assert len(discarded) == 1, discarded
 
 
 def test_game_rng_returns_the_rng_redeal_pools_sets():
