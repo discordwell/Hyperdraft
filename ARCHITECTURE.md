@@ -4,7 +4,7 @@ This document orients a new contributor to the overall shape of Hyperdraft. It i
 
 ## A. System Overview
 
-Hyperdraft is a digital TCG platform with ten games behind its Draft door: Magic: The Gathering, Hearthstone, Pokemon TCG, Yu-Gi-Oh!, Cats, Clankers, Depths, Finance, Minecraft and SCP. Each has a server mode in `src/server/modes/`. The backend is a Python rules engine paired with a FastAPI + Socket.IO server (`src/server/main.py`, port 8030). The frontend is a React + TypeScript + Vite client (`frontend/`). The games share one event-driven engine core and specialize it with their own turn managers, combat managers and resource systems.
+Hyperdraft is a digital TCG platform with ten games behind its Draft door: Magic: The Gathering, Hearthstone, Pokemon TCG, Yu-Gi-Oh!, Cats, Clankers, Depths, Finance, Minecraft and SCP. Each has a server mode in `src/server/modes/`. The backend is a Python rules engine paired with a FastAPI + Socket.IO server (`src/server/main.py`, port 8030). The frontend is a React + TypeScript + Vite client (`frontend/`). Nine of the games share one event-driven engine core and specialize it with their own turn managers, combat managers and resource systems; Cats plays on its own pure data core, `src/engine/cats_core.py`, with no events or interceptors.
 
 ## B. Core Philosophy
 
