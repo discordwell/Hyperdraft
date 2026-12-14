@@ -676,43 +676,30 @@ def test_bug9_risk_manager_blocks_one_power_takes_zero_net_damage():
 # Bug #17 — Rebalancing Halt removes attacker from combat manager
 # ---------------------------------------------------------------------------
 
-def test_bug17_rebalancing_halt_undeclares_attacker():
-    """Casting Rebalancing Halt on a declared attacker removes it from
-    the combat manager's attackers_declared list."""
+def test_bug17_rebalancing_halt_taps_its_target_and_draws():
+    """Rebalancing Halt: "Tap target Trader. Draw a card." A bot's Halt taps
+    its pick, the opponent's untapped Trader, and draws. (It once scrubbed the
+    turn manager's declared attackers instead; FIN-6's combat fights only the
+    attackers the combat manager took, and a tapped Trader is not one.)"""
     from src.cards.finance.fina.quant import REBALANCING_HALT
     from src.cards.finance.fina.high_frequency import SPOOFING_ALGO
     game, p1, p2 = _make_finance_game()
+    game.turn_manager.set_ai_player(p2.id)
     attacker = _put_on_battlefield(game, p1.id, SPOOFING_ALGO)
+    _put_on_battlefield(game, p2.id, SPOOFING_ALGO).state.tapped = True
 
-    cm = game.turn_manager.finance_combat_manager
-    asyncio.run(cm.declare_attackers(p1.id, [attacker.id]))
-    # P2 owns turn_manager.fin_turn_state via the global game.turn_manager.
-    fin_state = game.turn_manager.fin_turn_state
-    fin_state.attackers_declared = [attacker.id]
-    fin_state.combat_blocks = {}
-
-    # P2 casts RH targeting attacker.
     from src.engine.types import Event, EventType
     resolve_event = Event(
         type=EventType.FIN_PLAY_CARD,
-        payload={
-            "controller": p2.id,
-            "target_id": attacker.id,
-            "source_id": "test_rh",
-        },
+        payload={"controller": p2.id, "source_id": "test_rh"},
         source="test_rh",
         controller=p2.id,
     )
-    REBALANCING_HALT.resolve(resolve_event, game.state)
+    events = REBALANCING_HALT.resolve(resolve_event, game.state)
 
-    assert attacker.id not in fin_state.attackers_declared, (
-        f"Bug #17: Rebalancing Halt must un-declare the attacker "
-        f"(still in attackers_declared={fin_state.attackers_declared})"
-    )
-    assert attacker.state.attacking is False, (
-        "Bug #17: target's attacking flag must be cleared"
-    )
-    print("test_bug17_rebalancing_halt_undeclares_attacker  PASS")
+    assert [e.type for e in events] == [EventType.TAP, EventType.DRAW]
+    assert events[0].payload["object_id"] == attacker.id
+    assert events[1].payload == {"player": p2.id, "count": 1}
 
 
 # ---------------------------------------------------------------------------

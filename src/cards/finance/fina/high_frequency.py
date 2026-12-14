@@ -31,6 +31,7 @@ from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_activated_ability,
 )
+from src.cards.finance.fina.rules import has_alpha_strike
 from src.cards.finance.fina.factories import (
     dark_pool_setup,
     make_asset,
@@ -1532,17 +1533,17 @@ def _momentum_ignition_resolve(event: Event, state: GameState) -> list[Event]:
     if not bf:
         return []
     evts: list[Event] = []
+    forced = state.turn_data.setdefault("fin_forced_attackers", [])
     for oid in getattr(bf, "objects", []):
         o = state.objects.get(oid)
-        if (o is not None
-                and o.controller == controller
-                and CardType.FIN_TRADER in o.characteristics.types
-                and not getattr(o.state, "tapped", False)
-                and not getattr(o.state, "summoning_sickness", False)):
-            # Force attack — mark turn_data so the turn manager forces attackers.
-            state.turn_data.setdefault("fin_forced_attackers", [])
-            state.turn_data["fin_forced_attackers"].append(oid)
-            # Grant +2/+0 for those with Alpha Strike (all in HF archetype).
+        if (o is None
+                or o.controller != controller
+                or CardType.FIN_TRADER not in o.characteristics.types):
+            continue
+        # Each of them attacks this turn if able: the turn manager adds every
+        # one still able to its controller's attack declaration.
+        forced.append(oid)
+        if has_alpha_strike(o, state):
             evts.append(Event(
                 type=EventType.PT_MODIFICATION,
                 payload={

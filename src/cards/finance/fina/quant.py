@@ -834,67 +834,69 @@ INFORMATION_RATIO_ENFORCER = make_order(
 )
 
 
-# --- Rebalancing Halt {2} — Target Trader cannot attack this turn. Draw a card. ---
+# --- Rebalancing Halt {2} — Tap target Trader. Draw a card. ---
+# Its decks were tuned with the tap (fina/decks.py: "tap Trader + draw"), and a
+# tapped Trader cannot attack or block; the text says the tap (FIN-6).
 def _rebalancing_halt_resolve(event: Event, state: GameState) -> list[Event]:
-    # Bug #17: previously TAP-only; targeted attacker remained in the combat
-    # manager's declared-attackers list and damage still resolved. Now we
-    # ALSO un-declare the attacker (clear it from the combat state and zero
-    # any pending block assignment). Effect: works at instant speed during
-    # the block window.
-    target_id = event.payload.get("target_id")
-    controller = event.payload.get("controller", "")
-    events: list[Event] = []
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.queries import get_power
 
-    if target_id:
-        target_obj = state.objects.get(target_id)
-        # Clear the attacking flag so finance_combat skips it during damage
-        # resolution AND remove it from the turn-state attackers_declared
-        # list so the assertion-based fairness checks see an accurate set.
-        if target_obj is not None:
-            target_obj.state.attacking = False
-        # Reach into the active turn manager (if any) to scrub the attacker
-        # from the declared-attackers list and any pre-recorded block.
-        tm = getattr(state, "turn_manager", None)
-        if tm is None:
-            game = getattr(state, "_game", None)
-            tm = getattr(game, "turn_manager", None) if game is not None else None
-        fin_state = getattr(tm, "fin_turn_state", None) if tm is not None else None
-        if fin_state is not None:
-            if hasattr(fin_state, "attackers_declared"):
-                try:
-                    fin_state.attackers_declared = [
-                        aid for aid in fin_state.attackers_declared
-                        if aid != target_id
-                    ]
-                except Exception:
-                    pass
-            if hasattr(fin_state, "combat_blocks"):
-                try:
-                    fin_state.combat_blocks = {
-                        a: b for a, b in fin_state.combat_blocks.items()
-                        if a != target_id
-                    }
-                except Exception:
-                    pass
-        # Tap the target Trader to prevent attack on subsequent declarations.
-        events.append(Event(
+    controller = event.payload.get("controller") or event.controller
+    source_id = event.payload.get("source_id", "") or event.source or ""
+    draw = [Event(
+        type=EventType.DRAW,
+        payload={"player": controller, "count": 1},
+        source=source_id,
+    )] if controller else []
+
+    bf = state.zones.get("battlefield")
+    traders = [
+        o for oid in (bf.objects if bf else [])
+        if (o := state.objects.get(oid)) is not None
+        and CardType.FIN_TRADER in o.characteristics.types
+    ]
+    if not traders:
+        return draw
+
+    # A bot taps the opponent's untapped Trader with the highest power.
+    def rank(o: GameObject):
+        return (o.controller != controller, not o.state.tapped, get_power(o, state))
+    best = max(traders, key=rank)
+
+    def _resolve_handler(choice, selected, st):
+        tid = selected[0] if selected else best.id
+        if isinstance(tid, dict):
+            tid = tid.get("id") or tid.get("target_id")
+        return [Event(
             type=EventType.TAP,
-            payload={"object_id": target_id},
-            source=event.payload.get("source_id", ""),
-        ))
-    if controller:
-        events.append(Event(
-            type=EventType.DRAW,
-            payload={"player": controller, "count": 1},
-            source=event.payload.get("source_id", ""),
-        ))
-    return events
+            payload={"object_id": tid or best.id},
+            source=source_id,
+            controller=controller,
+        )]
+
+    return create_choice_and_resolve(
+        state,
+        choice_type="target",
+        player_id=controller,
+        prompt="Choose a Trader to tap",
+        options=[
+            {
+                "id": t.id,
+                "label": t.name,
+                "description": f"P/T {get_power(t, state)}/{t.characteristics.toughness or 0}",
+            }
+            for t in traders
+        ],
+        source_id=source_id,
+        handler=_resolve_handler,
+        heuristic_pick=[best.id],
+    ) + draw
 
 
 REBALANCING_HALT = make_order(
     name="Rebalancing Halt",
     cost="{2}",
-    text="Target Trader cannot attack this turn. Draw a card.",
+    text="Tap target Trader. Draw a card.",
     rarity="common",
     resolve=_rebalancing_halt_resolve,
 )

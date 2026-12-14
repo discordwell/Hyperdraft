@@ -22,6 +22,19 @@ from src.cards.finance.fina.rules import (
 )
 from src.engine.types import CardDefinition, CardType, Characteristics, EventType, ZoneType
 from tests.test_finance_dark_pool_orders import _Seat, _table
+from tests.test_finance_human_prompts import (
+    Scripted,
+    _act,
+    _asked,
+    _card,
+    _choosing,
+    _end_my_turn,
+    _my_turn_prompt,
+    _play,
+    _put,
+    _trader,
+    _until,
+)
 
 
 class _Attacker(_Seat):
@@ -125,3 +138,129 @@ def test_gain_liquidity_this_turn_goes_above_the_maximum_until_the_next_refill()
     gain_liquidity_this_turn(t.state, t.owner.id, 2)
 
     assert (t.owner.mana_crystals_available, t.owner.mana_crystals) == (7, 5)
+
+
+# ---------------------------------------------------------------------------
+# Combat fights the attackers the combat manager took
+# ---------------------------------------------------------------------------
+
+def test_a_bot_attacker_that_cannot_attack_or_is_named_twice_deals_its_damage_at_most_once():
+    """A bot names a tapped Trader of its own, and another Trader twice: the
+    tapped one deals nothing, the other deals its damage once."""
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Order Router", "Speed Advantage Desk"))
+    tapped, twice = floors[t.owner.id]  # 2/4 and 3/3
+    seat = _seat(t, t.owner, attack=[tapped.id, twice.id, twice.id])
+    seat.record = lambda: setattr(tapped.state, "tapped", True) or t.board()  # tapped after Pre-Market
+    life = t.opp.life
+
+    events = t.turn(t.owner)
+
+    declared = [e.payload["attacker_id"] for e in events if e.type == EventType.ATTACK_DECLARED]
+    assert declared == [twice.id]
+    # Alone, so Speed Advantage Desk ("Alpha Strike.") hits for 3 + 3.
+    assert life - t.opp.life == 6
+    assert seat.attack == [tapped.id, twice.id, twice.id]
+
+
+def test_crossed_markets_target_cannot_block_and_the_person_is_told_why():
+    """Crossed Market: "target Trader cannot attack or block this turn." """
+    t, _, floors = _table(order="Tick Sniper", owner_floor=("Tick Sniper",), opp_floor=("Order Router",))
+    raider, wall = floors[t.owner.id][0], floors[t.opp.id][0]
+    t.state.turn_data[f"fin_cant_block_{wall.id}"] = True
+    t.state.turn_data[f"fin_cant_attack_{raider.id}"] = True
+
+    cm = t.tm.finance_combat_manager
+    assert wall.id not in cm.get_legal_blockers(t.opp.id, [raider.id])
+    assert raider.id not in cm.get_legal_attackers(t.owner.id)
+    t.tm.fin_turn_state.phase = t.tm.fin_turn_state.phase.TRADING_SESSION
+    assert t.tm._attack_refusal(t.owner.id, [raider.id]) == "Tick Sniper cannot attack this turn"
+    assert t.tm._trader_refusal(wall.id, t.opp.id, attacking=False) == "Order Router cannot block this turn"
+
+
+# ---------------------------------------------------------------------------
+# Momentum Ignition
+# ---------------------------------------------------------------------------
+
+def test_momentum_ignition_makes_every_able_trader_attack_and_pumps_only_alpha_strike():
+    """Momentum Ignition: "Each of your Traders attacks this turn if able.
+    Traders with Alpha Strike get +2/+0 until Market Close." The bot declares
+    no attack; Tick Sniper (Alpha Strike) and Market Maker (none) attack."""
+    t, ignition, floors = _table(order="Momentum Ignition", owner_floor=("Tick Sniper", "Market Maker"))
+    sniper, maker = floors[t.owner.id]
+    life = t.opp.life
+
+    events = t.turn(t.owner)
+
+    declared = [e.payload["attacker_id"] for e in events if e.type == EventType.ATTACK_DECLARED]
+    assert sorted(declared) == sorted([sniper.id, maker.id])
+    pumped = [e.payload["object_id"] for e in events
+              if e.type == EventType.PT_MODIFICATION and e.payload.get("power_mod") == 2]
+    assert pumped == [sniper.id]
+    # Two attackers, so no Alpha Strike bonus: Tick Sniper 2 + 2, Market Maker 2.
+    assert life - t.opp.life == 6
+
+
+# ---------------------------------------------------------------------------
+# Rebalancing Halt: "Tap target Trader. Draw a card."
+# ---------------------------------------------------------------------------
+
+def test_a_bots_rebalancing_halt_taps_the_opponents_strongest_untapped_trader():
+    """A bot is asked nothing: it taps its heuristic pick, the opponent's
+    untapped Trader with the highest power, and draws."""
+    t, halt, floors = _table(order="Rebalancing Halt", owner_floor=("Market Maker",),
+                             opp_floor=("Tick Sniper", "Speed Advantage Desk", "Nanosecond Assassin"))
+    sniper, desk, assassin = floors[t.opp.id]
+    assassin.state.tapped = True  # 5 power, but already tapped
+    hand = len(t.zone_ids("hand", t.owner))
+
+    t.turn(t.owner)
+
+    assert t.state.pending_choice is None
+    assert desk.state.tapped and not sniper.state.tapped
+    assert halt.zone == ZoneType.GRAVEYARD
+    # Research drew Halt and it was played; Halt drew one more.
+    assert len(t.zone_ids("hand", t.owner)) == hand + 1
+
+
+def test_rebalancing_halts_target_cannot_attack_that_turn():
+    """The plan's proof, through a person's session. The bot casts an Order;
+    the person responds with Rebalancing Halt; the choice lists the Traders;
+    the person picks the bot's Raider; the bot's attack naming it deals no
+    damage from it; the person drew 1."""
+    board: dict = {}
+
+    def setup(session, human, bot):
+        raider = _put(session, bot, _trader("Raider", 4, 5))
+        order = _put(session, bot, _card("Quick Order", CardType.FIN_ORDER, "{0}", resolve=lambda e, s: []),
+                     ZoneType.HAND)
+        board.update(raider=raider, order=order)
+        session.game.turn_manager.set_ai_handler(bot, Scripted(plays=[order.id], attack=[raider.id]))
+
+    async def body(session, human, bot, loop_task):
+        state = session.game.state
+        raider, order = board["raider"], board["order"]
+        await _end_my_turn(session, human, loop_task)
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to respond")
+        halt = _put(session, human, FINA_CARDS["Rebalancing Halt"], ZoneType.HAND)
+        state.players[human].mana_crystals_available = 2
+        hand = len(state.zones[f"hand_{human}"].objects)
+        life = state.players[human].life
+
+        answer = await _act(session, human, "FIN_PLAY_RESPONSE", card_id=halt.id, targets=[[order.id]])
+        assert answer == (True, "")
+        await _until(loop_task, lambda: _choosing(session, human), "the human was asked for Halt's target")
+        choice = session.get_client_state(human).pending_choice
+        assert [o["id"] for o in choice.options] == [raider.id]
+        ok, message, _ = await session.handle_choice(choice.id, human, [raider.id])
+        assert ok, message
+
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's next turn")
+        assert halt.zone == ZoneType.GRAVEYARD
+        assert state.players[human].life == life
+        attacks = [e for e in state.event_log
+                   if e.type == EventType.ATTACK_DECLARED and e.payload.get("attacker_id") == raider.id]
+        assert attacks == []
+        # Halt left the hand and drew 1; this turn's Research drew 1 more.
+        assert len(state.zones[f"hand_{human}"].objects) == hand - 1 + 1 + 1
+
+    _play(setup, body)

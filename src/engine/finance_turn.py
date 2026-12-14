@@ -450,17 +450,24 @@ class FinanceTurnManager(TurnManager):
         # Human attackers are declared within the TRADING_SESSION action loop via
         # FIN_DECLARE_ATTACKERS; we don't prompt again here so FIN_END_TURN cleanly
         # advances to SETTLEMENT in one step.
-        attackers: list[str] = list(self.fin_turn_state.attackers_declared)
+        declared: list[str] = list(self.fin_turn_state.attackers_declared)
         if self._is_ai_player(player_id):
             ai = self._get_ai(player_id)
             if ai is not None:
-                attackers = await self._maybe_await(
+                declared = list(await self._maybe_await(
                     ai.choose_attackers(self.state, player_id)
-                ) or []
+                ) or [])
+        # Momentum Ignition: its Traders attack if able, whoever declares.
+        declared += self.state.turn_data.get("fin_forced_attackers", [])
 
-        self.fin_turn_state.attackers_declared = list(attackers)
-
-        events.extend(await combat_mgr.declare_attackers(player_id, attackers))
+        # The combat manager skips a Trader that cannot attack; the fight is
+        # between the attackers it took, each once.
+        declare_events = await combat_mgr.declare_attackers(player_id, list(dict.fromkeys(declared)))
+        events.extend(declare_events)
+        attackers = list(dict.fromkeys(
+            e.payload["attacker_id"] for e in declare_events if e.type == EventType.ATTACK_DECLARED
+        ))
+        self.fin_turn_state.attackers_declared = attackers
         self._check_game_over()
         if self._is_game_over():
             return events
@@ -725,7 +732,7 @@ class FinanceTurnManager(TurnManager):
             return f"{obj.name} is tapped"
         if attacking and obj.state.summoning_sickness:
             return f"{obj.name} entered this turn"
-        return f"{obj.name} cannot {'attack' if attacking else 'block'}"
+        return f"{obj.name} cannot {'attack' if attacking else 'block'} this turn"
 
     def _name(self, object_id: Optional[str]) -> str:
         obj = self.state.objects.get(object_id) if object_id else None

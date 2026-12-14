@@ -299,9 +299,7 @@ CASES = [
           owner_plays_first=("Iceberg Order",)),
     _Case("Block Trade Sweep", _opp_trader_destroyed, opp_floor=(SMALL,)),
     _Case("Crossed Market", _opp_trader_cannot_block, opp_floor=(WALL,),
-          lands_on_owners_next_turn=True,
-          unapplied="FIN-6: Crossed Market writes fin_cant_block_<id> and "
-                    "fin_cant_attack_<id>, and nothing reads them"),
+          lands_on_owners_next_turn=True),
     _Case("Hidden Aggression", _owner_trader_power(3 + 2), owner_floor=(HITTER,)),
     _Case("Internalization Order", _damage(3), opp_floor=(WALL,)),
     _Case("Payment for Order Flow", _owner_gained_liquidity(3),
