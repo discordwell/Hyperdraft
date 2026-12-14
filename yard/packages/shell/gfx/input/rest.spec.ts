@@ -19,7 +19,11 @@ const STEPS = 6;
 async function watch(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as Win;
-    w.__rest = { bare: [], rests: 0, was: true };
+    // Not busy before the first frame read: a rest is a page that was busy and is no longer. Begun as busy, the first
+    // frame read counted as a rest whatever it showed, and the first save's load raced it: a fight still walking its
+    // figures in (the join of block world's two lines, 2026-12-13: every figure bare on the 3D stage, three runs of three;
+    // one run of two on the 2D stage).
+    w.__rest = { bare: [], rests: 0, was: false };
     const look = () => {
       const busy = document.body.getAttribute("data-busy") === "true";
       if (w.__rest.was && !busy && document.body.getAttribute("data-page-kind") === "fight") {

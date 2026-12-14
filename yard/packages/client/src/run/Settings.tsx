@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { RECORD_NOTE } from "@yard/protocol";
 import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import type { SkinId } from "../shared/theme/skin.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
 import "./style.ts";
@@ -32,19 +31,6 @@ const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: strin
   { v: "full", label: "LIGHT" },
   { v: "lively", label: "LIVELY" },
 ];
-
-const SKIN_CHOICES: readonly { readonly v: SkinId; readonly label: string }[] = [
-  { v: "B", label: "PULP COVER" },
-  { v: "A", label: "INK AND PAPER" },
-];
-
-/** Saves the skin and reloads the page without a `?skin=` that would override it; the skin is chosen at start-up. */
-function switchSkin(save: () => void): void {
-  save();
-  const url = new URL(globalThis.location.href);
-  url.searchParams.delete("skin");
-  globalThis.location.replace(url.toString());
-}
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
@@ -147,9 +133,6 @@ export function Settings() {
             value={s.record ? "on" : "off"}
             onPick={(v) => store.setSettings({ record: v === "on" })}
           />
-        </Group>
-        <Group title="LOOK" note="The page reloads, and your run is kept.">
-          <Choice name="skin" options={SKIN_CHOICES} value={skin.id} onPick={(v) => v !== skin.id && switchSkin(() => store.setSettings({ skin: v }))} />
         </Group>
         {snap.obs !== null && (
           <Group title="THE STORY" note="Watch the opening again, or see the notes that explain each new thing once more.">

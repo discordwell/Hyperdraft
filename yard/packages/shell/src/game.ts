@@ -92,7 +92,12 @@ function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
 }
 
 /** What a page expects of a save: its game, its schema and this build's content hash for each variant it has. */
-export type EnvelopeExpect = { readonly game: Namespace; readonly schema: number; contentHash(variant: string | null): string | null };
+export type EnvelopeExpect = {
+  readonly game: Namespace;
+  readonly schema: number;
+  contentHash(variant: string | null): string | null;
+  migrateSave?(state: unknown, previousHash: string, currentHash: string): unknown;
+};
 
 /**
  * The slot read: no save, a save this build loads, or a stale one (another game, another build) with why and its
@@ -122,7 +127,17 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   if (variant !== null && typeof variant !== "string") return { kind: "stale", why: "the save's variant is not a name", profile };
   const hash = expect.contentHash(variant);
   if (hash === null) return { kind: "stale", why: `this build has no variant ${String(variant)}`, profile };
-  if (e.contentHash !== hash) return { kind: "stale", why: "the save is of another build's content", profile };
+  if (e.contentHash !== hash) {
+    const previous = e.contentHash;
+    const stale = { kind: "stale", why: "the save is of another build's content", profile } as const;
+    if (typeof previous !== "string" || !expect.migrateSave) return stale;
+    const state = expect.migrateSave(e.state, previous, hash);
+    if (state == null) return stale;
+    const undo = undoOf<G>(e.undo);
+    const base = undo && expect.migrateSave(undo.base, previous, hash);
+    e.undo = base == null || !undo ? null : { ...undo, base };
+    e.state = state;
+  }
   if (e.state === undefined || e.state === null) return { kind: "stale", why: "the save holds no state", profile };
   // Trusted from here: this build's schema and content hash say this build wrote it.
   return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}) } };
@@ -558,6 +573,7 @@ export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
 export type Drawn = (size: Size) => string;
 
 export type StageTable = {
+  readonly renderer?: ComponentType<StageProps>;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook };
@@ -879,6 +895,7 @@ export type FactsTable<G extends GameShape> = {
   readonly budgets: Readonly<Partial<Record<Exclude<PageKind, "fight">, number>>>;
   /** Every number the screen may show, by the field its `data-value-of` names, as the engine says it. */
   truth(obs: ObsOf<G>): Readonly<Record<string, number>>;
+  paid?(field: string, log: Log<EventOf<G>>): number | undefined;
   /** The card zones a pending choice must leave drawn and uncovered. */
   readonly reach: readonly string[];
   /** The pending choice's name, or null: what `body[data-pending]` says. */

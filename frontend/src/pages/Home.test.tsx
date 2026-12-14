@@ -80,6 +80,9 @@ describe('Home Minecraft starter deck options', () => {
 
   it('A3 — collapses the matchbuilder by default; Customize ↓ reveals it', () => {
     renderHome();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Choose a card game');
+    expect(screen.getByText(/Pick a deck to play against a bot/)).toBeInTheDocument();
+    expect(screen.queryByText(/sleepover|first-time play|uvicorn|no signup/i)).toBeNull();
 
     // Quick-CTA row is visible; the full form is hidden.
     expect(screen.getByTestId('match-builder-quick')).toBeInTheDocument();

@@ -357,7 +357,7 @@ async function take(dir: string, a: { readonly dist: string; readonly frames: re
   for (const f of pngsIn(dir)) rmSync(join(dir, f));
   const jobs = a.frames.flatMap((frame) => a.sizes.map((size) => ({ frame, size, file: fileOf(frame.id, size) })));
   const failed = new Set<string>();
-  const server = await serve(a.port, undefined, a.dist);
+  const server = await serve(a.port, a.dist);
   const draws = [join(dir, ".draw-1"), join(dir, ".draw-2")];
   try {
     await Promise.all(

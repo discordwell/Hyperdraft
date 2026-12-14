@@ -388,3 +388,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Breath is a nudge (Winded on about three cards a run; the arms read the same wins with it off) and its bill is the fifth game's ash again; held is a count with one reader (Hang On). Either earn each its place with more readers or take it out, as the page took out Stoked.
 - placed: T5
+
+## LN358
+
+- at: 2026-12-13T22:11:17.330Z
+- by: maintainer
+- rule: The research's measure_refs.py retires for yard/tools/research/refs.py, and every name a later stage adds to the bible is searched with yard/tools/research/names.py (harness HW-c 03e719fa6, d114328e7).
+- placed: T7
+
+## LN361
+
+- at: 2026-12-13T22:11:25.760Z
+- by: maintainer
+- rule: A case's party and spot marks are CaseDef.marks, carried on each map stop's view before it is chosen, and a boss that takes the skater's loot reads as a threat (harness HW-b f38a80776, 5411bc53f).
+- placed: A1

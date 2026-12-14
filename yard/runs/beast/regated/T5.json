@@ -4,5 +4,11 @@
     "why": "two faults of the harness's own, both mended on the trunk: the trunk's fix of ask T5-out-shared conflicted with the lane's identical fix (merged by hand in the lane, 3bd96f140), and the round's item naming a band the gate could not read beside the open ask it waits on was refused as two defects (52f010366)",
     "at": "2026-12-11T08:32:45.180Z",
     "trunk": "52f010366f133f47d0e1d734c314432889525480"
+  },
+  {
+    "round": 6,
+    "why": "the counts reading reads money and plays a reader after its makers, and the measuring player keeps one line of each outcome (asks T5-count-money, T5-noise-order, T5-search-order; harness HW)",
+    "at": "2026-12-13T22:15:19.677Z",
+    "trunk": "f596a9822e5bb46d269959be2915f6e827018fb1"
   }
 ]

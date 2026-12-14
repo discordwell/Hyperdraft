@@ -33,7 +33,7 @@ const PORT = Number(flag("--port") ?? 4867);
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const server = await serve(PORT, undefined, flag("--dist"));
+const server = await serve(PORT, flag("--dist"));
 const browser = await launch();
 const report: Record<string, Record<string, { readonly frames: number; readonly findings: readonly Finding[] }>> = {};
 const lines: string[] = [`resize capture "${label}" at device pixel ratio ${dpr}, ${new Date().toISOString()}`];

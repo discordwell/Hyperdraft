@@ -811,7 +811,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   let reference: Awaited<ReturnType<typeof openReference>> | null = null;
   const open = async () => {
     if (opened === null) {
-      const server = t.version === 1 ? await serveClient(PORT, undefined, t.dist) : await serveShell(PORT, t.dist);
+      const server = t.version === 1 ? await serveClient(PORT, t.dist) : await serveShell(PORT, t.dist);
       opened = { server, browser: await launch() };
     }
     return opened;
