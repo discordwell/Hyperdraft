@@ -7,21 +7,23 @@ functions so the planted-fault tests at the bottom can run them on broken copies
 from __future__ import annotations
 
 import copy
+import random
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
+from src.ai.cats.port import PORT
 from src.ai.core.fork import state_digest
 from src.cards.cats.CATS.decks import CATS_DECKS
-from src.engine.cats import _ensure_zone
-from src.engine.types import ZoneType
 from tests.ai.cats.puzzle_setup import (
     DECISIONS,
     KINDS,
     PILES,
     SEATS,
     PuzzleError,
+    apply_now,
     build,
     legal_now,
     load_document,
@@ -168,12 +170,11 @@ def check_avoid_real(position: dict, built) -> None:
 def _hidden(built) -> dict:
     """What the deciding seat cannot see: the other hand and both libraries, in order."""
     state = built.game.state
-    name = lambda oid: state.objects[oid].name  # noqa: E731
-    other = next(pid for pid in built.seats.values() if pid != built.seat)
+    names = lambda ids: [state.spec(cid).name for cid in ids]  # noqa: E731
+    other = state.seats[1 - SEATS.index(built.seat)]
     return {
-        "other_hand": sorted(map(name, _ensure_zone(state, ZoneType.HAND, other).objects)),
-        "libraries": {s: list(map(name, _ensure_zone(state, ZoneType.LIBRARY, pid).objects))
-                      for s, pid in built.seats.items()},
+        "other_hand": sorted(names(other.hand)),
+        "libraries": {s: names(state.seats[i].library) for i, s in enumerate(SEATS)},
     }
 
 
@@ -220,7 +221,7 @@ def test_builds(position):
 @pytest.mark.parametrize("position", POSITIONS, ids=IDS)
 def test_deterministic(position):
     first, second = build(position), build(position)
-    assert state_digest(first.game) == state_digest(second.game)
+    assert state_digest(first.game, PORT.facts(first.game)) == state_digest(second.game, PORT.facts(second.game))
     assert seat_view(first) == seat_view(second)
 
 
@@ -244,6 +245,88 @@ def test_avoided_actions_are_real(position):
 
 def test_twins():
     check_twins(DOC)
+
+
+# ---------------------------------------------------------------------------
+# The hidden cards are the ones the seed deals (wave 3's item 8: the core's
+# `position` puts unnamed cards in deck order, so the loader names them all)
+# ---------------------------------------------------------------------------
+
+def _placed(player: dict, seat: str, players: dict) -> Counter:
+    """The names placed for `seat`'s deck: its hand, library and pile cards, and the other seat's pile cards it owns."""
+    placed = Counter()
+    for owner_seat, p in players.items():
+        entries = [*(p.get("hand") or []), *(p.get("library") or [])] if owner_seat == seat else []
+        entries += [e for pile in (p.get("piles") or {}).values() for e in pile or []]
+        for e in entries:
+            e = {"card": e} if isinstance(e, str) else e
+            if e.get("owner", owner_seat) == seat:
+                placed[e["card"]] += 1
+    return placed
+
+
+def _dealt_by_seed(position: dict) -> dict:
+    """Each seat's (random hand cards, library below its listed cards), as PUZ-schema says the seed deals them."""
+    players = position["setup"]["players"]
+    rng = random.Random(position["setup"]["seed"])
+    out = {}
+    for s in SEATS:
+        rest = sorted((Counter(cd.name for cd in CATS_DECKS[players[s]["deck"]][1]) - _placed(players[s], s, players))
+                      .elements())
+        rng.shuffle(rest)
+        n = players[s].get("hand_random", 0)
+        out[s] = (rest[:n], rest[n:])
+    return out
+
+
+def _before_prelude(position: dict) -> dict:
+    """The position with no prelude: the non-lead's Pounce decision at the same round."""
+    bare = copy.deepcopy(position)
+    bare["setup"].pop("prelude", None)
+    bare["seat"], bare["decision"] = ("p2" if bare["setup"]["turn"] % 2 else "p1"), "main"
+    return bare
+
+
+@pytest.mark.parametrize("position", POSITIONS, ids=IDS)
+def test_hidden_cards_are_the_ones_the_seed_deals(position):
+    built = build(_before_prelude(position))
+    state = built.game.state
+    players = position["setup"]["players"]
+    for i, s in enumerate(SEATS):
+        seat = state.seats[i]
+        hand = [state.spec(c).name for c in seat.hand]
+        library = [state.spec(c).name for c in seat.library]
+        listed_hand, listed_library = len(players[s].get("hand") or []), len(players[s].get("library") or [])
+        random_hand, rest_library = _dealt_by_seed(position)[s]
+        assert hand[listed_hand:] == random_hand
+        assert library[listed_library:] == rest_library
+        # Never deck order, where `cats_core.position` puts the cards it is not given by name.
+        rank = {}
+        for i, cd in enumerate(CATS_DECKS[players[s]["deck"]][1]):
+            rank.setdefault(cd.name, i)
+        if len(random_hand) + len(rest_library) >= 5:
+            below = library[listed_library:]
+            assert below != sorted(below, key=rank.__getitem__), f"{s}: the deck rest sits in deck order"
+
+
+def test_the_twins_hold_the_hidden_hands_of_puz_cats_proof_6():
+    hands = {}
+    for p in POSITIONS:
+        if p.get("twin") == "cats-hidden-hand":
+            hands[p["id"]] = _hidden(build(p))["other_hand"]
+    assert hands == {
+        "cats-hidden-hand-holds-a-zero":
+            ["Duchess Velvet", "Mittens McSophisticated", "Sergeant Snuggles", "The 3 a.m. Zoomies"],
+        "cats-hidden-hand-holds-only-high-cats":
+            ["Duchess Velvet", "Mittens McSophisticated", "Sergeant Snuggles", "The Brigadier"],
+    }
+
+
+def test_bartholomew_claimed_into_nap_draws_two():
+    built = build(next(p for p in POSITIONS if p["id"] == "cats-bartholomew-claimed-into-nap"))
+    hand = built.game.state.seats[1].hand
+    apply_now(built, next(a for a in legal_now(built) if a["placement"] == "pile_nap"))
+    assert len(built.game.state.seats[1].hand) == len(hand) + 2
 
 
 # ---------------------------------------------------------------------------

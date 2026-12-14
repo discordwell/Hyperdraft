@@ -1,17 +1,27 @@
-"""Cats puzzle positions: load them, build each as a real Cats game, list what is legal there.
+"""Cats puzzle positions: load them, build each as a game on the pure core, list what is legal there.
 
 The file format and this interface are ``docs/draft-door/wave-2/PUZ-schema.md``; the Cats
-specifics are ``docs/draft-door/wave-2/PUZ-cats.md``.
+specifics are ``docs/draft-door/wave-2/PUZ-cats.md``. The positions are built on
+``src.engine.cats_core`` (CATS-4) through the Cats port (``src.ai.cats.port``, CATS-6), so
+they are judged under the rules the game has now. PUZ-schema says ``Built.game`` is a
+``src.engine.game.Game`` in all ten games; for Cats it is the port's ``CatsGame``, whose
+``state`` is a frozen ``CatsState``.
 
-Seats: ``p1`` is the engine's first player, the human's seat against the bot. Round ``r``
-is led by ``p1`` when ``r`` is odd and by ``p2`` when it is even, and the lead plays
+Seats: ``p1`` is core seat 0, the human's seat against the bot, and ``p2`` is seat 1. Round
+``r`` is led by ``p1`` when ``r`` is odd and by ``p2`` when it is even, and the lead plays
 second. The non-lead's card (the Pounce) is a ``main`` decision, the lead's answer (the
-Counter) is ``respond``, and the trick winner's pile claim is ``choice``.
+Counter) is ``respond``, and the trick winner's pile claim is ``choice``. A seat id in
+``Built.seats`` is the seat's name, and a card id is the core's (``s0c07``).
 
-Cats has no legal-action list and no function that refuses a move, so ``legal_now``
-enumerates the server's own rule: the seat that owes the next card may play any card in
-its hand, and the trick winner may claim any pile ``CatsModeAdapter._available_piles``
-offers.
+Every card is named to ``cats_core.position``: the listed cards, and each seat's deck rest
+(its deck minus every card placed for it, the other seat's pile cards included), sorted by
+name and shuffled with one ``random.Random(seed)``, seat p1 then seat p2. The first
+``hand_random`` cards of a rest follow the listed hand; the others go below the listed
+library cards. So no card falls back to deck order.
+
+``legal_now`` is the port's enabled actions, normalized; ``apply_now`` applies through the
+port. A claim with one legal pile is made at once by the core, so a ``choice`` position
+must leave two or more piles open.
 """
 from __future__ import annotations
 
@@ -23,37 +33,17 @@ from typing import Any, Optional
 
 import yaml
 
+from src.ai.cats.port import PORT, CatsGame
+from src.ai.core.port import Action, Decision
 from src.cards.cats.CATS.decks import CATS_DECKS
-from src.engine.cats import (
-    CATS_CATEGORY_RULES,
-    CATS_HAND_SIZE,
-    CATS_TOTAL_ROUNDS,
-    PILE_NAME_TO_ZONE,
-    _empty_trick,
-    _ensure_zone,
-    _make_object_from_def,
-    _run_setup_on_pile_entry,
-    claim_pile,
-    play_card_to_trick,
-    resolve_trick,
-    setup_cats_player,
-)
-from src.engine.game import Game
-from src.engine.turn_state import _get_rng
-from src.engine.types import CardType, ZoneType
-from src.server.modes.cats import CatsModeAdapter
+from src.engine import cats_core as C
 
 PUZZLES = Path(__file__).with_name("puzzles.yaml")
 
 SEATS = ("p1", "p2")
 DECISIONS = ("main", "respond", "choice")
 KINDS = ("play_card", "choose_pile")
-PILES = {
-    "territory": "pile_territory",
-    "nap": "pile_nap",
-    "snack": "pile_snack",
-    "attention": "pile_attention",
-}
+PILES = {pile: f"pile_{pile}" for pile in C.PILES}  # the pile words of the file -> placement words
 
 _SETUP_KEYS = {"seed", "turn", "players", "prelude"}
 _PLAYER_KEYS = {"deck", "hand", "hand_random", "library", "piles", "commander"}
@@ -61,15 +51,15 @@ _PRELUDE_KEYS = {"seat", "kind", "source", "placement"}
 
 
 class PuzzleError(ValueError):
-    """A position the loader refuses to build, or an action the engine would not take."""
+    """A position the loader refuses to build, or an action the core would not take."""
 
 
 @dataclass
 class Built:
-    game: Any                    # src.engine.game.Game in Cats mode
-    seats: dict[str, str]        # {"p1": player_id, "p2": player_id}
-    labels: dict[str, str]       # label -> object id
-    seat: str                    # deciding player id
+    game: CatsGame               # the port's game; ``game.state`` is the core state
+    seats: dict[str, str]        # {"p1": "p1", "p2": "p2"}: the port names seats by name
+    labels: dict[str, str]       # label -> core card id
+    seat: str                    # the deciding seat
     decision: str                # the position's decision kind
     names: dict[str, Optional[str]] = field(default_factory=dict)  # card name -> id; None when placed twice
 
@@ -86,133 +76,115 @@ def load_positions() -> list[dict]:
 # Building a position
 # ---------------------------------------------------------------------------
 
+def _entry(entry: Any, where: str, seat: str) -> tuple[str, str, Optional[str]]:
+    """(name, owner seat, label) of one card entry."""
+    if isinstance(entry, str):
+        entry = {"card": entry}
+    allowed = {"card", "label", "owner"} if where in PILES else {"card", "label"}
+    _only(entry, allowed, f"card entry in players.{seat}")
+    owner = entry.get("owner", seat)
+    if owner not in SEATS:
+        raise PuzzleError(f"owner {owner!r} is not a seat")
+    return entry["card"], owner, entry.get("label")
+
+
 def build(position: dict) -> Built:
-    """The position as a live Cats game at its decision, built from the YAML alone."""
+    """The position as a core game at its decision, built from the YAML alone."""
     setup = position["setup"]
     _only(setup, _SETUP_KEYS, "setup")
     seed, turn, players = setup["seed"], setup["turn"], setup["players"]
-    if not isinstance(turn, int) or not 1 <= turn <= CATS_TOTAL_ROUNDS:
-        raise PuzzleError(f"turn must be a round from 1 to {CATS_TOTAL_ROUNDS}, not {turn!r}")
+    if not isinstance(turn, int) or not 1 <= turn <= C.ROUNDS:
+        raise PuzzleError(f"turn must be a round from 1 to {C.ROUNDS}, not {turn!r}")
     if set(players) != set(SEATS):
         raise PuzzleError(f"players must be exactly {SEATS}")
-
-    # 1. The game as the server makes it, minus the shuffle and the deal.
-    game = Game(mode="cats")
-    seats = {s: game.add_player(s).id for s in SEATS}
-    state = game.state
     decks = {}
     for s in SEATS:
         _only(players[s], _PLAYER_KEYS, f"players.{s}")
         key = players[s]["deck"]
         if key not in CATS_DECKS:
             raise PuzzleError(f"players.{s}.deck {key!r} is not a key of CATS_DECKS")
-        commander, cards = CATS_DECKS[key]
-        decks[s] = (key, cards)
-        setup_cats_player(state, seats[s], [], commander if players[s].get("commander") else None)
+        decks[s] = key
 
-    built = Built(game=game, seats=seats, labels={}, seat=seats[position["seat"]], decision=position["decision"])
-    remaining = {s: Counter(cd.name for cd in decks[s][1]) for s in SEATS}
-    defs = {s: {cd.name: cd for cd in decks[s][1]} for s in SEATS}
-    expected: dict[str, str] = {}   # labelled object id -> the zone key the setup put it in
-
-    def place(entry: Any, seat: str, where: str) -> None:
-        if isinstance(entry, str):
-            entry = {"card": entry}
-        allowed = {"card", "label", "owner"} if where in PILES.values() else {"card", "label"}
-        _only(entry, allowed, f"card entry in players.{seat}")
-        name, owner = entry["card"], entry.get("owner", seat)
-        if owner not in SEATS:
-            raise PuzzleError(f"owner {owner!r} is not a seat")
-        if remaining[owner][name] <= 0:
-            raise PuzzleError(f"{name!r} is not in {decks[owner][0]} as many times as the setup places it")
-        remaining[owner][name] -= 1
-        pid = seats[seat]
-        zone_type = {"hand": ZoneType.HAND, "library": ZoneType.LIBRARY}.get(where) or PILE_NAME_TO_ZONE[where]
-        zone = _ensure_zone(state, zone_type, pid)
-        obj = _make_object_from_def(state, defs[owner][name], seats[owner], zone_type)
-        zone.objects.append(obj.id)
-        if where in PILES.values():
-            obj.controller = pid
-            state.cats_piles[pid][where].append(obj.id)
-            _run_setup_on_pile_entry(state, obj)
-        built.names[name] = None if name in built.names else obj.id
-        label = entry.get("label")
-        if label is not None:
-            if label in built.labels or label in ("@p1", "@p2"):
-                raise PuzzleError(f"label {label!r} is used twice")
-            built.labels[label] = obj.id
-            expected[obj.id] = f"{zone_type.name}_{pid}"
-
-    # 2. Every card the setup lists, in its zone.
-    listed = {s: Counter() for s in SEATS}
+    # 1. Every listed card, by place, counted against its owner's deck.
+    remaining = {s: Counter(cd.name for cd in CATS_DECKS[decks[s]][1]) for s in SEATS}
+    places: dict[str, dict[str, list[tuple[str, str, Optional[str]]]]] = {s: {} for s in SEATS}
     for s in SEATS:
         p = players[s]
-        for entry in p.get("hand") or []:
-            place(entry, s, "hand")
-        listed[s]["hand"] = len(p.get("hand") or [])
-        for word, entries in (p.get("piles") or {}).items():
-            if word not in PILES:
-                raise PuzzleError(f"players.{s}.piles.{word} is not a pile")
-            for entry in entries or []:
-                place(entry, s, PILES[word])
-        for entry in p.get("library") or []:
-            place(entry, s, "library")
-        listed[s]["library"] = len(p.get("library") or [])
+        for where, entries in [("hand", p.get("hand")), *((w, e) for w, e in (p.get("piles") or {}).items()),
+                               ("library", p.get("library"))]:
+            if where not in ("hand", "library") and where not in PILES:
+                raise PuzzleError(f"players.{s}.piles.{where} is not a pile")
+            for raw in entries or []:
+                name, owner, label = _entry(raw, where, s)
+                if remaining[owner][name] <= 0:
+                    raise PuzzleError(f"{name!r} is not in {decks[owner]} as many times as the setup places it")
+                remaining[owner][name] -= 1
+                places[s].setdefault(where, []).append((name, owner, label))
 
-    # 3. The libraries: listed cards on top, the deck rest below, shuffled by seed.
+    # 2. The deck rests: sorted by name, shuffled by the seed, p1 then p2; hand_random off the top.
     rng = random.Random(seed)
+    rests = {}
     for s in SEATS:
-        pid = seats[s]
         rest = sorted(remaining[s].elements())
         rng.shuffle(rest)
         n = players[s].get("hand_random", 0)
         if not isinstance(n, int) or not 0 <= n <= len(rest):
             raise PuzzleError(f"players.{s}.hand_random {n!r} is not a card count of the deck rest")
-        for i, name in enumerate(rest):
-            zone_type = ZoneType.HAND if i < n else ZoneType.LIBRARY
-            obj = _make_object_from_def(state, defs[s][name], pid, zone_type)
-            _ensure_zone(state, zone_type, pid).objects.append(obj.id)
-        hand = _hand(state, pid)
-        if len(hand) > CATS_HAND_SIZE:
-            raise PuzzleError(f"{s} holds {len(hand)} cards; a Cats hand holds at most {CATS_HAND_SIZE}")
-        library = _ensure_zone(state, ZoneType.LIBRARY, pid).objects
-        if len(hand) != listed[s]["hand"] + n or len(library) != listed[s]["library"] + len(rest) - n:
+        rests[s] = (rest[:n], rest[n:])
+
+    # 3. The core state, every card named.
+    seat_data = []
+    for i, s in enumerate(SEATS):
+        data: dict[str, Any] = {pile: [(name, SEATS.index(owner)) for name, owner, _ in places[s].get(pile, [])]
+                                for pile in PILES}
+        data["hand"] = [name for name, _, _ in places[s].get("hand", [])] + rests[s][0]
+        data["library"] = [name for name, _, _ in places[s].get("library", [])] + rests[s][1]
+        if len(data["hand"]) > C.HAND_SIZE:
+            raise PuzzleError(f"{s} holds {len(data['hand'])} cards; a Cats hand holds at most {C.HAND_SIZE}")
+        seat_data.append(data)
+    pairs = tuple((CATS_DECKS[decks[s]][0] if players[s].get("commander") else None, CATS_DECKS[decks[s]][1])
+                  for s in SEATS)
+    try:
+        state = C.position(pairs, round=turn, seats=tuple(seat_data), seed=seed)
+    except ValueError as e:
+        raise PuzzleError(str(e)) from e
+
+    # 4. Labels and names, read back by place: the i-th named card of a place is the i-th card there.
+    built = Built(game=CatsGame(state), seats={s: s for s in SEATS}, labels={}, seat=position["seat"],
+                  decision=position["decision"])
+    for i, s in enumerate(SEATS):
+        seat = state.seats[i]
+        for where, entries in places[s].items():
+            held = seat.hand if where == "hand" else seat.library if where == "library" else seat.pile(where)
+            for (name, _, label), cid in zip(entries, held):
+                assert state.spec(cid).name == name
+                built.names[name] = None if name in built.names else cid
+                if label is not None:
+                    if label in built.labels or label in ("@p1", "@p2"):
+                        raise PuzzleError(f"label {label!r} is used twice")
+                    built.labels[label] = cid
+        listed = {w: len(places[s].get(w, [])) for w in ("hand", "library")}
+        if len(seat.hand) != listed["hand"] + len(rests[s][0]) or len(seat.library) != listed["library"] + len(rests[s][1]):
             raise PuzzleError(f"{s}: hand or library count differs from what the setup implies")
+    _check_history(state, turn)
 
-    # 4. The round, the lead (who plays second) and an empty trick.
-    lead = seats["p1"] if turn % 2 else seats["p2"]
-    state.cats_round_number = turn
-    state.cats_lead_player = lead
-    state.active_player = lead
-    state.cats_current_trick = _empty_trick()
-    state.cats_current_rule = None
-    _check_history(state, seats, turn)
-
-    # 5. The state RNG.
-    state.rng_seed = seed
-    state._rng = None
-    _get_rng(state)
-
-    # 6. The prelude, each step legal for the seat that owes it.
-    played = set()
+    # 5. The prelude, each step legal for the seat that owes it.
     for step in setup.get("prelude") or []:
         _only(step, _PRELUDE_KEYS, "prelude step")
-        actor = _to_move(state)
-        if step.get("seat") not in SEATS or actor != seats[step["seat"]]:
+        decision = PORT.decision(built.game)
+        if decision is None or step.get("seat") != decision.seat:
             raise PuzzleError(f"prelude: {step.get('seat')} does not owe the next move")
         pattern = {k: v for k, v in step.items() if k != "seat"}
-        found = [a for a in _legal(state, actor) if matches(a, pattern, built)]
+        found = [a for a in _legal(built.game) if matches(a, pattern, built)]
         if len(found) != 1:
             raise PuzzleError(f"prelude step {step} matches {len(found)} legal actions, not 1")
         apply_now(built, found[0])
-        if found[0]["source"]:
-            played.add(found[0]["source"])
-    if built.decision == "choice" and _trick_full(state):
-        resolve_trick(state)
+    if built.decision == "choice" and built.game.state.round != turn:
+        raise PuzzleError("the trick's claim had one legal pile, so the core made it at once: no decision")
     _check_decision(built)
 
-    # 7. Invariants.
-    _check_zones(built, expected, played)
+    # 6. Invariants.
+    _check_places(built.game.state)
     return built
 
 
@@ -224,16 +196,16 @@ def _only(mapping: Any, allowed: set, where: str) -> None:
         raise PuzzleError(f"{where} has unknown keys {sorted(extra)}")
 
 
-def _hand(state, pid: str) -> list[str]:
-    return _ensure_zone(state, ZoneType.HAND, pid).objects
+def _owner(cid: str) -> int:
+    return int(cid[1])
 
 
-def _check_history(state, seats: dict[str, str], turn: int) -> None:
+def _check_history(state: C.CatsState, turn: int) -> None:
     """Every earlier trick put one card from each deck into the winner's pile: no game reaches other piles."""
     tricks = 0
-    for s, pid in seats.items():
-        for pile, ids in state.cats_piles[pid].items():
-            own = sum(state.objects[oid].owner == pid for oid in ids)
+    for i, s in enumerate(SEATS):
+        for pile, ids in zip(C.PILES, state.seats[i].piles):
+            own = sum(_owner(cid) == i for cid in ids)
             if own * 2 != len(ids):
                 raise PuzzleError(f"{s}'s {pile} holds {own} of its own cards out of {len(ids)}; a trick adds one of each")
             tricks += own
@@ -241,98 +213,51 @@ def _check_history(state, seats: dict[str, str], turn: int) -> None:
         raise PuzzleError(f"the piles hold {tricks} tricks; round {turn} follows {turn - 1}")
 
 
-def _trick_full(state) -> bool:
-    trick = state.cats_current_trick or {}
-    return trick.get("pounce_card") is not None and trick.get("counter_card") is not None
-
-
-def _winner_card(state) -> Optional[str]:
-    trick = state.cats_current_trick or {}
-    winner = trick.get("winner")
-    if winner is None:
-        return None
-    return trick["pounce_card"] if winner == trick.get("pounce_player") else trick["counter_card"]
-
-
 def _check_decision(built: Built) -> None:
-    state = built.game.state
-    trick = state.cats_current_trick or {}
-    lead = state.cats_lead_player
-    if built.decision == "main":
-        ok = trick.get("pounce_card") is None and built.seat != lead
-    elif built.decision == "respond":
-        ok = trick.get("pounce_card") is not None and trick.get("counter_card") is None and built.seat == lead
-    elif built.decision == "choice":
-        ok = trick.get("winner") == built.seat
-        card = _winner_card(state)
-        if ok and CardType.CATS_SNACK in state.objects[card].card_def.characteristics.types:
-            raise PuzzleError("the winner played its own Snack, so claim_pile forces Snack: no decision")
-    else:
+    if built.decision not in DECISIONS:
         raise PuzzleError(f"decision {built.decision!r} is not one of {DECISIONS}")
-    if not ok:
-        raise PuzzleError(f"the seat does not owe a {built.decision} decision after the prelude")
+    decision = PORT.decision(built.game)
+    if decision != Decision(built.seat, built.decision):
+        raise PuzzleError(f"the seat does not owe a {built.decision} decision after the prelude (the core is at {decision})")
 
 
-def _check_zones(built: Built, expected: dict[str, str], played: set) -> None:
-    state = built.game.state
-    seen: Counter = Counter()
-    for key, zone in state.zones.items():
-        if key.islower() and zone.objects:
-            raise PuzzleError(f"zone {key} holds cards; the Cats engine reads only its own zone keys")
-        for oid in zone.objects:
-            seen[oid] += 1
-            if state.objects[oid].zone != zone.type:
-                raise PuzzleError(f"{state.objects[oid].name} sits in {key} but its zone field says {state.objects[oid].zone}")
-    trick = state.cats_current_trick or {}
-    in_trick = {trick.get("pounce_card"), trick.get("counter_card")} - {None}
-    for oid in state.objects:
-        # The engine has no trick zone: a played card leaves the hand list (cats.py play_card_to_trick).
-        if seen[oid] != (0 if oid in in_trick else 1):
-            raise PuzzleError(f"{state.objects[oid].name} is in {seen[oid]} zones")
-    for pid in built.seats.values():
-        for pile, ids in state.cats_piles[pid].items():
-            if ids != _ensure_zone(state, PILE_NAME_TO_ZONE[pile], pid).objects:
-                raise PuzzleError(f"cats_piles and the {pile} zone disagree")
-    for oid, key in expected.items():
-        put_there = oid in in_trick if oid in played else oid in state.zones[key].objects
-        if not put_there:
-            raise PuzzleError(f"labelled {state.objects[oid].name} is not where the setup put it")
-    if any(p.has_lost or p.has_won for p in state.players.values()):
-        raise PuzzleError("a player has already won or lost")
+def _check_places(state: C.CatsState) -> None:
+    """Every card is in exactly one place: a hand, a library, a discard, the trick, a pile or attached."""
+    places: list[str] = []
+    for s in state.seats:
+        places += [*s.hand, *s.library, *s.discard, *(c for p in s.piles for c in p), *(c for p in s.attached for c in p)]
+    t = state.trick
+    if t.claim:
+        places += t.claim
+    elif t.pounce is not None and state.spec(t.pounce).kind != C.TRINKET:
+        places.append(t.pounce)
+    every = sorted(C.card_id(i, j) for i in (0, 1) for j in range(len(state.seats[i].deck)))
+    if sorted(places) != every:
+        twice = sorted(c for c, n in Counter(places).items() if n > 1)
+        raise PuzzleError(f"cards in two places {twice} or in none {sorted(set(every) - set(places))}")
+    if state.phase == C.OVER:
+        raise PuzzleError("the game is already over")
 
 
 # ---------------------------------------------------------------------------
 # Legal actions, matching and applying
 # ---------------------------------------------------------------------------
 
-def _action(kind: str, source: Optional[str] = None, placement: Optional[str] = None) -> dict:
-    return {"kind": kind, "source": source, "targets": (), "modes": (), "placement": placement,
-            "x": None, "attackers": frozenset(), "blocks": {}}
+def _normal(a: Action) -> dict:
+    return {"kind": a.kind, "source": a.source, "targets": a.targets, "modes": a.modes, "placement": a.placement,
+            "x": a.x, "attackers": frozenset(a.attackers), "blocks": dict(a.blocks)}
 
 
-def _to_move(state) -> Optional[str]:
-    """The player who owes the next move: the trick winner's claim, else the next card."""
-    trick = state.cats_current_trick or {}
-    if trick.get("winner") is not None:
-        return trick["winner"]
-    lead = state.cats_lead_player
-    if trick.get("pounce_card") is None:
-        return next(pid for pid in state.players if pid != lead)
-    if trick.get("counter_card") is None:
-        return lead
-    return None
-
-
-def _legal(state, pid: str) -> list[dict]:
-    if _to_move(state) != pid:
+def _legal(game: CatsGame) -> list[dict]:
+    decision = PORT.decision(game)
+    if decision is None:
         return []
-    if (state.cats_current_trick or {}).get("winner") is not None:
-        return [_action("choose_pile", placement=p) for p in CatsModeAdapter()._available_piles(state, pid)]
-    return [_action("play_card", source=oid) for oid in _hand(state, pid)]
+    return [_normal(a) for a in PORT.legal(game, decision) if a.disabled_reason is None]
 
 
 def legal_now(built: Built) -> list[dict]:
-    return _legal(built.game.state, built.seat)
+    decision = PORT.decision(built.game)
+    return _legal(built.game) if decision is not None and decision.seat == built.seat else []
 
 
 def _ref(built: Built, ref: str) -> str:
@@ -369,18 +294,24 @@ def matches(action: dict, pattern: dict, built: Built) -> bool:
     return True
 
 
-def apply_now(built: Built, action: dict) -> None:
-    """Take ``action`` for the player who owes the next move; raise PuzzleError if the server's rule refuses it."""
-    state = built.game.state
-    actor = _to_move(state)
+def port_action(game: CatsGame, action: dict) -> Optional[Action]:
+    """The port's enabled action at the decision that the normalized ``action`` names, else None."""
+    decision = PORT.decision(game)
+    if decision is None:
+        return None
     same = ("kind", "source", "placement")
-    if actor is None or not any(all(a[k] == action.get(k) for k in same) for a in _legal(state, actor)):
+    return next((a for a in PORT.legal(game, decision)
+                 if a.disabled_reason is None and all(_normal(a)[k] == action.get(k) for k in same)), None)
+
+
+def apply_now(built: Built, action: dict) -> None:
+    """Take ``action`` for the seat that owes the next move; raise PuzzleError if the core refuses it."""
+    chosen = port_action(built.game, action)
+    if chosen is None:
         raise PuzzleError(f"refused: {action}")
-    if action["kind"] == "play_card":
-        role = "pounce" if state.cats_current_trick.get("pounce_card") is None else "counter"
-        play_card_to_trick(state, actor, action["source"], role=role)
-    else:
-        claim_pile(state, actor, action["placement"])
+    result = PORT.apply(built.game, chosen)
+    if not result.ok:
+        raise PuzzleError(f"refused: {action}: {result.reason}")
 
 
 # ---------------------------------------------------------------------------
@@ -388,30 +319,16 @@ def apply_now(built: Built, action: dict) -> None:
 # ---------------------------------------------------------------------------
 
 def seat_view(built: Built) -> dict:
-    """Id-free: the round, the trick, the seat's own hand, every pile, and the hidden zones' sizes."""
+    """The port's view for the deciding seat with every card id written as [name, owner seat]: id-free."""
     state = built.game.state
-    seat_of = {pid: s for s, pid in built.seats.items()}
-    trick = state.cats_current_trick or {}
-    rule = trick.get("installed_rule") or state.cats_current_rule
-    name = lambda oid: state.objects[oid].name if oid else None  # noqa: E731
-    return {
-        "round": state.cats_round_number,
-        "lead": seat_of[state.cats_lead_player],
-        "seat": seat_of[built.seat],
-        "decision": built.decision,
-        "rule": next((n for n, fn in CATS_CATEGORY_RULES.items() if fn is rule), None),
-        "trick": {
-            "pounce": name(trick.get("pounce_card")),
-            "counter": name(trick.get("counter_card")),
-            "winner": seat_of.get(trick.get("winner")),
-        },
-        "hand": sorted(name(oid) for oid in _hand(state, built.seat)),
-        "hand_sizes": {s: len(_hand(state, pid)) for s, pid in built.seats.items()},
-        "library_sizes": {s: len(_ensure_zone(state, ZoneType.LIBRARY, pid).objects) for s, pid in built.seats.items()},
-        "piles": {
-            s: {word: [[name(oid), seat_of[state.objects[oid].owner]] for oid in state.cats_piles[pid][pile]]
-                for word, pile in PILES.items()}
-            for s, pid in built.seats.items()
-        },
-        "commanders": {s: name(state.cats_commanders.get(pid)) for s, pid in built.seats.items()},
-    }
+
+    def plain(value: Any) -> Any:
+        if isinstance(value, str) and len(value) == 5 and value[0] == "s" and value[2] == "c" and value[1] in "01":
+            return [state.spec(value).name, SEATS[_owner(value)]]
+        if isinstance(value, list):
+            return [plain(v) for v in value]
+        if isinstance(value, dict):
+            return {k: plain(v) for k, v in value.items()}
+        return value
+
+    return {"decision": built.decision, **plain(PORT.view(built.game, built.seat).data)}
