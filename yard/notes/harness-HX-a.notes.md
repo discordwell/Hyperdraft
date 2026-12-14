@@ -106,3 +106,13 @@ the theory said. The fake-ssh test (harness/test/machine/away.test.ts) plays a l
 - The five binds ran twice on copies of the two run folders on the box: the second changes nothing; ledger check ok.
 - A file whose hook timed out is read as timed out though a later hook threw (vitest 5's own output pinned).
 - T7.md: the 3D stage built elsewhere, in 30 words (the text's page limit is 500 words; it is at 499).
+
+### 2026-12-14 ~08:30 UTC: the suites on the box at `96a05db13`, and what they found
+
+- typecheck 45 projects clean; ledger check ok; harness/test/machine 52 of 52.
+- Mine, mended (`36acd6cd0`, `7f911ca1f`): the shapes' common block lacked the item's `fault` (the nine shapes test);
+  my tests named a live game (live-games test); the bench tests pinned the old budget wording and the thin-grant end
+  as L86 (now `machine.lock-grant`).
+- The box's, not the code's: research tests (no /usr/share/dict/words there: green here, 19 of 19); stop/story test
+  (pictures are pointers there: green here); bind.test.ts and runs.test.ts hook timeouts under the box's load (bind
+  green here alone); stage.test.ts afterAll saw another seat's worktree appear in the box's shared repository.
