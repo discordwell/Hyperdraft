@@ -51,8 +51,6 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve,
     ModeSpec,
     normalize_target,
-    # Card helpers shared by the real sets
-    optional_evidence_on_cast,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -3994,7 +3992,7 @@ def extract_a_confession_resolve(targets: list, state: GameState) -> list[Event]
 def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Deadly Cover-Up: destroy all creatures. If evidence was collected as it
-    was cast (optional_evidence_on_cast), its caster then exiles a card from
+    was cast (its own cast, src/engine/priority.py), its caster then exiles a card from
     an opponent's graveyard, and every card with that name in its owner's
     graveyard, hand and library ("any number": all of them); that player
     shuffles, then draws a card for each card exiled from their hand.
@@ -4059,7 +4057,7 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
 def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Analyze the Pollen: search your library for a basic land card, or, if
-    evidence was collected as it was cast (optional_evidence_on_cast), a
+    evidence was collected as it was cast (its own cast, src/engine/priority.py), a
     creature or land card; reveal it, put it into your hand, then shuffle.
     """
     spell_id, caster_id = _get_spell_and_caster(state, "Analyze the Pollen")
@@ -7244,8 +7242,6 @@ DEADLY_COVERUP = make_sorcery(
     mana_cost="{3}{B}{B}",
     colors={Color.BLACK},
     text="As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
-    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
-        obj, 6, "Deadly Cover-Up: collect evidence 6? (exile graveyard cards with total mana value 6 or more)")],
     resolve=deadly_coverup_resolve,
 )
 
@@ -7937,8 +7933,6 @@ ANALYZE_THE_POLLEN = make_sorcery(
     mana_cost="{G}",
     colors={Color.GREEN},
     text="As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)\nSearch your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.",
-    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
-        obj, 8, "Analyze the Pollen: collect evidence 8? (exile graveyard cards with total mana value 8 or more)")],
     resolve=analyze_the_pollen_resolve,
 )
 

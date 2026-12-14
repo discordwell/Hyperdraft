@@ -20,8 +20,8 @@ def _graveyard(t, names, player=None):
         "If evidence was collected, instead search your library for a creature or land card.",
         "Reveal that card, put it into your hand, then shuffle.")
 def test_analyze_the_pollen_finds_a_creature_when_evidence_was_collected():
-    """The optional collect evidence is asked as it is cast (its own CAST,
-    optional_evidence_on_cast); the cast path's own offer of it is MTG-20's."""
+    """Collecting evidence is a cast of its own; the graveyard cards it exiles
+    are asked as it is cast."""
     # Evidence collected: a creature card can be found.
     t = Table()
     evidence = _graveyard(t, ["Craterhoof Behemoth"])  # mana value 8
@@ -29,7 +29,9 @@ def test_analyze_the_pollen_finds_a_creature_when_evidence_was_collected():
     t.any_card("Forest", ZoneType.LIBRARY)
     pollen = t.card(MKM, "Analyze the Pollen", ZoneType.HAND)
     t.lands("Forest", 1)
-    t.cast(pollen)
+    assert [la.description for la in t.offered(pollen)] == [
+        "Cast Analyze the Pollen", "Cast Analyze the Pollen (collect evidence 8)"]
+    t.cast(pollen, ability_id="hand:additional")
     offered = []
     with play(t.game):
         t.answer(lambda c: offered.extend(o["id"] for o in c.options) or [evidence[0].id])
@@ -40,7 +42,7 @@ def test_analyze_the_pollen_finds_a_creature_when_evidence_was_collected():
                                                    for o in c.options) or [bear.id]])
     assert bear.id in found and bear.zone == ZoneType.HAND
 
-    # No evidence (declined): a basic land only.
+    # The plain cast: nothing is asked, and only a basic land is found.
     t = Table()
     _graveyard(t, ["Craterhoof Behemoth"])
     t.card(FDN, "Bear Cub", ZoneType.LIBRARY)
@@ -48,21 +50,19 @@ def test_analyze_the_pollen_finds_a_creature_when_evidence_was_collected():
     pollen = t.card(MKM, "Analyze the Pollen", ZoneType.HAND)
     t.lands("Forest", 1)
     t.cast(pollen)
-    t.answer([])
+    assert t.state.pending_choice is None
     found = []
     with play(t.game):
         t.resolve(answers=[lambda c: found.extend(o.get("id", o) if isinstance(o, dict) else o
                                                    for o in c.options) or [forest.id]])
     assert found == [forest.id] and forest.zone == ZoneType.HAND
 
-    # Too little in the graveyard: nothing is asked.
+    # Too little in the graveyard: no evidence cast.
     t = Table()
     _graveyard(t, ["Bear Cub"])
-    t.any_card("Forest", ZoneType.LIBRARY)
     pollen = t.card(MKM, "Analyze the Pollen", ZoneType.HAND)
     t.lands("Forest", 1)
-    t.cast(pollen)
-    assert t.state.pending_choice is None
+    assert [la.description for la in t.offered(pollen)] == ["Cast Analyze the Pollen"]
 
 
 @card_test(MKM, "Deadly Cover-Up", text_sha="5a7f48c1219340ee41e3c3965bcfacfb82bda7dd59aa29264005be18647a29f0")
@@ -82,7 +82,7 @@ def test_deadly_cover_up_with_evidence_exiles_every_card_of_the_name():
         t.any_card("Island", ZoneType.LIBRARY, t.opp)
     cover = t.card(MKM, "Deadly Cover-Up", ZoneType.HAND)
     t.lands("Swamp", 5)
-    t.cast(cover)
+    t.cast(cover, ability_id="hand:additional")  # "Cast Deadly Cover-Up (collect evidence 6)"
     with play(t.game):
         t.answer([evidence[0].id])
     assert evidence[0].zone == ZoneType.EXILE
@@ -100,7 +100,8 @@ def test_deadly_cover_up_with_evidence_exiles_every_card_of_the_name():
     shock = _graveyard(t, ["Shock"], t.opp)[0]
     cover = t.card(MKM, "Deadly Cover-Up", ZoneType.HAND)
     t.lands("Swamp", 5)
+    assert [la.description for la in t.offered(cover)] == ["Cast Deadly Cover-Up"]  # nothing to collect
     t.cast(cover)
-    assert t.state.pending_choice is None  # nothing to collect
+    assert t.state.pending_choice is None
     t.resolve()
     assert bear.zone == ZoneType.GRAVEYARD and shock.zone == ZoneType.GRAVEYARD

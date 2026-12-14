@@ -56,7 +56,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns
     normalize_target,
     # Card helpers shared by the real sets
-    exile_until_this_leaves, left_battlefield, optional_cost_on_cast, resolving,
+    exile_until_this_leaves, left_battlefield, resolving,
 )
 from src.engine.turn_state import spells_cast_this_turn
 
@@ -4666,8 +4666,6 @@ CONSULT_THE_STAR_CHARTS = make_instant(
     mana_cost="{1}{U}",
     colors={Color.BLUE},
     text="Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nLook at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
-    setup_interceptors=lambda obj, state: [optional_cost_on_cast(
-        obj, "{1}{U}", "Consult the Star Charts: pay kicker {1}{U} to keep two cards?", "kicked")],
     resolve=consult_the_star_charts_resolve,
 )
 

@@ -141,11 +141,14 @@ class Table:
     def offered(self, obj, player=None) -> list:
         return [la for la in self.legal(player) if obj.id in (la.card_id, la.source_id)]
 
-    def cast(self, obj, *targets: Iterable[str], player=None, **data) -> list:
-        """Cast `obj` with one list of target ids per target requirement. The
-        engine must offer the cast and the spell must reach the stack."""
+    def cast(self, obj, *targets: Iterable[str], player=None, ability_id: str | None = None, **data) -> list:
+        """Cast `obj` with one list of target ids per target requirement: its
+        first cast offered, or the one whose `ability_id` is given (a kicked
+        cast is "hand:kicker"). The engine must offer the cast and the spell
+        must reach the stack, or ask a choice on the way."""
         pid = (player or self.you).id
-        offers = [la for la in self.legal(player) if la.type == ActionType.CAST_SPELL and la.card_id == obj.id]
+        offers = [la for la in self.legal(player) if la.type == ActionType.CAST_SPELL and la.card_id == obj.id
+                  and (ability_id is None or la.ability_id == ability_id)]
         assert offers, f"{obj.name} is not offered: {[la.description for la in self.legal(player)]}"
         action = PlayerAction(type=ActionType.CAST_SPELL, player_id=pid, card_id=obj.id,
                               ability_id=offers[0].ability_id, x_value=data.pop("x", 0) or 0,

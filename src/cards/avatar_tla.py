@@ -66,7 +66,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
     normalize_target,
     # Card helpers shared by the real sets
-    counter_unless_paid, discard_a_card, exile_until_this_leaves, make_ward, may_discard_then, optional_cost_on_cast,
+    counter_unless_paid, discard_a_card, exile_until_this_leaves, make_ward, may_discard_then,
 )
 
 # Phase 5b cast-time target requirements
@@ -7136,8 +7136,6 @@ FIREBENDING_LESSON = make_instant(
     colors={Color.RED},
     text="Kicker {4} (You may pay an additional {4} as you cast this spell.)\nFirebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.",
     subtypes={"Lesson"},
-    setup_interceptors=lambda obj, state: [optional_cost_on_cast(
-        obj, "{4}", "Firebending Lesson: pay kicker {4} to deal 5 damage instead of 2?", "kicked")],
     resolve=_tla_damage_resolve("Firebending Lesson", lambda spell: 5 if getattr(spell.state, 'kicked', False) else 2,
                                 creatures_only=True),
     target_requirements=[target_creature()],

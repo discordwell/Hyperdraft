@@ -107,18 +107,16 @@ def test_lightning_strike_offers_every_target_and_asks_for_one():
 def test_firebending_lesson_deals_2_or_5_when_kicked():
     t = Table()
     bear = t.card(*GROUND, owner=t.opp)
-    _burn(t, "Firebending Lesson", "Mountain", [bear.id])
-    t.answer([False])  # no kicker
+    _burn(t, "Firebending Lesson", "Mountain", [bear.id])  # the plain cast: no kicker
+    assert t.state.pending_choice is None
     with play(t.game):
         t.resolve()
     assert bear.zone == ZoneType.GRAVEYARD  # 2 damage kills the 2/2
 
     t = Table()
     giant = t.any_card("Fire Elemental", owner=t.opp)  # a 5/4
-    _burn(t, "Firebending Lesson", "Mountain", [giant.id])
-    untapped = sum(not land.state.tapped for land in t.battlefield(t.you))
-    t.answer([True])  # kicker {4}
-    assert sum(not land.state.tapped for land in t.battlefield(t.you)) == untapped - 4
+    _burn(t, "Firebending Lesson", "Mountain", [giant.id], ability_id="hand:kicker")
+    assert sum(land.state.tapped for land in t.battlefield(t.you)) == 5  # {R} and kicker {4}
     with play(t.game):
         t.resolve()
     assert giant.zone == ZoneType.GRAVEYARD
@@ -126,7 +124,6 @@ def test_firebending_lesson_deals_2_or_5_when_kicked():
     t = Table()
     giant = t.any_card("Fire Elemental", owner=t.opp)
     _burn(t, "Firebending Lesson", "Mountain", [giant.id])
-    t.answer([False])
     t.resolve()
     assert (giant.zone, giant.state.damage) == (ZoneType.BATTLEFIELD, 2)
 

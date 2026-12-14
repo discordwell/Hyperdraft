@@ -39,15 +39,18 @@ def _minus(obj) -> int:
         "Destroy target creature with mana value 2 or less.",
         "If this spell's additional cost was paid, you gain 2 life.")
 def test_requiting_hex_destroys_a_two_drop_and_gains_2_when_blighted():
+    """The blighted cast is its own action; which creature of yours takes the
+    counter is asked as it is cast."""
     t = Table()
-    mine = t.card(*FLYER)
+    mine, other = t.card(*FLYER), t.card(*GROUND)
     bear = t.card(*GROUND, owner=t.opp)
     hex_ = t.card(ECL, "Requiting Hex", ZoneType.HAND)
     t.lands("Swamp", 1)
-    t.cast(hex_, [bear.id])
+    assert [la.description for la in t.offered(hex_)] == ["Cast Requiting Hex", "Cast Requiting Hex (blight 1)"]
+    t.cast(hex_, [bear.id], ability_id="hand:additional")
     with play(t.game):
         t.answer([mine.id])  # blight 1 as it is cast
-    assert _minus(mine) == 1
+    assert (_minus(mine), _minus(other)) == (1, 0)
     with play(t.game):
         t.resolve()
     assert (bear.zone, t.life()) == (ZoneType.GRAVEYARD, 22)
@@ -57,8 +60,8 @@ def test_requiting_hex_destroys_a_two_drop_and_gains_2_when_blighted():
     bear = t.card(*GROUND, owner=t.opp)
     hex_ = t.card(ECL, "Requiting Hex", ZoneType.HAND)
     t.lands("Swamp", 1)
-    t.cast(hex_, [bear.id])
-    t.answer(["none"])
+    t.cast(hex_, [bear.id])  # the plain cast asks nothing
+    assert t.state.pending_choice is None
     t.resolve()
     assert (bear.zone, t.life()) == (ZoneType.GRAVEYARD, 20)
 

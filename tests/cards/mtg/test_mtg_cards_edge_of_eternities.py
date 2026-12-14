@@ -28,7 +28,8 @@ def test_consult_the_star_charts_digs_lands_deep_and_keeps_two_when_kicked():
     deck = _library(t, ["Forest", "Swamp", "Mountain", "Plains", "Wastes"])
     charts = t.card(EOE, "Consult the Star Charts", ZoneType.HAND)
     t.lands("Island", 3)
-    t.cast(charts)  # one land left: the kicker is not asked
+    assert [la.description for la in t.offered(charts)] == ["Cast Consult the Star Charts"]  # no {1}{U} spare
+    t.cast(charts)
     assert t.state.pending_choice is None
     shown = []
     with play(t.game):
@@ -42,8 +43,7 @@ def test_consult_the_star_charts_digs_lands_deep_and_keeps_two_when_kicked():
     deck = _library(t, ["Forest", "Swamp", "Mountain", "Plains", "Wastes"])
     charts = t.card(EOE, "Consult the Star Charts", ZoneType.HAND)
     t.lands("Island", 4)
-    t.cast(charts)
-    t.answer([True])  # kicker {1}{U}
+    t.cast(charts, ability_id="hand:kicker")  # "Cast Consult the Star Charts (kicker {1}{U})"
     assert all(land.state.tapped for land in t.battlefield(t.you))
     with play(t.game):
         t.resolve(answers=[[deck[0].id, deck[3].id]])
