@@ -31,3 +31,19 @@ A reads this; B builds it first. Say in harness-HY-a.notes.md if a field is want
   line: "the census of 2026-12-14 here, 3 workers: 2,040 chunks, 300 played, 7.1 s a chunk (mean)". Plays nothing.
   Also `timingLine(t)`. The estimate, the wall budget and the machine's speed are A's (`estimateOf` in harness/jobs).
 - fight-ends (`harness/jobs/ends-chunk.ts`) keeps no progress file today, so it has no timing (HX-NH3, B's row, later).
+- Timing built (commit after the notes' shape): `ProgressFile.close()` writes `<base>.timing.json`; discover's
+  `lastTiming(lab, base)`, `timingLine`, `parseTiming`, `timingFromProgress`; `timing.test.ts` 3 of 3 on the Mac.
+- 05cc719fc HY-4 (gap 4): theory before reading: the census reads a route card in the bare starter only, because
+  the route arms exist only when a routes measure of this content stands beside it, and no T5 makes one; so a pair
+  card reads as nothing. Read: right (census-read.ts `meant` only from routes.json, which only-skating and last-train
+  lack). Built: route decks from the game's `censusRoutes` (players/census.ts) and the routes measure; every route card
+  read in its route's deck (one `with` arm a route); a module-stated scaler no route deck holds reads `unread` (fault
+  `content.census-route-unread`, "state the route decks"), not dud; lift.json gains a context a route; the selective
+  drafter reads a route it has started. Fixture pair (Tinder, Pyre): red 3 of 3 on the old reader, green after.
+  The tool on the fixture with its stated route: the page names the route, lift.json has the `fire` context.
+  playerHash leaves out sim/src/progress.ts (no play reads it).
+- Weigher (gap 4 b): the game's own module (games/only-skating/mechanics/debt/weigh.ts `p`, `pBlind`); its fixer
+  already moved `p` to `perFight` 0.14 on its lane. Nothing of the harness's reads half turns.
+- ce1ea69d6 HY-1a B part: notMadeInLine in readOrMake, readOrMakeTrust (Trust.notMade, trustFaults), far-stronger,
+  every-fight-ends; hyb-no-inline.test.ts 9 of 9 (Mac, one worker). A's 54154e8c1 cherry-picked (b1babd5bf) for
+  inlineMeasureBarred.
