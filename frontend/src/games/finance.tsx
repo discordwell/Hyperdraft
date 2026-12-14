@@ -15,7 +15,7 @@
  *   No gradients, hard edges, stark shadows — flat-shaded luxury geometry.
  */
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import type { CardData, GameState, PlayerData } from '../types';
 import type { GameModule } from './types';
 import type { DeckStats } from '../types/deckbuilder';
@@ -151,6 +151,21 @@ function cardTypeLabel(card: CardData): string {
   if (card.types.some((t) => t === 'FIN_ORDER')) return 'ORDER';
   if (card.types.some((t) => t === 'FIN_STRATEGY')) return 'STRATEGY';
   return card.types[0] || 'CARD';
+}
+
+/**
+ * The type word and the subtypes that do not repeat it. FINM cards carry
+ * their type as a subtype ("Activist", "Asset"), so the line reads
+ * "ASSET — Activist", not "ASSET — Activist Asset".
+ */
+function cardTypeLine(card: CardData): string {
+  const label = cardTypeLabel(card);
+  const typeWords = new Set([
+    label.toLowerCase(),
+    ...card.types.filter((t) => t.startsWith('FIN_')).map((t) => t.slice('FIN_'.length).toLowerCase()),
+  ]);
+  const subtypes = (card.subtypes ?? []).filter((s) => !typeWords.has(s.toLowerCase()));
+  return subtypes.length ? `${label} — ${subtypes.join(' ')}` : label;
 }
 
 function isTrader(card: CardData) {
@@ -528,9 +543,17 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
     FIN_STRATEGY: '#fb923c',
   }[card.types.find(t => t.startsWith('FIN_')) || ''] ?? '#64748b';
 
-  const typeLabel = cardTypeLabel(card);
   const cost = liquidityCost(card);
   const hasStats = isTrader(card) || card.power != null;
+
+  // Escape closes the box, as it closes the left-click inspector.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <div
@@ -578,8 +601,7 @@ function CardDetailModal({ card, onClose }: { card: CardData; onClose: () => voi
 
         {/* Type */}
         <div className="mt-1 text-[10px] uppercase tracking-widest" style={{ color: borderColor }}>
-          {typeLabel}
-          {card.subtypes?.length ? ` — ${card.subtypes.join(' ')}` : ''}
+          {cardTypeLine(card)}
         </div>
 
         {/* Numbers */}

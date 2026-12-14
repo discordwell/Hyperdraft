@@ -448,6 +448,35 @@ describe('A Trader reads one set of numbers', () => {
   });
 });
 
+describe('The right-click card box', () => {
+  it('closes on Escape', () => {
+    render(<FinanceGameBoard {...props()} />);
+    fireEvent.contextMenu(faceOf('Alpha Desk'));
+    expect(cardBox()).toHaveTextContent('Alpha Desk');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(cardBox()).toBeNull();
+  });
+
+  it('names the type once', () => {
+    const activist = card('f', 'Proxy Fight Fund', 'p1', {
+      types: ['FIN_ASSET'], subtypes: ['Activist', 'Asset'], power: null, toughness: null,
+    });
+    const plain = card('g', 'Plain Asset', 'p1', { types: ['FIN_ASSET'], subtypes: ['Asset'], power: null, toughness: null });
+    render(<FinanceGameBoard {...props({
+      gameState: { ...gameState(), battlefield: [traderA, traderB, enemy, activist, plain] },
+      myAssets: [activist, plain],
+    })} />);
+
+    fireEvent.contextMenu(faceOf('Proxy Fight Fund'));
+    expect(within(cardBox()!).getByText(/^ASSET/)).toHaveTextContent(/^ASSET — Activist$/);
+    fireEvent.click(screen.getByText('✕'));
+
+    fireEvent.contextMenu(faceOf('Plain Asset'));
+    expect(within(cardBox()!).getByText(/^ASSET/)).toHaveTextContent(/^ASSET$/);
+  });
+});
+
 // ---- The board at rest, mid-game: the word count may not rise ------------
 
 const REST_HAND_TEXT = [
