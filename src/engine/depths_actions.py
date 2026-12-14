@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import itertools
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Optional
 
@@ -42,7 +42,15 @@ from . import depths
 from .depths import DepthBand
 from .depths_combat import (
     CANT_BE_DETECTED,
+    DEFENDER_CANT_ATTACK,
+    DEPLOYED_THIS_TURN,
+    FLAGSHIP_DOES_NOT_ATTACK,
+    NO_BAND,
     NO_SUCH_VESSEL,
+    NOT_A_VESSEL,
+    NOT_IN_PLAY,
+    NOT_YOUR_VESSEL,
+    TAPPED,
     AttackerSpec,
     BlockerSpec,
     attack_refusal,
@@ -259,9 +267,7 @@ def _main_actions(game, d: DepthsDecision) -> list[DepthsAction]:
 
 
 def _judged(game, seat: str, candidates: list[DepthsAction]) -> list[DepthsAction]:
-    return [_labelled(game, DepthsAction(a.kind, a.seat, a.card, a.targets, a.band, a.index, a.x,
-                                         disabled_reason=move_refusal(game, seat, a)))
-            for a in candidates]
+    return [_labelled(game, replace(a, disabled_reason=move_refusal(game, seat, a))) for a in candidates]
 
 
 def _cast_candidates(game, seat: str, obj, vessels: list[str], player) -> list[DepthsAction]:
@@ -433,7 +439,7 @@ def _attack_actions(game, seat: str) -> list[DepthsAction]:
         own = vessel.state.depth_band
         bands = [b for b in BANDS if own is not None and b.value <= own.value] or [own or DepthBand.SURFACE]
         first = attack_refusal(state, AttackerSpec(vessel.id, targets[0] if targets else "", bands[-1]))
-        if first is not None and (not targets or _attacker_refusal(first)):
+        if first is not None and (not targets or first in _ATTACKER_REFUSALS):
             out.append(_labelled(game, DepthsAction("fire", seat, vessel.id, (targets[0],) if targets else (),
                                                     bands[-1].name, disabled_reason=first)))
             continue
@@ -446,11 +452,9 @@ def _attack_actions(game, seat: str) -> list[DepthsAction]:
     return out
 
 
-def _attacker_refusal(reason: str) -> bool:
-    """A refusal about the attacking Vessel itself, whatever its target and band."""
-    from . import depths_combat as C
-    return reason in (C.NO_SUCH_VESSEL, C.NOT_IN_PLAY, C.NOT_A_VESSEL, C.NOT_YOUR_VESSEL,
-                      C.FLAGSHIP_DOES_NOT_ATTACK, C.TAPPED, C.DEPLOYED_THIS_TURN, C.DEFENDER_CANT_ATTACK, C.NO_BAND)
+# The refusals about the attacking Vessel itself, whatever its target and band.
+_ATTACKER_REFUSALS = frozenset({NO_SUCH_VESSEL, NOT_IN_PLAY, NOT_A_VESSEL, NOT_YOUR_VESSEL, FLAGSHIP_DOES_NOT_ATTACK,
+                                TAPPED, DEPLOYED_THIS_TURN, DEFENDER_CANT_ATTACK, NO_BAND})
 
 
 def _sonar_left(game, seat: str) -> int:
@@ -516,31 +520,34 @@ def _fit(text: str) -> str:
 
 
 def _labelled(game, a: DepthsAction) -> DepthsAction:
+    return replace(a, label=_fit(_label(game, a)))
+
+
+def _label(game, a: DepthsAction) -> str:
     state = game.state
     name = _name(state, a.card)
     band = a.band.title() if a.band else ""
     target = _name(state, a.targets[0]) if a.targets else ""
-    phase = getattr(decision(game), "phase", "")
-    text = {
-        "deploy": f"Deploy {name} at {band}",
-        "mine": f"Lay {name} at {band}",
-        "attach": f"Attach {name} to {target}",
-        "cast": f"Cast {name}" + (f" X={a.x}" if a.x else "") + (f" on {target}" if target else ""),
-        "dive": f"Dive {name}",
-        "surface": f"Surface {name}",
-        "activate": f"Use {name}" + (f" on {target}" if target else ""),
-        "end_phase": f"End {phase.title()}",
-        "end_turn": "End turn",
-        "fire": f"{name} at {target} from {band}",
-        "attack_done": "Attack" if _turn(game) and _turn(game).volley else "No attack",
-        "detect": f"Detect {name}",
-        "detect_done": "Done detecting",
-        "intercept": f"{name} blocks {target}",
-        "intercept_done": "Done intercepting",
-        "discard": f"Discard {name}",
-    }.get(a.kind, a.kind)
-    return DepthsAction(a.kind, a.seat, a.card, a.targets, a.band, a.index, a.x, a.answer,
-                        a.disabled_reason, _fit(text))
+    kind = a.kind
+    if kind in ("deploy", "mine"):
+        return f"{'Deploy' if kind == 'deploy' else 'Lay'} {name} at {band}"
+    if kind == "attach":
+        return f"Attach {name} to {target}"
+    if kind == "cast":
+        return f"Cast {name}" + (f" X={a.x}" if a.x else "") + (f" on {target}" if target else "")
+    if kind in ("dive", "surface", "detect", "discard"):
+        return f"{kind.title()} {name}"
+    if kind == "activate":
+        return f"Use {name}" + (f" on {target}" if target else "")
+    if kind == "end_phase":
+        return f"End {decision(game).phase.title()}"
+    if kind == "fire":
+        return f"{name} at {target} from {band}"
+    if kind == "intercept":
+        return f"{name} blocks {target}"
+    if kind == "attack_done":
+        return "Attack" if _turn(game).volley else "No attack"
+    return {"end_turn": "End turn", "detect_done": "Done detecting", "intercept_done": "Done intercepting"}[kind]
 
 
 # --------------------------------------------------------------------------- acting
