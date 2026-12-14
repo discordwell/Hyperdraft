@@ -200,7 +200,7 @@ export function playRefusal(card: CardData, isMyTurn: boolean, liquidity: number
 // number is below its Defense Rating, and is marked.
 
 /** Aggression, the Defense left after damage, the Defense Rating, and whether it is damaged. */
-export function traderNumbers(card: CardData) {
+function traderNumbers(card: CardData) {
   const power = card.power ?? 0;
   const toughness = card.toughness ?? 0;
   const defense = Math.max(0, toughness - (card.damage ?? 0));
@@ -220,7 +220,7 @@ function traderNumbersText(card: CardData): string {
 }
 
 /** A Trader's numbers, `3/2`, the second marked when the Trader is damaged. */
-export function TraderNumbers({ card, className }: { card: CardData; className?: string }) {
+function TraderNumbers({ card, className }: { card: CardData; className?: string }) {
   const n = traderNumbers(card);
   return (
     <span className={className} title={traderNumbersTitle(card)}>
@@ -234,6 +234,9 @@ export function TraderNumbers({ card, className }: { card: CardData; className?:
 
 // ---- Card art (real PNG with candlestick fallback) ----------------------
 
+/** A Tailwind position class: a caller that passes one places the art itself. */
+const POSITIONED = /(^|\s)(static|fixed|absolute|relative|sticky)(\s|$)/;
+
 /**
  * Card art slot. Tries the server-supplied `image_url` first (already a
  * /api/card-art/finance/<subset>/<slug>.png path), then falls back through
@@ -246,8 +249,6 @@ export function TraderNumbers({ card, className }: { card: CardData; className?:
  * universally legible Finance signifier and stays within the established
  * flat-shaded luxury geometry (no gradients, hard edges).
  */
-const POSITIONED = /(^|\s)(static|fixed|absolute|relative|sticky)(\s|$)/;
-
 function CardArt({
   card,
   className,
