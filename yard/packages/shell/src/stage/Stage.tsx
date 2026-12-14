@@ -17,6 +17,7 @@ import type { StageCue, StageProps } from "../game.ts";
 import { unavailable } from "../cinema/available.ts";
 import { StageApp } from "./app.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
+import { StageMarks } from "./marks.tsx";
 import { levelOf } from "./level.ts";
 import { stageResolution } from "./resolution.ts";
 
@@ -25,11 +26,17 @@ export function Stage(props: StageProps) {
   // Read once a stage: WebGL2 does not come or go while a page stands.
   const [drawable] = useState(() => Theatre !== undefined && !unavailable());
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
-  if (Theatre === undefined || !drawable) return <StandardStage {...props} />;
   return (
-    <TheatreFallback fallback={<StandardStage {...props} />}>
-      <Theatre {...props} replay={replay} />
-    </TheatreFallback>
+    <>
+      {Theatre === undefined || !drawable ? (
+        <StandardStage {...props} />
+      ) : (
+        <TheatreFallback fallback={<StandardStage {...props} />}>
+          <Theatre {...props} replay={replay} />
+        </TheatreFallback>
+      )}
+      <StageMarks scene={props.scene} />
+    </>
   );
 }
 

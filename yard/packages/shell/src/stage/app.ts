@@ -14,7 +14,6 @@ import { Backdrops, backdropSource, coverRect, shadeTexture } from "./backdrop.t
 import { StageDriver } from "./driver.ts";
 import type { Fills, Spot, StageTokens } from "./effects.ts";
 import { FxLayer, makeFills, pixiColor } from "./effects.ts";
-import { sample } from "./rig.ts";
 import { shadeStops } from "./shade.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 
@@ -393,7 +392,7 @@ export class StageApp {
       for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
       // Its breath starts when it is first drawn, so a room starts out of step whatever the clock reads.
       if (Number.isNaN(r.born)) r.born = now;
-      const s = sample(r, t, { now, reduced: level === "off", scale: scene.rect.w / 1440, idles, level });
+      const s = d.sampleOf(r, t, { now, reduced: level === "off", scale: scene.rect.w / 1440, idles, level });
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, this.fills, this.deps.table.pool);
@@ -448,7 +447,7 @@ export class StageApp {
       t,
       acting: d.lit(),
       figures: [...d.rigs.values()].map((r) => {
-        const s = sample(r, t, { now: this.idleNow, reduced: level === "off", idles: !this.deps.frozen, level, scale });
+        const s = d.sampleOf(r, t, { now: this.idleNow, reduced: level === "off", idles: !this.deps.frozen, level, scale });
         const view = this.views.get(r.who);
         const height = view?.spot(s, r).height ?? r.height;
         return { id: r.who, pose: s.pose, x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10, skew: s.skew, rotation: s.rotation, rise: s.body === null ? 0 : s.body.rise * height, flash: s.flash, alpha: s.alpha, box: view?.box(s, r) ?? null };

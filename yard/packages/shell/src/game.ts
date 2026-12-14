@@ -556,6 +556,12 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
+   * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
+   * in or across on its own: it comes and goes with its carrier, or by its own beats. Absent: it stands on the ground.
+   */
+  readonly rides?: FigureId;
 };
 
 export type StageScene = {
@@ -568,6 +574,11 @@ export type StageScene = {
   readonly acting: FigureId | null;
   /** Where the bottom band (a hand, a bench) starts: the shade under it rises from here; null for none. */
   readonly bandTop: number | null;
+  /**
+   * The figures a foe's intent names (the carriage it means to hit; ask last-train T6-train-stage): the shell draws
+   * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
+   */
+  readonly marked?: readonly FigureId[];
 };
 
 /** How a figure takes a hit: a flash toward the skin's stage flash, or none. */
@@ -576,9 +587,17 @@ export type HitLook = "flash" | "none";
  * How a figure goes down: ink draining into its shadow, two tinted copies slipping out of register, stone, a fade; or
  * `stays`, for a game whose defeat is no death (a game that cages its foes): it falls into its defeat pose (with
  * none, it crumples in its hit pose) and stays on the stage in it, in colour, for the rest of the fight, and the scene
- * names it from then on as `down`.
+ * names it from then on as `down`. `slides`: it is left behind, sliding off the stage's right edge in the pose it was in,
+ * as a train runs on past a beaten foe or an uncoupled car (ask last-train T6-train-stage); the row closes up as the
+ * scene lays it again.
  */
-export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
+export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides";
+
+/**
+ * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
+ * coupled on, a vehicle drawing up; ask last-train T6-train-stage).
+ */
+export type EnterLook = "walks" | "slides";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
@@ -600,7 +619,7 @@ export type StageTable = {
   readonly renderer?: Theatre;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
-  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook };
+  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): { readonly picture: string } | { readonly drawn: Drawn };
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
@@ -718,6 +737,11 @@ export type PlateModel = {
    * Absent: its health.
    */
   readonly tip?: string;
+  /**
+   * A short mark at the plate's left end: a car's place in the order its cars fire ("1", "2"; ask last-train
+   * T6-train-stage). Absent: none.
+   */
+  readonly mark?: string;
 };
 
 // ---------------------------------------------------------------------------
