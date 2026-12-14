@@ -37,7 +37,6 @@ from src.engine.finance_combat import FinanceCombatManager      # noqa: E402
 from src.cards.finance.fina.high_frequency import (             # noqa: E402
     SPOOFING_ALGO,
     RETAIL_FLOW_CHASER,
-    FRONT_RUNNING_ALGO,
     LOW_LATENCY_STRIKE,
     DIRECT_MARKET_ACCESS,
     SPEED_AMPLIFIER,
@@ -45,11 +44,14 @@ from src.cards.finance.fina.high_frequency import (             # noqa: E402
     _low_latency_strike_apply,
 )
 from src.cards.finance.fina.dark_arbitrage import (             # noqa: E402
-    _make_alpha_strike,
+    OFF_EXCHANGE_FINISHER,
 )
-from src.cards.finance.fina.rules import (                      # noqa: E402
-    alpha_strike_bonus as _alpha_strike_bonus,
-)
+
+
+def _alpha_strike_bonus(obj, state, printed=3):
+    """The Alpha Strike bonus ``obj`` gets as it attacks (src/cards/finance/fina/rules.py)."""
+    from src.cards.finance.fina.rules import alpha_strike_bonus
+    return alpha_strike_bonus(obj, state, printed=printed)
 
 
 # ---------------------------------------------------------------------------
@@ -154,15 +156,11 @@ def test_bug2_solo_alpha_still_buffs():
 # ---------------------------------------------------------------------------
 
 def test_bug18_alpha_plus4_no_solo_buff_in_multi_attack():
-    """OEF helper: in multi-attack, no attacker should get the +4 bonus."""
+    """Off-Exchange Finisher (+4 Alpha Strike): in multi-attack, no attacker
+    gets the +4 bonus."""
     game, p1, p2 = _make_finance_game()
-    # Two FRA Traders, but force one of them to use the +4 helper.
-    a = _put_on_battlefield(game, p1.id, FRONT_RUNNING_ALGO)
+    a = _put_on_battlefield(game, p1.id, OFF_EXCHANGE_FINISHER)
     b = _put_on_battlefield(game, p1.id, RETAIL_FLOW_CHASER)
-
-    # Manually register a +4 alpha-strike interceptor on `a` (mimics OEF).
-    plus4_icp = _make_alpha_strike(a, printed=4)
-    game.register_interceptor(plus4_icp, a)
 
     cm = game.turn_manager.finance_combat_manager
     asyncio.run(cm.declare_attackers(p1.id, [a.id, b.id]))
@@ -4288,7 +4286,7 @@ def _run_all():
         test_bug3_low_latency_strike_clears_summoning_sickness,
         test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack,
         test_bug4_dma_upgrades_alpha_bonus_to_plus4,
-        test_bug4_dma_etb_sets_upgrade_flag,
+        test_bug4_dma_bonus_is_four_with_two_in_play_and_none_for_the_opponent,
         test_bug5_speed_amplifier_destroys_when_host_destroyed,
         test_bug5_speed_amplifier_destroys_when_host_zone_changes,
         test_bug6_solo_alpha_sets_struck_alone_flag,
@@ -4300,7 +4298,7 @@ def _run_all():
         test_bug7_correlation_matrix_actually_draws,
         test_bug8_quant_signal_puts_top_card_in_hand,
         test_bug9_risk_manager_blocks_one_power_takes_zero_net_damage,
-        test_bug17_rebalancing_halt_undeclares_attacker,
+        test_bug17_rebalancing_halt_taps_its_target_and_draws,
         # Dark Arbitrage agent additions (bugs 11/12/13/15/20):
         test_dp_order_routes_to_dark_pool_not_graveyard,
         test_hidden_accumulator_triggers_on_dp_cast,

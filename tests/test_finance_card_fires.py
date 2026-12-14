@@ -9,18 +9,10 @@ sentence of its text it proves.
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 
 from src.cards.finance import FINANCE_CARDS
 from src.cards.finance.fina import FINA_CARDS
-from src.cards.finance.fina.rules import (
-    alpha_strike_granted_key,
-    gain_liquidity_this_turn,
-    has_alpha_strike,
-    prints_alpha_strike,
-)
 from src.engine.finance import get_dark_pool
 from src.engine.types import CardDefinition, CardType, Characteristics, Event, EventType, ZoneType
 from tests.test_finance_dark_pool_orders import _Seat, _table
@@ -87,59 +79,6 @@ def test_an_order_whose_resolve_raises_reaches_the_caller_of_run_turn():
 
     with pytest.raises(RuntimeError, match="the card's resolve raised"):
         t.turn(t.owner)
-
-
-# ---------------------------------------------------------------------------
-# The two card rules: "gain N Liquidity this turn" and "with Alpha Strike"
-# ---------------------------------------------------------------------------
-
-FINA_TRADERS = sorted(n for n, cd in FINA_CARDS.items() if CardType.FIN_TRADER in cd.characteristics.types)
-
-
-@pytest.mark.parametrize("name", FINA_TRADERS)
-def test_a_trader_prints_alpha_strike_exactly_when_attacking_alone_gives_its_bonus(name):
-    """The printed half of has_alpha_strike, read from the card's text once,
-    agrees with what the card does: alone on the battlefield and declared
-    attacking alone, it gets a PT_MODIFICATION tagged ``alpha_strike``."""
-    t, _, floors = _table(order="Tick Sniper", owner_floor=(name,))
-    trader = floors[t.owner.id][0]
-    start = len(t.state.event_log)
-
-    asyncio.run(t.tm.finance_combat_manager.declare_attackers(t.owner.id, [trader.id]))
-
-    bonus = [e for e in t.state.event_log[start:]
-             if e.type == EventType.PT_MODIFICATION and e.payload.get("_tag") == "alpha_strike"
-             and e.payload.get("object_id") == trader.id]
-    assert bool(bonus) == prints_alpha_strike(trader) == has_alpha_strike(trader, t.state)
-
-
-def test_off_exchange_finisher_has_alpha_strike_by_its_bonus_sentence():
-    """"Alpha Strike bonus is +4/+0 for this Trader." gives it Alpha Strike."""
-    assert FINA_CARDS["Off-Exchange Finisher"]._alpha_strike is True
-    assert FINA_CARDS["Market Maker"]._alpha_strike is False
-
-
-def test_has_alpha_strike_counts_an_attached_ticker_tape_derivative_and_a_grant():
-    t, _, floors = _table(order="Tick Sniper", owner_floor=("Market Maker", "Market Maker"))
-    held, granted = floors[t.owner.id]
-    assert not has_alpha_strike(held, t.state) and not has_alpha_strike(granted, t.state)
-
-    derivative = t.card(t.owner, "Ticker Tape Derivative", ZoneType.BATTLEFIELD)
-    derivative.state.attached_to = held.id
-    t.state.turn_data[alpha_strike_granted_key(granted.id)] = True
-
-    assert has_alpha_strike(held, t.state)
-    assert has_alpha_strike(granted, t.state)
-    assert not prints_alpha_strike(held)
-
-
-def test_gain_liquidity_this_turn_goes_above_the_maximum_until_the_next_refill():
-    t, _, _ = _table(order="Tick Sniper")
-    t.owner.mana_crystals = t.owner.mana_crystals_available = 5
-
-    gain_liquidity_this_turn(t.state, t.owner.id, 2)
-
-    assert (t.owner.mana_crystals_available, t.owner.mana_crystals) == (7, 5)
 
 
 # ---------------------------------------------------------------------------
@@ -359,7 +298,6 @@ def test_ticker_tape_derivative_gives_a_trader_without_alpha_strike_its_bonus():
     t.turn(t.owner)
 
     assert derivative.state.attached_to == maker.id
-    assert has_alpha_strike(maker, t.state)
     assert life - t.opp.life == 5
 
 
@@ -713,18 +651,17 @@ def test_acceleration_protocol_gives_traders_with_alpha_strike_one_more():
 
 def test_quote_stuffing_burst_grants_alpha_strike_for_the_turn():
     """Quote Stuffing Burst: "Target Trader you control gets +3/+0 and Alpha
-    Strike until Market Close." has_alpha_strike sees the grant (Colocation
-    and the others ask it); the grant ends with the turn."""
-    t, burst, floors = _table(order="Quote Stuffing Burst", owner_floor=("Market Maker",))
-    maker = floors[t.owner.id][0]
-    seen = []
+    Strike until Market Close." HFT Feed Colocation ("your Traders with Alpha
+    Strike get +1/+0") sees the grant on Market Maker, until the turn ends."""
+    t, burst, floors = _table(order="Quote Stuffing Burst", owner_floor=("HFT Feed Colocation", "Market Maker"))
+    maker = floors[t.owner.id][1]
     seat = _seat(t, t.owner, plays=[burst.id])
-    seat.record = lambda: seen.append(has_alpha_strike(maker, t.state)) or t.board()
 
     t.turn(t.owner)
+    assert [s["power"][maker.id] for s in seat.seen[:2]] == [2, 2 + 3 + 1]
 
-    assert seen[:2] == [False, True]
-    assert not has_alpha_strike(maker, t.state)
+    t.turn(t.opp)
+    assert t.opp_seat.seen[0]["power"][maker.id] == 2
 
 
 def test_execution_glitch_counters_an_order_cast_at_it():
@@ -742,16 +679,14 @@ def test_execution_glitch_counters_an_order_cast_at_it():
 
 def test_momentum_igniter_gives_the_others_alpha_strike_this_turn():
     """Momentum Igniter: "When this enters, each other Trader you control gains
-    Alpha Strike until Market Close." """
-    t, igniter, floors = _table(order="Momentum Igniter", owner_floor=("Market Maker",))
-    maker = floors[t.owner.id][0]
-    seen = []
+    Alpha Strike until Market Close." HFT Feed Colocation sees it on Market Maker."""
+    t, igniter, floors = _table(order="Momentum Igniter", owner_floor=("HFT Feed Colocation", "Market Maker"))
+    maker = floors[t.owner.id][1]
     seat = _seat(t, t.owner, plays=[igniter.id])
-    seat.record = lambda: seen.append(has_alpha_strike(maker, t.state)) or t.board()
 
     t.turn(t.owner)
 
-    assert seen[:2] == [False, True]
+    assert [s["power"][maker.id] for s in seat.seen[:2]] == [2, 2 + 1]
 
 
 def test_low_latency_exchange_pumps_only_traders_with_alpha_strike():

@@ -36,7 +36,6 @@ from tests.test_finance_human_prompts import (
     _my_turn_prompt,
     _play,
     _put,
-    _trader,
     _until,
 )
 
