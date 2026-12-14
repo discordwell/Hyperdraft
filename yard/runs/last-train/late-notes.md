@@ -390,3 +390,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Are you able to hand-start the handoff of Art to Codex on Last Train?
 - mark: instruction, kept
 - placed: T7
+
+## LN375
+
+- at: 2026-12-14T07:59:11.586Z
+- by: maintainer
+- rule: By row LN374 the art is Codex's and its first pass is on the trunk (merge 1482cff96, Codex's commit dc1df935a): 139 pictures under art-runs/yard-last-train/final/night-line by the content's keys (every foe in idle, attack and hit; each card's picture and its car at rest and at work; the fittings; logo.last_train, logo.cowtrain and logo.cowtrans, sources in games/last-train/art/marks) with no catalog or manifest edit, so T7 lists them where the gate's art checks read finals, wires the three logo keys by name, keeps every such file when finals are made again from the sample table, paints none of its own, and treats the smoke lilac #BCA2FA Codex named as the ash cards' paint.
+- placed: T7

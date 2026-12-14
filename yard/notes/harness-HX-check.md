@@ -182,5 +182,5 @@ At the final code head `a09016301`: `pnpm typecheck` 45 projects clean; `pnpm ya
 `harness/test/machine` 55 of 55; the pool, gate, job and cruise tests and the loop's step tests (13 files, 67 tests)
 green. Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, the stop page's
 composed screens); the two picture-bound harness files pass alone on the Mac (`research.test.ts` 19, `story.test.ts`
-8). The first game's trace gate was not run again: B read it at `e3e25bd0c`, 101 items, 0 differ; no file it reads
-changed after.
+8). The first game's trace gate was not run again: B read it at `e3e25bd0c`, 101 items, 0 differ; after it the sim changed only in `progress.ts`,
+a measure's progress file, which no play reads.
