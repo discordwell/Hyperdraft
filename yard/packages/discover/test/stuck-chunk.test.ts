@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import type { KeptChunk, Progress } from "@yard/sim";
-import { ChunkStuck, chunksDir, fenceOf, parseFlags } from "@yard/sim";
+import { ChunkStuck, chunksDir, fenceOf as fenceAt, parseFlags } from "@yard/sim";
 import type { CensusJob } from "../src/index.ts";
 import { Pool } from "../src/index.ts";
 
@@ -33,6 +33,10 @@ const job = (seed: number, planted = false): CensusJob => ({
   engine: [],
 });
 const read = (file: string): Progress => JSON.parse(readFileSync(file, "utf8")) as Progress;
+// The fence's own rule, with no least age: these chunks take a second or two, and the least ages (a minute to name, ten
+// to stop; fence-cache.test.ts) would hide the rule this file reads.
+const NO_LEAST = { stuck: 0, stop: 0 };
+const fenceOf = (times: readonly number[]) => fenceAt(times, NO_LEAST);
 
 describe("the fence over finished chunks' times", () => {
   it("draws none under three chunks, a wide one that stops nothing under ten, and at ten its own", () => {
@@ -61,7 +65,7 @@ describe("the fence over finished chunks' times", () => {
 describe("a chunk that will not end", () => {
   it("is named stuck and stopped, the measure fails with it and keeps the job that plays it alone", async () => {
     const file = join(dir, "growth.progress.json");
-    const pool = new Pool(2, null, "stuck-test", { file, tool: "discover:growth", game: "stuck" });
+    const pool = new Pool(2, null, "stuck-test", { file, tool: "discover:growth", game: "stuck", least: NO_LEAST });
     const seen: { stuck: number | null; stopped: number | null } = { stuck: null, stopped: null };
     let plantedAt: number | null = null;
     const poll = setInterval(() => {
