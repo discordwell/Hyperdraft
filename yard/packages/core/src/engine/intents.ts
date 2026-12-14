@@ -2,7 +2,7 @@
 
 import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
-import type { ActionDef, PatternDef, PatternSwap } from "../content.ts";
+import type { ActionDef, Difficulty, PatternDef, PatternSwap } from "../content.ts";
 import type { ActorRef } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
@@ -176,11 +176,11 @@ export function refreshSwappedIntents(es: EncSim): void {
 }
 
 /** The ActionDef for an id in a pattern, or HESITATE. */
-export function actionDef(pattern: PatternDef | null, id: ActionId): ActionDef {
+export function actionDef(pattern: PatternDef | null, id: ActionId, difficulty: Difficulty = "regular"): ActionDef {
   if (id === HESITATE.id) return HESITATE;
   const found = pattern?.actions.find((a) => a.id === id);
   if (found === undefined) throw new Error(`action ${id} is not in the pattern`);
-  return found;
+  return difficulty === "hard" && found.hardEffect ? { ...found, effect: found.hardEffect } : found;
 }
 
 /** The pattern of an enemy or the Scene. */

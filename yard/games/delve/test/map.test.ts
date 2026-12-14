@@ -2,7 +2,7 @@
 // the acts' seams and the bosses' openings make of a run, through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
-import type { EndingPanel, GameState, MapState } from "../../../packages/core/src/index.ts";
+import type { GameState, MapState } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP,
   caseDef,
@@ -26,7 +26,6 @@ import {
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, MIDPOINT, fightId } from "../content/fights.ts";
-import { KIT } from "../content/kit.ts";
 import { COLD_OPENS, MIDDLES } from "../content/map.ts";
 import { SEEDS } from "../content/seeds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
@@ -175,65 +174,33 @@ describe("what each stop shows and does (LN28, LN46)", () => {
       if (v.view !== "encounter") throw new Error("not a fight");
       said.push(`${v.stage.line?.name}: ${v.stage.line?.says}`);
     }
-    expect(said).toEqual(["Wren: You're not walking over my house.", "The Mason: This stair comes up under your house. I'm nearly done.", "The King: Every night I'll come up, until there's nothing left on my roof."]);
+    expect(said).toEqual(["Wren: Stay off my roof.", "The Mason: One more step and I’m in your cellar.", "The King: You’re building on my roof."]);
   });
 });
 
-describe("the story on the map: scenes by row, the seams and the ending (story 6.1 and 8; ask T7-act-seam; LN40)", () => {
-  it("the spine's scenes play as the run comes to their rows: the call at an act's top, the middle fight's, the late band's", () => {
+describe("map transitions", () => {
+  it("does not queue story panels at any depth", () => {
     const at = (act: 1 | 2 | 3, day: number) => dayScenes(game, { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act, day }, []).map((x) => x.scene);
-    expect(ACTS.map((act) => [1, 2, 3, 4, 5, 6, 7].map((day) => at(act, day)))).toEqual([
-      [[], [], [], ["a1.mid"], ["a1.mid.after"], ["a1.late"], []],
-      [["a2.call"], [], [], ["a2.mid"], ["a2.mid.after"], ["a2.late"], []],
-      [["a3.call"], [], [], ["a3.mid"], ["a3.mid.after"], ["a3.late"], []],
-    ]);
+    for (const act of ACTS) {
+      for (let day = 1; day <= 7; day++) expect(at(act, day)).toEqual([]);
+    }
   });
 
-  it("an act ends on its closing picture, then the next act's card opens on its picture (Rubble, the Caves; the Door, No Roof)", () => {
-    const seams: string[][] = [];
+  it("advances acts and ends the run without cutscenes", () => {
     for (const act of [1, 2] as const) {
       const s = boardAt(5, act, (map) => map.stops.find((x) => x.kind === LAST_STOP)!.id, 7);
       const x = sim(s);
       x.log.open("day", "the boss's rewards taken");
       endDay(x);
       x.log.close();
-      const lines = (panels: readonly EndingPanel[]) => panels.flatMap((p) => p.lines.map((l) => `${l.name}: ${l.says}`));
       const events = flat(x.log.take());
       const ended = events.find((e) => e.e === "actEnded");
       const started = events.find((e) => e.e === "actStarted");
       if (ended?.e !== "actEnded" || started?.e !== "actStarted") throw new Error(`act ${act}: no seam`);
-      seams.push([...lines(ended.panels), "|", ...lines(started.panels)]);
+      expect([...ended.panels, ...started.panels]).toEqual([]);
       expect(s.run.act).toBe(act + 1);
     }
-    expect(seams[0]).toEqual([
-      "Wren: The Great Tor falls apart into blocks.",
-      "Wren: Under where it stood, the hole goes on down into the dark.",
-      "Marl: Caves first, then his country. Bring plenty of light.",
-      "|",
-      "Wren: Under the meadow is a cave so big your light can't find the far side.",
-      "Wren: A stair winds up through it, half built.",
-      "Marl: That's coming up under the meadow. Under your house.",
-    ]);
-    expect(seams[1]![0]).toBe("Wren: The Mason lies at the foot of his stair, and you cut Marl loose.");
-    expect(seams[1]).toContain("Keld: We held the cellar. Now go and get him.");
-  });
-
-  it("each act's end is drawn on its own picture: Rubble, the Door, the Last Block (ask G1-seam-pictures)", () => {
-    const panels = (slots: readonly (readonly { readonly panel: string }[])[] | undefined) => [...new Set((slots ?? []).flatMap((s) => s.map((x) => x.panel)))];
-    const [a1, a2, a3] = game.content.acts;
-    expect([panels(a1!.closing), panels(a2!.closing), panels(a3!.ending)]).toEqual([["panel/rubble"], ["panel/the_door"], ["panel/the_last_block"]]);
-    expect([panels(a2!.opening), panels(a3!.opening)]).toEqual([["scene/a2.open"], ["scene/a3.open"]]);
-  });
-
-  it("the ending shows a picture for each keeper's thing the kit holds, and none for one it lacks", () => {
-    const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
-    const says = (flags: readonly string[]) => endingPanels(game, { ...run, act: 3, flags: flags as never }).flatMap((p) => p.lines.map((l) => l.says));
-    const bare = says([]);
-    expect(bare[0]).toBe("You climb back up to his door with the keystone.");
-    expect(bare.at(-1)).toBe("That night, nothing comes up out of the ground.");
-    expect(bare).not.toContain("The menders' bucket sits by the step.");
-    const kept = says([KIT.dew, KIT.warmth]);
-    expect(kept.filter((l) => !bare.includes(l))).toEqual(["The menders' bucket sits by the step.", "His shield leans by the bunk."]);
+    expect(endingPanels(game, { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act: 3 })).toEqual([]);
   });
 
   it("the text game names the stops by the map's words and the harder way's pay, with no lead or relic", () => {

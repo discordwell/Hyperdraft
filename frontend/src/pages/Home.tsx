@@ -1,12 +1,6 @@
 /**
  * Home — HYPERDRAFT lab landing.
  *
- * Pitch lives in CLAUDE.md "Brand & design philosophy": game-cabinet
- * sleepover, no metas, figure it out. The lab visual (paper + ink + one
- * sodium accent, Instrument Serif masthead) is the calm room that supports
- * the cabinet metaphor — do NOT lead with "see the rules running" /
- * "debugger for TCGs" copy.
- *
  * The engine rack is the primary IA. The ⌘E EnginePicker mounted in
  * App.tsx provides keyboard-driven engine switching; the rack on this page
  * is the visible mouse-driven equivalent. The five start-game handlers
@@ -387,7 +381,7 @@ export function Home() {
               textAlign: 'right',
             }}
           >
-            v4.7 · Discordwell · MIT
+            Discordwell · MIT
           </span>
         </header>
 
@@ -404,21 +398,12 @@ export function Home() {
           }}
         >
           <div>
-            {/* Eyebrow chip — three states:
-                 - fresh user (nothing played yet): default `v4.7 · open shelf · no signup`
-                 - some played, some not: rotating `You haven't tried X. Pull it off.`
-                 - everything played: drop the chip entirely (no fallback noise) */}
-            {playedEngines.length === 0 ? (
+            {unplayedSuggestion && (
               <span className="lab-chip">
                 <span className="dot" />
-                v4.7 · open shelf · no signup
+                Not yet played: {unplayedSuggestion.name}
               </span>
-            ) : unplayedSuggestion ? (
-              <span className="lab-chip">
-                <span className="dot" />
-                You haven&apos;t tried {unplayedSuggestion.name}. Pull it off.
-              </span>
-            ) : null}
+            )}
             <h1
               style={{
                 margin: '14px 0 0',
@@ -430,9 +415,7 @@ export function Home() {
                 color: 'var(--ink)',
               }}
             >
-              Pull <em style={{ color: 'var(--sodium)', fontStyle: 'italic' }}>one</em>
-              <br />
-              off the shelf.
+              Choose a <em style={{ color: 'var(--sodium)', fontStyle: 'italic' }}>card game</em>
             </h1>
             <p
               style={{
@@ -445,8 +428,7 @@ export function Home() {
                 maxWidth: '46ch',
               }}
             >
-              A cabinet of TCGs no one in the room has played. No metas, no tutorial —
-              read the rules and figure it out. The game-cabinet sleepover, on demand.
+              Pick a deck to play against a bot, or watch two bots play.
             </p>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
@@ -483,19 +465,6 @@ export function Home() {
               >
                 Watch an AI run
               </button>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  fontWeight: 500,
-                  letterSpacing: '.1em',
-                  color: 'var(--ink-3)',
-                  textTransform: 'uppercase',
-                  marginLeft: 4,
-                }}
-              >
-                no signup · runs locally
-              </span>
               {/* Ambient discoverability hint for the global `?` chord that
                   opens RulesSheet. Mirrors the `⌥P · pipeline` precedent in
                   GameViewLayout — a label-as-affordance, not a CTA, and
@@ -581,9 +550,8 @@ export function Home() {
           }}
         >
           <span>
-            ⌘E to switch engine · arrows + return on the rack also work
+            ⌘E to switch games · Arrow keys to browse · Return to select
           </span>
-          <span>HD-FRAME-001 / 2026</span>
         </div>
 
         {/* ─── Section 02 · Configure ─────────────────────────────────── */}
@@ -1121,27 +1089,6 @@ export function Home() {
           </div>
         </section>
 
-        {/* ─── Footer ──────────────────────────────────────────────────── */}
-        <footer
-          style={{
-            marginTop: 96,
-            paddingTop: 28,
-            borderTop: '1.5px solid var(--ink)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 14,
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            color: 'var(--ink-3)',
-            letterSpacing: '.06em',
-          }}
-        >
-          <span>uvicorn src.server.main:socket_app · port 8030</span>
-          <span style={{ letterSpacing: '.1em', textTransform: 'uppercase' }}>
-            HYPERDRAFT — first-time play, on demand
-          </span>
-        </footer>
       </main>
     </div>
   );

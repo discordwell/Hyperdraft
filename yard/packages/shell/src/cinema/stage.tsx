@@ -1,0 +1,110 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { type Cinema, unavailable, world } from "./scene.tsx";
+import type { StageProps, StageProbe } from "../game.ts";
+import { StandardStage } from "../stage/Stage.tsx";
+import { StageDriver } from "../stage/driver.ts";
+import { sample } from "../stage/rig.ts";
+import { levelOf } from "../stage/level.ts";
+export function makeStage(style:Cinema) {
+  return function CinemaStage(props:StageProps) {
+  const latest = useRef(props);
+  latest.current = props;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [failed,fail] = useState(unavailable);
+  const update = useRef<() => void>(() => {});
+  const {rect,backdrop} = props.scene;
+  useLayoutEffect(() => {
+    const surface = canvas.current;
+    if (failed || !surface) return;
+    const {clock,replay,table} = latest.current;
+    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true});
+    const director = driver.director;
+    director.enters = true;
+    let scene:ReturnType<typeof world>;
+    try { scene = world(surface,style,backdrop); }
+    catch (error) { console.warn("Using illustrated stage",error); fail(true); return; }
+    let active = true, presented = "", renders = 0, previous = -100;
+    let facts:StageProbe;
+    function draw() {
+      const current = latest.current;
+      const level = levelOf(current.motion());
+      const reduced = level === "off";
+      const idle = !current.frozen && !reduced;
+      const stamp = driver.time.now();
+      const time = idle ? stamp/1000 : 0;
+      const { w:width,h:height } = current.scene.rect;
+      const unit = 5 / height;
+      director.level = reduced ? "light" : level;
+      director.prune(stamp);
+      scene.size(current.scale);
+      const figures = [...director.rigs.values()].map(rig => {
+        if (Number.isNaN(rig.born)) rig.born = stamp;
+        const pose = sample(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
+        const rise = (pose.body?.rise ?? 0) * rig.height;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + (pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0));
+        let hit = pose.flash ? 1 : 0, guard = 0;
+        for (const effect of director.fx) {
+          if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
+          const power = (effect.t1-stamp)/(effect.t1-effect.t0);
+          if (effect.kind === "impact") hit = Math.max(hit,power);
+          if (effect.kind === "guard") guard = Math.max(guard,power);
+        }
+        const size = rig.height * .92;
+        const left = (pose.x-width/2+director.punchAt(stamp))*unit;
+        const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value);
+        group.scale.x *= pose.sx;
+        group.scale.y *= pose.sy;
+        if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
+        group.rotation.z = -pose.rotation-pose.skew*.45;
+        return {id:rig.who,pose:pose.pose,x:pose.x,y:pose.y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+          box:{x:pose.x-size*.5,y:pose.y-size,w:size,h:size}};
+      });
+      scene.draw(time);
+      facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
+      const ids = director.present(stamp);
+      if (presented !== ids.join("|")) { presented = ids.join("|"); current.onPresent(ids); }
+    }
+    update.current = () => {
+      const current = latest.current;
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null);
+      if (current.frozen && !current.holding?.()) director.snap();
+      draw();
+    };
+    const lost = () => fail(true);
+    surface.addEventListener("webglcontextlost",lost);
+    replay.setReach((who,target) => director.reachMs(who,target));
+    replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
+    replay.setPlaced(() => director.placed(driver.time.now()));
+    const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); draw(); });
+    update.current();
+    latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
+    clock.loop(() => {
+      if (!active) return false;
+      const moving = facts.moving || director.moving(driver.time.now());
+      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
+        draw();
+        previous = clock.now();
+      }
+      return true;
+    });
+    return () => {
+      active = false;
+      surface.removeEventListener("webglcontextlost",lost);
+      unsubscribe();
+      replay.setReach(null);
+      replay.setGoing(null);
+      replay.setPlaced(null);
+      latest.current.onApi(null);
+      update.current = () => {};
+      scene.destroy();
+    };
+  },[failed,backdrop]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale]);
+  if (failed) return <StandardStage {...props} />;
+  return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
+    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
+    <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
+  </div>;
+}
+}

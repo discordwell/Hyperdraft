@@ -27,7 +27,7 @@ const SIZES = [
   { width: 1024, height: 768 },
 ] as const;
 
-/** Opens a reference state in the skin named, else in the run's (B, or YARD_E2E_SKIN's: README "Skins"). */
+/** Opens a reference state, in skin B, the one the client draws (README "Skins"). */
 async function open(page: Page, id: ReferenceId, size: { readonly width: number; readonly height: number } = SIZES[0], skin?: "A" | "B"): Promise<string[]> {
   const errors = watchErrors(page);
   await page.setViewportSize(size);

@@ -1,0 +1,25 @@
+{
+  "id": "mothlight",
+  "title": "Mothlight",
+  "cover": "yard/games/mothlight/cover.webp",
+  "pack": {
+    "module": "yard/games/mothlight/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/mothlight",
+  "lanes": {
+    "gameplay": [
+      "yard/games/mothlight/test/**",
+      "yard/games/mothlight/tsconfig.json",
+      "yard/games/mothlight/game.json"
+    ],
+    "graphics": [
+      "yard/games/mothlight/game.json"
+    ],
+    "words": [
+      "yard/games/mothlight/game.json"
+    ]
+  },
+  "hook": "Light three beacons to guide the night ferry home. Chain your cards in the right order and save one energy to keep your wick lit.",
+  "client": "yard/games/mothlight/client/index.tsx"
+}

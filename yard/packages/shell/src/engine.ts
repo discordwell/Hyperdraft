@@ -71,6 +71,7 @@ export type Engine<G extends GameShape> = {
   readonly schema: number;
   /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
   contentHash(variant: string | null): string | null;
+  migrateSave?(state: unknown, previousHash: string, currentHash: string): StateOf<G> | null;
   /** The named tunings; empty for a game with none. */
   readonly variants: readonly Variant[];
   newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;

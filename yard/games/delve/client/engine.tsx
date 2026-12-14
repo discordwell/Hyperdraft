@@ -11,7 +11,7 @@
 // other state against the pack alone, as before. A step keeps the state's fixture; `newRun` and `pack.enter` name none,
 // so no run a player plays or a reader replays meets one.
 
-import type { Action, EndingPanel, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
+import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
@@ -93,26 +93,17 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
 
 // ---- the steps -------------------------------------------------------------------------------------------------------
 
-/**
- * The pictures of the act's seam a step of the pack's came through: the act's closing, then the next act's opening (core
- * rule 186: `actEnded`, `actStarted`), in the log's order.
- */
-function seamOf(entries: readonly LogEntry[]): EndingPanel[] {
-  return entries.flatMap((x): EndingPanel[] => ("block" in x ? seamOf(x.children) : x.e === "actEnded" || x.e === "actStarted" ? [...x.panels] : []));
-}
-
 /** The state's fixture, as a step keeps it: none where it names none, so a played run's states stay as they were. */
 const fixed = (s: DelveState): Pick<DelveState, "fixture"> => (s.fixture === undefined ? {} : { fixture: s.fixture });
 
 /**
- * The state after a step of the pack's from `s`: the pack's own, the row emptied, the seam's pictures that step came
- * through kept until the pack's next step (`DelveState.seam`), and `s`'s fixture. A lay or a lift is the client's
- * staging and keeps them.
+ * The state after a step of the pack's from `s`: the pack's own, the row emptied, the foe that took Wren on a lost run's
+ * ending, and `s`'s fixture. A lay or a lift is the client's staging and keeps them. No act seam's pictures are kept: the
+ * story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
  */
 function packed(s: DelveState, inner: GameState, events: readonly LogEntry[]): DelveState {
-  const seam = seamOf(events);
   const took = inner.screen.screen === "over" ? tookOf(gameOf(s), s.inner, events) : undefined;
-  return { inner, row: [], ...(seam.length === 0 ? {} : { seam }), ...(took === undefined ? {} : { took }), ...fixed(s) };
+  return { inner, row: [], ...(took === undefined ? {} : { took }), ...fixed(s) };
 }
 
 /**
@@ -131,7 +122,7 @@ function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): Delve
   return foe === undefined ? undefined : { name: nameOf(foe), enemy: foe.enemy };
 }
 
-/** The state with a new row laid, the seam's pictures and the fixture kept. */
+/** The state with a new row laid, the fixture kept. */
 const relaid = (s: DelveState, row: readonly Laid[]): DelveState => ({ ...s, row });
 
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
@@ -324,13 +315,22 @@ export const engine: Engine<Shape> = {
   schema: SCHEMA * 100 + 2,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
+  migrateSave(raw, previous, current) {
+    if (!((previous === "791f722418d71e91" && current === "5669ff00d7cf546b") ||
+          (previous === "31d4ef022bec6d89" && current === "25074b7df50055ca"))) return null;
+    const state = raw as DelveState | null;
+    if (state?.inner?.contentHash !== previous || !state.inner.run || !Array.isArray(state.row)) return null;
+    const inner = structuredClone(state.inner);
+    if (inner.run.map) delete inner.run.map.scenes;
+    return { inner: { ...inner, contentHash: current }, row: state.row };
+  },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

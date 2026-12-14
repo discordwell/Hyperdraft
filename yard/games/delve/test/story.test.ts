@@ -54,9 +54,9 @@ describe("the story's names (LN12)", () => {
 // LN12 and LN14 (7): the hook sentence has one home a page can read, beside the title, through the one manifest reader.
 // Round 1 left it in prose alone, and the manifest refused any key it did not know.
 describe("the hook's home (LN12)", () => {
-  it("is the manifest, beside the title, as one sentence", () => {
+  it("is the manifest, beside the title, with the short shelf description", () => {
     const m = readManifest("delve");
     expect(m.title).toBe(manifest.title);
-    expect(m.hook).toMatch(/^[A-Z][^.]*\.$/);
+    expect(m.hook).toContain("*somebody*");
   });
 });

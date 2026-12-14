@@ -35,11 +35,11 @@ export const PARITY: readonly ParityLine[] = [
   { table: REF, screen: "Treasure", frames: [FRAME.bench, FRAME.cache] },
   { table: REF, screen: "Boss relic choice", frames: [FRAME.bossKeepsakes] },
   { table: REF, screen: "Deck view", frames: ["fight-deck", FRAME.deckRun, FRAME.deckPeek] },
-  { table: REF, screen: "Death and victory", frames: ["ending-lost", FRAME.ending, FRAME.summary] },
+  { table: REF, screen: "Death and victory", frames: ["ending-lost", FRAME.summary] },
   { table: REF, screen: "Run history and compendium", frames: [], waits: [{ ask: "G2-run-history", what: "the runs recorded on this device, replayed by act and depth" }] },
   // ---- the founder's table, the game's own ----
   { table: OWN, screen: "Starting a world", frames: ["new-run"], waits: [{ ask: "G2-seed", what: "a seed to share" }] },
-  { table: OWN, screen: "First-time hints", frames: [FRAME.hintFight, FRAME.hintDig], waits: [{ ask: "G2-device-flags", what: "a hint never shown again on the device" }] },
+  { table: OWN, screen: "First-time hints", frames: [FRAME.hintFight, FRAME.hintDig] },
   { table: OWN, screen: "The world, with its bar and meters", frames: [FRAME.barFull, "fight"] },
   { table: OWN, screen: "Inventory and its small grid", frames: [FRAME.deckRun] },
   { table: OWN, screen: "Crafting table and recipe book", frames: [FRAME.forgeAll, FRAME.bench] },
@@ -53,6 +53,6 @@ export const PARITY: readonly ParityLine[] = [
   { table: OWN, screen: "The anvil", frames: [FRAME.forgePeek, "reward-raised"] },
   { table: OWN, screen: "Trading", frames: [FRAME.trader] },
   { table: OWN, screen: "Smithing: the ladder's top step", frames: [FRAME.forgeRoots] },
-  { table: OWN, screen: "Winning: the closing text and credits", frames: [FRAME.ending, FRAME.summary, FRAME.credits] },
+  { table: OWN, screen: "Winning: the closing text and credits", frames: [FRAME.summary, FRAME.credits] },
   { table: OWN, screen: "Pause and statistics", frames: [FRAME.pause, FRAME.stats] },
 ];

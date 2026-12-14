@@ -29,12 +29,9 @@ forces the DOM stage. Playwright uses the Chromium that `@playwright/test`
 1.65.0 installed in `~/Library/Caches/ms-playwright`; no browser download.
 `YARD_E2E_PORT=4531 pnpm --filter @yard/client e2e e2e/acceptance.spec.ts`
 runs one spec on its own port and results folder beside another run.
-`YARD_E2E_SKIN=A` opens every page in skin A (`e2e/serve.ts` adds `?skin=A` to a
-page opened without one), so every spec holds skin A to the same promises; a
-palette check reads the page's skin (`e2e/palette.ts skinOf`) and holds skin A
-to ink, paper and the act's spot colour, one hue. A test that names its skin
-keeps it: `skins.spec.ts` and `faces.spec.ts` name both, and END ANYWAY's
-pennant in `verify-b.spec.ts` is skin B's.
+Every page draws skin B (README "Skins"); a palette check reads the page's skin
+(`e2e/palette.ts skinOf`) and holds B to its buckets. END ANYWAY's pennant in
+`verify-b.spec.ts` is skin B's.
 
 `__yard.gallery(sizes, leadSizes)` draws every card and lead over the page for measuring (`hooks/gallery.tsx`).
 
@@ -165,11 +162,11 @@ else as its own art, the Mugger's. Every line's speaker has a bust
 
 ## Skins
 
-Two skins draw the same screens: B, style B's pulp cover cleared out (the
-default), and A, the first ink-and-paper look. `src/shared/theme/skin.ts`
-holds the `Skin` type and the one binding, `skin`, chosen at start-up:
-`?skin=A` or `?skin=B` on the page, else the LOOK setting (Settings, which
-reloads the page), else B. Each skin's values are in one file,
+Two skins' values are kept: B, style B's pulp cover cleared out, and A, the
+first ink-and-paper look. The client draws B: `src/shared/theme/skin.ts` holds
+the `Skin` type and the one binding, `skin`, which is B's (`DEFAULT_SKIN`).
+There is no setting and no `?skin=` that picks A since the 3D-only restore
+(`ce99a7eac`, the owner's ask through Codex). Each skin's values are in one file,
 `skin-a.ts` and `skin-b.ts`; every colour a component or the stage draws is a
 token there, so a palette is reset in that file and no component
 (`test/shared/theme.test.ts` fails on a colour literal or colour keyword
@@ -183,8 +180,7 @@ or B's slanted pennant, the energy as A's ringed disc or B's starburst (both
 painted in code in `encounter/pulp.tsx`), a card's type as A's frame shape or
 B's coloured name bar, the case band's steps as A's cards or B's row on one
 band, and a run screen's picture as A's drawn plate or B's district plate
-shown whole. `e2e/skins.spec.ts` photographs every screen in both skins into
-`shots/skin-b/`.
+shown whole.
 
 ## The stage
 

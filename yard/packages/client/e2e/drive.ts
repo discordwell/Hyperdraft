@@ -1,5 +1,5 @@
-// Turns an action into presses on the real controls (SPEC §6.14): select a
-// card and press PLAY, PLAY ON or AIM then an enemy; stage each card of a
+// Turns an action into presses on the real controls (SPEC §6.14): drag a
+// card to the stage or its enemy; stage each card of a
 // spend with its SPEND band, then END TURN; open the removal dialog and pick
 // the card; every other action is one button. Before each final press it
 // checks that exactly one enabled element carries the action's key (§14.1).
@@ -8,6 +8,7 @@ import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { Action } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
+import { dragPlay } from "./drag-play.ts";
 
 const sel = (key: string): string => `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
@@ -55,19 +56,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
   if (await visible(page, "body[data-seam]")) await followSeam(page);
   switch (action.t) {
     case "play": {
-      if (!(await visible(page, sel(key)))) {
-        const selected = await page.locator(`[data-card-uid="${action.card}"][data-selected="true"]`).count();
-        // In an overlapping hand only a card's left strip shows; a person points there, not at its covered middle.
-        // A selected card's PLAY sits on its own foot since the whole-picture stage (2026-12-03), so after a play the
-        // pointer rests over the hand and the card under it stands raised over its neighbour's strip; a person moves
-        // off the hand and comes back to the card they want, and so does the driver.
-        if (selected === 0) {
-          await page.mouse.move(0, 0);
-          await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 } });
-        }
-      }
-      if (!(await visible(page, sel(key)))) await page.locator(`[data-aim="${action.card}"]`).click();
-      await pressKey(page, key);
+      await dragPlay(page, action.card, action.target);
       return;
     }
     case "endTurn": {

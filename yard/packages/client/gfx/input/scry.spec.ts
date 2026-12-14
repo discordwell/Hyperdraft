@@ -9,6 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { waitIdle } from "../../e2e/drive.ts";
+import { dragPlay } from "../../e2e/drag-play.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 type Card = { uid: number; name: string; card: string };
@@ -178,8 +179,7 @@ test("a tap right after a drag picks its card, by mouse and by touch, and so doe
   await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
   await waitIdle(page);
   const eyes = (await observation(page)).screen.hand.find((h) => h.name === "Eyes Open")!.uid;
-  await page.locator(`[data-select="${eyes}"]`).click({ position: { x: 12, y: 60 } });
-  await page.locator(`[data-action-key="play:${eyes}"]`).click();
+  await dragPlay(page, eyes, null);
   await waitIdle(page);
   expect(await row(page)).toEqual(["Snoop", "Case File", "Rough Up", "Shot of Rye", "Jab"]);
   await card(page, "Rough Up").click();
@@ -396,8 +396,7 @@ test("staged spends stay where they were through a scry and after it, and throug
   await expect(slots).toHaveCount(2);
   // Peephole (scry 2) by its PLAY: the panel opens, and the two stay staged in their slots.
   const peep = uid("Peephole");
-  await page.locator(`[data-select="${peep}"]`).click({ position: { x: 12, y: 60 } });
-  await page.locator(`[data-action-key="play:${peep}"]`).click();
+  await dragPlay(page, peep, null);
   await waitIdle(page);
   await expect(page.locator("[data-region=scry-panel]")).toBeVisible();
   expect(await staged()).toEqual([jab, duck]);
@@ -409,8 +408,7 @@ test("staged spends stay where they were through a scry and after it, and throug
   // Stack the Deck: a scry, then a card from the hand on top; through both the staging holds.
   o = await observation(page);
   const stack = uid("Stack the Deck");
-  await page.locator(`[data-select="${stack}"]`).click({ position: { x: 12, y: 60 } });
-  await page.locator(`[data-action-key="play:${stack}"]`).click();
+  await dragPlay(page, stack, null);
   await waitIdle(page);
   await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
   await waitIdle(page);
