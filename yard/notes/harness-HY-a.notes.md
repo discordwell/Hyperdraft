@@ -51,6 +51,10 @@ would make a measure in line (lab-result.ts `readOrMake`/`readOrMakeTrust`, bold
 
 ## Progress
 
+- 10:30 Final suites on the box at 169313846: typecheck 45 clean, ledger ok, machine 67, brief 89, stage 87, lanes-run
+  59, dryrun 43, intake 141 of 142 and harness/test 607 of 614 (the picture and Python files only; on the Mac alone
+  story.test.ts 8 of 8, research.test.ts 19 of 19). origin/yard-trunk merged: no change (still ab4cdf0ea).
+
 - 09:45 Box at a2efa09bc: typecheck 45 clean; machine 67 of 67 (away.test.ts's first test red once under load at
   c22baa40e: the box's tool found its cache and read 12 cached, not played; green alone on the Mac and again on the box
   in the whole suite); launch-trunk and gate-measures 12 of 12; records 6 of 6. launch-trunk was red on the box at

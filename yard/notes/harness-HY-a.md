@@ -56,6 +56,14 @@ commands `yard/notes/harness-HY-a.commands.sh`.
   reads it with `readRecordPath` or `treePath` (`harness/run/record-path.ts`).
 - `parseMachine` now refuses the name `here`; a machine's name must not be its ssh alias (the commit refuses the alias).
 
+## Suites
+
+On the second machine at `169313846` (two workers, the box shared): `pnpm typecheck` 45 projects clean; `pnpm yard
+ledger check` ok; `harness/test/machine` 67 of 67; `harness/brief/test` 89 (6 skipped); `harness/test/stage` 87 of 87;
+`harness/test/lanes-run` 59 of 59; `harness/test/dryrun` 43 of 43; `harness/intake/test` 141 of 142 and `harness/test`
+607 of 614, each red only in a file that reads pictures or runs the research tools' Python picture library
+(`stop/test/story.test.ts`, `research.test.ts`), as at HX; alone on this machine they pass, 8 of 8 and 19 of 19.
+
 ## The first game
 
 Nothing under `games/four-dollars`, `packages/content-noir` or `packages/client` changed, and A changed nothing in
