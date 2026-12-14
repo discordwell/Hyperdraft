@@ -250,15 +250,13 @@ def test_hired_claw_grows_after_combat_damage_or_a_life_loss_this_turn_even_one_
     assert t.life(t.opp) == 19
     assert _claw_grows(t, claw) == ["Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature."]
 
-    # A life loss before it entered; yours does not count.
-    t = Table()
-    t.lands("Mountain", 2)
-    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.you.id, "amount": -2}))
-    claw = t.card(BLB, "Hired Claw")
-    assert _claw_grows(t, claw) == []
-    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": -1}))
-    other = t.card(BLB, "Hired Claw")  # enters after the loss
-    assert _claw_grows(t, claw) and _claw_grows(t, other)
+    # A life loss before it entered counts; yours does not.
+    for loser, grows in (("opp", True), ("you", False)):
+        t = Table()
+        t.lands("Mountain", 2)
+        t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": getattr(t, loser).id, "amount": -1}))
+        claw = t.card(BLB, "Hired Claw")  # enters after the loss
+        assert bool(_claw_grows(t, claw)) is grows, loser
 
 
 def _otters(t):
