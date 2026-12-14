@@ -3,14 +3,14 @@ import json
 import subprocess
 import sys
 
+from src.cards.pokemon.beyond.ravnica.izzet import TEZZYS_TEST
 from src.cards.pokemon.sv_starter import LAPRAS, PIDGEY, SWITCH
-from src.engine.types import Characteristics, PendingChoice, ZoneType
+from src.engine.types import CardType, Characteristics, ZoneType
 from src.engine.pokemon_legal_actions import (
     legal_pokemon_actions,
     validate_pokemon_action,
 )
 from scripts.play.pokemon_codex_match import (
-    answer_open_choices,
     apply_action_id,
     current_packet,
     initialize_referee,
@@ -165,30 +165,34 @@ def test_the_referee_answers_a_trainers_choice_with_the_cards_pick():
     assert [(c["player"], c["kind"], c["chosen"]) for c in entry.get("choices", [])] == [(seat, "switch", ["Lapras"])]
 
 
-def test_the_referee_answers_another_sets_choice_or_leaves_it_open():
-    """A Beyond Ravnica choice carries plain option strings and a single
-    heuristic pick, a target id or an index. The referee answers one it can
-    answer and leaves the other open, as before, and does not stop."""
+def test_the_referee_answers_another_sets_choices():
+    """Beyond Ravnica's choices have other shapes: Tezzy's Test asks a mode
+    as an index over options with no id, and its Disrupt mode then asks a
+    card in the opponent's hand over plain id strings with a single pick.
+    The referee answers both with the card's own pick and the game goes on.
+    At the base both choices stay open."""
     referee = _referee()
     game = referee.game
-    seat = referee.player_ids[0]
-    answered = []
+    current_packet(referee)
+    first = referee.player_ids[referee.active_index]
+    # The player going first plays no Supporter on their first turn.
+    end_turn = next(a for a in legal_pokemon_actions(game, first) if a["type"] == "PKM_END_TURN")
+    asyncio.run(apply_action_id(referee, end_turn["id"]))
+    current_packet(referee)
+    seat = referee.player_ids[referee.active_index]
+    opponent = next(p for p in referee.player_ids if p != seat)
+    opponent_hand = game.state.zones[f"hand_{opponent}"]
+    trainers = [i for i in opponent_hand.objects if CardType.TRAINER in game.state.objects[i].characteristics.types]
+    assert trainers, "the opponent holds a Trainer, so the card's pick is Disrupt"
+    tezzy = game.create_object(name=TEZZYS_TEST.name, owner_id=seat, zone=ZoneType.HAND,
+                               characteristics=TEZZYS_TEST.characteristics, card_def=TEZZYS_TEST)
+    play = next(a for a in legal_pokemon_actions(game, seat) if a["payload"].get("card_id") == tezzy.id)
 
-    def plain_choice(pick):
-        return PendingChoice(
-            choice_type="pkm_target_choice", player=seat, prompt="Choose a target.", options=["t-one", "t-two"],
-            source_id="brv", callback_data={"heuristic_pick": pick,
-                                            "handler": lambda choice, selected, state: answered.append(selected) or []})
+    entry = asyncio.run(apply_action_id(referee, play["id"], rationale="test"))
 
-    game.state.pending_choice = plain_choice("t-two")
-    _events, answers = answer_open_choices(game)
-
-    assert answered == [["t-two"]]
     assert game.state.pending_choice is None
-    assert answers == [{"player": seat, "kind": "pkm_target_choice", "prompt": "Choose a target.", "chosen": ["t-two"]}]
-
-    stuck = game.state.pending_choice = plain_choice(1)
-    _events, answers = answer_open_choices(game)
-
-    assert answers == []
-    assert game.state.pending_choice is stuck
+    assert entry["engine_ok"] is True
+    assert [(c["kind"], c["chosen"]) for c in entry.get("choices", [])] == [
+        ("pkm_modal_with_callback", [2]),
+        ("pkm_target_choice", [trainers[0]]),
+    ]
