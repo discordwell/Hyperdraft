@@ -315,3 +315,14 @@
 {"at":"2026-12-14T09:25:35.258Z","key":"ready|T5|r1|p1","event":"ready","stage":"T5","round":1,"part":1,"work":"play","role":"first"}
 {"at":"2026-12-14T09:25:35.258Z","key":"trunk|T5|r1|p1|launch","event":"trunk","stage":"T5","round":1,"part":1,"when":"launch","from":"bab52ee031f887d8eeb2083e318ad07d8171883c","to":"d7d0b6e8b8f4773ae23e2c3db1a5724b45045a83"}
 {"at":"2026-12-14T09:25:58.484Z","key":"started|T5|r1|p1|wf_411d426e-10e","event":"started","stage":"T5","round":1,"part":1,"work":"play","run":"wf_411d426e-10e"}
+{"at":"2026-12-14T11:56:50.198Z","key":"result|T5|r1|p1","event":"result","stage":"T5","round":1,"part":1,"work":"play","result":"results/T5/r1/p1.json"}
+{"at":"2026-12-14T11:56:50.198Z","key":"hours|T5|r1|p1","event":"agent-hours","stage":"T5","round":1,"hours":2.5134233333333333,"from":"the workflow's wall time"}
+{"at":"2026-12-14T11:56:50.198Z","key":"model-runs|T5|r1|p1","event":"model-runs","stage":"T5","round":1,"runs":4}
+{"at":"2026-12-14T11:56:50.198Z","key":"trunk|T5|r1|gate","event":"trunk","stage":"T5","round":1,"when":"gate","from":"2cacc3a8e6f244ae68ce2832ea98451ea7d981d2","to":"e0c6bf9c99507ec34f278b030319a1e4fe206939"}
+{"at":"2026-12-14T11:56:50.198Z","key":"measures|T5|r1|10f7465da70c|1","event":"gate","stage":"T5","round":1,"pid":94840,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"then":"its checks run once the job's process is gone"}
+{"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN347","event":"note","row":"LN347","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN350","event":"note","row":"LN350","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN351","event":"note","row":"LN351","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN352","event":"note","row":"LN352","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN353","event":"note","row":"LN353","state":"taken","by":["T5 r1 p1"]}
+{"at":"2026-12-14T11:56:50.198Z","key":"note-taken|LN373","event":"note","row":"LN373","state":"taken","by":["T5 r1 p1"]}

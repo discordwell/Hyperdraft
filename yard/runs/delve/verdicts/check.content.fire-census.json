@@ -3,12 +3,12 @@
   "ran": {
     "check": "content.fire-census"
   },
-  "at": "2026-12-12T23:21:23.020Z",
+  "at": "2026-12-13T01:45:22.838Z",
   "machine": {
     "mechanicsHash": "b2fbee6ff9916086",
     "contentHash": "2506a6befbc5ae28",
     "commit": "8750004aa705+dirty",
-    "load": 21.12
+    "load": 50.18
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -135,25 +135,172 @@
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "2506a6befbc5ae28",
         "commit": "8750004aa705+dirty",
-        "load": 21.12
+        "load": 50.18
       },
       "faults": [
         {
-          "code": "content.stale-census",
-          "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/lab/coverage.json",
-          "message": "the census never read 77 of the game's cards and relics (delve_pick, delve_mattock, delve_chisel, delve_drive, delve_brace, delve_swing, delve_grain, delve_prop, ...): it is of other content",
+          "code": "content.never-fired",
+          "path": "delve_burst",
+          "message": "delve_burst: a card no player played in 300 random and greedy runs and 500 turn-search runs",
           "row": "P6",
-          "fix": "run it again: pnpm sim:coverage --game delve --out runs/delve/lab/coverage.json"
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
         },
         {
-          "code": "content.census-crash",
-          "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/lab/coverage.json",
-          "message": "t2 runs: 1 runs never ended",
+          "code": "content.never-fired",
+          "path": "delve_heaped",
+          "message": "delve_heaped: a card no player played in 300 random and greedy runs and 500 turn-search runs",
           "row": "P6",
-          "fix": "mend what the census met: every run ends and the engine's invariants hold"
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_foot",
+          "message": "delve_foot: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_behindstones",
+          "message": "delve_behindstones: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_readstones",
+          "message": "delve_readstones: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_gatepost",
+          "message": "delve_gatepost: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_rebuild",
+          "message": "delve_rebuild: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_staggered",
+          "message": "delve_staggered: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_mirror",
+          "message": "delve_mirror: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_follow",
+          "message": "delve_follow: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_gad",
+          "message": "delve_gad: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_echo",
+          "message": "delve_echo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_featherplug",
+          "message": "delve_featherplug: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_split",
+          "message": "delve_split: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_runcrack",
+          "message": "delve_runcrack: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_holdsplit",
+          "message": "delve_holdsplit: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_getbehind",
+          "message": "delve_getbehind: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_sap",
+          "message": "delve_sap: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_door",
+          "message": "delve_door: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_cavein",
+          "message": "delve_cavein: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_luckyfind",
+          "message": "delve_luckyfind: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_crust",
+          "message": "delve_crust: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "delve_coin",
+          "message": "delve_coin: a relic that never fired in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
         }
       ],
-      "evidence": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/lab/coverage.json: 300 random and greedy runs, 500 turn-search runs; 2 faults"
+      "evidence": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/lab/coverage.json: 300 random and greedy runs, 500 turn-search runs; 23 faults"
     }
   ],
   "refused": [],
