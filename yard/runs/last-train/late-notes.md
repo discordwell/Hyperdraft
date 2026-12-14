@@ -381,3 +381,12 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Can you hand the slice off to Codex? For visuals when it's ready
 - mark: instruction, kept
 - placed: T7
+
+## LN374
+
+- at: 2026-12-14T07:45:50.010Z
+- by: owner
+- rule: This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys.
+- quote: Are you able to hand-start the handoff of Art to Codex on Last Train?
+- mark: instruction, kept
+- placed: T7
