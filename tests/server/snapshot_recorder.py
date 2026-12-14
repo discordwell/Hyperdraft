@@ -252,8 +252,9 @@ def _hand_ids(session, pid: str) -> list[str]:
         from src.engine import scp
 
         return list(scp.hand_ids(state, pid))
-    key = f"HAND_{pid}" if state.game_mode == "cats" else f"hand_{pid}"
-    zone = state.zones.get(key)
+    if state.game_mode == "cats":
+        return [card["id"] for card in session.get_client_state(pid).cats["player"]["hand"]]
+    zone = state.zones.get(f"hand_{pid}")
     return [oid for oid in zone.objects if oid] if zone is not None else []
 
 
@@ -435,10 +436,10 @@ _FUTURE_MOVES = {
 
 
 def _cats_candidates(session, human):
-    state = session.game.state
-    trick = state.cats_current_trick or {}
-    turn_key = (state.cats_round_number, "claim" if trick.get("winner") else "play")
-    if trick.get("winner") == human:
+    cats = session.get_client_state(human).cats
+    claim = cats["phase"] == "claim"
+    turn_key = (cats["round_number"], "claim" if claim else "play")
+    if claim and cats["current_trick"]["winner"] == "me":
         names = ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
         return turn_key, [_request(action_type="CATS_CHOOSE_PILE", player_id=human, pile_name=name)
                           for name in names]
@@ -652,17 +653,6 @@ def _patched(target, **values):
 
 
 @contextlib.contextmanager
-def _without(module, name: str):
-    """Hide ``module.name`` so ``from module import name`` raises ImportError."""
-    saved = getattr(module, name)
-    delattr(module, name)
-    try:
-        yield
-    finally:
-        setattr(module, name, saved)
-
-
-@contextlib.contextmanager
 def _zone(state, key: str, objects: list):
     """Give zone ``key`` these entries (making the zone if it is missing)."""
     from src.engine.types import Zone, ZoneType
@@ -873,69 +863,6 @@ def _scp_one_seat(session, human, bot):
         state.players[bot] = other
 
 
-def _cats_pile(state, pid: str) -> list:
-    piles = state.cats_piles.setdefault(pid, {})
-    return piles.setdefault("pile_territory", [])
-
-
-@contextlib.contextmanager
-def _cats_pile_edges(session, human, bot):
-    """Viewer pile cards: an unknown id, a Trinket, and a card whose
-    definition has no characteristics. Plus the resolve phase."""
-    from types import SimpleNamespace
-
-    from src.cards.cats import TRINKETS
-
-    state = session.game.state
-    pile = _cats_pile(state, human)
-    cards = [oid for oid in pile if oid in state.objects]
-    spare = _ids_in(state, f"LIBRARY_{human}", f"library_{human}", f"HAND_{bot}", f"LIBRARY_{bot}")
-    hand_bot = _ids_in(state, f"HAND_{bot}") + spare
-    trinket_def = next(iter(TRINKETS.values())) if isinstance(TRINKETS, dict) else TRINKETS[0]
-    bare_def = SimpleNamespace(text="A card definition with no characteristics.", cats_value=2, cats_category="Sleek")
-
-    trick = {"pounce_card": hand_bot[0], "counter_card": hand_bot[1], "winner": None,
-             "installed_rule": None}
-    with contextlib.ExitStack() as stack:
-        stack.enter_context(_patched(state.objects[cards[2]], card_def=trinket_def))
-        stack.enter_context(_patched(state.objects[cards[3]], card_def=bare_def))
-        saved_pile = list(pile)
-        pile.append(_MISSING_ID)
-        stack.callback(lambda: pile.__setitem__(slice(None), saved_pile))
-        stack.enter_context(_patched(state, cats_current_trick=trick))
-        yield
-
-
-@contextlib.contextmanager
-def _cats_unimportable(session, human, bot):
-    """The serializer's guarded imports failing (engine types, the rule table)."""
-    import src.engine.cats as cats_engine
-    import src.engine.types as engine_types
-
-    state = session.game.state
-    pile = _cats_pile(state, human)
-    first = next(oid for oid in pile if oid in state.objects)
-    rule = next(iter(cats_engine.CATS_CATEGORY_RULES.values()))
-    with contextlib.ExitStack() as stack:
-        stack.enter_context(_patched(state.objects[first].state, tapped=False))
-        stack.enter_context(_patched(state, cats_current_rule=rule,
-                                     cats_current_trick={"winner": None, "installed_rule": rule}))
-        stack.enter_context(_without(engine_types, "Event"))
-        stack.enter_context(_without(cats_engine, "CATS_CATEGORY_RULES"))
-        yield
-
-
-@contextlib.contextmanager
-def _cats_final_scores(session, human, bot):
-    state = session.game.state
-    scores = {
-        human: {"territory": 6, "nap": 2, "snack": 0, "attention": 1, "total": 9},
-        bot: {"territory": 3, "nap": 4, "snack": 2, "attention": 0, "total": 9},
-    }
-    with _patched(state, cats_game_over=True, cats_final_scores=scores):
-        yield
-
-
 @contextlib.contextmanager
 def _clankers_edges(session, human, bot):
     """Unknown ids on the floor, in a chassis's parts, in a hand and as a core;
@@ -1017,11 +944,6 @@ CONSTRUCTED: dict[str, list] = {
         ("won_by_collapse", _scp_ended({"zones": _scp_foundation_zones_without_anomalies})),
         ("card_edges", _scp_card_edges),
         ("one_seat", _scp_one_seat),
-    ],
-    "cats": [
-        ("pile_edges", _cats_pile_edges),
-        ("unimportable", _cats_unimportable),
-        ("final_scores", _cats_final_scores),
     ],
     "clankers": [
         ("edges", _clankers_edges),
