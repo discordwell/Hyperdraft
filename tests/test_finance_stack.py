@@ -221,6 +221,12 @@ def test_pay_to_save_consumes_liquidity():
         }
     tm.human_action_handler = respond
 
+    async def pay(player_id, state):
+        # P1 is asked whether to pay (FIN-7); it pays.
+        game.submit_choice(state.pending_choice.id, player_id, ["pay"])
+
+    tm.human_choice_handler = pay
+
     asyncio.run(tm._play_card_action(p1.id, strat.id, []))
 
     p1_state = game.state.players[p1.id]

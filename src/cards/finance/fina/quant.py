@@ -33,6 +33,7 @@ from src.engine.types import (
 )
 from src.cards.interceptor_helpers import make_etb_trigger
 from src.engine.turn_state import _get_rng
+from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.cards.finance.fina.rules import arbitrage, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
@@ -795,14 +796,42 @@ def _information_ratio_enforcer_resolve(event: Event, state: GameState) -> list[
     target_item = fin_stack.find(target_id)
     if target_item is None:
         return []
-    # "unless its controller pays {2}". V1 heuristic: controller pays
-    # if they have ≥{2} Liquidity. V2 could ask via a sub-priority window.
-    target_player = state.players.get(target_item.controller)
-    if target_player and target_player.mana_crystals_available >= 2:
-        target_player.mana_crystals_available -= 2
-        return []
+    # "unless its controller pays {2}": a controller with 2 Liquidity
+    # chooses. The answer comes before the target resolves (it sits under
+    # this card on the stack); until it is paid the target is countered. A
+    # bot pays, as it always has.
     fin_stack.mark_countered(target_id)
-    return []
+    payer = target_item.controller
+    player = state.players.get(payer)
+    if player is None or player.mana_crystals_available < 2:
+        return []
+
+    def answer(choice, selected, st):
+        item = st.fin_stack.find(target_id)
+        paying = st.players.get(payer)
+        if (_picked(selected) == "pay" and item is not None and paying is not None
+                and paying.mana_crystals_available >= 2):
+            paying.mana_crystals_available -= 2
+            item.countered = False
+        return []
+
+    target = state.objects.get(target_id)
+    return create_choice_and_resolve(
+        state,
+        choice_type="modal",
+        player_id=payer,
+        prompt=f"Pay 2 Liquidity, or {target.name if target else 'your card'} is countered",
+        options=[{"id": "pay", "label": "Pay 2"}, {"id": "decline", "label": "Don't pay"}],
+        source_id=event.source or event.payload.get("source_id"),
+        handler=answer,
+        heuristic_pick="pay",
+    )
+
+
+def _picked(selected: list):
+    """The one option id a choice's answer names."""
+    first = selected[0] if selected else None
+    return first.get("id") if isinstance(first, dict) else first
 
 
 INFORMATION_RATIO_ENFORCER = make_order(

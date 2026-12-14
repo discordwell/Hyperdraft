@@ -1251,40 +1251,59 @@ def _black_scholes_model_setup(obj: GameObject, state: GameState) -> list[Interc
         )
 
     def pre_market_effect(event: Event, state: GameState) -> InterceptorResult:
+        # "you may pay 1 Liquidity": its controller picks a leveraged Trader
+        # or "None". A bot pays for the first one on the battlefield.
         player = state.players.get(obj.controller)
         if not player or player.mana_crystals_available < 1:
             return InterceptorResult(action=InterceptorAction.PASS)
-
-        # Find a Trader with Leverage counters
         battlefield = state.zones.get("battlefield")
-        if not battlefield:
+        leveraged = [
+            oid for oid in (battlefield.objects if battlefield else ())
+            if (t := state.objects.get(oid)) is not None
+            and t.controller == obj.controller
+            and CardType.FIN_TRADER in t.characteristics.types
+            and t.state.counters.get("leverage", 0) > 0
+        ]
+        if not leveraged:
             return InterceptorResult(action=InterceptorAction.PASS)
 
-        for oid in list(battlefield.objects):
-            target = state.objects.get(oid)
-            if not target or target.controller != obj.controller:
-                continue
-            if CardType.FIN_TRADER not in target.characteristics.types:
-                continue
-            if target.state.counters.get("leverage", 0) > 0:
-                # Pay 1 Liquidity; the COUNTER_REMOVED handler lowers the count.
-                player.mana_crystals_available -= 1
-                remove_event = Event(
-                    type=EventType.COUNTER_REMOVED,
-                    payload={
-                        "object_id": oid,
-                        "counter_type": "leverage",
-                        "amount": 1,
-                        "reason": "black_scholes",
-                    },
-                    source=obj.id,
-                    controller=obj.controller,
-                )
-                return InterceptorResult(
-                    action=InterceptorAction.REACT, new_events=[remove_event]
-                )
+        def answer(choice, selected, st):
+            pick = selected[0] if selected else None
+            pick = pick.get("id") if isinstance(pick, dict) else pick
+            paying = st.players.get(obj.controller)
+            target = st.objects.get(pick) if pick in leveraged else None
+            if (paying is None or paying.mana_crystals_available < 1 or target is None
+                    or target.state.counters.get("leverage", 0) <= 0):
+                return []
+            # Pay 1 Liquidity; the COUNTER_REMOVED handler lowers the count.
+            paying.mana_crystals_available -= 1
+            return [Event(
+                type=EventType.COUNTER_REMOVED,
+                payload={
+                    "object_id": pick,
+                    "counter_type": "leverage",
+                    "amount": 1,
+                    "reason": "black_scholes",
+                },
+                source=obj.id,
+                controller=obj.controller,
+            )]
 
-        return InterceptorResult(action=InterceptorAction.PASS)
+        from src.engine.pending_choice_helpers import create_choice_and_resolve
+        events = create_choice_and_resolve(
+            state,
+            choice_type="modal",
+            player_id=obj.controller,
+            prompt="The Black-Scholes Model: pay 1 Liquidity to remove 1 Leverage counter",
+            options=[{"id": oid, "label": state.objects[oid].name} for oid in leveraged]
+            + [{"id": "none", "label": "None"}],
+            source_id=obj.id,
+            handler=answer,
+            heuristic_pick=leveraged[0],
+        )
+        if not events:
+            return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
 
     pre_market_interceptor = Interceptor(
         id=new_id(),
