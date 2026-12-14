@@ -748,6 +748,21 @@ class Game:
                 EventType.COUNTER_SPELL_UNLESS_PAY,
             }
 
+        def _stack_item_for(spell_id: str):
+            """The stack item a counter or uncounterable effect names: first the
+            item whose card is ``spell_id``; then a spell or activated ability
+            whose source is; then the item whose own id is. A triggered ability
+            has no card and is never found by its source, so a trigger whose
+            source is the named spell (a cast trigger) is not taken for it."""
+            items = list(self.stack.items)
+            for item in items:
+                if getattr(item, "card_id", None) == spell_id:
+                    return item
+            for item in items:
+                if isinstance(item, StackItem) and item.source_id == spell_id:
+                    return item
+            return next((item for item in items if item.id == spell_id), None)
+
         def _counter_spell_handler(event: Event, state: GameState) -> InterceptorResult:
             spell_id = (
                 event.payload.get("spell_id")
@@ -755,20 +770,11 @@ class Game:
                 or event.payload.get("target")
                 or event.payload.get("target_id")
             )
-            if not spell_id:
+            stack_item = _stack_item_for(spell_id) if spell_id else None
+            if stack_item is None:
                 return InterceptorResult(action=InterceptorAction.PASS)
-
-            # Best-effort: find a stack item whose card/source id matches the targeted
-            # stack-zone object id, then counter it.
-            for stack_item in list(self.stack.items):
-                if stack_item.card_id == spell_id or stack_item.source_id == spell_id:
-                    counter_events = self.stack.counter(stack_item.id, reason=event.payload.get("reason", "countered"))
-                    return InterceptorResult(
-                        action=InterceptorAction.REACT,
-                        new_events=counter_events,
-                    )
-
-            return InterceptorResult(action=InterceptorAction.PASS)
+            counter_events = self.stack.counter(stack_item.id, reason=event.payload.get("reason", "countered"))
+            return InterceptorResult(action=InterceptorAction.REACT, new_events=counter_events)
 
         self.register_interceptor(
             Interceptor(
@@ -797,11 +803,9 @@ class Game:
                 or event.payload.get("target")
                 or event.payload.get("target_id")
             )
-            if spell_id:
-                for stack_item in list(self.stack.items):
-                    if stack_item.card_id == spell_id or stack_item.source_id == spell_id:
-                        stack_item.can_be_countered = False
-                        break
+            stack_item = _stack_item_for(spell_id) if spell_id else None
+            if stack_item is not None:
+                stack_item.can_be_countered = False
             return InterceptorResult(action=InterceptorAction.PASS)
 
         self.register_interceptor(
