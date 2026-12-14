@@ -121,3 +121,5 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
   running: the starter round (Strike hits 7) re-deals nearly every run; on 30 runs a reading's shift has about twice
   the spread of the measure's own interval, so the sample reads moved and every shared arm is made again. The foe round
   (the boss's foe +10 health) changes runs only from the boss on: moved too, less surely. The rename: 0, they stand.
+- Final: trace gate by its tool at 802941d0a 101 items, 0 differ; at 6a89de02d (trunk 5be829035 merged) typecheck
+  clean, ledger ok, my files 15/15 and 36/36. Report at yard/notes/harness-HZ-b.md.

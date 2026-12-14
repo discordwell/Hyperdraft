@@ -193,3 +193,10 @@ On the second machine (2 workers; at most one call of B's at a time; other progr
 
 Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, the stop page's
 composed screens); this builder changed none of them.
+- The trace gate by its own tool (`node packages/sim/bin/trace.ts --workers 2 --game four-dollars`, no time limit) at
+  `802941d0a` (every change of this unit, before the trunk's last merge): 101 items, 0 differ, identical (2,870 s on
+  two workers). The first game's trace did not move.
+- At `6a89de02d` (origin/yard-trunk `5be829035` and origin/yard-hy-b `cbba2a084` merged): typecheck clean; `pnpm yard
+  ledger check` ok; standing, fight-standing, census and hyck-census tests 15 of 15; board-ways, bold-far-stronger,
+  hzb-rows, no-cruise, gate-measures-cover and hyb-no-inline 36 of 36 (gate-measures-cover is green now that the
+  trunk carries HY-b's two GATE_MEASURES lines).
