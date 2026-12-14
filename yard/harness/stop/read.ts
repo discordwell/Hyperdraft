@@ -39,6 +39,7 @@ import { type LedgerRow, parseRows } from "../ledger/schema.ts";
 import { ownerAsks, readAsks } from "../run/asks.ts";
 import { readDecisions, type Decision } from "../run/decisions.ts";
 import { readJournal } from "../run/journal.ts";
+import { ownerReadings } from "../run/referee.ts";
 import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
 import { advisoryListsOf, readVerdictFiles } from "../run/verdict.ts";
 import type { Limit, Target } from "../targets.ts";
@@ -54,7 +55,7 @@ import { type StoryHead, storyHeadOf } from "./story.ts";
 import { openFacts } from "../checks/screen/facts.ts";
 import { INTRO_SIZE, introFactsOf } from "../readers/intro.ts";
 import { type BalanceRead, balanceFolders, readBalance } from "./balance.ts";
-import { type OpenThing, changedLines, dayOf, openThings } from "./first.ts";
+import { type OpenThing, changedLines, dayOf, openThings, plainQuestion } from "./first.ts";
 import { COPY_FRAMES, COPY_FRAMES_LIST, type PlayCopy, clientImports, conesLacking, playAddress, readCopy } from "../run/play-copy.ts";
 import { yardDir } from "../run/lanes.ts";
 
@@ -63,7 +64,9 @@ export const STOP_TITLES: Readonly<Record<StopNo, string>> = { 1: "The theme", 2
 export type PlayItem = { readonly label: string; readonly href: string | null; readonly command: string | null; readonly note: string };
 export type Change = { readonly at: string; readonly stage: string; readonly path: string; readonly before: string; readonly after: string; readonly cause: string; readonly probe: string; readonly confirm: string; readonly power: string; readonly effect: string; readonly why: string };
 export type ReadAs = { readonly id: string; readonly quote: string; readonly rule: string; readonly reading: string; readonly held: string; readonly changed: string | null; readonly other: string | null };
-export type Question = { readonly id: string; readonly ask: string; readonly default: string; readonly why: string; readonly from: string };
+/** A question to the owner. `plain`: the question as said to him, in words with no id, which its writer gave (an ask's
+ * `plain`, a result's or the session's question's); the first screen says it, or the ask's words by the plain rule. */
+export type Question = { readonly id: string; readonly ask: string; readonly default: string; readonly why: string; readonly from: string; readonly plain?: string };
 export type Picture = { readonly file: string; readonly caption: string; readonly measures: string; readonly uri: string | null };
 export type Spoiler = { readonly title: string; readonly table: { readonly columns: readonly string[]; readonly rows: readonly (readonly string[])[] } | null; readonly text: string | null };
 export type Dagger = { readonly id: string; readonly what: string; readonly line: string; readonly source: string; readonly measured: string };
@@ -347,21 +350,39 @@ function readAsOf(entries: readonly IntakeEntry[], rows: readonly LedgerRow[], r
 /** The default a stop page shows for an ask to the owner that names none. */
 export const NO_DEFAULT = "none: nothing is taken until you answer";
 
-function questionsOf(dir: string, n: StopNo, since: string, unread: string[]): { questions: Question[]; overflow: Question[] } {
+/**
+ * The owner's verdicts on his game that a stop holds (a kept `verdict` row of this game, held by the stop's questions):
+ * each is asked again at every stop after he said it, with "it still is" as its default (row LN135, 2026-12-12: "Okay
+ * so Block World, fun actually." No check reads fun; the next stop asks him whether it still is).
+ */
+export function verdictQuestions(rows: readonly LedgerRow[], game: string, reachedSince: string): readonly Question[] {
+  return rows
+    .filter((r) => r.mark === "verdict" && r.binding === "kept" && r.scope === `game:${game}` && r.holder.kind === "stop" && r.holder.part === "Questions" && r.date <= reachedSince.slice(0, 10))
+    .map((r) => ({ id: "", ask: `On ${dayOf(r.date)} you said: “${r.quote.trim()}” ${r.rule} Is it still so?`, plain: `On ${dayOf(r.date)} you said: “${r.quote.trim()}” Is it still so?`, default: "it still is", why: `Row ${r.id}: your verdict, asked again at each stop.`, from: `row ${r.id}` }));
+}
+
+function questionsOf(dir: string, n: StopNo, since: string, unread: string[], verdicts: readonly Question[] = []): { questions: Question[]; overflow: Question[] } {
   if (n === 3) return { questions: [], overflow: [] };
   // An ask to the owner is a choice only the owner makes (the third game's licence notice, T1-notice, 2026-12-10). Before,
   // the page read no ask, so a stage that wrote "the choice is the owner's: carry it to stop 1" reached nobody. First,
   // so the theme's cap on questions never drops one into "Decided in your seat".
-  const found: Question[] = ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}` }));
+  const found: Question[] = [...ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}`, ...(a.plain ? { plain: a.plain } : {}) })), ...verdicts];
   const add = (x: Record<string, unknown>, from: string) => {
     const ask = str(x["ask"]).trim();
-    if (ask) found.push({ id: "", ask, default: str(x["default"]).trim() || "as built", why: str(x["why"]).trim(), from });
+    const plain = str(x["plain"]).trim();
+    if (ask) found.push({ id: "", ask, default: str(x["default"]).trim() || "as built", why: str(x["why"]).trim(), from, ...(plain ? { plain } : {}) });
   };
   for (const r of readJournal(dir)) {
     if (r.event !== "result" || r.at < since || typeof r["result"] !== "string") continue;
     const res = obj(readJson(join(dir, r["result"]), unread));
     if (Array.isArray(res["questions"])) for (const q of res["questions"]) add(obj(q), `${String(r.stage)} round ${String(r.round)}`);
   }
+  // A referee's readings of owner rows, each taken one way where another was open (harness unit HW, gap 3): asked here
+  // so he can overrule one before it is built, its default the reading as taken. A finding of tuning that no stage could
+  // take is asked here too, so nothing a referee found is lost between the stage and him.
+  const referees = ownerReadings(dir, readJournal(dir), since);
+  for (const r of referees.readings) found.push({ id: "", ask: `The ${r.stage} referee read one of your rows this way: ${r.what} Is that your meaning?`, plain: `${r.what} Is that what you meant?`, default: "as read", why: `${r.stage} round ${r.round}'s referee listed it as a reading for you to overrule.`, from: `${r.stage} round ${r.round}'s referee` });
+  for (const r of referees.dropped) found.push({ id: "", ask: `The ${r.stage} referee found this, and no stage left could take it: ${r.what} Should a stage take it?`, plain: `${r.what.replace(/ \(not carried: [^)]*\)$/, "")} Should it be done?`, default: "no stage takes it", why: `${r.stage} round ${r.round}'s referee found it for a stage that has ended.`, from: `${r.stage} round ${r.round}'s referee` });
   const extra = readJson(join(dir, "stops", `${n}`, "questions.json"), unread);
   if (Array.isArray(extra)) for (const q of extra) add(obj(q), "the session");
   const numbered = found.map((q, i) => ({ ...q, id: `Q${i + 1}` }));
@@ -554,7 +575,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
   const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
   const entries = readIntakeLog(i.dir);
   const readAs = readAsOf(entries, rows, registry, since, n);
-  const { questions, overflow } = questionsOf(i.dir, n, since, unread);
+  const { questions, overflow } = questionsOf(i.dir, n, since, unread, verdictQuestions(rows, run.game, i.now));
   const decided = [
     ...readDecisions(i.dir).filter((d) => d.at >= since),
     ...overflow.map((q): Decision => ({ at: i.now, stage: q.from, kind: "owner-seat", what: `${q.ask} Taken: ${q.default}.`, alternative: "ask the owner", evidence: "", overrule: `say the answer: "${q.ask}"`, key: `q|${q.ask}` })),
@@ -581,7 +602,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
     return t === undefined ? null : `${t.what} is out of its band.`;
   };
   const openAll = openThings(i.dir, s, bandWords);
-  const decide = questions.map((q) => `${q.ask.replace(/\s+/g, " ").trim()} ${q.default === NO_DEFAULT ? "Nothing is taken until you answer." : `If you say nothing: ${q.default}.`.replace(/\.\.$/, ".")}`);
+  const decide = questions.map((q) => `${plainQuestion(q.ask, q.plain)} ${q.default === NO_DEFAULT ? "Nothing is taken until you answer." : `If you say nothing: ${q.default}.`.replace(/\.\.$/, ".")}`);
   const first: FirstScreen = { play: playLine, pictures: shots.pictures, changed: changedLines(i.dir, s, n, run.created), worst: openAll.flatMap((x) => (x.plain === null ? [] : [x.plain])).slice(0, 5), decide };
   if (i.marks && registry === null) unread.push("the marks page was asked for, and it needs the harness's registry");
   return {

@@ -1,9 +1,10 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN and SETTINGS. A save this build cannot load
+// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN, SETTINGS, and CREDITS for a game with credits. A save this build cannot load
 // says why in one line; its profile is kept.
 
 import { TipButton } from "../ui/Button.tsx";
 import { SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useSnap, useStore } from "./context.tsx";
 import { SETTINGS_DRAWER } from "./store.ts";
 
@@ -17,7 +18,9 @@ export function Title() {
       <h1 style={{ fontSize: "var(--fs-title)", lineHeight: 1 }}>{words.title}</h1>
       {words.hook !== null && (
         <p data-words="story" style={{ margin: 0, maxWidth: 560, fontSize: "var(--fs-lg)" }}>
-          {words.hook}
+          {words.hook.split(/(\*[^*]+\*)/g).map((part, index) =>
+            index % 2 ? <em key={index}>{part.slice(1, -1)}</em> : part
+          )}
         </p>
       )}
       <div className="col" style={{ gap: 10, alignItems: "stretch", minWidth: 240, marginTop: 12 }}>
@@ -32,6 +35,11 @@ export function Title() {
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           SETTINGS
         </TipButton>
+        {(words.credits ?? []).length > 0 && (
+          <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>
+            CREDITS
+          </TipButton>
+        )}
       </div>
       {save.kind === "stale" && (
         <p className="small" data-save-stale="true" style={{ margin: 0 }}>

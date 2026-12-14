@@ -160,3 +160,28 @@ describe("bold.far-stronger", () => {
     expect(h.rows.find((r) => r.id === "LN70")?.holder).toEqual({ kind: "check", id: "bold.far-stronger" });
   });
 });
+
+// Ask delve A3-kept-verdict: the second game's Struck Lode reads far stronger and self-starting, and its owner's kept row
+// LN80 says it stays as it is, so a band round met the same fault no stage may mend.
+describe("a card an owner's kept row holds as built", () => {
+  it("is read apart with its row, and the check fails only on the others", async () => {
+    const made = await card.make(game, ctx);
+    const before = await farStronger.run(made.game, made.ctx);
+    const f = before.faults!.find((x) => x.code === "bold.far-stronger")!;
+    const kept = { ...made.ctx, plan: { ...made.ctx.plan, kept: { [f.path]: "LN81" } } };
+    const v = await farStronger.run(made.game, kept);
+    expect(codes(v)).not.toContain("bold.far-stronger");
+    expect(v.entries).toContainEqual({ path: f.path });
+    expect(v.evidence).toMatch(new RegExp(`${f.path}, kept as built by the owner's row LN81 \\(".*"\\), read apart: bold\\.far-stronger`));
+  });
+
+  it("is not held by a row that is loose or another game's: the plan's entry is a fault and the card's fault stands", async () => {
+    const made = await card.make(game, ctx);
+    const f = (await farStronger.run(made.game, made.ctx)).faults!.find((x) => x.code === "bold.far-stronger")!;
+    for (const row of ["LN172", "LN80"]) {
+      const v = await farStronger.run(made.game, { ...made.ctx, plan: { ...made.ctx.plan, kept: { [f.path]: row } } });
+      expect(codes(v), row).toContain("bold.far-stronger");
+      expect(codes(v), row).toContain("bold.kept-unheld");
+    }
+  });
+});

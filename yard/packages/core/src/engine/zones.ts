@@ -17,6 +17,7 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
+import { runCardDrawn } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -78,6 +79,8 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     runHooks(hooks);
     fireHook(hooks, { on: "cardDrawn", card: uid });
     runHooks(hooks);
+    runCardDrawn(hooks, uid);
+    runHooks(hooks);
     if (es.enc.outcome !== null) break;
   }
   return drawn;
@@ -131,6 +134,18 @@ export function toDiscard(es: EncSim, uid: CardUid): void {
 export function toExhausted(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
   move(es, uid, "exhausted", () => piles.exhausted.push(uid) - 1);
+}
+
+/**
+ * A card a module takes out of the run's deck in a fight (ask last-train T3-lose-for-run): Exhausted for the rest of the
+ * fight (a card being played goes where its play sends it) and gone from the deck as the fight ends, as a card for the
+ * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`).
+ */
+export function loseForRun(es: EncSim, uid: CardUid): void {
+  const card = es.run.deck[uid];
+  if (card === undefined) return;
+  es.run.deck[uid] = { ...card, lifetime: "encounter" };
+  if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
 }
 
 /** Rule 89: on top of the draw pile, joining the front of the window. */

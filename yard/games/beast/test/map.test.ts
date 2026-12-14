@@ -1,4 +1,4 @@
-// Act 1's plan of the Site (content/map.ts `PLAN`, content/fights.ts' pieces; synthesis 10.6, story 6.1 to 7.1), made by
+// Act 1's plan of the Site (content/map.ts `PLAN`, content/fights.ts' pieces; synthesis 12.6, story 6.1 to 7.1), made by
 // the core on many dev seeds as `content.map-made` reads it at the gate: no fault of its own, every stop on a way to the
 // last fight, a real choice on every route, and every kind on the maps of most runs. Then each part of the plan as the
 // bible writes it: the spine, the spacing, the three Hard rooms, the pieces each kind deals, the scenes by row, and the
@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, indexById, initialRun, kindPools, makeMap, mapFaults, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, indexById, initialRun, kindPools, makeMap, mapFaults, mapView, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { leastChoice, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
@@ -70,7 +70,7 @@ describe("Act 1's plan is made on every dev seed", () => {
   });
 });
 
-describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 10.6)", () => {
+describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", () => {
   it("is eleven rows of three or four rooms, the cold open, the middle room and the last guard post one room each, then the boss", () => {
     for (const [n, map] of MAPS) {
       expect(rowOf(map, 0).map((s) => s.kind), `seed ${n}`).toEqual(["open"]);
@@ -81,17 +81,26 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 10.6)", (
     }
   });
 
-  it("gives the Rest row under the stair both bunk rooms, each reached from the last guard post", () => {
+  it("gives the Rest row under the stair bunk rooms only, each reached from the last guard post", () => {
     for (const [n, map] of MAPS) {
       const row = rowOf(map, 10);
-      expect(new Set(row.map((s) => s.kind)), `seed ${n}`).toEqual(new Set(["rest", "page"]));
+      expect(new Set(row.map((s) => s.kind)), `seed ${n}`).toEqual(new Set(["rest"]));
       expect(rowOf(map, 9)[0]!.to.length, `seed ${n}`).toBe(row.length);
     }
   });
 
-  it("keeps Hard, Rest, Read, Shop and Stores rooms off the bible's rows 2 and 3, and Unknown rooms off its row 1", () => {
-    for (const [n, map] of MAPS)
-      for (const r of [1, 2]) for (const s of rowOf(map, r)) expect(["hard", "rest", "page", "shop", "stores"], `seed ${n} ${s.id}`).not.toContain(s.kind);
+  it("keeps Hard, Rest, Shop and Stores rooms off the bible's rows 2 and 3, and Unknown rooms off its row 1", () => {
+    for (const [n, map] of MAPS) {
+      for (const r of [1, 2]) for (const s of rowOf(map, r)) expect(["hard", "rest", "shop", "stores"], `seed ${n} ${s.id}`).not.toContain(s.kind);
+      for (const s of rowOf(map, 0)) expect(s.kind, `seed ${n} ${s.id}`).not.toBe("odd");
+    }
+  });
+
+  it("never puts two Hard, Rest, Shop or Stores rooms in a row along a path", () => {
+    for (const [n, map] of MAPS) {
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      for (const s of map.stops) if (["hard", "rest", "shop", "stores"].includes(s.kind)) for (const t of s.to) expect(byId.get(t)!.kind, `seed ${n} ${s.id}>${t}`).not.toBe(s.kind);
+    }
   });
 
   it("marks three Hard rooms a floor, on the bible's rows 7 to 9 (LN33), each reached by more than one way (LN39)", () => {
@@ -108,18 +117,29 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 10.6)", (
 
   it("names each kind in the key's plain words, and hides only the Unknown room", () => {
     const words = Object.fromEntries(Object.entries(PLAN.kinds).map(([k, d]) => [k, d.word]));
-    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", page: "Read", shop: "Shop", open: "Fight", middle: "Fight", post: "Guard post" });
+    // The last guard post is worded Fight, as the cold open and the middle room are; its room is named on the plan (ask
+    // T7-post-word: "Guard post" is the trade's talk, on the voice page's list, and a word the key does not have).
+    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
     expect([PLAN.last.word, PLAN.unknown]).toEqual(["Boss", "Unknown"]);
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.hidden === true).map(([k]) => k)).toEqual(["odd"]);
     expect(PLAN.kinds["stores"]!.does).toEqual({ does: "prize", relics: 1 });
+    expect(Object.entries(PLAN.kinds).filter(([, d]) => d.named === true).map(([k]) => k)).toEqual(["middle", "post"]);
   });
 
-  // Synthesis 10.6, "What the map cannot say yet": the bunk room is one room where he sleeps or Ruth reads a card its
-  // page, one or the other (story 6.4). No stop offers that choice, so the plan has two kinds, Rest and Read. This test
-  // fails on that alone, and is held as failing until the core can say it; then the plan joins the two and drops `fails`.
-  it.fails("T3-map-rules (2): a Rest room offers sleep or a page, one or the other, as one kind", () => {
-    const bunks = Object.values(PLAN.kinds).filter((d) => ["rest", "study"].includes(d.does.does));
-    expect(bunks.length).toBe(1);
+  // 2026-12-12, beast LN125: the bunk room is one kind, sleep or a page, one or the other (story 6.4).
+  it("offers sleep or a page at a Rest room, one or the other, as one kind (LN125)", () => {
+    expect(PLAN.kinds["rest"]!.does).toEqual({ does: "either", of: ["rest", "study"] });
+    const bunks = Object.entries(PLAN.kinds).filter(([, d]) => ["rest", "study", "either"].includes(d.does.does)).map(([k]) => k);
+    expect(bunks).toEqual(["rest"]);
+  });
+
+  it("says ahead what each Rest room offers, both ways, from the act's start (LN22)", () => {
+    for (const [n, map] of MAPS.slice(0, 20)) {
+      const run = { ...initialRun(game, { seed: seed(n), difficulty: "regular" }), map };
+      const rests = mapView(game, run)!.stops.filter((s) => s.kind === "rest");
+      expect(rests.length, `seed ${n}`).toBeGreaterThan(0);
+      for (const s of rests) expect(s.says, `seed ${n} ${s.id}`).toMatch(/^heal \d+ at most, or make \d+ cards? better$/);
+    }
   });
 });
 
@@ -209,15 +229,25 @@ describe("Act 1's cases", () => {
 });
 
 describe("the scenes by row (story 7.1)", () => {
-  it("play the call as he comes to the cold open, Cell One to the first row he chooses on, Shut Out to the bible's row 3, and the middle room's and the guard post's to their rows", () => {
+  it("play Cell One as he comes to the first row he chooses on, Shut Out to the bible's row 3, and the middle room's and the guard post's to their rows", () => {
     expect(SCENES.map((s) => [s.id, s.row])).toEqual([
-      ["a1-call", 0],
       ["a1-home", 1],
       ["a1-shut-out", 2],
       ["a1-mid", 5],
       ["a1-late", 9],
     ]);
     expect(PLAN.scenes).toBe(SCENES);
+  });
+
+  // 2026-12-11, beast LN119: the call is told once, as the intro's third picture; no row's scene says it again.
+  it("tell the call nowhere on the plan: it is the intro's third picture, so no row's scene says its lines again", () => {
+    const call = story.scenes.find((s) => s.key === "a1-call")!;
+    expect(SCENES.map((s) => s.id)).not.toContain("a1-call");
+    const said = SCENES.flatMap((s) => s.panels.flatMap((slot) => {
+      const says = slot[0].says;
+      return says === null ? [] : "who" in says ? [says.says] : says.map((l) => l.says);
+    }));
+    for (const l of call.lines!) expect(said, l.text).not.toContain(l.text);
   });
 
   it("say the bible's lines in order, two to a picture, each by its speaker; the middle room's stop before the fight", () => {
@@ -228,7 +258,6 @@ describe("the scenes by row (story 7.1)", () => {
     const home = story.scenes.find((s) => s.key === "a1-home")!;
     expect(said("a1-home").map((l) => l.says)).toEqual(home.lines!.map((l) => l.text));
     expect(said("a1-home").map((l) => l.who)).toEqual(home.lines!.map((l) => (l.by === "player" ? HOST : { by: "person", person: `beast_${l.by}` })));
-    expect(said("a1-call")[1]).toEqual({ who: { by: "enemy", enemy: thingId("counting") }, says: "One. Two. Three." });
     const mid = story.scenes.find((s) => s.key === "a1-mid")!;
     expect(said("a1-mid").map((l) => l.says)).toEqual([mid.opening!.text]);
     for (const s of SCENES) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);

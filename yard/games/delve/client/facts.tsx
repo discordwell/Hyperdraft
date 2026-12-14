@@ -15,42 +15,44 @@
 import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { introScreens } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { KIT } from "../content/kit.ts";
+import { forgePrice, oreOf } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import type { OreByMetal } from "../mechanics/types.ts";
 import { engine } from "./engine.tsx";
-import { INTRO } from "./intro.ts";
+import type { KeepsakeOffer } from "./fixtures.ts";
+import { KEEPSAKES, PIECE, fixtureGame, holdKeepsakes, offerKeepsakes, withFixture } from "./fixtures.ts";
+import { runCounts } from "./stats.tsx";
 import { COURSE_SPAN, figuresOf } from "./table.tsx";
 import { rewardKind } from "./views.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
-import { FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+import { COUNTS, DRAWER, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
-/** A frame's tag that goes on from `n` pictures of what the run plays over the page (`scene:<n>`), as CONTINUE does. */
-export const SCENE_TAG = "scene";
 /** A frame's tag that says a rest just mended `n` health (`rested:<n>`): the rest's page, as the step to it opens it. */
 export const RESTED_TAG = "rested";
-
-/**
- * A state as it stands once the player has gone on from the scenes it plays: the page under them. The core keeps a row's
- * scene until the next action; a frame of the page itself is drawn without it, and the scene has a frame of its own.
- */
-function pastScenes(s: DelveState): DelveState {
-  if (s.inner.run.map?.scenes === undefined) return s;
-  const inner = structuredClone(s.inner);
-  delete inner.run.map!.scenes;
-  return { ...s, inner };
-}
+/** G2: a frame's tag that opens a card's peek (`peek:<uid>`, the uid the page draws the card under), as a right-click does. */
+export const PEEK_TAG = "peek";
+/** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
+export const CREDITS_TAG = "credits";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
 /** The metals ore is kept in: each place's seam metal, as a tier (course tuning `seamMetal`). */
 const METALS: readonly number[] = [...new Set(courseTuning(game).seamMetal)];
+/** The places' metals by name, the meadow's, the Stair's and the Old Country's (course tuning `seamMetal`), for the forge's frames. */
+const [BLUESILVER, LAKE_IRON, ROOTS_METAL] = courseTuning(game).seamMetal as readonly [number, number, number];
+/**
+ * The uid the reward page draws its first offered card under (views.tsx `Reward`: an offer has no uid of the deck's, so
+ * the page numbers its cards from 1000), which a frame's `peek:<uid>` names to open that card's peek.
+ */
+const OFFERED_UID = 1000;
 
 /** The course's view on a fight's screen (the course module's `observe`), whether or not the fight waits on the row. */
 const courseOn = (o: DelveObs): CourseView | null => (o.turn?.course ?? (o.inner.screen.view === "encounter" ? ((o.inner.screen.mech?.["course"] ?? null) as CourseView | null) : null));
@@ -71,6 +73,15 @@ export const facts: FactsTable<Shape> = {
       [VALUE.deck]: run.deck.length,
     };
     for (const metal of METALS) t[VALUE.ore(metal)] = o.ore[String(metal)] ?? 0;
+    // G2 (2026-12-12): the run bar's act and the row of the act's map the run stands on, from 1 (0 before its first row),
+    // read off the map here; and each count of the run's the statistics drawer draws, those the observation holds.
+    const map = run.map;
+    Object.assign(t, { [VALUE.act]: run.act, [VALUE.row]: map === undefined || map.at === null ? 0 : (map.stops.find((x) => x.id === map.at)?.row ?? -1) + 1 });
+    const counts = runCounts(o);
+    for (const k of COUNTS) {
+      const n = counts[k];
+      if (n !== null) t[VALUE.count(k)] = n;
+    }
     const e = o.inner.screen;
     if (e.view === "encounter") {
       Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length });
@@ -134,8 +145,6 @@ export const facts: FactsTable<Shape> = {
   // On the player's turn Wren acts, on the foes standing, each by its name. An arrival waiting past the light is not
   // in the fight; it is named as its kind, as the foes are, so it is not listed as standing by.
   staging: (o) => (o.inner.screen.view !== "encounter" ? null : { actor: o.inner.words?.hero ?? "Wren", on: [...new Set(o.inner.screen.enemies.map((x) => x.name))], by: [] }),
-  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
-  scenes: (o) => (o.inner.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
 };
 
 // ---- the frames: how a moment is reached ---------------------------------------------------------------------------
@@ -280,11 +289,48 @@ function fightOut(s: S, turns: number): S {
   return s;
 }
 
-/** The game a run plays: the pack, or the pack under the run's variant. */
-const played = (inner: GameState): Game => gameForRun(game, inner.run);
+/** The game a run plays: the pack (or a fixture's, `pack`), under the run's variant. */
+const played = (inner: GameState, pack: Game = game): Game => gameForRun(pack, inner.run);
 
-/** A new run's setup: the example's seed, Regular unless asked, under the variant the page plays. */
-type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[] };
+/**
+ * A new run's setup: the example's seed, Regular unless asked, under the variant the page plays; `pack` the pack with a
+ * fixture's content added (fixtures.ts `fixtureGame`), for a fight only a fixture holds as the frame needs it.
+ */
+type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[]; readonly pack?: Game };
+
+/** A run's health as given: a walk is fought with Wren's health raised, as `fill` is no player, and each frame drawn with her own. */
+const withHealth = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
+const TOUGH = { hp: 999, maxHp: 999 } as const;
+
+/** A run's gold as given, set as `withHealth` sets health. */
+const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
+
+/** The gold at the trader that pays for her removal and still reaches her cheapest card after it. */
+function staysAfterRemoval(s: S): number {
+  const o = engine.observe(s).inner.screen;
+  if (o.view !== "fence") throw new Missed(`the trader's stop opened ${o.view}`);
+  const unsold = o.cards.filter((c) => !c.sold).map((c) => c.price);
+  if (unsold.length === 0) throw new Missed("the trader sells no card");
+  return o.removalPrice + Math.min(...unsold);
+}
+
+/**
+ * G2: the pack's ore as given, set as `withHealth` sets health: the course's run state (course/forge.ts `oreOf`), for a
+ * moment the forge's ladder needs (the architect: "roots-metal in Act 3 with the ore set as health() sets health").
+ */
+function withOre(x: S, ore: OreByMetal): S {
+  const inner = structuredClone(x.inner);
+  inner.run.mech = { ...inner.run.mech, course: { ore: { ...ore } } };
+  return { ...x, inner };
+}
+
+/** G2: the forge's raises legal now, each with the deck's card it raises (the course's payload `raise:<uid>`). */
+function raisesOn(s: S): readonly { readonly key: ActionKey; readonly uid: number }[] {
+  return engine.observe(s).legal.flatMap((l) => {
+    const uid = l.action.t === "inner" && l.action.action.t === "mech" ? /raise:(\d+)$/.exec(l.key)?.[1] : undefined;
+    return uid === undefined ? [] : [{ key: l.key, uid: Number(uid) }];
+  });
+}
 
 /**
  * A new run put into one of the pack's fights, its first turn: core's `newRun` (the engine's own `newRun` holds the
@@ -293,14 +339,14 @@ type Setup = { readonly variant: string | null; readonly difficulty?: "regular" 
  */
 function enter(c: CaseDef, setup: Setup): S {
   const tier = game.content.tuning.starterTier ?? 0;
-  const inner = newRun(game, {
+  const inner = newRun(setup.pack ?? game, {
     seed: seed(EXAMPLE_SEED),
     difficulty: setup.difficulty ?? "regular",
     ...(setup.variant === null ? {} : { tuning: setup.variant }),
     ...(setup.deck === undefined ? {} : { deck: setup.deck.map((card) => ({ card, upgraded: false, tier })) }),
   });
   inner.run.act = c.act;
-  startEncounter({ game: played(inner), state: inner, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
+  startEncounter({ game: played(inner, setup.pack), state: inner, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
   if (inner.screen.screen !== "encounter" || inner.screen.enc.outcome !== null) throw new Missed(`${c.id} ends as it starts`);
   return { inner, row: [] };
 }
@@ -384,12 +430,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     { id: "new-run", tags: ["page:newRun"], save: null },
   ];
   const missed: string[] = [];
-  /**
-   * A frame of a page: the page as it stands once the player has gone on from the scenes the run plays there (the core
-   * keeps a row's scene until the next action), unless `scenes` asks for them drawn over it; `page` its kind's tag.
-   */
-  const push = (id: string, s: S, tags: readonly string[] = [], opts: { readonly page?: string; readonly scenes?: boolean } = {}) => {
-    const save = opts.scenes === true ? s : pastScenes(s);
+  const push = (id: string, save: S, tags: readonly string[] = [], opts: { readonly page?: string } = {}) => {
     out.push({ id, tags: [opts.page ?? pageTag(save), ...caseTags(save), ...tags], save });
   };
   /** One moment, or its reason in `missed`: a throw never reaches the page that asks for the frames. */
@@ -410,10 +451,19 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   };
   /** The run page after the first fight, where the act's map is first offered. */
   let board: S | null = null;
+  /**
+   * G2 (2026-12-12): a page offering the keepsakes fixture's keepsakes the way `offer` says, `n` of them, each a legal
+   * take and the offer left by a skip (fixtures.ts `offerKeepsakes`), until A3's pool holds them (ask G2-keepsakes). A
+   * moment of its own, so a fixture that offers none misses this frame alone.
+   */
+  const pushOffer = (id: string, s: S, offer: KeepsakeOffer, n: number) =>
+    moment(`the keepsakes offered (${id})`, () => {
+      const x = offerKeepsakes(s, offer, n);
+      const c = engine.observe(x).inner.screen;
+      if (c.view !== "reward" || c.choice.choice !== offer || c.choice.options.length !== n) throw new Missed(`the keepsakes fixture offers no ${offer} of ${n} here`);
+      push(id, x);
+    });
 
-  // The opening: Wolves at the Door, the front wolf in Wren's lamp and the one behind it unread in the dark. The resize
-  // sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`): this one, bare of the
-  // intro, for the fight.
   moment("the opening", () => {
     const s = firstFight();
     push("fight", s);
@@ -422,6 +472,22 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fight-deck", s, ["drawer:deck"]);
     // The draw pile's drawer, opened by a press on the pile (T7 r6 fixer, 2026-12-09, looker-first-timer F10).
     push("fight-draw", s, ["drawer:draw"]);
+    // G2 (2026-12-12): a hand card's next tier on its peek, with a card laid on the course first, so the frame shows the
+    // peek leaving the laid card where it is (L143).
+    const laid = lay(s, "Drystone Wall", 0);
+    push(FRAME.fightPeek, laid, [`${PEEK_TAG}:${cardNamed(laid, "Pick")}`]);
+    // G2: the first-time hints as a player meets them: the first fight with a card laid, where the one to press Work
+    // stands; and the turn after that Work, with nothing dug yet, where the one to dig the face stands. Each frame's save
+    // is the page drawn (hints.tsx `hintNow` reads the hints to lay and to press Work from the row and the turn). Pressed
+    // on the page from the first turn's save, the dig's page drew the new hand's lays, which its save did not hold, and
+    // page.says-true read 16 claims as no legal action (the G2 gate; G2 integrator, 2026-12-12).
+    const walled = press(s, KEY.lay(cardNamed(s, "Drystone Wall"), 0));
+    push(FRAME.hintFight, walled);
+    const worked = press(walled, KEY.work);
+    const c = courseOf(worked);
+    if (!inFight(worked) || c === null || c.dug !== 0) throw new Missed("the first Work with a wall alone ended the fight or dug");
+    if (c.seam.ore <= 0 || !c.reach.some((r) => (r.after ?? []).length === 0)) throw new Missed("after the first Work no card in the hand digs the face alone");
+    push(FRAME.hintDig, worked);
   });
   // Hard: the first hand that holds Hard's Rubble, where the player first meets it.
   moment("the opening on Hard", () => {
@@ -468,20 +534,40 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     // page's own (Local.raised), which a save does not carry (T7 r2 fixer, 2026-12-09, looker-screen 8: the frame showed
     // the reward with its ore spent and no tile, so no photograph or check ever read it).
     push("reward-raised", reward, [`${PRESS_TAG}:${raise}`]);
+    // G2 (2026-12-12): a card offered and a raise offered, each read on its peek before it is taken (L118, L119): the
+    // first card the reward offers, under the uid the reward page draws it under (views.tsx `Reward`: 1000 on), and the
+    // card of the forge's first raise, under its own.
+    push(FRAME.rewardPeek, reward, [`${PEEK_TAG}:${OFFERED_UID}`]);
+    const first = raisesOn(reward)[0];
+    if (first === undefined) throw new Missed("the reward's forge offers no raise");
+    push(FRAME.forgePeek, reward, [`${PEEK_TAG}:${first.uid}`]);
     // A card taken and the ore kept: the run page, the act's map with the forge open on it.
-    board = press(reward, innerKey(reward, "takeCard"));
-    if (board.inner.screen.screen !== "board") throw new Missed(`the reward led to ${board.inner.screen.screen}, not the run page`);
-    push("run", board, []);
+    const on = press(reward, innerKey(reward, "takeCard"));
+    board = on;
+    if (on.inner.screen.screen !== "board") throw new Missed(`the reward led to ${on.inner.screen.screen}, not the run page`);
+    push("run", on, []);
+    // G2: the run page's drawers: the deck read at a glance between fights, a card of it on its peek, the run's counts
+    // (`DRAWER.stats`) and the shell's settings, the pause.
+    push(FRAME.deckRun, on, [`drawer:${DRAWER.deck}`]);
+    const deck = raisesOn(on)[0];
+    if (deck === undefined) throw new Missed("the run page's forge offers no raise");
+    push(FRAME.deckPeek, on, [`drawer:${DRAWER.deck}`, `${PEEK_TAG}:${deck.uid}`]);
+    push(FRAME.stats, on, [`drawer:${DRAWER.stats}`]);
+    push(FRAME.pause, on, ["drawer:settings"]);
+    // G2: every raise the deck could take, some short of ore (screens.json, Crafting table): on the run page, a card the
+    // forge raised a tier, which now wants lake-iron, and the ore set to one bluesilver raise, so the plain raises are
+    // in reach and the raised card's is not.
+    const forged = press(on, deck.key);
+    const short = withOre(forged, { [String(BLUESILVER)]: forgePrice(courseTuning(game), BLUESILVER) });
+    const offered = raisesOn(short);
+    if (offered.length === 0 || offered.some((x) => x.uid === deck.uid)) throw new Missed("the forge on one bluesilver raise offers none, or the raised card's");
+    push(FRAME.forgeAll, short);
   });
 
-  // The run's first choice (LN122, LN123): the reward page marked opening, under the game's opening title, before the
-  // first fight; and the run's introduction over it, as a new run opens it: one frame of each of its screens, in order
-  // (screen.intro-pictured; the intro question reads the last).
   moment("the first choice", () => {
     const s = run();
     if (s.inner.screen.screen !== "reward" || s.inner.screen.opening !== true) throw new Missed(`a new run opens on ${s.inner.screen.screen}, not its first choice`);
     push(FRAME.opening, s);
-    introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, s, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
   });
 
   // The act's map with the harder way on offer beside plain ones (screen.harder-way: "record a frame of the run page
@@ -492,11 +578,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("the harder way, and the stops that are no fight", () => {
     if (board === null) throw new Missed("the run page never opened");
     const own = { hp: board.inner.run.hp, maxHp: board.inner.run.maxHp };
-    const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
-    const tough = { hp: 999, maxHp: 999 };
     const want: readonly string[] = [FRAME.runElite, FRAME.bench, FRAME.trader, FRAME.rest];
     const got = new Set<string>();
-    let s: S = health(board, tough);
+    let s: S = withHealth(board, TOUGH);
     for (let i = 0; i < 60 && got.size < want.length && s.inner.screen.screen !== "over"; i++) {
       if (inFight(s)) {
         s = fightOut(s, 30);
@@ -513,19 +597,27 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       const stops = stopsOn(s);
       if (!got.has(FRAME.runElite) && stops.some((x) => x.does === "harder") && stops.some((x) => x.does !== "harder")) {
         got.add(FRAME.runElite);
-        push(FRAME.runElite, health(s, own), [composeTag("run")]);
+        push(FRAME.runElite, withHealth(s, own), [composeTag("run")]);
       }
       // Each stop that is no fight, once: the page it opens (a rest mends and goes on: its frame is the page it came to).
       for (const x of stops) {
         const id = x.does === "prize" ? FRAME.bench : x.does === "fence" ? FRAME.trader : x.does === "rest" ? FRAME.rest : null;
         if (id === null || got.has(id)) continue;
         // A rest is taken with health to mend, so the page it comes to has a heal to say.
-        const from = id === FRAME.rest ? health(s, { hp: Math.max(1, own.maxHp - 30), maxHp: own.maxHp }) : health(s, own);
+        const from = id === FRAME.rest ? withHealth(s, { hp: Math.max(1, own.maxHp - 30), maxHp: own.maxHp }) : withHealth(s, own);
         const at = press(from, x.key);
         if (id === FRAME.rest) {
           if (at.inner.screen.screen !== "board") continue;
           push(id, at, [`${RESTED_TAG}:${at.inner.run.hp - from.inner.run.hp}`], { page: "page:rest" });
         } else push(id, at);
+        // G2 r1 p1 (looker-first-timer F2): the trader once a card is taken out, pressed on the page as the frame is
+        // placed, so the page shows the card taken out (Local.removed), which a save does not carry. A removal that
+        // leaves nothing to pay for leaves her (core run/fence.ts `leaveIfOneWay`), so the frame holds the gold for her
+        // removal and her cheapest card: her page is the one the removal stays on.
+        if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
+        // G2 (2026-12-12): a find in the ground at a stop (screens.json Treasure: a keepsake or gold, taken or left), on
+        // fixture `keepsakes` until A3's pool holds the keepsakes (ask G2-keepsakes): the bench's stop offering one.
+        if (id === FRAME.bench) pushOffer(FRAME.cache, at, "prizeRelic", 1);
         got.add(id);
       }
       const on = stops.find((x) => x.does === "fight") ?? stops.find((x) => x.does !== "harder") ?? stops[0];
@@ -561,23 +653,15 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("a row with one way on, on Hard, and the act's rewards after it", () => {
     const start = firstFight("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
-    const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
-    const tough = { hp: 999, maxHp: 999 };
-    const shown = (x: S): S => health(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
-    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd, FRAME.rowScene];
+    const shown = (x: S): S => withHealth(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
+    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd];
     const got = new Set<string>();
-    let s = health(start, tough);
+    let s = withHealth(start, TOUGH);
     let harder = false;
     for (let i = 0; i < 200 && wanted.some((w) => !got.has(w)) && s.inner.screen.screen !== "over"; i++) {
-      // A row's scene, the first the run comes to, drawn over the page under it (the act's middle fight, as the story's
-      // midpoint plays on its row: content/map.ts SCENES).
-      if (!got.has(FRAME.rowScene) && s.inner.run.map?.scenes !== undefined) {
-        push(FRAME.rowScene, shown(s), [], { scenes: true });
-        got.add(FRAME.rowScene);
-      }
       if (inFight(s)) {
         harder = s.inner.screen.screen === "encounter" && game.content.cases[s.inner.screen.enc.caseId]?.tier === "elite";
-        s = fightOut(health(s, tough), 30);
+        s = fightOut(withHealth(s, TOUGH), 30);
         continue;
       }
       if (s.inner.screen.screen === "reward" && !rewardIsStop(s)) {
@@ -594,14 +678,18 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : next.boss ? FRAME.rewardBoss : FRAME.rewardOneWay])];
         for (const id of ids) {
           if (got.has(id)) continue;
-          push(id, id === FRAME.rewardOneWay ? health(s, own) : shown(s));
+          push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
           got.add(id);
-          // The act's seam, as the step from the act's last reward comes through it: the act's closing and the next act's
-          // opening (the state keeps them, `DelveState.seam`), then the next act's first row's scene, over its first fight.
-          if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(skipReward(shown(s))), [], { scenes: true });
+          // The act's seam: the step from the act's last reward goes on into the next act, with nothing played over it.
+          if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(skipReward(shown(s))));
+          // G2 (2026-12-12): the keepsakes these rewards offer before their card, on fixture `keepsakes` (ask
+          // G2-keepsakes): a harder fight's one of two (the core's rule 100; one alone would be a page with one choice),
+          // and the act's boss's one of three.
+          if (id === FRAME.rewardPaid) pushOffer(FRAME.rewardKeepsake, shown(s), "eliteRelic", 2);
+          if (id === FRAME.rewardActEnd) pushOffer(FRAME.bossKeepsakes, shown(s), "bossRelic", 3);
         }
         harder = false;
-        s = health(skipReward(s), tough);
+        s = withHealth(skipReward(s), TOUGH);
         continue;
       }
       if (s.inner.screen.screen !== "board") {
@@ -616,6 +704,89 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     }
     const lost = wanted.filter((w) => !got.has(w));
     if (lost.length > 0) throw new Missed(`the run on Hard never came to ${lost.join(", ")}`);
+  });
+
+  // G2 (2026-12-12): a whole run on Regular, walked to its won end through all three acts (each fight fought out with
+  // Wren's health raised, each reward's raises taken and its card left, the plain way taken where there is one, the
+  // King brought to his last point of health as the won ending's frame brings him), for what only a run that far
+  // shows: Act 3's run bar with the kit's pieces the keepers gave (its run page that holds the most of them), the run
+  // bar holding everything it can (that page with every metal of ore and gold where it held none, as `withHealth` sets
+  // health, and the keepsakes fixture's keepsakes), the forge raising a forged card to roots-metal in Act 3 (screens.json
+  // Smithing: its first run page with the deck forged to lake-iron by the forge's own raises and a raise's roots-metal
+  // set), and the run's summary past the ending's pictures, then the credits.
+  moment("a whole run, walked to its won end", () => {
+    const start = firstFight();
+    const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
+    const shown = (x: S): S => withHealth(x, own);
+    const pieces = (x: S): number => Object.values(KIT).filter((f) => x.inner.run.flags.includes(f)).length;
+    const last = Math.max(...game.content.acts.map((a) => a.act));
+    let kit: S | null = null;
+    let roots = false;
+    let s = withHealth(start, TOUGH);
+    for (let i = 0; i < 400 && s.inner.screen.screen !== "over"; i++) {
+      if (s.inner.screen.screen === "encounter") {
+        if (s.inner.run.act === last && s.inner.screen.enc.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss")) {
+          const inner = structuredClone(s.inner);
+          if (inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) e.hp = 1;
+          s = { ...s, inner };
+        }
+        s = fightOut(withHealth(s, TOUGH), 40);
+        continue;
+      }
+      if (s.inner.screen.screen === "reward" && !rewardIsStop(s)) {
+        // A keepsake choice first (A3 r1: a harder fight's and a boss's, with no skip), then the raises and the card left.
+        s = takeKeepsake(s) ?? withHealth(skipReward(raiseAll(s)), TOUGH);
+        continue;
+      }
+      if (s.inner.screen.screen !== "board") {
+        s = passStop(s);
+        continue;
+      }
+      if (s.inner.run.act === last) {
+        if (pieces(s) > 0 && (kit === null || pieces(s) >= pieces(kit))) kit = s;
+        if (!roots) {
+          roots = true;
+          // Forged to lake-iron and no further: with Keld's Old Apron held (A3 r1's keepsake, which the walk may take), ore
+          // raises a card past its own metal, and every raise the lake-iron paid for left no card below roots-metal.
+          const tierIn = (x: S, uid: number) => Object.values(x.inner.run.deck).find((c) => (c.uid as unknown as number) === uid)?.tier;
+          let forged = withOre(shown(s), { [String(LAKE_IRON)]: 999 });
+          for (let n = 0; n < 40; n++) {
+            const raise = raisesOn(forged).find((x) => (tierIn(forged, x.uid) ?? LAKE_IRON) < LAKE_IRON);
+            if (raise === undefined) break;
+            forged = press(forged, raise.key);
+          }
+          const top = withOre(forged, { [String(ROOTS_METAL)]: forgePrice(courseTuning(game), ROOTS_METAL) });
+          const tierOf = (uid: number) => tierIn(top, uid);
+          if (!raisesOn(top).some((x) => tierOf(x.uid) === ROOTS_METAL - 1)) throw new Missed("Act 3's forge offers no raise to roots-metal");
+          push(FRAME.forgeRoots, top);
+        }
+      }
+      const stops = stopsOn(s);
+      const on = stops.find((x) => x.does === "fight") ?? stops.find((x) => x.does !== "rest") ?? stops[0];
+      if (on === undefined) throw new Missed("the run page offers no stop");
+      s = press(s, on.key);
+    }
+    if (kit === null) throw new Missed("no run page of the last act held a piece of the kit");
+    push(FRAME.barKit, shown(kit));
+    const ore = oreOf(kit.inner.run.mech?.["course"] ?? null);
+    const rich = withOre(shown(kit), Object.fromEntries(METALS.map((m) => [String(m), Math.max(1, ore[String(m)] ?? 0)])));
+    const full = holdKeepsakes({ ...rich, inner: { ...rich.inner, run: { ...rich.inner.run, gold: Math.max(1, rich.inner.run.gold) } } }, KEEPSAKES.length);
+    if (full.inner.run.relics.length === 0) throw new Missed("the keepsakes fixture holds none on the run bar");
+    push(FRAME.barFull, full);
+    const end = engine.observe(s).inner.screen;
+    if (end.view !== "over" || end.result !== "won") throw new Missed(`the walked run ended ${end.view === "over" ? end.result : `on ${end.view}`}`);
+    push(FRAME.summary, shown(s));
+    push(FRAME.credits, shown(s), [CREDITS_TAG]);
+  });
+
+  // G2 (2026-12-12): a pool piece's fight under its opening line (screens.json Event: "the pool pieces of section 7,
+  // each with a way in"), on fixture `piece` until A4's acts write the pieces' lines: its first turn, as it opens.
+  moment("a pool piece's opening", () => {
+    const pack = fixtureGame("piece");
+    const c = pack.content.cases[PIECE.case];
+    if (c === undefined) throw new Missed(`the piece fixture's fight ${PIECE.case} is not the pack's`);
+    if (c.opening === null) throw new Missed(`the piece fixture gives ${c.id} no opening line`);
+    push(FRAME.piece, withFixture(enter(c, { variant, pack }), "piece"));
   });
 
   // A hand of the cards whose face lines run longest, with Names on, at the narrowest cards a hand deals, the Old
@@ -765,29 +936,14 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("hall-8-row", fill(s), [composeTag("old-country-8")]);
   });
 
-  // The endings. Lost: the opening, worked with nothing laid until Wren falls. Won: the King, the last fight, brought to
-  // his last point of health, so that one Work ends the run.
+  // The lost ending: the opening, worked with nothing laid until Wren falls. A won run's ending is the walked run's
+  // (FRAME.summary, FRAME.credits): a run put straight into the King's fight would show a summary no won run shows
+  // (G2 r1 p1, looker-screen 8), and with no pictures played over it there is no other page to draw.
   moment("the ending, lost", () => {
     let s = firstFight();
     for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
     if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell");
     push("ending-lost", s);
-  });
-  moment("the ending, won", () => {
-    const s = enter(fight(20), { variant });
-    if (s.inner.screen.screen !== "encounter") throw new Missed("the King's fight did not open");
-    for (const e of s.inner.screen.enc.enemies) e.hp = 1;
-    const hit = handOf(s).find((h) => h.type === "attack");
-    if (hit === undefined) throw new Missed("no hit in the hand");
-    const done = press(press(s, KEY.lay(hit.uid, 0)), KEY.work);
-    if (done.inner.screen.screen !== "over") throw new Missed("the last Work did not end the run");
-    // The ending's pictures, played over the ending's page (LN162): the first of them; and the page under them, gone on
-    // from every picture (`scene:<n>`).
-    const pictures = done.inner.screen.screen === "over" ? engine.observe(done).inner.screen : null;
-    const n = pictures?.view === "over" ? pictures.ending.length : 0;
-    if (n === 0) throw new Missed("the won run's ending has no pictures");
-    push(FRAME.ending, done);
-    push("ending-won", done, [`${SCENE_TAG}:${n}`]);
   });
 
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
@@ -800,18 +956,19 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 export const frames: FrameSource<Shape> = {
   scripted: (variant) => script(variant ?? null).frames,
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the intro itself; `aim:<uid>`
-  // picks a hand card up, as a click on it does.
+  // The shell opens a drawer (`drawer:<name>`: the game's, `stats` among them, and its own `settings`, the pause) and the
+  // new-run page (`page:newRun`); `aim:<uid>` picks a hand card up, as a click on it does.
   place: (tags, send) => {
     const aim = tags.find((t) => t.startsWith("aim:"));
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(4)) } });
-    // `rested:<n>` opens the rest's page a rest of n opens; `scene:<n>` goes on from n pictures the run plays.
     const rested = tags.find((t) => t.startsWith(`${RESTED_TAG}:`));
     if (rested !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rested.slice(RESTED_TAG.length + 1)) } });
-    const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
-    for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
-    // `press:<key>` takes a legal action on the page, as a press on its control does.
-    const pressed = tags.find((t) => t.startsWith(`${PRESS_TAG}:`));
-    if (pressed !== undefined) send({ kind: "act", key: pressed.slice(PRESS_TAG.length + 1) as ActionKey });
+    // Each `press:<key>` takes a legal action on the page, in the tags' order, as a press on its control does.
+    for (const t of tags) if (t.startsWith(`${PRESS_TAG}:`)) send({ kind: "act", key: t.slice(PRESS_TAG.length + 1) as ActionKey });
+    // G2: `credits` goes on from a won run's summary to its credits; `peek:<uid>` opens that card's peek, after every
+    // press, since a step closes it.
+    if (tags.includes(CREDITS_TAG)) send({ kind: "local", msg: { t: "credits" } });
+    const peek = tags.find((t) => t.startsWith(`${PEEK_TAG}:`));
+    if (peek !== undefined) send({ kind: "local", msg: { t: "peek", card: Number(peek.slice(PEEK_TAG.length + 1)) } });
   },
 };

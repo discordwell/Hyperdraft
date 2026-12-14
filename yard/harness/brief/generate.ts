@@ -17,7 +17,9 @@ import { readLateNotes } from "./late-notes.ts";
 import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
-import { gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
+import { amendsGameDocs, gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
+import { clientFolderOf } from "../run/guard.ts";
+import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
 
@@ -122,10 +124,11 @@ const READS = new Set(["judge", "critic", "referee", "verifier", "looker", "art-
 /** Seats that hand findings in as failing tests. */
 const TESTS = new Set(["reviewer", "investigator", "triage"]);
 
-function pathsOf(seat: Seat, id: StageId, game: string): string {
+function pathsOf(seat: Seat, id: StageId, game: string, client: string | null): string {
   const lanes = stageOf(id).lanes;
   const lane = lanes.length ? `${lanes.map((l) => `the ${l} lane`).join(" and ")} of \`${game}\`` : "no lane";
-  const docs = writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : "";
+  const amend = amendsGameDocs(id) ? `, and a sentence of the game's documents in \`${gameDocsDir(game)}/\` that a finding made false, each named in your checkpoint (\`--amends <path>="<the finding>"\`)` : "";
+  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : ""}${amend}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
   if (seat.fanned) return "the paths the plan gives your part, and your report and notes under `run/`";
@@ -187,7 +190,8 @@ function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
     if (!carriedAt(input.index.carry, r, input.id)) continue;
     const h = r.holder;
     const line = lineOf(r);
-    if (h.kind === "pending" && h.told !== undefined) {
+    if (h.kind === "none" && h.told !== undefined) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${h.proxy}): ${sayRule(line!)}${hisWords(r)}`);
+    else if (h.kind === "pending" && h.told !== undefined) {
       const then = parseThen(h.then);
       const until = then.kind === "check" ? `told until the check ${code(then.id)} is built` : `told while it waits on ${code(h.unit)}`;
       out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${until}): ${sayRule(line!)}${hisWords(r)}`);
@@ -232,6 +236,32 @@ function manifestOf(input: BriefInput): { readonly pack: string | null; readonly
   } catch {
     return null;
   }
+}
+
+/**
+ * The client's folder when this stage's work is one the client follows (graph.ts `clientFollows`) and the game has a
+ * client the shell draws: the stage holds it beside its lanes' paths (run/guard.ts `declaredPaths`). Null otherwise.
+ */
+function clientFollowed(input: BriefInput): string | null {
+  if (stageOf(input.id).clientFollows !== true) return null;
+  const file = join(input.harness ?? HARNESS, "..", "games", input.game, "game.json");
+  return existsSync(file) ? clientFolderOf(readFileSync(file, "utf8")) : null;
+}
+
+/**
+ * Said from a stage's first round when the game's client follows its work (ask A1-client-follows, 2026-12-12: the second
+ * game's rules stage learnt at its end that its client could not play the game it had made, and a note widened its
+ * lane by hand): one unit brings the client along, its look left to the next screen stage, and the gate runs its suite.
+ */
+function clientPart(input: BriefInput): string[] {
+  const folder = clientFollowed(input);
+  if (folder === null) return [];
+  return [
+    "## The game's client",
+    "",
+    `This stage's work changes what the game's client reads, and its lane holds the client's folder, \`${folder}/\`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts (\`yard/packages/shell\`), so that every page works and says true things; how the pages look is the next screen stage's. The gate runs the client's typecheck and suite (\`${CLIENT_CHECK}\`), as the end does: what the stage's rules turn red fails the gate.`,
+    "",
+  ];
 }
 
 /**
@@ -298,6 +328,9 @@ function asksToClose(input: BriefInput): string[] {
   ];
 }
 
+/** The seats that take a several round's referee findings of the gate: their duty is their whole task. */
+const GATE_SEATS: ReadonlySet<string> = new Set(["gate-fixer", "confirm"]);
+
 function task(input: BriefInput, seat: Seat): string[] {
   const harness = input.harness ?? HARNESS;
   const names = [`${input.id}.${seat.name}`, ...(seat.text ? [`${input.id}.${seat.text}`] : []), `${input.id}.${seat.duty}`, `${input.id}.${seat.role}`, input.id];
@@ -306,7 +339,9 @@ function task(input: BriefInput, seat: Seat): string[] {
   return [
     ...(found
       ? [readFileSync(found, "utf8").trim(), ""]
-      : [
+      : GATE_SEATS.has(seat.duty)
+        ? [`Stage ${code(input.id)}'s task (${stageOf(input.id).title}) is the drafts', the synthesis' and the referee's; yours is the referee's findings, in the way below.`, ""]
+        : [
           `No stage text exists yet for this seat (${code(`yard/harness/stages/${input.id}.${seat.name}.md`)}): the acceptance run writes the stage texts. Until it does, the task is stage ${code(input.id)}'s row in the stage graph of ${code("docs/yard/harness/DESIGN.md")} (${stageOf(input.id).title}), done in the way below.`,
           "",
         ]),
@@ -323,9 +358,9 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
     "- `report`: that path.",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
-      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words, "tuning" when it is data for a later stage' : ""}.`
+      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
       : "- `found`: an empty list; you hand nothing to a fixer.",
-    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered.",
+    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered, or a band that fails only on a fault of the harness's own reading, every ask to the harness, with `fault` naming each of the band's faults the item covers by its code, or its code and path (the stage then waits for the harness with no round spent only when every fault of the band is named; a fault no item names is the band round's).",
     "- `left`: what is not done, a line each.",
   ];
   if (fills.has("tests")) lines.push("- `tests`: each regression test you added, by path and name; each fails without its fix.");
@@ -371,7 +406,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     round: String(input.round),
     round_role: input.role,
     shape: input.shape,
-    paths: pathsOf(seat, input.id, input.game),
+    paths: pathsOf(seat, input.id, input.game, clientFollowed(input)),
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
     loop: g.lanes.length ? g.lanes.map((l) => LOOP(input.game)[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
@@ -388,6 +423,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "",
     ...scratchPart(input, seat),
     ...theGame(input),
+    ...clientPart(input),
     "## The owner's rows for this stage",
     "",
     ...(rows.length ? rows : ["No ledger row is bound to this stage by a check or an edge. The lines below still hold."]),

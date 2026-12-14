@@ -12,7 +12,7 @@
 // fight is stopped the moment its largest enemy falls (rule 182 never passes them), which is "how many turns to kill
 // him when the bot is told to fight rather than crack".
 
-import type { Action, CardId, CaseDef, CaseId, CaseTier, Difficulty, EncounterWay, EnemyId, EnemyUid, FlagId, Game, GameState, LogEntry, RelicId, StepGoals } from "@yard/core";
+import type { Action, CardId, CaseDef, CaseId, CaseTier, Difficulty, EncounterWay, EnemyId, EnemyUid, FlagId, Game, GameState, LogEntry, RelicId, RunState, StepGoals } from "@yard/core";
 import { SCHEMA, caseDef, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, observe, seed, startEncounter, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { FightLog } from "./fight-log.ts";
@@ -391,14 +391,19 @@ export function fightOnly(game: Game): Game {
   return { ...game, content: { ...game.content, cases: cases as Game["content"]["cases"] } };
 }
 
-/** A run holding `build` at `hp` on `day` of Act 1 with `flags`, inside `caseId`'s encounter as it opens. */
-export function fightState(game: Game, o: { readonly seed: number; readonly difficulty: Difficulty; readonly build: Build; readonly hp: number; readonly day: number; readonly flags: readonly string[]; readonly caseId: string }): GameState {
+/**
+ * A run holding `build` at `hp` on `day` of Act 1 (or `act`) with `flags` (and the last act's `kit`, rule 189), inside
+ * `caseId`'s encounter as it opens.
+ */
+export function fightState(game: Game, o: { readonly seed: number; readonly difficulty: Difficulty; readonly build: Build; readonly hp: number; readonly day: number; readonly flags: readonly string[]; readonly caseId: string; readonly act?: number; readonly kit?: RunState["kit"] }): GameState {
   const run = initialRun(game, {
     seed: seed(o.seed), difficulty: o.difficulty,
     deck: o.build.deck.map((d) => ({ card: d.card as CardId, upgraded: d.upgraded })),
     hp: o.hp, relics: o.build.relics as RelicId[], flags: o.flags as FlagId[],
   });
   run.day = o.day;
+  if (o.act !== undefined) run.act = o.act as RunState["act"];
+  if (o.kit !== undefined) run.kit = o.kit;
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const def = caseDef(game.content, o.caseId as CaseId);
   const sim = { game, state, log: createLog(false) };

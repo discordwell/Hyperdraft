@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, LeadDef } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -15,6 +15,8 @@ import type { OfferSlot } from "./economy.ts";
 import { offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
+import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
+import { article } from "../text/grammar.ts";
 
 /** Rule 120: the midpoint is day 4's new lead. */
 export const MIDPOINT_DAY = 4;
@@ -198,7 +200,15 @@ function routeCases(lead: LeadDef): CaseId[] {
 export function caseIsPlayable(game: Game, run: RunState, c: CaseId): boolean {
   if (caseDef(game.content, c).street) return true;
   if (run.closed.includes(c)) return false;
-  return !Object.values(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
+  return !consequenceLeads(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
+}
+
+/** The leads whose going cold has a consequence, in content order, read once a content (the hot tip asks at every search leaf). */
+const consequences = new WeakMap<Content["leads"], readonly LeadDef[]>();
+function consequenceLeads(leads: Content["leads"]): readonly LeadDef[] {
+  let out = consequences.get(leads);
+  if (out === undefined) consequences.set(leads, (out = Object.values(leads).filter((l) => l.cold.cold === "consequence")));
+  return out;
 }
 
 /**
@@ -664,7 +674,9 @@ function takeText(slots: readonly OfferSlot[]): string {
  */
 export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
-  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
+  const w = wordsOf(game);
+  const parts = [`${pay.gold} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

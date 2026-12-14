@@ -3,8 +3,8 @@
 // what the typed end of the turn would do, said as the step would say it, and changes nothing.
 
 import type { EventBlock, Game, GameState } from "@yard/core";
-import { observe, step } from "@yard/core";
-import { actionNames, nameActions, narrate, parseCommand } from "@yard/protocol";
+import { heroHealthWord, observe, step } from "@yard/core";
+import { actionNames, foeName, nameActions, narrate, parseCommand, vocabularyOf } from "@yard/protocol";
 
 /** A pack's forecast: the turn end `payload` on a copy of the fight, its events and the state after, or null when refused. */
 export type ForecastWork = (game: Game, state: GameState, payload: string) => { readonly events: readonly EventBlock[]; readonly after: GameState } | null;
@@ -35,8 +35,12 @@ export function forecastText(game: Game, state: GameState, typed: string, foreca
   // In a person's words (T5 r4 looker-rules R8, looker-screen S33): "the foes' turn is not in it" read as a rule.
   const lines = [`Forecast: ${name}. This changes nothing, and it does not show the foes' turn.`, ...narrate(r.events, obs, after).map((l) => `  > ${l}`)];
   if (after.screen.view === "encounter") {
-    const foes = after.screen.enemies.map((e) => `${e.cast ?? e.name} ${e.uid} ${e.hp}/${e.maxHp}`);
-    lines.push(`  After it: HP ${after.run.hp}/${after.run.maxHp}; ${foes.length === 0 ? "no foe stands" : `foes ${foes.join(", ")}`}.`);
+    // In the game's own words, as the screen's run line and foe rows say them (ask delve A1-forecast-words: "HP" and
+    // every foe numbered, where delve says "health" and numbers only twins).
+    const w = vocabularyOf(after).words;
+    const enemies = after.screen.enemies;
+    const foes = enemies.map((e) => `${foeName(e, enemies, w)} ${e.hp}/${e.maxHp}`);
+    lines.push(`  After it: ${heroHealthWord(w)} ${after.run.hp}/${after.run.maxHp}; ${foes.length === 0 ? "no foe stands" : `foes ${foes.join(", ")}`}.`);
   }
   const outcome = r.after.screen.screen === "encounter" ? r.after.screen.enc.outcome : null;
   if (outcome === "victory") lines.push("  The fight would be won.");

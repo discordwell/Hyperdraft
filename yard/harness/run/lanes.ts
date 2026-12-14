@@ -64,11 +64,24 @@ export type GitRun = { readonly code: number; readonly out: string; readonly err
 
 export const GIT_ENV = (): NodeJS.ProcessEnv => ({ ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", SSH_ASKPASS: "", GIT_EDITOR: "true", GIT_MERGE_AUTOEDIT: "no" });
 
-/** A git command in `cwd`. Never throws for a git failure; read `code`. */
+/** Git's own words when another git process holds the index of this work tree. */
+export const indexBusy = (err: string): boolean => /index\.lock': File exists|Unable to create '[^']*index\.lock'/.test(err);
+/** How long a command waits for another git process to let go of the index, in all (ms), and between tries. Two games'
+ *  advances share the trunk's checkout: each one's commits name its own paths, so all they can collide on is the index. */
+export const INDEX_WAIT = { total: 90_000, step: 250 };
+const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** A git command in `cwd`. Never throws for a git failure; read `code`. A command refused because another git process
+ *  holds the index is tried again until `INDEX_WAIT.total` has passed; git changes nothing when it is refused so. */
 export function gitTry(cwd: string, args: readonly string[]): GitRun {
   refuseNever(args);
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV(), maxBuffer: 1 << 28 });
-  return { code: r.status ?? 1, out: r.stdout ?? "", err: `${r.stderr ?? ""}${r.error ? String(r.error) : ""}` };
+  const until = Date.now() + INDEX_WAIT.total;
+  for (;;) {
+    const r = spawnSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV(), maxBuffer: 1 << 28 });
+    const run = { code: r.status ?? 1, out: r.stdout ?? "", err: `${r.stderr ?? ""}${r.error ? String(r.error) : ""}` };
+    if (run.code === 0 || !indexBusy(run.err) || Date.now() >= until) return run;
+    pause(INDEX_WAIT.step);
+  }
 }
 
 /** A git command in `cwd`; its output, or an error that names the command. */
@@ -177,6 +190,14 @@ export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
  */
 export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase === "theme";
 
+/**
+ * A later stage of a game (with a lane, after the theme phase) amends the game's documents only for a finding that made
+ * a sentence false, named in its checkpoint (guard.ts `amendFaults`; ask A1-doc-forge-prop, 2026-12-12: the second
+ * game's mechanic document said its forge works one piece a visit and its meadow holds no prop, while the rules stage
+ * had measured and built otherwise, and no lane after the theme phase could write the document).
+ */
+export const amendsGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase !== "theme" && stageOf(stage).lanes.length > 0;
+
 /** A `harness:` stage (2.3): the one kind of stage that may write check files. Its id is `harness:<name>`. */
 export const isHarnessStage = (stage: string): boolean => /^harness:[a-z0-9][a-z0-9-]*$/.test(stage);
 
@@ -219,8 +240,8 @@ export type LaneConfig = {
   readonly folder: string;
   readonly loops?: Partial<Record<Lane, LoopSpec>>;
   /** How `stage end` reads the bench before each loop (bench.ts): the workload's threads, by default the worker lock's
-   * slots. A test gives a small workload, a file for its best speed, and the load split it means. */
-  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load">;
+   * slots. A test gives a small workload, a file for its best speed, and the load split and the memory it means. */
+  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load" | "memory">;
   /** A push's time limit in seconds, and how many rejected pushes are fetched, merged and retried. */
   readonly push?: { readonly limit?: number; readonly tries?: number };
   /** Renews the art store's write token. Run before a push that carries pictures: an expired one loops (2.3). */
@@ -392,6 +413,12 @@ export type Held = Where & {
   /** When it started by this machine's clock (milliseconds), which a run's own clock may not be: a process older than
    * this is not one the stage left (L83). */
   readonly since?: number;
+  /**
+   * The round launched last in the lane, and when by this machine's clock (milliseconds), which the run's own clock
+   * (`--now`) may not be: a process in the lane older than its round is no process this round left (HV-NH7a), and its
+   * end holds it as foreign, with no round, rather than give the round a fix round for an earlier round's leftover.
+   */
+  readonly round?: { readonly n: number; readonly since: number };
   /** The last head the lane's loop passed at, so `stage end` run again does not run it twice on one head. */
   readonly looped?: string;
 };
@@ -503,7 +530,6 @@ export const alive = (pid: number): boolean => {
   }
 };
 
-const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 // ---- a local lock as a file ---------------------------------------------------------------------------------------
 //

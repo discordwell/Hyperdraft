@@ -167,7 +167,9 @@ describe("rule 54: a person who comes in during your turn is just in, and does n
     s = end(g, s);
     expect(s.run.hp).toBe(70);
     s = end(g, s);
-    expect(s.run.hp).toBe(67);
+    // Its Bite of 3 with the 2 Grit rule 182 gives a return with no step filled since the wave first came (the check,
+    // 2026-12-12: the first return grows too).
+    expect(s.run.hp).toBe(65);
   });
 });
 

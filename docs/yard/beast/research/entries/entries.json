@@ -10751,6 +10751,62 @@
     "genre"
    ],
    "rating": null
+  },
+  {
+   "page": "scp-3125",
+   "id": "SCP-3125",
+   "title": "The Escapee",
+   "kind": "object",
+   "authors": [
+    "qntm"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [],
+   "likeness": null,
+   "use": "usable",
+   "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 39,
+    "read": 39,
+    "which": "every revision with a source"
+   },
+   "read": "the SCP Wiki, page scp-3125, licensing box, revision history and Crom attributions, 2026-12-12",
+   "named_by": [
+    "story"
+   ],
+   "rating": 2013
+  },
+  {
+   "page": "antimemetics-division-hub",
+   "id": "Antimemetics Division Hub",
+   "title": "Antimemetics Division Hub",
+   "kind": "group",
+   "authors": [
+    "qntm"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [
+    {
+     "file": "1tdbla.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 63 (2025-09-15)",
+     "free": "unknown"
+    }
+   ],
+   "likeness": null,
+   "use": "unsettled",
+   "why": "[read: the page's record] 1tdbla.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 47,
+    "read": 47,
+    "which": "every revision with a source"
+   },
+   "read": "the SCP Wiki, page antimemetics-division-hub, licensing box, revision history and Crom attributions, 2026-12-12",
+   "named_by": [
+    "story"
+   ],
+   "rating": 1699
   }
  ]
 }

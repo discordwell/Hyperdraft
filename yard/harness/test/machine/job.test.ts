@@ -36,7 +36,7 @@ fs.appendFileSync(log, chunk + " " + process.pid + "\\n");
 const holders = fs.readdirSync(process.env.YARD_LOCK_DIR).filter((f) => f.endsWith(".json")).length;
 setTimeout(() => {
   const seeds = []; for (let i = Number(from); i < Number(to); i++) seeds.push({ seed: i, won: i % 3 === 0 });
-  fs.writeFileSync(out, JSON.stringify({ chunk, seeds, holders, covered: Boolean(process.env.YARD_LOCK_COVER), workers: Number(process.env.YARD_JOB_WORKERS) }));
+  fs.writeFileSync(out, JSON.stringify({ chunk, seeds, holders, covered: Boolean(process.env.YARD_LOCK_COVER), kind: process.env.YARD_LOCK_KIND, workers: Number(process.env.YARD_JOB_WORKERS) }));
 }, Number(ms));`,
   );
 });
@@ -92,6 +92,7 @@ describe("a job", () => {
     // Under the lock: a holder was in the folder while the chunk ran, and the chunk was covered by its lease.
     expect(c1.result.holders).toBeGreaterThanOrEqual(1);
     expect(c1.result.covered).toBe(true);
+    expect(c1.result.kind).toBe("measure");
     expect(c1.result.workers).toBe(1);
     const res = JSON.parse(readFileSync(out, "utf8"));
     expect(res.job.complete).toBe(true);
@@ -100,6 +101,19 @@ describe("a job", () => {
     expect(JSON.stringify(res)).not.toContain(s.root); // no absolute path in a file git tracks
     expect(parseResult(res)).toMatchObject({ halt: null, stopped: [] });
     expect(readdirSync(lock).filter((f) => f.endsWith(".json"))).toEqual([]); // every slot given back
+  });
+
+  // Harness unit HX, gap 1: a measuring job held its chunk's slots for the whole chunk and covered the tool, so the
+  // tool's pools never gave a thread back to a stage's end that waited; a tool chunk now takes its own slots.
+  it("runs a chunk whose tool takes its own slots uncovered, holding none itself, its claims a measure's", async () => {
+    const log = join(s.dir("tool"), "ran.log");
+    const out = join(s.root, "tool", "runs", "toy", "results", "T5", "r1", "p0.json");
+    const base = spec(log, 50, 1);
+    const r = await runJob({ stage: "T5", game: "toy", round: 1, out, spec: { ...base, workers: 2, chunks: base.chunks.map((c) => ({ ...c, slots: "tool" as const })) }, chunks: chunksFor(out), cwd: s.root, print: () => {} });
+    expect(r.code).toBe(0);
+    const c1 = JSON.parse(readFileSync(join(chunksFor(out), "c1.json"), "utf8"));
+    expect(c1.result).toMatchObject({ covered: false, kind: "measure", holders: 0, workers: 2 });
+    expect(() => parseSpec({ ...base, chunks: [{ id: "a", slots: "all" }] }, "s")).toThrow(/'slots' is "tool"/);
   });
 
   // HC check (2026-12-08): a chunk whose result lacks a field the fold reads failed silently into a result with no runs.

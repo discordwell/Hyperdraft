@@ -1,6 +1,8 @@
 // `pnpm yard status [--game <id>] [--harness <dir>] [--runs <dir>]`: each check's last verdict, and whether it is
 // stale: taken at another commit than HEAD. A registered check with no verdict is "never run"; a verdict whose check
-// is no longer registered is listed as such.
+// is no longer registered is listed as such. Then, for each game, where each running measure stands: a stage's job, a
+// gate's measures, a lab tool writing in the run's lab folder (run/progress.ts), a stuck chunk with the command that
+// plays it alone.
 //
 // `pnpm yard status --for final --game <id> [--runs <dir>] [--json <file>]`: the grade, then the frozen-seed scorecard
 // (DESIGN 2.8; run/scorecard.ts): every band of the tuning stage's one reading of the frozen seeds, with its value,
@@ -17,7 +19,8 @@ import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { commitOf, readVerdictFiles, verdictDir } from "../run/verdict.ts";
 import { FROZEN_STAGE, scorecard, scorecardLines } from "../run/scorecard.ts";
-import { readState } from "../run/state.ts";
+import { MEASURES_HOLD, readState } from "../run/state.ts";
+import { measuresNow, watchedOf } from "../run/progress.ts";
 
 export const about = "each check's last verdict, stale by commit";
 
@@ -80,8 +83,16 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.log(`  ${seen.v.state.padEnd(9)} ${cls.padEnd(8)} ${id}  ${seen.at.slice(0, 16).replace("T", " ")}, ${staleness(seen.v.stamp.commit, head, commitsBehind)}${gone}`);
     }
     for (const u of unreadable) console.log(`  unreadable: ${u}`);
+    for (const l of measuresOf(join(runs, game))) console.log(l);
   }
   return 0;
+}
+
+/** Where each running measure of a game stands (run/progress.ts), under a heading; nothing when none runs. */
+export function measuresOf(dir: string, now = new Date().toISOString()): readonly string[] {
+  if (!existsSync(join(dir, "state.json"))) return [];
+  const lines = measuresNow(dir, watchedOf(dir, readState(dir).stages, MEASURES_HOLD), now);
+  return lines.length === 0 ? [] : ["  measures running:", ...lines.map((l) => `  ${l}`)];
 }
 
 /** `--for final`: the grade and the frozen-seed scorecard, from the run's state and the tuning stage's last reading. */

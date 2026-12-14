@@ -107,8 +107,13 @@ export const EVAL_WEIGHTS: EvalWeights = {
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
   // last fight ends +0.54 [+0.17, +0.90]. Shaken 2 -> 1 moved nothing (+0.04 [-0.68, +0.77]), so it stays.
   enemyStatus: { grit: -1.5, exposed: 0.5, shaken: 2, bleeding: 1 },
-  playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
-  stepFilled: 14,
+  // bleeding: per HP of Bleeding still to take (playerBleed), 1 as HP is (Her Mark 5, Act 3; was 1.5 a stack).
+  playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1 },
+  // 14 -> 40 (Her Mark 5, Act 3): at 14 a filled step was worth less than a turn of Grit gained on enemies that come
+  // back (rule 182), so the expert farmed them and held the fill back: Ashworth's Mirrors passed at Grit 539 on turn 56,
+  // the house stood at the rite's last step to the 100-turn cut. At 40 both are cracked (opens-the-beat.soak.test.ts); the
+  // read measured Acts 1 and 2 unmoved (62 seeds, reached Act 3 +0.0 [-11.0, +11.0]).
+  stepFilled: 40,
   stepProgress: 10,
   heldProgress: 0.1,
   // Measured (game2-players, 2026-12-04; expert, dev[0..200), paired): at 1 with a one-turn ramp act damage +0.9
@@ -226,14 +231,18 @@ export function effectWorth(effect: Effect): number {
 
 /** What a face is worth played, net of its energy. Habits get a flat value for their passives. */
 export function faceWorth(face: CardFace, habit: boolean): number {
-  return effectWorth(face.effect) - face.cost * 2.5 + (face.spent === undefined ? 0 : effectWorth(face.spent) * 0.5) + (habit ? 8 : 0);
+  // A face is content, never changed, and is read for every card of every hand a search values: kept by its object.
+  let v = worthOf.get(face);
+  if (v === undefined) worthOf.set(face, (v = effectWorth(face.effect) - face.cost * 2.5 + (face.spent === undefined ? 0 : effectWorth(face.spent) * 0.5)));
+  return v + (habit ? 8 : 0);
 }
+const worthOf = new WeakMap<CardFace, number>();
 
 // ---------------------------------------------------------------------------
 // Windows and hands
 
 /** The symbols the open beat's steps take now, and those the next beat's take (rule 183). */
-function neededSymbols(es: EncSim): { now: readonly Sym[]; next: readonly Sym[] } {
+export function neededSymbols(es: EncSim): { now: readonly Sym[]; next: readonly Sym[] } {
   const beats = es.enc.progress.beats;
   const i = openBeatIndex(beats);
   const accepts = (steps: readonly StepState[]): readonly Sym[] => {
@@ -565,6 +574,17 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
  */
 const stacks = (n: number | undefined): number => n ?? 0;
 
+/**
+ * What the player's Bleeding will still take (rules 76 and 77: n HP as a turn starts, then a stack less): n, n - 1, ...,
+ * over the turns the case has left, at least the next. Her Mark 5, Act 3: priced 1.5 a stack, 7 Bleeding (28 HP to come)
+ * read as 10.5, and the expert stood four turns at the Ashworth House's last rite step with the lens in hand while the
+ * glass's cuts stacked, and bled out (opens-the-beat.soak.test.ts).
+ */
+export function playerBleed(n: number, turnsLeft: number): number {
+  const m = Math.min(n, Math.max(1, Math.ceil(turnsLeft)));
+  return n <= 0 ? 0 : (m * (2 * n - m + 1)) / 2;
+}
+
 function statusValue(s: Statuses, w: Statuses): number {
   return stacks(s.grit) * w.grit + stacks(s.exposed) * w.exposed + stacks(s.shaken) * w.shaken + stacks(s.bleeding) * w.bleeding;
 }
@@ -739,8 +759,17 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
   for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
+  // Rule 183: what a beat not yet open brings as it opens is on the track the same way (Her Mark 5, Act 3): left out, the
+  // fill that opens the Ashworth House's glass read as Ashworth's 286 HP lost, and the expert held the rite's last step
+  // back for 40 to 73 turns until rule 182's returns passed the case with Ashworth never met.
+  const open = openBeatIndex(enc.progress.beats);
+  if (open !== -1) caseDef(es.game.content, enc.caseId).beats.forEach((b, i) => {
+    if (i > open && b.onOpen !== undefined) v -= fillArrivals(es, b.onOpen, w, named);
+  });
   v -= wavesToCome(es, w, ctx, pace, named);
-  v += statusValue(enc.player.statuses, w.playerStatus);
+  // The player's Bleeding is priced by the HP it will still take before the case ends (playerBleed), the rest of the
+  // player's statuses a stack each.
+  v += statusValue({ ...enc.player.statuses, bleeding: 0 }, w.playerStatus) + w.playerStatus.bleeding * playerBleed(stacks(enc.player.statuses.bleeding), caseTurnsLeft(es, pace).turns);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-04, drinking's third design: the next turn reads this Drunk before it drops (rules 13, 165), and each
   // turn after reads it 1 lower. An encounter that has ended returned above, so its Drunk costs nothing (rule 83).

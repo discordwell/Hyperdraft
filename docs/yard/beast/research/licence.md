@@ -286,6 +286,22 @@ Goldbaker-Reinz, Pseudogenesis Productions, Valravn Corporation); 36 unsettled, 
 Children of the Scarlet King, Gamers Against Weed, Herman Fuller and Vikander-Kneed Technical Media, usable before
 every revision and background was read [counted: `entries/entries.json`].
 
+**Added for the story on 2026-12-12 (LN196, LN198).** The owner named the game's last boss, so the story stage read
+two more pages with `entries.py`: a seed of the two pages, built on its own and joined to the file, so the 107 entries
+above stand as they were read on 2026-12-10 [counted: `entries/entries.json`, 109 entries: 19 usable, 70 unsettled, 20
+not used].
+
+| Entry | Title | Authors | Set | Use | Reason |
+|---|---|---|---|---|---|
+| SCP-3125 | The Escapee | qntm | the story's last boss (LN196) | usable | text free; no picture on record in any of its 39 revisions with a source |
+| Antimemetics Division Hub | Antimemetics Division Hub | qntm | the tales the entry belongs to (LN198) | unsettled | 1 picture not listed in the page's licence box (`1tdbla.png`, embedded 2025-09-15) |
+
+- **What the game takes.** The entry's number, its class, its unit and the facts of its text, and the name of the
+  Antimemetics Division, which the entry's own text gives [read R24]. It takes no picture from either page, and no name
+  or fact from the 2025 book edition [judged: LN198].
+- **The hub stays unsettled** by the rule above, for the one picture; the game names no page of the hub but the entry
+  [counted: `entries/entries.json`] [read R25].
+
 ## 7. Entries and pictures not under the licence
 
 - **SCP-173.** Its picture was a photograph of Izumi Kato's sculpture Untitled 2004. The sculptor allowed the wiki
@@ -427,4 +443,6 @@ India, Russia and the United States only, so no office of the EU network shows s
 | R20 | this repository | the whole tree at the lane's head | 2026-12-10, `git ls-tree` and `git grep` | no licence file; no SCP credit |
 | R21 | the SCP Wiki | the pages of `entries/seed.json` (102 at the unit's finish, 107 after the join), read by `entries/entries.py` | 2026-12-10, page and the wiki's history, source and list modules (API); Crom (API) | `entries/entries.json` |
 | R22 | the European Union Intellectual Property Network | TMview, trade mark search: names containing "SCP Foundation", all offices | 2026-12-10, browser (its API answered with a bot check) | marks in China, India, Russia and the United States |
+| R24 | the SCP Wiki | page scp-3125 ("SCP-3125", by qntm; "The Escapee" on Series 4's index): its licence box, its history, and the source of each of its 39 revisions with one | 2026-12-12, page and the wiki's history and source modules (API) | the last boss's entry: usable; the facts the story takes |
+| R25 | the SCP Wiki | page antimemetics-division-hub ("Antimemetics Division Hub", by qntm): its licence box, its history, and the source of each of its 47 revisions with one | 2026-12-12, page and the wiki's history and source modules (API) | the hub of the tales: unsettled by one picture |
 | R23 | the SCP Wiki | Bright Works Message, the staff's notice that pages scp-1004 and scp-963 now show | 2026-12-10, page | the deleted entries and why |

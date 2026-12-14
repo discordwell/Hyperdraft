@@ -59,12 +59,11 @@ seed-yard-art:
 	  ssh ${SSH_HOST} "mkdir -p ${REMOTE_DIR}/scripts/roguelike" && \
 	  scp -q scripts/roguelike/seed-yard-art.sh ${SSH_HOST}:${REMOTE_DIR}/scripts/roguelike/seed-yard-art.sh && \
 	  GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $$dir \
-	    | ssh ${SSH_HOST} "cd ${REMOTE_DIR} && git lfs install --local && sh scripts/roguelike/seed-yard-art.sh $$dir" || exit 1; \
+	    | ssh ${SSH_HOST} "cd ${REMOTE_DIR} && sh scripts/roguelike/seed-yard-art.sh $$dir" || exit 1; \
 	done
 	@echo ">> YARD art seed complete."
 
 seed-yard-art-local:
-	git lfs install --local
 	@for dir in $(YARD_ART_DIRS); do \
 	  GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $$dir | sh scripts/roguelike/seed-yard-art.sh $$dir || exit 1; \
 	done

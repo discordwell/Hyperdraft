@@ -11,7 +11,10 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "../content/lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readLab, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "../content/lab-result.ts";
+
+/** Whether a growth result's table drafter ran with no census of its content (bin/growth.ts `tableSaid`). */
+export const tableWithoutCensus = (table: string): boolean => table.startsWith("none: no census") || table.startsWith("none: the census");
 
 const ROW = "LN77";
 
@@ -25,12 +28,16 @@ const check: Check = {
   target: "growth.pays",
   plants: ["balance.growth-never-pays"],
   least: () => 1,
-  needs: "The growth measure's result for the content, engine and players the gate reads (`pnpm discover:growth --game <game>`, which reads the census beside it for its table drafter); the gate makes it when it is missing or stale.",
+  needs: "The growth measure's result for the content, engine and players the gate reads (`pnpm discover:growth --game <game>`, which reads the census beside it for its table drafter); the gate makes the census first and then the growth measure when either is missing or stale.",
   async run(game, ctx): Promise<Verdict> {
     const { judgeGrowth } = await import("../../../packages/discover/src/growth.ts");
     const { est } = await import("../../../packages/discover/src/census-read.ts");
     type M = import("../../../packages/discover/src/growth.ts").GrowthMeasured;
-    const r = await readOrMake<M>(game, ctx, "growth", ROW);
+    // Ask beast T5-growth-table: the growth measure's table drafter reads the census beside it, so at a gate after a
+    // change of content the census is made first; a growth result whose table found no census of this content while one
+    // is there now is read again (its table arm read "none" at beast's T5 r5 and r6 though the gate made the census).
+    const census = ctx.plant === null ? await readOrMake(game, ctx, "census", ROW) : await readLab(game, ctx, "census", ROW);
+    const r = await readOrMake<M>(game, ctx, "growth", ROW, undefined, (m) => (census.result !== null && tableWithoutCensus(m.table) ? `its table drafter took nothing (the table: ${m.table}), and the census of this content is beside it now` : null));
     const faults: Fault[] = [...r.faults];
     const m = r.result;
     const j = m === null ? null : judgeGrowth(m);

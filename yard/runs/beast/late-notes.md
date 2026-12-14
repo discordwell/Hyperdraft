@@ -445,3 +445,457 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 7's three open items, with a direction for each. (1) The Counting Man's attack (LN28): seven repaints of his face are rejected, so make the dread without the face: his pose, his size in the frame and the light (he leans over the pen, lit from behind, his count shown), judged at fight size beside round 6's frame; an image job goes through python3 yard/tools/art/codex_image.py with -j 3 and starts when no other batch runs on this machine (pgrep -fl codex_image). (2) The rooms in one corridor: probe first whether a painted backdrop for a room moves the figure band of art.screens, and draw rooms of their own where it does not; say the band's reading with and without. (3) The cold-read list is advisory and is carried as data. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN169
+
+- at: 2026-12-12T16:59:52.598Z
+- by: maintainer
+- rule: For the premise round and what follows it. (1) Three asks of this stage are answered on the trunk (the commit after d3f07ef7e): T7-keep-answer (a card def may say kept: true and the shop never takes it out; mark Duck kept in the game's card defs, say on the shop page why Duck is not on the take-out list, and hold it with a test that plays to a shop), T7-tip-orphan and T7-record-progress (the shell's; read pnpm gfx:input's recorded-run spec again once the lane holds the trunk). (2) The band art.screens: four rounds have named one cause (the cage bars drawn on caged figures, the plates and the ground lift the figure band over the accepted screens' line) and none has moved it. The assumption worth writing down and testing is that the accepted line, read off screens with no cage drawn, is the right line for this game's fight screens, whose subject is cages; a cheap probe is the same five screens composed with the cage bars and plates off, read by the same check. Where they then read inside the line, the fault is in what the line was read from, and the mend is the style's accepted screens recorded with caged figures (LN29), or an ask to the harness on how the band reads a game's own overlay, with the numbers. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN170
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The third game's mechanics, as its preview builds play, feel janky to the owner.
+- quote: I do feel like the mechanics for the beast run feels a little bit janked.
+- mark: verdict, kept
+- placed: T7
+
+## LN171
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot.
+- quote: I still don't understand what the tallies do.
+- mark: complaint, kept
+- placed: T7
+
+## LN181
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The days on the door, the card Tally, the hundred days (from LN171).
+- placed: T7
+
+## LN172
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page.
+- quote: I still don't understand what the tallies do.
+- mark: guideline, loose
+- placed: T3
+
+## LN173
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The pot asks a decision of its own; as built it plays as a second kind of bars.
+- quote: Pot, it feels like it's basically just bars, but a slightly different version.
+- mark: complaint, kept
+- placed: T7
+
+## LN182
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The pot beside the bars (from LN173).
+- placed: T7
+
+## LN174
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out.
+- quote: Pot, it feels like it's basically just bars, but a slightly different version.
+- mark: guideline, loose
+- placed: T3
+
+## LN175
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Hype is understood as built.
+- quote: The hype, I do understand
+- mark: verdict, kept
+- placed: T7
+
+## LN176
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become.
+- quote: really I think the problem is the mechanics kind of need more cards and more depth.
+- mark: complaint, kept
+- placed: A3
+
+## LN183
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become. (from LN176).
+- placed: A3
+
+## LN177
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself.
+- quote: A lot of things have to interact with the mechanic for them to be interesting. Look at the Silent. Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. Those are her two core mechanics. Look at ratios. Same for Ironclad and Exhaust. This is Slay This Fire.
+- mark: philosophy, kept
+- placed: T1
+
+## LN178
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Count, from Slay the Spire itself, how many of the Silent's cards and relics involve poison and how many involve shivs, and how many of the Ironclad's involve exhaust, each as a share of that character's pool, and carry the numbers to every game's pool stage.
+- quote: Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. ... Look at ratios. Same for Ironclad and Exhaust.
+- mark: direction, kept
+- placed: T1
+
+## LN179
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice.
+- quote: Also I went with the strategy of playing super defensive, just focusing on bars, because a dude who's in the cage, even when I haven't shut the cage yet, he's not attacking me. / And really as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.
+- mark: complaint, kept
+- placed: T7
+
+## LN184
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: His runs on the preview builds: bars first, a little Block, the door held (from LN179).
+- placed: T7
+
+## LN180
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks.
+- quote: as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.
+- mark: guideline, loose
+- placed: T3
+
+## LN185
+
+- at: 2026-12-12T17:22:25.726Z
+- by: maintainer
+- rule: For the band round, with rows LN170 to LN180 (2026-12-12) in hand. (1) The band's cause is the premise round's (run/results/T7/r8/p0/premise.md): what the page draws under the figures' feet, the plates first. Draw the plates as the kept style's own screens drew them (a pill under the figure), then the rows under the feet (the hand's top, the pen's box, the rule), and read each step with the premise's probe; cells has 0.3 of a point of room at 1920, so say what it would take there. No rule of the pen changes in this round: rows LN171, LN173, LN176 and LN179 are the rules, pool and foes stages' after the stop. (2) First work once the lane holds the trunk: mark Duck kept (ask T7-keep-answer, answered), say on the shop page why Duck is not on the take-out list, with a test that plays to a shop; and read the recorded-run spec again. (3) Two readings the lookers make while they play, as data for those later stages, each written in the looker's report under its own heading. The first-timer, before reading any rule or tooltip list and again after the run: what do you think each of these does and why would you want it higher: the bars, a thing's Fright, Hype, the pot, the days on the door (LN172); quote the screen's own words that told you, or say none did. The rules looker: play the safest slow line you can find on Regular and on Hard for an act (bars first, a little Block, the door held, no hurry), and report what it wins, what health it loses, how many turns its fights take beside a line that shuts the door as soon as it can, and what, if anything, pressed you to finish (LN180). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN186
+
+- at: 2026-12-12T17:48:43.337Z
+- by: owner
+- rule: The third game as it stood on 2026-12-12, the slice he played, is kept as beast v0.5: its source under a tag and a build that can still be played.
+- quote: you can keep the current beast as a beast v0.5.
+- mark: direction, kept
+
+## LN187
+
+- at: 2026-12-12T17:48:43.337Z
+- by: owner
+- rule: The third game goes back to its research stage and its mechanic stage, done again on his words of 2026-12-12 about its thin mechanics, and every stage after them follows.
+- quote: Go ahead and take it back to the research and mechanic design stages.
+- mark: direction, kept
+
+## LN188
+
+- at: 2026-12-12T17:49:32.230Z
+- by: maintainer
+- rule: For research done again, on rows LN170 to LN180. (1) Keep the theme's research: LN177 and LN178 ask for research the first rounds did not do, so this round adds to the theme's files and rewrites none that its words do not touch. (2) The count LN178 asks for is being made now by another run, two independent counts and a referee, and lands at docs/yard/research/reference-mechanic-share.md in the trunk's checkout (uncommitted until its check is done; a section 'Checked' at its end says it is finished). Do not count it a second time: read it when it is there, and where it is not there yet, do the rest first and say in the result that it was not in hand. (3) What this round researches, each from the reference games' own pages and rules, with the pages named: (a) how deckbuilders build depth on one core mechanic: for the three the row names (poison, shivs, exhaust) and two more of your choosing from other games, the parts a deck on it is made of (what makes it, what scales it, what converts it, what protects it, what cashes it in) and which relics change how it plays; (b) mechanics of a kind with this game's pen in reference games (a thing brought to a threshold and then taken out of the fight or turned: capture, charm, stun-to-kill, marks that pay at a count), and what each game hangs on it; (c) how reference games price waiting: what stops a player who has made themselves safe from taking as long as they like (foes that grow, a clock, a cost that rises, a hand that clogs), with what the players of those games say of each, for row LN180; (d) how many counts a reference character's fight keeps on the screen at once and how a new player learns each, for rows LN172 and LN174. Each ends in what it means for a mechanic of this game's theme, as questions the mechanic stage answers, not as a design. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T1
+
+## LN189
+
+- at: 2026-12-12T18:14:53.783Z
+- by: maintainer
+- rule: The count rows LN177 and LN178 ask for is made: docs/yard/research/reference-mechanic-share.md (two counts, a referee, a check; its section 9.1 is this game as built). What it found, for the mechanic drafted fresh. (1) By share of the pool this game is not under the reference: bars and Fright each hold 34% of its 32 card kinds, Hype 19%, the days 12.5%, the pot 9%, against 6.7% to 14.7% for the three reference mechanics the rows name. What is thin is the count and the parts: five counts share 32 cards, so the pot has 3 cards, the days 4 and Hype 6, each with one trophy; no card reads the bars (nothing pays them); no card turns bars or Fright into another count; Hype is cashed in by its own three cards alone, with no rule that reads it. (2) What makes the reference's mechanics deep is their parts, not their share (the note's section 6): several makers, each in a different shape (once, spread, every turn, from attacks, on a death); one multiplier that multiplies all of them; a card that cashes the count in; relics that each change which maker is best; and, for the deepest, a count many other cards already read (a Shiv is a card played and an Attack played) or a price ordinary cards pay (Exhaust). (3) So a draft is read by this, beside rows LN172, LN174 and LN180: how many counts it keeps (the reference's characters keep one or two core mechanics, and one count done whole reads deeper than five done thin); for each count, its makers by shape, its multiplier, its converter, its cash-in and its trophies, by name; which ordinary cards feed it as a price; and the pool size it is written for, with section 8's floors applied at that size. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: T3
+
+## LN192
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.
+- quote: The story is basically okay and style and aesthetics, I think, are fine so that does not need to be changed.
+- mark: verdict, kept
+- placed: T2
+
+## LN193
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's visuals are to be redone fully 3D with the model he names for it (Astra), so this run's picture stages make no new flat pictures for it.
+- quote: I would like the visuals redone to be fully 3D. This is something where I'm going to use Astra because it's much better at this.
+- mark: direction, kept
+- placed: T7
+
+## LN194
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: Whatever the third game's mechanic becomes, putting things into boxes stays in it, with or without bars, and at the least a thing that is beaten goes into a box.
+- quote: I do want the mechanic of putting things into boxes to continue. That does not have to be through bars or it could be through bars, changed in a certain way.
+- mark: direction, kept
+- placed: T3
+
+## LN195
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is.
+- quote: It ends up being just a very traditional basic bitch roguelike so it is possible to change the mechanics without changing the rest of the game.
+- mark: guideline, loose
+- placed: T3
+
+## LN196
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's last boss, met when Acts 2 and 3 are built, is the enemy of 'There Is No Antimemetics Division'.
+- quote: for Act 2 and 3, I want the final boss to be the enemy from "There is no Antimemetics Division."
+- mark: direction, kept
+- placed: T2
+
+## LN197
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game ends with the last boss beaten in a real fight and overwhelmed by being put on video, which forces it to use its antimemetic property on everyone watching at once.
+- quote: you basically overwhelm it by forcing it to use its antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it obviously
+- mark: direction, kept
+- placed: T2
+
+## LN198
+
+- at: 2026-12-12T21:10:55.083Z
+- by: maintainer
+- rule: The story and the style stand as built (LN192): this following round changes only what the research done again makes false, and adds what LN196 and LN197 ask, the last boss of the whole game and the ending. The last boss is SCP-3125 as the SCP wiki's own pages write it (the Antimemetics Division tales by qntm, CC BY-SA 3.0): take names and facts from the wiki's text, never from the 2025 book edition, and add its credit to the game's credits list. It ends Act 3 and Act 2 may lead up to it; Act 1's villain and outline stay. The ending: it is beaten in a real fight, and the close is the Beast putting it on video, so that it must work its antimemetic property on everyone watching at once and is overwhelmed. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T2
+
+## LN199
+
+- at: 2026-12-12T21:10:56.795Z
+- by: maintainer
+- rule: Rows LN194 and LN195 bound the fresh drafts: putting things into boxes stays in the mechanic, bars may stay, change or go, and the plain form (a beaten thing goes into a box) is a floor a draft may fall back to, not the target: rows LN170 to LN180 and LN189 still ask for a core mechanic with depth and many cards acting on it. The story, the style and the look are not this stage's to change (LN192), so a draft says what of them it relies on and changes none. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN200
+
+- at: 2026-12-12T21:10:58.286Z
+- by: maintainer
+- rule: Row LN193: the third game's pictures are to be redone fully 3D with another model, outside this run. This stage makes no new flat pictures and runs no art batch for the game: it builds the new mechanic into the screen with the pictures it has, and where a new thing needs a picture it files an ask naming it and uses the nearest existing one. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN201
+
+- at: 2026-12-13T01:17:44.818Z
+- by: maintainer
+- rule: The referee of round 4 found two contract paths that do not fit (G1, G2) and ten findings it calls tuning (T1 to T10 in results/T3/r4/p0/referee.md). Three of the ten contradict rows placed at this stage and are mended in the document at their cause in this round, not carried: T2 (A Prize Nobody Asked For is a safe place to wait; LN179, LN180), T8 (a deck with nothing loud can neither cage nor lose; LN154), T7 (Loud played this turn is a count the fight keeps and the screen's list lacks; LN172). T1 is the round's main work beside them: a route deck that clears fewer acts than a plain deck of its size means building toward the core mechanic is punished, which rows LN170 and LN176 rule out; find the cause (the health a route deck loses in ordinary rooms is named in the document's own open list) and mend the rules or the cards until each route reads above the plain deck over an act with health carried, on dev and confirm seeds. T3, T4, T5 and T9 are each a card or rule that pays without a price (LN139, LN141, L76): price each by what holding it costs, or say with a reading why it stands. T6 and T10 are carried to T5 with their forks. The cage's rules that answer the tally, the pot and the held door stand (LN85). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN202
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: Every game is heard when played, with an ambient soundtrack under its pages.
+- quote: we should have audio for all the games, by the way: ambient soundtracks.
+- mark: guideline, loose
+- placed: G5
+
+## LN203
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: Some of the third game's rooms show fallen D-class personnel, scientists and soldiers on the floor, mostly in the run's first rooms and now and then later.
+- quote: On the floor in occasional Beast rooms, you can see fallen D-class personnel, scientists, soldiers, mostly just at the beginning but occasionally later on.
+- mark: direction, kept
+- placed: T7
+
+## LN204
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: The third game's Site looks a little battle-damaged, as a place the loose things have killed their way through.
+- quote: The facility should look a little bit battle-damaged because these monsters have been murdering their way through everyone.
+- mark: direction, kept
+- placed: T7
+
+## LN205
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: Hovering a fallen person in the third game shows that person's viewer status: how many of the Beast's videos they liked and whether they were a subscriber.
+- quote: Every time you hover over a body, it will tell you their status, their viewer status: how many of your videos they liked and whether they were a subscriber or not.
+- mark: direction, kept
+- placed: T7
+
+## LN206
+
+- at: 2026-12-13T01:20:07.078Z
+- by: owner
+- rule: The third game's fallen staff and their viewer status change nothing in play: they are an extra that builds out the lore.
+- quote: This serves no gameplay purpose. It's simply an extra.
+- mark: direction, kept
+- placed: T7
+
+## LN207
+
+- at: 2026-12-13T01:20:07.078Z
+- by: owner
+- rule: No text a player reads says that the fallen staff or their viewer status serve no purpose in play.
+- quote: Don't fucking say it serves no gameplay purpose
+- mark: direction, kept
+- placed: T7
+
+## LN208
+
+- at: 2026-12-13T01:20:26.180Z
+- by: maintainer
+- rule: Rows LN203 to LN207: some rooms show fallen staff on the floor (D-class, scientists, soldiers), most in the run's first rooms and now and then later, and the Site looks a little battle-damaged. Each body is a thing on the stage a pointer can rest on, with a tooltip of the person's viewer status: how many of the Beast's videos they liked, and whether they were a subscriber. It is dress and lore: no rule, card, count or check of play reads it, it is no count of the fight (LN172 does not hold it to an explanation by play), and no text a player reads says it does nothing. The game's data says which rooms hold whom and each person's two facts; the page draws them from that. Their pictures and the damage belong to the 3D redo (LN193): list each for it, and stand each in with the nearest picture the game has. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN229
+
+- at: 2026-12-13T06:23:11.356Z
+- by: maintainer
+- rule: Each module declares every count it shows in counts (core CountDef) with the plan's sentence, its claims and its core mechanic, and each module's run close reads a lost fight's state, as it now runs on a loss; the words state statusCounts for a state with no count and for a hit bonus, healthLost for what a thing loses, toldBy 'hero' and unknownHolds (harness HV-b 99332b64c, 1ce2555e2; HV-c a34a022bf, b9bf1817b).
+- placed: T4
+
+## LN230
+
+- at: 2026-12-13T06:23:11.913Z
+- by: maintainer
+- rule: The client gives words.credits with the bible's credits/entries/scp-3125 line as written, which page.credits-shown gates at T7, words.hard from the template's hardLine, a rarityRoom for its rarity tag, DressItem.tip on its bar's counts and data-tip-clear on the counts a card changes (harness HV-c cce8a0d78, 95176e649, 6643029c5).
+- placed: T7
+
+## LN231
+
+- at: 2026-12-13T06:23:12.427Z
+- by: maintainer
+- rule: The wiki data gives credits, the client's own list, which page.credits-shown gates at W1 (harness HV-c cce8a0d78).
+- placed: W1
+
+## LN232
+
+- at: 2026-12-13T06:23:12.950Z
+- by: maintainer
+- rule: The mechanic's document was drafted before the harness read counts, so this stage first writes, for each count a fight will show, the sentence a player would say of it, what raises and lowers it and what it does, and for each core mechanic the counts it is made of, and each module then declares them in counts (core CountDef); T5 reads them in play (content.counts-explained, content.count-twice, fights.safe-wait, and the first-time player's soft locks in fights.every-fight-ends) and A3 each core mechanic's share of the pool (content.core-share) (harness HV-b 99332b64c, 740dc78a3). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T4
+
+## LN246
+
+- at: 2026-12-13T06:23:31.716Z
+- by: maintainer
+- rule: The Beast is one of the three games named in LN240: its card selection is broad (LN233, LN236), each card is there for how it works with the others as the harness's players measure it, together against apart (LN237), most synergies are named on no card (LN238), and winning runs end on decks of several kinds (LN235). The mechanic's document sizes the pool at about 54 cards and 15 trophies; that is the floor for this stage's module, not the game's pool, which A3 takes well past it. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T4
+
+## LN247
+
+- at: 2026-12-13T06:23:32.247Z
+- by: maintainer
+- rule: The Beast is one of the three games named in LN240: its card selection is broad (LN233, LN236), each card is there for how it works with the others as the harness's players measure it, together against apart (LN237), most synergies are named on no card (LN238), and winning runs end on decks of several kinds (LN235). The mechanic's document sizes the pool at about 54 cards and 15 trophies; that is the floor for this stage's module, not the game's pool, which A3 takes well past it. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN248
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: G3 (T3 r5 referee, results/T3/r5/p0/referee.md): a door shut in the middle of a turn (Slam the Door, A Hundred Days) that takes the room's last thing wins the fight at once in core, so no turn end runs and the dare never hears that door; a player who meets a dare by slamming the door on the room's last things is billed the forfeit. Say in 13.2 and 13.5 that the cage tells such a door to the dare before the fight closes, add it as a fifth path of 13.4, add a ninth fight to promise 19 (a slammed door that ends the fight), and say which door judges when two doors shut in one turn; build it in the module with those tests.
+- placed: T4
+
+## LN249
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T7 (T3 r5 referee): write the rules the document does not say before building them: whether A Hundred Days' cell takes the bars (the simulation leaves them standing); what Slam the Door does on an empty cage and whether such a door judges a dare; who writes the Counting Man's count on a move he loses to a prize (core's hesitate skips his whole effect, his count's operation with it; 13.1 names the writer); and whether Last One In is aimed by the player or picked by the module.
+- placed: T4
+
+## LN250
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T1 (T3 r5 referee): each route's lead over plain decks is one card that draws a card (Turn It Up, Encore), not the route; with that draw taken away the Show reads level with plain decks. Find on the real engine what the route itself is worth, and price the drawn card so the route carries the deck.
+- placed: T5
+
+## LN251
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T2 (T3 r5 referee): A Hundred Days, the owner's example card, moved to the hardest pusher in the cage, is worth less than Steel Bars at a boss. It should be worth its place; find why it is not before changing its number.
+- placed: T5
+
+## LN252
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T3 (T3 r5 referee): no deck built of the bars' cards or of the crowd's cards clears an act; each family should earn a deck of its own or bridge into the routes that do.
+- placed: T5
+
+## LN253
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T4 (T3 r5 referee): Take Cover carries every act's deck (the Show clears 17 acts of 40 with its second Take Cover, 5 with Steel Bars in its place, 2 with a blank). Block costs only its place while the act's price is health: price it by what holding it costs, never by a cap.
+- placed: T5
+
+## LN254
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T5 (T3 r5 referee, LN180): a slow line in an ordinary room pays a steady price, not a rising one; no slow line beats a boss or clears an act, but in a room nothing rises. fights.safe-wait now reads this at the gate.
+- placed: T5
+
+## LN255
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T6 (T3 r5 referee): six of the starter's ten cards can never be taken out (Put Up Bars, Duck, Hello, Everybody! are kept by kind), so the remover thins only the four Surprise!. Weigh keeping one copy of each.
+- placed: T5
+
+## LN256
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T3 (T3 r5 referee): the bars' and the crowd's card families did not earn a deck of their own on paper; the pool gives each family its makers, payoffs and bridges, and measures that a deck of each clears acts.
+- placed: A3
+
+## LN293
+
+- at: 2026-12-13T15:44:12.544Z
+- by: maintainer
+- rule: The trunk's reference player now plays a boss's fight by a search over the next four turns (the sim's expert, --boss-c3 4,6,4, c69ec3dc5), and a rollout's fight that cannot end is cut at 100 turns, so the measures of the cage read at T5 were read on a weaker player at the bosses and are read again on this one.
+- placed: A2
+
+## LN354
+
+- at: 2026-12-13T22:10:30.689Z
+- by: maintainer
+- rule: The dares' claims add { move: "pays", when: "turn-end" } beside the forfeit, the cage's push and bars state empties "turn-end", and the cage's value drops its terms for a hand or a mid-turn cage, which no leaf reads (the search reads a module's value after the turn's end and the foes' turn); the big noise, shown in 15 of the 31 fights it stands in, is the game's to mend: it stands beside a reader the cage cannot afford to play (harness HW-b e33ac7886, 27402b7c5, 27452b443).
+- placed: T5
+
+## LN356
+
+- at: 2026-12-13T22:11:16.539Z
+- by: maintainer
+- rule: The client's credit of the bible's SCP-3125 line adds 'What the game makes from it is shared under the same licence.', which page.credits-shown now gates, and the words state exhaust 'Used up' (harness HW-c 4d307b81f, 39585e384).
+- placed: T7
+
+## LN364
+
+- at: 2026-12-13T22:37:54.795Z
+- by: maintainer
+- rule: Measured for rows LN333, LN334 and LN340 (yard/notes/pool-seen/status.md): this build's 49 cards over one act show a given common, uncommon and rare in 61, 36 and 16 percent of runs, wide enough for one act, to be read again when the later acts add their offers; and the opening offers the same 3 relics in every run, so the opening draws its relics from a longer list.
+- placed: A3
+
+## LN367
+
+- at: 2026-12-14T02:22:35.007Z
+- by: maintainer
+- rule: Take the code-built 3D cast and Site from Codex's pinned Beast (client/skin/{world,cast,theatre} at d6710594b, the shell's cinema route now on the trunk) as the cage's stage renderer instead of new flat pictures (LN193); what to carry is listed in yard/notes/combo-plan.md.
+- placed: T7

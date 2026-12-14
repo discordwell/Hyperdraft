@@ -10,8 +10,8 @@ DIR is the game's research folder (`docs/yard/<game>/research`), which holds bel
 
 lint   Every belongs/*.json to the research's shape: its keys and types, its unit named as its file, each row's id
        "<unit>-<n>" and unique across the files, each kind one of the list's, each "why" tagged. Each match string is
-       lower-case, trimmed, held by one owner only (compared as `check` reads it), and never one of the game's own
-       words; a mechanic row has none. The game's own words are belongs/own.txt's lines, if the game has that file
+       lower-case, trimmed, held by one row only (compared as `check` reads it), and never one of the game's own
+       words; a mechanic row has none. A work (a row's name) is held under one owner string only. The game's own words are belongs/own.txt's lines, if the game has that file
        (one word or phrase a line; a line starting "#" is a comment, for the dated note that says whose word it is).
        Prints <file>: <row id>: <problem>; exits 1 on any.
 table  research.md's "Belongs to one work" table, as Markdown: rows grouped by owner, then by kind.
@@ -24,7 +24,15 @@ check  Every match string found in the files, outside References and "Belongs to
        game: its bible, pack, wiki and client), each read as one run of text; with --json the hits are one JSON list
        of {"where", "id", "name", "owner", "instead"}.
 
-table and check refuse (exit 2) while lint lists anything.
+       Two rules of the research contract are lint's too, and listed apart, after the shape: each owner is in one of
+       shape B's forms (OWNER_FORMS: "a video game (<title>)", "a film (<title>, <year>)", "a song (<title>,
+       <performer>)", ...; ask T1-lint-owner), and no one-word match string is a word of the dictionary
+       ($YARD_DICT, else /usr/share/dict/words), its plural, past or -ing form included, unless the row's "common"
+       says why that word is kept as its work's (ask T1-lint-common-word: "train" on a train game's list hits the
+       game's own words).
+
+table and check refuse (exit 2) while lint lists a problem of the shape; the two rules do not stop them, since a list a
+later stage reads is not made wrong by an owner's wording (a game past its research keeps its list readable).
 
 Promoted from the third game's research tools (ask T1-tools, 2026-12-10). The hero's own word, which that game's
 lint refused by a constant, is now the game's data in belongs/own.txt: the harness names no game.
@@ -33,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -43,8 +52,16 @@ from readers import TAG
 
 OWN = "own.txt"
 KINDS = ("name", "person", "character", "creature", "place", "brand", "logo", "look", "texture", "interface", "sound", "phrase", "mechanic")
-KEYS = {"id": str, "name": str, "kind": str, "owner": str, "match": list, "look": str, "instead": str, "why": str}
-OPTIONAL = {"look"}
+KEYS = {"id": str, "name": str, "kind": str, "owner": str, "match": list, "look": str, "instead": str, "why": str, "common": str}
+OPTIONAL = {"look", "common"}
+# Shape B's owner forms, each with what its parentheses hold: a title or a name, or a title and a second field.
+OWNER_FORMS = {
+    "a video game": ("title",), "a board game": ("title",), "a television series": ("title",), "a film": ("title", "year"),
+    "a song": ("title", "performer"), "a book": ("title", "author"), "a short story": ("title", "author"),
+    "a comic": ("title", "publisher"), "a company": ("company",), "a person": ("name",), "an organisation": ("name",),
+    "a site": ("name",), "this yard's game": ("title",),
+}
+DICTIONARY = "/usr/share/dict/words"
 _HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 _FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 _SKIPPED = ("references", "belongs to one")
@@ -69,6 +86,71 @@ class Row:
     why: str
 
 
+def owner_problem(owner: str) -> str | None:
+    """Why an owner is off shape B's forms, or None. Its parentheses may hold parentheses of their own."""
+    m = re.fullmatch(r"(.+?) \((.+)\)", owner.strip())
+    form = OWNER_FORMS.get(m.group(1)) if m else None
+    if m is None or form is None:
+        return f"owner {owner!r} is in none of shape B's forms ({'; '.join(f'{k} ({', '.join(v)})' for k, v in OWNER_FORMS.items())})"
+    inner = m.group(2)
+    depth = 0
+    for c in inner:
+        depth += {"(": 1, ")": -1}.get(c, 0)
+        if depth < 0:
+            return f"owner {owner!r}: its parentheses do not pair"
+    if depth != 0:
+        return f"owner {owner!r}: its parentheses do not pair"
+    if len(form) == 2:
+        parts = inner.rsplit(", ", 1)
+        if len(parts) < 2 or not parts[0].strip() or not parts[1].strip():
+            return f"owner {owner!r}: {m.group(1)} takes ({form[0]}, {form[1]})"
+        if form[1] == "year" and not re.fullmatch(r"\d{4}", parts[1].strip()):
+            return f"owner {owner!r}: a film's second field is its year"
+    return None
+
+
+_words_cache: dict[str, frozenset[str] | None] = {}
+
+
+def dictionary() -> frozenset[str] | None:
+    """The dictionary's common words (its lower-case entries), or None where there is none."""
+    path = os.environ.get("YARD_DICT") or DICTIONARY
+    if path not in _words_cache:
+        try:
+            _words_cache[path] = frozenset(w.strip() for w in Path(path).read_text(encoding="utf-8", errors="replace").splitlines() if w.strip() and w.strip().islower())
+        except OSError:
+            _words_cache[path] = None
+    return _words_cache[path]
+
+
+def forms(word: str) -> set[str]:
+    """A word and the words it may be a plural, past or -ing form of."""
+    out = {word}
+    for end, base in (("ies", "y"), ("es", ""), ("s", ""), ("ed", ""), ("ed", "e"), ("d", ""), ("ing", ""), ("ing", "e"), ("men", "man"), ("'s", "")):
+        if word.endswith(end) and len(word) > len(end) + 2:
+            out.add(word[: -len(end)] + base)
+    return out
+
+
+def rules(rows: list[Row], items: dict[str, dict]) -> list[str]:
+    """The research contract's two rules lint lists apart from the shape: owners in shape B's forms, and no one-word
+    match string a common word unless the row says why it is kept."""
+    out = []
+    words = dictionary()
+    if words is None:
+        out.append(f"belongs: no dictionary at ${'{'}YARD_DICT{'}'} or {DICTIONARY}, so no match string was read for a common word")
+    for r in rows:
+        if (why := owner_problem(r.owner)) is not None:
+            out.append(f"{r.file}: {r.id}: {why}")
+        if words is None or str(items.get(r.id, {}).get("common", "")).strip():
+            continue
+        for s in r.match:
+            n = normalise(s)
+            if " " not in n and n.isalpha() and (hit := sorted(forms(n) & words, key=lambda w: (w != n, w))):
+                out.append(f"{r.file}: {r.id}: match {s!r} is a common word alone ({hit[0]}, the dictionary's): match the work's phrase, or say in the row's common why this word is the work's")
+    return out
+
+
 def own_words(folder: Path) -> set[str]:
     """The game's own words, read as `check` reads text: belongs/own.txt's lines, comments and blank lines left out."""
     path = folder / "belongs" / OWN
@@ -78,8 +160,8 @@ def own_words(folder: Path) -> set[str]:
     return {n for line in lines if line.strip() and not line.lstrip().startswith("#") and (n := normalise(line))}
 
 
-def load(folder: Path) -> tuple[list[Row], list[str]]:
-    """Every row of belongs/*.json, and every problem lint lists."""
+def load(folder: Path, raw: dict[str, dict] | None = None) -> tuple[list[Row], list[str]]:
+    """Every row of belongs/*.json, and every problem of its shape lint lists; `raw` gathers each row as written."""
     files = sorted((folder / "belongs").glob("*.json"))
     own = own_words(folder)
     rows: list[Row] = []
@@ -108,6 +190,8 @@ def load(folder: Path) -> tuple[list[Row], list[str]]:
             row_problems = _shape(item, str(unit), own)
             problems += [f"{where}: {p}" for p in row_problems]
             if not row_problems:
+                if raw is not None:
+                    raw[item["id"]] = item
                 rows.append(Row(name, item["id"], item["name"], item["kind"], item["owner"], tuple(item["match"]),
                                 item.get("look", ""), item["instead"], item["why"]))
     problems += _across(rows)
@@ -127,6 +211,8 @@ def _shape(item, unit: str, own: set[str]) -> list[str]:
     if item["kind"] not in KINDS:
         out.append(f"kind {item['kind']!r} is not one of shape B's")
     out += [f"{k} is empty" for k in ("name", "owner", "why") if not item[k].strip()]
+    if "common" in item and not item["common"].strip():
+        out.append("common is empty: say why a common word is the work's, or leave the key out")
     if item["why"].strip() and not TAG.search(item["why"]):
         out.append("why carries no tag")
     if item["kind"] == "mechanic" and item["match"]:
@@ -164,6 +250,25 @@ def _across(rows: list[Row]) -> list[str]:
         if len(held) > 1:
             named = "; ".join(f"{owner} ({', '.join(by)})" for owner, by in held.items())
             out.append(f"belongs: match {s!r} is held by {len(held)} owners: {named}")
+        else:
+            # One owner's match string in two rows (ask T1-belongs-owner, 2026-12-12): a string another row holds is
+            # not added again.
+            by = next(iter(held.values()))
+            if len(by) > 1:
+                out.append(f"belongs: match {s!r} is held by {len(by)} rows of one owner: {', '.join(by)}")
+    # One work under two owner strings (the same ask): a work keeps its owner string exactly, so a copy of a row with
+    # " Inc." added to its owner is the same thing listed twice. Two owners of one name whose strings read alike, the one
+    # the other with words added, are one; a company and a game that share a name are two.
+    works: dict[str, dict[str, list[str]]] = {}
+    for r in rows:
+        works.setdefault(normalise(r.name), {}).setdefault(r.owner, []).append(r.id)
+    for name, held in works.items():
+        owners = sorted(held, key=lambda o: len(normalise(o)))
+        for i, a in enumerate(owners):
+            for b in owners[i + 1 :]:
+                na, nb = normalise(a), normalise(b)
+                if nb == na or nb.startswith(f"{na} "):
+                    out.append(f"belongs: the work {name!r} is held under two owner strings: {a!r} ({', '.join(held[a])}) and {b!r} ({', '.join(held[b])})")
     return out
 
 
@@ -295,12 +400,13 @@ def main(argv: list[str]) -> int:
     if not (args.dir / "belongs").is_dir():
         print(f"belongs.py: no belongs folder in {args.dir}", file=sys.stderr)
         return 2
-    rows, problems = load(args.dir)
+    raw: dict[str, dict] = {}
+    rows, problems = load(args.dir, raw)
     if args.command == "lint":
-        for line in problems:
+        for line in problems + rules(rows, raw):
             print(line)
         print(f"belongs.py: {len(list((args.dir / 'belongs').glob('*.json')))} files, {len(rows)} rows read", file=sys.stderr)
-        return 1 if problems else 0
+        return 1 if problems or rules(rows, raw) else 0
     if problems:
         print(f"belongs.py: lint lists {len(problems)} problems; run belongs.py lint first", file=sys.stderr)
         for line in problems[:5]:

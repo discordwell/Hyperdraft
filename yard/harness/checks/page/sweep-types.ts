@@ -10,6 +10,12 @@ export type SweepAt = { readonly place: string; readonly kind: string; readonly 
 export type RenderFault = SweepAt & { readonly fault: "threw" | "blank" | "card not drawn"; readonly message: string };
 export type SaysFault = SweepAt & { readonly claim: Says; readonly on: string; readonly message: string };
 
+/**
+ * A control a scripted frame's page draws whose action changes what the facts give (a number of `truth`, a thing's place
+ * in `where`), with no claim on the page naming that action (ask A1-says-unclaimed): what it changes, unsaid.
+ */
+export type Unclaimed = { readonly frame: string; readonly key: string; readonly name: string; readonly changes: readonly string[] };
+
 export type SweepOut = {
   /** Why the sweep reached no page of the game, or null. */
   readonly blind: string | null;
@@ -21,6 +27,8 @@ export type SweepOut = {
   /** Claims read on the pages, held to the step, and left unread (a thing or a number the facts do not give, an action not open). */
   readonly claims: { readonly read: number; readonly held: number; readonly unread: number; readonly unreadWhy: readonly string[] };
   readonly says: readonly SaysFault[];
+  /** Controls of the scripted frames' pages whose action changes what the facts give, which no claim on the page names. */
+  readonly unclaimed: readonly Unclaimed[];
   /** Each card kind as the pages draw it (WHY.md ask 9): its words' opening, its glyphs on the board, and its fate. */
   readonly seen: readonly KindSeen[];
 };

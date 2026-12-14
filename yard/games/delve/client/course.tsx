@@ -31,7 +31,8 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Place, Scale } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
+import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
+import { Peekable } from "./peek.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -99,13 +100,17 @@ function Block(props: {
   const card = standing?.card ?? null;
   // What it does, at the tier the row raises it to this Work, as a laid card's face says it (looker-rules 5: a forged
   // wall behind a Cairn said it gains 8 where the Work mends it 12).
-  const does = standing === undefined || s === null ? null : props.firesAt === null ? standing.text : faceOf(standing, s.uid, props.o.inner, undefined, props.firesAt).said.line;
+  // A thing built on a block is no card a right-click opens: its words say nothing of a peek.
+  const does = standing === undefined || s === null ? null : props.firesAt === null ? standing.text : withoutPeek(faceOf(standing, s.uid, props.o.inner, undefined, props.firesAt).said.line);
   const rest = blockWords(b, course, does, props.floor);
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise, props.closes)}` };
   const tip = useTip(words, { focusable: false });
+  // A block that shows something to read (the seam's face with its ore and rings, a thing built, frost) is one a peek
+  // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
+  const shows = b.face || s !== null || b.rime || props.noise !== null;
   return (
-    <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       <Drawing drawn={look.block({ place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {/* The noise heard, a part ring included where a ring makes one and a half (ask T5-ring-half). */}
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
@@ -167,14 +172,20 @@ function SeamChip(props: { readonly course: CourseView; readonly cover?: { reado
   const { seam } = props.course;
   const c = props.cover ?? null;
   const title = `${seam.ore} ${tierName(seam.metal)} ore`;
-  if (c !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${title}, covered`, line: coverWords(c.name, c.now) }} />;
+  // With Names on, the chip and its name stand on a plate of the tooltip's inks: "Seam" lay half on the seam block's pale
+  // top, white on it at 1.9:1 (G2 r2, looker-screen 8).
+  const plate = useSnap().shell.settings.labels ? { style: NAMED_CHIP } : {};
+  if (c !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${title}, covered`, line: coverWords(c.name, c.now) }} {...plate} />;
   // The card laid on the face never fires when the fight ends first: the seam keeps its ore (T7 r3 fixer, 2026-12-09, looker-rules 2).
-  if (props.unfired === true) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: UNFIRED_FACE }} />;
+  if (props.unfired === true) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: UNFIRED_FACE }} {...plate} />;
   // A digging card laid here at a tier too soft for the seam hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1).
   const soft = props.soft ?? null;
-  if (soft !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: softWords(soft) }} />;
-  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} tip={{ title, line: `${faceWords(props.floor)} Ore is yours when the fight is won.` }} />;
+  if (soft !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: softWords(soft) }} {...plate} />;
+  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} tip={{ title, line: `${faceWords(props.floor)} Ore is yours when the fight is won.` }} {...plate} />;
 }
+
+/** A chip whose name Names prints under it, on a plate of the tooltip's inks, read on any ground under it. */
+export const NAMED_CHIP: CSSProperties = { background: "var(--tip)", color: "var(--on-tip)", borderRadius: 6, padding: "0 2px 2px" };
 
 /**
  * The seam's face in words: a Pick or a Mattock laid here digs, and below which tier it cannot (2.9), where the starter's
@@ -285,13 +296,15 @@ export function laidBox(cell: Pick<Rect, "w" | "h">, card: { readonly w: number 
 
 /**
  * A laid card's tooltip: its words, and a press takes it back. Laid on the face at a tier too soft for its seam, it says
- * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
+ * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore). How to see it
+ * raised (`PEEK_LINE`, a card with a next tier) comes last, after what a press does (G2).
  */
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipWords {
   if (said === null) return { title: "A laid card", line: "Press it to take it back." };
   const soft = faceSoft(o);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
-  return { title: said.title, line: `${said.line}${hits} Press it to take it back to your hand.` };
+  const bare = withoutPeek(said.line);
+  return { title: said.title, line: `${bare}${hits} Press it to take it back to your hand.${bare === said.line ? "" : ` ${PEEK_LINE}`}` };
 }
 
 /**
@@ -312,12 +325,15 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
   const tip = useTip(laidWords(o, laid.uid, faced?.said ?? null));
-  if (faced === null) return null;
+  if (faced === null || c === undefined) return null;
   const box = laidBox(r, props.l.card);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
       <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
-        <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
+        {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
+        <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
+          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
+        </Peekable>
       </span>
     </ActionButton>
   );
@@ -578,12 +594,29 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 export const workPressed = (): void => tips.clear();
 
 /** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
+/**
+ * Work's own look, a block of the voxel world (L61: the control a player touches most is drawn in the game's own
+ * character, and keeps its plain word): Wren's mustard face with the keyline round it, the block's deeper side under it,
+ * and the course's glyph beside the word. Regression (G2 r1 p1, looker-rules 10): Work was the same mustard button as
+ * Skip, Leave and Continue, larger and nothing else.
+ */
+export const WORK_LOOK: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  border: "var(--stroke) solid var(--game-ink-key)",
+  borderRadius: 6,
+  boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
+};
+
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" });
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)" }}>
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)", ...WORK_LOOK }}>
+      <Glyph name="work" size={Math.round(Math.min(34, props.l.work.h * 0.5))} />
       WORK
     </ActionButton>
   );

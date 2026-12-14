@@ -27,7 +27,7 @@ import { parseArgs } from "node:util";
 import { measuredInputs, parseAge, planFits, planFor, planLines, pruneBuilds, pruneByAge, pruneRounds, sweepTemp, volumeAt } from "../run/disk.ts";
 import { laneWorktree, readConfig, readRecord, topOf, yardDir } from "../run/lanes.ts";
 import { lanesOf } from "../run/lanes.ts";
-import { reapLeft, reapStage, startedDir } from "../run/reap.ts";
+import { PLAY_COPY, reapLeft, reapStage, startedDir } from "../run/reap.ts";
 
 export const about = "stage | left | tmp | output | disk: processes a stage left, leaked temp folders, sim output and builds by rule, the disk plan";
 
@@ -96,7 +96,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         ...(held?.since !== undefined ? { since: held.since } : {}),
         // Its stage end's and jobs' records, and the gate's and the loop's (stage.ts writes one file each).
         recorded: [startedDir(yardDir(repo), g, stage), ...["ending", "gating"].map((w) => join(yardDir(repo), w, g, `${stage.replace(":", "-")}.pid`))],
-        protect: [...(c.standing ?? ["wip_autobackup"]), "tools/play-server/serve.ts", "play-build"],
+        protect: [...(c.standing ?? ["wip_autobackup"]), ...PLAY_COPY],
         dryRun,
       });
       if (held === null) console.log(values["any-age"] === true ? `${g} ${stage} does not hold its lanes; counting what works in them at any age (--any-age)` : `${g} ${stage} does not hold its lanes; counting only what it recorded (--any-age counts every process in its lanes)`);

@@ -1,0 +1,44 @@
+
+import type { Slice } from "../../../packages/shell/src/game.ts";
+import type { Dug, Local, Shape } from "./engine.tsx";
+import { dugOf } from "./grid.tsx";
+
+const NONE: Local = { aim: null, dug: [], rest: null, scene: 0 };
+
+export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+
+function readDug(raw: unknown): Local | null {
+  if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { dug?: unknown }).dug)) return null;
+  const kinds = new Set(["fight", "find", "rest", "on"]);
+  const dug = ((raw as { dug: unknown[] }).dug).flatMap((d): Dug[] => {
+    const x = d as Partial<Dug>;
+    return typeof x.col === "number" && typeof x.what === "string" && kinds.has(x.what) ? [{ col: x.col, what: x.what }] : [];
+  });
+  return { ...NONE, dug };
+}
+
+export const slice: Slice<Shape> = {
+  init: () => NONE,
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, shell: i.shell }),
+  update: (local, msg) => {
+    switch (msg.t) {
+      case "aim":
+        return { ...local, aim: msg.card };
+      case "drop":
+        return { ...local, aim: null };
+      case "rested":
+        return { ...local, rest: { heal: msg.heal } };
+      case "scene":
+        return { ...local, scene: local.scene + 1 };
+    }
+  },
+  onStep: (step, local) => {
+    const legal = step.before.legal.map((l) => ({ key: l.key as never, action: l.action }));
+    const dug = dugOf(step.before, legal, step.key);
+    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0 };
+  },
+  onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
+  cancel,
+  kept: { write: (local) => ({ dug: local.dug }), read: readDug },
+};

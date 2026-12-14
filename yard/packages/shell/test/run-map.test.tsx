@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
-import { RunMap, mapLayout, stopLine } from "../src/ui/RunMap.tsx";
+import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
 import { newRun } from "./fixture/engine.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -107,6 +107,12 @@ describe("the map of branching paths", () => {
   // Regression (ask beast T7-stop-line, 2026-12-11): a stop's name ran into what it left behind in its tooltip line.
   it("says a stop's name and what it left behind as sentences of their own", () => {
     expect(stopLine({ name: "The Hall Monitor", been: "passed", left: { says: "Walked past. What was in it is loose up ahead now." } })).toBe("The Hall Monitor. Walked past. What was in it is loose up ahead now.");
+    // Ask beast T4-zero-pay (2026-12-13): a fight that pays no money said "0 prize money and a card".
+    const pays = (gold: number) => ({ gold, relic: false, card: true, takes: [] });
+    expect(stopSays({ says: "0 prize money and a card", pays: pays(0) })).toBe("a card");
+    expect(stopSays({ says: "0 prize money, a trophy and a card", pays: pays(0) })).toBe("a trophy and a card");
+    expect(stopSays({ says: "40 prize money and a card", pays: pays(40) })).toBe("40 prize money and a card");
+    expect(stopSays({ says: "a card" })).toBe("a card");
     expect(stopLine({ name: "Big Sal", been: "passed", left: { says: "Walked past: it waits at the last fight" } })).toBe("Big Sal. Walked past: it waits at the last fight.");
     expect(stopLine({ been: "taken" })).toBe("Done.");
   });
@@ -151,5 +157,43 @@ describe("the map of branching paths", () => {
     // A row and a place the game gives win over what the paths would lay out.
     const given = mapLayout({ ...MAP, stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, row: 0, col: 1 } : s.id === "b" ? { ...s, row: 0, col: 0 } : s)) });
     expect(given.get("b")!.x).toBeLessThan(given.get("a")!.x);
+  });
+});
+
+describe("the map's key, direction, plot and a game's own marks (asks G2-map-key-order, G2-map-key, G2-map-down, G2-plot-tip, A1-map-marks)", () => {
+  it("keeps the content's order of its kinds on every page of a run, whatever is passed", () => {
+    expect(keyKinds(MAP)).toEqual(["fight", "elite", "shop", "boss"]);
+    // Day 5: the fights and the elite walked past, as the second game's key reordered them to the end.
+    const later: MapFacts = { ...MAP, stops: MAP.stops.map((s) => (s.id === "a" || s.id === "c" ? { ...s, been: s.id === "a" ? "taken" : "passed" } : s)), at: "a" };
+    expect(keyKinds(later)).toEqual(["fight", "elite", "shop", "boss"]);
+  });
+
+  it("draws no key where the game asks none, each stop still saying its kind", () => {
+    const { store } = testStore();
+    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, legend: false }));
+    expect(html).not.toContain('data-region="map-key"');
+    expect(tagsWith(html, { "data-stop": "d", "data-tip": "Shop" })).toHaveLength(1);
+  });
+
+  it("lays an act out downward, its first row at the top, where the game digs down", () => {
+    expect(mapLayout(MAP, "down").get("a")!.y).toBe(0);
+    expect(mapLayout(MAP, "down").get("boss")!.y).toBe(1);
+    expect(mapLayout(MAP).get("a")!.y).toBe(1);
+  });
+
+  it("says on a stop ahead that a press marks it on the way planned", () => {
+    const { store } = testStore();
+    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
+    expect(tagsWith(html, { "data-stop": "c" })[0]).toContain(`data-tip-line="${PLOT_LINE.mark}"`);
+  });
+
+  it("draws a game's own mark under a stop, where mapGeometry says the stop stands", () => {
+    const { store } = testStore();
+    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, under: { c: createElement("span", null, "Harder: 3 ore") } }));
+    const g = mapGeometry(MAP, { w: 800, h: 600 });
+    const at = g.at("c");
+    const mark = tagsWith(html, { "data-under-of": "c" })[0]!;
+    expect(mark).toContain(`left:${at.x - g.stop}px`);
+    expect(html).toContain("Harder: 3 ore");
   });
 });

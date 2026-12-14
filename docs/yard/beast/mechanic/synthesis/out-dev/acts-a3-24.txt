@@ -1,0 +1,20 @@
+starter {"acts": 0, "of": 40, "fell": {"rats": 25, "guards": 11, "eyes": 2, "drain": 2}, "rooms": 107.0, "boss": 0, "boss_lost": null, "boss_turns": null}
+plain mix 24 {"acts": 0, "of": 40, "fell": {"boss": 34, "guards": 1, "eyes": 4, "rats": 1}, "rooms": 43.9, "boss": 0, "boss_lost": null, "boss_turns": null}
+plain draw 24 {"acts": 0, "of": 40, "fell": {"eyes": 7, "rats": 1, "boss": 32}, "rooms": 53.7, "boss": 0, "boss_lost": null, "boss_turns": null}
+plain fright 24 {"acts": 0, "of": 40, "fell": {"boss": 33, "guards": 2, "eyes": 3, "rats": 2}, "rooms": 51.4, "boss": 3, "boss_lost": 67.7, "boss_turns": 6.67}
+plain bars 24 {"acts": 0, "of": 40, "fell": {"boss": 37, "eyes": 3}, "rooms": 57.6, "boss": 0, "boss_lost": null, "boss_turns": null}
+plain cover 24 {"acts": 1, "of": 40, "fell": {"boss": 39}, "rooms": 33.6, "boss": 1, "boss_lost": 61, "boss_turns": 8}
+plain scares 24 {"acts": 0, "of": 40, "fell": {"boss": 39, "eyes": 1}, "rooms": 37.9, "boss": 1, "boss_lost": 68, "boss_turns": 8}
+plain aimed 24 {"acts": 0, "of": 40, "fell": {"boss": 38, "eyes": 2}, "rooms": 45.5, "boss": 2, "boss_lost": 52.5, "boss_turns": 7}
+crowd 24 {"acts": 0, "of": 40, "fell": {"drain": 23, "guards": 13, "rats": 2, "eyes": 1, "chairs": 1}, "rooms": 154.6, "boss": 0, "boss_lost": null, "boss_turns": null}
+crowd 24 alone {"acts": 0, "of": 40, "fell": {"eyes": 12, "boss": 22, "rats": 4, "guards": 2}, "rooms": 68.3, "boss": 0, "boss_lost": null, "boss_turns": null}
+crowd 24 swapped {"acts": 0, "of": 40, "fell": {"boss": 36, "eyes": 4}, "rooms": 56.4, "boss": 0, "boss_lost": null, "boss_turns": null}
+volume 24 {"acts": 7, "of": 40, "fell": {"boss": 33}, "rooms": 44.9, "boss": 21, "boss_lost": 57.6, "boss_turns": 6.76}
+volume 24 alone {"acts": 0, "of": 40, "fell": {"boss": 39, "eyes": 1}, "rooms": 42.3, "boss": 2, "boss_lost": 57.5, "boss_turns": 7}
+volume 24 swapped {"acts": 0, "of": 40, "fell": {"boss": 40}, "rooms": 44.0, "boss": 0, "boss_lost": null, "boss_turns": null}
+hype 24 {"acts": 4, "of": 40, "fell": {"boss": 36}, "rooms": 53.1, "boss": 26, "boss_lost": 52.4, "boss_turns": 5.96}
+hype 24 alone {"acts": 0, "of": 40, "fell": {"boss": 39, "eyes": 1}, "rooms": 43.8, "boss": 0, "boss_lost": null, "boss_turns": null}
+hype 24 swapped {"acts": 0, "of": 40, "fell": {"boss": 37, "eyes": 3}, "rooms": 49.5, "boss": 0, "boss_lost": null, "boss_turns": null}
+build 24 {"acts": 0, "of": 40, "fell": {"guards": 17, "drain": 6, "eyes": 7, "rats": 5, "chairs": 2, "boss": 3}, "rooms": 106.6, "boss": 0, "boss_lost": null, "boss_turns": null}
+build 24 alone {"acts": 0, "of": 40, "fell": {"boss": 24, "eyes": 11, "guards": 3, "rats": 2}, "rooms": 61.3, "boss": 0, "boss_lost": null, "boss_turns": null}
+build 24 swapped {"acts": 0, "of": 40, "fell": {"boss": 38, "eyes": 1, "rats": 1}, "rooms": 55.6, "boss": 0, "boss_lost": null, "boss_turns": null}

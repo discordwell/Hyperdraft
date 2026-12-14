@@ -50,7 +50,7 @@ const cast: Bible["cast"] = [
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
 
 const facts: Bible["facts"] = [
-  { id: "hook.night", says: "Every night things come up out of the ground to pull down what is built in the valley." },
+  { id: "hook.night", says: "Every night the King’s miners come up out of the ground to pull down what is built in the valley." },
   { id: "villain.wants", says: "The valley is the King's roof, and he wants nothing built on it." },
   { id: "boss-1.harm", says: "On the first night the Great Tor walked over Keld's cottage.", harm: { by: "boss-1", to: "smith" } },
   { id: "boss-1.tie", says: "The Great Tor is the King's.", tie: { from: "boss-1", to: "villain", how: "serves" } },
@@ -60,8 +60,8 @@ const facts: Bible["facts"] = [
   { id: "boss-2.tie", says: "The Mason is building that stair for the King.", tie: { from: "boss-2", to: "villain", how: "serves" } },
   { id: "boss-2.way", says: "The door at the foot of the stair is the only way into the King's country." },
   { id: "boss-2.harm", says: "The Mason took Marl down the stair.", harm: { by: "boss-2", to: "surveyor" } },
-  { id: "villain.harm", says: "The King's things came up through the open door and took the roof off the house.", harm: { by: "villain", to: "player" } },
-  { id: "villain.stakes", says: "The King will send his things up every night until nothing stands in the valley." },
+  { id: "villain.harm", says: "The King's miners came up through the open door and took the roof off the house.", harm: { by: "villain", to: "player" } },
+  { id: "villain.stakes", says: "The King will send his miners up every night until nothing stands in the valley." },
   { id: "kit.what", says: "The King does not fight alone: his keepers stand with him." },
   { id: "kit.fixed", says: "The keystone shuts the King's door." },
 ];
@@ -84,12 +84,12 @@ const act1: Scene[] = [
     lines: [
       n("That night the big rock on top of the hill gets up, and a king climbs out of the hole it was standing in."),
       say("villain", "You're building on my roof."),
-      n("His things come up out of the ground behind him and start down the hill toward your door."),
+      n("His miners come up out of the ground behind him and start down the hill toward your door."),
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
   { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
-    opening: n("Wolves come down off the hill ahead of his things, straight for your door."), close: n("The last of them runs back up the hill.") },
+    opening: n("Wolves come down off the hill ahead of his miners, straight for your door."), close: n("The last of them runs back up the hill.") },
   { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
     opening: n("The rocks in the meadow get up and walk toward your light."), close: n("They fall apart in front of your door.") },
   { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Under the Floor", fight: true, names: HOUSE,
@@ -252,7 +252,7 @@ const act2: Scene[] = [
   fight("a2.moss", 2, 2, "Glow Moss", n("Pale crawlers are grazing on a cave wall furred with glowing moss."), n("The moss glows on without them."),
     { names: HOUSE, optional: { name: "Scrape some off for the house", pays: [{ kind: "card" }] } }),
   // 7.4: the one piece of the kit an earlier act can carry in.
-  fight("a2.horn", 2, 3, "The Horn-blower", n("One of the King's horn-blowers has come up the stair to call more of his folk."), n("He drops his horn."),
+  fight("a2.horn", 2, 3, "The Horn-blower", n("One of the King's horn-blowers has come up the stair to call more of his miners."), n("He drops his horn."),
     { names: { people: ["villain"] }, optional: { name: "Take his horn", pays: [{ kind: "piece" }] } }),
   fight("a2.ravine", 2, 3, "The Ravine", n("Things are climbing out of a crack in the cave floor, deeper than your light."), n("They fall back into the dark."),
     { optional: { name: "Prop a bridge across", pays: [{ kind: "card" }] } }),
@@ -277,7 +277,7 @@ const act3: Scene[] = [
   {
     key: "a3.open", act: 3, day: 0, slot: "cutscene", title: "No Roof", names: { people: ["villain", "smith"], ...HOUSE }, states: ["villain.harm"],
     lines: [
-      n("That night his things came up through the open door."),
+      n("That night his miners came up through the open door."),
       n("By morning your house had no roof."),
       say("smith", "We held the cellar. Now go and get him."),
     ],
@@ -322,7 +322,7 @@ const act3: Scene[] = [
   // blows stay live whatever the kit holds (LN45, LN54).
   {
     key: "a3.boss", act: 3, day: 12, slot: "boss", title: "The King", fight: true, names: { people: ["villain"] }, states: ["villain.stakes"],
-    opening: n("The King stands in his hall and calls his folk up in rows in front of him."),
+    opening: n("The King stands in his hall and calls his miners up in rows in front of him."),
     lines: [
       say("villain", "Every night I'll come up, until there's nothing left on my roof."),
       say("player", "You took my roof. I'm shutting your door."),

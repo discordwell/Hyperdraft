@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/slag-run-hit-fracture.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nSteerworks: blue-grey slag and soot-black iron with white steam, cool blue-white furnace apertures. The slag throws a pale mineral-green reflection on undersides.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nOne isolated target from the Steerworks: match the battered pointed iron skip and slag from the reference. Show the very different aftermath of a jolt. Pitch the skip sharply back clockwise so the iron lip faces UP and the rear corner takes all of its weight. The slab has fallen clear of the skip and split into two enormous sections; put it visibly below and to the left. One brilliant malachite-green mineral vein on the new split face, ending in a small steamy pale edge. Wide full-object game sprite, cool materials and genuinely clear space around everything.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/slag-run-idle.png",
+   "sha256": "e35ab0b55a614c4157120c0ce926406cc2c843545eebce488b4bf5ac36606346"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "f3dc4c8af53dcd56f0c8357004ee701a85e3a28c1eec2d3eaab33307b945de44",
+ "generation_id": "c3795736-4eac-4ef7-816d-b4b39f72337b",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-27-58-01a26f28-d8eb-7810-921d-290d1733b986.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f28-d8eb-7810-921d-290d1733b986/exec-a780ecac-abce-4c54-93a3-40a249880797.png",
+ "wall_seconds": 59.9,
+ "tool_seconds": 42.5
+}

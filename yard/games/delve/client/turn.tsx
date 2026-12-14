@@ -46,13 +46,26 @@ function cardName(game: Game, inner: GameState, uid: number): string {
 /** Said when the pack refuses a row and gives no words of its own; the course always gives some. */
 const NO_ROOM = "That card can't go there.";
 
+/**
+ * A refusal as the page says it: the course's clause made a whole sentence, a capital first and a full stop last. The
+ * course words every refusal as a clause, as the engine does (the text game prints it after "cannot be done now:"), and
+ * the page drew it as it came, "block 3 is frozen" with no stop on the block's tooltip and in the refusal's line (ask
+ * A1-refusal-stop, T7 r9 looker-rules 7; the G2 fight unit, 2026-12-12).
+ */
+export function wholeSentence(clause: string): string {
+  const t = clause.trim();
+  if (t === "") return t;
+  const capital = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(capital) ? capital : `${capital}.`;
+}
+
 /** Where `uid` may be laid on each block, with the row as laid: the lay's key, or the course's words for why not. */
 function spotsOf(game: Game, inner: GameState, row: readonly Laid[], uid: number, len: number): Spot[] {
   return Array.from({ length: len }, (_, at): Spot => {
     const next = withCard(row, { uid, at });
     if (takes(game, inner, next)) return { key: KEY.lay(uid, at) };
     const r = step(game, inner, { t: "endTurn", payload: payloadOf(next) });
-    return { why: (!r.ok && r.rejected.reason === "illegal" && r.rejected.why) || NO_ROOM };
+    return { why: wholeSentence((!r.ok && r.rejected.reason === "illegal" && r.rejected.why) || NO_ROOM) };
   });
 }
 

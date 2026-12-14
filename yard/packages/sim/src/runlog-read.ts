@@ -149,7 +149,7 @@ export type ReadRun = {
 const withNamedTuning = (core as unknown as { readonly withNamedTuning?: (game: Game, name: string) => Game }).withNamedTuning;
 
 /** The game a log plays: its variant applied, then the named tuning it was played on, where this build has tunings. */
-function gameOfLog(base: Game, log: RunLog): Game {
+export function gameOfLog(base: Game, log: RunLog): Game {
   const game = gameForLog(base, log.header.variant);
   const tuning = tuningOfLog(log);
   return tuning === null || withNamedTuning === undefined ? game : withNamedTuning(game, tuning);

@@ -296,7 +296,43 @@ export function busyness(plates: readonly { readonly file: string; readonly edge
 }
 
 /** What the screens part reads of one composed screen: its width, its hues, its figure band, its share of strong colour. */
-export type ScreenFacts = { readonly file: string; readonly width: number; readonly hues: number; readonly edgeBand: number; readonly strong: number };
+export type ScreenFacts = {
+  readonly file: string;
+  readonly width: number;
+  readonly hues: number;
+  readonly edgeBand: number;
+  readonly strong: number;
+  /** The band in two parts at the figures' feet, where the screen's mask gives them (pixels.ts `ScreenMeasure.band`). */
+  readonly band?: { readonly feet: number; readonly figures: number; readonly under: number };
+  /** Mean CIELAB C*, the lead hue band and its share of the saturated pixels, where read (printed, deciding nothing). */
+  readonly chroma?: number;
+  readonly lead?: { readonly band: Band; readonly share: number };
+  /** The weakest figure outline's median difference across its edge, where the screen's mask gives its figures. */
+  readonly outline?: number;
+};
+
+/**
+ * A screen's readings as the style stage's judges rank drafts by them, deciding nothing (ask last-train
+ * T6-screen-readings: before a game has an accepted line the check printed none, and each seat ran screen.py by hand).
+ */
+export function screenReadings(s: ScreenFacts): string {
+  const parts = [
+    ...(s.chroma === undefined ? [] : [`chroma ${s.chroma.toFixed(1)}`]),
+    `strong colour ${pct(s.strong)}`,
+    ...(s.lead === undefined ? [] : [`led by ${s.lead.band} (${pct(s.lead.share)} of its strong colour)`]),
+    `${s.hues.toFixed(2)} hues`,
+    `figure band ${pct(s.edgeBand)} at ${s.width} wide${bandParts(s.band)}`,
+    ...(s.outline === undefined ? [] : [`weakest outline ${s.outline.toFixed(1)}`]),
+  ];
+  return `${s.file}: ${parts.join(", ")}`;
+}
+
+/** The band's two parts, in points, for a fault's words: where the figures stand, and under their feet. */
+export function bandParts(b: ScreenFacts["band"]): string {
+  if (b === undefined) return "";
+  const pts = (x: number) => (x * 100).toFixed(1);
+  return `: ${pts(b.figures)} points where the figures stand (rows 430 to ${b.feet}), ${pts(b.under)} under their feet (rows ${b.feet} to 880)`;
+}
 
 /** The screens line's words when the picked style records no floor of strong colour for its screens. */
 export const NO_STRONG_FLOOR = "records no floor of strong colour for its composed screens";
@@ -318,7 +354,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
       state: "undecided",
       examined: shots.length,
       line: `screens: ${shots.length} composed screens; no line: ${refs.game}'s references record no accepted composed screens (record.ts --screens): undecided`,
-      printed: [],
+      printed: shots.map(screenReadings),
       faults: [],
     };
   const floor = refs.picked?.screens;
@@ -327,7 +363,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
       state: "undecided",
       examined: shots.length,
       line: `screens: ${shots.length} composed screens, strong colour ${pct(Math.min(...shots.map((s) => s.strong)))} at the least; no line: ${refs.game}'s ${refs.picked === null ? "references record no picked style, so the style " : `picked style (${refs.picked.style}) `}${NO_STRONG_FLOOR} (record.ts --style-screens): undecided`,
-      printed: shots.map((s) => `${s.file}: strong colour ${pct(s.strong)}`),
+      printed: shots.map(screenReadings),
       faults: [],
     };
   const faults: { path: string; message: string }[] = [];
@@ -336,7 +372,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
     const at = a.edgeBandAt[String(s.width)];
     if (s.hues < a.hues) faults.push({ path: s.file, message: `holds ${s.hues.toFixed(2)} hues, under the accepted screens' least ${a.hues.toFixed(2)}` });
     if (at === undefined) faults.push({ path: s.file, message: `is read at ${s.width} wide, and the references hold the accepted screens' figure band only at ${a.widths.join(", ")} wide: record them at ${s.width} (record.ts --screens --widths)` });
-    else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted screens' ${pct(at)} at ${s.width} wide` });
+    else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted screens' ${pct(at)} at ${s.width} wide${bandParts(s.band)}` });
     if (s.strong < floor.strong) faults.push({ path: s.file, message: `strong colour ${pct(s.strong)} of the screen, under ${pct(floor.strong)}, the least of the picked style's own kept screens (${refs.picked!.style})` });
     printed.push(`${s.file}: ${s.hues.toFixed(2)} hues, figure band ${pct(s.edgeBand)} at ${s.width} wide${at === undefined ? "" : ` (line ${pct(at)})`}, strong colour ${pct(s.strong)}`);
   }
@@ -461,9 +497,9 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
   for (const w of wanted) {
     if (w.own.some((f) => files.has(f))) continue;
     const borrowed = w.borrows !== null && files.has(w.borrows) ? w.borrows : null;
-    if (w.need === "enemy" || w.need === "person") {
+    if (w.need === "enemy" || w.need === "person" || w.need === "piece") {
       faults.push({
-        path: `${w.need}/${w.id}${w.pose ? `/${w.pose}` : ""}`,
+        path: w.need === "piece" ? `card/${w.id}/${w.own[0]}` : `${w.need}/${w.id}${w.pose ? `/${w.pose}` : ""}`,
         message: borrowed !== null ? `has no picture of its own: it is shown with ${borrowed}, another's painting` : `has no picture: the client draws a stand-in${w.standin === null ? "" : ` (${w.standin})`} in code`,
       });
     } else if (w.need === "card" || w.need === "relic") drawn.push(`${w.need}/${w.id}`);
@@ -475,7 +511,7 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
   return {
     state,
     examined: wanted.length,
-    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies${poses > 0 ? ` in ${poses} poses` : ""}, ${count("person")} people, ${count("card")} cards, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
+    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies${poses > 0 ? ` in ${poses} poses` : ""}, ${count("person")} people, ${count("card")} cards${wanted.some((w) => w.need === "piece") ? ` and ${wanted.filter((w) => w.need === "piece").length} pieces of theirs` : ""}, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
     printed: drawn.length === 0 ? [] : [`drawn in code and listed: ${drawn.length} (${drawn.slice(0, 8).join(", ")}${drawn.length > 8 ? ", ..." : ""})`],
     faults,
     entries: drawn,

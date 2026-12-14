@@ -162,7 +162,9 @@ for (const size of SIZES)
       for (const f of fight)
         for (const [field, text] of Object.entries(f.values)) if (/^\s*0\b/.test(text)) expect(last.values[field], `${field} read 0 at ${Math.round(f.t)} ms`).toMatch(/^\s*0\b/);
 
-      const hero = (f: Frame) => f.probe?.figures.find((x) => x.id === "hero");
+      // The hero by its plate's owner (Plate.tsx `data-plate-owner`): a game names its figures as it likes.
+      const heroId = await page.evaluate(() => document.querySelector("[data-plate-owner=hero]")?.getAttribute("data-plate-of") ?? "hero");
+      const hero = (f: Frame) => f.probe?.figures.find((x) => x.id === heroId);
       if (level === "off") {
         // Nothing waits: from the first frame, each figure the fight stands then is drawn, and its plate with it, never a
         // frame after (a figure the game brings in later, as its arrival lands, comes with its plate in one frame).
@@ -175,7 +177,7 @@ for (const size of SIZES)
         // The hero walks in from the left.
         const firstDrawn = fight.map(hero).find((x) => x !== undefined);
         expect(firstDrawn, "the hero is drawn").toBeDefined();
-        expect(firstDrawn!.x, "the hero comes in from the left").toBeLessThan(end.get("hero")!.x - 50);
+        expect(firstDrawn!.x, "the hero comes in from the left").toBeLessThan(end.get(heroId)!.x - 50);
       }
     });
 

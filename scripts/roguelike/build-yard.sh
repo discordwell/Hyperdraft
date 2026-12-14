@@ -62,6 +62,18 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
   mkdir -p "${G}"
   git -C "${ROOT}" archive "${COMMIT}" -- yard docs/yard | tar -x -C "${G}"
   CLIENT="$(json client < "${G}/yard/games/${ID}/game.json")"
+  ART="$(git -C "${ROOT}" show "${REF}:${PIN}" | json art)"
+  if [ -n "${ART}" ] && [ -f "${G}/${CLIENT}" ]; then
+    if [[ ! "$ART" =~ ^art-runs/[A-Za-z0-9_][A-Za-z0-9_./-]*$ || "/$ART/" == */../* ]]; then
+      echo "ERROR: invalid art folder in ${PIN}" >&2
+      exit 1
+    fi
+    git -C "${ROOT}" archive "${COMMIT}" -- "${ART}" | tar -x -C "${G}"
+    if grep -rlq '^version https://git-lfs' "${G}/${ART}"; then
+      echo "ERROR: ${ID} needs hydrated art for its Vite imports in ${ART}" >&2
+      exit 1
+    fi
+  fi
   (
     cd "${G}/yard"
     pnpm install --frozen-lockfile --silent

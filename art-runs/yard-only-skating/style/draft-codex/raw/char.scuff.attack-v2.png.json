@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/char.scuff.attack-v2.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nUse the supplied sheet for face, hair, coat and board geometry. She performs a boardslide facing the right of the canvas, knees bent, both soles on the wood, arms extended in opposite directions. The underside of the board where a rail would make contact is fully visible and isolated in empty transparent space. Full character painted cutout from head to soles, generous margins and true transparent alpha in all negative space. No floor, rail, step, stand, rock, scenery, shadow, base or text.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "931ec4b2330212f683c81c9b26fe18d026106f4bb951663b38052fb6c7f809d6",
+ "generation_id": "a22afcd5-b82b-4c2a-a6a2-a08bc7c96081",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-43-53-01a26fdc-3b79-7bf1-818b-999332676998.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fdc-3b79-7bf1-818b-999332676998/exec-7e724609-7f2e-43bf-b043-8521990f6df5.png",
+ "wall_seconds": 74.3,
+ "tool_seconds": 53.8
+}

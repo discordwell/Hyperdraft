@@ -1,0 +1,6 @@
+{
+  "//": "Only Skating's art tables (games/only-skating/art/tables.ts), as each game's art folder has its own project.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.ts"]
+}

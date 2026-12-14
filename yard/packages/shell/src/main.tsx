@@ -6,6 +6,8 @@ import type { ClientInfo } from "@yard/protocol";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
+import { installAudio, windowPresses } from "./audio/install.ts";
+import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
 import { trackInput } from "./app/input.ts";
@@ -108,7 +110,9 @@ if (runlog !== null) {
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
-if (hooks) installHooks(store, clock, Promise.all([ready, named]).then(() => undefined));
+// The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
+const audio = installAudio(store, browserWorld(), windowPresses);
+if (hooks) installHooks(store, clock, Promise.all([ready, named]).then(() => undefined), audio);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");

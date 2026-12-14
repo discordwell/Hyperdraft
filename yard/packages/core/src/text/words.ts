@@ -150,8 +150,20 @@ export type Words = {
    * health every time, as a person would ("The Great Tor 1 hits for 16: 13 into Guard, and you take 3.").
    */
   readonly hits?: "taken" | "reached";
+  /**
+   * Under `hits: "reached"`, a hit nothing stopped is said once, as the "taken" form says it ("Starving Wolf 1 takes 5.";
+   * ask delve A1-foe-hit-words: "is hit for 5 and it takes 5" on every card laid into a foe). Absent: the whole hit and
+   * what reached health, as before.
+   */
+  readonly hitOnce?: true;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
+  /**
+   * The game's word for a card used up for the fight, as its card's words end with it: absent, "Exhaust", the
+   * chassis's; the third game's cards say "Used up" (ask beast T4-look-alike-fate). The look-alike reading reads it as a
+   * word of what leaves.
+   */
+  readonly exhaust?: string;
   /**
    * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
    * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
@@ -174,6 +186,12 @@ export type Words = {
    */
   readonly rewriteBy?: "number" | "name";
   /**
+   * What a foe's defeat is, as a trigger that watches for it says it after "an enemy" (rule 58: a foe that flees is
+   * defeated too): absent, "is defeated". Her Mark says "is defeated or flees": the look (2026-12-12) found Back Alley
+   * Rules firing as a step's fill sent the Debtors running, and its words did not say a flee counts.
+   */
+  readonly defeated?: string;
+  /**
    * How an intent says a part a run condition stops now (an `if` on a flag or a kit piece, read off the fight's state):
    * absent or "said", the chassis's, the whole effect and its condition ("gains 35 Guard, 4 Rise and mends 12, unless the
    * kit holds the bucket"); "stopped", what lands and then what is stopped and why ("gains 35 Guard and 4 Rise. The kit
@@ -194,7 +212,48 @@ export type Words = {
    * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
    */
   readonly hardJunk?: string;
+  /**
+   * The noun the narration's "loses N" and "N off its" sentences say a thing loses, where the health word is a label
+   * ("nerve left 0/14" and "loses 5 nerve"; ask beast T7-health-forms: "loses 5 nerve left to Surprise!"). Absent:
+   * `health`, and for the hero `heroHealth`.
+   */
+  readonly healthLost?: string;
+  /**
+   * What a stop hidden on purpose may hold, in the game's words ("a fight, a find or a person"), said where the text
+   * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
+   */
+  readonly unknownHolds?: string;
+  /**
+   * The lead board's word for what lies ahead in the act (core observe `AheadView`), which opens a line of the days to
+   * come whose fight the rules fix, each by day and name (HU check, not held 4). Absent: no such line.
+   */
+  readonly ahead?: string;
+  /** The mark on a lead to a harder fight (`LeadView.harder`) that carries no elite's mark of its own. Absent: none. */
+  readonly harderMark?: string;
+  /**
+   * Who says a case's closing line (content `CaseDef.told`): "hero", the hero's, named as the hero's lines in a fight
+   * are (ask beast T5-close-speaker). Absent: the line plain, the telling's own.
+   */
+  readonly toldBy?: "hero";
+  /**
+   * How a status's count is said, by the status's id (asks beast T5-status-count, T7-shaken-count): "none", a state on
+   * or off, said and drawn by its name alone ("Hall Moth 1 is Shaken.", not "has 1 Shaken"); "adds", a hit's bonus, said
+   * and drawn by what it adds ("Riled +4"). Absent: its count, as the chassis says it.
+   */
+  readonly statusCounts?: Readonly<Record<string, "none" | "adds">>;
 };
+
+/** A status with its count as the game says it (Words.statusCounts): "Shaken", "Riled +4", or "4 Riled". */
+export function statusSaid(w: Pick<Words, "statusCounts">, id: string, name: string, n: number): string {
+  const how = w.statusCounts?.[id];
+  return how === "none" ? name : how === "adds" ? `${name} +${n}` : `${n} ${name}`;
+}
+
+/**
+ * The noun a thing loses in the narration's sentences: a foe's Words.healthLost, else its health word; the hero's own
+ * health word (ask beast T4-hero-lost: a held door's price read "You lose 6 nerve." where the hero loses health).
+ */
+export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => (hero ? (w.heroHealth ?? w.healthLost ?? w.health ?? "HP") : (w.healthLost ?? w.health ?? "HP"));
 
 /** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
 export function pluralOf(noun: string): string {
@@ -211,6 +270,19 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
+/**
+ * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money
+ * first ("0 prize money, a trophy and a card"), and a stop that pays no money says none in any money word ("a trophy
+ * and a card"). A stop that pays money, or whose pay says no money first, is said as it is.
+ */
+export function payWithoutZero(says: string, gold: number): string {
+  if (gold !== 0 || !says.startsWith("0 ")) return says;
+  const ends = [", ", " and "].map((sep) => says.indexOf(sep)).filter((i) => i >= 0);
+  if (ends.length === 0) return "";
+  const at = Math.min(...ends);
+  return says.slice(at + (says.startsWith(", ", at) ? 2 : 5));
+}
+
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
 
@@ -222,6 +294,9 @@ export const heroHealthWord = (w: Pick<Words, "health" | "heroHealth">): string 
 
 /** What the player does to the last standing, as a verb (Words.beat). */
 export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";
+
+/** What a foe's defeat is, after "an enemy" (Words.defeated). */
+export const defeatedWord = (w: Pick<Words, "defeated">): string => w.defeated ?? "is defeated";
 
 /** What a caged foe does, after its name (Words.caged). */
 export const cagedWord = (w: Pick<Words, "caged">): string => w.caged ?? "is caught";

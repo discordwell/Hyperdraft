@@ -47,3 +47,35 @@ art-runs/yard-beast/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-beast/**/*.webm filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-beast/**/*.gif filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-beast/**/*.m4a filter=lfs diff=lfs merge=lfs -text
+# last-train's art run: its pictures go to Git LFS (yard new).
+art-runs/yard-last-train/**/*.png filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.webp filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.wav filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.woff2 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.pdf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.zip filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.webm filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.gif filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-last-train/**/*.m4a filter=lfs diff=lfs merge=lfs -text
+# only-skating's art run: its pictures go to Git LFS (yard new).
+art-runs/yard-only-skating/**/*.png filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.webp filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.wav filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.woff2 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.pdf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.zip filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.webm filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.gif filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-only-skating/**/*.m4a filter=lfs diff=lfs merge=lfs -text

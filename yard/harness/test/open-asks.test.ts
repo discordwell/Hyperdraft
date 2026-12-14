@@ -7,14 +7,14 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
 import type { GateInput, RunState } from "../run/state.ts";
-import { BLOCKS_PLAY, Tx, afterGate, initState, noteExcuses, parseResult, placeOpen } from "../run/state.ts";
+import { ASKS_HOLD, BLOCKS_PLAY, Tx, afterGate, initState, noteExcuses, parseResult, placeOpen } from "../run/state.ts";
 import { DUTIES } from "../brief/roles.ts";
 import { commonText } from "../brief/shapes.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
 const ID = "T7";
-type Filed = readonly { readonly id: string; readonly status: string }[];
+type Filed = readonly { readonly id: string; readonly status: string; readonly to?: string }[];
 
 /** A gate with every gate check green; `band` set, `art.screens` fails on that many composed screens, or is not read. */
 function verdicts(band: number | null | "untrusted"): VerdictFile {
@@ -127,7 +127,76 @@ describe("an item that is a band's own fault", () => {
     const gateCheck = await gate([{ what: "glyphs", worst: 2, ask: [], band: "screen.glyphs" }], { band: 14 });
     expect(gateCheck.s.stages[ID]!.why).toBe("open items name what is not there: glyphs (names band screen.glyphs, which is not a band check at this stage)");
     const both = await gate([{ what: "busy screens and a stamp", worst: 2, ask: ["T7-card-name-ink"], band: "art.screens" }], { band: 14 });
-    expect(both.s.stages[ID]!.why).toBe("open items name what is not there: busy screens and a stamp (names both asks and a band: one defect an item)");
+    expect(both.s.stages[ID]!.why).toBe("open items name what is not there: busy screens and a stamp (names both asks and a band: one defect an item, unless every ask is to the harness)");
+  });
+});
+
+// Regression (harness unit HW, gap 1; the third game's T5, 2026-12-13): a failed band whose open faults were the
+// harness's reading (asks to the harness) opened band rounds no lane could pass. Such an item names the band beside its
+// asks to the harness; a failed band whose every item is such holds the stage at its gate, with no round counted.
+describe("a failed band that waits on asks to the harness", () => {
+  const TO: Filed = [
+    { id: "T7-reading", status: "open", to: "harness" },
+    { id: "T7-other-reading", status: "open", to: "harness" },
+    { id: "T7-answered", status: "closed", to: "harness" },
+    { id: "T7-a-lane", status: "open", to: "graphics" },
+  ];
+  const item = { what: "the screens read busy until the harness reads the stamp", worst: 2, ask: ["T7-reading"], band: "art.screens", fault: ["art.busy"] };
+
+  it("holds the stage at its gate: no round, no band round counted, the band and its asks recorded", async () => {
+    const { s, t } = await gate([item, { ...item, what: "a second", ask: ["T7-other-reading", "T7-reading"] }], { filed: TO, band: 14 });
+    const st = s.stages[ID]!;
+    expect([st.round, st.hold, st.loop.band, st.loop.fix, st.loop.look, st.outcome]).toEqual([1, ASKS_HOLD, 0, 0, 0, null]);
+    expect(st.waitsOn).toEqual({ round: 1, bands: ["art.screens"], asks: ["T7-reading", "T7-other-reading"], since: t.at });
+    expect(t.rows.some((r) => r.key === `held-asks|${ID}|r1`)).toBe(true);
+    expect(st.listed.defects).toEqual([`${item.what} (waits on ask T7-reading, band art.screens)`, "a second (waits on ask T7-other-reading, T7-reading, band art.screens)"]);
+  });
+
+  it("opens the band round where the band also has an item of the lane's own, or an ask is answered", async () => {
+    const own = await gate([item, { what: "the figure band is over", worst: 2, ask: [], band: "art.screens" }], { filed: TO, band: 14 });
+    expect([own.s.stages[ID]!.round, own.s.stages[ID]!.role, own.s.stages[ID]!.hold]).toEqual([2, "band", null]);
+    const answered = await gate([{ ...item, ask: ["T7-answered"] }], { filed: TO, band: 14 });
+    expect([answered.s.stages[ID]!.round, answered.s.stages[ID]!.role]).toEqual([2, "band"]);
+    expect(answered.s.stages[ID]!.why).toContain(`(the fixer: ${item.what})`);
+  });
+
+  // The HW check's "not held" 3 (harness unit HX, HW-NH3): the hold trusted the items, so a band fault no item named
+  // waited on asks that could not mend it. Here the band read two kinds of fault, and the fixer's item names one.
+  it("opens the band round at once for a fault of the band that no item waiting on the harness names", async () => {
+    const two = (n: number): VerdictFile => {
+      const v = verdicts(n);
+      const screens = v.verdicts[1]!;
+      return { ...v, verdicts: [v.verdicts[0]!, { ...screens, faults: [...screens.faults!.slice(0, 1), { code: "art.clip", path: "hand", message: "a card clipped", row: null, fix: null }] }] } as VerdictFile;
+    };
+    const s = initState(run, run.created);
+    s.stages[ID]!.status = "running";
+    const t = new Tx("2026-12-09T01:00:00.000Z");
+    await afterGate(s, t, { run, id: ID, file: two(2), gateError: null, results: [parseResult({ open: [item] })], asks: [], filed: TO, lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" });
+    const st = s.stages[ID]!;
+    expect([st.round, st.role, st.hold]).toEqual([2, "band", null]);
+    expect(st.why).toContain("art.screens's art.clip hand, which no item that waits on the harness names");
+    // Named by code and path, the same band holds.
+    const s2 = initState(run, run.created);
+    s2.stages[ID]!.status = "running";
+    await afterGate(s2, new Tx("2026-12-09T01:00:00.000Z"), { run, id: ID, file: two(2), gateError: null, results: [parseResult({ open: [{ ...item, fault: ["art.busy", "art.clip hand"] }] })], asks: [], filed: TO, lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" });
+    expect([s2.stages[ID]!.round, s2.stages[ID]!.hold]).toEqual([1, ASKS_HOLD]);
+  });
+
+  it("fails the round for an ask to a lane beside the band: one defect an item", async () => {
+    const { s } = await gate([{ ...item, ask: ["T7-a-lane"] }], { filed: TO, band: 14 });
+    expect(s.stages[ID]!.why).toContain("names both asks and a band: one defect an item, unless every ask is to the harness");
+  });
+
+  it("at the band's ceiling lists the band as before: the run goes on", async () => {
+    const { s } = await gate([item], { filed: TO, band: 14, bandRounds: 3 });
+    const st = s.stages[ID]!;
+    expect([st.status, st.outcome, st.hold]).toEqual(["done", "listed", null]);
+    expect(st.listed.defects).toEqual([`${item.what} (waits on ask T7-reading, band art.screens)`]);
+  });
+
+  it("is settled once the band passes, whatever its asks", async () => {
+    const { s } = await gate([{ ...item, ask: ["T7-answered"] }], { filed: TO, band: null });
+    expect([s.stages[ID]!.status, s.stages[ID]!.outcome]).toEqual(["done", "passed"]);
   });
 });
 
@@ -154,7 +223,7 @@ describe("a band this gate could not read, waiting on an ask", () => {
 
   it("still fails the round when the band was read and failed, or the ask is answered", async () => {
     const failed = await gate([item], { band: 14 });
-    expect(failed.s.stages[ID]!.why).toBe(`open items name what is not there: ${item.what} (names both asks and a band: one defect an item)`);
+    expect(failed.s.stages[ID]!.why).toBe(`open items name what is not there: ${item.what} (names both asks and a band: one defect an item, unless every ask is to the harness)`);
     const answered = await gate([{ ...item, ask: ["T7-unread-chip"] }], { band: "untrusted" });
     expect(answered.s.stages[ID]!.why).toContain("names both asks and a band");
   });
@@ -343,5 +412,52 @@ describe("the slice's own rounds", () => {
     const p = placeOpen(items, filed, { bands: [] }, {});
     expect(p.waiting.map((d) => d.asks)).toEqual([["T7-keyline-walk", "T7-title-pages"]]);
     expect(p.defects.map((d) => d.what)).toEqual([items[1]!.what]);
+  });
+
+  // Regression (the second game's G2, 2026-12-12; the third game's slice three times before it): a fixer left "check X
+  // fails ... it waits on the trunk's fix, which the stage's end merges (LN168)", the stage's end merged the trunk, X
+  // passed, and a look round was opened on the item's own words.
+  describe("an item that reports a gate check failing, when the check passed at this gate", () => {
+    const cells = (state: "pass" | "fail") => [
+      { check: "screen.clipping", cls: "gate" as const, state, then: "" },
+      { check: "screen.truth", cls: "gate" as const, state: "pass" as const, then: "" },
+    ];
+    const item = parseResult({ open: [{ what: "screen.clipping fails at 2560x1440 on the shell's card fit: Drystone Wall, 1.33 px past its box. It waits on the trunk's fit, which the stage's end merges (LN168).", worst: 2, ask: [], band: "" }] }).open;
+
+    it("is settled: no round, no list, and its note is not read as an excuse", () => {
+      const p = placeOpen(item, [], { bands: [], cells: cells("pass") }, {}, ["LN168"]);
+      expect(p.wrong).toEqual([]);
+      expect(p.defects).toEqual([]);
+      expect(p.settled.map((d) => d.what)).toEqual([item[0]!.what]);
+    });
+
+    it("stays the lane's, and its excuse still fails the round, while the check fails or was not read", () => {
+      for (const reading of [{ bands: [], cells: cells("fail") }, { bands: [] }]) {
+        const p = placeOpen(item, [], reading, {}, ["LN168"]);
+        expect(p.settled).toEqual([]);
+        expect(p.wrong.length).toBe(1);
+      }
+      const plain = placeOpen(item, [], { bands: [], cells: cells("fail") }, {}, []);
+      expect(plain.defects.map((d) => d.what)).toEqual([item[0]!.what]);
+    });
+
+    it("is settled when the asks it waited on are answered, waits while one is open, and is wrong for one never filed", () => {
+      const withAsk = parseResult({ open: [{ what: item[0]!.what, worst: 1, ask: ["G2-fit-subpixel"], band: "" }] }).open;
+      const at = (status: string | null) => placeOpen(withAsk, status === null ? [] : [{ id: "G2-fit-subpixel", status }], { bands: [], cells: cells("pass") }, {}, ["LN168"]);
+      expect(at("closed").settled.length).toBe(1);
+      expect(at("closed").wrong).toEqual([]);
+      expect(at("open").settled).toEqual([]);
+      expect(at("open").waiting.length).toBe(1);
+      expect(at(null).settled).toEqual([]);
+      expect(at(null).wrong.some((w) => /not filed/.test(w))).toBe(true);
+    });
+
+    it("is not settled when it only names a passing check, says another check fails too, or blocks play", () => {
+      const of = (what: string, worst = 2) => placeOpen(parseResult({ open: [{ what, worst, ask: [], band: "" }] }).open, [], { bands: [], cells: [...cells("pass"), { check: "screen.dress", cls: "gate", state: "fail", then: "" }] }, {}, []);
+      expect(of("The hand's last card is cut at 1024; screen.clipping passes and cannot see it.").settled).toEqual([]);
+      expect(of("screen.clipping fails at 2560 and screen.dress fails on the bar.").settled).toEqual([]);
+      expect(of("screen.clipping fails at 2560 and the fight cannot be ended.", BLOCKS_PLAY).settled).toEqual([]);
+      expect(of("screen.clipping fails at 2560 on three faces.").settled.length).toBe(1);
+    });
   });
 });

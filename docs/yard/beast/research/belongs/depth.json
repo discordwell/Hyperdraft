@@ -1,0 +1,78 @@
+{
+  "unit": "depth",
+  "written": "2026-12-12",
+  "rows": [
+    {
+      "id": "depth-1",
+      "name": "Poison as Slay the Spire builds it: a stack on a foe that costs it that much health each turn and falls by 1, doubled or tripled by Catalyst, with one more per application from Snecko Skull",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "harm over time on a foe that wears off a little each turn, as any game's damage over time",
+      "why": "The Silent's core mechanic, the owner's first example (LN177) [read: depth R1, R4, R7, R8]."
+    },
+    {
+      "id": "depth-2",
+      "name": "Shivs: free Attack tokens that other cards add to the hand, read by every card that counts cards or Attacks played",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "a token card made by another card",
+      "why": "The Silent's second core mechanic, the owner's second example (LN177) [read: depth R1, R5]."
+    },
+    {
+      "id": "depth-3",
+      "name": "Exhaust as a keyword price that ordinary cards pay, with pay-offs for each card exhausted (Feel No Pain, Dark Embrace, Dead Branch)",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "a card that leaves the fight once it is played",
+      "why": "The Ironclad's core mechanic, the owner's third example (LN177) [read: depth R2, R6, R11]."
+    },
+    {
+      "id": "depth-4",
+      "name": "Slay the Spire's Poison, Shiv and exhaust card and relic names",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire)",
+      "match": ["noxious fumes", "corpse explosion", "bouncing flask", "poisoned stab", "crippling cloud", "blade dance", "infinite blades", "storm of steel", "a thousand cuts", "feel no pain", "dark embrace", "fiend fire", "sever soul", "burning pact", "snecko skull", "twisted funnel", "ninja scroll", "wrist blade", "ornamental fan", "charon's ashes", "dead branch", "strange spoon"],
+      "instead": "",
+      "why": "The cards and relics the D1 tables of depth.md read for the three mechanics [read: depth R1, R2, R3]."
+    },
+    {
+      "id": "depth-5",
+      "name": "Snow on a counter, as Wildfrost builds it: a count on a unit that stops its counter and its reactions and falls by 1 a turn, with Resist Snow holding the strongest foes to one Snow at a time",
+      "kind": "mechanic",
+      "owner": "a video game (Wildfrost)",
+      "match": [],
+      "instead": "a status that makes a foe lose its next move",
+      "why": "The stall depth.md reads as the held door's nearest kin [read: depth R18, R19]."
+    },
+    {
+      "id": "depth-6",
+      "name": "Wildfrost's Snow cards, charms and tribe names",
+      "kind": "name",
+      "owner": "a video game (Wildfrost)",
+      "match": ["snowdwellers", "snowdweller", "snowdwell", "snoffel", "snobble", "snoof", "snowcake", "stormbear spirit", "kobonker", "pengu charm", "snowball charm", "resist snow", "snow stick"],
+      "instead": "",
+      "why": "The cards, charms and words section 6 of depth.md reads [read: depth R18, R19, R20, R21]."
+    },
+    {
+      "id": "depth-7",
+      "name": "Stars as Slay the Spire 2 builds them: a second cost on some cards, gained by cards and relics, kept between turns and never refilled by itself",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire 2)",
+      "match": [],
+      "instead": "a resource the player banks between turns",
+      "why": "The Regent's core mechanic, read by depth.md as the pot's nearest kin [read: depth R28, R29, R30]."
+    },
+    {
+      "id": "depth-8",
+      "name": "Slay the Spire 2's Regent and his Star cards and relics",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire 2)",
+      "match": ["sovereign blade", "the sealed throne", "divine destiny", "lunar pastry", "mini regent", "neutron aegis", "crescent spear", "royal gamble"],
+      "instead": "",
+      "why": "The character's own words and the cards and relics section 7 of depth.md reads [read: depth R29, R30, R31]."
+    }
+  ]
+}

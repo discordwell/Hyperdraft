@@ -118,8 +118,9 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
       "Down Number Nine", "bg/case/down_number_nine", [{ who: "nell", at: 0.06 }],
       { who: { by: "enemy", enemy: "sandhog" }, says: "Turn that lamp out. They don't like the light down here." },
     ]);
-    expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "deep_shift", "sandhog"]);
-    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift"], [4, 5], null]]);
+    // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
+    expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
+    expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
     expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `defeat ${String(g.enemy)}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
@@ -136,7 +137,9 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(enc(s1).progress.optional?.filled).toBe(true);
     expect(s1.run.flags).toContain("walt_home");
     const nine = content.cases["down_number_nine" as CaseDef["id"]]!;
-    expect(s1.run.hp).toBe(s0.run.hp + 5 - (10 + 10 + 9));
+    // The first wave's hits on turn 1: a Deep Shift's Dig 10 and the Miner's Pick 9 (Her Mark 5 moved the second Deep
+    // Shift to the last wave).
+    expect(s1.run.hp).toBe(s0.run.hp + 5 - (10 + 9));
     // Beat 2's talk: filled, every Miner leaves.
     const s2 = edit(s1, (c) => {
       const e = enc(c);

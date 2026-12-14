@@ -57,6 +57,8 @@ describe("a hit told by what reached health (asks delve T5-take-partial, beast T
     const w = { hits: "reached", block: "Guard", takenAfterBlock: "taken by your walls" } as const;
     // Each rat of the fixture's two acts once a turn.
     expect(lines(w, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits for 6 and you take 6."]);
+    // A hit nothing stopped is said once where the game says so (ask delve A1-foe-hit-words).
+    expect(lines({ ...w, hitOnce: true }, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits you for 6."]);
     expect(lines(w, hit(3, 3), hit(6, 5))).toEqual(["Sewer Rat 1 hits for 3: 3 into Guard, and you take nothing.", "Sewer Rat 2 hits for 6: 5 into Guard, and you take 1."]);
   });
 
@@ -174,5 +176,125 @@ describe("a day with one way on, gone straight on (builder B's line, harness uni
 
   it("says nothing of a lead the player chose, as before", () => {
     expect(told([gone()], fight())).toEqual([]);
+  });
+});
+
+describe("the narration's words a game states (asks beast T7-relic-word, T7-health-forms, T5-close-speaker; delve A1-foe-hit-words)", () => {
+  it("says a hit on a foe that nothing stopped once, in the reached form, where the game says so", () => {
+    const onFoe = { e: "hit", source: { src: "player" }, target: rat(1), amount: 5, absorbed: 0, attack: true };
+    expect(told([onFoe], fight({ hits: "reached", hitOnce: true }))).toEqual(["Sewer Rat 1 takes 5."]);
+    expect(told([onFoe], fight({ hits: "reached" }))).toEqual(["Sewer Rat 1 is hit for 5 and it takes 5."]);
+  });
+
+  it("names a relic by the game's word for one", () => {
+    const relic = { e: "relic", relic: "r1" } as never;
+    const o = fight({ relic: "trophy" });
+    expect(told([relic], o)[0]).toMatch(/^Trophy: /);
+    expect(told([relic], fight())[0]).toMatch(/^Relic: /);
+  });
+
+  it("says what a thing loses by the game's noun for it, where its health word is a label", () => {
+    const loss = { e: "hp", unit: rat(1), delta: -5, after: 0, cause: "bleeding", by: { src: "card", card: uid(1), attack: false } };
+    expect(told([loss], fight({ health: "nerve left", healthLost: "nerve" }, { 1: "Surprise!" }))).toEqual(["Sewer Rat 1 loses 5 nerve to Surprise!."]);
+    expect(told([loss], fight({ health: "nerve left" }, { 1: "Surprise!" }))).toEqual(["Sewer Rat 1 loses 5 nerve left to Surprise!."]);
+  });
+
+  // Regression (ask beast T4-hero-lost, 2026-12-13): a game stating what a thing loses ("nerve") and the hero's health
+  // ("health") said a held door's price as "You lose 6 nerve."
+  it("says the hero's loss in the hero's health word and a foe's in the game's noun for what a thing loses", () => {
+    const by = { src: "card", card: uid(1), attack: false };
+    const words = { health: "nerve left", healthLost: "nerve", heroHealth: "health" };
+    const both = [{ e: "hp", unit: player, delta: -6, after: 60, cause: "bleeding", by }, { e: "hp", unit: rat(1), delta: -5, after: 0, cause: "bleeding", by }];
+    expect(told(both, fight(words, { 1: "Hold the Door" }))).toEqual(["You lose 6 health to Hold the Door.", "Sewer Rat 1 loses 5 nerve to Hold the Door."]);
+    // A game that states only what a thing loses says it of the hero too, as before.
+    expect(told(both.slice(0, 1), fight({ healthLost: "nerve" }, { 1: "Hold the Door" }))).toEqual(["You lose 6 nerve to Hold the Door."]);
+  });
+
+  it("names the hero as the speaker of a case's closing line where the game says the close is the hero's", () => {
+    const close = { e: "told", case: "c1", says: "I've shut his door for him, and he waved." } as never;
+    expect(told([close], fight({ hero: "The Beast", toldBy: "hero" }))).toEqual(["The Beast: “I've shut his door for him, and he waved.”"]);
+    expect(told([close], fight())).toEqual(["I've shut his door for him, and he waved."]);
+  });
+});
+
+// Regression (ask beast T4-row-counts, 2026-12-13): the enemy row printed "Counted 1" where the game's words say the
+// count adds ("Counted +1"), and would print "Starstruck 1" for a state that is on or off.
+describe("a status on the text game's rows, as the game counts it", () => {
+  const rowsOf = (words: Partial<Words>): [string, string] => {
+    const o = fight(words) as Observation & { screen: EncounterView };
+    const e = o.screen.enemies[0]!;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...e, statuses: { ...e.statuses, [shaken]: 2 } }, ...o.screen.enemies.slice(1)];
+    (o.screen as { statuses: EncounterView["statuses"] }).statuses = { ...o.screen.statuses, [shaken]: 3 };
+    const text = renderObservation(o).split("\n");
+    return [text.find((l) => l.startsWith("You:"))!, text.find((l) => l.startsWith("  Sewer Rat 1"))!];
+  };
+  it("says a status with no count by its name, one that adds as +N, and every other as the first game does", () => {
+    const [you, rat1] = rowsOf({ statusCounts: { shaken: "adds" } });
+    expect([you.includes("Shaken +3"), rat1.includes("Shaken +2")]).toEqual([true, true]);
+    const [you0, rat0] = rowsOf({ statusCounts: { shaken: "none" } });
+    expect([/Shaken(?! \d)/.test(you0), /Shaken(?! \d)/.test(rat0), rat0.includes("Shaken 2")]).toEqual([true, true, false]);
+    const [youN, ratN] = rowsOf({});
+    expect([youN.includes("Shaken 3"), ratN.includes("Shaken 2")]).toEqual([true, true]);
+  });
+});
+
+// Regression (ask delve A1-scene-narration, 2026-12-13): a map scene's narrated line read as the hero's speech.
+describe("a map scene's line on the text game", () => {
+  it("prints a narrator's line plain and a speaker's with the name, as an ending's", () => {
+    const map = { stops: [], paths: [], kinds: {}, at: null, next: [], rows: 0, hidden: 0, scenes: [{ id: "s", panels: [{ panel: "p", lines: [{ who: "hero", name: "Wren", says: "Your pick breaks into an old tunnel.", narrated: true }, { who: "x", name: "the old man", says: "Mind the lamp." }] }] }] };
+    const o = fight({ hero: "Wren" });
+    const text = renderObservation({ ...o, run: { ...o.run, map } } as never);
+    expect(text).toContain("Your pick breaks into an old tunnel.");
+    expect(text).not.toContain("Wren: “Your pick");
+    expect(text).toContain("The old man: “Mind the lamp.”");
+  });
+});
+
+describe("the text game's map and board in the game's words (asks beast T7-unknown-ahead; HU check, not held 4)", () => {
+  const MAP: MapView = { stops: [{ id: "1a", kind: "fight", row: 0, col: 0, says: "a card" }, { id: "2a", kind: UNKNOWN_STOP, row: 1, col: 0, says: "" }, { id: "3a", kind: "boss", row: 2, col: 0, says: "a relic" }], paths: [["1a", "2a"], ["2a", "3a"]], kinds: { fight: "Fight", [UNKNOWN_STOP]: "Unknown", boss: "Boss" }, at: null, next: ["1a"], rows: 2, hidden: 1 } as never;
+  it("says what a stop hidden on purpose may hold, where the game says it", () => {
+    expect(mapLines(MAP, { unknownHolds: "a fight, a find or a person" }).at(-1)).toBe("  1 stop is unknown until reached: it may be a fight, a find or a person.");
+    expect(mapLines(MAP).at(-1)).toBe("  1 stop is unknown until reached.");
+  });
+
+  // Regression (ask beast T4-zero-pay, 2026-12-13): the core words a fight's money in the game's own word, and the line
+  // read "Fight, 0 prize money and a card" of a fight that pays no money.
+  it("says no money of a stop whose tier pays none, in any money word, and money where it pays", () => {
+    const pays = (gold: number) => ({ gold, relic: false, card: true, takes: [] });
+    const map = (says: string, gold: number) => ({ ...MAP, stops: [{ id: "1a", kind: "fight", row: 0, col: 0, says, pays: pays(gold) }], hidden: 0 }) as never;
+    const ahead = (m: MapView, w = {}) => mapLines(m, w).find((l) => l.includes("Ahead"));
+    expect(ahead(map("0 prize money and a card", 0), { money: "prize money" })).toBe("  Ahead: Fight, a card.");
+    expect(ahead(map("0 prize money, a trophy and a card", 0), { money: "prize money", relic: "trophy" })).toBe("  Ahead: Fight, a trophy and a card.");
+    expect(ahead(map("40 prize money and a card", 40), { money: "prize money" })).toBe("  Ahead: Fight, 40 prize money and a card.");
+    // The first game's words, as before: "0 gold" dropped, a lone "0 gold" kept, "40 gold" said.
+    expect(ahead(map("0 gold and a card", 0))).toBe("  Ahead: Fight, a card.");
+    expect(ahead(map("40 gold and a card", 40))).toBe("  Ahead: Fight, 40 gold and a card.");
+  });
+});
+
+describe("the lead board's days ahead and its harder lead, in the game's words (HU check, not held 4)", () => {
+  const lead = (title: string, harder: boolean, redPencil: boolean) => ({ lead: title, title, text: "", hints: [], routes: [], lastDay: 4, reward: "15 gold.", pays: [], cold: "it goes cold.", goesCold: { cold: "day" }, redPencil, soured: false, sameCase: [], pushedOutNext: false, ...(harder ? { harder: true } : {}) });
+  const board = (words: Partial<Words>): Observation => {
+    const o = fight(words);
+    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }] } };
+    return { ...o, legal: [], screen } as never;
+  };
+  it("says what lies ahead and marks a lead to a harder fight where the game words them, and nothing new where it does not", () => {
+    const said = renderObservation(board({ ahead: "Ahead", harderMark: "harder" }));
+    expect(said).toContain("  Ahead: day 5, The Docks; day 9, The Ragman (the act's boss).");
+    expect(said).toContain("  The Quiet Yard (harder)");
+    expect(said).toContain("  Big Sal (elite)");
+    const plain = renderObservation(board({}));
+    expect(plain).not.toContain("Ahead:");
+    expect(plain).not.toContain("(harder)");
+  });
+});
+
+describe("a status's count as the game says it (asks beast T5-status-count, T7-shaken-count)", () => {
+  it("says a state on or off by its name, a hit's bonus by what it adds, and a count as before where the game says nothing", () => {
+    const on = { e: "status", unit: rat(1), status: shaken, delta: 1, after: 1 };
+    expect(told([on], fight({ statusCounts: { shaken: "none" } }))).toEqual(["Sewer Rat 1 is Shaken."]);
+    expect(told([on], fight({ statusCounts: { shaken: "adds" } }))).toEqual(["Sewer Rat 1 has Shaken +1."]);
+    expect(told([on], fight())).toEqual(["Sewer Rat 1 has 1 Shaken."]);
   });
 });

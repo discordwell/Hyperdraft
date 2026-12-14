@@ -1,0 +1,23 @@
+art check: final (/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/only-skating/graphics/art-runs/yard-only-skating/style/draft-2/final): UNDECIDED
+  pictures: 32 in the batch
+  references: yard/tools/art/check/references/only-skating.json (the harness's fallback: the game's manifest names no references, so no style is picked)
+  the cast: 17 pictures, red plus orange 0.0%, dominant hue rose
+  hue spread: red plus orange 0.0% of the cast's pixels, against the references' 9.8% (52 references): pass
+    dominant hue: rose (14.2%); bands over 1%: lime 7.8%, cyan 1.1%, violet 1.7%, magenta 3.8%, rose 14.2%
+    near-black 0.0% of the cast's pixels, the references' 32.2% (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): lime 7.8% > 5.7%, rose 14.2% > 6.0%
+  vibrancy: chroma 21.6 (references 6.6 to 22.9), strong colour 28.7% (no floor: only-skating has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage): undecided
+  busyness: the busiest plate's band 4.9% (bg.city.rail); no line: only-skating has no screens the owner accepted recorded yet, which are recorded after a stop: undecided
+  coverage: 0 keys (0 enemies, 0 people, 0 cards, 0 relics, 0 places, 0 panels); 0 without a picture of their own: pass
+  consistency: 15 figures, the manifest; 0 faults: pass
+    in several pieces, listed: 3 (char.attendant.hit (2), char.brute.hit (2), char.trooper.hit (3))
+  weather: rain in 0 of 0 places (none); a census, no share is a target
+  likeness: 0 faces, 0 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 0
+    no face found in 7: char/attendant, char/brute, char/knight, char/player, char/trooper, char/villain, char/wheels
+  UNDECIDED vibrancy: the game's references lack its line, so the batch is not passed on it
+  UNDECIDED busyness: the game's references lack its line, so the batch is not passed on it
+
+each style's red plus orange, beside the discarded palettes:
+  final              0.0%  dominant rose
+  references         9.8%  (52 references)
+UNDECIDED: final

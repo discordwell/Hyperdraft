@@ -1,0 +1,427 @@
+# Late notes: only-skating
+
+Rows the owner or a maintainer added while the run was going, oldest first, written by `pnpm yard note`.
+Every brief says: read this file before you start, at each append to your notes file, and before you finish.
+Its rows outrank the brief where the two differ, but a row adds work to a round and never narrows it: every finding
+is still taken. List every row id in your result as `taken` or `not mine`.
+
+## LN257
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: A sixth game is built.
+- quote: All right we got the sixth game
+- mark: instruction, kept
+- placed: T0
+
+## LN258
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: The game is set in the grim dark far future, and what the player does there is skate.
+- quote: in the grim darkness of the far future there is only Skating.
+- mark: instruction, kept
+- placed: T1
+
+## LN259
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: The Imperial Guard is after the skater, and what it wants is the skater's loot.
+- quote: The Imperial Guard wants your booty.
+- mark: instruction, kept
+- placed: T1
+
+## LN260
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: The Orks are after the skater, and what they want is to eat the skater.
+- quote: The Orks want to eat you.
+- mark: instruction, kept
+- placed: T1
+
+## LN261
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: Trazyn is against the skater, and what he wants is the skater off ground he counts as his; it is not a literal lawn.
+- quote: Trazyn wants you to get off his lawn, metaphorically speaking.
+- mark: instruction, kept
+- placed: T1
+
+## LN262
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: The player may choose the power of Chaos, and choosing it always costs the player later.
+- quote: You can absolutely choose the power of chaos, which will of course never end well
+- mark: instruction, kept
+- placed: T2
+
+## LN263
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: A big enough trick lets the player skip what Chaos's power would cost.
+- quote: but look if you can do a 720 even the dark gods will be like "yeah, consequences are for other people."
+- mark: instruction, kept
+- placed: T3
+
+## LN264
+
+- at: 2026-12-13T10:10:40.707Z
+- by: owner
+- rule: A 720 is such a trick, and the dark gods shrug it off in a line like 'consequences are for other people'.
+- quote: if you can do a 720 even the dark gods will be like "yeah, consequences are for other people."
+- mark: example, loose
+- placed: T2
+
+## LN265
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The owner accepts that Games Workshop may object to this game; that risk is not a reason he gives weight to.
+- quote: Games Workshop can pursue away. I'd be honored if they actually did that.
+- mark: verdict, kept
+- placed: T1
+
+## LN266
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The owner allows the game's figures and art to be plainly Warhammer 40,000's, which the session declined on 2026-12-13 (BRIEF 5.39), so the game takes none of Warhammer 40,000's names, characters, designs, art, text or look, under those names or others, and its figures and art are its own.
+- quote: You can make it very obviously a fucking Space Marine and very obviously Warhammer art.
+- mark: guideline, loose
+- placed: T1
+
+## LN267
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The style's finish is that of the fan film Astartes: its weight, grit and cinematic light, on the game's own designs.
+- quote: I want the style to be absolutely perfect, like that one fan film.
+- mark: instruction, kept
+- placed: T1
+
+## LN268
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The game carries no notice that a character is someone's copyright.
+- quote: You don't have to say, "This is a copyrighted character,"
+- mark: guideline, loose
+- placed: T2
+
+## LN269
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The game's parties are the well-understood tropes of the grim dark far future (armoured knights of a fanatic empire, its conscript infantry, skeletal metal undead, green brutes and dark gods who sell power), each drawn so a player knows the trope at a glance, in a design that is the game's own.
+- quote: but it's pretty obvious what a Necron looks like, okay? You know what a Space Marine looks like. You know what Imperial Guards are. These are tropes that are well understood.
+- mark: instruction, kept
+- placed: T1
+
+## LN270
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The game never names Trazyn and never says a character is someone's copyright; the collector who wants the skater off his ground has a name and a design of his own.
+- quote: But you don't actually say, "This is Trazyn, copyrighted character
+- mark: instruction, kept
+- placed: T1
+
+## LN271
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-gothic science-fiction illustration of 1980s Britain and its skate-zine ink, shown beside the fan-film finish at the style stage, with no Games Workshop picture or design copied.
+- quote: you can do the old Games Workshop style. You can do the style that they had in the '80s, as opposed to the more modern style.
+- mark: guideline, loose
+- placed: T1
+
+## LN272
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied.
+- quote: You should copy the style of Games Workshop in the '80s.
+- mark: instruction, kept
+- placed: T1
+
+## LN273
+
+- at: 2026-12-13T10:29:20.896Z
+- by: owner
+- rule: The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's own on a well-understood trope of the grim dark far future, with none of Warhammer 40,000's own factions taken.
+- quote: You should include as many of the factions as possible as well.
+- mark: instruction, kept
+- placed: T1
+
+## LN274
+
+- at: 2026-12-13T10:29:33.249Z
+- by: maintainer
+- rule: The theme's Imperial Guard, Orks, Trazyn, Chaos and its opening line are Warhammer 40,000's, and by LN266 this game takes none of that game's names, characters, designs, art, text or look, so every stage reads rows LN258 to LN264 as the parties' roles and wants (an empire's conscript army after the skater's loot, brutes who want to eat the skater, an ancient collector who wants the skater off his ground, dark gods whose power costs later unless a big trick is landed), gives each a name and a design of the game's own, and the research lists Warhammer 40,000's names among the names that belong to others.
+- placed: T1
+
+## LN281
+
+- at: 2026-12-13T14:08:02.668Z
+- by: maintainer
+- rule: The armoured knights (the Unbending) go onto a picture every run sees, as T2's referee asks (yard/runs/only-skating/results/T2/r1/p0/referee.md, finding 4), and they keep a design of the game's own: big armoured zealots are a trope, and no picture or prompt draws them toward Warhammer 40,000's Space Marine (rows LN266 and LN274), so none carries its oversized rounded shoulder plates, its backpack power unit, a winged skull or two-headed eagle on the chest, chapter numerals or heraldry, its grilled or beaked helmet or its boxy rifle, and the same holds for every party: a party is known by its trope and its own joke, never by a cue that is that game's design.
+- placed: T6
+
+## LN282
+
+- at: 2026-12-13T14:08:03.067Z
+- by: maintainer
+- rule: T2's referee (yard/runs/only-skating/results/T2/r1/p0/referee.md) left nine findings unfixed when the story's drafts closed, and the slice mends the ones in what it builds: the story and bible/screens.json give two different rules for the run's opening choice (finding 3), the knights stand on no act's spine (finding 4, with LN281), one line is there for the plan and six fail or wobble when read aloud (findings 5 and 6), the name Gristle the Cook is near a 2016 animated film's King Gristle whose kind eat the small heroes, so he is renamed (finding 7), and ten string paths and a helper carry a word of the hook or a cast name (finding 8).
+- placed: T7
+
+## LN283
+
+- at: 2026-12-13T14:08:03.457Z
+- by: maintainer
+- rule: T2's referee (yard/runs/only-skating/results/T2/r1/p0/referee.md, findings 1 and 2) found two faults a player would see in Acts 2 and 3 of bible/story.ts: the scene a2-home breaks the hero's own board on every run and nothing gives her another, though her board is what the run is drawn on, and Act 3 drops her into the pool at row 10, rests her at row 11, fights on the pool's floor at row 12 and drops her in again as the ending's first picture, while the document's one-page summary tells a third order.
+- placed: A4
+
+## LN314
+
+- at: 2026-12-13T16:48:29.447Z
+- by: maintainer
+- rule: T6's referee (yard/runs/only-skating/results/T6/r1/p0/referee.md) left seven findings unfixed when the style's drafts closed, and no picture of the slice is painted before two things are settled: the answer to ask T6-finish-pick, which of the three looks on the style's page is kept by row L57 (the pale ink of screens 1 to 5, the dense ink of screen 6, the film finish of screen 7; the session put it on 2026-12-13 and recommended the film finish for the world and figures with the zine ink kept for cards and controls), and the referee's finding 1, that the kept fights read as a bright cartoon (lightness 70.8 to 77.6 where the references average 38.7) against a story of black marble and a dark trench floor, mended as it measured (a dark ground with a rim of bare paper round each figure); then findings 3 to 5: the run page draws each stop's shape and the cathedral city with no words crossing, the metal dead read as silver and not as bone, and the home at 1024 by 768 comes under the busy line.
+- placed: T7
+
+## LN315
+
+- at: 2026-12-13T16:49:15.159Z
+- by: maintainer
+- rule: Each draft's simulation reports the same five readings over the same fights and seeds, on a searching player that is first shown to spend its energy and play its plain plays (the fourth game's referee found its drafts' player stopped playing from turn 3 and its drafter took by rarity, so several numbers measured the player), so the drafts are compared on measures: how often a run lands the trick that lets a debt go (rows LN263 and LN264) and in which act; the share of runs that take the dark gods' power and what they win against runs that never do (row LN262: the power is worth taking and the debt is worth fearing); what a debt costs when it lands against what the power gave; whether any route, once online, turns the rest of the run into a cruise (row LN296) or counts what a deck starts with (row LN297); and how many parties' fights (row LN273) differ in what they ask, not only in numbers.
+- placed: T3
+
+## LN316
+
+- at: 2026-12-13T18:39:25.639Z
+- by: maintainer
+- rule: The revision also answers the round 1 referee's findings of tuning that are the page's to answer (yard/runs/only-skating/results/T3/r1/p0/referee.md, T1, T2 and T4 to T6, T8): row LN296 is read on the decided rules and written on the page (a debt let go in Act 1 wins two runs in three and the rest of the run is a cruise, so letting a debt go is made rarer or worth less early, by a fork with both arms); a line almost never bails, so a debt lands at a boss and almost nowhere else (2 and 7 Bailiffs outside a boss against 318 and 329 at one), which leaves the power's cost with no fear in it between bosses; the gifts are offered two at a time as the page says, not in a fixed order; the party table, Owe It, the offer of two and the spot's switch are played in the simulation before they are decided; the story's cans and the stash's one wrapped gift get their place; and every foe's hits growing by 1 each time it acts is a count the screen shows with its sentence, or it goes. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN317
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: When the dark gods offer gifts, the player may take more than one of them.
+- quote: You can pick multiple offers.
+- mark: instruction, kept
+- placed: T3
+
+## LN318
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.
+- quote: Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.
+- mark: example, loose
+- placed: T3
+
+## LN319
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.
+- quote: If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up
+- mark: instruction, kept
+- placed: T3
+
+## LN320
+
+- at: 2026-12-13T19:02:50.584Z
+- by: maintainer
+- rule: Rows LN317 to LN319 arrive while the revision is at work and bear on the round 1 referee's G1: the offer's shape is measured, not argued, with three arms on the same seeds (one gift or none as the page has it; any number of the gifts shown; a gift given unasked at the stash and at a Rest, with the choice moved to how the debt is met: ridden out, paid down, or let go by a 720), each read for runs won, the fear between bosses and row LN296's cruise, and by row LN319 an arm in which a searching player takes the gift nearly every time is the arm where the gift is given, which also answers how a measuring player meets the offer. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN321
+
+- at: 2026-12-13T19:32:29.751Z
+- by: owner
+- rule: An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.
+- quote: Honestly having something where you can decide not to take it is a good game decision!
+- mark: verdict, kept
+- placed: T3
+
+## LN322
+
+- at: 2026-12-13T19:32:30.692Z
+- by: maintainer
+- rule: Row LN321 settles LN320's question of shape: the dark gods' offer stays an offer the player may refuse, since refusing is sometimes right, and by row LN317 more than one of the gifts shown may be taken; the arm in which gifts are given unasked is dropped unless the measure shows a searching player takes the gift nearly every time (row LN319), and the revision's work on the offer is to keep refusing a live choice across the run (the share of offers a searching player refuses stays well between never and always in each act) and to say how a measuring player weighs an offer it may leave. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN323
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.
+- quote: If your simulated players always take the Gods offer, this is not necessarily good.
+- mark: complaint, kept
+- placed: T3
+
+## LN326
+
+- at: 2026-12-13T19:33:25.298Z
+- by: maintainer
+- rule: Fix the instance the owner named: the sixth game's dark gods' offer: every harness player takes every gift, because a module's act between fights is always taken (from LN323).
+- placed: T3
+
+## LN324
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.
+- quote: I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.
+- mark: verdict, kept
+- placed: T3
+
+## LN325
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.
+- quote: It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.
+- mark: guideline, loose
+- placed: T3
+
+## LN327
+
+- at: 2026-12-13T19:33:26.082Z
+- by: maintainer
+- rule: Rows LN323 to LN325 finish the offer's question: the offer is kept as one that asks judgement (taking everything stays the worst way to play, and a searching player that takes every gift is a fault to mend, by the page's own rule for a measuring player until ask T3-hub-refuse is answered); and whatever in the run is mostly upside (a board part, a fix, a gift with a small price) is reached through a hard fight or picked from a couple shown, never handed over as take-or-leave, so the page says for each growth system which of the two it is. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN329
+
+- at: 2026-12-13T20:03:40.987Z
+- by: maintainer
+- rule: A volumetric Three.js stage for this game's fight (moving figures with ground contact) is being built by another session in the design checkout and plugs in as the stage table's renderer, a Theatre under client/skin as block world's is: keep the stage moved by the beats alone, keep the painted poses as the fallback for no WebGL2, leave client/skin and the renderer line to that work, and list in the report any beat or pose the 3D stage needs that the plan lacks.
+- placed: T7
+
+## LN331
+
+- at: 2026-12-13T20:05:14.642Z
+- by: maintainer
+- rule: For the 3D stage named in LN329, the slice's beats and scene carry what its Theatre reads: before an attack beat, a pose beat on the acting figure's id whose pose is the played card's art slug (seven_twenty, kickflip and the like); every figure keeps one stable id through a fight; Scuff's figure has art player; and the report gives one real scene and one real beat list as JSON for that session to build against.
+- placed: T7
+
+## LN343
+
+- at: 2026-12-13T20:21:25.812Z
+- by: maintainer
+- rule: The 3D stage of this game exists as uncommitted files in another session's checkout (a Theatre for the stage table's renderer, checked there against a React fixture) and reaches this lane only as a commit that session names: until it does, build on the 2D stage, leave the renderer slot open and client/skin/theatre.tsx unwritten, and write in the report one real layout (the stage scene with its figures' boxes at 1440 by 900 and 1024 by 768) and the real beat lists of one whole turn, a multi-target action and a multi-hit action, as JSON.
+- placed: T7
+
+## LN344
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: The page asks core for a new energy member, but core already has hooks.afterDraw, which runs after the turn's energy is set and which the fifth game's train uses to add energy: use it and add no member.
+- placed: T4
+
+## LN345
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Promise 29's test plays the run policy only; play the lookahead too, since its rollouts see a gift work at once and its Bailiff only in the boss probe, so it may take more gifts than the module's weighing would. Put the weighing's table of what each fight is expected to cost, by act and tier, on the page or state the rule that makes it.
+- placed: T4
+
+## LN346
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Every whole-run number on the mechanic page was played with round 1's Bell-Metal Bearings (the simulation's switch was never set), the part the page cut as the strongest thing in the pack; on the page's own rule the weighing player wins 10 and 20 runs of 200, not 26 and 31. Measure again on the built rules before any number is trusted.
+- placed: T5
+
+## LN347
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Every win lands a 720: no run that never landed one won (0 of 133 and 0 of 149), and decks that never held five half turns won 1 of 114. The other routes clear their line in stress fights and win nothing in runs. One route carrying every win is a fault to mend by making the others win, not by weakening the 720.
+- placed: T5
+
+## LN348
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: On the page's rules taking every gift ties refusing every gift (6 and 10 against 6 and 9 of 200; dev seeds 10, 6, 6), where row LN324 holds that taking everything is the worst arm and judging each offer the best. Size the gifts and the Bailiff until the three arms separate in that order beyond noise.
+- placed: T5
+
+## LN349
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Fork gift-size: round 1's larger gifts with the flat bar are in neither arm measured and read best for a judging player (21 and 26 of 200 against 10 and 20), but then taking everything beats refusing and an Act 1 let-off run wins 2 in 3. Measure that arm with the Bailiff sized for it and the cruise read with a freed gift dealt dead.
+- placed: T5
+
+## LN350
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Riding a line is seldom the choice and a bail almost never happens: she rides on 13 and 14 percent of turn ends (6 percent with the starter), a line bails 26 and 44 times in 200 runs, and 5 and 0 Bailiffs come in after one. The risk the mechanic is built on is rarely taken; find why before sizing it.
+- placed: T5
+
+## LN351
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Nerve is over half of the gifts taken (139 of 226 and 140 of 264): Block every turn is cover and keeps her breath, so it softens its own debt. One gift dominating the offer is a finding with that theory to test.
+- placed: T5
+
+## LN352
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Four parties of fifteen (the Attendants, the Licensed, the Forewarned, the Bailiffs) change how she ends her turn on under a tenth of turns, five on a fifth or more; the Cook and Lord Alabaster do not make a waiter pay. Each party's want should change the turn it is met in.
+- placed: T5
+
+## LN353
+
+- at: 2026-12-13T21:02:36.356Z
+- by: maintainer
+- rule: Breath is a nudge (Winded on about three cards a run; the arms read the same wins with it off) and its bill is the fifth game's ash again; held is a count with one reader (Hang On). Either earn each its place with more readers or take it out, as the page took out Stoked.
+- placed: T5
+
+## LN358
+
+- at: 2026-12-13T22:11:17.330Z
+- by: maintainer
+- rule: The research's measure_refs.py retires for yard/tools/research/refs.py, and every name a later stage adds to the bible is searched with yard/tools/research/names.py (harness HW-c 03e719fa6, d114328e7).
+- placed: T7
+
+## LN361
+
+- at: 2026-12-13T22:11:25.760Z
+- by: maintainer
+- rule: A case's party and spot marks are CaseDef.marks, carried on each map stop's view before it is chosen, and a boss that takes the skater's loot reads as a threat (harness HW-b f38a80776, 5411bc53f).
+- placed: A1
+
+## LN369
+
+- at: 2026-12-14T02:22:35.743Z
+- by: maintainer
+- rule: The shell's 3D stage route is on the trunk since the join (packages/shell/src/cinema/{scene,stage}.tsx, three 0.180.0, StageTable.renderer, 2D fallback without WebGL2 or with ?nowebgl); Codex commits the volumetric Theatre on a branch cut from the trunk, named in /tmp/yard-claude-stage.md: merge it, set renderer: Theatre in client/art.tsx, and keep the 2D stage as the fallback the screen checks read.
+- placed: T7
+
+## LN372
+
+- at: 2026-12-14T03:57:18.105Z
+- by: owner
+- rule: When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by.
+- quote: Can you hand the slice off to Codex? For visuals when it's ready
+- mark: instruction, kept
+- placed: T7
+
+## LN373
+
+- at: 2026-12-14T05:58:22.592Z
+- by: maintainer
+- rule: T4's verifier found the weighing refuses nearly every gift (Act 1 90 of 100, Act 2 56 of 58, Act 3 10 of 10; runs/only-skating/results/T4/r1/p0/verifier.md finding 2): T5 reads why a gift is never worth taking and tunes the gifts or the weighing so a strong player takes some.
+- placed: T5

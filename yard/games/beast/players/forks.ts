@@ -4,12 +4,12 @@
 //   node games/beast/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>]
 //
 // From yard/. In steps: read bible/forks.json; apply the arm's `sets` (content paths, core `applyOverrides`, which
-// refuses a path that does not exist; fork strain's size arms carry `size`, which sizes.ts applies); build the fork's
-// population (decks.ts's decks; the eight fights of content/keys.ts, alone from full health or as an act in order with
-// health and the modules' run state carried; the act sizes of sizes.ts; whole runs for fork dare; the map's fights that
-// hold a hider for fork hidden); play each with the fork's players (the reference player, `makeBot(game, { bot: "t2" })`;
-// greedy; the plays-everything player of decks.ts), recording each turn (record.ts); compute the fork's measures
-// (measures.ts); write `{ fork, arm, seeds, n, measures }` as JSON to --out, or print it.
+// refuses a path that does not exist) and its `sizes` (fork gate's boss, which sizes.ts applies); build the fork's
+// population (decks.ts's decks; the eight fights of content/keys.ts from full health, or an act in order with health and
+// the modules' run state carried; the act sizes of sizes.ts); play each with the fork's players (the reference player,
+// `makeBot(game, { bot: "t2" })`; the careless player of decks.ts; the slow player of slow.ts), recording each turn
+// (record.ts); compute the fork's measure (measures.ts); write `{ fork, arm, seeds, n, measures }` as JSON to --out, or
+// print it.
 //
 // It holds `--workers` slots of the machine's worker lock while it plays (inside the job, the job's own lease covers
 // it) and plays on that many threads, each on its share of the population in order, so the result does not depend on
@@ -21,36 +21,44 @@ import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { ActNo, CaseId, Game, Json, RunState } from "../../../packages/core/src/index.ts";
-import { applyOverrides, contentAt, newRun, seed as runSeed } from "../../../packages/core/src/index.ts";
+import { applyOverrides, contentAt } from "../../../packages/core/src/index.ts";
 import type { Bot, PoolName } from "../../../packages/sim/src/index.ts";
-import { botOptions, isPoolName, makeBot, mix, mixString, seedsOf } from "../../../packages/sim/src/index.ts";
-import { playOut, shaped } from "../../../packages/discover/src/index.ts";
-import { ROUTE_SHAPE } from "../../../packages/discover/src/routes.ts";
+import { isPoolName, makeBot, mix, mixString, seedsOf } from "../../../packages/sim/src/index.ts";
 import { withSlots } from "../../../packages/lock/src/index.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
-import { game as pack } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
-import { FIGHT_KEYS, fightId } from "../content/keys.ts";
-import { kindId } from "../mechanics/pen/cards.ts";
-import { hidersIn } from "../mechanics/pen/data.ts";
-import { penTuning } from "../mechanics/pen/tuning.ts";
+import { FIGHT_KEYS, FIGHT_TIERS, fightId } from "../content/keys.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
 import type { DeckName } from "./decks.ts";
-import { DECKS_17, DECKS_24, PlaysEverything, deckFor, pairOf } from "./decks.ts";
+import { Careless, PLAIN_DECKS, deckFor, pairOf } from "./decks.ts";
 import * as M from "./measures.ts";
-import type { ActRecord, DeckEntry, FightRecord, Probes, RunRecord, Seat } from "./record.ts";
-import { NO_PROBES, fightStart, playFight, playRun } from "./record.ts";
+import type { ActRecord, DeckEntry, FightRecord } from "./record.ts";
+import { fightStart, playFight } from "./record.ts";
+import type { BossSizes } from "./sizes.ts";
 import { sized } from "./sizes.ts";
+import { Slow } from "./slow.ts";
 
 // ---- the forks file -------------------------------------------------------------------------------------------------
 
-/** An arm: content paths and their values; fork strain's size arms also carry `size`, bps of each act's nerve and strain. */
-export type Arm = { readonly name: string; readonly sets: Readonly<Record<string, Json>>; readonly size?: number };
+/** An arm: content paths and their values; fork gate's arms also carry `sizes`, the act's boss as sizes.ts builds him. */
+export type Arm = { readonly name: string; readonly sets: Readonly<Record<string, Json>>; readonly sizes?: BossSizes };
 export type ForkDef = { readonly id: string; readonly measure: string; readonly direction: string; readonly arms: readonly Arm[] };
 
 export const FORKS_FILE = new URL("../bible/forks.json", import.meta.url);
 
 function fail(why: string): never {
   throw new Error(why);
+}
+
+/** An arm's `sizes` read at the boundary: `bossAs` "rooms", `count` a whole number above 0, and nothing else. */
+function sizesOf(raw: unknown, where: string): BossSizes {
+  const o = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : fail(`${where}: sizes is { bossAs?: "rooms", count?: n }`);
+  const other = Object.keys(o).filter((k) => k !== "bossAs" && k !== "count");
+  if (other.length > 0) fail(`${where}: sizes knows bossAs and count, not ${other.join(", ")}`);
+  if (o["bossAs"] !== undefined && o["bossAs"] !== "rooms") fail(`${where}: sizes.bossAs is "rooms" (the boss grown as his rooms)`);
+  const c = o["count"];
+  if (c !== undefined && !(typeof c === "number" && Number.isInteger(c) && c > 0)) fail(`${where}: sizes.count is what his count adds each move, a whole number above 0`);
+  return { ...(o["bossAs"] === "rooms" ? { bossAs: "rooms" as const } : {}), ...(typeof c === "number" ? { count: c } : {}) };
 }
 
 /** bible/forks.json read at the boundary: T5's own reading (each fork's id, measure and direction), then each fork's arms. */
@@ -66,9 +74,7 @@ export function readForks(raw: unknown): readonly ForkDef[] {
         const y = (typeof a === "object" && a !== null ? a : {}) as Record<string, unknown>;
         const name = typeof y["name"] === "string" && y["name"] !== "" ? y["name"] : fail(`fork ${f.id}: arm ${j + 1} has no name`);
         const sets = typeof y["sets"] === "object" && y["sets"] !== null && !Array.isArray(y["sets"]) ? (y["sets"] as Record<string, Json>) : fail(`fork ${f.id}: arm ${name} has no sets`);
-        const size = y["size"];
-        if (size !== undefined && !(typeof size === "number" && Number.isInteger(size) && size > 0)) fail(`fork ${f.id}: arm ${name}'s size is bps of an act's nerve and strain, a whole number above 0`);
-        return { name, sets, ...(typeof size === "number" ? { size } : {}) };
+        return { name, sets, ...(y["sizes"] === undefined ? {} : { sizes: sizesOf(y["sizes"], `fork ${f.id}, arm ${name}`) }) };
       }),
     };
   });
@@ -83,7 +89,8 @@ function shapeOf(v: unknown): string {
 
 /**
  * The game with these content paths set (core `applyOverrides`): refused, with every fault named, when a path does not
- * exist or the value is not of the kind the path holds (a number for a number, the same keys for a record).
+ * exist or the value is not of the kind the path holds (a number for a number, the same keys for a record, a list for a
+ * list).
  */
 export function applySets(game: Game, sets: Readonly<Record<string, Json>>, name: string): Game {
   const entries = Object.entries(sets);
@@ -91,32 +98,26 @@ export function applySets(game: Game, sets: Readonly<Record<string, Json>>, name
   const faults = entries.flatMap(([path, value]) => {
     const old = contentAt(game.content, path);
     if (old === undefined) return [`${path} does not exist`];
-    if (shapeOf(old) !== shapeOf(value)) return [`${path} holds ${JSON.stringify(old)} and cannot take ${JSON.stringify(value)}`];
+    const kind = (v: unknown): string => (Array.isArray(v) ? "list" : shapeOf(v));
+    if (kind(old) !== kind(value)) return [`${path} holds ${JSON.stringify(old)} and cannot take ${JSON.stringify(value)}`];
     return [];
   });
   if (faults.length > 0) throw new Error(`${name} does not apply:\n  ${faults.join("\n  ")}`);
   return applyOverrides(game, { tuning: [], content: entries.map(([path, value]) => ({ path: path.split("."), value })) });
 }
 
-/** The arm's game: the pack with the arm's sets. Its size, where it carries one, is applied as each act is sized. */
-export function armGame(fork: ForkDef, arm: Arm, base: Game = pack): Game {
+/** The arm's game: the pack (or `base`) with the arm's sets. Its sizes, where it carries them, are applied as each act is sized. */
+export function armGame(fork: ForkDef, arm: Arm, base: Game): Game {
   return applySets(base, arm.sets, `fork ${fork.id}, arm ${arm.name}`);
 }
 
-/**
- * The game with the tally switched off (fork hundred-days' probe): as given, a lock no door reaches; in the variant,
- * day-bars no door earns. Everything else is the arm's.
- */
-export function tallyOff(game: Game): Game {
-  const t = penTuning(game);
-  const never = 1_000_000_000;
-  return applySets(game, t.hundredDays === "count-up" ? { "tuning.mech.pen.countUpEvery": never } : { "tuning.mech.pen.hundred": never }, "the tally switched off");
-}
+/** The probe pack, loaded when a chunk plays: the forks file, its arms and its populations are read without it. */
+export const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
 
 // ---- the players ----------------------------------------------------------------------------------------------------
 
-/** The fork's players (forks.json `player`). */
-export const PLAYERS = ["reference", "greedy", "plays-everything"] as const;
+/** The forks' players (forks.json `player`). */
+export const PLAYERS = ["reference", "careless", "slow"] as const;
 export type PlayerName = (typeof PLAYERS)[number];
 
 /** The reference player: the engine's searching player at the expert's weights, whose leaf adds the modules' value. */
@@ -126,22 +127,18 @@ export function botFor(game: Game, player: PlayerName): Bot {
   switch (player) {
     case "reference":
       return makeBot(game, REFERENCE);
-    case "greedy":
-      return makeBot(game, { bot: "greedy" });
-    case "plays-everything":
-      return new PlaysEverything(game, botOptions(REFERENCE).t2);
+    case "careless":
+      return new Careless(game);
+    case "slow":
+      return new Slow(game);
   }
 }
 
 // ---- the populations ------------------------------------------------------------------------------------------------
 
-/**
- * One thing played: a fight alone from full health; an act in order with health carried; a whole run of the probe's
- * act on the Site's plan; or a fight of the route reading, stressed as the routes measure stresses it and read to the
- * late window's end.
- */
+/** One thing played: a fight alone from full health, or an act in order with health carried. */
 export type Unit = {
-  readonly kind: "fight" | "act" | "run" | "lab";
+  readonly kind: "fight" | "act";
   readonly size: ActNo;
   readonly caseId: string | null;
   readonly deck: DeckName;
@@ -149,85 +146,73 @@ export type Unit = {
   readonly seed: number;
 };
 
-export type Records = { readonly fights: readonly FightRecord[]; readonly acts: readonly ActRecord[]; readonly runs: readonly RunRecord[]; readonly lab: readonly M.LabOut[] };
+export type Records = { readonly fights: readonly FightRecord[]; readonly acts: readonly ActRecord[] };
 
 export type Population = {
   readonly about: string;
-  readonly probes: "none" | "tally" | "dry";
-  readonly units: (game: Game, seeds: readonly number[]) => Unit[];
+  readonly units: (seeds: readonly number[]) => Unit[];
   readonly measure: (r: Records) => unknown;
-  /** Why the population is empty on this game, or null. */
-  readonly empty?: (game: Game) => string | null;
 };
 
 /** The simulation's eight fights (content/keys.ts), in its order. */
 export const FIGHTS: readonly CaseId[] = FIGHT_KEYS.map(fightId);
 
+/** The ordinary rooms: the five plain fights of the eight. */
+export const PLAIN_FIGHTS: readonly CaseId[] = FIGHT_KEYS.filter((k) => FIGHT_TIERS[k] === "normal").map(fightId);
+
 /** An act in order (sim.py `ACT`): six fights, then a rest before the boss. The Hall Monitor's fight is not in it. */
 export const ACT_ORDER: readonly FightKey[] = ["moths", "chairs", "drain", "guards", "drains", "eyes", "boss"];
 
-const SIZES_BY_DECK: readonly (readonly [DeckName, ActNo])[] = [["starter", 1], ...DECKS_17.map((d) => [d, 2] as const), ...DECKS_24.map((d) => [d, 3] as const)];
-const FIVE: readonly DeckName[] = ["starter", ...DECKS_17];
+const fightUnits = (seeds: readonly number[], decks: readonly DeckName[], size: ActNo, players: readonly PlayerName[], cases: readonly string[]): Unit[] =>
+  seeds.flatMap((seed) => decks.flatMap((deck) => cases.flatMap((caseId) => players.map((player): Unit => ({ kind: "fight", size, caseId, deck, player, seed })))));
 
-const fightUnits = (seeds: readonly number[], decks: readonly (readonly [DeckName, ActNo])[], players: readonly PlayerName[], cases: readonly string[] = FIGHTS, kind: "fight" | "lab" = "fight"): Unit[] =>
-  seeds.flatMap((seed) => decks.flatMap(([deck, size]) => cases.flatMap((caseId) => players.map((player): Unit => ({ kind, size, caseId, deck, player, seed })))));
+const actUnits = (seeds: readonly number[], decks: readonly DeckName[], size: ActNo, players: readonly PlayerName[]): Unit[] =>
+  seeds.flatMap((seed) => decks.flatMap((deck) => players.map((player): Unit => ({ kind: "act", size, caseId: null, deck, player, seed }))));
 
-const actUnits = (seeds: readonly number[], decks: readonly (readonly [DeckName, ActNo])[], players: readonly PlayerName[]): Unit[] =>
-  seeds.flatMap((seed) => decks.flatMap(([deck, size]) => players.map((player): Unit => ({ kind: "act", size, caseId: null, deck, player, seed }))));
+/** The decks and players each measure reads its records by. */
+export const NAMES: M.Names = {
+  reference: "reference", careless: "careless", slow: "slow", starter: "starter", plain: PLAIN_DECKS, cover: "plain-cover",
+  show: "show", volume: "volume", showMakers: "show-makers", draw3: "draw3",
+};
 
-const at = (decks: readonly DeckName[], size: ActNo): (readonly [DeckName, ActNo])[] => decks.map((d) => [d, size] as const);
-
-/** The map's fights that hold a hider (pen/data.ts `hidersIn`: a thing that hides by its own data or by its case's list). */
-export function hiderCases(game: Game): string[] {
-  return Object.values(game.content.cases)
-    .filter((c) => hidersIn(game, c.id).size > 0)
-    .map((c) => c.id);
-}
+const PLAIN_AND_ROUTES: readonly DeckName[] = [...PLAIN_DECKS, "show", "volume"];
 
 /** Each fork's population and measure, as forks.json words them. */
 export const POPULATIONS: Readonly<Record<string, Population>> = {
-  "hundred-days": {
-    about: "the days deck of seventeen x the eight fights, each from full health, at Act 1's, Act 2's and Act 3's sizes, for the reference player, each turn's end stepped beside the same under the game with the tally switched off",
-    probes: "tally",
-    units: (_g, seeds) => fightUnits(seeds, [1, 2, 3].map((s) => ["days", s as ActNo] as const), ["reference"]),
-    measure: (r) => M.hundredDays(r.fights),
+  "door-price": {
+    about: "the starter x an act of Act 1's size in order (moths, chairs, drain, guards, drains, eyes, a rest, the boss) with health and the modules' run state carried, for the careless player and the reference player",
+    units: (seeds) => actUnits(seeds, ["starter"], 1, ["careless", "reference"]),
+    measure: (r) => M.doorPrice(r.acts, NAMES),
   },
-  burst: {
-    about: "the starter, the plain deck of seventeen and the three route decks of seventeen x an act of Act 1's things in order (moths, chairs, drain, guards, drains, eyes, a rest as the content's Rest heals, the boss) with health and the modules' run state carried, for the reference player and greedy",
-    probes: "none",
-    units: (_g, seeds) => actUnits(seeds, at(FIVE, 1), ["reference", "greedy"]),
-    measure: (r) => M.burst(r.acts, "reference", "greedy"),
+  "cell-bars": {
+    about: "the starter x an act of Act 1's size with health carried, for the careless player and the reference player; and the starter x the eight fights from full health at Act 1's size, for the reference player",
+    units: (seeds) => [...actUnits(seeds, ["starter"], 1, ["careless", "reference"]), ...fightUnits(seeds, ["starter"], 1, ["reference"], FIGHTS)],
+    measure: (r) => M.cellBars(r.fights, r.acts, NAMES),
   },
-  strain: {
-    about: "the deck an act leaves against that act's things: the starter at Act 1's size, the plain and route decks of seventeen at Act 2's, of twenty-four at Act 3's; the eight fights from full health for the reference and plays-everything players, and the act in order with health carried for greedy and plays-everything",
-    probes: "none",
-    units: (_g, seeds) => [...fightUnits(seeds, SIZES_BY_DECK, ["reference", "plays-everything"]), ...actUnits(seeds, SIZES_BY_DECK, ["greedy", "plays-everything"])],
-    measure: (r) => M.strain(r.fights, r.acts, { reference: "reference", greedy: "greedy", everything: "plays-everything", plain: (s) => (s === 2 ? "plain" : s === 3 ? "plain24" : null), starter: "starter" }),
+  "hype-rule": {
+    about: "the Show and the Show's makers alone, decks of seventeen x an act of Act 2's size with health carried, for the reference player",
+    units: (seeds) => actUnits(seeds, ["show", "show-makers"], 2, ["reference"]),
+    measure: (r) => M.hypeRule(r.acts, NAMES),
   },
-  rattle: {
-    about: "the starter, the plain deck of seventeen and the three route decks of seventeen x the eight fights, each from full health, at Act 1's and Act 2's sizes, for the reference player",
-    probes: "none",
-    units: (_g, seeds) => fightUnits(seeds, [...at(FIVE, 1), ...at(FIVE, 2)], ["reference"]),
-    measure: (r) => M.rattle(r.fights),
+  push: {
+    about: "the seven plain decks, the Show and the Volume, decks of seventeen x an act of Act 2's size with health carried, for the reference player",
+    units: (seeds) => actUnits(seeds, PLAIN_AND_ROUTES, 2, ["reference"]),
+    measure: (r) => M.push(r.acts, NAMES),
   },
-  dare: {
-    about: "whole runs of the probe's act on the Site's plan, for the reference player (its run policy between fights), with the starter and two Last to Leave, an I Bet I Can and a Found You!, against the starter with two Hold the Door, a Lights Out and the Found You! in the same slots",
-    probes: "dry",
-    units: (_g, seeds) => seeds.flatMap((seed) => (["dares", "dare-plain"] as const).map((deck): Unit => ({ kind: "run", size: 1, caseId: null, deck, player: "reference", seed }))),
-    measure: (r) => M.dare(r.runs, "dares", "dare-plain"),
+  left: {
+    about: "the plain cover deck of seventeen x the five plain fights from full health at Act 2's size, for the slow player; and the starter x an act of Act 1's size with health carried, for the reference player",
+    units: (seeds) => [...fightUnits(seeds, ["plain-cover"], 2, ["slow"], PLAIN_FIGHTS), ...actUnits(seeds, ["starter"], 1, ["reference"])],
+    measure: (r) => M.left(r.fights, r.acts, NAMES),
   },
-  megaphone: {
-    about: "the Hype deck and the pot deck of seventeen x the eight fights from full health at Act 2's size, for the reference player; and the Hype deck and the plain deck of seventeen on the same fights stressed as the routes measure stresses them, read to the late window's end, for its route reading",
-    probes: "none",
-    units: (_g, seeds) => [...fightUnits(seeds, at(["hype", "pot"], 2), ["reference"]), ...fightUnits(seeds, at(["hype", "plain"], 2), ["reference"], FIGHTS, "lab")],
-    measure: (r) => M.megaphone(r.fights, r.lab, { hype: "hype", pot: "pot", plain: "plain" }, ROUTE_SHAPE),
+  "draw-back": {
+    about: "the plain deck with three Read Me the Rules, the Show and the Volume, decks of seventeen x an act of Act 2's size with health carried, for the reference player",
+    units: (seeds) => actUnits(seeds, ["draw3", "show", "volume"], 2, ["reference"]),
+    measure: (r) => M.drawBack(r.acts, NAMES),
   },
-  hidden: {
-    about: "the map's fights that hold a hider (a thing that hides by its own `mech.pen.hides` or by its case's) x the starter and the plain deck of seventeen, each from full health at Act 1's size, for the reference player",
-    probes: "dry",
-    units: (g, seeds) => fightUnits(seeds, at(["starter", "plain"], 1), ["reference"], hiderCases(g)),
-    measure: (r) => M.hidden(r.fights),
-    empty: (g) => (hiderCases(g).length === 0 ? "no case of the pack holds a thing that hides (a thing's `mech.pen.hides`, or its case's)" : null),
+  gate: {
+    about: "the seven plain decks, the Show and the Volume, decks of seventeen x an act of Act 2's size with health carried, for the reference player; an arm's sizes change the act's boss",
+    units: (seeds) => actUnits(seeds, PLAIN_AND_ROUTES, 2, ["reference"]),
+    measure: (r) => M.gate(r.acts, NAMES),
   },
 };
 
@@ -245,37 +230,20 @@ export const fightSeed = (unit: Unit, caseId: string): number => mix(unit.seed, 
 
 /** The seats a thread plays from, one for each player and act size, each made when first asked for. */
 export class Seats {
-  private readonly made = new Map<string, Seat>();
+  private readonly made = new Map<string, { readonly game: Game; readonly bot: Bot }>();
   private readonly arm: Game;
-  private readonly size: number;
-  private readonly probes: Population["probes"];
-  constructor(arm: Game, size: number, probes: Population["probes"]) {
+  private readonly boss: BossSizes | undefined;
+  constructor(arm: Game, boss?: BossSizes) {
     this.arm = arm;
-    this.size = size;
-    this.probes = probes;
+    this.boss = boss;
   }
 
-  seat(act: ActNo, player: PlayerName): Seat {
+  seat(act: ActNo, player: PlayerName): { readonly game: Game; readonly bot: Bot } {
     const key = `${act}|${player}`;
     let s = this.made.get(key);
     if (s === undefined) {
-      const game = sized(this.arm, { act, bps: this.size });
-      const probes: Probes = this.probes === "tally" ? { tally: tallyOff(game), dry: false } : this.probes === "dry" ? { tally: null, dry: true } : NO_PROBES;
-      this.made.set(key, (s = { game, bot: botFor(game, player), probes }));
-    }
-    return s;
-  }
-
-  /**
-   * The seat of the route reading: the act's game in the routes measure's shape (discover shape.ts `shaped`: each foe
-   * at its own nerve, the room filled again as it is cleared), and a player that searches that game, rooms and all.
-   */
-  lab(act: ActNo, player: PlayerName): Seat {
-    const key = `lab|${act}|${player}`;
-    let s = this.made.get(key);
-    if (s === undefined) {
-      const game = shaped(this.seat(act, player).game, { masks: [], stress: ROUTE_SHAPE.stress });
-      this.made.set(key, (s = { game, bot: botFor(game, player), probes: NO_PROBES }));
+      const game = sized(this.arm, { act, ...(this.boss === undefined ? {} : { boss: this.boss }) });
+      this.made.set(key, (s = { game, bot: botFor(game, player) }));
     }
     return s;
   }
@@ -284,60 +252,43 @@ export class Seats {
 const maxHpOf = (game: Game): number => game.content.economy.maxHp;
 
 /** Plays one unit. */
-export function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord | RunRecord | M.LabOut {
+export function playUnit(seats: Seats, unit: Unit): FightRecord | ActRecord {
   const seat = seats.seat(unit.size, unit.player);
   const { game } = seat;
   const deck = deckOf(game, unit.deck);
   const maxHp = maxHpOf(game);
   const meta = { size: unit.size, deck: unit.deck, player: unit.player, seed: unit.seed };
-  switch (unit.kind) {
-    case "fight": {
-      const caseId = (unit.caseId ?? fail("a fight unit names its case")) as CaseId;
-      return playFight(seat, fightStart(game, { caseId, deck, hp: maxHp, maxHp, mech: null, seed: fightSeed(unit, caseId) }), meta).record;
-    }
-    case "lab": {
-      // The routes measure's shape, the Beast's health times the stress; read to the late window's end (discover lab.ts
-      // `playOut`).
-      const caseId = (unit.caseId ?? fail("a lab unit names its case")) as CaseId;
-      const lab = seats.lab(unit.size, unit.player);
-      const hp = maxHp * ROUTE_SHAPE.stress;
-      const out = playOut(lab.game, fightStart(lab.game, { caseId, deck, hp, maxHp: hp, mech: null, seed: fightSeed(unit, caseId) }), lab.bot, ROUTE_SHAPE.late[1]);
-      return { deck: unit.deck, out };
-    }
-    case "act": {
-      // The act in order: health carried with no heal between fights but a rest before the boss, as the content's Rest
-      // heals (sim.py `act`, REST); the modules' run state carried (the block, what the dare is owed).
-      const fights: FightRecord[] = [];
-      let hp = maxHp;
-      let mech: RunState["mech"] | null = null;
-      for (const key of ACT_ORDER) {
-        const caseId = fightId(key);
-        if (key === "boss") hp = Math.min(maxHp, hp + Math.floor((maxHp * game.content.economy.restHeal) / 10_000));
-        const { record, end } = playFight(seat, fightStart(game, { caseId, deck, hp, maxHp, mech, seed: fightSeed(unit, caseId) }), meta);
-        fights.push(record);
-        if (!record.won) return { ...meta, cleared: false, hpEnd: 0, fights };
-        hp = record.hpEnd;
-        mech = end.run.mech ?? null;
-      }
-      return { ...meta, cleared: true, hpEnd: hp, fights };
-    }
-    case "run": {
-      const start = newRun(game, { seed: runSeed(mix(unit.seed, mixString(pairOf(unit.deck)))), difficulty: "regular", deck: deck.map((c) => ({ card: c.card, upgraded: false, tier: c.tier })) });
-      return playRun(seat, start, { deck: unit.deck, player: unit.player, seed: unit.seed });
-    }
+  if (unit.kind === "fight") {
+    const caseId = (unit.caseId ?? fail("a fight unit names its case")) as CaseId;
+    return playFight(seat, fightStart(game, { caseId, deck, hp: maxHp, maxHp, mech: null, seed: fightSeed(unit, caseId) }), meta).record;
   }
+  // The act in order: health carried with no heal between fights but a rest before the boss, as the content's Rest
+  // heals (sim.py `act`, REST); the modules' run state carried (the block, what the dare is owed).
+  const fights: FightRecord[] = [];
+  let hp = maxHp;
+  let mech: RunState["mech"] | null = null;
+  for (const key of ACT_ORDER) {
+    const caseId = fightId(key);
+    if (key === "boss") hp = Math.min(maxHp, hp + Math.floor((maxHp * game.content.economy.restHeal) / 10_000));
+    const { record, end } = playFight(seat, fightStart(game, { caseId, deck, hp, maxHp, mech, seed: fightSeed(unit, caseId) }), meta);
+    fights.push(record);
+    if (!record.won) return { ...meta, cleared: false, hpEnd: 0, fights };
+    hp = record.hpEnd;
+    mech = end.run.mech ?? null;
+  }
+  return { ...meta, cleared: true, hpEnd: hp, fights };
 }
 
 /** Plays units in order on this thread. */
-export function playUnits(arm: Game, size: number, pop: Population, units: readonly Unit[]): (FightRecord | ActRecord | RunRecord | M.LabOut)[] {
-  const seats = new Seats(arm, size, pop.probes);
+export function playUnits(arm: Game, boss: BossSizes | undefined, units: readonly Unit[]): (FightRecord | ActRecord)[] {
+  const seats = new Seats(arm, boss);
   return units.map((u) => playUnit(seats, u));
 }
 
 /** The records of a population, sorted by what each is. */
-export function sortRecords(units: readonly Unit[], records: readonly (FightRecord | ActRecord | RunRecord | M.LabOut)[]): Records {
+export function sortRecords(units: readonly Unit[], records: readonly (FightRecord | ActRecord)[]): Records {
   const of = <T>(kind: Unit["kind"]): T[] => records.filter((_, i) => units[i]!.kind === kind) as T[];
-  return { fights: of<FightRecord>("fight"), acts: of<ActRecord>("act"), runs: of<RunRecord>("run"), lab: of<M.LabOut>("lab") };
+  return { fights: of<FightRecord>("fight"), acts: of<ActRecord>("act") };
 }
 
 function lookup(forkId: string, armName: string): { fork: ForkDef; arm: Arm; pop: Population } {
@@ -351,17 +302,17 @@ function lookup(forkId: string, armName: string): { fork: ForkDef; arm: Arm; pop
 type Job = { readonly fork: string; readonly arm: string; readonly units: readonly Unit[] };
 
 /** Plays the units on `threads` threads, each a run of them in order; the records come back in the units' order. */
-async function playAll(game: Game, size: number, job: Job, pop: Population, threads: number): Promise<(FightRecord | ActRecord | RunRecord | M.LabOut)[]> {
+async function playAll(game: Game, arm: Arm, job: Job, threads: number): Promise<(FightRecord | ActRecord)[]> {
   const k = Math.max(1, Math.min(threads, job.units.length));
-  if (k === 1) return playUnits(game, size, pop, job.units);
+  if (k === 1) return playUnits(game, arm.sizes, job.units);
   const part = Math.ceil(job.units.length / k);
   const parts = Array.from({ length: k }, (_, i) => job.units.slice(i * part, (i + 1) * part)).filter((p) => p.length > 0);
   const out = await Promise.all(
     parts.map(
       (units) =>
-        new Promise<(FightRecord | ActRecord | RunRecord | M.LabOut)[]>((ok, no) => {
+        new Promise<(FightRecord | ActRecord)[]>((ok, no) => {
           const w = new Worker(new URL(import.meta.url), { workerData: { beastForks: { ...job, units } satisfies Job } });
-          w.once("message", (m: (FightRecord | ActRecord | RunRecord | M.LabOut)[]) => ok(m));
+          w.once("message", (m: (FightRecord | ActRecord)[]) => ok(m));
           w.once("error", no);
           w.once("exit", (code) => (code === 0 ? undefined : no(new Error(`a fork thread exited ${code}`))));
         }),
@@ -374,12 +325,10 @@ export type ForkResult = {
   readonly fork: string;
   readonly arm: string;
   readonly seeds: { readonly pool: PoolName; readonly from: number; readonly to: number };
-  /** Fights, acts, runs and stressed fights played. */
+  /** Fights and acts played. */
   readonly n: number;
   readonly population: string;
   readonly measures: unknown;
-  /** Why the population is empty on this pack, where it is. */
-  readonly empty?: string;
   readonly seconds: number;
 };
 
@@ -387,14 +336,12 @@ export type ForkResult = {
 export async function runChunk(forkId: string, armName: string, pool: PoolName, from: number, to: number, threads: number): Promise<ForkResult> {
   const t0 = Date.now();
   const { fork, arm, pop } = lookup(forkId, armName);
-  const game = armGame(fork, arm);
-  const size = arm.size ?? 10_000;
-  const units = pop.units(game, seedsOf(pool, to - from, from));
-  const records = await playAll(game, size, { fork: fork.id, arm: arm.name, units }, pop, threads);
-  const empty = pop.empty?.(game) ?? null;
+  const game = armGame(fork, arm, await loadPack());
+  const units = pop.units(seedsOf(pool, to - from, from));
+  const records = await playAll(game, arm, { fork: fork.id, arm: arm.name, units }, threads);
   return {
     fork: fork.id, arm: arm.name, seeds: { pool, from, to }, n: records.length, population: pop.about, measures: pop.measure(sortRecords(units, records)),
-    ...(empty === null ? {} : { empty }), seconds: Math.round((Date.now() - t0) / 100) / 10,
+    seconds: Math.round((Date.now() - t0) / 100) / 10,
   };
 }
 
@@ -431,8 +378,9 @@ async function main(argv: readonly string[]): Promise<number> {
 
 if (!isMainThread && (workerData as { beastForks?: Job } | null)?.beastForks !== undefined) {
   const job = (workerData as { beastForks: Job }).beastForks;
-  const { fork, arm, pop } = lookup(job.fork, job.arm);
-  parentPort!.postMessage(playUnits(armGame(fork, arm), arm.size ?? 10_000, pop, job.units));
+  const { fork, arm } = lookup(job.fork, job.arm);
+  const base = await loadPack();
+  parentPort!.postMessage(playUnits(armGame(fork, arm, base), arm.sizes, job.units));
 } else if (isMainThread && import.meta.main) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),

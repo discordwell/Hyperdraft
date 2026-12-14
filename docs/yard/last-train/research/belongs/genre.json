@@ -1,0 +1,541 @@
+{
+  "unit": "genre",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "genre-1",
+      "name": "Slay the Spire, the reference game's title",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire)",
+      "match": [
+        "slay the spire"
+      ],
+      "instead": "the reference game, named in research and never in the game",
+      "why": "Its store page's title [read: genre R45]."
+    },
+    {
+      "id": "genre-2",
+      "name": "The Ironclad, the Silent, the Defect and the Watcher, its four characters",
+      "kind": "character",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "look": "four heroes named for what they are: an armoured warrior, a silent killer, a faulty automaton, a watching monk",
+      "instead": "last-train's hero is the cow (LN210); any other character is its own",
+      "why": "The four card lists, one a character [read: genre R1 to R4]; the words are common, so a reader checks them by eye [judged]."
+    },
+    {
+      "id": "genre-3",
+      "name": "Neow, the Corrupt Heart and the Awakened One",
+      "kind": "character",
+      "owner": "a video game (Slay the Spire)",
+      "match": [
+        "neow",
+        "corrupt heart",
+        "awakened one"
+      ],
+      "instead": "last-train's own patrons, bosses and places",
+      "why": "Its patron, its last boss and a boss built against Powers [read: docs/yard/research/reference-parity.md, sections 1 and 5; read: docs/yard/beast/research/depth.md R15]."
+    },
+    {
+      "id": "genre-4",
+      "name": "The four Forms: Demon Form, Wraith Form, Echo Form, Deva Form",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire)",
+      "match": [
+        "demon form",
+        "wraith form",
+        "echo form",
+        "deva form"
+      ],
+      "instead": "a card named for what it does on the train",
+      "why": "Each character's rare 3-energy Power [read: genre R1 to R4]."
+    },
+    {
+      "id": "genre-5",
+      "name": "Power card names: Metallicize, Noxious Fumes, Infinite Blades",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire)",
+      "match": [
+        "metallicize",
+        "noxious fumes",
+        "infinite blades"
+      ],
+      "instead": "last-train's own card names",
+      "why": "Powers that act every turn [read: genre R1, R2]."
+    },
+    {
+      "id": "genre-6",
+      "name": "Ascension: twenty stacked difficulty levels, each adding one change",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "the owner's two settings; a ladder of numbered levels with that name is Slay the Spire's",
+      "why": "Its difficulty ladder [read: docs/yard/research/reference-parity.md, section 1]."
+    },
+    {
+      "id": "genre-7",
+      "name": "Power cards: played once a combat, they stay and act or change a rule for the rest of the fight",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "play-or-install, where any card may stay, in an ordered carriage a foe can hit",
+      "why": "The card type [read: genre R5; counted: genre R1 to R4]."
+    },
+    {
+      "id": "genre-8",
+      "name": "The Regent, the Necrobinder and her Osty",
+      "kind": "character",
+      "owner": "a video game (Slay the Spire 2)",
+      "match": [
+        "necrobinder",
+        "osty"
+      ],
+      "instead": "last-train's own characters",
+      "why": "The sequel's new characters [read: docs/yard/delve/research/deckbuilders.md R48]."
+    },
+    {
+      "id": "genre-9",
+      "name": "Floors defended by units placed from cards, against foes that climb a floor a turn toward the Pyre at the top",
+      "kind": "mechanic",
+      "owner": "a video game (Monster Train)",
+      "match": [],
+      "instead": "a moving train whose carriages act in order, its foes coming from outside it",
+      "why": "Its battle [read: genre R8]."
+    },
+    {
+      "id": "genre-10",
+      "name": "Monster Train, the title",
+      "kind": "name",
+      "owner": "a video game (Monster Train)",
+      "match": [
+        "monster train"
+      ],
+      "instead": "nothing: last-train's own title",
+      "why": "Its store page's title [read: genre R18]."
+    },
+    {
+      "id": "genre-11",
+      "name": "The Pyre room, the Boneshaker, the Train Steward and the Covenant ranks",
+      "kind": "name",
+      "owner": "a video game (Monster Train)",
+      "match": [
+        "pyre room",
+        "boneshaker",
+        "train steward",
+        "covenant rank"
+      ],
+      "instead": "last-train's own names for the train, its heart and its difficulty",
+      "why": "Its train, the room atop it, a starter unit and its difficulty ranks [read: genre R8, R13; read: docs/yard/research/spire-economy.md, section 2]."
+    },
+    {
+      "id": "genre-12",
+      "name": "Its clans: Hellhorned, Awoken, Stygian Guard, Umbra, Melting Remnant, Wurmkin",
+      "kind": "name",
+      "owner": "a video game (Monster Train)",
+      "match": [
+        "hellhorned",
+        "stygian guard",
+        "melting remnant",
+        "wurmkin"
+      ],
+      "instead": "last-train's own factions",
+      "why": "The clans in its card data [read: genre R11]."
+    },
+    {
+      "id": "genre-13",
+      "name": "Ember, the energy that pays for cards",
+      "kind": "name",
+      "owner": "a video game (Monster Train)",
+      "match": [],
+      "look": "the word ember as the name of the energy a turn's cards are paid with",
+      "instead": "last-train's own word for its energy; an ember as plain fire is free",
+      "why": "Its turn's resource [read: docs/yard/research/spire-economy.md, section 1]; a common word, checked by eye [judged]."
+    },
+    {
+      "id": "genre-14",
+      "name": "Capacity: each unit takes floor space by its size",
+      "kind": "mechanic",
+      "owner": "a video game (Monster Train)",
+      "match": [],
+      "instead": "a carriage holds one installed card",
+      "why": "Units take 1 to 6 capacity [counted: genre R11; read: genre R17]."
+    },
+    {
+      "id": "genre-15",
+      "name": "A dead unit's card goes to the consume pile; Endless returns it to the draw, Reform to the hand",
+      "kind": "mechanic",
+      "owner": "a video game (Monster Train)",
+      "match": [],
+      "instead": "last-train's own rule for a destroyed carriage's card",
+      "why": "Its card flow [read: genre R8, R9, R10]."
+    },
+    {
+      "id": "genre-16",
+      "name": "Its clans: Banished, Pyreborne, Luna Coven, Underlegion, Lazarus League, Railforged",
+      "kind": "name",
+      "owner": "a video game (Monster Train 2)",
+      "match": [
+        "pyreborne",
+        "luna coven",
+        "underlegion",
+        "lazarus league",
+        "railforged"
+      ],
+      "instead": "last-train's own factions; a rail word for one is fine if it is not Railforged",
+      "why": "The sequel's clans [read: genre R14, R16]."
+    },
+    {
+      "id": "genre-17",
+      "name": "Room cards installed on a floor, one a floor, giving the floor a passive effect",
+      "kind": "mechanic",
+      "owner": "a video game (Monster Train 2)",
+      "match": [],
+      "instead": "an installed card acts by itself each turn in its carriage, in order",
+      "why": "Its new card type [read: genre R14, R19]."
+    },
+    {
+      "id": "genre-18",
+      "name": "Star Realms and its factions: the Trade Federation, the Blobs, the Star Empire, the Machine Cult",
+      "kind": "name",
+      "owner": "a board game (Star Realms)",
+      "match": [
+        "star realms",
+        "trade federation",
+        "machine cult",
+        "star empire"
+      ],
+      "instead": "last-train's own factions",
+      "why": "Its title and factions [read: genre R22]."
+    },
+    {
+      "id": "genre-19",
+      "name": "Bases that stay in play and give their benefits every turn until destroyed; outposts that must be destroyed first",
+      "kind": "mechanic",
+      "owner": "a board game (Star Realms)",
+      "match": [],
+      "instead": "a carriage chosen from any card at install, hit by the run's foes",
+      "why": "Its second card type [read: genre R20, R22]."
+    },
+    {
+      "id": "genre-20",
+      "name": "Authority as the life total; Scouts and Vipers as the starting deck",
+      "kind": "name",
+      "owner": "a board game (Star Realms)",
+      "match": [],
+      "look": "a life total named Authority; a starting deck of ships called Scout and Viper",
+      "instead": "last-train's own words for health and its starting cards",
+      "why": "Its rules [read: genre R20]; common words, checked by eye [judged]."
+    },
+    {
+      "id": "genre-21",
+      "name": "Hero Realms and its Fire Gems",
+      "kind": "name",
+      "owner": "a board game (Hero Realms)",
+      "match": [
+        "hero realms",
+        "fire gem"
+      ],
+      "instead": "nothing",
+      "why": "Its title and a card it names [read: genre R23]."
+    },
+    {
+      "id": "genre-22",
+      "name": "Champions that stay until stunned, expended once a turn; guards that must be stunned first",
+      "kind": "mechanic",
+      "owner": "a board game (Hero Realms)",
+      "match": [],
+      "instead": "a carriage acts by itself, not by a player's expend",
+      "why": "Its rules [read: genre R23]."
+    },
+    {
+      "id": "genre-23",
+      "name": "Ascension: Chronicle of the Godslayer",
+      "kind": "name",
+      "owner": "a board game (Ascension: Deckbuilding Game)",
+      "match": [
+        "chronicle of the godslayer"
+      ],
+      "instead": "nothing",
+      "why": "Its first title [read: genre R25]."
+    },
+    {
+      "id": "genre-24",
+      "name": "Constructs that stay in play and give their effect every turn until a card removes them",
+      "kind": "mechanic",
+      "owner": "a board game (Ascension: Deckbuilding Game)",
+      "match": [],
+      "instead": "an install that lasts one combat, in a carriage",
+      "why": "Its card types [read: genre R24, R25]."
+    },
+    {
+      "id": "genre-25",
+      "name": "Aeon's End, its breach mages and Gravehold",
+      "kind": "name",
+      "owner": "a board game (Aeon's End)",
+      "match": [
+        "aeon's end",
+        "breach mage",
+        "gravehold"
+      ],
+      "instead": "nothing",
+      "why": "Its title, heroes and city [read: genre R26, R28]."
+    },
+    {
+      "id": "genre-26",
+      "name": "Spells prepped to breaches and cast the next turn; a deck never shuffled",
+      "kind": "mechanic",
+      "owner": "a board game (Aeon's End)",
+      "match": [],
+      "instead": "carriages that act each turn; the draw shuffles as the kind's does",
+      "why": "Its turn [read: genre R26, R28]."
+    },
+    {
+      "id": "genre-27",
+      "name": "Dominion, the deck-building card game",
+      "kind": "name",
+      "owner": "a board game (Dominion)",
+      "match": [],
+      "look": "the title Dominion on a card game of kingdom cards bought from a supply",
+      "instead": "nothing",
+      "why": "The game read [read: genre R29]; a common word, checked by eye [judged]."
+    },
+    {
+      "id": "genre-28",
+      "name": "Duration cards that stay in play until their last turn of effect; Hireling and Champion for the rest of the game",
+      "kind": "mechanic",
+      "owner": "a board game (Dominion)",
+      "match": [],
+      "instead": "an install that lasts one combat",
+      "why": "Seaside's theme and Adventures' cards [read: genre R29, R30, R31]."
+    },
+    {
+      "id": "genre-29",
+      "name": "Prince: set aside a cheap Action and play it at the start of every turn for the rest of the game",
+      "kind": "mechanic",
+      "owner": "a board game (Dominion)",
+      "match": [],
+      "instead": "a card installed in a carriage for one combat, in order",
+      "why": "The promo card [read: genre R32]."
+    },
+    {
+      "id": "genre-30",
+      "name": "Cobalt Core and its midrow",
+      "kind": "name",
+      "owner": "a video game (Cobalt Core)",
+      "match": [
+        "cobalt core",
+        "midrow"
+      ],
+      "instead": "nothing; the space between the train and its foes is last-train's to name",
+      "why": "Its title and the row between the ships [read: genre R33, R36]."
+    },
+    {
+      "id": "genre-31",
+      "name": "Its crew and ships: Dizzy, Riggs, Peri, Isaac; the Artemis, Jupiter, Gemini, Ares and Tiderunner",
+      "kind": "character",
+      "owner": "a video game (Cobalt Core)",
+      "match": [],
+      "look": "a crew of three picked from named characters, flying named ships",
+      "instead": "last-train's own crew, if any",
+      "why": "Its characters and ships [read: genre R34, R35, R47]; common words, checked by eye [judged]."
+    },
+    {
+      "id": "genre-32",
+      "name": "Drones launched by cards that act in a drone turn after the player's, left to right in their lanes",
+      "kind": "mechanic",
+      "owner": "a video game (Cobalt Core)",
+      "match": [],
+      "instead": "installed cards themselves act, loco to caboose, at the owner's point in the turn",
+      "why": "Its midrow [read: genre R33, R34]."
+    },
+    {
+      "id": "genre-33",
+      "name": "Wildfrost and Snowdwell",
+      "kind": "name",
+      "owner": "a video game (Wildfrost)",
+      "match": [
+        "wildfrost",
+        "snowdwell"
+      ],
+      "instead": "nothing",
+      "why": "Its title and town [read: genre R38, R45]."
+    },
+    {
+      "id": "genre-34",
+      "name": "Companions and Clunkers placed on the field, acting when their counter reaches 0; Scrap lost one a hit; recall to the discard pile",
+      "kind": "mechanic",
+      "owner": "a video game (Wildfrost)",
+      "match": [],
+      "instead": "carriages that act every turn in order",
+      "why": "Its field [read: genre R37, R38, R39]."
+    },
+    {
+      "id": "genre-35",
+      "name": "Inscryption and Leshy",
+      "kind": "name",
+      "owner": "a video game (Inscryption)",
+      "match": [
+        "inscryption",
+        "leshy"
+      ],
+      "instead": "nothing",
+      "why": "Its title [read: genre R45]; its first opponent, as the delve reader lists it [read: docs/yard/delve/research/deckbuilders.md, Belongs to one game]."
+    },
+    {
+      "id": "genre-36",
+      "name": "Creature cards in four lanes attacking across, paid in blood by sacrifice",
+      "kind": "mechanic",
+      "owner": "a video game (Inscryption)",
+      "match": [],
+      "instead": "carriages in one row on one train",
+      "why": "Its card game [read: docs/yard/delve/research/deckbuilders.md R6, R7]."
+    },
+    {
+      "id": "genre-37",
+      "name": "Imperial Settlers",
+      "kind": "name",
+      "owner": "a board game (Imperial Settlers)",
+      "match": [
+        "imperial settlers"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: genre R42]."
+    },
+    {
+      "id": "genre-38",
+      "name": "A card built as a location that works every round, made a Deal, or razed for goods",
+      "kind": "mechanic",
+      "owner": "a board game (Imperial Settlers)",
+      "match": [],
+      "instead": "play or install for one combat",
+      "why": "Its rules [read: genre R42]."
+    },
+    {
+      "id": "genre-39",
+      "name": "Race for the Galaxy",
+      "kind": "name",
+      "owner": "a board game (Race for the Galaxy)",
+      "match": [
+        "race for the galaxy"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: genre R40]."
+    },
+    {
+      "id": "genre-40",
+      "name": "San Juan, the card game",
+      "kind": "name",
+      "owner": "a board game (San Juan)",
+      "match": [],
+      "look": "the title San Juan on a card game of buildings paid for with cards",
+      "instead": "nothing",
+      "why": "The game read [read: genre R41]; a city's name, checked by eye [judged]."
+    },
+    {
+      "id": "genre-41",
+      "name": "Twilight Struggle",
+      "kind": "name",
+      "owner": "a board game (Twilight Struggle)",
+      "match": [
+        "twilight struggle"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: genre R43]."
+    },
+    {
+      "id": "genre-42",
+      "name": "Each card played for its event or its operations points; an opponent's event fires anyway",
+      "kind": "mechanic",
+      "owner": "a board game (Twilight Struggle)",
+      "match": [],
+      "instead": "play or install",
+      "why": "Its rules [read: genre R43]."
+    },
+    {
+      "id": "genre-43",
+      "name": "Dune: Imperium",
+      "kind": "name",
+      "owner": "a board game (Dune: Imperium)",
+      "match": [
+        "dune imperium"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: genre R44]."
+    },
+    {
+      "id": "genre-44",
+      "name": "Flesh and Blood, the trading card game",
+      "kind": "name",
+      "owner": "a board game (Flesh and Blood)",
+      "match": [],
+      "look": "the title Flesh and Blood on a fantasy trading card game",
+      "instead": "nothing; the plain phrase is free",
+      "why": "The game read [read: docs/yard/research/dual-use-systems.md, F5]; a common phrase, checked by eye [judged]."
+    },
+    {
+      "id": "genre-45",
+      "name": "Pitch: a card pitched for resources or played for its effect, pitch and power traded in each cycle",
+      "kind": "mechanic",
+      "owner": "a board game (Flesh and Blood)",
+      "match": [],
+      "instead": "play or install",
+      "why": "Its rules [read: docs/yard/research/dual-use-systems.md, F5]."
+    },
+    {
+      "id": "genre-46",
+      "name": "Lost Ruins of Arnak",
+      "kind": "name",
+      "owner": "a board game (Lost Ruins of Arnak)",
+      "match": [
+        "lost ruins of arnak",
+        "arnak"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: docs/yard/research/dual-use-systems.md, F5]."
+    },
+    {
+      "id": "genre-47",
+      "name": "Mage Knight",
+      "kind": "name",
+      "owner": "a board game (Mage Knight)",
+      "match": [
+        "mage knight"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: docs/yard/research/dual-use-systems.md, F5]."
+    },
+    {
+      "id": "genre-48",
+      "name": "Gloomhaven",
+      "kind": "name",
+      "owner": "a board game (Gloomhaven)",
+      "match": [
+        "gloomhaven"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: docs/yard/research/dual-use-systems.md, F6]."
+    },
+    {
+      "id": "genre-49",
+      "name": "Marvel Champions",
+      "kind": "name",
+      "owner": "a board game (Marvel Champions)",
+      "match": [
+        "marvel champions"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: docs/yard/research/dual-use-systems.md, F2]."
+    },
+    {
+      "id": "genre-50",
+      "name": "Arkham Horror: The Card Game",
+      "kind": "name",
+      "owner": "a board game (Arkham Horror: The Card Game)",
+      "match": [
+        "arkham horror"
+      ],
+      "instead": "nothing",
+      "why": "The game read [read: docs/yard/research/dual-use-systems.md, F1]."
+    }
+  ]
+}

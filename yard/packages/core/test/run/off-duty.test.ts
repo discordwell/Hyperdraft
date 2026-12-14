@@ -163,6 +163,23 @@ describe("the Fence (rules 126, 127, 135)", () => {
     expect(removals(["hook", "hook", "jab"])).toEqual([1, 2, 3].map((n) => ({ t: "removeCard", card: cardUid(n) })));
   });
 
+  // Regression (ask beast T7-keep-answer, 2026-12-12): the third game's one calming card could be taken out at the
+  // shop, so a deck could lose its answer to a thing frightened past its nerve.
+  it("never removes a card its def keeps, and removes the same card without the mark", () => {
+    const base = world();
+    const duck = base.content.cards[cardId("duck")]!;
+    const game = { ...base, content: { ...base.content, cards: { ...base.content.cards, [duck.id]: { ...duck, kept: true } } } } as typeof base;
+    const removals = (g: typeof base) => {
+      const s = onBoard(sim(g, { deck: deck("jab", "jab", "duck"), gold: 500 }));
+      boardAction(s, { t: "offDuty", what: "fence" });
+      return { s, removals: fenceActions(s.game, s.state).filter((a) => a.t === "removeCard") };
+    };
+    expect(removals(base).removals).toEqual([1, 2, 3].map((n) => ({ t: "removeCard", card: cardUid(n) })));
+    const kept = removals(game);
+    expect(kept.removals).toEqual([1, 2].map((n) => ({ t: "removeCard", card: cardUid(n) })));
+    expect(() => fenceAction(kept.s, { t: "removeCard", card: cardUid(3) })).toThrow(/cannot be removed/);
+  });
+
   it("offers only what the player can afford, and a purchase pays and adds the card or relic", () => {
     const s = onBoard(sim(world(), { gold: 60 }));
     boardAction(s, { t: "offDuty", what: "fence" });

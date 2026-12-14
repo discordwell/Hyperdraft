@@ -79,7 +79,7 @@ function digest(): Digest {
   return { update: (s) => void h.update(s), done: () => h.digest("hex").slice(0, 24) };
 }
 
-function traceRun(game: Game, skill: SkillName, seed: number, difficulty: Difficulty): string {
+function traceRun(game: Game, skill: SkillName, seed: number, difficulty: Difficulty, ended?: (state: GameState) => void): string {
   const d = digest();
   const stats = newStats();
   let actions = 0;
@@ -98,6 +98,7 @@ function traceRun(game: Game, skill: SkillName, seed: number, difficulty: Diffic
   // A run's growth (growth.ts) is read from the keys of its actions, which the digest holds, and a watch reads again
   // what was played: both are left out, so a gate recorded before them keeps its lines while the play is the same.
   const { seconds, botSeconds, growth: _growth, watch: _watch, ...result } = row;
+  if (last.state !== null) ended?.(last.state);
   d.update(JSON.stringify(last.state));
   d.update(JSON.stringify(result));
   d.update(JSON.stringify(statsResult(stats)));
@@ -126,11 +127,14 @@ function traceEncounter(game: Game, skill: SkillName, seed: number): string {
   return `${result} actions ${actions} ${d.done()}`;
 }
 
-function traceBench(game: Game, seed: number): string {
-  // The build the expert's run on `seed` leaves, played on the bench by G1 on one sample.
-  const bot = makeBot(game, specOf("expert"));
-  const last: { state: GameState | null } = { state: null };
-  playMeasuredRun(game, seed, bot, newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (seen) => void (last.state = seen.after) });
+function traceBench(game: Game, seed: number, played?: GameState): string {
+  // The build the expert's run on `seed` leaves, played on the bench by G1 on one sample: that run's end when its item
+  // was played in the same job, else the run played here.
+  const last: { state: GameState | null } = { state: played ?? null };
+  if (played === undefined) {
+    const bot = makeBot(game, specOf("expert"));
+    playMeasuredRun(game, seed, bot, newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (seen) => void (last.state = seen.after) });
+  }
   if (last.state === null) throw new Error("trace: the bench's run took no step");
   const bench = benchGame(game);
   const results = benchBuild(bench, buildOf(last.state), makeBot(bench, { bot: "greedy" }), 0);
@@ -139,15 +143,44 @@ function traceBench(game: Game, seed: number): string {
   return `fights ${results.length} lost ${results.reduce((a, r) => a + r.hpLost, 0)} ${d.done()}`;
 }
 
-/** One line per item: its label, then what it played to and its digest. */
-export function traceLine(game: Game, it: TraceItem): string {
-  const body = it.kind === "run" ? traceRun(game, it.skill, it.seed, it.difficulty) : it.kind === "encounter" ? traceEncounter(game, it.skill, it.seed) : traceBench(game, it.seed);
+/** The expert's Regular run whose build the bench plays (traceBench). */
+const benchRun = (it: TraceItem, seed: number): boolean => it.kind === "run" && it.skill === "expert" && it.difficulty === "regular" && it.seed === seed;
+
+/**
+ * One line per item: its label, then what it played to and its digest. `ends` keeps the end of each expert Regular run
+ * played, by seed, for a bench item after it (traceJobsOf puts the two in one job).
+ */
+export function traceLine(game: Game, it: TraceItem, ends?: Map<number, GameState>): string {
+  const keep = ends === undefined || it.kind !== "run" || !benchRun(it, it.seed) ? undefined : (s: GameState) => void ends.set(it.seed, s);
+  const body = it.kind === "run" ? traceRun(game, it.skill, it.seed, it.difficulty, keep) : it.kind === "encounter" ? traceEncounter(game, it.skill, it.seed) : traceBench(game, it.seed, ends?.get(it.seed));
   return `${traceLabel(it)}: ${body}`;
 }
 
 export async function traceJob(job: TraceJob): Promise<string[]> {
   const game = await loadGame(job.game);
-  return job.items.map((it) => traceLine(game, it));
+  const ends = new Map<number, GameState>();
+  return job.items.map((it) => traceLine(game, it, ends));
+}
+
+/**
+ * The gate's jobs: one an item, but the bench in the job of the expert's run whose build it plays, so that run is played
+ * once (Her Mark 5: the bench played the expert's Regular run on its seed again, a 34 s item of the gate's 1,600).
+ */
+export function traceJobsOf(game: GameRef, items: readonly TraceItem[]): TraceJob[] {
+  const jobs: TraceItem[][] = items.filter((it) => it.kind !== "bench").map((it) => [it]);
+  for (const b of items) {
+    if (b.kind !== "bench") continue;
+    const host = jobs.find((j) => benchRun(j[0]!, b.seed));
+    if (host === undefined) jobs.push([b]);
+    else host.push(b);
+  }
+  return jobs.map((its) => ({ game, items: its }));
+}
+
+/** The jobs' lines put back in the items' order. */
+export function inItemOrder(items: readonly TraceItem[], lines: readonly string[]): string[] {
+  const by = new Map(lines.map((l) => [l.slice(0, l.indexOf(":")), l]));
+  return items.map((it) => by.get(traceLabel(it)) ?? `${traceLabel(it)}: (not played)`);
 }
 
 /** Where the gate's lines are recorded: the default tuning's. */

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-2/raw/card.coupling_rod.png",
+ "prompt": "The reference images show the stolen engine. Draw that same engine, each matching its shape, face, markings, clothes and colours exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA card illustration for a Western horror comedy card game set in Cow Hell, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: a close side view of the stolen engine's big raspberry-rose driving wheels and the long pale steel connecting rods between them, pumping at full speed over the timbers of a wooden trestle, lime-white sparks flying off the rail where the wheels bite. The place: the high range over the moon: pale ash-grey grass and violet rock canyons crossed by tall wooden trestles, the line so high that a huge lime-green moon hangs below it and lights everything from beneath; burning trestles flame lime-white and lemon, never orange; far ahead along the rim the first light is pale rose and lemon; the shadows are deep bottle green.\nStyle: a painted illustration for a Western horror comedy, in broad flat planes like a moonlit oil sketch simplified to poster shapes: big simple shapes, a few confident strokes, no fine texture, no hatching, no grain. Every figure and machine is drawn in full and reads as one solid shape, with a thin deep bottle-green contour line, and the edges that face the moon (its top and its left side) carry a thin bright rim of lime-green moonlight. The light is a huge lime-green moon, a yellow-green halfway between lemon and leaf green: it lays a clear yellow-green on every lit top and edge. Shade is light and soft, never deep: a shadow side is a dusky sage green or a dusky mauve at a middle value, so every part keeps its own colour in shadow, and only the thin contour line is dark. Nothing is black. The Devil's own black (his coat, hat and boots, his horse, and his engine's iron) is a dark charcoal plum with lighter plum-grey planes where it turns, and the lime on its edges. Colours are clear where the moon falls. Hell's fire burns cold: the stolen engine's firebox, lamps and sparks burn lime-white, and the Devil's branding fires and furnaces burn blue-white. The one warm colour is a deep raspberry rose (a cool crimson-pink leaning to magenta, never scarlet, never orange), and it marks only what the Devil owns: his tags, his brands, his danger flags and the driving wheels of his engine. No orange, no gold, no brass, no copper, no yellow-orange, no red-orange and no warm brown light anywhere.\nA few large flat shapes and wide calm areas of sky and ground; nothing small and busy. The place takes its colour from its own ground, sky, smoke and stone under the lime moon; where it is dark, the dark is a dusky bottle green, plum or iron blue at a middle value, never black. The rose is only on what the Devil owns.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-2/raw/char.engine.idle.png",
+   "sha256": "ee068b8d7c661d74ca09593e18b8b35c5d5be2a5f3da8898c217f09f72c8fd9d"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "332340c96f7cb41afcb7ea6fbc77708df713b54072952c6ae988ac56ed1ac162",
+ "generation_id": "5ae046a1-855b-4cdd-b66f-0b285b1e2203",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-43-50-01a26f37-60f6-7212-ace1-25a4d995993f.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f37-60f6-7212-ace1-25a4d995993f/exec-f693ceea-ffca-47c7-9cab-c6d3590343ce.png",
+ "wall_seconds": 70.3,
+ "tool_seconds": 44.0
+}

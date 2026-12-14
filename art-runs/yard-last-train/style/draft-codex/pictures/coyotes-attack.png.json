@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/coyotes-attack.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nOver the Moon: pale ash, violet rock, deep bottle-green shadows. Far below the rails is an immense lime moon; pale rose and lemon break at the far rim. Pinpoint flame in trestle joints.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nSingle large pony-sized pale ash coyote from the rim, tall pointed ears, low long shoulders, charcoal muzzle, drooped bottle-green plume tail. Side profile facing RIGHT, feet implied on a carriage roof. Distinct bone crest along shoulders, violet rock reflected on its fur. Long snout and tawny eyes, grounded animal anatomy. Contact pose. Lunging or rolling in the facing direction, decisively more extended than idle; one tight puff of pale dust at contact. Preserve the exact material, size and silhouette features of the reference.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/coyotes-idle.png",
+   "sha256": "4d01e8f3be026d0f590587f64d12126d432c472df17077dbcdd81c8002101637"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "46a21eed8595dfb3baa69d2f6149a74b82c2a157fd8fcb2222f6645d403d4a55",
+ "generation_id": "33a4dd18-a12d-43eb-a984-67895b318529",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-18-01-01a26f1f-bf03-7630-9cef-6724798327bc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1f-bf03-7630-9cef-6724798327bc/exec-7499ad5a-fba6-4b6b-8b40-2e8869a9fbe8.png",
+ "wall_seconds": 52.1,
+ "tool_seconds": 34.5
+}

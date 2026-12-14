@@ -80,7 +80,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean }) {
+export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -148,13 +148,13 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         // a press on the symbol band selected the card and put PLAY under the pointer.
         <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controlsAt(pressY.current, r.h)} style={{ position: "absolute", ...(controlsAt(pressY.current, r.h) === "top" ? { top: 3 } : { bottom: 3 }), left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 }}>
           {control.kind === "play" && (
-            <ActionButton actionKey={control.key} style={{ flex: 1 }}>
-              PLAY ▲
+            <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
+              P: PLAY ▲
             </ActionButton>
           )}
           {control.kind === "playOn" && (
-            <ActionButton actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
-              PLAY ON {m.enemyName(control.target).toUpperCase()}
+            <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
+              P: PLAY ON {m.enemyName(control.target).toUpperCase()}
             </ActionButton>
           )}
           {control.kind === "aim" && (
@@ -177,8 +177,9 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         </div>
       )}
       {choosing && m.enc.pending !== null && m.enc.pending.choice !== "scryPlace" && (
-        // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too.
-        <div style={{ position: "absolute", bottom: 3, left: 3, right: 3, height: r.w < 136 ? 30 : 34, zIndex: 1 }}>
+        // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too. In a
+        // hand whose cards overlap it spans only what the next card leaves showing, so no press lands on the next card's.
+        <div data-choose-band={uid} style={{ position: "absolute", bottom: 3, left: 3, width: Math.max(0, Math.min(r.w, props.shownW ?? r.w) - 6), height: r.w < 136 ? 30 : 34, zIndex: 1 }}>
           <ChooseButton actionKey={chooseKey} choice={m.enc.pending.choice} name={raw.name} index={index} size={r.w < 136 ? 20 : 24} />
         </div>
       )}

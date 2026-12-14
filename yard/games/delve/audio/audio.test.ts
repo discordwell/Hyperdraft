@@ -1,0 +1,262 @@
+// Delve's audio: the cue table against the engine, every sound reached, the mechanic's sounds told apart by ear, the
+// beds by place and the credits made from them. The gate's own rules (peaks, loudness, licences, hashes) are the audio
+// report's (tools/audio/report.ts), run by `pnpm yard check --stage G5 --game delve`.
+
+import { describe, expect, test } from "vitest";
+import type { GameEvent } from "../../../packages/core/src/index.ts";
+import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
+import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
+import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
+import { engineEvents } from "../../../tools/audio/events.ts";
+import { auditCues } from "../../../tools/audio/report.ts";
+import { foeId } from "../content/foes.ts";
+import { RAVENOUS, RISE } from "../content/statuses.ts";
+import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.ts";
+import { BEDS } from "./beds.ts";
+import { CREDITS, credits } from "./credits.ts";
+import type { DelveSound } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, soundOf } from "./cues.ts";
+import { PATCHES } from "./patches.ts";
+import { audio } from "./table.ts";
+
+const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
+const PLAYER = { unit: "player" };
+const FOE = { unit: "enemy", uid: 1 };
+const card = (from: string, to: string): Beat => ({ beat: "card", uid: 1, from, to });
+
+/** One event for every branch of `soundOf`, and one of every kind the table gives a list. */
+const EVENTS: readonly GameEvent[] = [
+  ev({ e: "cardMoved", card: 1, from: "unseen", to: "hand", index: 0 }),
+  ev({ e: "cardMoved", card: 1, from: "hand", to: "discard", index: 0 }),
+  ev({ e: "cardMoved", card: 1, from: "resolving", to: "exhausted", index: 0 }),
+  ev({ e: "hit", target: FOE, amount: 6, attack: true, absorbed: 0 }),
+  ev({ e: "hit", target: PLAYER, amount: 6, attack: true, absorbed: 0 }),
+  ev({ e: "hit", target: PLAYER, amount: 6, attack: true, absorbed: 6 }),
+  ev({ e: "hp", unit: PLAYER, delta: 3, after: 30, cause: "heal" }),
+  ev({ e: "block", unit: PLAYER, delta: 5, after: 5 }),
+  ev({ e: "status", unit: FOE, status: RISE, delta: 2, after: 2 }),
+  ev({ e: "status", unit: FOE, status: RAVENOUS, delta: 1, after: 1 }),
+  ev({ e: "status", unit: FOE, status: "vulnerable", delta: 1, after: 1 }),
+  ...Object.keys(COURSE_EVENTS).map((k) => ev({ e: "mech", by: COURSE, ev: k, n: 1 })),
+  ...[0, 1, 2, 7].map((n) => ev({ e: "mech", by: COURSE, ev: "fired", n })),
+  ...Object.keys(NOISE_EVENTS).map((k) => ev({ e: "mech", by: NOISE, ev: k, n: 1 })),
+  ev({ e: "arrived", enemy: 1, def: foeId("wolf"), hp: 12, cast: null, from: null }),
+  ev({ e: "arrived", enemy: 2, def: foeId("stowe"), hp: 600, cast: null, from: null }),
+  ev({ e: "defeated", enemy: 1, how: "killed" }),
+  ev({ e: "defeated", enemy: 1, how: "fled" }),
+  ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
+  ev({ e: "runEnded", result: "won" }),
+  ev({ e: "runEnded", result: "lost" }),
+  ...Object.entries(CUES).flatMap(([kind, cue]) => (Array.isArray(cue) ? [ev({ e: kind })] : [])),
+];
+
+// ---- what each sound measures as, for the tests that listen -------------------------------------------------------
+
+/** The power spectrum of `x`, zero-padded to a power of two, by an in-place radix-2 FFT. */
+function power(x: Float32Array): { readonly p: Float64Array; readonly hz: number } {
+  let n = 1;
+  while (n < x.length) n <<= 1;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  for (let i = 0; i < x.length; i++) re[i] = x[i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (x.length - 1)));
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j]!, re[i]!];
+      [im[i], im[j]] = [im[j]!, im[i]!];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = (-2 * Math.PI) / len;
+    for (let i = 0; i < n; i += len)
+      for (let k = 0; k < len / 2; k++) {
+        const wr = Math.cos(a * k);
+        const wi = Math.sin(a * k);
+        const xr = re[i + k + len / 2]! * wr - im[i + k + len / 2]! * wi;
+        const xi = re[i + k + len / 2]! * wi + im[i + k + len / 2]! * wr;
+        re[i + k + len / 2] = re[i + k]! - xr;
+        im[i + k + len / 2] = im[i + k]! - xi;
+        re[i + k] = re[i + k]! + xr;
+        im[i + k] = im[i + k]! + xi;
+      }
+  }
+  const p = new Float64Array(n / 2);
+  for (let k = 0; k < n / 2; k++) p[k] = re[k]! ** 2 + im[k]! ** 2;
+  return { p, hz: RATE / n };
+}
+
+/**
+ * What an ear tells two short sounds apart by: brightness (the spectral centroid), length (the last 10 ms still within
+ * 30 dB of the peak) and noisiness (the spectral flatness from 100 Hz to 8 kHz: a ring is near 0, a rasp near 1). Also
+ * the share of the sound's energy above 88 Hz, the part a laptop's or a phone's speaker plays.
+ */
+function listen(x: Float32Array): { readonly centroid: number; readonly ms: number; readonly flatness: number; readonly above88: number } {
+  let peak = 0;
+  for (const v of x) peak = Math.max(peak, Math.abs(v));
+  const block = RATE / 100;
+  let last = 0;
+  for (let i = 0; i < x.length; i += block) {
+    let m = 0;
+    for (let j = i; j < Math.min(x.length, i + block); j++) m = Math.max(m, Math.abs(x[j]!));
+    if (m > peak * 10 ** (-30 / 20)) last = i + block;
+  }
+  const { p, hz } = power(x);
+  let sum = 0;
+  let moment = 0;
+  let above = 0;
+  let logs = 0;
+  let mid = 0;
+  let count = 0;
+  for (let k = 1; k < p.length; k++) {
+    const f = k * hz;
+    sum += p[k]!;
+    moment += p[k]! * f;
+    if (f > 88) above += p[k]!;
+    if (f > 100 && f < 8000) {
+      logs += Math.log(p[k]! + 1e-20);
+      mid += p[k]! + 1e-20;
+      count++;
+    }
+  }
+  return { centroid: moment / sum, ms: (last / RATE) * 1000, flatness: Math.exp(logs / count) / (mid / count), above88: above / sum };
+}
+
+const heard = new Map<string, ReturnType<typeof listen>>();
+async function hear(id: DelveSound): Promise<ReturnType<typeof listen>> {
+  const got = heard.get(id) ?? listen(await audio.render(id, 0));
+  heard.set(id, got);
+  return got;
+}
+
+/**
+ * Two sounds an ear tells apart: half an octave apart in brightness, or one half as long again as the other, or one
+ * three times as noisy.
+ */
+function apart(a: ReturnType<typeof listen>, b: ReturnType<typeof listen>): boolean {
+  return Math.abs(Math.log2(a.centroid / b.centroid)) >= 0.5 || Math.max(a.ms, b.ms) / Math.max(10, Math.min(a.ms, b.ms)) >= 1.5 || Math.abs(Math.log10(a.flatness / b.flatness)) >= 0.5;
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+
+describe("the cue table", () => {
+  test("every engine event kind has a cue, and every sound a cue names has a patch", () => {
+    const lines = auditCues(audio, engineEvents());
+    expect(lines.filter((l) => l.problems.length > 0)).toEqual([]);
+    expect(Object.keys(PATCHES).sort()).toEqual([...SOUNDS].sort());
+  });
+
+  test("a listed cue is one sound, and it is what the kind plays", () => {
+    for (const [kind, cue] of Object.entries(CUES)) {
+      if (!Array.isArray(cue)) continue;
+      expect(cue, kind).toHaveLength(1);
+      expect(soundOf(ev({ e: kind })), kind).toBe(cue[0]);
+    }
+  });
+
+  test("every patch is played by some event or beat: none is left over", () => {
+    const played = new Set<DelveSound>();
+    for (const e of EVENTS) {
+      const s = soundOf(e);
+      if (s !== null) played.add(s);
+    }
+    for (const b of [card("hand", "block:2"), card("block:2", "hand")]) {
+      const s = beatSound(b);
+      if (s !== null) played.add(s);
+    }
+    expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
+  });
+
+  test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {
+    for (const [kind, cue] of Object.entries(CUES)) if (cue === "silent") expect(soundOf(ev({ e: kind })), kind).toBeNull();
+    for (const k of ["unfired", "snapped"]) expect(soundOf(ev({ e: "mech", by: COURSE, ev: k, n: 1 })), k).toBeNull();
+    expect(soundOf(ev({ e: "mech", by: NOISE, ev: "arrived", n: 1 }))).toBeNull();
+  });
+});
+
+describe("the mechanic's own sounds", () => {
+  test("a block fires in its card's material: wood, then stone (the starter's tier), then metal from salt-iron up", () => {
+    expect([0, 1, 2, 3, 9].map(fireSound)).toEqual(["fire.wood", "fire.stone", "fire.metal", "fire.metal", "fire.metal"]);
+    expect(soundOf(ev({ e: "mech", by: COURSE, ev: "fired", n: 1 }))).toBe("fire.stone");
+  });
+
+  test("laying a card on a block and lifting it off are heard through the shell's card beats, each its own sound", () => {
+    expect(beatSound(card("hand", "block:0"))).toBe("row.lay");
+    expect(beatSound(card("block:4", "hand"))).toBe("row.lift");
+    expect(beatSound(card("block:1", "beside"))).toBe("course.beside");
+    expect(beatSound(card("draw", "hand"))).toBe("card.draw");
+  });
+
+  // The groups a player hears side by side: the hand, a Work as it fires block by block, and the forge's room between
+  // fights. Each sound in a group is told apart from every other in it.
+  const NEIGHBOURS: Readonly<Record<string, readonly DelveSound[]>> = {
+    "the hand": ["row.lay", "row.lift", "card.draw"],
+    "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
+    "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
+  };
+  for (const [group, ids] of Object.entries(NEIGHBOURS))
+    test(`each sound of ${group} differs from its neighbours by ear`, async () => {
+      const alike: string[] = [];
+      for (let i = 0; i < ids.length; i++)
+        for (let j = i + 1; j < ids.length; j++) if (!apart(await hear(ids[i]!), await hear(ids[j]!))) alike.push(`${ids[i]} ~ ${ids[j]}`);
+      expect(alike).toEqual([]);
+    });
+
+  test("every sound carries above the bass a small speaker cannot play: a third of its energy over 88 Hz", async () => {
+    const lost: string[] = [];
+    for (const id of SOUNDS) if ((await hear(id)).above88 < 1 / 3) lost.push(id);
+    expect(lost).toEqual([]);
+  });
+});
+
+describe("the beds", () => {
+  const ACTS = [1, 2, 3] as const;
+  const RUN_PAGES: readonly PageKind[] = ["run", "fight", "reward", "service"];
+
+  test("each act's place has its own bed, on every page of the run, and every boss's fight the bosses' bed", () => {
+    const byAct = ACTS.map((act) => new Set(RUN_PAGES.map((page) => bedFor(page, { act, boss: false }))));
+    expect(byAct.map((s) => [...s])).toEqual([["meadow"], ["stair"], ["old-country"]]);
+    for (const act of ACTS) expect(bedFor("fight", { act, boss: true })).toBe("boss");
+  });
+
+  test("home plays on the title, a new run and a rest; the ending on the ending", () => {
+    for (const page of ["title", "newRun", "rest"] as const) for (const act of [null, 1, 3]) expect(bedFor(page, { act, boss: false })).toBe("home");
+    expect(bedFor("ending", { act: 3, boss: false })).toBe("ending");
+  });
+
+  test("every bed plays somewhere, and the shell's table names only the pages whose bed no act changes", () => {
+    const used = new Set(PAGE_KINDS.flatMap((page) => [null, ...ACTS].flatMap((act) => [false, true].map((boss) => bedFor(page, { act, boss })))));
+    expect(BEDS.map((b) => b.id).filter((id) => !used.has(id))).toEqual([]);
+    for (const [page, bed] of Object.entries(PAGE_BEDS)) for (const act of ACTS) expect(bedFor(page as PageKind, { act, boss: false }), page).toBe(bed);
+  });
+
+  test("every bed is CC0 with its page, the file the page lists, a pinned hash and its length", () => {
+    expect(new Set(BEDS.map((b) => b.id)).size).toBe(BEDS.length);
+    expect(new Set(BEDS.map((b) => b.file)).size).toBe(BEDS.length);
+    for (const b of BEDS) {
+      expect(b.licence, b.id).toMatch(/^CC0\b/);
+      expect(b.evidence, b.id).toBe(b.page.page);
+      expect(b.source, b.id).toBe(b.page.file);
+      expect(b.evidence, b.id).toMatch(/^https:\/\/opengameart\.org\/content\/[\w-]+$/);
+      expect(b.sha256, b.id).toMatch(/^[0-9a-f]{64}$/);
+      expect(b.seconds, b.id).toBeGreaterThan(30);
+    }
+  });
+});
+
+describe("the credits", () => {
+  test("are made from the beds: every bed's title, author and licence, with the page that states the licence", () => {
+    for (const b of BEDS) expect(CREDITS.find((c) => c.page === b.evidence)?.line, b.id).toBe(`"${b.title}" by ${b.author}. CC0, given to the public domain.`);
+    const changed = credits([{ ...BEDS[0]!, title: "A New Title" }]);
+    expect(changed.some((c) => c.line.startsWith('"A New Title" by'))).toBe(true);
+  });
+
+  // The first game's build wrote the day's date into its credits and its audio manifest on every run, so its tree was
+  // never clean after a build (the G5 brief's trap). Delve's credits are made in memory from the beds and carry none.
+  test("carry no date, so making them twice gives the same words", () => {
+    const text = CREDITS.map((c) => `${c.line} ${c.page ?? ""}`).join("\n");
+    expect(text).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b|\b(19|20)\d{2}\b/);
+    expect(credits(BEDS)).toEqual(CREDITS);
+  });
+});

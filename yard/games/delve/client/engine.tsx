@@ -5,8 +5,13 @@
 // and never the pack's state (synthesis 6.1). Every other action is the pack's own, by the pack's own key. The session
 // in the shell is the only holder of the state, and it records the run from the setup and the keys, so `newRun` and
 // `step` are deterministic.
+//
+// G2 (the fixtures unit, 2026-12-12): a state that names a fixture (`DelveState.fixture`, fixtures.ts) is observed and
+// stepped against the pack under its run's tuning with the fixture's content added (fixtures.ts `gameOf`), and every
+// other state against the pack alone, as before. A step keeps the state's fixture; `newRun` and `pack.enter` name none,
+// so no run a player plays or a reader replays meets one.
 
-import type { Action, EndingPanel, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
+import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
@@ -15,12 +20,11 @@ import { game } from "../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
+import { gameOf, narrated } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
-import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
 import { takes, turnOf, waits, withCard } from "./turn.tsx";
-
-const played = (s: GameState) => gameForRun(game, s.run);
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
@@ -70,7 +74,7 @@ const LIFT = /^lift:([1-9][0-9]*)$/;
 
 /** The action a key names in this state, or null. A lay and the Work are read against the pack; an inner key as the template reads one. */
 function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
-  const g = played(s.inner);
+  const g = gameOf(s);
   const turn = waits(s.inner);
   const lay = LAY.exec(key);
   if (lay !== null) {
@@ -89,28 +93,40 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
 
 // ---- the steps -------------------------------------------------------------------------------------------------------
 
+/** The state's fixture, as a step keeps it: none where it names none, so a played run's states stay as they were. */
+const fixed = (s: DelveState): Pick<DelveState, "fixture"> => (s.fixture === undefined ? {} : { fixture: s.fixture });
+
 /**
- * The pictures of the act's seam a step of the pack's came through: the act's closing, then the next act's opening (core
- * rule 186: `actEnded`, `actStarted`), in the log's order.
+ * The state after a step of the pack's from `s`: the pack's own, the row emptied, the foe that took Wren on a lost run's
+ * ending, and `s`'s fixture. A lay or a lift is the client's staging and keeps them. No act seam's pictures are kept: the
+ * story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
  */
-function seamOf(entries: readonly LogEntry[]): EndingPanel[] {
-  return entries.flatMap((x): EndingPanel[] => ("block" in x ? seamOf(x.children) : x.e === "actEnded" || x.e === "actStarted" ? [...x.panels] : []));
+function packed(s: DelveState, inner: GameState, events: readonly LogEntry[]): DelveState {
+  const took = inner.screen.screen === "over" ? tookOf(gameOf(s), s.inner, events) : undefined;
+  return { inner, row: [], ...(took === undefined ? {} : { took }), ...fixed(s) };
 }
 
 /**
- * The state after a step of the pack's: the pack's own, the row emptied, and the seam's pictures that step came through
- * kept until the pack's next step (`DelveState.seam`). A lay or a lift is the client's staging and keeps them.
+ * The foe whose hit took Wren's last health, in a step that ended the run: the foe whose act (the log's `enemyAct` block,
+ * labelled with its name) holds the last loss of her health, by that name and its content id. Regression (G2 r2,
+ * looker-rules 5): the lost ending named only the fight, and three fights are named for a place (Under the Floor, The
+ * Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw whose hit took her.
  */
-function packed(inner: GameState, events: readonly LogEntry[]): DelveState {
-  const seam = seamOf(events);
-  return seam.length === 0 ? { inner, row: [] } : { inner, row: [], seam };
+function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): DelveTook | undefined {
+  // The actor of the last loss of her health in the log, depth first.
+  const walk = (xs: readonly LogEntry[], actor: string | null, last: string | null): string | null =>
+    xs.reduce<string | null>((at, x) => ("block" in x ? walk(x.children, x.block === "enemyAct" ? x.label : actor, at) : x.e === "hp" && x.unit.unit === "player" && x.delta < 0 ? actor : at), last);
+  const by = walk(entries, null, null);
+  const nameOf = (e: { readonly enemy: string; readonly cast: string | null }): string => e.cast ?? g.content.enemies[e.enemy as keyof Game["content"]["enemies"]]?.name ?? e.enemy;
+  const foe = by === null || before.screen.screen !== "encounter" ? undefined : before.screen.enc.enemies.find((e) => nameOf(e) === by);
+  return foe === undefined ? undefined : { name: nameOf(foe), enemy: foe.enemy };
 }
 
-/** The state with a new row laid, the seam's pictures kept. */
-const relaid = (s: DelveState, row: readonly Laid[]): DelveState => (s.seam === undefined ? { inner: s.inner, row } : { inner: s.inner, row, seam: s.seam });
+/** The state with a new row laid, the fixture kept. */
+const relaid = (s: DelveState, row: readonly Laid[]): DelveState => ({ ...s, row });
 
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
-  const g = played(s.inner);
+  const g = gameOf(s);
   const blockOf = (uid: number) => s.row.find((l) => l.uid === uid)?.at ?? 0;
   switch (a.t) {
     case "lay": {
@@ -124,14 +140,14 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
     case "work": {
       const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
-      return { ok: true, state: packed(r.state, r.events), action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
+      return { ok: true, state: packed(s, r.state, r.events), action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
     }
     case "inner": {
       const r = step(g, s.inner, a.action);
       if (!r.ok) return { ok: false, reason: REFUSED };
       // Every step that is not a lay or a lift empties the row; one that empties a laid row says so, as a Work does.
       const cleared = s.row.length === 0 ? [] : [rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
-      return { ok: true, state: packed(r.state, r.events), action: a, log: [...r.events, ...cleared] };
+      return { ok: true, state: packed(s, r.state, r.events), action: a, log: [...r.events, ...cleared] };
     }
   }
 }
@@ -228,7 +244,7 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
  * with no run page between (T7 r6 fixer, 2026-12-09, looker-first-timer F2: before the Great Tor a card taken began the
  * boss at once, and the forge's raise was lost). Null anywhere else, and when the run page comes next.
  */
-function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observation): Next | null {
+function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
@@ -254,7 +270,7 @@ function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observatio
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
-function orePay(g: ReturnType<typeof played>, c: string): OrePay | null {
+function orePay(g: Game, c: string): OrePay | null {
   const more = harderPay(g, c);
   return more === null ? null : { n: more.n, says: harderPayWords(more), metal: more.metal };
 }
@@ -263,28 +279,70 @@ function orePay(g: ReturnType<typeof played>, c: string): OrePay | null {
  * On the reward of a harder fight: the ore it paid beyond what was dug (LN117 (1), 2026-12-11, the maintainer: "named
  * on the reward"). Null on every other page, and after a fight that paid none.
  */
-function paidOf(g: ReturnType<typeof played>, state: GameState): OrePay | null {
+function paidOf(g: Game, state: GameState): OrePay | null {
   const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;
   return last === null || last.result !== "victory" ? null : orePay(g, last.case);
 }
+
+/**
+ * On a lost run's ending, the fight Wren fell in: the pack's record of the run's last fight (core
+ * `RunState.lastEncounter`), by its name, and the kind of the map's stop she stood on (an act's boss is its map's last
+ * stop). Regression (G2 r1 p1, looker-first-timer F1): the ending named the fight by its stop on the map, and an act's
+ * last stop has no name, so every run lost to a boss ended with no fight named.
+ */
+function fellIn(g: Game, state: GameState, o: Observation, by: DelveTook | undefined): NonNullable<DelveObs["fell"]> | undefined {
+  const last = state.run.lastEncounter;
+  if (state.screen.screen !== "over" || last === null || last.result !== "loss") return undefined;
+  const name = g.content.cases[last.case]?.name;
+  if (name === undefined) return undefined;
+  const map = o.run.map;
+  const at = map?.stops.find((s) => s.id === map.at);
+  return { name, kind: at?.kind ?? "", ...(by === undefined ? {} : { by }) };
+}
+
+const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> => {
+  const fell = fellIn(g, s.inner, o, s.took);
+  return fell === undefined ? {} : { fell };
+};
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
+/**
+ * The content hashes of the saves players hold, under the head's hash each opens on (`migrateSave`): the pack's own and
+ * ring-and-a-half's. The trunk's builds before the join (791f…, 31d4…) kept the map's scenes; the shelf's pinned build
+ * (5669…, 2507…) is the join's. A3 r1's pool moved the head's hash from the shelf's, and a save of either opens on it as
+ * it is: what the pool added to a fight's state is absent in an older fight and read as none (mechanics/types.ts
+ * `CourseState`), and no id a save names left the pack. The head's hashes are written out so that the next change of
+ * content fails the guard (test/map-run.test.tsx, "opens a save of every released content hash") until it is looked at.
+ */
+const RELEASED: Readonly<Record<string, readonly string[]>> = {
+  d6dd3448e131bf4a: ["791f722418d71e91", "5669ff00d7cf546b"],
+  "83017f57476f0ed4": ["31d4ef022bec6d89", "25074b7df50055ca"],
+};
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
+  migrateSave(raw, previous, current) {
+    if (RELEASED[current]?.includes(previous) !== true) return null;
+    const state = raw as DelveState | null;
+    if (state?.inner?.contentHash !== previous || !state.inner.run || !Array.isArray(state.row)) return null;
+    const inner = structuredClone(state.inner);
+    if (inner.run.map) delete inner.run.map.scenes;
+    return { inner: { ...inner, contentHash: current }, row: state.row };
+  },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
-    const g = played(s.inner);
+    const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

@@ -1,0 +1,21 @@
+# T7 r7 p0 looker-screen notes
+
+- start 2026-12-12. Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics
+- scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T7/r7/p0/looker-screen
+- late-notes read at start: LN6..LN165 (LN165 new since brief launch list).
+- Build: lane dist/beast (build.json 5b98410d, index.html f4cb2c98759a; round 6's build after merge). Copied to scratch build/, served :4985, driver :4986 (headless; browser slot not held, as r5/r6 lookers: decision).
+- Run 1 Regular 1024: title, new run, intro 3 screens clean at 5 sizes. F1 won t3 (two shuts). 2C laundry (3 moths, hold then shut on three) won. 3D Tenant won. Stores trophy High Ceiling taken; auto-travel to Shop 5F (one way on). Shop: bought Found You!, took out Surprise! ("SURPRISE! IS TAKEN OUT"; LEAVE moves 10px).
+- Seen: compact faces at 1024 hand of 6 show Duck's calm glyph (r6 mend) but Hold the Door's compact face drops "Nothing rattles". Rarity pin over HOLD THE DOOR title (T7-rarity-pin). Mixed title alignment in hand (1-line flush-left 2px, 2-line centered) and shop deck row flips centered->left after take-out. Take-out button tip unchanged after pick. Figure tip says "Loose. Frighten it to its nerve" on a moth already past nerve.
+- Late notes re-read: 56 rows (LN165 new: CM attack pose/light, room backdrops probe, cold-read data).
+- Run 1 cont.: row-6 scene draws lockers (r6 mend) but not "things crowding round"; 1280 caption widow "it.". Lockers fight (High Ceiling: "Door stays open" panel while END TURN aria-label says "hold the door"). Room for One More compact face at 1024: 3 chips wrap, top row covers glyph. Hard 7C rats x2 won; held door frame covers only right ~half of the rat swarm at every size. Map key reorders between visits. 8A won (SOMETHING line). Cell Nine scene tally marks drawn; fight stage plain corridor. Read page 1280: faces cramped (T7-narrow-fit). Boss won t3 (Duck+ to exactly 50/50).
+- NEW words defect: boss forecast "That takes the The Counting Man to its nerve", "The The Counting Man runs into the pen", "two Hall Moths and the The Counting Man" (r6 fix 20 article + name with The).
+- Act close scene: first frame (1379ms) shows lines over blank picture, art arrives ~120ms later (pop-in).
+- Won ending: LOCKED UP 20 IN 10 CELLS (my count matches). CM attack still cross (LN28/LN165 known).
+- Run 2 Hard 1280 seed 3919102971 (?hooks&seed&record=1): F1 guards won. 2A Tenant entered with still pointer: pointed state cleared on move (OK). Owner's turn: 11/8 +3, 9 vs 8 -> burst -> 4/8, bars 0; t2 Steel Bars etc + Duck -> shut. LN152/155 holds. BUT burst press: pen strip reads "8 / ->9" (burst chip) for ~1.3 s while the plate already reads 4/8 and the runs-in tick stays (r6 S8; r6 fix covers only a press where a calm folded). After 2A only one way on: no map page, Ruth's scene plays over the next fight.
+- NAMES on + LIVELY at 1280/1024: names under chips (r6 mend OK). Lively: three guards stepping in overlap into one clump mid-press, plates/intents stay put. Lethal forecast says the run ends (r6 mend OK). Lost: LOCKED UP 3 IN 2 CELLS correct. Resize sweep stable. Drawers clean at 5 sizes.
+- Late notes re-read: 56 rows, none new since LN165.
+- Run 3 Regular 1920 seed 4242 (left in play): f1 hold -> forced burst next turn (forecast said so); burst WITH Duck played: pen strip goes to 0/0 at once (r6 mend covers the calm case only). Still-pointer deal at 1024 via E key: no stuck tip (T7-tip-orphan not repeated). Aim pending keeps hand; NAMES at 1024: selected first card's ring covers DISCARD count. Undo OK. Title with save -> CONTINUE resumes. 2560 fight clean.
+- Replay: 3 runs, 185 decisions, 0 refused (won, lost, in play). No page errors. Browser + server closed.
+- Source of "the The Counting Man": client/pen.tsx:52 (k===1 -> `the ${x}`).
+- Final late-notes read: 56 rows (LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161, LN163, LN165). Writing report.
+- Report written: results/T7/r7/p0/looker-screen.md (11 findings). Final late-notes read: 56 rows, none new.

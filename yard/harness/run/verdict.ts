@@ -103,7 +103,7 @@ export function settle(check: Check, result: { readonly value: unknown } | { rea
     return failed(check, stamp, fault("check.least-threw", `its least threw on the plan (${plan.source}): ${e instanceof Error ? e.message : String(e)}`), v.examined);
   }
   // A check not run for a record it could not read has said so: it fails as nothing examined, not as under its least.
-  if (least !== null && verdict.examined < least && !verdict.faults?.some((f) => f.code === NOTHING_EXAMINED)) {
+  if (least !== null && verdict.examined < least && !verdict.faults?.some((f) => UNREAD.has(f.code))) {
     const f = fault("verdict.under-least", `examined ${verdict.examined} of a least of ${least} (the plan: ${plan.source}); a check that looked at too little has not passed`);
     verdict = { ...verdict, state: "fail", faults: [...(verdict.faults ?? []), f] };
   }
@@ -124,6 +124,23 @@ export function nothingExamined(check: Pick<Check, "id">, stamp: Stamp, why: str
   const message = `nothing examined: ${why}`;
   return { check: check.id, state: "fail", examined: 0, stamp, faults: [{ code: NOTHING_EXAMINED, path: check.id, message, row: null, fix: null }], evidence: message };
 }
+
+/**
+ * The fault of a check that met a declaration of the game's it cannot read (a module's pay at a map's stop, a field
+ * written in a shape the check has no reading of): HU-a's class E. The second game's slice failed `screen.harder-way`
+ * on a pay the harness could not read and was sent round again (T7 r10, 2026-12-11), though no lane could mend a
+ * reading the harness lacks. A gate failed for it alone holds its stage, as for a record, until the harness reads it.
+ */
+export const HARNESS_UNREAD = "verdict.harness-unread";
+
+/** The verdict of a check that cannot read `what` the game declares: `why` says what the harness lacks. */
+export function harnessUnread(check: Pick<Check, "id">, stamp: Stamp, what: string, why: string): Verdict {
+  const message = `nothing examined: the harness cannot read ${what}: ${why}`;
+  return { check: check.id, state: "fail", examined: 0, stamp, faults: [{ code: HARNESS_UNREAD, path: check.id, message, row: null, fix: null }], evidence: message };
+}
+
+/** The codes of a verdict that read nothing, for a record or for the harness: it holds its stage and opens no round. */
+export const UNREAD: ReadonlySet<string> = new Set([NOTHING_EXAMINED, HARNESS_UNREAD]);
 
 /** The gate a gate adds when the client does not build from the tree it gates: the stage's own defect. */
 export const RECORDS_CHECK = "run.records";

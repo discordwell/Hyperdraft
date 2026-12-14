@@ -54,6 +54,18 @@ export type RunMapProps = {
    * the skin's shared tokens, as before.
    */
   readonly inks?: Partial<MapInks>;
+  /**
+   * The key of the kinds under the map: the shell's (absent or true), or none (false), each stop still saying its kind
+   * in its label and tooltip (ask G2-map-key: a game whose screen list draws its map with no legend).
+   */
+  readonly legend?: boolean;
+  /**
+   * Which way the act runs: "up" (absent), its first row at the foot and its boss at the top, as a climb; "down", its
+   * first row at the top, as a dig into the ground (ask G2-map-down).
+   */
+  readonly direction?: "up" | "down";
+  /** A game's own marks on a stop, by stop id: drawn under the stop, centred on it (ask A1-map-marks). */
+  readonly under?: Readonly<Record<string, ReactNode>>;
   readonly style?: CSSProperties;
 };
 
@@ -63,8 +75,11 @@ export type MapInks = { readonly taken: string; readonly ahead: string; readonly
 /** The shell's inks for the map's parts: the skin's shared tokens. */
 export const MAP_INKS: MapInks = { taken: "var(--paper)", ahead: "var(--paper)", open: "var(--focus)", shut: "var(--line)", course: "var(--hot)", stop: "var(--paper)", here: "var(--focus)" };
 
-/** Each stop's row (its own, else its longest way from a first stop) and place along its row, from 0 to 1 each way. */
-export function mapLayout(map: MapFacts): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
+/**
+ * Each stop's row (its own, else its longest way from a first stop) and place along its row, from 0 to 1 each way: the
+ * first row at the foot (`up`, a climb) or at the top (`down`, a dig).
+ */
+export function mapLayout(map: MapFacts, direction: "up" | "down" = "up"): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
   const into = new Map<string, string[]>(map.stops.map((s) => [s.id, []]));
   for (const [a, b] of map.paths) into.get(b)?.push(a);
   const row = new Map<string, number>();
@@ -83,7 +98,7 @@ export function mapLayout(map: MapFacts): ReadonlyMap<string, { readonly x: numb
   const out = new Map<string, { x: number; y: number; row: number }>();
   for (let r = 0; r <= rows; r++) {
     const here = map.stops.filter((s) => row.get(s.id) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
-    here.forEach((s, i) => out.set(s.id, { x: (i + 1) / (here.length + 1), y: rows === 0 ? 0.5 : 1 - r / rows, row: r }));
+    here.forEach((s, i) => out.set(s.id, { x: (i + 1) / (here.length + 1), y: rows === 0 ? 0.5 : direction === "down" ? r / rows : 1 - r / rows, row: r }));
   }
   return out;
 }
@@ -117,37 +132,60 @@ const NONE: readonly string[] = [];
 /** The key's strip under the map, in design pixels: one line on a wide map, two on a narrow one (a drawer's column). */
 const keyHeight = (w: number): number => (w >= 640 ? 40 : 72);
 
-export function RunMap(props: RunMapProps) {
-  const { map, w, h } = props;
-  const at = mapLayout(map);
+/**
+ * Where the map draws each stop in its box (design px, the centre) and how large, with the key's strip under it: what a
+ * game reads to hang its own marks beside a stop without a copy of these sums (ask A1-map-marks).
+ */
+export function mapGeometry(map: MapFacts, box: { readonly w: number; readonly h: number }, opts: Pick<RunMapProps, "legend" | "direction"> = {}): { readonly stop: number; readonly keyH: number; readonly mapH: number; at(id: string): { readonly x: number; readonly y: number } } {
+  const { w, h } = box;
+  const at = mapLayout(map, opts.direction);
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
   const widest = Math.max(1, ...[...at.values()].map((p) => [...at.values()].filter((q) => q.row === p.row).length));
-  const keyH = keyHeight(w);
+  const keyH = opts.legend === false ? 0 : keyHeight(w);
   const mapH = h - keyH;
   // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
   const stop = Math.max(44, Math.min(60, (mapH / rows) * 0.62, (w / (widest + 1)) * 0.6));
   const pad = stop * 0.75;
-  const px = (id: string) => {
-    const p = at.get(id) ?? { x: 0.5, y: 0.5 };
-    return { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (mapH - 2 * pad) };
+  return {
+    stop,
+    keyH,
+    mapH,
+    at: (id) => {
+      const p = at.get(id) ?? { x: 0.5, y: 0.5 };
+      return { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (mapH - 2 * pad) };
+    },
   };
+}
+
+/** The kinds the key names, in the game's order of its kinds (`MapFacts.kinds`), each word once, whatever page it is drawn on. */
+export function keyKinds(map: MapFacts): readonly string[] {
+  // The key names each thing once: kinds a game words alike (its spine's fights are each "Fight") are one entry. A
+  // word's glyph is the one ahead first, then one walked past (it keeps the look it had ahead), then one taken (shown as
+  // it turned out): a stop hidden on purpose and one of its kind taken share a word. The entries keep the content's
+  // order of its kinds on every page of a run (ask G2-map-key-order: the key's order moved as kinds were passed).
+  const order = (s: MapStopFacts): number => (s.been === undefined ? 0 : s.been === "passed" ? 1 : 2);
+  const word = (k: string): string => map.kinds[k] ?? k;
+  const glyphOf = new Map<string, string>();
+  for (const s of [...map.stops].sort((a, b) => order(a) - order(b))) if (!glyphOf.has(word(s.kind))) glyphOf.set(word(s.kind), s.kind);
+  const rank = (w: string): number => {
+    const i = Object.keys(map.kinds).findIndex((k) => map.kinds[k] === w);
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  return [...glyphOf.entries()].sort(([a], [b]) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0)).map(([, k]) => k);
+}
+
+export function RunMap(props: RunMapProps) {
+  const { map, w, h } = props;
+  const geo = mapGeometry(map, { w, h }, props);
+  const { stop, keyH, mapH } = geo;
+  const px = geo.at;
   const [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const ink: MapInks = { ...MAP_INKS, ...props.inks };
   const next = new Set(map.next ?? Object.keys(props.open));
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
-  // The key names each thing once: kinds a game words alike (its spine's fights are each "Fight") are one entry.
-  // A word's glyph is the one ahead first, then one walked past (it keeps the look it had ahead), then one taken (shown
-  // as it turned out): a stop hidden on purpose and one of its kind taken share a word.
-  const worded = new Set<string>();
-  const order = (s: MapStopFacts): number => (s.been === undefined ? 0 : s.been === "passed" ? 1 : 2);
-  const kinds = [...map.stops].sort((a, b) => order(a) - order(b)).flatMap((s) => {
-    const word = map.kinds[s.kind] ?? s.kind;
-    if (worded.has(word)) return [];
-    worded.add(word);
-    return [s.kind];
-  });
+  const kinds = props.legend === false ? [] : keyKinds(map);
   const unit = stop / 56;
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>
@@ -193,11 +231,24 @@ export function RunMap(props: RunMapProps) {
           ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={marks.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={stop} />]),
         ];
       })}
-      <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 16, rowGap: 4, flexWrap: "wrap" }}>
-        {kinds.map((k) => (
-          <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
-        ))}
-      </div>
+      {props.under !== undefined &&
+        map.stops.flatMap((s) => {
+          const node = props.under?.[s.id];
+          if (node === undefined) return [];
+          const p = px(s.id);
+          return [
+            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+              {node}
+            </div>,
+          ];
+        })}
+      {props.legend !== false && (
+        <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 16, rowGap: 4, flexWrap: "wrap" }}>
+          {kinds.map((k) => (
+            <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -206,6 +257,18 @@ export function RunMap(props: RunMapProps) {
  * A stop's tooltip line: its name or what became of it, then what it left behind and what waits there, each a sentence
  * of its own (ask beast T7-stop-line: "The Hall Monitor Walked past. What was in it is loose up ahead now.").
  */
+/**
+ * What a stop holds and pays, as its tooltip says it: a stop that pays no money says none in any money word (ask beast
+ * T4-zero-pay, 2026-12-13: "Fight: 0 prize money and a card"), as core's `payWithoutZero` says it for the text game; a
+ * fight's pay lists its money first.
+ */
+export function stopSays(s: Pick<MapStopFacts, "says" | "pays">): string {
+  const says = s.says ?? "";
+  if (s.pays?.gold !== 0) return says;
+  const m = /^0 [^,]*?(?:, | and |$)/.exec(says);
+  return m === null ? says : says.slice(m[0].length);
+}
+
 export function stopLine(s: Pick<MapStopFacts, "name" | "been" | "left" | "waits">): string {
   const said = (x: string): string => (/[.!?”"]$/.test(x) ? x : `${x}.`);
   return [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").map(said).join(" ");
@@ -245,6 +308,9 @@ function KeyItem(props: { readonly glyph: string; readonly word: string }): Reac
   );
 }
 
+/** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off. */
+export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off." } as const;
+
 function Stop(props: {
   readonly stop: MapStopFacts;
   readonly map: MapFacts;
@@ -261,11 +327,15 @@ function Stop(props: {
 }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
-  // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
-  // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story.
-  const line = stopLine(s);
-  const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line });
   const open = props.actionKey !== undefined;
+  // A stop ahead may be pressed to plot the course through it; one behind the player is only looked at.
+  const ahead = !open && s.been === undefined && !props.here;
+  // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
+  // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story; a stop a
+  // press marks on the way planned says so, and a marked one that a press takes it off (ask G2-plot-tip).
+  const line = [stopLine(s), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
+  const says = stopSays(s);
+  const tip = useTip({ title: says === "" ? word : `${word}: ${says}`, line });
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
     position: "absolute",
@@ -304,8 +374,6 @@ function Stop(props: {
         {marker}
       </>
     );
-  // A stop ahead may be pressed to plot the course through it; one behind the player is only looked at.
-  const ahead = s.been === undefined && !props.here;
   return (
     <>
       {ahead ? (

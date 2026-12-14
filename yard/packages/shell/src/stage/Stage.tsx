@@ -6,15 +6,66 @@
 // Nothing pops in (BRIEF 5.13). The canvas draws a frame or more after the page does (WebGL starts, pictures load), so
 // under it the backdrop is drawn in the page from the first frame, and at motion off, where nothing walks in, so are
 // the figures, until the canvas has drawn them. The stage tells the page who stands in their place (`onPresent`).
+//
+// A game's own stage (`StageTable.renderer`, game.ts `Theatre`: a 3D stage) draws only where it may (cinema/available.ts:
+// WebGL2, no `?nowebgl`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
+// stage when it throws, so the 2D stage is always there to fall back on and the screen checks read it.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StageProps } from "../game.ts";
+import type { ErrorInfo, ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { StageCue, StageProps } from "../game.ts";
+import { unavailable } from "../cinema/available.ts";
 import { StageApp } from "./app.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
+import { StageMarks } from "./marks.tsx";
 import { levelOf } from "./level.ts";
 import { stageResolution } from "./resolution.ts";
 
 export function Stage(props: StageProps) {
+  const Theatre = props.table.renderer;
+  // Read once a stage: WebGL2 does not come or go while a page stands.
+  const [drawable] = useState(() => Theatre !== undefined && !unavailable());
+  const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
+  return (
+    <>
+      {Theatre === undefined || !drawable ? (
+        <StandardStage {...props} />
+      ) : (
+        <TheatreFallback fallback={<StandardStage {...props} />}>
+          <Theatre {...props} replay={replay} />
+        </TheatreFallback>
+      )}
+      <StageMarks scene={props.scene} />
+    </>
+  );
+}
+
+/** The replay as a game's own stage reads it: each cue's beats and clock, never the game's event (game.ts `StageCue`). */
+export function beatsOnly(replay: StageProps["replay"]): StageProps["replay"] {
+  return {
+    progress: () => replay.progress(),
+    setReach: (f) => replay.setReach(f),
+    setGoing: (f) => replay.setGoing(f),
+    setPlaced: (f) => replay.setPlaced(f),
+    subscribe: (fn) => replay.subscribe((d) => fn({ beats: d.beats, at: d.at, dur: d.dur, seq: d.seq, snap: d.snap, replay: d.replay } satisfies StageCue)),
+  };
+}
+
+/** Draws the 2D stage in place of a game's own stage that threw. */
+class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly children: ReactNode }, { readonly failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError(): { readonly failed: boolean } {
+    return { failed: true };
+  }
+  override componentDidCatch(error: unknown, info: ErrorInfo): void {
+    console.warn("The game's stage threw; drawing the 2D stage", error, info.componentStack);
+  }
+  override render(): ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+export function StandardStage(props: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const app = useRef<StageApp | null>(null);
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));

@@ -8,9 +8,11 @@
 //   pnpm yard ask --game <id> --answer <ask id> --by <who> --how "<what was done, and where>"
 //   pnpm yard ask --game <id> --decline <ask id> --by <who> --how "<why, and who takes it instead>"
 //   pnpm yard ask --game <id> --owner <ask id> [--default "<what the run does if the owner says nothing>"]
+//                 [--plain "<the question as said to him>"]
 //                                                                   the choice is the owner's: the ask is readdressed to
 //                                                                   the owner, blocks no stage, and the next stop page
-//                                                                   asks it among its questions (T1-notice, 2026-12-10)
+//                                                                   asks it among its questions (T1-notice, 2026-12-10);
+//                                                                   its first screen says --plain, which names no id
 //
 // --runs <dir>  the runs folder (default yard/runs)    --now <iso>  the clock
 
@@ -23,23 +25,30 @@ import { appendJournal } from "../run/journal.ts";
 import { lanesOf } from "../run/lanes.ts";
 import { type Ask, AskError, OWNER, readAsks, updateAsk } from "../run/asks.ts";
 import { readState } from "../run/state.ts";
+import { idsIn } from "../stop/first.ts";
 
 export const about = "--game <id> [--list] | --assign <ask> --stage <s> | --answer <ask> --by <who> --how <what> | --decline ...: asks across lanes";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
-const USAGE = 'usage: pnpm yard ask --game <id> [--list] | --assign <ask id> --stage <stage> | --answer <ask id> --by <who> --how "<what was done>" | --decline <ask id> --by <who> --how "<why>" | --owner <ask id> [--default "<what the run does if the owner says nothing>"] [--runs <dir>] [--now <iso>]';
+const USAGE = 'usage: pnpm yard ask --game <id> [--list] | --assign <ask id> --stage <stage> | --answer <ask id> --by <who> --how "<what was done>" | --decline <ask id> --by <who> --how "<why>" | --owner <ask id> [--default "<what the run does if the owner says nothing>"] [--plain "<the question as said to him>"] [--runs <dir>] [--now <iso>]';
 
-/** Readdresses an open ask to the owner, with what the run does if the owner says nothing. Run twice, it changes nothing. */
-export function toOwner(dir: string, id: string, at: string, def?: string): Ask {
+/**
+ * Readdresses an open ask to the owner, with what the run does if the owner says nothing and the question as said to
+ * him (`plain`, refused while it names an id: stop/first.ts `idsIn`). Run twice, it changes nothing.
+ */
+export function toOwner(dir: string, id: string, at: string, def?: string, plain?: string): Ask {
   const ask = readAsks(dir).find((a) => a.id === id);
   if (ask === undefined) throw new AskError(`no ask '${id}'`);
   if (ask.status !== "open") throw new AskError(`${id} is ${ask.status} already`);
+  const ids = plain === undefined ? [] : idsIn(plain);
+  if (ids.length > 0) throw new AskError(`--plain names ${ids.join(" and ")}: say the question as you would to the owner, with no id or path`);
   const want = def?.trim() || ask.default;
-  if (ask.to === OWNER && ask.default === want) return ask;
+  const words = plain?.replace(/\s+/g, " ").trim() || ask.plain;
+  if (ask.to === OWNER && ask.default === want && ask.plain === words) return ask;
   const out = updateAsk(dir, id, (a) => {
     const { stage: _stage, ...rest } = a;
-    return { ...rest, to: OWNER, ...(want ? { default: want } : {}) };
+    return { ...rest, to: OWNER, ...(want ? { default: want } : {}), ...(words ? { plain: words } : {}) };
   });
   appendJournal(dir, [{ at, key: `ask|${id}|owner`, event: "ask", ask: id, to: OWNER, was: ask.to, what: `${id} is the owner's choice: the next stop page asks it${want ? `, with the default "${want}"` : ""}` }]);
   return out;
@@ -77,11 +86,11 @@ export function closeAsk(dir: string, id: string, status: "closed" | "declined",
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  let values: { game?: string; list?: boolean; assign?: string; stage?: string; answer?: string; decline?: string; owner?: string; default?: string; by?: string; how?: string; runs?: string; now?: string };
+  let values: { game?: string; list?: boolean; assign?: string; stage?: string; answer?: string; decline?: string; owner?: string; default?: string; plain?: string; by?: string; how?: string; runs?: string; now?: string };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { game: { type: "string" }, list: { type: "boolean" }, assign: { type: "string" }, stage: { type: "string" }, answer: { type: "string" }, decline: { type: "string" }, owner: { type: "string" }, default: { type: "string" }, by: { type: "string" }, how: { type: "string" }, runs: { type: "string" }, now: { type: "string" } },
+      options: { game: { type: "string" }, list: { type: "boolean" }, assign: { type: "string" }, stage: { type: "string" }, answer: { type: "string" }, decline: { type: "string" }, owner: { type: "string" }, default: { type: "string" }, plain: { type: "string" }, by: { type: "string" }, how: { type: "string" }, runs: { type: "string" }, now: { type: "string" } },
     }));
   } catch (e) {
     console.error(`yard ask: ${e instanceof Error ? e.message : String(e)}\n${USAGE}`);
@@ -97,7 +106,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     (values.assign !== undefined && values.stage === undefined) ||
     (values.assign === undefined && values.stage !== undefined) ||
     (closing !== undefined && ((values.by ?? "").trim() === "" || (values.how ?? "").trim() === "")) ||
-    (values.default !== undefined && values.owner === undefined);
+    ((values.default !== undefined || values.plain !== undefined) && values.owner === undefined);
   if (bad) {
     console.error(USAGE);
     return 2;
@@ -115,7 +124,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     if (values.owner !== undefined) {
-      const a = toOwner(dir, values.owner, at, values.default);
+      const a = toOwner(dir, values.owner, at, values.default, values.plain);
       console.log(`${a.id}: the owner's choice; it blocks no stage, and the next stop page asks it${a.default ? `, its default "${a.default}"` : ", with no default: nothing is taken until the owner answers"}`);
       return 0;
     }

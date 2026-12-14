@@ -1,0 +1,1286 @@
+{
+  "version": 1,
+  "game": "last-train",
+  "stages": {
+    "T0": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "session"
+      ],
+      "run": "session",
+      "started": "2026-12-13T06:07:54.124Z",
+      "progress": "2026-12-13T06:24:03.335Z",
+      "merged": "97191afdae7ace786252bf51da31e4040ebe9439",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T06:07:54.124Z",
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": [
+          "content.iterations-carried-census (63)"
+        ]
+      }
+    },
+    "T1": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": "wf_72164b76-c3d",
+      "started": "2026-12-13T06:24:21.437Z",
+      "progress": "2026-12-13T09:21:00.634Z",
+      "merged": "0d41c518ee94436feedb44dd2827ab024723f609",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T06:24:21.437Z",
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T2": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several"
+      ],
+      "run": "wf_e0221dc2-449",
+      "started": "2026-12-13T09:26:39.103Z",
+      "progress": "2026-12-13T10:58:54.364Z",
+      "merged": "4e4efd2249db73656a37e5ffa2e888f3b1d4048c",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T09:26:39.103Z",
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": [
+          "research.names-list (1)"
+        ]
+      }
+    },
+    "T6": {
+      "status": "done",
+      "round": 1,
+      "part": 1,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several",
+        "job"
+      ],
+      "run": "job",
+      "started": "2026-12-13T11:01:48.552Z",
+      "progress": "2026-12-13T13:17:50.263Z",
+      "merged": "2dc4d077a9d2bfc087dbc445ffc763f88d985ee6",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T11:01:48.552Z",
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T3": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several"
+      ],
+      "run": "wf_fb33065d-e49",
+      "started": "2026-12-13T13:18:33.197Z",
+      "progress": "2026-12-13T15:24:20.001Z",
+      "merged": "67cd867a02e333c0034146dedfd409e53573ea32",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T13:18:33.197Z",
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T4": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": "wf_513eb170-2ac",
+      "started": "2026-12-13T15:29:02.363Z",
+      "progress": "2026-12-13T17:48:23.968Z",
+      "merged": "da221056d7de12ac2c48f9ae0ef5394a19acb3c8",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T15:29:02.363Z",
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": [
+          "research.names-list (1)"
+        ]
+      }
+    },
+    "T5": {
+      "status": "gating",
+      "round": 1,
+      "part": 1,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": "wf_68be8205-c54",
+      "started": "2026-12-13T17:52:05.115Z",
+      "progress": "2026-12-14T07:59:12.016Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T7": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T5",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T8": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T7",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T8, T5",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A3": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several",
+        "author"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A4": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "author"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A5": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A6": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "tune-round"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A5, A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A7": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "art-batch"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T8",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs G1, A1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G3": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "art-batch"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs G1, A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G4": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs G2, G3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G5": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "W1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "J1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A7, G4, G5, W1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "J2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs J1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "author",
+        "art-batch",
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs J2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F3": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "tune-round"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F4": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "job"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F5": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F6": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F4, F5",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F7": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F8": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F7",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    }
+  },
+  "phases": {
+    "theme": {
+      "started": "2026-12-13T06:07:54.124Z"
+    },
+    "act1": {
+      "started": null
+    },
+    "finish": {
+      "started": null
+    }
+  },
+  "stops": {
+    "1": {
+      "reached": null,
+      "left": null,
+      "visits": 0,
+      "page": null
+    },
+    "2": {
+      "reached": null,
+      "left": null,
+      "visits": 0,
+      "page": null
+    },
+    "3": {
+      "reached": null,
+      "left": null,
+      "visits": 0,
+      "page": null
+    }
+  },
+  "trust": {
+    "closed": false
+  },
+  "goLine": null,
+  "steps": {},
+  "halt": null,
+  "messages": [],
+  "outbox": [],
+  "sentBack": null,
+  "finished": null
+}

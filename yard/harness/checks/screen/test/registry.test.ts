@@ -1,6 +1,7 @@
 // The screen group in the real registry (H1's harness/checks/registry.ts): every check registers, none is refused,
 // each names plants that are registered, and each of its plants, made and run, is caught.
 
+import { readdirSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import type { Registry } from "../../registry.ts";
@@ -11,14 +12,20 @@ import { onPlant, testRoot } from "./ctx.ts";
 const HARNESS = fileURLToPath(new URL("../../../", import.meta.url));
 
 let registry: Registry;
-let t: TestRoot;
+// Made before the slow part of the setup, and removed only if made: a setup that times out under load is read as a
+// timeout, and run again alone, with no error of the teardown's over it (ask HX-registry-afterall-hides-timeout).
+let t: TestRoot | undefined;
 beforeAll(async () => {
-  registry = (await openHarness(HARNESS)).registry;
   t = testRoot();
+  registry = (await openHarness(HARNESS)).registry;
 });
-afterAll(() => t.remove());
+afterAll(() => t?.remove());
 
-const SCREEN = ["screen.clipping", "screen.covered", "screen.dress", "screen.figure-size", "screen.first-look", "screen.glyphs", "screen.hand-veiled", "screen.harder-way", "screen.intro-pictured", "screen.intro-read", "screen.map-shows-ahead", "screen.one-tuning", "screen.pending-choice", "screen.recording-replays", "screen.resize-sweep", "screen.scene-shown", "screen.staging", "screen.text-contrast", "screen.text-size", "screen.tip-every-control", "screen.truth", "screen.wired", "screen.words-at-rest", "screen.words-at-rest-fight"];
+// Every check file of the group, by the id its name gives: a new check is held here as it lands, with no list to edit.
+const SCREEN = readdirSync(fileURLToPath(new URL("..", import.meta.url)))
+  .filter((f) => f.endsWith(".check.ts"))
+  .map((f) => `screen.${f.slice(0, -".check.ts".length)}`)
+  .sort();
 
 describe("the screen checks in the registry", () => {
   it("registers every screen check and refuses none of them", () => {
@@ -33,7 +40,7 @@ describe("the screen checks in the registry", () => {
       for (const p of check.plants) {
         const plant = registry.plants.get(p);
         expect(plant, `${id} names ${p}`).toBeDefined();
-        const v = await onPlant(check, plant!, t.ctx);
+        const v = await onPlant(check, plant!, t!.ctx);
         expect(v.state, `${id} on ${p}: ${v.evidence}`).not.toBe("pass");
         expect(["fail"], `${id} on ${p}`).toContain(v.state);
       }

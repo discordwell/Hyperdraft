@@ -5,7 +5,7 @@
 // the file yet: a game's own test reads it with `rulesFileFaults` (delve's test/rules.test.ts), and a later check can.
 
 import type { Game } from "../rules.ts";
-import { modulesOf } from "../mechanic.ts";
+import { modulesOf, rulesOf } from "../mechanic.ts";
 
 /** What a rule's examples must show (DESIGN 6.4: "a behaviour rule with no passing example fails"). */
 export type RuleKind =
@@ -165,7 +165,7 @@ export function rulesFileFaults(file: RulesFile, game: Game, examples: readonly 
   for (const r of file.rules) {
     if (r.by !== "content") {
       const m = modules.find((x) => x.id === r.by);
-      const said = m?.rules.find((x) => x.id === r.id);
+      const said = m === undefined ? undefined : rulesOf(game, m).find((x) => x.id === r.id);
       if (m === undefined) faults.push(`rule ${r.id} is by ${r.by}, which is neither a module of the game nor "content"`);
       else if (said === undefined) faults.push(`rule ${r.id} is by ${r.by}, whose rules have no ${r.id}`);
       else if (said.text !== r.text) faults.push(`rule ${r.id} says "${r.text}" where the module ${r.by} says "${said.text}"`);
@@ -181,7 +181,7 @@ export function rulesFileFaults(file: RulesFile, game: Game, examples: readonly 
     }
   }
   const held = new Set(file.rules.map((r) => r.id));
-  for (const m of modules) for (const r of m.rules) if (!held.has(r.id)) faults.push(`the ${m.role} module ${m.id} states the rule ${r.id}, which the file lacks`);
+  for (const m of modules) for (const r of rulesOf(game, m)) if (!held.has(r.id)) faults.push(`the ${m.role} module ${m.id} states the rule ${r.id}, which the file lacks`);
 
   // The promises: the plan's, in order, each kept by rules and shown by their examples, or shown by a test.
   if (file.promises.length !== promises.length) faults.push(`the file lists ${file.promises.length} promises and the plan ${promises.length}`);

@@ -22,7 +22,7 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -294,7 +294,8 @@ export type StageView = {
   readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark; readonly figure?: string }[];
   readonly waiting: readonly WaitingView[];
   /** Rule 175's opening line, the open beat's line or the line of the step that just filled, until your next action. */
-  readonly line: { readonly who: Speaker; readonly name: string; readonly says: string } | null;
+  /** `narrated`: a narrator says it (core Line `narrated`), so no speaker's name is drawn over it. */
+  readonly line: { readonly who: Speaker; readonly name: string; readonly says: string; readonly narrated?: true } | null;
 };
 
 /**
@@ -421,6 +422,11 @@ export type EncounterView = {
    * only once the last wave is in). It shows state, never time.
    */
   readonly fightThrough: { readonly standing: number; readonly coming?: number } | null;
+  /**
+   * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
+   * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
+   */
+  readonly fellToWin?: readonly EnemyUid[];
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
   /**
@@ -873,7 +879,7 @@ function lineView(game: Game, line: Line | null): StageView["line"] {
   const who = line.who;
   // The speaker key `augie` is the saves' and the content's; the name a screen shows is the game's word for its hero.
   const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
-  return { who, name, says: line.says };
+  return { who, name, says: line.says, ...(line.narrated === true ? { narrated: true as const } : {}) };
 }
 
 function personName(game: Game, who: PersonId): string {
@@ -1210,6 +1216,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
     // standing does not win the fight, so the line that says it would is not shown.
     fightThrough: cleared !== null && cleared.comes.length > 0 ? null : fightThroughView(es),
+    ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,

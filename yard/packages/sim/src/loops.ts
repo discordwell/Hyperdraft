@@ -8,8 +8,8 @@
 // relics, and `minimize` shrinks each deck that loops to the smallest set of
 // cards and relics that still does. `bin/loops.ts` prints what it finds.
 
-import type { CardId, CaseId, Game, GameState, LegalAction, RelicId } from "@yard/core";
-import { cardId, faceOf, legalActions, step } from "@yard/core";
+import type { Action, CardId, CaseId, Game, GameState, LegalAction, RelicId } from "@yard/core";
+import { cardId, createLog, encSim, faceOf, legalActions, payloadForecast, payloadsOf, step } from "@yard/core";
 import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
 
@@ -107,9 +107,38 @@ function loopPolicy(game: Game, state: GameState, legal: readonly LegalAction[],
     const pool = r.chance(0.8) ? plays.filter((l) => cost(l) === cheapest) : plays;
     return pool[r.below(pool.length)]!;
   }
+  // A game whose turn is laid in its end (the defining module grows its payloads; ask delve A1-loops-blind: every card
+  // of the second game is laid in its Work, so this policy laid nothing and read 0 loops by construction): the largest
+  // payload the module grows, each card laid that can be. Read only where the turn began with nothing to play.
+  const laid = enc.turnState.played === 0 ? layAll(game, state) : null;
+  if (laid !== null) return { key: "", action: laid } as LegalAction;
   const end = legal.find((l) => l.action.t === "endTurn" && l.action.payload === "");
   if (end === undefined) throw new Error("no way to end the turn");
   return end;
+}
+
+/** The end of the turn that lays the most cards, grown by the defining module from its seeds; null for a game that grows none. */
+function layAll(game: Game, state: GameState): Action | null {
+  const p = payloadsOf(game);
+  if (p.search.grow === undefined) return null;
+  const es = encSim({ game, state, log: createLog(false) });
+  const size = (x: string) => p.cards(x).length;
+  const first = p.search.seeds(es, false).filter((x) => p.problem(es, x) === null).sort((a, b) => size(b) - size(a))[0];
+  if (first === undefined) return null;
+  let best: string = first;
+  for (let guard = 0; guard < 64; guard++) {
+    const at = best;
+    const more: string | undefined = p.search.grow(es, at).filter((x) => p.problem(es, x) === null && size(x) > size(at)).sort((a, b) => size(b) - size(a))[0];
+    if (more === undefined) break;
+    best = more;
+  }
+  return { t: "endTurn", payload: best };
+}
+
+/** What a laid turn fires: the module's forecast where it states one, else the cards laid. */
+function firesOf(game: Game, state: GameState, payload: string): number {
+  const es = encSim({ game, state, log: createLog(false) });
+  return payloadForecast(es, payload)?.length ?? payloadsOf(game).cards(payload).length;
 }
 
 /** The longest turn this deck plays, rule 160 lifted, over `o.tries` seeds. */
@@ -132,6 +161,12 @@ export function longestTurn(game: Game, set: LoopSet, o: ProbeOptions): TurnProb
     while (state.screen.screen === "encounter" && turns < o.turns) {
       const legal = legalActions(g, state);
       const chosen = loopPolicy(g, state, legal, held, r);
+      // A laid turn's fires count as its plays (rule 160's count for a game whose cards are laid in the turn's end).
+      if (chosen.action.t === "endTurn" && chosen.action.payload !== "") {
+        plays += firesOf(g, state, chosen.action.payload);
+        if (plays > best.plays) best = { plays, energy, seed };
+        if (plays >= o.stopAt) return best;
+      }
       const res = step(g, state, chosen.action, { events: false });
       if (!res.ok) throw new Error(`legal action ${chosen.key} was rejected`);
       state = res.state;

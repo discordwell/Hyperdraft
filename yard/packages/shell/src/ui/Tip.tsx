@@ -33,7 +33,8 @@ function checkWords(w: TipWords): void {
   if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
 }
 
-type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean };
+/** `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure whose tooltip stands by its plate). */
+type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement };
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
@@ -79,11 +80,11 @@ class Tips {
   id(): number {
     return this.nextId++;
   }
-  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean): void {
+  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement): void {
     if ((pinned && this.pressTaken) || this.hushed) return;
     this.clearPin();
     if (this.open?.id !== id) looked(tipLook(words.title));
-    this.open = { id, words, el, pinned };
+    this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }) };
     if (pinned && typeof document !== "undefined") {
       // The next tap anywhere closes a pinned tip; the tap that opened it has already ended.
       const close = () => this.hide(id);
@@ -130,6 +131,7 @@ class Tips {
     if (e.pointerType !== "mouse") return;
     if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
     this.last = { x: e.clientX, y: e.clientY };
+    this.dropOrphan();
     const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
     this.waiting = null;
     if (h !== undefined) this.arm(h);
@@ -178,12 +180,32 @@ class Tips {
   private arm(h: Hover): void {
     this.disarm();
     if (this.hushed) return;
-    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false);
+    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false, h.el);
     else
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
-        this.show(h.id, h.words(), h.anchor(), false);
+        // The page took the element away while its tooltip waited: it opens none.
+        if (h.el.isConnected) this.show(h.id, h.words(), h.anchor(), false, h.el);
       }, TIP_HOVER_MS);
+  }
+  /**
+   * The open tooltip's anchor, or the element the mouse was over when it opened, has left the page: the tooltip closes.
+   * Read on each move of the mouse. Regression (ask beast T7-tip-orphan, 2026-12-12): a hand card's control changed from
+   * a play to an aim as the hand was dealt, under a still pointer; the element that had taken the pointer was gone, no
+   * leave came for it, and "PLAY SURPRISE!" stayed open over the stage through two moves of the mouse.
+   */
+  private dropOrphan(): void {
+    const o = this.open;
+    if (o !== null && (!o.el.isConnected || (o.from !== undefined && !o.from.isConnected))) this.clear();
+  }
+  /**
+   * An anchor has left the page for good (its component unmounted): it is under the mouse no longer, waits no longer,
+   * and its tooltip closes, pinned or not.
+   */
+  gone(id: number): void {
+    this.hovered = this.hovered.filter((x) => x.id !== id);
+    if (this.waiting === id) this.waiting = null;
+    if (this.open?.id === id) this.clear();
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
@@ -222,6 +244,24 @@ class Tips {
 
 export const tips = new Tips();
 
+/** The element being given focus back by a closing layer (`focusQuietly`), whose focus opens no tooltip. */
+let quietFocus: Element | null = null;
+
+/**
+ * Gives `el` focus back without opening its tooltip: a closing drawer or panel hands the focus to the control that
+ * opened it, and a tooltip opened by that focus would stand over the page the player went back to (ask G2-tip-escape:
+ * after Escape closed the settings, the Settings button's tooltip stayed over the third foe's intent).
+ */
+export function focusQuietly(el: HTMLElement | null): void {
+  if (el === null || typeof el.focus !== "function") return;
+  quietFocus = el;
+  try {
+    el.focus();
+  } finally {
+    quietFocus = null;
+  }
+}
+
 /** What an element spreads to carry a tooltip: focusable, its words for tests, and the handlers that open it. */
 export type TipProps = {
   readonly tabIndex: number;
@@ -259,8 +299,10 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
+  // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
+  useEffect(() => () => tips.gone(id.current), []);
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
@@ -300,7 +342,9 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     onPointerUp: () => stop(),
     onPointerCancel: () => stop(),
     onFocus: (e) => {
-      // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer.
+      // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
+      // closing layer opens nothing (`focusQuietly`).
+      if (quietFocus === e.currentTarget) return;
       if (opts.focusOpens !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
     },
     onBlur: () => {
@@ -320,6 +364,31 @@ const TIP_ID = "yard-tip";
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
 const WIDTH = 300;
+
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
+ * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
+ * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change).
+ */
+export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
+  const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
+  const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
+  const above = anchor.y - GAP - tip.h;
+  const below = anchor.y + anchor.h + GAP;
+  const ys = above >= GAP ? [above, below] : [below, above];
+  const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
+  const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
+  if (clear.length === 0) return first;
+  for (const y of ys) for (const x of xs) {
+    const at = { x: inX(x), y: inY(y) };
+    if (!clear.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c))) return at;
+  }
+  return first;
+}
 
 /**
  * Draws the open tooltip in its container's design pixels (the container is the screen's box, scaled as a whole):
@@ -357,9 +426,12 @@ export function TipLayer() {
     const ah = a.height / scale;
     const tw = tip.offsetWidth;
     const th = tip.offsetHeight;
-    const x = Math.max(GAP, Math.min(box.offsetWidth - tw - GAP, ax + aw / 2 - tw / 2));
-    const above = ay - GAP - th;
-    const y = above >= GAP ? above : Math.min(box.offsetHeight - th - GAP, ay + ah + GAP);
+    // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px.
+    const clear = [...box.querySelectorAll("[data-tip-clear]")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
+    });
+    const { x, y } = placeTip({ x: ax, y: ay, w: aw, h: ah }, { w: tw, h: th }, { w: box.offsetWidth, h: box.offsetHeight }, clear);
     if (at?.id !== open.id || Math.abs(at.x - x) > 0.5 || Math.abs(at.y - y) > 0.5) setAt({ id: open.id, x, y });
   });
   if (open === null) return null;

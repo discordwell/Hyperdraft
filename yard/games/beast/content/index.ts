@@ -1,70 +1,85 @@
-// The probe pack (stage T4; docs/yard/beast/mechanic/synthesis.md 19.1, item 4): the 32 card kinds of section 3 at round
-// 3's numbers and one junk card, the simulation's eight things, Act 1's pieces on the Site's plan (10.6), the ten
-// trophies, and the two modules, `pen` (defining) and `dare` (risk). It replaces the scaffold's stand-in; A3 writes the
-// game's pool and A4 its acts. Every number of a card, a thing or a rule here is a draft's.
+// The probe pack (stage T4, round 2; docs/yard/beast/mechanic/synthesis.md 20.1, item 4): the 53 card kinds of section
+// 4 at round 5's numbers and one junk card, the simulation's eight things (16.1), Act 1's pieces on the Site's plan
+// (12.6), the fifteen trophies (3.1, 3.2, 6, 8.4), and the two modules, `cage` (defining) and `dare` (risk). It replaces
+// round 1's pen pack, which stays under the tag beast-v0.5 (LN186). A3 writes the game's pool past these 53 kinds and 15
+// trophies (LN246) and A4 its acts. Every number of a card, a thing or a rule here is a draft's.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
 import type { ActDef, CardDef, CaseId, Content, Economy, Game, JunkCardDef, LeadDef, LeadKind, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, leadId } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
+import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { cage } from "../mechanics/cage/index.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
-import { KINDS, STARTER, cardDefOf, kindId } from "../mechanics/pen/cards.ts";
-import type { KindKey } from "../mechanics/pen/cards.ts";
-import { pen } from "../mechanics/pen/index.ts";
-import { PEN_TUNING } from "../mechanics/pen/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
-import { CASES, FLAGS, HARD, casesOf } from "./fights.ts";
-import { PREFIX, fightId } from "./keys.ts";
+import { CASES, COLD_OPENS, FLAGS, HARD, casesOf } from "./fights.ts";
+import { CORNERED, COUNTED, PREFIX, STARSTRUCK, fightId, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { RELICS } from "./relics.ts";
-import { STATUSES } from "./statuses.ts";
+import { NAN_THREE, RELICS } from "./relics.ts";
+import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
 
 export { PREFIX };
 
-/** Rule 135's junk, added to the starter on Hard: a card that does nothing, the host's worst moment. */
-const DEAD_AIR: JunkCardDef = { type: "junk", id: cardId(`${PREFIX}dead_air`), name: "Dead Air", rarity: "special", leaves: "never" };
+/**
+ * The hard setting's junk (core `hardJunk`), added to the starter on Hard: a card that does nothing, the host's worst
+ * moment, his video stuck. Its `says` is what it is for (LN161; ask T7-junk-words), and `words.hardJunk` below says it
+ * in place of the chassis's lasting line. Round 1 named it Dead Air, which is an SCP Wiki entry's title (`titles.py
+ * check` on docs/yard/beast/research; LN12 (2)).
+ */
+const BUFFERING: JunkCardDef = {
+  type: "junk",
+  id: cardId(`${PREFIX}buffering`),
+  name: "Buffering",
+  rarity: "special",
+  leaves: "never",
+  says: "The video is stuck and nothing happens: it takes a place in your hand.",
+};
 
-const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(cardDefOf), DEAD_AIR];
+const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
-/** The Beast's health (synthesis 10.5: 70 in every act). */
+/** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
-/** Above any hand the probe's decks draw: half a deck of every kind is 16, and its cards that draw add 8 at most (2.2). */
+/**
+ * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
+ * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
+ */
 const HAND_CAP = 40;
 
 const economy: Economy = {
   maxHp: MAX_HP,
-  // Prize money is what a cell, a dare and a story's pockets pay (10.2), a few a fight: the chassis's prices and its
-  // purse at a fifth, so a card costs about what three fights pay, as on the chassis.
+  // Prize money is what a cell, a dare and a story's pockets pay (12.2): the chassis's prices and its purse at a fifth,
+  // so a card costs about what three fights pay, as on the chassis (round 1's reading).
   startGold: 20,
-  // A card's price is its Loud number (promise 2): no energy.
+  // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // He draws half his deck (2.2): a hand cap and a cap on plays a turn that no deck of the probe reaches.
+  // No card is played twice in a turn (`playedStaysOut`), so the plays a turn never pass the hand: a cap on them that
+  // no hand reaches.
   handCap: HAND_CAP,
   playsPerTurn: { limit: 60, shownFrom: 50 },
-  // Health carries from fight to fight (story 6.5): the plan's Rest rooms heal (10.6). The heal between acts is full on
+  // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is full on
   // Regular and near-full on Hard (story section 8, the seams; A6 sets the share); the probe has one act.
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: { regular: 10000, hard: 7500 },
-  // A Rest room heals three tenths, as the simulation's rest before the boss (14.1).
+  // A Rest room heals three tenths, as the simulation's rest before the boss (16.1).
   restHeal: 3000,
-  // A fight's tier pays nothing: a cell pays prize money by the square of its head count, and nothing else (promise 19).
+  // A fight's tier pays nothing: a cell pays prize money by the square of its head count, and nothing else (promise 22).
   gold: { normal: 0, elite: 0, boss: 0 },
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },
-  // Nan's hatch sells cards and trophies and takes one off his hands: the block's prize money "which Nan turns into cards
-  // and trophies" (synthesis 6, 10.2). Two trophies a visit (T5 r2, looker-rules finding 5: with none, prize money bought
-  // too little, 45 to 121 of it left unspent a run, and a card whose pay is money read as a dud; LN81).
+  // Nan's hatch sells cards and trophies and takes one off his hands (12.2: "Nan's stock: prize money"). Two trophies a
+  // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81).
   fence: { cards: 5, relics: 2, halfPrice: 0 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 0, 0],
   offerSize: 3,
-  // A Hard fight pays a trophy among its reward (10.6): a choice of two, as the chassis's elite.
+  // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
   eliteRelicOffer: 2,
   // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
   daysPerAct: 12,
@@ -72,16 +87,18 @@ const economy: Economy = {
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
-  // Ruth reads one card its page at a Read room (story 6.4).
+  // Ruth reads one card its page at a Rest room (story 6.4; 12.3).
   studyUpgrades: 1,
   hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
 };
 
 /**
  * The chassis's fields at their off values (no spend limit, so no screen shows one); a card's better face is tier 1
- * and the starter starts at 0; a played card stays out of a shuffle until the turn ends (2.2); Shaken hits a quarter
- * softer (2.1); each module's numbers and switches under `mech.<id>`, every key stated so an override or a fork's arm
- * reaches it by path (`tuning.mech.pen.hand`).
+ * and the starter starts at 0; a played card stays out of a shuffle until the turn ends (2.2); Starstruck's hit keeps
+ * three quarters (8.5, core's deals-less factor); each module's numbers and switches under `mech.<id>`, every key stated
+ * so an override or a fork's arm reaches it by path (`tuning.mech.cage.doorPrice`). `runWorth` is left at 1: the cage's
+ * run resource is the cells' prize money, and no person's run of the cage has been recorded to size it against (X4
+ * contract, "How it is sized").
  */
 const tuning: BeastTuning = {
   spendLimit: 0,
@@ -98,14 +115,11 @@ const tuning: BeastTuning = {
   topTier: 1,
   starterTier: 0,
   playedStaysOut: true,
-  shakenBps: 7500,
-  mech: { pen: PEN_TUNING, dare: DARE_TUNING },
+  shakenBps: STARSTRUCK_BPS,
+  mech: { cage: CAGE_TUNING, dare: DARE_TUNING },
 };
 
 // ---- the act -------------------------------------------------------------------------------------------------------
-
-/** Act 1's cold opens (story 7.1: *Hall Moths*, *Two Guards*, *The Drain*); the plan's first row deals one of them. */
-const COLD_OPENS = [fightId("moths"), fightId("guards"), fightId("drain")] as const;
 
 /**
  * The lead board's three leads an act must name (core `ActDef`: its midpoint, its elite, its street lead). A run on the
@@ -122,6 +136,7 @@ const LEADS: readonly LeadDef[] = [
   boardLead("street", "street", COLD_OPENS[0]),
 ];
 
+/** Act 1 (story 7.1): the cold opens the plan's first row deals one of (*Hall Moths*, *Two Guards*, *The Drain*), and the boss. */
 const ACT: ActDef = {
   act: 1,
   name: "The Deep Cells",
@@ -147,45 +162,70 @@ const content: Content = {
   flags: indexById(FLAGS),
   acts: [ACT],
   starterDeck: STARTER.map(kindId),
-  hardJunk: DEAD_AIR.id,
+  hardJunk: BUFFERING.id,
   map: PLAN,
+  // Nan's three things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run
+  // offers them there, after the first fight's own rewards, under `words.opening`.
+  firstChoice: { at: "firstFight", relics: NAN_THREE.map(trophyId) },
 };
 
 /**
- * The chassis's sentences in the game's words (synthesis 11; story 6.4): a thing's health is the nerve it has left, a
- * fight is won by caging the last thing standing, a caught thing is shut in, and a held thing loses its next move. A
- * lone thing is named without a number. The plan's Rest, Read and Shop rooms name the chassis's three acts between
- * fights. The Beast's own is health (Words.heroHealth, ask T4-hero-health): his run line read "Nerve 70/70".
- *
- * A thing's row says "nerve left 0/14" beside the pen's "Fright 15 of nerve 14, 1 past it" (T5 r2, S6 and L6: as
- * "nerve 0/14" the row counted the other way from the pen's line, and the Shaken note read against it).
+ * The chassis's sentences in the game's words (synthesis 2, 12.3; story 6.4): a thing's health is the nerve it has
+ * left, a fight is won by caging the last thing standing, a caught thing is shut in, and a thing that holds a prize
+ * loses its next move. A lone thing is named without a number. The plan's Rest, Read and Shop rooms name the chassis's
+ * three acts between fights. The Beast's own is health (`heroHealth`; ask T4-hero-health).
  */
 const words: Partial<Words> = {
   hero: "the Beast",
   pass: "win",
   passed: "won",
-  // Clearing the room is the one way a fight is won (2.7): no second way to name apart from it.
+  // Clearing the room is the one way a fight is won (2.8): no second way to name apart from it.
   fightPassed: "Fight won",
   ruleNumbers: false,
+  // A thing's row says "nerve left 0/14" (T5 r2, S6 and L6: as "nerve 0/14" the row counted the other way from the
+  // Fright on it).
   health: "nerve left",
   heroHealth: "health",
   caged: "is shut in",
   beat: "cage",
   hesitates: "loses its next move",
   foeNumbers: "twins",
-  // Riled lasts only the things' turn, so it is never on the board when he reads the screen: its note is shown from the
-  // intent that counts it (T5 r2, S5 and L12: 1,113 lines named Riled, and no note ever said what it was).
+  // Cornered and the count are named by an intent before the screen has a note for them.
   notesOnIntent: true,
   junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
   dayOffAction: { rest: "rest", study: "read", fence: "shop" },
-  finishUpgrades: "close the book",
+  // Said as what SKIP does on the Read page (the looker-screen, T7 r6, 2026-12-12: its tooltip said "Close the book").
+  finishUpgrades: "leave without making a card better",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).
   leaveShop: "leave the shop",
+  // 2026-12-12, beast LN124 (maintainer): "The game's words state money 'prize money', relic 'trophy', outFirst 'it is
+  // shut in first', hits 'reached' and statusEnds 'ends'", as the asks T4-money-words, T7-harder-pay-words,
+  // T4-cage-words and T5-hit-forms asked: the run bar, the dares and the plan say prize money and a trophy, a thing is
+  // caged and never killed, and one form says what reached his health.
+  money: "prize money",
+  relic: "trophy",
+  outFirst: "it is shut in first",
+  hits: "reached",
+  statusEnds: "ends",
+  // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
+  goal: "one",
+  // LN161 (ask T7-junk-words): the hard setting's junk says why it is in the deck.
+  hardJunk: "Hard puts it in your deck, and Nan never takes it out.",
+  // LN229 (asks T5-status-count, T7-shaken-count): Starstruck is on or off; Cornered and the count are what they add.
+  statusCounts: { [STARSTRUCK]: "none", [CORNERED]: "adds", [COUNTED]: "adds" },
+  // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
+  healthLost: "nerve",
+  // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
+  toldBy: "hero",
+  // LN229 (ask T7-unknown-ahead): every Unknown room of the probe deals a fight (content/fights.ts, kind `odd`).
+  unknownHolds: "a fight",
+  // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
+  opening: "Nan has kept these for sixty years. Take one:",
 };
 
 /**
- * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the pen and the
- * dare, and the variant of the fork T5 r1 kept open (variants/: as decided, count-up).
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
+ * dare, and the variants (variants/: as decided).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: pen, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };

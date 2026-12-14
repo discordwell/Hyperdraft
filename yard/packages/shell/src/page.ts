@@ -236,6 +236,12 @@ export type GamePageFacts = {
   /** The scenes the run plays now, as the state holds them (game.ts `FactsTable.scenes`); absent when none plays. */
   readonly scenes?: readonly SceneFacts[];
   /**
+   * On a fight of a game that states it: where each thing the page can name is, as the state holds it (game.ts
+   * `FactsTable.where`: `card:<uid>` at "hand", "discard", "board", "car:3"). `screen.installed-card-seen` holds that a
+   * card a module stands on its board is drawn there (LN222).
+   */
+  readonly where?: Readonly<Record<string, string>>;
+  /**
    * On the run page of a run on the lead board: what lies ahead in the act (`AheadFacts`, game.ts `RunLayer.ahead`), as
    * the board's view holds it. `screen.map-shows-ahead` holds that each of its days is drawn by name.
    */
@@ -308,6 +314,12 @@ export type MapStopFacts = {
   /** What a fight there pays, as data (core run/leads.ts `LeadPay`): the harder way's check reads it. */
   readonly pays?: { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly unknown[] };
   /**
+   * What the game's modules pay for a fight there in their own run resource (core mechanic.ts `ModulePay`, the core's
+   * `MapStopView.modules`): what it is, how many, and the words the module gives it ("3 bluesilver ore"). The harder
+   * way's check counts it as the stop's own pay (ask A1-map-module-pay). Absent: none.
+   */
+  readonly modules?: readonly { readonly what: string; readonly n: number; readonly words: string }[];
+  /**
    * Walked past, it left something a later fight reads (core content `MapRules.passed`: the flag its case sets when its
    * stop is walked past, which a later fight's enemies wait on): what, in the game's words. The map marks the stop as
    * such (`ATTR.stopMark` `left`), so a route is planned knowing what it leaves behind (BRIEF 5.27).
@@ -371,6 +383,47 @@ export type StageProbe = {
   readonly renders: number;
 };
 
+/** A cue the stage was given (game.ts `StageCue`), as the page's hooks keep it. */
+export type StageCueRecord = {
+  readonly beats: readonly { readonly beat: string; readonly who?: string | null; readonly at?: readonly string[]; readonly pose?: string; readonly as?: string }[];
+  readonly at: number;
+  readonly dur: number;
+  readonly snap: boolean;
+  readonly replay: number;
+};
+
+/** What became of a sound a cue asked for (packages/shell/src/audio/player.ts). */
+export type SoundOutcome =
+  | "played"
+  /** Skipped, or at Instant: a step shown at its end makes no sound. */
+  | "snap"
+  /** Before the player's first press: no page may start sound before one. */
+  | "locked"
+  /** Sound is off in the settings, or its bus's volume is 0. */
+  | "off"
+  /** The table names no such sound, or every take of it drew silence. */
+  | "missing"
+  /** The same sound started within 40 ms. */
+  | "deduped"
+  /** Its take was drawn too late to land on its moment. */
+  | "late";
+
+/** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
+export type SoundLog = { readonly sound: string; readonly from: "event" | "beat"; readonly outcome: SoundOutcome; readonly bus: "effects" | "ui" | null; readonly replay: number; readonly seq: number };
+
+/** What the page's sound is doing (`ShellHooks.audio`), read by a test, never by ear. */
+export type AudioProbe = {
+  /** The page's audio context: "none" until the player's first press. */
+  readonly context: "none" | "suspended" | "running" | "closed" | "interrupted";
+  /** The bed the page wants now, by the table's id, or null. */
+  readonly wants: string | null;
+  /** The bed sounding: its id, whether it plays, and why not. */
+  readonly bed: { readonly id: string; readonly playing: boolean; readonly error: string | null } | null;
+  /** Every sound asked for since the last probe, and what became of it. */
+  readonly log: readonly SoundLog[];
+  readonly errors: readonly string[];
+};
+
 /**
  * `window.__yard` on a shell page opened with `?hooks=1` (with `&frozen=1`, time held until a test moves it). Version 2:
  * the first game's own client keeps version 1. Every hook returns public data only, never the engine's state.
@@ -413,6 +466,12 @@ export type ShellHooks = {
   /** How many steps and undos the page's run has taken: a gesture the page took moves it, one it refused does not. */
   revision(): number;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
+  /**
+   * Presses a legal action and returns once it is taken, its replay left to play on the page's clock: on a held clock
+   * (`&frozen=1`) each `clock.advance` plays it that far, the same every time, as a step held at its moment of action
+   * does (MOMENT_TAG). Held time lapses first, so what the stage keeps of earlier moments is gone.
+   */
+  press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
@@ -424,6 +483,14 @@ export type ShellHooks = {
   errors(): readonly string[];
   /** What the stage shows now, or null with no stage on the page. */
   stage(): StageProbe | null;
+  /**
+   * The cues the replay has delivered since the last `loadSave`, as a stage is given them (their beats and their place on
+   * the replay's clock, never the game's event; game.ts `StageCue`): a spec holds a stage's moves to them
+   * (gfx/input/stage-contract.spec.ts).
+   */
+  cues(): readonly StageCueRecord[];
+  /** What the page's sound is doing, its log drained; null for a game the shell does not hear (no table it can play). */
+  audio(): AudioProbe | null;
   /** The game's own hooks (game.ts GameHooks), apart so they never shadow the shell's. */
   readonly game: Readonly<Record<string, unknown>>;
 };

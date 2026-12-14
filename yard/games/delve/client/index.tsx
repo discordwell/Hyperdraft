@@ -6,16 +6,17 @@
 
 import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { CREDIT_PARTS } from "../audio/credits.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { numberWord, tierName } from "../mechanics/course/words.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -40,32 +41,34 @@ const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, 
  * The statuses (Rise, Ravenous) carry their own words on their chips.
  */
 export const words: GameWords = {
-  intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
-  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile" },
+  // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
+  credits: CREDIT_PARTS,
+  // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
+  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
     // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
-    course: "The row of blocks along the floor. You lay your cards on it, and Work fires everything on it from the left.",
+    course: "The row where you place cards. Work activates them from left to right.",
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
     "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it keeps working at every Work.",
-    Width: "How many blocks of the course the card takes. It's the only thing a card costs.",
-    Work: "Press Work and everything on the course fires, left to right. Then the foes take their turn.",
+    Width: "The number of blocks a card needs. There’s no energy cost.",
+    Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
     Cairn: "A stack of stones that stays on its block. At every Work, every card to its right gains a tier.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. Digging makes noise.`,
-    ore: "You keep the ore you dig. Between fights the forge can spend it to raise a card a tier.",
+    ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
-    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Make enough and something down below hears it, and comes a turn or two later.",
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Fill the meter and another enemy arrives in one or two turns.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     lit: "In your light. You can see what a lit foe will do, and the dark doesn't help it. On the meadow, where the first act's fights are, only the front foe stands in your light, and a night thing still in the dark when a light you set reaches it loses its next move.",
-    "night thing": "A thing that comes out at night, like a wolf or a risen stone. Some cards work only on night things.",
+    "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
     // so each face holds its numbers in the words a card holds (`cards.words`).
     Stays: "It keeps its block for the rest of the fight and fires at every Work.",
@@ -93,6 +96,6 @@ export default defineGame<Shape>({
   gestures,
   frames,
   facts,
-  audio: null,
+  audio,
   hooks: null,
 });

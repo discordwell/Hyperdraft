@@ -158,7 +158,7 @@ export class LookLayer {
         sprite.label = p.key;
         sprite.texture = Texture.EMPTY;
         void this.track(loadPlate(p.key, act)).then((t) => {
-          if (t === null || this.pieceKeys.get(sprite) !== p.key) return;
+          if (t === null || this.pieceKeys.get(sprite) !== p.key || this.back.destroyed) return;
           sprite.texture = t.texture;
           if (this.look !== null) this.drawProps(this.look, act);
         });
@@ -188,7 +188,7 @@ export class LookLayer {
         sprite.label = p.kind;
         sprite.texture = Texture.EMPTY;
         void this.track(loadPlate(p.key, act)).then((t) => {
-          if (t === null || this.pieceKeys.get(sprite) !== p.key) return;
+          if (t === null || this.pieceKeys.get(sprite) !== p.key || this.front.destroyed) return;
           sprite.texture = t.texture;
           if (this.look !== null) this.drawPieces(this.look, act);
         });
@@ -205,7 +205,10 @@ export class LookLayer {
     c.key = key;
     c.sprite.texture = Texture.EMPTY;
     void this.track(loadPlate(key, act)).then((p) => {
-      if (p === null || c.key !== key || p.status !== "real") return;
+      // A picture that loads after the stage was torn down (Esc out of the ending onto the account) draws nothing: its
+      // graphics are gone, and drawing them threw "Cannot read properties of null (reading 'clear')" (gfx:input,
+      // cutscene.spec.ts, about one run in two, 2026-12-13).
+      if (p === null || c.key !== key || p.status !== "real" || this.back.destroyed) return;
       c.sprite.texture = p.texture;
       if (this.look !== null) this.draw(this.look, act);
     });

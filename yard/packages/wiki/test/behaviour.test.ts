@@ -29,8 +29,9 @@ describe("enemy sentences", () => {
   });
 
   it("say what a case's own swap does and which step makes it (the owner's late notes, 2026-12-06, item 10: Mayor Hale's \"Harrow Endures, Alone\" was named and never said)", () => {
-    // Act 3's Hale went with the Spur (Her Mark 4c, C10); the Choir's Stop the singing swaps the Choristers' move.
-    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 9 replaces Hold the Note for the rest of the fight.");
+    // Act 3's Hale went with the Spur (Her Mark 4c, C10); the Choir's Stop the singing swaps the Choristers' move. Hymnal
+    // 11 since Her Mark 5's whole run (Act 3's hits a quarter more).
+    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 11 replaces Hold the Note for the rest of the fight.");
   });
 
   // Regression (review R37): the page said "each turn ... about 65% Punch", the long-run share, while a Goon's first pick,

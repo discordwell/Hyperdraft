@@ -12,17 +12,18 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Game, Observation, Sym } from "@yard/core";
+import type { Game, HubActs, Observation, Sym } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
 import { cardFeatures, deckShares, dot, optionFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
+import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 
 
 /** The table the bots play by default, as the last `pnpm sim:fit` wrote it. */
 export const RUN_TABLE: PolicyTable = TABLE as PolicyTable;
 export const RUN_WEIGHTS: RunWeights = RUN_TABLE.weights;
-export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates };
+export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {} };
 
 /**
  * The weights the fit pulls toward where its labels say little (so a feature
@@ -92,6 +93,12 @@ const UPGRADE_FIRST = 500;
 /** Score of the first act a module lists between fights: above any day's action, a preferred one's 1000 included. */
 const HUB_FIRST = 2000;
 
+/** The leaving rule of the module whose act between fights this is (core HubActs.leave), or null where it has none. */
+export function hubLeave(game: Game, id: string): NonNullable<HubActs["leave"]> | null {
+  const m = [game.rules.mechanics.defining, game.rules.mechanics.risk].find((x) => x !== undefined && x.id === id);
+  return m?.hub?.leave ?? null;
+}
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
@@ -108,8 +115,11 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
 }
 
 /** Every legal action outside an encounter, scored; the policy takes the best. */
-export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
-  const w = p.weights;
+export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
+  const strategic = policy.deckOverrides !== undefined && (obs.screen.view === "reward" || obs.screen.view === "fence" || obs.screen.view === "study")
+    && usesDeckEngine(game);
+  const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
+  const w = strategic ? { ...p.weights, ...policy.deckOverrides } : p.weights;
   if (obs.screen.view === "study") {
     // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade.
     const shares = deckShares(obs);
@@ -124,11 +134,18 @@ export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN
     });
   }
   // A module's act between fights (core mechanic.ts HubActs, X4b) costs no day, and its module lists only what can be
-  // taken, best first: the first listed is taken before anything else, until the module lists none.
+  // taken, best first: the first listed is taken before anything else, until the module lists none. A module whose
+  // offers may be left (HubActs.leave; ask T3-hub-refuse) has an offer taken first only where its `worth` is above 0,
+  // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts).
   const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech");
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
-    if (legal.action.t === "mech") return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
-    let score = dot(w, x);
+    if (legal.action.t === "mech") {
+      const leave = hubLeave(game, legal.action.id);
+      if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
+      const worth = leave.worth?.(game, legal.action.payload) ?? 0;
+      return { legal, score: worth > 0 ? HUB_FIRST + worth : -1000 };
+    }
+    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: 1 } : x);
     const item = itemOf(obs, legal.action);
     if (item !== null && !item.removing) {
       if (v.archetype !== null && item.card) score += archetypeBonus(game, item.id, v.archetype, w);

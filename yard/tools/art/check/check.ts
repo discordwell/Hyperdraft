@@ -10,7 +10,7 @@ import { GROUP, MEASURE_KIND, maskOf } from "./batch.ts";
 import type { RefsAt, Wanted } from "./game.ts";
 import { filesOf, referencesAt } from "./game.ts";
 import type { Band, Colour, Measure, ScreenMeasure } from "./pixels.ts";
-import { likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
+import { PICTURE_CODE, SCREEN_CODE, isCurrent, likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
 import type { AcceptedPair, BatchVerdict, FigureFacts, OutlineFacts, Part, Reading, References } from "./rules.ts";
 import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, built as builtRule, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, scenes as scenesRule, screens as screensRule, vibrancy, weather } from "./rules.ts";
 import { builtFacts } from "./built.ts";
@@ -136,13 +136,31 @@ export function artCheck(input: ArtCheckInput): ArtReport {
   }
   if (want.has("screens") || want.has("outline")) {
     const shots = batch.pictures.filter((p) => p.kind === "screen");
-    const masks = shots.map((p) => (want.has("outline") ? maskOf(p.path) : null));
+    // A mask is read for the outlines, and for the band's two parts at the figures' feet (ask T7-band-under-feet).
+    const masks = shots.map((p) => (want.has("outline") || want.has("screens") ? maskOf(p.path) : null));
     const line = refs?.accepted?.outline?.dE ?? OUTLINE_DE;
     const ms = measureScreens(shots.map((p, i) => ({ path: p.path, ...(masks[i] === null ? {} : { mask: masks[i]! }), line })), workers);
     const read: { pic: Picture; m: ScreenMeasure }[] = [];
     ms.forEach((m, i) => ("error" in m ? unreadable.push(`${shots[i]!.file}: ${m.error}`) : read.push({ pic: shots[i]!, m })));
     const name = (p: Picture): string => `${p.file}${extname(p.path)}`;
-    if (want.has("screens")) parts.screens = refs === null ? noRefs("screens") : screensRule(read.map(({ pic, m }) => ({ file: name(pic), width: m.width, hues: m.hues.held, edgeBand: m.edges.edge_share_band, strong: m.colour.saturated })), refs);
+    if (want.has("screens"))
+      parts.screens =
+        refs === null
+          ? noRefs("screens")
+          : screensRule(
+              read.map(({ pic, m }) => ({
+                file: name(pic),
+                width: m.width,
+                hues: m.hues.held,
+                edgeBand: m.edges.edge_share_band,
+                strong: m.colour.saturated,
+                chroma: m.colour.chroma,
+                lead: { band: m.hues.lead, share: m.hues.lead_share },
+                ...(m.band === undefined ? {} : { band: m.band }),
+                ...(m.figures === undefined || m.figures.length === 0 ? {} : { outline: Math.min(...m.figures.map((f) => f.median)) }),
+              })),
+              refs,
+            );
     if (want.has("outline")) {
       const facts: OutlineFacts = {
         figures: read.flatMap(({ pic, m }) => (m.figures ?? []).map((f) => ({ screen: name(pic), box: f.box, median: f.median, under: f.under }))),
@@ -196,13 +214,13 @@ export function artCheck(input: ArtCheckInput): ArtReport {
 function staleOf(refs: References | null, want: ReadonlySet<Part>): string | null {
   if (refs === null) return null;
   const out: string[] = [];
-  if (refs.method !== method()) out.push(`the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`);
+  if (!isCurrent(refs.method, PICTURE_CODE)) out.push(`the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`);
   const marks: [string, string | undefined][] = [
     ...(want.has("screens") ? [["the accepted screens (record.ts --screens)", refs.accepted?.screens?.method] as [string, string | undefined]] : []),
     ...(want.has("outline") ? [["the outline line (record.ts --outline)", refs.accepted?.outline?.method] as [string, string | undefined]] : []),
     ...(want.has("scenes") ? [["the accepted scenes (record.ts --scenes)", refs.accepted?.scenes?.method] as [string, string | undefined], ["the picked style's own scenes (record.ts --style-scenes)", refs.picked?.scenes?.method] as [string, string | undefined]] : []),
   ];
-  for (const [what, m] of marks) if (m !== undefined && m !== screenMethod()) out.push(`${what} were measured by screen.py ${m}, this reading by ${screenMethod()}: record them again`);
+  for (const [what, m] of marks) if (m !== undefined && !isCurrent(m, SCREEN_CODE)) out.push(`${what} were measured by screen.py ${m}, this reading by ${screenMethod()}: measure them again (tools/art/check/restamp.ts)`);
   return out.length === 0 ? null : out.join("; ");
 }
 

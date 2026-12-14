@@ -24,7 +24,8 @@ import { SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { publicModel } from "./model.ts";
 import type { Scored } from "./run-policy.ts";
-import { runChoice } from "./run-policy.ts";
+import { hubLeave, runChoice } from "./run-policy.ts";
+import { watchStep, watching } from "./step-watch.ts";
 import type { T2Params } from "./turn-search.ts";
 
 /** The run decisions P4 makes by lookahead. */
@@ -50,6 +51,18 @@ export type LookaheadParams = {
   /** A module's acts between fights that get a rollout: the first this many it lists (the cheap scorer has no features for them). */
   readonly hubOptions: number;
   readonly kinds: readonly RunKind[];
+  /**
+   * Player turns a rollout's fight may last (ROLLOUT_FIGHT_TURNS when absent). A test hook: the harness's stuck-chunk
+   * fixture raises it to plant the second game's rollout that could not end (discover/test/stuck-chunk.test.ts).
+   */
+  readonly fightTurns?: number;
+  /**
+   * Actions a rollout may take (ROLLOUT_CAP when absent). A test hook beside `fightTurns`: with the fight cut raised
+   * alone, the planted rollout still ended at the action cap, and on a loaded machine that came before the fence over
+   * its slowed fellows stopped it, so the measure passed and the stuck-chunk test failed at another game's stage end
+   * (2026-12-13). A plant raises both, so its rollout never ends by itself whatever the machine's speed.
+   */
+  readonly actions?: number;
 };
 
 /**
@@ -72,6 +85,15 @@ export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
 
 /** Actions a rollout may take before it is cut off (a whole act is a few thousand). */
 const ROLLOUT_CAP = 20_000;
+
+/**
+ * Player turns a rollout's fight may last before the rollout is cut off, as a stall. Without it a rollout met a fight
+ * its cheap player could neither win nor lose (the second game, dev seed 1001200 by the random drafter: one King's Folk
+ * at 99 health behind a Drystone Wall grown to 113,127, at turn 183 and going on), and spent the action cap one search
+ * at a time: one decision between fights ran for more than five hours and held the stage's gate (2026-12-13). The run
+ * census cuts a fight at the same count (discover's CENSUS_FIGHT_TURNS).
+ */
+export const ROLLOUT_FIGHT_TURNS = 100;
 
 export function runKind(obs: Observation): RunKind | null {
   const s = obs.screen;
@@ -100,13 +122,16 @@ export function foesLeft(s: GameState): number {
 const deathValue = (p: LookaheadParams, lastFight: GameState | null): number => -p.death * (lastFight === null ? 1 : foesLeft(lastFight));
 
 /** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. `seen` hears each state before it is played from. */
-function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void): GameState | null {
+function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void, fightTurns = ROLLOUT_FIGHT_TURNS, actions = ROLLOUT_CAP): GameState | null {
   let s = start;
-  for (let i = 0; i < ROLLOUT_CAP; i++) {
+  for (let i = 0; i < actions; i++) {
     if (s.screen.screen === "over" || done(s)) return s;
     seen?.(s);
+    if (s.screen.screen === "encounter" && s.screen.enc.turn > fightTurns) return null;
     const obs = observe(game, s);
+    const t0 = watching ? performance.now() : 0;
     const d = bot.decide(obs, publicModel(game, s));
+    if (watching) watchStep("rollout", i, s, performance.now() - t0);
     const legal = legalAction(game, s, d.key);
     if (legal === null) throw new Error(`rollout chose ${d.key}, which is not legal`);
     const r = step(game, s, legal.action, { events: false });
@@ -121,7 +146,7 @@ function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): n
   const state = cloneState(from);
   startEncounter({ game, state, log: quiet }, { caseId: bossCase(game, state.run), soured: false, street: null });
   let last: GameState | null = null;
-  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s));
+  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s), p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   return end.run.lastEncounter?.result === "victory" ? end.run.hp : deathValue(p, last);
 }
@@ -135,7 +160,7 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   const stopDay = sample.run.day + 1 + p.horizon;
   bot.reset();
   let last: GameState | null = null;
-  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last));
+  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last), p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : deathValue(p, last);
   if (!p.boss || end.run.act !== act) return end.run.hp;
@@ -215,6 +240,11 @@ export class LookaheadBot implements Bot {
    */
   private hub(obs: Observation, model: PublicModel): Decision {
     const acts = obs.legal.filter((l) => l.action.t === "mech").slice(0, this.p.hubOptions);
+    // Offers a player may leave (core HubActs.leave; ask T3-hub-refuse) are weighed against leaving them: the run
+    // policy's best action that is no module act is one more option on the same futures.
+    const leavable = acts.filter((l) => l.action.t === "mech" && hubLeave(this.game, l.action.id) !== null);
+    const away = leavable.length === 0 ? undefined : runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => s.legal.action.t !== "mech");
+    if (away !== undefined) acts.push(away.legal);
     if (acts.length < 2) return { key: acts[0]!.key, steps: 0, search: null };
     const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p);
     const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);

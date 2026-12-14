@@ -1,0 +1,904 @@
+{
+  "shape": "solo",
+  "game": "beast",
+  "stage": "T7",
+  "round": 8,
+  "part": 0,
+  "role": "premise",
+  "agents": [
+    {
+      "role": "solo",
+      "name": "premise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T7/r8/p0/premise.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "The premise. A premise round changes no screen."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T1's research. Nothing drawn this round."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's goal. Nothing drawn this round."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's. Nothing built this round."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card names. No card touched."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "The tone. No line touched."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held in what I wrote: no real name, mark, hostname or account in the report, the notes or the ask."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's module contract."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Every scratch file is in my seat's own scratch folder; no verdict file left in the lane; no process outlives the seat."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "The play control. Nothing drawn this round."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "The video frame. Nothing drawn this round."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The old things' fear. Nothing drawn this round."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "The harness-side cause is filed as ask T7-band-under-feet, so the next game does not meet it."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "The map. Not changed; its run screen was read in the probe only."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "The map's golden rule. Its gate passes; nothing changed."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "The in-universe plan. Read in the probe (the run screen is over the line on its own lines); not changed."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "The dress. Nothing drawn this round."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The dress's jokes. Nothing drawn this round."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "The video reading. Carried open from round 7; a premise round adds nothing."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "The joke by the play control. Nothing drawn this round."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "The attack poses. Nothing painted this round."
+        },
+        {
+          "id": "LN29",
+          "status": "taken",
+          "how": "Read as LN169's first mend and not done: the line is not recorded again, because the probe fails LN169's own test and no owner has accepted a beast screen (decision 2)."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's titles list."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T3 round 2."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T3 round 3."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T3's map rows."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "A recording step before a gate. I ran no gate; the scenes' hue faults are listed, not probed."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn, and T3's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "T4's module."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T5's tuning rounds."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "T4's core contract."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "A1's map counts."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "The client template's parts. No part replaced this round."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "T5's fixer rule."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "T5 round 4."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "Mended in earlier rounds; no rule touched this round."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A2's tuning data."
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "The pen's source. No module file touched."
+        },
+        {
+          "id": "LN116",
+          "status": "not mine",
+          "how": "The client's copy of the template. Not changed this round."
+        },
+        {
+          "id": "LN119",
+          "status": "not mine",
+          "how": "Mended in round 2. Not touched."
+        },
+        {
+          "id": "LN124",
+          "status": "not mine",
+          "how": "The game's words. Not touched."
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "A1's content."
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "G4's pages."
+        },
+        {
+          "id": "LN127",
+          "status": "not mine",
+          "how": "Round 2's gate, settled in round 3."
+        },
+        {
+          "id": "LN151",
+          "status": "taken",
+          "how": "Its one-thing-out probe was run again with the cage bars truly hidden ([data-held-door]); round 4's cages arm matched nothing on any composed screen. The cause is the furniture under the figures' feet, not the cages."
+        },
+        {
+          "id": "LN152",
+          "status": "not mine",
+          "how": "The soft lock, mended in rounds 4 and 5. No rule touched."
+        },
+        {
+          "id": "LN155",
+          "status": "not mine",
+          "how": "The owner's instance of the soft lock, mended in round 4."
+        },
+        {
+          "id": "LN153",
+          "status": "taken",
+          "how": "Its last gap (Duck can leave a deck at Nan's hatch) is listed open as the next round's first work: the trunk's kept field is not in the lane yet, and I may not merge."
+        },
+        {
+          "id": "LN154",
+          "status": "not mine",
+          "how": "T3's, and the harness's ask T7-abandoned-run."
+        },
+        {
+          "id": "LN156",
+          "status": "not mine",
+          "how": "The soft lock's diagnosis, done in round 4."
+        },
+        {
+          "id": "LN160",
+          "status": "not mine",
+          "how": "Done in round 5. Not touched."
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN163",
+          "status": "taken",
+          "how": "The band's cause it carries from round 4 (cage bars, plates, ground) was tested: the cage bars carry 1.1 to 1.9 points on one screen of five; the plates and the rest of the furniture carry the excess. The look's other items stay open as round 7 left them."
+        },
+        {
+          "id": "LN165",
+          "status": "not mine",
+          "how": "Round 7 did its three items. Its item 2's finding (rooms do not move the band) agrees with the probe."
+        },
+        {
+          "id": "LN169",
+          "status": "taken",
+          "how": "(2) The assumption is written and probed as it asks: the five screens with cage bars and plates off, read by the check's measure: 7 of 25 inside the line, so the line is not shown wrong and is not recorded again; the numbers go to the harness as ask T7-band-under-feet. (1) Not done: the lane lacks the trunk's commit and I may not merge; it is the next round's first work."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Duck can still leave a deck at Nan's hatch, so LN153's means is not in every deck. The ask T7-keep-answer is answered on the trunk (a card def's kept: true), and the lane does not hold that commit yet: mark Duck kept, say on the shop page why, and test it by playing to a shop.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A Rest and the travel after it happen off screen, even when the Rest is clicked.",
+          "worst": 2,
+          "ask": [
+            "T7-rest-seen"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Act 1 is flat until a wall, the first rewards offer cards the starter cannot use, and the last boss takes little health.",
+          "worst": 2,
+          "ask": [
+            "T7-act1-wall",
+            "T5-card-now"
+          ],
+          "band": ""
+        },
+        {
+          "what": "art.screens band: all 25 composed screens are over the figure-band line, and 11 scenes are under the scenes' hue line. The probe's cause: the furniture the page draws under the figures' feet (plates 1.1 to 4.6 points, hand top, chips, pen and rule up to 4.7), not the cage bars (1.1 to 1.9 on one screen). The stage alone is inside the line on 18 of 20 fight screens; the run page is over by its plan sheet's own lines.",
+          "worst": 1,
+          "ask": [],
+          "band": "art.screens"
+        },
+        {
+          "what": "The recorded-run spec in pnpm gfx:input failed in 4 of 6 runs in round 7. Its ask T7-record-progress is answered on the trunk; the spec is to be run again once the lane holds it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "At lively motion, guards that hit in turn walk into one clump by the hero for about 1.5 s.",
+          "worst": 1,
+          "ask": [
+            "T7-step-clump"
+          ],
+          "band": ""
+        },
+        {
+          "what": "One-line card titles sit flush left and two-line titles centred. The shop's deck row flips between the two after a take-out.",
+          "worst": 1,
+          "ask": [
+            "T7-title-align"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The fight still reads more as a game with counters than as a video (LN26). Nothing was added this round.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "words.cold-read-list (advisory) holds 136 entries as round 7 left it. It is carried as data for the next look round.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Lines the lookers saw in round 7 that wait on open asks: the lost ending's cells, close lines the fight did not do, the Tenant, Cell Nine, Ruth, Nan's 'Take one.', the trophy's leave, Hard's healing, health forms, the relic word, the pen as a source, the Shaken count, rarity pins, narrow Read faces and caption wraps.",
+          "worst": 1,
+          "ask": [
+            "T7-lost-cells",
+            "T7-close-true",
+            "T5-gus-early",
+            "T5-room-story",
+            "T7-tenant-moth",
+            "T7-cell-nine-line",
+            "T7-ruth-cold",
+            "T5-nan-take",
+            "T5-trophy-leave",
+            "T7-hard-healing",
+            "T7-health-forms",
+            "T7-relic-word",
+            "T7-pen-source",
+            "T7-shaken-count",
+            "T7-rarity-pin",
+            "T7-narrow-fit",
+            "T7-caption-wrap"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No step back is asked: the false assumption is this stage's own, and the kept style's screens pass the line.",
+        "Nothing in the lane changed; no loop and no gate was run. The probe's none arm reproduces the gate's 25 readings.",
+        "LN169 (1) is not done: the lane lacks the trunk's b2fa0ba08 (kept: true), and I may not commit or merge. Duck's kept mark, the shop page's line and its test, and a fresh pnpm gfx:input are the next round's first work.",
+        "The plates and the rest of the furniture under the figures' feet are not restyled; the report gives the room each fight screen has at 1920 wide.",
+        "The 11 scenes under the hue line were not probed. Their line is read from one picture, the Act 1 close.",
+        "The lookers have not played round 7's build."
+      ],
+      "asks": [
+        "T7-band-under-feet"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "No step back to T6. The band's cause is the slice's own page furniture, mended in this stage's files or settled by the owner at the stop.",
+          "alternative": "Send the style back to T6 to be judged again on the shell's page.",
+          "evidence": "The stage alone (the kept style's figures and ground) is inside the line on 18 of 20 fight screens; the kept style's own screens pass by 0.2 to 2.9 points; the owner did not fault that look. Scratch table.txt.",
+          "overrule": "A late note that sends the run back to T6."
+        },
+        {
+          "kind": "design",
+          "what": "The line is not recorded again from beast's own caged screens (LN169's first mend).",
+          "alternative": "Record the slice's screens with caged figures as beast's accepted line.",
+          "evidence": "LN169's own test fails: with cage bars and plates hidden, 18 of 25 screens are still over, and three screens with no cage are over at every size. No owner has accepted a beast screen.",
+          "overrule": "After the owner accepts a fight screen at the stop: node yard/tools/art/check/record.ts --screens <it> --into docs/yard/beast/style/references.json"
+        },
+        {
+          "kind": "scope",
+          "what": "Duck is not marked kept this round (LN169 (1)).",
+          "alternative": "Merge the trunk into the lane myself and do it.",
+          "evidence": "The lane is 3 commits behind the trunk and lacks kept?: true in core's content.ts; the brief forbids a commit.",
+          "overrule": "The next round does it once the lane takes the trunk."
+        },
+        {
+          "kind": "scope",
+          "what": "Nothing in the lane changed: the probe only, in scratch.",
+          "alternative": "Restyle the plates now.",
+          "evidence": "The brief: test the assumption before anything else changes. A rough calm-plates arm saved 0.5 to 1.9 points and brought no screen inside the line.",
+          "overrule": "A fix round on the plates and the rows under the figures' feet, measured with scratch probe.sh and table.py."
+        }
+      ],
+      "probes_that_failed": [
+        "Round 4's cages arm hid [data-cage-drawn] and [data-cage-of], which are on no composed screen, so the cage bars were never taken out before this round.",
+        "My first bare arm also hid [data-player-foot], a fade over the stage's foot; hiding it added edges at the stage's bottom. Dropped and run again with the fade kept.",
+        "The calm arm (plates on the page's dark ground by injected CSS) is rough: some inner chips kept their paper. Read as a direction only."
+      ],
+      "claims": [
+        "The cage bars carry 1.1 to 1.9 points of the figure band on one composed screen of five (cells) and none on the others.",
+        "With the cage bars and plates hidden, 7 of 25 composed screens read inside the line; with every part the page draws in the band hidden, 18 of 25.",
+        "On the shell's page 161 to 244 of the band's 450 rows are under the figures' feet.",
+        "JPEG compression moves the band reading by at most 0.15 of a point."
+      ],
+      "tests": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The premise. A premise round changes no screen.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T1's research. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The story's goal. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T1's. Nothing built this round.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Card names. No card touched.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The tone. No line touched.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "premise: taken (Held in what I wrote: no real name, mark, hostname or account in the report, the notes or the ask.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T3's mechanic drafts.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T4's module contract.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T2 round 3.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "premise: taken (Every scratch file is in my seat's own scratch folder; no verdict file left in the lane; no process outlives the seat.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The play control. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The video frame. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The old things' fear. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "premise: taken (The harness-side cause is filed as ask T7-band-under-feet, so the next game does not meet it.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The map. Not changed; its run screen was read in the probe only.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The map's golden rule. Its gate passes; nothing changed.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The in-universe plan. Read in the probe (the run screen is over the line on its own lines); not changed.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The dress. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The dress's jokes. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The video reading. Carried open from round 7; a premise round adds nothing.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The joke by the play control. Nothing drawn this round.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The attack poses. Nothing painted this round.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "taken",
+      "by": [
+        "premise: taken (Read as LN169's first mend and not done: the line is not recorded again, because the probe fails LN169's own test and no owner has accepted a beast screen (decision 2).)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (A3's titles list.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T3 round 2.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T3 round 3.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T3's map rows.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (A recording step before a gate. I ran no gate; the scenes' hue faults are listed, not probed.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Withdrawn, and T3's.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T4's module.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T5's tuning rounds.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T4's core contract.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (A1's map counts.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The client template's parts. No part replaced this round.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T5's fixer rule.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T5 round 4.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Mended in earlier rounds; no rule touched this round.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (A2's tuning data.)"
+      ]
+    },
+    {
+      "id": "LN115",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The pen's source. No module file touched.)"
+      ]
+    },
+    {
+      "id": "LN116",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The client's copy of the template. Not changed this round.)"
+      ]
+    },
+    {
+      "id": "LN119",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Mended in round 2. Not touched.)"
+      ]
+    },
+    {
+      "id": "LN124",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The game's words. Not touched.)"
+      ]
+    },
+    {
+      "id": "LN125",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (A1's content.)"
+      ]
+    },
+    {
+      "id": "LN126",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (G4's pages.)"
+      ]
+    },
+    {
+      "id": "LN127",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Round 2's gate, settled in round 3.)"
+      ]
+    },
+    {
+      "id": "LN151",
+      "status": "taken",
+      "by": [
+        "premise: taken (Its one-thing-out probe was run again with the cage bars truly hidden ([data-held-door]); round 4's cages arm matched nothing on any composed screen. The cause is the furniture under the figures' feet, not the cages.)"
+      ]
+    },
+    {
+      "id": "LN152",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The soft lock, mended in rounds 4 and 5. No rule touched.)"
+      ]
+    },
+    {
+      "id": "LN155",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The owner's instance of the soft lock, mended in round 4.)"
+      ]
+    },
+    {
+      "id": "LN153",
+      "status": "taken",
+      "by": [
+        "premise: taken (Its last gap (Duck can leave a deck at Nan's hatch) is listed open as the next round's first work: the trunk's kept field is not in the lane yet, and I may not merge.)"
+      ]
+    },
+    {
+      "id": "LN154",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (T3's, and the harness's ask T7-abandoned-run.)"
+      ]
+    },
+    {
+      "id": "LN156",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (The soft lock's diagnosis, done in round 4.)"
+      ]
+    },
+    {
+      "id": "LN160",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Done in round 5. Not touched.)"
+      ]
+    },
+    {
+      "id": "LN161",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN163",
+      "status": "taken",
+      "by": [
+        "premise: taken (The band's cause it carries from round 4 (cage bars, plates, ground) was tested: the cage bars carry 1.1 to 1.9 points on one screen of five; the plates and the rest of the furniture carry the excess. The look's other items stay open as round 7 left them.)"
+      ]
+    },
+    {
+      "id": "LN165",
+      "status": "not mine",
+      "by": [
+        "premise: not mine (Round 7 did its three items. Its item 2's finding (rooms do not move the band) agrees with the probe.)"
+      ]
+    },
+    {
+      "id": "LN169",
+      "status": "taken",
+      "by": [
+        "premise: taken ((2) The assumption is written and probed as it asks: the five screens with cage bars and plates off, read by the check's measure: 7 of 25 inside the line, so the line is not shown wrong and is not recorded again; the numbers go to the harness as ask T7-band-under-feet. (1) Not done: the lane lacks the trunk's commit and I may not merge; it is the next round's first work.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "No step back is asked: the false assumption is this stage's own, and the kept style's screens pass the line.",
+    "Nothing in the lane changed; no loop and no gate was run. The probe's none arm reproduces the gate's 25 readings.",
+    "LN169 (1) is not done: the lane lacks the trunk's b2fa0ba08 (kept: true), and I may not commit or merge. Duck's kept mark, the shop page's line and its test, and a fresh pnpm gfx:input are the next round's first work.",
+    "The plates and the rest of the furniture under the figures' feet are not restyled; the report gives the room each fight screen has at 1920 wide.",
+    "The 11 scenes under the hue line were not probed. Their line is read from one picture, the Act 1 close.",
+    "The lookers have not played round 7's build."
+  ],
+  "claims": [
+    "The cage bars carry 1.1 to 1.9 points of the figure band on one composed screen of five (cells) and none on the others.",
+    "With the cage bars and plates hidden, 7 of 25 composed screens read inside the line; with every part the page draws in the band hidden, 18 of 25.",
+    "On the shell's page 161 to 244 of the band's 450 rows are under the figures' feet.",
+    "JPEG compression moves the band reading by at most 0.15 of a point."
+  ],
+  "asks": [
+    "T7-band-under-feet"
+  ],
+  "probes_that_failed": [
+    "Round 4's cages arm hid [data-cage-drawn] and [data-cage-of], which are on no composed screen, so the cage bars were never taken out before this round.",
+    "My first bare arm also hid [data-player-foot], a fade over the stage's foot; hiding it added edges at the stage's bottom. Dropped and run again with the fade kept.",
+    "The calm arm (plates on the page's dark ground by injected CSS) is rough: some inner chips kept their paper. Read as a direction only."
+  ],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "No step back to T6. The band's cause is the slice's own page furniture, mended in this stage's files or settled by the owner at the stop.",
+      "alternative": "Send the style back to T6 to be judged again on the shell's page.",
+      "evidence": "The stage alone (the kept style's figures and ground) is inside the line on 18 of 20 fight screens; the kept style's own screens pass by 0.2 to 2.9 points; the owner did not fault that look. Scratch table.txt.",
+      "overrule": "A late note that sends the run back to T6."
+    },
+    {
+      "kind": "design",
+      "what": "The line is not recorded again from beast's own caged screens (LN169's first mend).",
+      "alternative": "Record the slice's screens with caged figures as beast's accepted line.",
+      "evidence": "LN169's own test fails: with cage bars and plates hidden, 18 of 25 screens are still over, and three screens with no cage are over at every size. No owner has accepted a beast screen.",
+      "overrule": "After the owner accepts a fight screen at the stop: node yard/tools/art/check/record.ts --screens <it> --into docs/yard/beast/style/references.json"
+    },
+    {
+      "kind": "scope",
+      "what": "Duck is not marked kept this round (LN169 (1)).",
+      "alternative": "Merge the trunk into the lane myself and do it.",
+      "evidence": "The lane is 3 commits behind the trunk and lacks kept?: true in core's content.ts; the brief forbids a commit.",
+      "overrule": "The next round does it once the lane takes the trunk."
+    },
+    {
+      "kind": "scope",
+      "what": "Nothing in the lane changed: the probe only, in scratch.",
+      "alternative": "Restyle the plates now.",
+      "evidence": "The brief: test the assumption before anything else changes. A rough calm-plates arm saved 0.5 to 1.9 points and brought no screen inside the line.",
+      "overrule": "A fix round on the plates and the rows under the figures' feet, measured with scratch probe.sh and table.py."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}

@@ -46,6 +46,13 @@ type CardCommon = {
   readonly archetype: Archetype;
   readonly symbols: Symbols;
   readonly mech?: MechData;
+  /**
+   * The shop never takes this card out of a deck (run/fence.ts `removable`): a game's answer every deck must hold, as
+   * Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every deck holds
+   * from the first fight to deal with a thing past its nerve; the shop offered to take that card out). Absent: the
+   * shop may take it.
+   */
+  readonly kept?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -119,6 +126,7 @@ export type ActionDef = {
   readonly id: ActionId;
   readonly name: string;
   readonly effect: Effect;
+  readonly hardEffect?: Effect;
   /** How its hits are done; every action that hits you has one, and no other (content lint). */
   readonly how?: HowDone;
 };
@@ -165,6 +173,7 @@ export type EnemyDef = {
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;
+  readonly hardBaseHp?: number;
   readonly pattern: PatternDef;
   /** Rule 140 reactions ("when any step fills"). */
   readonly triggers: readonly Trigger[];
@@ -337,8 +346,13 @@ export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readon
  */
 export const HERO: Speaker = { by: "augie" };
 
-/** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
-export type Line = { readonly who: Speaker; readonly says: string };
+/**
+ * A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). `narrated`: a
+ * narrator says it, shown plain with no speaker's name whoever `who` is (asks delve G2-narrated-line, G2-scene-narrated:
+ * the second game's story says both the narrator's words and its hero's, and its Event screen drew the hero's name over
+ * "Your pick breaks into a cave, and a bear wakes up."). Absent: the line is `who`'s, as before.
+ */
+export type Line = { readonly who: Speaker; readonly says: string; readonly narrated?: true };
 
 /** Which way Augie faces as he works a step. */
 export type Facing = "left" | "right";
@@ -506,6 +520,11 @@ export type CaseDef = {
   readonly told?: string;
   /** Rule 190: the piece this case gives as it closes, cracked or passed, when the kit takes it; else 15 gold. Absent: none. */
   readonly find?: FindDef;
+  /**
+   * The case's own marks, in the game's words, shown on its stop of a map before the stop is chosen (asks last-train
+   * T2-trouble-mark: where its trouble comes from; only-skating T2-party-mark: the party and the spot). Absent: none.
+   */
+  readonly marks?: readonly string[];
 };
 
 // ---------------------------------------------------------------------------
@@ -677,6 +696,12 @@ export type Economy = {
  * its rule applies; the content's values are the defaults.
  */
 export type Tuning = {
+  /**
+   * Whose a damage-over-time tick is (ask delve A3-tick-credit): absent, a tick names no source (the first game's play);
+   * "stacks", each tick is shared across the cards, relics and others that put its stacks on, in proportion to the
+   * stacks each put on, so a route whose damage is ticks is credited to its cards (the routes and strength measures).
+   */
+  readonly tickCredit?: "stacks";
   /** Rule 23: 2 (Fork 1). */
   readonly spendLimit: number;
   /** Rule 13: cards drawn each turn, 5 (Fork 1). */
@@ -748,6 +773,14 @@ export type Tuning = {
    * Absent or false: a shuffle takes the whole discard pile (rule 19).
    */
   readonly playedStaysOut?: boolean;
+  /**
+   * Rule 182's growth, a game's own (Her Mark 5; the owner on a fight nobody can finish: what repeats costs more each
+   * time it repeats, so the fight comes to an end one way or the other): each time an elite's or boss's last wave comes
+   * in again with no step filled since it last came (its first coming counts), each of its enemies comes with `grit`
+   * more Grit than the time before and the health it came with the time before times `healthBps` (basis points; 15000
+   * is half again); after a fill it comes as it first came. Absent: the returns come as the wave first came.
+   */
+  readonly lastWaveGrows?: { readonly grit: number; readonly healthBps: Bps };
   /**
    * Ask delve T3-wave-leaf: the searching players' leaf prices a written wave a cleared room brings (rule 180) as foes
    * already in the room, so felling the last foe is never read as a loss when the wave's fresh foes cost more than the
@@ -872,6 +905,14 @@ export type MapRules = {
    * it stand, and `mapFaults` names a map that does not. Absent: kinds stand by weight alone.
    */
   readonly counts?: Readonly<Record<StopKind, KindCount>>;
+  /**
+   * A road meets each fight at most once in an act, where the kind's pool allows it (only-skating T4 fixer, 2026-12-13;
+   * B5.27-map-made: its follow-ups' kind dealt a plain piece a stop of the map already held, and a kind's pool, dealt
+   * row by row, came round again on one road): a stop bound as the map is made takes a case of its pool that no stop
+   * with a path to it holds, and `mapFaults` names a road that meets one case twice. Absent: each kind's pool is dealt
+   * row by row, again from the top once it runs out, whatever roads meet.
+   */
+  readonly once?: true;
 };
 
 /**
@@ -939,14 +980,47 @@ export type Content = {
    */
   readonly firstChoice?: FirstChoice;
   /**
+   * Which of a cutscene's lines are narration (asks delve G2-scene-narrated, A1-scene-narration): absent, every line of
+   * the hero's is (the first game's, whose story tells his lines as his narration); "marked", only a line marked
+   * `narrated` is, and the hero's own words are drawn under his name.
+   */
+  readonly narration?: "marked";
+  /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
    * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
    * modules' acts between fights stood on the page the step left. Absent: the board shows the page, the first game's play.
-   * A run on a map goes on by its own rule (run/map.ts).
+   * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
+   * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
+   * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
    */
   readonly oneWay?: "on";
+  /**
+   * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
+   * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
+   */
+  readonly leaveRelics?: "any";
+  /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
+  readonly intro?: IntroData;
 };
+
+/** A line under an intro screen's picture: the telling's own words, or a person's, said by `by` (the name shown over it). */
+export type IntroLine = string | { readonly by: string; readonly text: string };
+
+/** One screen of a run's introduction: the art table's key of its picture, and the lines under it, in order. */
+export type IntroScreen = { readonly picture: string; readonly lines: readonly IntroLine[] };
+
+/**
+ * A run's introduction as data (asks delve A1-text-intro, beast T5-text-intro): the shell draws it over a new run's first
+ * page, and the text game prints it, screen by screen, before its first screen, so a text-game seat never meets the
+ * story cold. Either one page of words or screens, each a picture with its lines. `who` and `doing` are what a newcomer
+ * should be able to say after it, in the game's own words, never shown (the intro question's right answers).
+ */
+export type IntroData = { readonly who: string; readonly doing: string } & (
+  | { readonly lines: readonly string[]; readonly screens?: never }
+  | { readonly screens: readonly [IntroScreen, ...IntroScreen[]]; readonly lines?: never }
+);
 
 /**
  * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
@@ -957,6 +1031,11 @@ export type FirstChoice = {
   readonly at: "start" | "firstFight";
   readonly cards?: readonly CardId[];
   readonly relics?: readonly RelicId[];
+  /**
+   * Cards offered of `cards`, drawn by the run's key (rule 129), in their listed order (ask delve A3-seeds: three of six
+   * scalers, so every road's scaler can open a run). Absent: every card listed.
+   */
+  readonly draw?: number;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

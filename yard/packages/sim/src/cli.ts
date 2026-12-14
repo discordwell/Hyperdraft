@@ -21,9 +21,11 @@
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
+//   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
+//   --boss-c3 W,R,H             a boss's fight played by C3 with W candidates, R rollouts each, H turns on (bots.ts BossSearchBot)
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a run policy weight override, repeatable (study=4)
 //   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
@@ -74,7 +76,7 @@ export type RunFlags = Config & {
   readonly skill: SkillName | null;
 };
 
-const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
+const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4", "first"];
 
 /**
  * The named skills every sim command reads with `--skill`, so a new
@@ -85,8 +87,11 @@ const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
  */
 export const SKILLS = {
   // The strongest bot: T2's turn search (EVAL_WEIGHTS tuned on fights) with the run policy `pnpm sim:fit` fitted
-  // to lookahead labels (policy/run-policy.json). The bible's expert targets read off it.
-  expert: { flags: "--bot t2" },
+  // to lookahead labels (policy/run-policy.json). The bible's expert targets read off it. A boss's fight it plays by C3
+  // (4 candidates, 6 rollouts each, 4 turns on): a one-turn leaf misses a boss's threat that comes after the next enemy
+  // turn (the check of Her Mark 5, 2026-12-12: at Mayor Hale the rollout player paid 6.1 HP less a fight on 56 confirm
+  // boards). These numbers kept most of that (-5.3 HP on 25 of them) at about three times T2's time a boss's fight.
+  expert: { flags: "--bot t2 --boss-c3 4,6,4" },
   // The expert's run policy with the fight dial at 10: a near-best turn plan at random within 10 HP-equivalents.
   // Fitted to nothing; the dial's middle, which the forks use as their second policy. It drafts and spends its
   // days like the expert, so it plans well and fights loosely.
@@ -159,8 +164,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let route: "random" | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean } = {};
   let rollouts: number | undefined;
+  let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
   let policy: string | undefined;
@@ -277,6 +283,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--probes":
         t2.probes = int(flag, next()) !== 0;
         break;
+      case "--distinct":
+        t2.distinct = int(flag, next()) !== 0;
+        break;
       case "--chance-shrink": {
         const v = Number(next());
         if (!Number.isFinite(v) || v < 0) throw new Error("--chance-shrink needs a number of 0 or more");
@@ -289,6 +298,13 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--rollouts":
         rollouts = int(flag, next());
         break;
+      case "--boss-c3": {
+        const v = next();
+        const n = (v ?? "").split(",").map((x) => int(flag, x));
+        if (n.length !== 3 || n.some((x) => x < 1)) throw new Error(`--boss-c3 needs W,R,H, each 1 or more, got ${v}`);
+        bossC3 = { width: n[0]!, rollouts: n[1]!, horizon: n[2]! };
+        break;
+      }
       case "--eval": {
         const [k, v] = parseNumber(next());
         evalW[k] = v;
@@ -363,6 +379,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(route === undefined ? {} : { route: { salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
+    ...(bossC3 === undefined ? {} : { bossC3 }),
     ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
     ...(policy === undefined ? {} : { policy }),
@@ -437,6 +454,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
+  if (s.bossC3 !== undefined) parts.push(`boss-c3=${s.bossC3.width},${s.bossC3.rollouts},${s.bossC3.horizon}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
   if (s.policy !== undefined) parts.push(`policy=${s.policy}`);

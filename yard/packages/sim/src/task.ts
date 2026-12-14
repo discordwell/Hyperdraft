@@ -6,7 +6,7 @@
 import type { Difficulty, Game, Sym } from "@yard/core";
 import { SYMBOLS, withNamedTuning } from "@yard/core";
 import type { Bot, BotOptions, Fallible, RunSpread } from "./bots.ts";
-import { BOT_DEFAULTS, RandomBot, SearchBot } from "./bots.ts";
+import { BOT_DEFAULTS, BossSearchBot, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
@@ -22,12 +22,14 @@ import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
 import { WatchedBot, widerSpec } from "./player-cause.ts";
+import { FirstTimer } from "./first-timer.ts";
 import type { DraftSpec } from "./drafter.ts";
 import { makeDrafter } from "./drafter.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
-export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4";
+/** `first`: the first-time player (first-timer.ts), every card it can play, its turn's end and run as G1's. */
+export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first";
 
 /** A bot as data. */
 export type BotSpec = {
@@ -43,6 +45,11 @@ export type BotSpec = {
   readonly t2?: Partial<Omit<T2Params, "weights">>;
   /** C3's skill dial. */
   readonly rollouts?: number;
+  /**
+   * A boss's fight played by C3 with these numbers, every other one by the bot (T2 only; bots.ts BossSearchBot): the
+   * reference's look past the one enemy turn its leaf sees, where a boss's threat comes later (the check, 2026-12-12).
+   */
+  readonly bossC3?: { readonly width: number; readonly rollouts: number; readonly horizon: number };
   /** EVAL_WEIGHTS overrides by dotted path ("enemyHp", "enemyStatus.grit"). */
   readonly eval?: Readonly<Record<string, number>>;
   /** Run policy weight overrides by name (policy/run-policy.json's `weights`). */
@@ -105,7 +112,7 @@ export function botOptions(spec: BotSpec): BotOptions {
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
-    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates },
+    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}) },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []) },
     fallible: spec.fallible ?? null,
     spread: spec.spread ?? null,
@@ -121,7 +128,9 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy" || spec.bot === "p4")) {
     const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
     const inner = spec.bot === "p4" ? new LookaheadBot(game, o, lookaheadParams(spec.lookahead)) : new SearchBot(game, o, spec.bot === "greedy");
-    return new WatchedBot(game, inner, spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
+    const watched = new WatchedBot(game, inner, spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
+    // The reference's boss fights stay C3's (its plays unchanged by the watch); the turns read are T2's.
+    return spec.bot === "t2" ? withBossSearch(game, o, spec, watched) : watched;
   }
   switch (spec.bot) {
     case "random":
@@ -129,14 +138,21 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
     case "greedy":
       return new SearchBot(game, o, true);
     case "t2":
-      return new SearchBot(game, o);
+      return withBossSearch(game, o, spec, new SearchBot(game, o));
     case "c3": {
       const p = C3_DEFAULTS(o.t2);
       return new EncounterSearchBot(game, o, spec.rollouts === undefined ? p : { ...p, rollouts: spec.rollouts });
     }
     case "p4":
       return new LookaheadBot(game, o, lookaheadParams(spec.lookahead));
+    case "first":
+      return new FirstTimer(game, new SearchBot(game, o, true));
   }
+}
+
+/** `t2`, with a boss's fight played by C3 when the spec says so (BotSpec.bossC3). */
+function withBossSearch(game: Game, o: BotOptions, spec: BotSpec, t2: Bot): Bot {
+  return spec.bossC3 === undefined ? t2 : new BossSearchBot(game, t2, new EncounterSearchBot(game, o, { ...C3_DEFAULTS(o.t2), ...spec.bossC3 }));
 }
 
 export function lookaheadParams(over: Partial<LookaheadParams> | undefined): LookaheadParams {

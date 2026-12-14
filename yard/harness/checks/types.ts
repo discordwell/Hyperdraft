@@ -64,6 +64,23 @@ export type Plan = {
    */
   readonly unfired?: Readonly<Record<string, string>>;
   /**
+   * The cards an owner's kept row holds as built, by id, each with its row's id (ask delve A3-kept-verdict: LN80, "Struck
+   * Lode stays as it is"): a band check that reads cards lists a fault on such a card apart, with the row, and fails only
+   * on the others (bold/kept.ts). A row that is no kept row of this game holds nothing, and is a fault itself.
+   */
+  readonly kept?: Readonly<Record<string, string>>;
+  /**
+   * A core mechanic's floors overruled (`content.core-share`, row LN177), by the name its counts give it
+   * (`CountDef.mechanic`), each with its reason: the share document's section 8 floors are the maintainer's proposal from
+   * the reference's counts, and a game may set its own beside them. The check prints the floor and the reason.
+   */
+  readonly shareFloors?: Readonly<Record<string, { readonly strict?: number; readonly cards?: number; readonly relics?: number; readonly because: string }>>;
+  /**
+   * The cards and trophies a reader judges lean on or bear each core mechanic, by its name (the research's "wide":
+   * leans and bears are a judgement, so they are listed beside the engine's count and fail nothing; DESIGN 3.5).
+   */
+  readonly leans?: Readonly<Record<string, readonly string[]>>;
+  /**
    * The acts built by each phase's end, where the plan marks them (graph.ts `heldActs`): absent, the first act by the
    * join and every act by the integration. The whole-game test and the wiring check hold a stage to these acts.
    */

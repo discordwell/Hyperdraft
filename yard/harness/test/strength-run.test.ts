@@ -34,10 +34,10 @@ describe("the strength measure in a run", () => {
     expect(c.cmd.slice(-2)).toEqual(["--summary", "{out}"]);
   });
 
-  it("writes the census, the growth measure and the boss reading where their checks read them, the census first", () => {
+  it("writes the census, the growth measure, the boss reading and the pool census where their checks read them, the census first", () => {
     const runs = resolve("/a/run/folder");
     const chunks = labChunks("g", runs);
-    expect(chunks.map((c) => c.id)).toEqual(["census", "growth", "boss"]);
+    expect(chunks.map((c) => c.id)).toEqual(["census", "growth", "boss", "pool-seen"]);
     for (const c of chunks) expect(c.cmd[c.cmd.indexOf("--out") + 1]).toBe(labPath({ gameId: "g", runs, root: resolve("/the/lane/yard") } as Ctx, c.id as "census"));
   });
 
@@ -49,6 +49,12 @@ describe("the strength measure in a run", () => {
     expect(ignored("runs/g/lab/strength.md")).toBe(false);
     expect(ignored("runs/g/lab/census-cache/cache.jsonl")).toBe(true);
     expect(ignored("runs/g/lab/growth-cache/cache.jsonl")).toBe(true);
-    for (const f of ["census.json", "census.md", "lift.json", "growth.json", "boss.json"]) expect(ignored(`runs/g/lab/${f}`)).toBe(false);
+    expect(ignored("runs/g/lab/pool-seen-cache/cache.jsonl")).toBe(true);
+    for (const f of ["census.json", "census.md", "lift.json", "growth.json", "boss.json", "pool-seen.json"]) expect(ignored(`runs/g/lab/${f}`)).toBe(false);
+    // A measure's progress file and the jobs it keeps for a replay, which name this machine's folders (the HW check,
+    // 2026-12-13: a stopped census left its chunk's job, holding the game module's absolute path, for the record).
+    expect(ignored("runs/g/lab/census.progress.json")).toBe(true);
+    expect(ignored("runs/g/lab/census.progress.json.4242.tmp")).toBe(true);
+    expect(ignored("runs/g/lab/census.chunks/mxm850ud-hedz81.json")).toBe(true);
   });
 });

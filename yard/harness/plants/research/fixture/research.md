@@ -23,6 +23,15 @@ Not scanned: the gate's own words.
 
 - Whether a cage is spent [judged].
 
+## 3. Proposed names
+
+Caption: each name the research or the story proposes, searched on 2026-12-13 in five sources through each one's API (English Wikipedia, Wikidata, Open Library, MusicBrainz, Steam), one request at a time; "What exists" lists the works whose title holds the name [counted: `python3 yard/tools/research/names.py search`, 2 names; judged: the column "Taken as"].
+
+| Name | What exists | Taken as |
+|---|---|---|
+| Orbit Keeper | nothing in the five | the working title, as proposed |
+| Snare Hall | Snare Hall (A. Writer, 1931) | renamed Wire Hall: a 1931 novel holds the title |
+
 ## Belongs to one work
 
 | Owner | Kind | Name |

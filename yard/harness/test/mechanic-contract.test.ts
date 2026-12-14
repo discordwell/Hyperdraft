@@ -26,7 +26,7 @@ describe("the mechanic contract's check", async () => {
 
   it("is registered as a gate of T4 on L9 and L62, with its plant", () => {
     expect(registry.refused.filter((r) => r.id.startsWith("mechanic."))).toEqual([]);
-    expect([check.cls, check.stages, check.rows, check.plants]).toEqual(["gate", ["T4"], ["L9", "L62"], ["mechanic.risk-writes-defining"]]);
+    expect([check.cls, check.stages, check.rows, check.plants]).toEqual(["gate", ["T4"], ["L9", "L62"], ["mechanic.risk-writes-defining", "mechanic.held-falls"]]);
   });
 
   it("is blind, with its reason, for a game with no plan: the first game today, and a scaffolded game before T4", async () => {
@@ -55,6 +55,16 @@ describe("the mechanic contract's check", async () => {
     const v = await check.run(game, ctxOf("x4-fixture", PLAN));
     expect(v.state).toBe("fail");
     expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  // The general fault of ask beast T4-probe-held: a walk holds the modules' state across turns and then lets it go.
+  it("fails a progress that falls only where the state is held across two turns and then let go", async () => {
+    const held = registry.plants.get("mechanic.held-falls") as Plant;
+    const made = await held.make(fixture, ctxOf("fixture", PLAN));
+    const v = await check.run(made.game, made.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.code)).toContain("mechanic.progress");
+    expect(v.faults!.find((f) => f.code === "mechanic.progress")!.message).toMatch(/progress fell from 0\.5 to 0 inside a fight/);
   });
 
   it("fails a plan with two growth systems (L9), and a plan naming a module the game does not have", async () => {
@@ -112,6 +122,32 @@ describe("the mechanic contract's check, the independent check's plants", async 
     };
     const v = await check.run(withModules(cairn, sly), ctxOf("x4-fixture", PLAN));
     expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  it("fails a risk module that writes a defining count only once it is above its start, which no walk's deck makes (L62; the probe-heat ask)", async () => {
+    // Heat: a count of the cairn's that no card of the fixture raises (the fourth game's train Heat, which no starter
+    // card makes); the planted risk module takes 1 Heat as each turn ends, but only while Heat is above 0 (the verifier's ash).
+    type Hot = { height: number; stacked: number; heat?: number };
+    const hot = (es: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[0]) => es.enc.mech!["cairn"] as Hot;
+    const heated = { ...cairn, counts: [...(cairn.counts ?? []), { id: "heat", name: "heat", on: "fight" as const, read: (_es: unknown, st: unknown) => (st as Hot).heat ?? 0, set: (_es: unknown, st: unknown, n: number) => void ((st as Hot).heat = n), says: "Nothing in this fixture raises it.", claims: { raisedBy: ["card" as const], loweredBy: [], does: [] } }] };
+    const ash = {
+      ...echo,
+      hooks: {
+        ...echo.hooks,
+        turnEnd: (es: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[0], s: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[1], end: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[2]) => {
+          echo.hooks.turnEnd!(es, s, end);
+          if ((hot(es).heat ?? 0) > 0) hot(es).heat = hot(es).heat! - 1;
+        },
+      },
+    };
+    const v = await check.run(withModules(heated as never, ash), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  it("fails a module whose fellToWin, cardWorth or hub.leave.worth is given and is no function (the fell-to-win ask)", async () => {
+    const odd = { ...cairn, fellToWin: [], cardWorth: 3 } as never;
+    const v = await check.run(withModules(odd, echo), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => [f.code, f.path])).toEqual([["mechanic.type", "rules.mechanics.defining.cardWorth"], ["mechanic.type", "rules.mechanics.defining.fellToWin"]]);
   });
 
   it("fails a defining module whose turn end throws on any payload but the empty one", async () => {
@@ -288,6 +324,9 @@ describe("the mechanic contract's check, HG's holds", async () => {
     expect(await codes(withModules({ ...cairn, run: { ...cairn.run!, carried: "stones" as never } }, echo))).toEqual([["mechanic.type", null]]);
     expect(await codes(withModules(turns({ read: "stack" as never }), echo))).toEqual([["mechanic.type", null]]);
     expect(await codes(withModules(turns({ forecast: [] as never }), echo))).toEqual([["mechanic.type", null]]);
+    // Asks last-train T3-run-after-draw, T4-after-draw: the turn's draw hook, and the members this unit added.
+    expect(await codes(withModules({ ...cairn, hooks: { ...cairn.hooks, afterDraw: 3 as never } }, echo))).toEqual([["mechanic.type", null]]);
+    for (const k of ["keepsBlock", "amountNow", "relicWorth"] as const) expect(await codes(withModules({ ...cairn, [k]: "x" as never }, echo)), k).toEqual([["mechanic.type", null]]);
   });
 
   it("fails a run line that is no words, or that changes the run it reads", async () => {
@@ -331,7 +370,13 @@ describe("the mechanic contract's check, HG's holds", async () => {
   it("fails a forecast that is none for a turn the module takes, one with a fire off the game, and one that differs when read twice", async () => {
     const real = cairn.endTurn!.forecast!;
     expect(await codes(withModules(turns({ forecast: () => null }), echo))).toEqual([["mechanic.forecast", null]]);
-    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: 99 })) }), echo))).toEqual([["mechanic.forecast", null]]);
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: -1 })) }), echo))).toEqual([["mechanic.forecast", null]]);
+    // Ask delve A1-forecast-bounds: a tier past the game's top is a module's to make (delve's gained tier has no top), and
+    // a place of -1 is the module's where it says what -1 is, a fault where it does not.
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: 99 })) }), echo))).toEqual([]);
+    const beside = (es: Parameters<typeof real>[0], p: string) => (real(es, p) ?? []).map((f, i) => (i === 0 ? { ...f, at: -1 } : f));
+    expect(await codes(withModules(turns({ forecast: beside }), echo))).toEqual([["mechanic.forecast", null]]);
+    expect(await codes(withModules(turns({ forecast: beside, before: "a stone beside the cairn" }), echo))).toEqual([]);
     expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, card: 99999 as never })) }), echo))).toEqual([["mechanic.forecast", null]]);
     let n = 0;
     expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, times: 1 + (n++ % 2) })) }), echo))).toEqual([["mechanic.forecast", null]]);

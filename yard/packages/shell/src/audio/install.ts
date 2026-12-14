@@ -1,0 +1,58 @@
+// Wires the shell's sound to the store (ask G5-shell-plays): the player (player.ts) hears every cue the replay lays and
+// plays what the game's table asks of it (pick.ts), follows the page for its bed and the settings for its volumes, and
+// starts on the player's first press. A game whose client gives no table it can play is not heard at all.
+
+import { pageKindOf } from "../app/App.tsx";
+import type { Store } from "../app/store.ts";
+import type { GameShape } from "../game.ts";
+import { playable } from "../game.ts";
+import { bedWanted, soundsOf } from "./pick.ts";
+import type { AudioWorld } from "./player.ts";
+import { AudioPlayer } from "./player.ts";
+
+/** Calls `fn` on each of the player's presses, and returns what stops it: the page's are its window's (`windowPresses`). */
+export type Presses = (fn: () => void) => () => void;
+
+/** A pointer's or a key's press on the window, caught before anything under it takes it. */
+export const windowPresses: Presses = (fn) => {
+  // iOS Safari counts a touch's end as the gesture that may start sound, not its start.
+  const types = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+  for (const t of types) window.addEventListener(t, fn, { capture: true });
+  return () => {
+    for (const t of types) window.removeEventListener(t, fn, { capture: true });
+  };
+};
+
+/** The bed the page the store presents wants. */
+function bedNow<G extends GameShape>(store: Store<G>): string | null {
+  const audio = store.game.audio;
+  if (!playable(audio)) return null;
+  const s = store.getSnapshot();
+  const route = s.shell.screen === "game" ? store.game.views.route(s.model, s.shell) : { view: "run" as const };
+  return bedWanted(audio, pageKindOf(s.shell, route), s.shell.screen === "game" ? s.obs : null);
+}
+
+/** The game's sound wired to the store, or null when the game gives no table the shell can play. */
+export function installAudio<G extends GameShape>(store: Store<G>, world: AudioWorld, presses: Presses): AudioPlayer<G> | null {
+  const audio = store.game.audio;
+  if (!playable(audio)) return null;
+  const player = new AudioPlayer<G>(audio, world, store.getSnapshot().shell.settings);
+  // A fault in sound never stops the replay the other listeners draw: it is noted, and the cue goes on.
+  store.replayer.subscribe((d) => {
+    try {
+      const p = store.replayer.progress();
+      const late = p === null || p.replay !== d.replay ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01);
+      player.onCue(d, soundsOf(audio, d), late);
+    } catch (e) {
+      player.noteError(`cue ${d.seq}: ${String(e)}`);
+    }
+  });
+  const follow = () => {
+    player.setSettings(store.getSnapshot().shell.settings);
+    player.setBed(bedNow(store));
+  };
+  store.subscribe(follow);
+  follow();
+  presses(() => player.unlock());
+  return player;
+}

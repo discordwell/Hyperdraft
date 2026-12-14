@@ -68,6 +68,8 @@ export class Session<G extends GameShape> {
   /** The run's record and where it goes; null when this session records nothing. */
   private readonly box: RunLogBox | null;
   private recorder: RunRecord<G> | null = null;
+  /** The run was won (Envelope.won): its save is offered still, on its ending. */
+  private won = false;
   revision = 0;
   profile: ProfileOf<G>;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
@@ -106,6 +108,7 @@ export class Session<G extends GameShape> {
   static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec">): Session<G> {
     const s = new Session(game, env.state, { ...init, mode: "run", profile: env.profile, rec: env.rec });
     if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
+    s.won = env.won === true;
     return s;
   }
 
@@ -146,6 +149,7 @@ export class Session<G extends GameShape> {
     const shown = this.engine.shown(r.log, before, after);
     const lines = this.engine.narrate(r.log, before, after);
     const ended = this.engine.ended(r.log);
+    if (ended !== null) this.won = ended === "won";
     const undoable = this.engine.undoable(r.action, r.log);
     if (undoable) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey });
     else this.undoStack.length = 0;
@@ -222,6 +226,7 @@ export class Session<G extends GameShape> {
       kept: this.kept(),
       rec: this.recorder?.snapshot() ?? null,
       undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key) },
+      ...(this.won ? { won: true as const } : {}),
     };
     this.saveError = writeSlot(this.store, env);
   }
@@ -346,6 +351,11 @@ function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G
 
 /** What a page expects of a save of this game. */
 export function expectOf<G extends GameShape>(game: SessionGame<G>): EnvelopeExpect {
-  return { game: game.ns, schema: game.engine.schema, contentHash: (v) => game.engine.contentHash(v) };
+  return {
+    game: game.ns,
+    schema: game.engine.schema,
+    contentHash: (variant) => game.engine.contentHash(variant),
+    ...(game.engine.migrateSave ? { migrateSave: game.engine.migrateSave } : {}),
+  };
 }
 

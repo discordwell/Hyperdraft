@@ -9,7 +9,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardFace } from "../../game.ts";
+import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
@@ -153,6 +153,11 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says. */
+/** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+}
+
 export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
   const store = useStore();
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
@@ -223,20 +228,52 @@ export function windowHeight(artW: number, h: number, pad: number, step: number)
  * Whether the words stand inside their box: no taller and no wider. Regression (ask T7-names-width, the second game's
  * slice, 2026-12-11): read by height alone, a glyph and the words touching it, which no line breaks inside, ran 4 to 12 px
  * past the face's edge and passed; with a pixel's slack a laid card's last line stood 2 px past its face at 1920 by 1080.
+ * And by its line boxes, as the checks read them (`wordsPast`).
  */
-const wordsFit = (text: HTMLElement): boolean => text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth;
+export const wordsFit = (text: HTMLElement): boolean => text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth && wordsPast(text) <= WORDS_PAST_FIT;
+
+/**
+ * The most the words' line boxes may stand past their box for the face to fit, in CSS px. The checks read the same
+ * rects in window px: the input loop's names spec fails a face over 0.5 and `screen.clipping` one at 1 or over, and the
+ * grid's largest window draws a CSS px as 1.6 (2560 by 1440), so 0.3 here is under both at every size of the grid.
+ */
+export const WORDS_PAST_FIT = 0.3;
+
+/**
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
+ * gfx/input/names.spec.ts), divided by the scale the face is drawn at. Regression (asks G2-fit-subpixel and
+ * G2-fit-input, the second game's G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight`
+ * alone, so words 0.83 CSS px past their box passed it, and the check, which reads window px, passed the same face at
+ * 1920 by 1080 (0.99) and failed it at 2560 by 1440 (1.33). 0 where the page lays nothing out.
+ */
+export function wordsPast(text: HTMLElement): number {
+  const range = text.ownerDocument.createRange();
+  if (typeof range.getClientRects !== "function") return 0;
+  range.selectNodeContents(text);
+  const b = text.getBoundingClientRect();
+  const scale = text.offsetHeight > 0 && b.height > 0 ? b.height / text.offsetHeight : 1;
+  let past = 0;
+  for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+  return past / scale;
+}
 
 /**
  * The largest text size that fits the face's text box, with the picture window whole; past the smallest, the smallest
  * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
- * a face takes one more render however many sizes it tries.
+ * a face takes one more render however many sizes it tries. The answer is the same from whichever step the face is drawn at now.
  */
-function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
-  const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height };
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
+  const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const last = TEXT_SIZES.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
-      pic.style.height = `${windowAt(art)}px`;
+      // Each step is measured as the face draws it: the window's height and the gap under it (`windowGap`). Regression
+      // (ask G2-fit-rest, the second game's G2 round 2, 2026-12-12): the gap was left as drawn now, so a face drawn at
+      // one step measured its neighbour 6 px wrong, went between the last two steps for ever, and the page went blank
+      // (React error 185) at 11 window sizes with Names on.
+      const height = windowAt(art);
+      pic.style.height = `${height}px`;
+      pic.style.marginBottom = `${windowGap(height)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
       for (let i = art === 0 ? 0 : last; i <= last; i++) {
         text.style.fontSize = `${TEXT_SIZES[i]}px`;
@@ -248,8 +285,12 @@ function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) =
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;
     pic.style.height = was.h;
+    pic.style.marginBottom = was.gap;
   }
 }
+
+/** The gap under the picture window, in px: none under a window cut to nothing. The face draws it and the fit measures with it. */
+export const windowGap = (height: number): number => (height === 0 ? 0 : 6);
 
 /** The smallest a face's own glyph is drawn in its picture window. */
 const GLYPH_LEAST = 16;
@@ -347,7 +388,7 @@ export function Card(props: CardProps) {
       </svg>
       {rarityMark}
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: named === null ? 4 + rarityCornerRoom(f.rarity, w) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: named === null ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
           {cost}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
@@ -360,7 +401,7 @@ export function Card(props: CardProps) {
             )}
           </span>
         </div>
-        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: artH === 0 ? 0 : 6, overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
           {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
           {props.kindWord !== false && (

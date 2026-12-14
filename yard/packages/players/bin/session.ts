@@ -28,6 +28,7 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { renderIntro } from "@yard/protocol";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -122,17 +123,20 @@ function withArm(p: Played, a: Args): Played {
   const named = a.values.get("--arm") ?? (existsSync(join(a.dir, ARM_FILE)) ? (JSON.parse(readFileSync(join(a.dir, ARM_FILE), "utf8")) as { arm: string }).arm : undefined);
   if (named === undefined) return p;
   const [forkId, armName] = named.split(":");
-  if (forkId === undefined || armName === undefined || forkId === "" || armName === "") throw new UsageError(`--arm takes FORK:ARM, as in --arm burst:stays: "${named}"`);
+  if (forkId === undefined || armName === undefined || forkId === "" || armName === "") throw new UsageError(`--arm takes FORK:ARM, as in --arm door-price:one-a-bar: "${named}"`);
   const m = readManifest(p.id);
   const file = join(m.root, "yard", "games", m.id, "bible", "forks.json");
   if (!existsSync(file)) throw new UsageError(`${m.id} has no forks (yard/games/${m.id}/bible/forks.json)`);
-  type Arm = { readonly name: string; readonly sets: Readonly<Record<string, unknown>>; readonly size?: number };
+  // A size arm grows the measure's population, not the game: `size` (a number) or `sizes` (beast's fork gate, round 2:
+  // `bossAs`, `count`), each read by the game's own forks runner.
+  type Arm = { readonly name: string; readonly sets: Readonly<Record<string, unknown>>; readonly size?: number; readonly sizes?: Readonly<Record<string, unknown>> };
   const forks = (JSON.parse(readFileSync(file, "utf8")) as { forks: readonly { readonly id: string; readonly arms: readonly Arm[] }[] }).forks;
   const fork = forks.find((f) => f.id === forkId);
   if (fork === undefined) throw new UsageError(`${m.id} has no fork "${forkId}"; its forks are ${forks.map((f) => f.id).join(", ")}`);
   const arm = fork.arms.find((x) => x.name === armName);
   if (arm === undefined) throw new UsageError(`fork ${forkId} has no arm "${armName}"; its arms are ${fork.arms.map((x) => x.name).join(", ")}`);
-  if (arm.size !== undefined) throw new UsageError(`arm ${named} sizes the measure's fights (size ${arm.size}), not the game: a run plays the game as it is`);
+  if (arm.size !== undefined || arm.sizes !== undefined)
+    throw new UsageError(`arm ${named} sizes the measure's fights (${arm.size !== undefined ? `size ${arm.size}` : `sizes ${JSON.stringify(arm.sizes)}`}), not the game: a run plays the game as it is`);
   if (a.verb === "new" && !existsSync(join(a.dir, FILES.meta))) {
     mkdirSync(a.dir, { recursive: true });
     writeFileSync(join(a.dir, ARM_FILE), `${JSON.stringify({ arm: named })}\n`);
@@ -220,6 +224,9 @@ function cmdNew(a: Args, p: Played): void {
   const game = gameOf(p, meta);
   out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
   out("");
+  // The run opens on the pack's introduction, as the text game's and the shell's do, so a seat never meets the story cold.
+  const intro = renderIntro(game.content.intro);
+  if (intro !== null) out(`${intro}\n`);
   printScreen(game, a.dir, state, 0, false, p.forecast !== null);
 }
 
@@ -259,9 +266,11 @@ function cmdAct(a: Args, p: Played): void {
 
 /** `story`: the last day's passages again, from the log; before any, when the game's story starts. */
 function cmdStory(a: Args, p: Played): void {
-  const last = readLog(a.dir).findLast((l) => (l.story ?? []).length > 0);
+  // The last day's story, or, for a game told by its map's scenes, the last scene a step played (ask delve
+  // A1-story-command), whichever came later.
+  const last = readLog(a.dir).findLast((l) => (l.story ?? []).length > 0 || (l.scenes ?? []).length > 0);
   if (last === undefined) out(noStoryYet(p.game));
-  else for (const s of last.story ?? []) out(s);
+  else for (const s of (last.story ?? []).length > 0 ? last.story! : last.scenes!) out(s);
 }
 
 function cmdShow(a: Args, p: Played): void {

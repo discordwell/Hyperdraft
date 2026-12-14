@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.home_cab.png",
+ "prompt": "The reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the lower half of the picture is plain and calm: a wide bare floor of pale ash planks with only a few long plank lines, and above it a plain, smooth slate-blue wall panel with no rivets, pipes or fittings on it; the gauges, pipes, lamp, chart, window and coat all sit in the upper half; the lining stripes on the walls are raspberry pink, not green. This is a new image, not an edit of the reference.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nThe inside of the cab of the Devil's steam locomotive, seen side-on, a cosy cramped iron room at night: on the left the round firebox door in the back of the boiler, half open, its fire glowing lemon-white; gauges, valves and a long throttle lever on the boiler's back; a whistle cord hanging from the roof; on the right wall a large printed railroad chart pinned up beside a window, and a long charcoal frock coat hanging on an iron hook; through the windows a violet night sky glowing rose low down. The iron walls are deep slate blue with raspberry-pink lining stripes, the wooden floor pale ash. Nobody is in the cab.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/rejected/night-line/home_cab.draft-1.png",
+   "sha256": "8a29c0956214fa8c77e09114b7f2852c6e7bd8eabff054e8d3b9b135b1ed53b1"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "a6ed7adc77b521039f4d1370162f222787c9af9014dd02b24cf12fdee0021db7",
+ "generation_id": "613ce50a-7f2a-4b18-a193-9813dbed446f",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-38-17-01a26f69-3b9e-7781-8292-e79ddc8d620b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f69-3b9e-7781-8292-e79ddc8d620b/exec-c432e5bc-b756-46c5-8516-27b60c7f7509.png",
+ "wall_seconds": 49.3,
+ "tool_seconds": 25.9
+}

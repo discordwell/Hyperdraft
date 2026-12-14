@@ -9,8 +9,11 @@
 //      row is unlisted by a round launched after it was written (1.4, brief/late-notes.ts). What an end killed with
 //      its advance left running (its loop, the play copy's build) is stopped first.
 //   2. Fetch, merge the trunk into the lane, run the lane's loop at the merged head within its budget (L86). The bench
-//      is read just before each loop (bench.ts): the budget is scaled for load from outside the harness only, by at
-//      most 2, so a loop slowed by its own tests, or by the harness's own load, still fails.
+//      is read just before each loop (bench.ts): the budget is scaled for the machine's load outside the stage's own
+//      lanes (other games' jobs among it), by at most 2, so a loop slowed by its own tests still fails. Its claims on
+//      the worker lock are a stage end's, served before any measure's. A loop past its budget on a machine the bench
+//      did not read as at fault is read once more; `pnpm game` runs again alone what can be the machine's (a crashed
+//      test worker, a failing file the stage did not change), and says when only the machine failed it (exit 75).
 //   3. Fast-forward the trunk under a local lock. Push. A rejected push is fetched, merged and retried. A push has a
 //      time limit and fault codes of its own (push.ts). Before a push that carries pictures the art store's token is
 //      renewed.
@@ -30,20 +33,21 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawnSync } from "node:child_process";
 import type { Verdict } from "../checks/types.ts";
-import type { Lane } from "../graph.ts";
+import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
-import { type Reading, bench } from "./bench.ts";
-import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, matchesAny, unstatedShrinks } from "./guard.ts";
+import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
+import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
-import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
-import { carryClientRed, clientAtEnd } from "./client-suite.ts";
+import { WAITS_ENV, aloneMs, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
+import { KIND_ENV } from "../../packages/lock/src/index.ts";
+import { CLIENT_CHECK, carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, startedDir } from "./reap.ts";
 import { clientImports, copyCommand, hasClient, makeCopy, stopAfter } from "./play-copy.ts";
-import type { VerdictFile } from "./verdict.ts";
+import { type VerdictFile, verdictDir } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
 
@@ -90,7 +94,7 @@ const holds = (r: L.LaneRecord | null, a: StageArgs): r is L.Held => r !== null 
 
 // ---- processes: a stage closes what it started (L83) ----------------------------------------------------------------
 
-export type Proc = { readonly pid: number; readonly command: string; readonly where: string };
+export type Proc = { readonly pid: number; readonly command: string; readonly where: string; /** Its working folder, where the OS shows it. */ readonly cwd?: string; /** Seconds it has run. */ readonly age?: number };
 
 /** `ps`'s elapsed time, `[[dd-]hh:]mm:ss`, in seconds. */
 const seconds = (etime: string): number => {
@@ -153,8 +157,8 @@ export function processesUnder(roots: readonly string[], standing: readonly stri
   for (const p of procs) {
     if (mine.has(p.pid) || standing.some((s) => s !== "" && p.command.includes(s))) continue;
     const at = cwd.get(p.pid);
-    if (at !== undefined && inside(at)) out.push({ pid: p.pid, command: p.command, where: "works in the lane" });
-    else if (named.some((re) => re.test(p.command))) out.push({ pid: p.pid, command: p.command, where: "names the lane in its command" });
+    const where = at !== undefined && inside(at) ? "works in the lane" : named.some((re) => re.test(p.command)) ? "names the lane in its command" : null;
+    if (where !== null) out.push({ pid: p.pid, command: p.command, where, age: p.age, ...(at === undefined ? {} : { cwd: at }) });
   }
   return out;
 }
@@ -172,6 +176,46 @@ function plain(command: string, lanes: Readonly<Record<string, string>>): string
 
 const STANDING = ["wip_autobackup"];
 const standingOf = (c: L.LaneConfig): readonly string[] => c.standing ?? STANDING;
+
+/** A play server's command line: run from a checkout's own code, or the one `yard play` runs (cmd/play.ts SERVER_FILE). */
+const PLAY_SERVER = /(?:^|[\s/])(?:tools\/play-server\/serve\.ts|play-server\.mjs)(?=\s|$)/;
+
+/**
+ * The folder a play server serves, when it lies outside every one of `roots`; else null (no play server, its folder
+ * inside a lane, or a relative folder whose base the OS did not show). Such a server is a preview of a recorded copy or
+ * of another checkout's build, which reads nothing of the lane: the session started it, by hand from the lane's folder
+ * or by a `yard play` that ran the server where it was started (2026-12-12: the third game's style stage could not
+ * start, "T7 is not parked", and the second game's map round failed its end on it). A play server on a folder inside
+ * the lane serves the stage's own build (a looker's) and is the stage's to close (L83).
+ */
+export function previewOutside(p: Proc, roots: readonly string[]): string | null {
+  // `yard play` as it ran before harness unit HV, serving a stop's recorded copy in its own process: the copy lies in
+  // the repository's shared git folder, outside every lane (a `--build`, `--copy` or `--text` run reads the lane's tree).
+  if (/(?:^|[\s/])harness\/bin\/yard\.ts\s+play\b/.test(p.command) && !/\s--(?:build|copy|text)\b/.test(p.command)) return "the stop's recorded play copy";
+  if (!PLAY_SERVER.test(p.command)) return null;
+  const given = /\s--dir(?:=|\s+)(\S+)/.exec(p.command)?.[1];
+  if (given === undefined) return null;
+  const dir = given.startsWith("/") ? given : p.cwd === undefined ? null : join(p.cwd, given);
+  if (dir === null) return null;
+  const real = existsSync(dir) ? realpathSync(dir) : dir;
+  const all = roots.flatMap((r) => (existsSync(r) ? [r, realpathSync(r)] : [r]));
+  return all.some((r) => [dir, real].some((d) => d === r || d.startsWith(`${r}/`))) ? null : dir;
+}
+
+/**
+ * A process found in a stage's lanes, as the fault that names it: `process.foreign` for one the stage did not start (a
+ * preview, `previewOutside`), with the one command that stops it, which holds the stage at its gate and opens no round
+ * (MACHINE_FAULTS); else `process.left`, the stage's own (L83).
+ */
+function processFault(p: Proc, roots: Readonly<Record<string, string>>, game: string, round: L.Held["round"] = undefined): Fault {
+  // Older than the round now ending, by this machine's clock: an earlier round's, or another session's, never one this
+  // round left (HV-NH7a). It holds the end as a foreign one does, with its kill line, and opens no round.
+  if (round !== undefined && p.age !== undefined && p.age > (Date.now() - round.since) / 1000 + 2)
+    return { code: "process.foreign", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}, started before round ${round.n} began, so no process of this round: \`kill ${p.pid}\` stops it once you know whose it is` };
+  if (previewOutside(p, Object.values(roots)) !== null)
+    return { code: "process.foreign", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}: a play server on a folder outside the lane, which no stage starts. \`kill ${p.pid}\` stops it; \`pnpm yard play --game ${game}\` serves the copy again from outside every lane` };
+  return { code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` };
+}
 
 async function reap(procs: readonly Proc[]): Promise<void> {
   const signal = (pid: number, s: NodeJS.Signals) => {
@@ -304,7 +348,15 @@ function heldBy(a: StageArgs, lanes: readonly Lane[]): L.Held {
 
 // ---- checkpoints: each unit's result is a commit ----------------------------------------------------------------------
 
-export type CheckpointArgs = StageArgs & { readonly unit: string; readonly paths: readonly string[]; readonly shrinks?: readonly (readonly [string, string])[] };
+export type CheckpointArgs = StageArgs & {
+  readonly unit: string;
+  readonly paths: readonly string[];
+  readonly shrinks?: readonly (readonly [string, string])[];
+  /** Each part of a kept stage's result the unit changes, with the finding that made it false (guard.ts `keptFaults`). */
+  readonly kept?: readonly (readonly [string, string])[];
+  /** Each of the game's documents a later stage amends, with the finding it follows (guard.ts `amendFaults`). */
+  readonly amends?: readonly (readonly [string, string])[];
+};
 export type CheckpointOut = Out & { readonly commit: string | null; readonly files: readonly string[]; readonly unstated?: readonly Fault[] };
 
 /**
@@ -327,6 +379,8 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
     else if (!matchesAny(p, declared) && !matchesAny(`${p}/x`, declared)) faults.push({ code: "path.outside", path: p, message: `is outside ${a.stage}'s declared paths` });
   }
   for (const [p] of a.shrinks ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a shrink's reason names a file outside this unit's paths" });
+  for (const [p] of a.kept ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a kept part's finding names a file outside this unit's paths" });
+  for (const [p] of a.amends ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "an amendment's finding names a file outside this unit's paths" });
   if (faults.length > 0) return { ok: false, faults, lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
 
   // A lane adopted where it stood may lack the cones its game's stage writes in (its art run).
@@ -338,10 +392,17 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   if (present.length > 0) L.git(wt, ["add", "-A", "--", ...present]);
   const staged = present.length === 0 ? [] : L.git(wt, ["diff", "--cached", "--name-only", "--", ...present]).split("\n").filter(Boolean);
   const shrinks = a.shrinks ?? [];
-  if (staged.length === 0 && shrinks.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
-  const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(shrinks.length ? ["", ...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`)] : [])].join("\n");
+  const kept = a.kept ?? [];
+  const amends = a.amends ?? [];
+  if (staged.length === 0 && shrinks.length + kept.length + amends.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
+  const reasons = [...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`), ...kept.map(([p, why]) => `Kept: ${p} ${why}`), ...amends.map(([p, why]) => `Amends: ${p} ${why}`)];
+  const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(reasons.length ? ["", ...reasons] : [])].join("\n");
   // A reason given after the shrink was committed goes in a commit of its own; `--only` keeps a neighbour's staged files out.
-  L.git(wt, staged.length > 0 ? ["commit", "--quiet", "-m", message, "--", ...present] : ["commit", "--quiet", "--allow-empty", "--only", "-m", message]);
+  // Only the paths with something staged are named to the commit: git refuses a path it knows no file of, and a
+  // declared folder that holds nothing but ignored files is one (the third game's style stage, 2026-12-12: its lane
+  // kept `client/node_modules` from the slice's round and the round's checkpoint failed on it).
+  const changed = present.filter((p) => staged.some((f) => f === p || f.startsWith(`${p}/`)));
+  L.git(wt, staged.length > 0 ? ["commit", "--quiet", "-m", message, "--", ...changed] : ["commit", "--quiet", "--allow-empty", "--only", "-m", message]);
   const commit = L.sha(wt, "HEAD")!;
   const files = L.git(wt, ["diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"]).split("\n").filter(Boolean);
   // A file this commit shrank by more than half with no reason is said now, with the one line that states it: the
@@ -385,7 +446,41 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   const file = leftFile(a, "gating");
   const stopped = await stopLeft(file, ["harness/bin/yard.ts check"], `the gate of ${a.stage}`);
   const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000);
-  return { code: r.hung || r.code === null ? 2 : r.code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}` };
+  const code = r.hung || r.code === null ? 2 : r.code;
+  const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.sha(a.repo, c.trunk));
+  return { code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}${client.map((l) => `\n${l}`).join("")}` };
+}
+
+/**
+ * A stage whose work the client follows (graph.ts `clientFollows`) runs the game's client typecheck and suite at its
+ * gate, as its end does, and the gate's verdict file holds it as a gate (`CLIENT_CHECK`): a round learns at its gate
+ * that the client does not know what its rules now hold, not only at its end. A suite past its time at the gate adds
+ * no verdict: the end runs it again under the machine's rules. Returns the lines it ran.
+ */
+export async function clientAtGate(a: StageArgs & { readonly runs: string }, wt: string, trunk: string | null): Promise<readonly string[]> {
+  if (L.isHarnessStage(a.stage) || stageOf(a.stage).clientFollows !== true || trunk === null) return [];
+  const vfile = join(verdictDir(a.runs, a.game), `${a.stage}.json`);
+  if (!existsSync(vfile)) return [];
+  const report = join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage}.gate.json`);
+  const cl = await clientAtEnd({ wt, game: a.game, trunk, gfx: false, writes: true, report, limitMs: LIMITS["loop.game"].value * 2 * 1000 });
+  if (cl.fault?.code === "client.over-budget") return [`${CLIENT_CHECK}: ${cl.fault.message}; not read at the gate, and the end runs it again`];
+  if (cl.fault === null && cl.lines.length === 0) return [];
+  const f = JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile;
+  writeFileSync(vfile, `${JSON.stringify(withClientSuite(f, cl), null, 2)}\n`);
+  return [`${CLIENT_CHECK}: ${cl.fault === null ? "pass" : "fail"}`, ...cl.lines];
+}
+
+/** A verdict file with the client's suite as a gate of its own: failing on the stage's own red, passing otherwise. */
+export function withClientSuite(file: VerdictFile, cl: { readonly fault: Fault | null; readonly lines: readonly string[] }): VerdictFile {
+  const v: Verdict = {
+    check: CLIENT_CHECK,
+    state: cl.fault === null ? "pass" : "fail",
+    examined: 1,
+    stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", ...file.machine },
+    faults: cl.fault === null ? [] : [{ code: cl.fault.code, path: cl.fault.path, message: cl.fault.message, row: null, fix: null }],
+    evidence: cl.fault === null ? cl.lines.join("; ") : cl.fault.message,
+  };
+  return { ...file, verdicts: [...file.verdicts.filter((x) => x.check !== CLIENT_CHECK), v], classes: { ...file.classes, [CLIENT_CHECK]: "gate" }, blocking: [...file.blocking.filter((x) => x !== CLIENT_CHECK), ...(cl.fault === null ? [] : [CLIENT_CHECK])] };
 }
 
 // ---- what a killed `advance` leaves in a lane ----------------------------------------------------------------------
@@ -402,12 +497,18 @@ const leftFile = (a: StageArgs, what: "gating" | "ending"): string => join(L.yar
  * A lane config's `lockWaitCap` (seconds) sets it for a test. */
 const WAIT_CAP_MS = 60 * 60_000;
 
+/** The most of a loop's runs again alone its budget forgives, in budgets (the loop's own ALONE_TIMEOUT_TIMES). */
+const ALONE_TIMES = 4;
+
+/** `pnpm game`'s exit when every step it failed failed for the machine alone (loops/steps.ts MACHINE_EXIT). */
+export const LOOP_MACHINE_EXIT = 75;
+
 /**
  * Runs a loop under its budget, its process recorded in `file`. The time its steps stand waiting for the machine's
  * worker lock (packages/lock/src/waits.ts) is not counted, up to `capMs`: `waited` is that time, and `waitedAll` the
  * whole wait, which past the cap is the machine's other jobs and not the loop.
  */
-async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number }> {
+async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number; readonly alone: number }> {
   mkdirSync(dirname(file), { recursive: true });
   const waits = `${file}.waits`;
   rmSync(waits, { force: true });
@@ -416,9 +517,13 @@ async function runRecorded(file: string, cmd: readonly string[], cwd: string, li
   // `thin`: how many times fewer workers than it asked for a step of the loop ran on (1: all of them). The budget is
   // stretched by it: the machine's sharing, not the loop's tests.
   const thin = (): number => grantFactor(text());
+  // `alone`: what the loop ran again alone to ask whether the machine failed it (loops/steps.ts rerunUnderLoad), up to
+  // ALONE_TIMES its budget: a question of the machine, not the loop's speed.
+  const alone = (): number => Math.min(limitMs * ALONE_TIMES, aloneMs(text(), Date.now()));
   try {
-    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits }, () => waited() + limitMs * (thin() - 1));
-    return { ...r, waited: waited(), waitedAll: waitedMs(text(), Date.now()), thin: thin() };
+    // The loop's claims on the worker lock are a stage end's: served before any measure's (packages/lock shares.ts).
+    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits, [KIND_ENV]: "stage-end" }, () => waited() + limitMs * (thin() - 1) + alone());
+    return { ...r, waited: waited(), waitedAll: waitedMs(text(), Date.now()), thin: thin(), alone: alone() };
   } finally {
     rmSync(file, { force: true });
     rmSync(waits, { force: true });
@@ -516,7 +621,7 @@ export function parkStage(a: StageArgs): Out {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  const faults: Fault[] = processesUnder(Object.values(roots), standingOf(c), held.since).map((p) => ({ code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` }));
+  const faults: Fault[] = processesUnder(Object.values(roots), standingOf(c), held.since).map((p) => processFault(p, roots, a.game));
   if (faults.length === 0) {
     const cp = checkpoint({ ...a, unit: "parked", paths: stagePaths(a) });
     faults.push(...cp.faults);
@@ -564,6 +669,70 @@ export function loopSaid(r: { readonly out: string; readonly err: string }, log?
   return `${said}${log !== undefined ? ` (its whole output: ${log})` : ""}`;
 }
 
+/** A test a failed loop named: the loop's step, the test file from the repository's root, and the test. */
+export type FailingTest = { readonly step: string; readonly file: string; readonly test: string };
+
+/**
+ * The tests a failed loop names, read from the sections `pnpm game` prints for each failed step (`---- <step> failed:
+ * <command>`, loops/steps.ts finish) and vitest's ` FAIL  <file> > <test>` lines in each; a file is read against the
+ * step's `--config` folder, then `yard/`, whichever holds it; a compile step's by the files its errors name. Null when a
+ * failed step names neither (an error outside a test): the failure cannot be told by its file.
+ */
+export function failingTests(out: string, exists: (path: string) => boolean): readonly FailingTest[] | null {
+  const text = out.replace(/\x1b\[[0-9;]*m/g, "");
+  const sections = text.split(/^---- /m).slice(1).filter((x) => / failed: /.test(x.split("\n")[0]!));
+  if (sections.length === 0) return null;
+  const found: FailingTest[] = [];
+  for (const sec of sections) {
+    const head = sec.split("\n")[0]!;
+    const step = head.slice(0, head.indexOf(" failed: "));
+    const config = /--config\s+(\S+)/.exec(head)?.[1] ?? null;
+    const base = config === null ? "" : config.slice(0, config.lastIndexOf("/") + 1);
+    const tests = [...sec.matchAll(/^ FAIL\s+(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)(?:\s+>\s+(.*))?$/gm)];
+    if (tests.length === 0) {
+      // A compile step names no test, but each error names its file, from yard/ (the HW check: the harness's own
+      // typecheck red at a merged head opened a fix round of the game, as gap 5's test did).
+      const errors = [...new Set([...sec.matchAll(/^(\S+?\.[cm]?[jt]sx?)\(\d+,\d+\): error TS\d+/gm)].map((m) => m[1]!.replace(/^\.\//, "")))];
+      if (errors.length === 0) return null;
+      for (const file of errors) found.push({ step, file: `yard/${file}`, test: "" });
+      continue;
+    }
+    for (const m of tests) {
+      const at = [`${base}${m[1]!}`, m[1]!].map((x) => x.replace(/^\.\//, "")).find((x) => exists(`yard/${x}`)) ?? `${base}${m[1]!}`;
+      found.push({ step, file: `yard/${at}`, test: (m[2] ?? "").trim() });
+    }
+  }
+  return found;
+}
+
+/**
+ * Whether a failing test is the game's own: its file under the game's folders or the lane's declared paths, or its
+ * failure naming the game's folder (a test of every game that fails on this one). Any other is a test of the harness
+ * or of another game, which no round of this game mends (harness unit HW, gap 5: the third game's T3 end, 2026-12-13,
+ * failed `harness/intake/test/apply.test.ts`, a list pinned by hand that another game's row broke, and round 6 opened).
+ */
+export function testIsGames(t: FailingTest, game: string, declared: readonly string[], changed?: readonly string[]): boolean {
+  const own = (f: string): boolean => f.startsWith(`${L.gameDir(game)}/`) || f.startsWith(`${L.gameDocsDir(game)}/`);
+  if (own(t.file) || t.test.includes(`games/${game}/`)) return true;
+  if (!matchesAny(t.file, declared)) return false;
+  // A lane's declared paths hold code every game shares (packages/discover, packages/core): a test there is the stage's
+  // only when the stage changed shared code. The sixth game's T3 changed its own folders alone, and the harness's
+  // stuck-chunk test (packages/discover) failing under load was read as its and opened a round (harness unit HX).
+  return changed === undefined || changed.some((f) => !own(f) && !f.startsWith(`${L.RUNS_DIR}`));
+}
+
+/**
+ * Records in each lane a stage holds the round now launching, by this machine's clock, once a round (a second launch of
+ * the same round, a later part, keeps the first's time). Its end reads it (`processFault`).
+ */
+export function markRound(a: StageArgs, round: number): void {
+  for (const lane of stageOf(a.stage).lanes) {
+    const r = L.readRecord(a.repo, a.game, lane);
+    if (r === null || r.state !== "held" || r.stage !== a.stage || r.round?.n === round) continue;
+    L.writeRecord(a.repo, { ...r, round: { n: round, since: Date.now() } });
+  }
+}
+
 /** Step 1: what refuses the merge. Writes nothing. */
 function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lane[], runDir: string | null): { faults: Fault[]; checkFiles: readonly string[] } {
   const faults: Fault[] = [];
@@ -574,15 +743,14 @@ function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lan
   for (const l of lanes)
     for (const f of L.dirtyFiles(c.worktrees[l])) faults.push({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint; each unit's result is committed before its stage ends (2.3)" });
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since))
-    faults.push({ code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` });
+  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push(processFault(p, roots, a.game, held.round));
   const head = L.sha(a.repo, `refs/heads/${held.branch}`);
   if (head === null) {
     faults.push({ code: "branch.missing", path: held.branch, message: "the stage's branch is gone" });
     return { faults, checkFiles: [] };
   }
   const g = guard({ repo: a.repo, base: mergeBase(a.repo, c.trunk, head), head, stage: a.stage, game: a.game, lanes });
-  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage));
+  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage), ...keptFaults(a.repo, mergeBase(a.repo, c.trunk, head), head, a.stage, a.game, runDir));
   return { faults, checkFiles: g.checkFiles };
 }
 
@@ -597,28 +765,31 @@ function loopsOf(c: L.LaneConfig, lanes: readonly Lane[]): readonly L.LoopSpec[]
 }
 
 /**
- * The bench, read just before a loop (2.5, L86). The harness's own load is the four lanes' processes and every command
- * a stage end or a job recorded (`runs`: the run folder, where jobs record their chunks), with their children; only the
- * rest of the machine's load earns a longer budget. The workload is fixed, so a loop slowed by its own tests earns none.
+ * The bench, read just before a loop (2.5, L86). The loop's own load is the processes in the lanes the stage holds,
+ * which before the loop starts is none; everything else on the machine earns a longer budget, the other games' lanes
+ * and their measuring jobs as much as load from outside the harness (harness unit HX, gap 1: the sixth game's T3 end
+ * read three games' jobs on seven cores as the harness's own, scaled its budget 1.12 times and failed L86). The
+ * workload is fixed, so a loop slowed by its own tests earns none.
  */
-function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promise<Reading> {
-  const recorded = [join(L.yardDir(a.repo), "started"), ...(runs === null ? [] : [runs])].flatMap((d) => records(d)).map((r) => r.pid);
-  return bench({ roots: L.everyWorktree(a.repo), pids: recorded, ...(c.bench ?? {}) });
+function benchBefore(c: GameConfig, lanes: readonly Lane[]): Promise<Reading> {
+  return bench({ roots: lanes.map((l) => c.worktrees[l]), ...(c.bench ?? {}) });
 }
 
 /**
  * The client suite's fault at a stage's end, read with the bench's reading before it: past its time on a machine the
- * bench read as loaded from outside at the most a budget is scaled, it is the machine's fault (`machine.loaded`), which
+ * bench read as loaded at the most a budget is scaled, it is the machine's fault (`machine.loaded`), which
  * holds the stage at its gate and opens no round; any other fault, or the same on a machine with room, is the stage's.
  */
-export function clientFaultAt(f: Fault, reading: { readonly capped: boolean; readonly lines: readonly string[] }): Fault {
-  if (f.code !== "client.over-budget" || !reading.capped) return f;
-  return { code: "machine.loaded", path: "client suite", message: `${f.message}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+export function clientFaultAt(f: Fault, reading: { readonly capped: boolean; readonly lines: readonly string[]; readonly short?: boolean; readonly memory?: Memory }): Fault {
+  if (f.code !== "client.over-budget") return f;
+  if (reading.short === true && !reading.capped) return { code: "machine.memory", path: "client suite", message: `${f.message}, on a machine its system reported as short of memory before the suite began (${reading.memory === undefined ? "" : (memoryLine(reading.memory) ?? "")}): the machine's fault, not the stage's` };
+  if (!reading.capped) return f;
+  return { code: "machine.loaded", path: "client suite", message: `${f.message}, while the bench read the machine as loaded past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
 }
 
 const duration = (ms: number): string => (ms < 120_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 60_000)} min`);
 
-const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for load from outside the harness)`);
+const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for the machine's load outside this stage)`);
 
 /** Whether the game's manifest, as the worktree holds it, names a client. */
 /**
@@ -627,9 +798,10 @@ const budgetText = (base: number, budget: number): string => (budget === base ? 
  * that loop to draw, and the loop is not run: the second game's style stage was refused twice at its end because the
  * loop drew the first game instead, in a lane that held neither its pictures nor its recorded frames (2026-12-08).
  */
-export function loopFor(loop: L.LoopSpec, game: string, client: boolean): { readonly cmd: readonly string[] } | { readonly skip: string } {
+export function loopFor(loop: L.LoopSpec, game: string, client: boolean, changedFile?: string): { readonly cmd: readonly string[] } | { readonly skip: string } {
   const name = loop.cmd.join(" ");
-  if (name === "pnpm game") return { cmd: [...loop.cmd, "--game", game] };
+  // With the stage's changed files, `pnpm game` runs again alone what failed for the machine (loops/steps.ts).
+  if (name === "pnpm game") return { cmd: [...loop.cmd, "--game", game, ...(changedFile === undefined ? [] : ["--stage-changed", changedFile])] };
   if (name === "pnpm gfx") return client ? { cmd: [...loop.cmd, "--game", game] } : { skip: `${game} names no client yet, so the graphics loop has nothing of this game to draw; its pictures are read by the art checks at the gate` };
   return { cmd: loop.cmd };
 }
@@ -653,7 +825,9 @@ export function onlyRunFolders(cwd: string, from: string, to: string): boolean {
  * its audio credits and manifest with the day's date in a fresh lane, 2026-12-08). Each is named in the end's lines.
  */
 async function afterLoop(c: GameConfig, lanes: readonly Lane[], wt: string, began: number, what: string, lines: string[]): Promise<void> {
-  const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
+  const roots0 = lanes.map((l) => c.worktrees[l]);
+  // A preview the session started while the loop ran is not the loop's: it is left alone, and named at the next end.
+  const left = processesUnder(roots0, standingOf(c), began).filter((p) => previewOutside(p, roots0) === null);
   if (left.length > 0) {
     await reapGroups(left.map((p) => p.pid));
     const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
@@ -681,30 +855,65 @@ async function afterLoop(c: GameConfig, lanes: readonly Lane[], wt: string, bega
 /** Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green. */
 async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
   const cwd = join(wt, "yard");
+  // What the stage changed, from the repository's root: `pnpm game` runs again alone a failing file not among them.
+  const changed = L.gitTry(wt, ["diff", "--name-only", "--no-renames", mergeBase(a.repo, c.trunk, head), head]).out.split("\n").filter(Boolean);
+  const changedFile = `${leftFile(a, "ending").replace(/\.pid$/, "")}.changed`;
+  mkdirSync(dirname(changedFile), { recursive: true });
+  writeFileSync(changedFile, `${changed.join("\n")}\n`);
   for (const loop of loopsOf(c, lanes)) {
-    const reading = await benchBefore(a, c, runs);
-    lines.push(...reading.lines.map((l) => `${loop.what}: ${l}`));
-    const budget = L.scaledBudget(loop.budget, reading.scale);
-    const run = loopFor(loop, a.game, hasClient(wt, a.game));
+    const run = loopFor(loop, a.game, hasClient(wt, a.game), changedFile);
     if ("skip" in run) {
       lines.push(`${loop.what}: not run: ${run.skip}`);
       continue;
     }
-    const cmd = run.cmd;
-    const began = Date.now();
     const capMs = c.lockWaitCap === undefined ? WAIT_CAP_MS : c.lockWaitCap * 1000;
-    const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000, capMs);
-    await afterLoop(c, lanes, wt, began, loop.what, lines);
+    // A loop past its budget on a machine the bench did not read as at fault is read once more before anything is
+    // said of the stage (harness unit HX, gap 1): the sixth game's T3 and T4 ends ran past theirs behind other games'
+    // measuring jobs and each opened a round. Its second reading has its own bench, and the stage end's lock claims.
+    let reading: Reading | null = null;
+    let budget = loop.budget;
+    let r: Awaited<ReturnType<typeof runRecorded>> | null = null;
+    for (let reads = 1; reads <= 2; reads++) {
+      reading = await benchBefore(c, lanes);
+      lines.push(...reading.lines.map((l) => `${loop.what}${reads > 1 ? " (read again)" : ""}: ${l}`));
+      budget = L.scaledBudget(loop.budget, reading.scale);
+      const began = Date.now();
+      r = await runRecorded(leftFile(a, "ending"), run.cmd, cwd, budget * 1000, capMs);
+      await afterLoop(c, lanes, wt, began, loop.what, lines);
+      if (!r.hung || reading.capped || reading.short === true) break;
+      if (reads === 1) lines.push(`${loop.what}: ran past its budget of ${budgetText(loop.budget, budget)} on a machine the bench did not read as loaded past its cap; read once more`);
+    }
+    reading = reading!;
+    r = r!;
     const waited =
       (r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "") +
-      (r.thin > 1 ? `, the budget stretched ${Math.round(r.thin * 100) / 100} times for a step that ran on that many times fewer workers than it asked for` : "");
+      (r.thin > 1 ? `, the budget stretched ${Math.round(r.thin * 100) / 100} times for a step that ran on that many times fewer workers than it asked for` : "") +
+      (r.alone >= 1000 ? `, with ${Math.round(r.alone / 100) / 10} s more spent running failed tests again alone, which the budget does not count` : "");
     if (r.hung) {
       const over = `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped`;
-      if (reading.capped) return { code: "machine.loaded", path: loop.what, message: `${over}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+      if (reading.capped) return { code: "machine.loaded", path: loop.what, message: `${over}, while the bench read the machine as loaded past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+      if (reading.short) return { code: "machine.memory", path: loop.what, message: `${over}, on a machine its system reported as short of memory before the loop began (${memoryLine(reading.memory) ?? ""}): the machine's fault, not the stage's` };
       if (r.waitedAll > capMs) return { code: "machine.lock-wait", path: loop.what, message: `${over}, after waiting ${duration(r.waitedAll)} for the machine's worker lock, past the ${duration(capMs)} a budget forgives: the machine's fault, not the stage's` };
-      return { code: "loop.over-budget", path: loop.what, message: `${over} (L86)` };
+      // Twice past its budget, the second time on fewer workers than it asked for: the lock did not grant them.
+      if (r.thin > 1) return { code: "machine.lock-grant", path: loop.what, message: `${over}, read twice, and the second time a step still ran on ${Math.round(r.thin * 100) / 100} times fewer workers than it asked for, which the worker lock did not grant: the machine's fault, not the stage's` };
+      return { code: "loop.over-budget", path: loop.what, message: `${over}, read twice (L86)` };
     }
-    if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`)}` };
+    if (r.code === LOOP_MACHINE_EXIT) {
+      const said = loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`);
+      return { code: "machine.worker-signal", path: loop.what, message: `${loop.what} failed at the merged head only for the machine: a test worker killed by a signal, and again when its step ran alone, with no test failing (${said}): the machine's fault, not the stage's` };
+    }
+    if (r.code !== 0) {
+      const said = loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`);
+      // A failing test that is not this game's (the harness's, another game's) is no round's work: the end holds with the
+      // test named (advance: TEST_HOLD), and spends no round. One of the game's own among them is a fix round's, as before.
+      const failing = failingTests(r.out, (p) => existsSync(join(wt, p)));
+      if (failing !== null && failing.length > 0 && !L.isHarnessStage(a.stage)) {
+        const declared = declaredPaths(a.repo, head, a.stage, a.game, lanes);
+        if (failing.every((t) => !testIsGames(t, a.game, declared, changed)))
+          return { code: "harness.test-failing", path: failing[0]!.file, message: `${loop.what} failed at the merged head on ${failing.length === 1 ? "a test" : `${failing.length} tests`} that ${failing.length === 1 ? "is" : "are"} not ${a.game}'s, outside its folders and its lanes' paths: ${failing.slice(0, 4).map((t) => `${t.file}${t.test ? ` > ${t.test}` : ""} (${t.step})`).join("; ")}${failing.length > 4 ? `; and ${failing.length - 4} more` : ""}. It is mended on the trunk, not in this stage (${said})` };
+      }
+      return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${said}` };
+    }
     lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
   // The game's client, when the merge changes the game's rules and no loop of the stage's lanes ran it (client-suite.ts).
@@ -716,9 +925,9 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     // loaded at the bench's cap the fault is the machine's (the second game's rules stage, 2026-12-12: its client's
     // 385 tests passed in 466 s at a load of 44 to 71 on 16 cores, and its end was refused at a flat 120 s, which
     // opened a fix round with nothing to fix).
-    const reading = await benchBefore(a, c, runs);
+    const reading = await benchBefore(c, lanes);
     const limit = L.scaledBudget(LIMITS["loop.game"].value, reading.scale);
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || stageOf(a.stage).clientFollows === true || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
@@ -965,7 +1174,8 @@ async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Pr
  * lacks. */
 async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, runDir: string | null, lines: string[], began: number): Promise<void> {
   lines.push(...(await copyInLane(a, c, L.primaryOf(lanes), merged, runDir)));
-  const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
+  const roots = lanes.map((l) => c.worktrees[l]);
+  const left = processesUnder(roots, standingOf(c), began).filter((p) => previewOutside(p, roots) === null);
   if (left.length > 0) {
     await reap(left);
     lines.push(`reaped ${left.length} process${left.length > 1 ? "es" : ""} the end itself left in the lane`);
@@ -1040,7 +1250,7 @@ export function dropStage(a: StageArgs): Out {
   const faults: Fault[] = [];
   for (const l of lanes) for (const f of L.dirtyFiles(c.worktrees[l])) faults.push({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint; a dropped stage's work is kept on its branch, so it is committed first" });
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push({ code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` });
+  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push(processFault(p, roots, a.game));
   if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} is not dropped`] };
   const trunk = L.sha(a.repo, c.trunk)!;
   const kept = `yard/${a.game}/dropped/${a.stage.replace(":", "-")}-${now.replace(/[^0-9]/g, "").slice(0, 14)}`;
@@ -1098,12 +1308,19 @@ function renewLine(repo: string, c: L.LaneConfig): string {
 
 /**
  * The faults of a stage's end that are the machine's and not the stage's work: a loop past its budget while the bench
- * read the machine as loaded from outside at its cap (`machine.loaded`), or past the wait for the worker lock a budget
- * forgives (`machine.lock-wait`); a lane whose packages did not install after the trunk's merge (`lane.install`). A
- * fix round would send agents to revise work that was not at fault, so `advance` halts the run on an end refused by
- * these alone, with the one command that reads the gate again once the machine is free.
+ * read the machine as loaded at its cap (`machine.loaded`), or on a machine its system reported as short of memory
+ * before the loop began (`machine.memory`, 2026-12-12), or past the wait for the worker lock a budget forgives
+ * (`machine.lock-wait`), or read twice and on fewer workers than it asked for the second time (`machine.lock-grant`); a
+ * test worker killed by a signal again when its step ran alone, with no test failing (`machine.worker-signal`); a lane
+ * whose packages did not install after the trunk's merge (`lane.install`); a process in its lane that the stage did not
+ * start (`process.foreign`, a preview: `previewOutside`). A fix round would send agents to revise work that was not at
+ * fault, so `advance` opens none on an end refused by these alone: the machine's own hold the stage and are read again
+ * at the next advance by themselves (MACHINE_HOLD); the rest halt the run with the one command that reads the gate again.
+ *
+ * Not `statedOnly`: a stated line changes no file but moves the lane's head, and a stage held for one waits until it
+ * does; stopping a process moves nothing in the lane, so the gate is read again by the regate the halt prints.
  */
-export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.lock-wait", "lane.install"]);
+export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.memory", "machine.lock-wait", "machine.lock-grant", "machine.worker-signal", "lane.install", "process.foreign", "harness.test-failing"]);
 
 /** Whether a stage end said no only for what the session states in a line, changing no file (guard.ts STATED_FAULTS). */
 export const statedOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => STATED_FAULTS.has(f.code));

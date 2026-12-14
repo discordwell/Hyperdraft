@@ -1,8 +1,8 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -109,10 +109,13 @@ function capital(s: string): string {
 }
 
 /** "Exposed 2, Shaken 1"; an enemy's Exposed you put on this turn says it keeps it through the enemy turn (rule 76). */
-function statusText(s: object, table: StatusTable, exposedFresh = false, ruleNumbers = true): string {
+function statusText(s: object, table: StatusTable, exposedFresh = false, ruleNumbers = true, w: Pick<Words, "statusCounts"> = {}): string {
+  // A status the game says has no count, or adds to a hit, is said as the narration says it (ask beast T4-row-counts:
+  // "Counted 1" where the game's words say "Counted +1"); every other keeps the row's own "Name N".
+  const said = (d: StatusTable[number], n: number) => (w.statusCounts?.[d.id] === undefined ? `${d.name} ${n}` : statusSaid(w, d.id, d.name, n));
   return table
     .filter((d) => stacks(s, d.id) > 0)
-    .map((d) => `${d.name} ${stacks(s, d.id)}${d.sparesFresh === true && exposedFresh ? ` (none lost this enemy turn${ruleNumbers ? ", rule 76" : ""})` : ""}`)
+    .map((d) => `${said(d, stacks(s, d.id))}${d.sparesFresh === true && exposedFresh ? ` (none lost this enemy turn${ruleNumbers ? ", rule 76" : ""})` : ""}`)
     .join(", ");
 }
 
@@ -152,8 +155,13 @@ function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
 }
 
 /** Rule 47: the statuses a hit counts that differ from the screen's ("its Grit 2", "your Exposed 0"). */
-function byThen(i: IntentView, table: StatusTable): string[] {
-  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${statusNameIn(table, b.status)} ${b.stacks}`) : []));
+function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"> = {}): string[] {
+  // A state on or off by its name alone, a hit's bonus by what it adds (Words.statusCounts; ask beast T5-status-count).
+  const said = (id: string, n: number): string => {
+    const how = w.statusCounts?.[id];
+    return how === "none" ? statusNameIn(table, id as never) : how === "adds" ? `${statusNameIn(table, id as never)} +${n}` : `${statusNameIn(table, id as never)} ${n}`;
+  };
+  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : []));
 }
 
 /**
@@ -172,7 +180,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): strin
   if (i.heldBy !== undefined) return `${i.name} does nothing now: ${i.heldBy}${ruleCited(names.words, "rule 155")}`;
   if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
-  const counts = byThen(i, names.statuses);
+  const counts = byThen(i, names.statuses, names.words);
   return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}`;
 }
 
@@ -201,6 +209,13 @@ function stageLines(v: EncounterView, w: Words): string[] {
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
   const ft = v.fightThrough;
+  // A module whose rules end the fight as some foes fall names them (core mechanic.ts `fellToWin`; ask last-train
+  // T4-fell-to-win): "Beat the Company Town to win the fight.", not a count of the models that leave with it.
+  const fell = (v.fellToWin ?? []).flatMap((uid) => v.enemies.filter((e) => e.uid === uid)).map((e) => midSentence(foeName(e, v.enemies, w)));
+  if (fell.length > 0 && c !== null && c.then === "passed") {
+    out.push(`${capital(beatWord(w))} ${andList(fell)} to ${w.pass} the ${w.fight}.`);
+    return out;
+  }
   // One goal line where clearing the room is the only way to win (Words.goal "one"; ask beast T5-clear-line), alike at
   // every tier: those standing, by the game's verb, and who a module told is still to come.
   if (w.goal === "one" && c !== null && c.then === "passed") {
@@ -273,7 +288,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
   ];
-  const st = statusText(v.statuses, names.statuses);
+  const st = statusText(v.statuses, names.statuses, false, true, w);
   if (st !== "") you.push(st);
   // A case with no step (X4b) has no track to show.
   const track = v.beats.length > 0 || v.optional !== null || v.meter !== null;
@@ -294,7 +309,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
-    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
+    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
     // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
     const who = foeName(e, [...v.enemies, ...(v.caged ?? [])], w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
@@ -348,7 +363,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
   // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart.
   const standing = v.standing?.length ?? 0;
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
+  // The used-up pile by the game's word for a card used up (Words.exhaust; ask beast T5-used-up-pile): "Exhausted" for
+  // the chassis's "Exhaust", the game's own as it gives it ("Used up").
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -442,14 +459,19 @@ function hiddenAhead(m: MapView): number {
  */
 function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">): string {
   const p = s.pays;
-  const money = p === undefined ? "" : p.gold > 0 || s.says.startsWith("0 gold") ? `${p.gold} gold` : "";
-  if (p === undefined || p.takes.length > 0 || !s.says.startsWith(money)) return s.says;
-  const rest = s.says.slice(money.length);
-  const said = p.gold > 0 ? `${p.gold} ${moneyWord(w)}${rest}` : rest.replace(/^(, | and )/, "");
-  return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  if (p === undefined || p.takes.length > 0) return s.says;
+  // A stop that pays no money says none, in any money word (ask beast T4-zero-pay): the core words a fight's money in
+  // the game's own word, so "0 gold" was no longer the only zero.
+  if (p.gold === 0) {
+    const said = payWithoutZero(s.says, 0);
+    return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  }
+  const money = [`${p.gold} gold`, `${p.gold} ${moneyWord(w)}`].find((x) => s.says.startsWith(x));
+  if (money === undefined) return s.says;
+  return `${p.gold} ${moneyWord(w)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
-export function mapLines(m: MapView, w: Pick<Words, "money" | "relic"> = {}): string[] {
+export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds"> = {}): string[] {
   const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
   const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
   const lines = [`Map (${m.rows + 1} rows; the last fight is row ${m.rows + 1}; ${here}${next}):`];
@@ -473,7 +495,9 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic"> = {}): st
   }
   if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
   const hidden = hiddenAhead(m);
-  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
+  // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
+  const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
+  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
   return lines;
 }
 
@@ -485,13 +509,18 @@ function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
+  // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
+  // fix, each by its day and name, the boss's last.
+  if (w.ahead !== undefined && v.ahead !== undefined && v.ahead.days.length > 0) lines.push(`  ${w.ahead}: ${v.ahead.days.map((d) => `day ${d.day}, ${d.name}${d.kind === "boss" ? ` (the act's boss)` : ""}`).join("; ")}.`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
   for (const l of v.leads) {
     // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite"). The hot tip's elite
     // (rule 187): open today only, as the client's lead card marks it.
-    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
+    // A lead to a harder fight with no elite's mark of its own carries the game's mark for one, where it words it.
+    const harder = !l.redPencil && l.harder === true && w.harderMark !== undefined ? w.harderMark : "";
+    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", harder, l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
     // A lead the game's card says without words of its own (the first game, BUILD-WORDS W5) is its title alone.
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}${l.text === "" ? "" : `: ${l.text}`}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
@@ -564,7 +593,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No
   // picture's key is printed, and the hero's lines are named as his lines in a room are (beast T5 r2, S8 and L14: a
   // panel's key and its two lines ran on as one, so the Beast's line read as the Director's).
-  for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l, w));
+  for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l));
   switch (s.view) {
     case "encounter":
       lines.push(...encounter(s, r.flagMeanings, opts.known, names));
@@ -651,9 +680,21 @@ function compactActions(named: readonly NamedAction[]): string[] {
 }
 
 /** One spoken line of a map row's scene: "Nan: “...”", the hero's by his name too ("The Beast: “...”"). */
-function sceneLine(l: EndingPanel["lines"][number], w: Words): string {
-  const name = l.narrated === true ? w.hero : l.name;
-  return name === undefined || name === "" ? l.says : `${capital(name)}: “${l.says}”`;
+function sceneLine(l: EndingPanel["lines"][number]): string {
+  // A narrated line is printed plain, as an ending's is (endingLine; ask delve A1-scene-narration: a map scene's
+  // second-person narration read as the hero's speech, "Wren: “Your pick breaks into an old tunnel.”").
+  return l.narrated === true || l.name === undefined || l.name === "" ? l.says : `${capital(l.name)}: “${l.says}”`;
+}
+
+/**
+ * The run's introduction as the text game prints it before its first screen (core `Content.intro`; asks delve
+ * A1-text-intro, beast T5-text-intro): screen by screen, as the shell draws it picture by picture, each screen's lines
+ * a paragraph, a person's line quoted with their name, the telling's own plain. Null for a pack with none.
+ */
+export function renderIntro(intro: IntroData | undefined): string | null {
+  if (intro === undefined) return null;
+  const screens = intro.screens ?? [{ picture: "", lines: intro.lines }];
+  return screens.map((s) => s.lines.map((l) => (typeof l === "string" ? l : `${l.by}: “${l.text}”`)).join("\n")).join("\n\n");
 }
 
 /** One line of an ending picture: a speaker's quoted with the name, the hero's narration plain (core EndingPanel). */

@@ -1138,3 +1138,391 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The job's pilot, read by the session: of 100 Hard runs it wins none, takes no card of some 600 offered (every reward skipped), and dies at fight 6 in 75 runs. Its card counts were first written as nothing played, because the job did not count a card the turn's end lays; that is mended on the trunk and the result made again (Wall laid 92 percent of draws, Pick 37). The round before measured the sim's expert at 21 percent against the Great Tor where the build before the map stood at 49, with two causes found (the sim's route on the map skips fights, ask A1-route-carry; runWorth 3 digs into arrivals) and about 15 points unexplained. This stage's seat finds the rest with a probe for each theory before it fits anything, takes cards by a policy fitted to this game, and reads its pilot beside the measuring player the harness now has (harness-HT.md: the run search over the forge's acts), saying which of the two a later stage should measure with. This adds to the round's work; every other finding of the round is still the round's.
 - placed: A2
+
+## LN166
+
+- at: 2026-12-12T13:33:28.584Z
+- by: maintainer
+- rule: What the pilot stage found that the pool is measured by (run/results/A2/r1/p1/solo.md). (1) The run policy sees a card by a fitted weight of its own (games/delve/players/run-policy.json): a card added or renamed here has no weight until pnpm sim:fit is run again, and until then the players read it as nothing, so fit again before any measure of a new card. (2) The fit prices each card alone: a card that is worth its partner (Drive Home with its Cairns, fitted at -13.6 and never taken in 229 offers, though it carried about 70% of the damage in the five recorded Hard runs) is measured as a pair, in a deck that holds the partner. (3) Both fitted players took Temper on 343 of 343 offers, the first morning included, at +73 health an act over a skip: this is LN138's size, read again. (4) Measure with the measuring player (measuringRung) where the bill allows, and name the job's pilot where a sweep cannot pay it. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: A3
+
+## LN167
+
+- at: 2026-12-12T15:03:43.006Z
+- by: maintainer
+- rule: Rulings on the referee's readings of the decided pool (run/results/A3/r1/p0/referee.md, sections 4 and 5), for the part that builds it. R1, Temper: the fault LN138 names is its size, and LN147's block for the fight is its price. Build 'no wait' and 'every Temper counts' as switches of their own beside temperPer, so each lift is read apart, and state Temper's most a Work beside the health of the act's boss. The default is the strongest setting at which bold.far-stronger passes, the fitted measuring player no longer takes Temper on every offer, and the smith's best deck wins whole Hard runs no more often than the cairn's best deck beyond the interval; step temperPer to 1 before any other lift is taken away, and report every arm read. R2, Light the Room: build it as decided and measure the lamplight best deck in whole runs beside the cairn's; where it does not win within the interval, take the referee's other way (beside the course after its Work, a count that needs no block). The smith test of ask T5-lightroom-want is read on a deck with lights. R3 stands: copies add (LN111). R5: take the lode's fix now, its count is ore beyond the seam's own, so the starter's Picks on the face feed none of it. R4, R6, R7 stand as the synthesis has them, and LN30's arrivals go to A4 by an ask. Findings 1 to 16 of section 5 are all this part's, each at its cause; finding 15 is measured (can a run reach each best deck at the door's rising price). This adds to the part's work; every other finding of the stage is still the stage's.
+- placed: A3
+
+## LN168
+
+- at: 2026-12-12T15:40:33.256Z
+- by: maintainer
+- rule: Asks G2-fit-subpixel and G2-fit-input are answered on the trunk (623728783): the shell's card fit reads the words' line boxes as the checks do, and fill.spec uses the fit's own rule. This lane does not hold that commit until the stage's end merges the trunk, so screen.clipping at 2560 by 1440 and the two fit specs still read red here on Drystone Wall, Burst the Vein and Read the Grain; work round none of them in the client. What the fit does not mend, and is this lane's: with Names on at 1024 by 768 and 1280 by 720, a face whose named glyphs make a run no line breaks inside, wider than its box (on the trunk's build before this stage, names-faces drew Sledge 55 px and Raise the Fold 37 px past sideways, the box 86 px wide). Read names-faces and the Names-on fight at those two sizes on this lane's build, and where a face still stands past, mend it at the face (the names under their glyphs, or dropped where they cannot stand), with a frame that holds it. This adds to the part's work; every other finding of the part is still the part's.
+- placed: G2
+
+## LN190
+
+- at: 2026-12-12T18:14:54.357Z
+- by: maintainer
+- rule: A count made today for every game's pool (docs/yard/research/reference-mechanic-share.md; section 9.2 is this game): the share of a reference character's cards and relics that act on its core mechanics, and the same count on the decided pool of 106 cards and 54 keepsakes. By its floors (per road: 8 cards that make or pay the road's count, 13 with the cards that bear or lean on it, 3 keepsakes of which 1 makes or pays): the edge road is 3 short of the cards that make or pay worked edges (5: 2 make, 3 pay); lamplight is 1 short wide and 2 keepsakes short; quarry is 1 short wide; mason is 1 keepsake short; cairn and lode meet every floor. The note's section 6 says what makes a reference mechanic deep is its parts: makers in different shapes, one multiplier, a cash-in, keepsakes that each change which maker is best. Hold each road to that as it is built, say in the result which floors each road meets, and where a road is left short say why. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: A3
+
+## LN191
+
+- at: 2026-12-12T19:11:56.451Z
+- by: maintainer
+- rule: For round 2. The lane now holds the trunk's card fit (623728783) and the gate's screen.clipping passes on it. (1) The one defect this round was opened on: read pnpm gfx:input's fill.spec and names.spec again on the merged lane, at every size; where one still fails, say whether it is the fit's measure or the face (a face too narrow for its named glyphs is this lane's). (2) Ask G2-names-art says the fit squeezes a card's picture to a strip with Names on at 1024 and 1280. With the new fit a face whose words stand 0.3 px past their box gives the words the picture's height, so look at every Names-on face at those two sizes on this build and say which pictures are cut and by how much; where the cause is the names' length on a narrow face, mend it at the face (the names under their glyphs, shorter names, or none where they cannot stand) and keep the picture whole. (3) The lookers play the merged build whole: the shell changed under it (the fit, tooltips that close when their anchor leaves, a recorded-run rule). This adds to the round's work; every other finding of the round is still the round's.
+- placed: G2
+
+## LN226
+
+- at: 2026-12-13T06:23:09.679Z
+- by: maintainer
+- rule: Each of the game's modules declares every count a fight shows in counts (core CountDef: how to read and set it, the sentence a player would say of it, what it claims, and the core mechanic it belongs to), which content.counts-explained, content.count-twice and content.core-share now read at A3's gate, and the plan names Struck Lode in kept with LN80, so the bold checks read it apart (harness HV-b 99332b64c, 985ce2ebc). This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN227
+
+- at: 2026-12-13T06:23:10.257Z
+- by: maintainer
+- rule: The stage brings the client along in the same round (its lane holds games/delve/client and its gate runs the client's suite); the content states narration 'marked' and marks the narrator's lines narrated, so Wren's own words keep her name; and the words state hitOnce, with the probe test's line taken from games/delve/test/probes-r3.test.ts (asks A1-client-follows, G2-narrated-line, G2-scene-narrated, A1-foe-hit-words; harness HV-a f24d392eb, HV-b e21cb2685, HV-c 726b9ec18).
+- placed: A4
+
+## LN228
+
+- at: 2026-12-13T06:23:10.834Z
+- by: maintainer
+- rule: The client gives audio as the shell's GameAudio (sounds from PATCHES drawn by the shared Synth seeded as renderPatch seeds them, beds from audio/built, event answering null for the game's own row event before soundOf, which throws on it, beat beatSound, at read from the observation's inner, bed bedFor), its words.credits from audio/credits.ts with each bed's page, which page.credits-shown gates at G4; the audio table states bedBuild (offline: node games/delve/audio/build.ts --offline, online: node games/delve/audio/build.ts); its own map copies give way to RunMap's direction, legend, under and mapGeometry, its hints to Slice.device, and its fight's opening and scene lines read narrated (harness HV-a 3de26368e; HV-c cce8a0d78, 95176e649, dfadb46ca; the HV check d7a72b32d).
+- placed: G4
+
+## LN233
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: A game's card pool is broad enough that a player does not feel its limits within a few runs.
+- quote: I do feel like a lot of the games, not so much Hermark but some of the other games, suffer from a limited card pool.
+- mark: complaint, kept
+- placed: A3
+
+## LN241
+
+- at: 2026-12-13T06:23:18.377Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world's card pool in the builds played by 2026-12-13 (from LN233).
+- placed: A3
+
+## LN242
+
+- at: 2026-12-13T06:23:18.377Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Moth game's card pool (from LN233).
+- placed: A3
+
+## LN243
+
+- at: 2026-12-13T06:23:18.377Z
+- by: maintainer
+- rule: Fix the instance the owner named: Her Mark less so (from LN233).
+- placed: A3
+
+## LN234
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: Block world's pool, as played, is well balanced and too small.
+- quote: Especially now, in the Miner game, the card pool is tight. You can definitely tell it's well balanced but you can tell that it's limited.
+- mark: verdict, kept
+- placed: A3
+
+## LN235
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small.
+- quote: The same for the Moth game. The Moth game feels a lot more samey though.
+- mark: complaint, kept
+- placed: A3
+
+## LN244
+
+- at: 2026-12-13T06:23:18.377Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Moth game's runs feel alike (from LN235).
+- placed: A3
+
+## LN236
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: A game's pool has a lot more breadth than the builds so far: more cards, of more kinds.
+- quote: Honestly we just need to have a lot more breadth
+- mark: direction, kept
+- placed: T3
+
+## LN237
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does.
+- quote: this is where you really need to use that game-playing harness because as you add more cards, the trick is to add cards that work with existing cards in synergistic ways.
+- mark: instruction, kept
+- placed: A2
+
+## LN238
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: Many of a pool's synergies are left for the player to find, with no keyword or card text that names them.
+- quote: Not everything has to be a super obvious synergy. Not everything has to be spelled out as a synergy.
+- mark: guideline, loose
+- placed: T3
+
+## LN239
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: The Mattock, which takes two spaces, fired twice by a card that takes one, is a strong synergy and a good one, as nothing on either card names it.
+- quote: For example the Matic and the Strike Twice: that's a strong synergy because you're playing a car that costs 2 spaces twice with a 1-space card. It's a good synergy because you're not explicit. There's no explicit mechanic that says, "Hey this is a synergy. Come look at me."
+- mark: example, loose
+- placed: A3
+
+## LN240
+
+- at: 2026-12-13T06:23:18.377Z
+- by: owner
+- rule: The card selection of block world, the Beast and the Moth game is looked at and improved now.
+- quote: I want you to look at the three non-Hermark games and improve the card selection.
+- mark: instruction, kept
+- placed: A3
+
+## LN245
+
+- at: 2026-12-13T06:23:31.212Z
+- by: maintainer
+- rule: Rows LN233 to LN240 are said of the builds played before this stage's 102 cards, and they are this stage's measure: the pool is judged by breadth a player feels, not by its count; each card added or kept is shown to work with cards already there by the harness's players, a pair or a three played together against apart in a fixed deck and in whole runs; most of those synergies are named on no card (LN238; the Mattock fired twice by Swing Through is the model, LN239); and the winning runs' decks are of several kinds, with the share of each reported (LN235). The round's report lists at least fifteen unstated synergies with their measurements. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN291
+
+- at: 2026-12-13T15:44:11.865Z
+- by: maintainer
+- rule: The gate's growth measure stood for five hours on dev seed 1001200 of its random-draft arm, where a rollout met a fight that could not end: one King's Folk at 99 health behind a Drystone Wall grown to 113,127 by turn 183 (Wall 48, +24 each fire, with no top), which the trunk now cuts at 100 turns (c69ec3dc5), and the wall itself is this round's finding, since a wall that outgrows every foe is a place to wait in safety that fights.safe-wait must read and the pool must not offer: find why no foe of the Hall answers it, mend it in the rules (what repeats costs more each time, or a foe that grows to meet it), never with a turn limit, and hold it with a test. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN292
+
+- at: 2026-12-13T15:44:12.190Z
+- by: maintainer
+- rule: The trunk's reference player now plays a boss's fight by a search over the next four turns (the sim's expert, --boss-c3 4,6,4, c69ec3dc5), so every lab measure of this game read before 2026-12-13 was read on a weaker player at the bosses and is read again on this one before a number moves. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN294
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: The run's money is on screen at every point of a run.
+- quote: I can't see my money anywhere so I have no idea how much money I have at any point in time, given that money is fairly important.
+- mark: complaint, kept
+- placed: T7
+
+## LN299
+
+- at: 2026-12-13T16:09:00.587Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world as played on 2026-12-13, the build pinned at 82c364ec4 with Codex's changes: no page showed gold (from LN294).
+- placed: T7
+
+## LN295
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of.
+- quote: The temper becomes incredibly OP. I think I complained about the power of temper but in the new retuned version it becomes even more overpowered.
+- mark: verdict, kept
+- placed: A3
+
+## LN296
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online.
+- quote: Basically as soon as you can start getting upgrades, the first couple of fights are hard if you pick Temper and then it's just cruising.
+- mark: complaint, kept
+- placed: T5
+
+## LN300
+
+- at: 2026-12-13T16:09:00.587Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world's Temper route once the forge's upgrades start (from LN296).
+- placed: T5
+
+## LN297
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: what it counts is something the deck must go out of its way to have.
+- quote: Like, having something that rewards you so much for picking all of the offensive items that you're going to have anyways, that you basically start with: all the picks and chisels and mattocks. Picking more of those is just very, very, very strong.
+- mark: complaint, kept
+- placed: T3
+
+## LN301
+
+- at: 2026-12-13T16:09:00.587Z
+- by: maintainer
+- rule: Fix the instance the owner named: Temper counts worked edges: the starter's Picks, Chisel and Mattock once forged, and every edge taken after (from LN297).
+- placed: T3
+
+## LN298
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card.
+- quote: Set a prop becomes almost necessary if you want to have a chance at winning. But that's more about deck scaling. I don't feel like the card itself is broken in the same way.
+- mark: verdict, kept
+- placed: A3
+
+## LN302
+
+- at: 2026-12-13T16:09:16.398Z
+- by: maintainer
+- rule: Rows LN295 to LN297 are this round's first work on a card: Temper gives 2 times rise(k) tiers for k worked edges with no top (2, 6, 12, 20, 30), and a worked edge is any edge forged above the starter's tier, so the starter's own three Picks, Chisel and Mattock feed it as soon as the forge raises them and every edge taken after feeds it more, which is why the run is hard until the first raises and a cruise after; the lab reads Temper as dead (routes.md: 0.84 alone and 0.84 with partners, no hand starts it) because its fights hold no forged edge, and T5 closed the fork temper-step with the smith's route winning 97.5% of Hard runs, so first build a measure that plays Temper as a run plays it (a deck forged as the measuring player forges by each act's boss), write the theory of the cause, and test mends by forks before any number moves: what it counts is something a deck must go out of its way to have (not the starter's edges, not every raise), or it keeps a place and pays for holding it, with the test player's Hard win rate on the Temper route read against the other two first choices. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN303
+
+- at: 2026-12-13T16:09:16.723Z
+- by: maintainer
+- rule: Row LN298: before Set a Prop is touched, measure why it is close to required, with the theory written first that a deck's cards and their widths outgrow the course's blocks by Act 2 so a Work lays a falling share of the hand: the share of a hand a Work lays by act with and without a Set a Prop in the deck, and the Hard win rate of runs that never take one, and mend the scaling (the course's own growth across a run, or what widths cost) and not the card. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN306
+
+- at: 2026-12-13T16:21:14.279Z
+- by: owner
+- rule: Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole.
+- quote: Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.
+- mark: instruction, kept
+- placed: A3
+
+## LN332
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.
+- quote: a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.
+- mark: complaint, kept
+- placed: T3
+
+## LN336
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight (from LN332).
+- placed: T3
+
+## LN337
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast (from LN332).
+- placed: T3
+
+## LN338
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world (from LN332).
+- placed: T3
+
+## LN333
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.
+- quote: how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.
+- mark: instruction, kept
+- placed: T5
+
+## LN334
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.
+- quote: The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, "Okay they can't count on a given card appearing."
+- mark: guideline, loose
+- placed: T3
+
+## LN335
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Block world's pool is widened until a player cannot count on a given card appearing in a run.
+- quote: That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.
+- mark: complaint, kept
+- placed: A3
+
+## LN339
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world: 'one of the worst sufferers' (from LN335).
+- placed: A3
+
+## LN340
+
+- at: 2026-12-13T20:13:43.311Z
+- by: owner
+- rule: What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.
+- quote: Relics too
+- mark: complaint, kept
+- placed: T3
+
+## LN341
+
+- at: 2026-12-13T20:13:43.311Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight: 'Mothlite also has variety issues' (from LN340).
+- placed: T3
+
+## LN355
+
+- at: 2026-12-13T22:11:16.173Z
+- by: maintainer
+- rule: The client draws the run's money with the shell's BarItem marked valueOf gold on every page of a run, which screen.money-always-shown gates (LN294) (harness HW-c f33c7e94d).
+- placed: G4
+
+## LN359
+
+- at: 2026-12-13T22:11:21.535Z
+- by: maintainer
+- rule: The quarry may state tuning.tickCredit "stacks", the seeds firstChoice.draw and the keepsakes leaveRelics "any"; cards may call core loseBlock, moveEnemy and keepsBlock; the Trader and the forge go on by themselves after a step that leaves one way, which the client draws (harness HW-b e116d0262, 34d565493, 95b9d7a5c, 606e24875, a31de7be7).
+- placed: A4
+
+## LN362
+
+- at: 2026-12-13T22:37:51.829Z
+- by: maintainer
+- rule: Measured for rows LN333 to LN335 (yard/notes/pool-seen/status.md): the lane's 96-card pool shows a given common, uncommon and rare in 42, 33 and 43 percent of runs, under the reference game's 92, 62 and 50, so the pool needs no more cards for width and its commons may even be too unsure to build on; what a run still shows every time is the opening's three named cards (Drive Home, Raise the Fold, Temper) and the Bench's (Cairn, Drystone Wall, Hone), in 96 to 100 percent of runs, so the opening and the Bench draw from a longer list; and the boss relics are 10 where 11 is the least at which one cannot be counted on (row LN340). This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN365
+
+- at: 2026-12-14T02:22:33.831Z
+- by: maintainer
+- rule: The join of Codex's block world line is on the trunk (266f88ae5, yard/notes/combo.md): before this round's work, merge the trunk into the lane and settle its 9 conflicted files (combo.md, Open, first item), teach migrateSave every released content hash (the guard from 175b1d3f4), and keep block world without story pages and with the money bar (LN306).
+- placed: A3
+
+## LN366
+
+- at: 2026-12-14T02:22:34.630Z
+- by: maintainer
+- rule: After a buy or a removal that leaves the trader (the one-way fence, ask G2-fence-one-way), the page the run comes to names nothing: draw the card bought or taken out (the client keeps it in Local.removed) on the page it arrives at; found by the join's play, combo.md Open.
+- placed: G2
+
+## LN370
+
+- at: 2026-12-14T02:22:42.721Z
+- by: maintainer
+- rule: Block world has no story pages since the join (Codex's 6664a59af, kept by LN306): intro, row scenes, act-seam and ending cutscenes are out, so screen.intro-read, screen.intro-pictured, content.act-seams and screen.scene-shown do not describe this game until a row says whether that holds; do not put the pages back to pass them.
+- placed: G4

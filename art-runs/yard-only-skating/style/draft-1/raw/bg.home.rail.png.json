@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/bg.home.rail.png",
+ "prompt": "A wide background for a side-on game fight scene, at eye level, the far and middle distance only: no figures in the foreground and nothing standing in the lower quarter. The lower quarter of the picture is a plain, flat, quiet band of the place's ground, with no objects, cracks or markings, where figures will be drawn later.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Home in Act 1: the oldest handrail in the city, at night. A long, worn, polished iron handrail runs down a broad flight of old slate steps in a narrow stone passage under a huge flying buttress; under the bottom of the rail a dark recess in the wall where skaters hide things; one caged work lamp hangs from the buttress, giving a small white-blue light; blue haze fills the passage, and high above, a strip of searchlit sky.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: the air is a cool blue haze lit from behind, by searchlights, arc lamps and work lamps in fog, making shafts and halos of white-blue light; the sky is a lit blue haze, never black. Far things fade into the haze as flat pale blue silhouettes.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "3a656bb37e572689078d1beb35910ea316218bc5a2d14e0acf8d135f3650b48a",
+ "generation_id": "c46709e8-d3c1-4a24-b9b8-ed1023bfd974",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-38-15-01a26fd7-12a1-7ef3-8828-8414a8794ab3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd7-12a1-7ef3-8828-8414a8794ab3/exec-bb1f40be-151a-4c34-9f1d-c96f3f7be988.png",
+ "wall_seconds": 68.6,
+ "tool_seconds": 49.1
+}

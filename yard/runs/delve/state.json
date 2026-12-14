@@ -409,25 +409,26 @@
       }
     },
     "A2": {
-      "status": "ready",
-      "round": 2,
-      "part": 0,
-      "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (185.4 s): Test Files 1 failed | 7 passed (8); Tests 1 failed | 90 passed (91); FAIL harness shapes and briefs: runner.test.ts timed out under load, run again alone (242.1 s): Test Files 1 failed (1); Tests 2 failed | 3 passed (5) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A2.pnpm-game.log))",
+      "status": "done",
+      "round": 1,
+      "part": 1,
+      "role": "first",
+      "why": "its first round",
       "work": [
+        "job",
         "solo"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-12T12:38:11.227Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-12T11:27:19.725Z",
+      "progress": "2026-12-12T13:27:33.850Z",
+      "merged": "f364e58e69df85500d3629573a0d0ca1919afba3",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -447,24 +448,24 @@
       }
     },
     "A3": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "several",
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_f8b7e7dd-fae",
+      "started": "2026-12-12T13:33:44.656Z",
+      "progress": "2026-12-12T15:03:57.937Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -679,20 +680,19 @@
       }
     },
     "G2": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "look-fix",
+      "why": "open items name what is not there: screen.clipping fails at 2560x1440 on the shell's card fit: Burst the Vein and Read the Grain on names-faces, and Drystone Wall on the Names-on fight, 1.33 px past their box (the base's three faces). It waits on the trunk's fit, 623728783, which the stage's end merges (LN168). (gives late note LN168 as its reason: a note adds work to a round and never excuses a finding, so take it)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_f4de2ee8-e96",
-      "started": "2026-12-12T11:27:43.151Z",
-      "progress": "2026-12-12T11:27:43.151Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-12T19:12:06.092Z",
+      "progress": "2026-12-12T23:58:33.653Z",
+      "merged": "dc198b22338f0d0933ce8f3620ae92c8af66b46d",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -700,19 +700,31 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T11:27:43.151Z",
         "cost": null
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "The shell's card fit can go round between its last two picture steps (Card.tsx fitText measures each step with the margin of the step drawn now) and blank a page; on this build no delve page meets it (0 of 90 frames blank at 43 sizes with Names on), but any face whose words need what lies between those steps still can. (waits on ask G2-fit-rest)",
+          "A reload during a won run's ending loses the ending: the title offers no Continue (shell store.ts readSave drops every ended run). (waits on ask G2-won-reload)",
+          "After Escape closes the settings drawer, the Settings tooltip opens on the returned focus and stays over the stage. (waits on ask G2-tip-escape)",
+          "After a purchase or a removal that leaves the gold short of every card, the trader's page offers Leave alone, a page with one choice. (waits on ask G2-fence-buy, G2-fence-one-way)",
+          "The scene after each middle fight is drawn with the scene before it's picture key; the client's stand-ins for its own key are drawn and wait on the content. (waits on ask G2-after-scene)",
+          "The page under an open drawer stays live, and the controls it covers open no tooltip. (waits on ask G2-drawer-inert)",
+          "The map draws a key of its kinds, in an order that changes within a run. (waits on ask G2-map-key, G2-map-key-order)",
+          "With Names on the shell's fit gives a face's picture to its words before it writes the names after them: Temper keeps three quarters of its picture and Raise the Fold half; every other face keeps it whole. (waits on ask G2-names-art)",
+          "Wren's line in a row scene is drawn as narration. (waits on ask G2-scene-narrated)",
+          "A raise taken on the rest's or the run page can leave one way on. (waits on ask G2-after-raise)",
+          "A plotted stop's tooltip does not say that a press marks it. (waits on ask G2-plot-tip)"
+        ],
         "pictures": [],
         "advisories": []
       }
@@ -773,7 +785,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G2, G3",
+      "hold": "needs G3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -795,7 +807,7 @@
       }
     },
     "G5": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -803,15 +815,15 @@
       "work": [
         "solo"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "run": "wf_b3ccb26b-f5b",
+      "started": "2026-12-13T00:15:53.236Z",
+      "progress": "2026-12-13T00:59:26.485Z",
+      "merged": "3e9808f68da834fe9f5b81a66efac0674d0284aa",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "lane graphics (G2)",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -822,7 +834,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T00:15:53.236Z",
         "cost": null
       },
       "listed": {
@@ -889,7 +901,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A7, G4, G5, W1",
+      "hold": "needs A7, G4, W1",
       "loop": {
         "fix": 0,
         "premise": false,

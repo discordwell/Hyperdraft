@@ -11,11 +11,14 @@ import { art, stage } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { CREDITS } from "./credits.ts";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { hardLine } from "./hard.ts";
+import { game } from "../content/index.ts";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -48,6 +51,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
     // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
+    // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
+    credits: CREDITS,
+    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    hard: hardLine(game.content.economy),
   },
   engine,
   skin: skins,
@@ -56,10 +63,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   slice,
   cues,
   stage,
-  // A card with one play is clicked; a card with a target is dragged onto it; END TURN and every other action clicked.
+  // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone
+  // plays a card); END TURN and every other action clicked.
   gestures: (l, obs) => {
     const a = l.action;
-    if (a.t === "play" && a.target !== null && obs.legal.filter((x) => x.action.t === "play" && x.action.card === a.card).length > 1) return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: `[data-drop="e${a.target}"]` };
+    if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },

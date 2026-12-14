@@ -1,7 +1,3 @@
-// Delve's run on its map (A1, the unit run): docs/yard/delve/mechanic/synthesis.md 12.1's `MapRules`, with the story's
-// spine scenes by row (story synthesis 6.1 and 7). The worked examples are yard/games/stub-map/content/index.ts and
-// yard/games/beast/content/map.ts.
-//
 // 2026-12-10, LN46, the owner: "Show that the side walls are all blocked off and make it visually obvious, kind of,
 // what you're doing." Each act is a layer dug down from the house: a row is a band of depth, a stop a cell beside the
 // tunnels, and the boss waits at the bottom. LN28 (the maintainer): the run layer is the story's own, with the house
@@ -12,40 +8,13 @@
 // every path (12.1). Row 5, the row before the boss, is the bunk alone (12.1), which every path runs through: a row of
 // two or three bunks offered a choice of the same (A1 r1 verifier finding 3; WORDS.md rule 8). The boss stands after it.
 
-import type { ActNo, MapRules, RowScene } from "../../../packages/core/src/index.ts";
-import type { Line as StoryLine } from "../../../packages/lint/src/story/types.ts";
+import type { MapRules } from "../../../packages/core/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { Place } from "../mechanics/types.ts";
 import { MIDPOINT, fightId, fightsOf } from "./fights.ts";
-import { afterTheFight, allOf, beforeTheFight, panelsOf, sceneOf } from "./told.ts";
 
-// ---- the scenes by row -----------------------------------------------------------------------------------------------
-
-/** The rows of the spine (story 6.1): the act's call at its top, the middle fight, the row after it, the bunk's row. */
-const ROW = { call: 0, middle: 3, afterMiddle: 4, late: 5 } as const;
-
-const scene = (id: string, act: ActNo, row: number, lines: readonly StoryLine[], picture = id): RowScene => ({ id, act, row, panels: panelsOf(picture, lines) });
-
-/**
- * Played as the run comes to its row, whatever stop it then takes (core `MapRules.scenes`). Act 1's call is the intro's
- * last picture (client/intro.ts), so its top row has no scene. A midpoint is a fight in the story: its opening plays as
- * the run comes to the middle fight, and what is said after it as the run comes to the next row. The late scene plays
- * as the run comes to the bunk's row, before the boss.
- */
-export const SCENES: readonly RowScene[] = [
-  scene("a2.call", 2, ROW.call, allOf(sceneOf("a2.call"))),
-  scene("a3.call", 3, ROW.call, allOf(sceneOf("a3.call"))),
-  ...([1, 2, 3] as const).flatMap((act) => {
-    const mid = sceneOf(`a${act}.mid`);
-    const late = sceneOf(`a${act}.late`);
-    return [
-      scene(mid.key, act, ROW.middle, beforeTheFight(mid)),
-      scene(`${mid.key}.after`, act, ROW.afterMiddle, afterTheFight(mid), mid.key),
-      scene(late.key, act, ROW.late, allOf(late)),
-    ];
-  }),
-];
+const ROW = { call: 0, middle: 3, late: 5 } as const;
 
 // ---- the plan --------------------------------------------------------------------------------------------------------
 
@@ -96,7 +65,6 @@ export const MAP: MapRules = {
     from: { vein: 2, bunk: 2, bench: 1, door: 1 },
     notTwice: ["vein", "bunk", "bench", "door"],
   },
-  scenes: SCENES,
   // Each act's one harder fight stands on its map at least once, and at most twice.
   counts: { vein: { least: 1, most: 2 } },
 };

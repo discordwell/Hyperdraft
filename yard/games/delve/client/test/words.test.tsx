@@ -1,66 +1,17 @@
-// The words unit's tests (T7 r9, 2026-12-11): the run's introduction is two or three pictured screens of a line or two,
-// each over the art run's picture when it is built; a speaker is named by the telling before speaking; the glossary's
-// words are ones a card says, the tiers named off the module; and no string names the old story, a rule or the
-// workshop. Run from yard/:
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/words.test.tsx
-
-import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { IntroScreen } from "../../../../packages/shell/src/game.ts";
-import { introLine } from "../../../../packages/shell/src/game.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { art } from "../art.tsx";
 import { words } from "../index.tsx";
-import { INTRO } from "../intro.ts";
-import { INTRO_PANELS, panelKey } from "../shape.tsx";
 import { faceLine, opLine } from "../table.tsx";
+import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 
-const ROOT = new URL("../../../../../", import.meta.url);
-const manifest = JSON.parse(readFileSync(new URL("yard/games/delve/game.json", ROOT), "utf8")) as { art: { run: string; style: string } };
-const FINAL_DIR = new URL(`${manifest.art.run}/final/${manifest.art.style}/`, ROOT);
-
-const screens: readonly IntroScreen[] = INTRO.screens ?? [];
-/** Every line of the intro in order, with who says it (null: the telling). */
-const said = screens.flatMap((s) => s.lines.map(introLine));
-
-describe("the run's introduction", () => {
-  it("is two or three pictured screens, each with a line or two", () => {
-    expect(INTRO.screens).toBeDefined();
-    expect(screens.length).toBeGreaterThanOrEqual(2);
-    expect(screens.length).toBeLessThanOrEqual(3);
-    for (const s of screens) expect([1, 2], s.picture).toContain(s.lines.length);
-  });
-
-  it("stands each screen on the story's pictures, in order", () => {
-    expect(screens.map((s) => s.picture)).toEqual(INTRO_PANELS.slice(0, screens.length).map(panelKey));
-  });
-
-  it("draws the art run's picture where it is built, and a stand-in where it is not", () => {
-    const finals = readdirSync(FINAL_DIR);
-    for (const s of screens) {
-      const built = finals.some((f) => f.startsWith(`${s.picture.replaceAll("/", ".")}.`));
-      if (built) expect(art.picture(s.picture), s.picture).not.toBeNull();
-      else expect(art.standIn(s.picture)({ w: 1440, h: 900 }), s.picture).toMatch(/<svg/);
-    }
-  });
-
-  it("says who the player is", () => {
-    expect(said.some((l) => l.text.includes(INTRO.who))).toBe(true);
-  });
-
-  it("names who speaks before they speak, and gives the King his one line", () => {
-    // WORDS.md rule 3: no name before the game has shown it. A speaker's name is the telling's word for them first.
-    said.forEach((l, i) => {
-      if (l.by === null) return;
-      const name = l.by.toLowerCase().replace(/^the /, "");
-      expect(said.slice(0, i).some((e) => e.text.toLowerCase().includes(name)), l.by).toBe(true);
-    });
-    expect(said.filter((l) => l.by !== null).map((l) => l.by)).toEqual(["The King"]);
+describe("new run", () => {
+  it("starts with a choice instead of a story overlay", () => {
+    expect(words.intro).toBeUndefined();
   });
 });
 
@@ -87,13 +38,12 @@ describe("the glossary", () => {
 
 describe("every string a player reads here", () => {
   const strings = [
-    ...said.flatMap((l) => [l.text, l.by ?? ""]),
-    INTRO.who,
-    INTRO.doing,
     ...Object.entries(words.keywords).flat(),
     ...Object.values(words.drawers),
     words.block?.word ?? "",
     words.block?.line ?? "",
+    OPENING_STORY,
+    OPENING_RULE,
   ].filter((s) => s !== "");
 
   const OLD_STORY = [/\bStowe\b/, /\bAldous\b/, /\bsplinter\b/i, /\bsun\b/i, /\bthe well\b/i, /\bHanging House\b/i, /\bthe Salt\b/, /\bNoon Hall\b/, /\bthe Fell\b/, /\bHester\b/, /\bAmos\b/, /\bPip\b/, /\bMaren\b/, /\bvillage\b/i, /\bmother\b/i, /\bslate\b/i, /\bsalt-iron\b/i];

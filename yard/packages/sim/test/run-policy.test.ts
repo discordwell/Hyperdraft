@@ -198,6 +198,55 @@ describe("the shipped table", () => {
     }
   });
 
+  // Her Mark 5's read (2026-12-11): the expert never rested, so it walked into Hard's forced elite and the Act 2 boss at
+  // 1 to 25 HP. A player rests on the day he needs it (BRIEF 5.2): hurt on a day off it rests; whole, it does not.
+  it("rests on a day off when hurt, and not when whole", () => {
+    const rest: Action = { t: "offDuty", what: "rest" };
+    expect(boardObs.legal.some((l) => actionKey(l.action) === actionKey(rest))).toBe(true);
+    const max = boardObs.run.maxHp;
+    for (const hp of [Math.round(max * 0.1), Math.round(max * 0.2), Math.round(max * 0.3)]) {
+      expect(runChoice(noir, withRun(boardObs, { hp }))[0]!.legal.action, `at ${hp} of ${max}`).toEqual(rest);
+    }
+    for (const hp of [max, Math.round(max * 0.8)]) {
+      expect(runChoice(noir, withRun(boardObs, { hp }))[0]!.legal.action, `at ${hp} of ${max}`).not.toEqual(rest);
+    }
+  });
+
+  // Her Mark 5 (the read's defect 2, 2026-12-12): the table weighed healing at 0 and read a relic's heal after a case only
+  // by a `delta`, so Head Start (Fill 2 a fight, no heal after a case) looked free and the expert took it blind, which cost
+  // it about 7 points of Act 2 on Hard. A relic that takes the heal away scores lower than the same relic that does not,
+  // and by more where the heal it takes is larger (3 a case on Hard, 5 on Regular).
+  it("prices the heal after a case a boss relic takes away", () => {
+    const float = "float" as RelicId;
+    const healless = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", float, "passives", "statics"], value: [] }] });
+    const take: LegalAction = { key: actionKey({ t: "takeRelic", relic: float }), action: { t: "takeRelic", relic: float } };
+    const at = (difficulty: "regular" | "hard"): Observation => ({
+      ...boardObs,
+      run: { ...boardObs.run, difficulty },
+      screen: { view: "reward", choice: { choice: "bossRelic", options: [{ relic: float, name: "Head Start", text: "" }] } },
+      legal: [take],
+    });
+    const scoreAt = (game: Game, o: Observation) => dot(RUN_POLICY.weights, runFeatures(game, o).find((f) => f.key === take.key)!.x);
+    const cost = (d: "regular" | "hard") => scoreAt(healless, at(d)) - scoreAt(noir, at(d));
+    expect(cost("hard")).toBeGreaterThan(0);
+    expect(cost("regular")).toBeGreaterThan(cost("hard"));
+  });
+
+  // Her Mark 5 (2026-12-12): five of the ten boss relics (Gin Mill, Smoked Glasses, Retainer, Late Hours, Violin Case)
+  // give an energy a turn, and the table weighed an energy at 0, so each scored exactly nothing and the expert took Head
+  // Start or Lamp Pin over them. The fit never labels a boss relic (no fight is left in the act it is chosen in), so the
+  // table prices an energy, and a spend, as it prices a card's cost of one.
+  it("prices an energy a turn, and a spend, as a card's cost of one", () => {
+    const glasses = "smoked_glasses" as RelicId;
+    const nothing = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", glasses, "passives", "statics"], value: [] }] });
+    const take: LegalAction = { key: actionKey({ t: "takeRelic", relic: glasses }), action: { t: "takeRelic", relic: glasses } };
+    const obs: Observation = { ...boardObs, screen: { view: "reward", choice: { choice: "bossRelic", options: [{ relic: glasses, name: "Smoked Glasses", text: "" }] } }, legal: [take] };
+    const scoreIn = (game: Game) => dot(RUN_POLICY.weights, runFeatures(game, obs).find((f) => f.key === take.key)!.x);
+    expect(scoreIn(noir)).toBeGreaterThan(scoreIn(nothing));
+    expect(RUN_POLICY.weights["energy"]).toBeCloseTo(-RUN_POLICY.weights["cost"]!, 6);
+    expect(RUN_POLICY.weights["spend"]).toBeCloseTo(-RUN_POLICY.weights["cost"]!, 6);
+  });
+
   it("reads an elite's risk from the census's elite fights: a fight that cannot kill at full HP can at a low one", () => {
     expect(RUN_POLICY.rates.loss?.["elite"]?.length).toBeGreaterThan(0);
     expect(eliteRisk(70, RUN_POLICY.rates).death).toBe(0);
@@ -298,6 +347,11 @@ describe("sim:fit", () => {
     const c = noir.content.cases[(anyLead.target as { case: string }).case as keyof typeof noir.content.cases]!;
     const hp = (slots: readonly { enemy: string }[]) => slots.reduce((a, e) => a + noir.content.enemies[e.enemy as keyof typeof noir.content.enemies]!.hp, 0);
     expect(caseHp(noir, anyLead.id, null)).toBe(hp(c.enemies) + c.waves.reduce((a, w) => a + hp(w.enemies), 0));
+    const enemies = Object.fromEntries(Object.values(noir.content.enemies).map(enemy => [enemy.id, { ...enemy, hardBaseHp: 2 * enemy.hp }]));
+    const tuned = { ...noir, content: { ...noir.content, enemies } };
+    const regular = caseHp(noir, anyLead.id, null);
+    expect(caseHp(tuned, anyLead.id, null, "regular")).toBe(regular);
+    expect(caseHp(tuned, anyLead.id, null, "hard")).toBe(2 * regular);
   });
 
   it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {

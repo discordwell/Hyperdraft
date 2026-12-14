@@ -1,0 +1,795 @@
+{
+ "unit": "rails",
+ "written": "2026-12-13",
+ "rows": [
+  {
+   "id": "rails-1",
+   "name": "Last Train Home, Ashborne Games' 2023 strategy game of a legion's armoured train",
+   "kind": "name",
+   "owner": "a video game (Last Train Home)",
+   "match": [
+    "last train home"
+   ],
+   "instead": "a run home named in the game's own words",
+   "why": "The title holds the run's own words 'last train', so a title or line ending 'last train home' names this game. [read: docs/yard/last-train/research/rails.md R1, R2]"
+  },
+  {
+   "id": "rails-2",
+   "name": "Crew assigned by role to the locomotive and its specialised cars, cars upgraded against the cold, and a hunter that strikes a train standing still",
+   "kind": "mechanic",
+   "owner": "a video game (Last Train Home)",
+   "match": [],
+   "instead": "carriages that hold cards, not crew; a reason to keep moving of the game's own making",
+   "why": "Last Train Home's defining loop as its Wikipedia article states it. [read: docs/yard/last-train/research/rails.md R2]"
+  },
+  {
+   "id": "rails-3",
+   "name": "The Final Station, a 2016 side-scrolling train game",
+   "kind": "name",
+   "owner": "a video game (The Final Station)",
+   "match": [
+    "the final station"
+   ],
+   "instead": "a last stop named in the game's own words",
+   "why": "The game's title, a phrase a train game's last act could reach for. [read: docs/yard/last-train/research/rails.md R3, R4]"
+  },
+  {
+   "id": "rails-4",
+   "name": "Survivors fed and healed aboard between stations, and a hidden code to find at each station before the train will move",
+   "kind": "mechanic",
+   "owner": "a video game (The Final Station)",
+   "match": [],
+   "instead": "passengers and stops of the game's own rules",
+   "why": "The Final Station's two halves as Wikipedia states them. [read: docs/yard/last-train/research/rails.md R4]"
+  },
+  {
+   "id": "rails-5",
+   "name": "Choo-Choo Charles, Two Star Games' 2022 horror game",
+   "kind": "name",
+   "owner": "a video game (Choo-Choo Charles)",
+   "match": [
+    "choo-choo charles"
+   ],
+   "instead": "a rival train with a name of the game's own",
+   "why": "The game's title; 'choo-choo' with a first name is the shape a train pun reaches for. [read: docs/yard/last-train/research/rails.md R5, R6]"
+  },
+  {
+   "id": "rails-6",
+   "name": "Charles, the spider-train: a locomotive with a face and spider legs that hunts the player's train",
+   "kind": "look",
+   "owner": "a video game (Choo-Choo Charles)",
+   "match": [],
+   "look": "a train with a monster's face and spider legs, hunting another train",
+   "instead": "a rival that is a train, with no legs and no face",
+   "why": "The game's foe and its whole premise; its maker drew it from Thomas & Friends horror. Checked by eye, as no word marks it. [read: docs/yard/last-train/research/rails.md R6]"
+  },
+  {
+   "id": "rails-7",
+   "name": "Unrailed!, Indoor Astronaut's co-op track-building game",
+   "kind": "name",
+   "owner": "a video game (Unrailed!)",
+   "match": [
+    "unrailed"
+   ],
+   "instead": "",
+   "why": "The game's title. [read: docs/yard/last-train/research/rails.md R7, R8]"
+  },
+  {
+   "id": "rails-8",
+   "name": "Track crafted from gathered wood and iron and laid by hand ahead of a train that never stops",
+   "kind": "mechanic",
+   "owner": "a video game (Unrailed!)",
+   "match": [],
+   "instead": "a way ahead that changes by the game's own rules, not track the player lays",
+   "why": "Unrailed!'s defining rule, as its store page and Wikipedia state it. [read: docs/yard/last-train/research/rails.md R7, R8]"
+  },
+  {
+   "id": "rails-9",
+   "name": "Sunless Skies, Failbetter Games' Gothic locomotive role-playing game",
+   "kind": "name",
+   "owner": "a video game (Sunless Skies: Sovereign Edition)",
+   "match": [
+    "sunless skies"
+   ],
+   "instead": "",
+   "why": "The game's title. [read: docs/yard/last-train/research/rails.md R9, R10]"
+  },
+  {
+   "id": "rails-10",
+   "name": "A steam locomotive captained through a Gothic heaven, balancing fuel, supplies and the crew's terror, with souls among its cargo",
+   "kind": "mechanic",
+   "owner": "a video game (Sunless Skies: Sovereign Edition)",
+   "match": [],
+   "instead": "the damned as passengers in a Western and industrial Hell, not cargo in Victorian space",
+   "why": "Sunless Skies' premise as its store page states it; a Hell train carrying souls is its nearest neighbour. [read: docs/yard/last-train/research/rails.md R9]"
+  },
+  {
+   "id": "rails-11",
+   "name": "The High Wilderness and Fallen London, Sunless Skies' heaven and its setting's city",
+   "kind": "place",
+   "owner": "a video game (Sunless Skies: Sovereign Edition)",
+   "match": [
+    "high wilderness",
+    "fallen london"
+   ],
+   "instead": "places named in the game's own words",
+   "why": "Its places as its store page and Wikipedia name them. [read: docs/yard/last-train/research/rails.md R9, R10]"
+  },
+  {
+   "id": "rails-12",
+   "name": "FTL: Faster Than Light, Subset Games' 2012 ship roguelike",
+   "kind": "name",
+   "owner": "a video game (FTL: Faster Than Light)",
+   "match": [
+    "ftl: faster than light"
+   ],
+   "instead": "",
+   "why": "The game's title; 'faster than light' alone is an ordinary phrase and is left out. [read: docs/yard/last-train/research/rails.md R15, R16]"
+  },
+  {
+   "id": "rails-13",
+   "name": "A ship of rooms whose systems the foe hits room by room with aimed weapons and boarders, fleeing a fleet that takes the map behind it",
+   "kind": "mechanic",
+   "owner": "a video game (FTL: Faster Than Light)",
+   "match": [],
+   "instead": "carriages in a line, acting in order, hit by place; no room power, crew pathing or fleet map",
+   "why": "FTL's defining fight and run as its wiki and Wikipedia state them. [read: docs/yard/last-train/research/rails.md R16, R17, R18, R23]"
+  },
+  {
+   "id": "rails-14",
+   "name": "The Rebel Flagship, FTL's three-stage final boss",
+   "kind": "character",
+   "owner": "a video game (FTL: Faster Than Light)",
+   "match": [
+    "rebel flagship"
+   ],
+   "instead": "a boss of the game's own, named in its words",
+   "why": "The boss's name; its part lost each stage is FTL's own staging. [read: docs/yard/last-train/research/rails.md R22]"
+  },
+  {
+   "id": "rails-15",
+   "name": "Colt Express, Ludonaute's 2014 train-robbery board game",
+   "kind": "name",
+   "owner": "a board game (Colt Express)",
+   "match": [
+    "colt express"
+   ],
+   "instead": "",
+   "why": "The game's title, an 'Express' title in the Western mode a boss name could echo. [read: docs/yard/last-train/research/rails.md R14]"
+  },
+  {
+   "id": "rails-16",
+   "name": "Bandits programme actions into a shared pile, then resolve them in order on a train of cars with roofs, with a Marshal who moves",
+   "kind": "mechanic",
+   "owner": "a board game (Colt Express)",
+   "match": [],
+   "instead": "the player runs the train; no programmed action pile, no roof-and-inside layers, no Marshal",
+   "why": "Colt Express's defining rule as Wikipedia states it. [read: docs/yard/last-train/research/rails.md R14]"
+  },
+  {
+   "id": "rails-17",
+   "name": "Metro Exodus, 4A Games' 2019 shooter",
+   "kind": "name",
+   "owner": "a video game (Metro Exodus)",
+   "match": [
+    "metro exodus"
+   ],
+   "instead": "",
+   "why": "The game's title. [read: docs/yard/last-train/research/rails.md R12, R13]"
+  },
+  {
+   "id": "rails-18",
+   "name": "The Aurora, Metro Exodus's armoured steam locomotive and moving home",
+   "kind": "name",
+   "owner": "a video game (Metro Exodus)",
+   "match": [],
+   "look": "an armoured steam locomotive named Aurora carrying its crew home across a wasteland",
+   "instead": "a locomotive named in the game's own words",
+   "why": "The train's name is a common word, so the row is checked by eye. [read: docs/yard/last-train/research/rails.md R12, R13]"
+  },
+  {
+   "id": "rails-19",
+   "name": "Ticket to Ride, Alan R. Moon's route-building board game",
+   "kind": "name",
+   "owner": "a board game (Ticket to Ride)",
+   "match": [
+    "ticket to ride"
+   ],
+   "instead": "",
+   "why": "The world's best-selling train game by its article; the title is also a 1965 Beatles song's, which this row covers too. [read: docs/yard/last-train/research/rails.md R51]"
+  },
+  {
+   "id": "rails-20",
+   "name": "Into the Breach, Subset Games' 2018 tactics game",
+   "kind": "name",
+   "owner": "a video game (Into the Breach)",
+   "match": [],
+   "look": "'Into the Breach' as the title of a mode, a card or a fight",
+   "instead": "",
+   "why": "The title is a common idiom, so the row is checked by eye. [read: docs/yard/last-train/research/rails.md R24, R25]"
+  },
+  {
+   "id": "rails-21",
+   "name": "Every enemy attack telegraphed on a grid a turn ahead, with civilian buildings powering the player's mechs",
+   "kind": "mechanic",
+   "owner": "a video game (Into the Breach)",
+   "match": [],
+   "instead": "a telegraph of the game's own, aimed at carriages by place",
+   "why": "Into the Breach's defining rule; its makers say the telegraphs also kept battles short. [read: docs/yard/last-train/research/rails.md R24, R25, R27]"
+  },
+  {
+   "id": "rails-22",
+   "name": "Marvel Snap, Second Dinner's card game",
+   "kind": "name",
+   "owner": "a video game (MARVEL SNAP)",
+   "match": [
+    "marvel snap"
+   ],
+   "instead": "",
+   "why": "The game's title. [read: docs/yard/last-train/research/rails.md R28, R29]"
+  },
+  {
+   "id": "rails-23",
+   "name": "Three random locations, revealed one on each of the first three turns, each with a rule",
+   "kind": "mechanic",
+   "owner": "a video game (MARVEL SNAP)",
+   "match": [],
+   "instead": "a way ahead that changes by the game's own clock and rules",
+   "why": "Marvel Snap's defining board as its wiki and Wikipedia state it. [read: docs/yard/last-train/research/rails.md R29, R30]"
+  },
+  {
+   "id": "rails-24",
+   "name": "Red Dead Redemption 2, Rockstar Games' 2018 Western",
+   "kind": "name",
+   "owner": "a video game (Red Dead Redemption 2)",
+   "match": [
+    "red dead redemption 2"
+   ],
+   "instead": "",
+   "why": "The game's title; its train robberies are the nearest game staging of riders beside a train. [read: docs/yard/last-train/research/rails.md R37, R38]"
+  },
+  {
+   "id": "rails-25",
+   "name": "Mortal Engines, Philip Reeve's 2001 novel and its quartet",
+   "kind": "name",
+   "owner": "a book (Mortal Engines, Philip Reeve)",
+   "match": [
+    "mortal engines"
+   ],
+   "instead": "a moving city named in the game's own words",
+   "why": "The novel's title; its traction cities are the nearest work to a moving industrial city. [read: docs/yard/last-train/research/rails.md R43, R62]"
+  },
+  {
+   "id": "rails-26",
+   "name": "Traction City and Municipal Darwinism, Mortal Engines' words for cities on wheels that eat smaller towns",
+   "kind": "phrase",
+   "owner": "a book (Mortal Engines, Philip Reeve)",
+   "match": [
+    "traction city",
+    "traction cities",
+    "municipal darwinism"
+   ],
+   "instead": "a moving city of the game's own, by the game's own words",
+   "why": "The novel's coinages. [read: docs/yard/last-train/research/rails.md R43]"
+  },
+  {
+   "id": "rails-27",
+   "name": "Howl's Moving Castle, Diana Wynne Jones' 1986 novel, filmed in 2004",
+   "kind": "name",
+   "owner": "a book (Howl's Moving Castle, Diana Wynne Jones)",
+   "match": [
+    "howl's moving castle"
+   ],
+   "instead": "",
+   "why": "The novel's title. [read: docs/yard/last-train/research/rails.md R44, R62]"
+  },
+  {
+   "id": "rails-28",
+   "name": "Calcifer, the fire demon in the hearth who moves Howl's castle",
+   "kind": "character",
+   "owner": "a book (Howl's Moving Castle, Diana Wynne Jones)",
+   "match": [
+    "calcifer"
+   ],
+   "instead": "a firebox or boiler of the game's own, not a fire demon who powers a moving house",
+   "why": "A living fire that powers a moving building is the image a boiler with a spirit in it would echo. [read: docs/yard/last-train/research/rails.md R44]"
+  },
+  {
+   "id": "rails-29",
+   "name": "Mad Max: Fury Road, George Miller's 2015 film, the fourth of the Mad Max franchise",
+   "kind": "name",
+   "owner": "a film (Mad Max: Fury Road, 2015)",
+   "match": [
+    "fury road",
+    "mad max"
+   ],
+   "instead": "",
+   "why": "The film's and the franchise's titles. [read: docs/yard/last-train/research/rails.md R39]"
+  },
+  {
+   "id": "rails-30",
+   "name": "The War Rig, the film's armoured tanker truck",
+   "kind": "name",
+   "owner": "a film (Mad Max: Fury Road, 2015)",
+   "match": [
+    "war rig"
+   ],
+   "instead": "an armoured vehicle named in the game's own words",
+   "why": "The film's most prominent vehicle by name. [read: docs/yard/last-train/research/rails.md R39]"
+  },
+  {
+   "id": "rails-31",
+   "name": "Immortan Joe and his War Boys",
+   "kind": "character",
+   "owner": "a film (Mad Max: Fury Road, 2015)",
+   "match": [
+    "immortan joe",
+    "war boys",
+    "war boy"
+   ],
+   "instead": "pursuers of the game's own",
+   "why": "The film's warlord and his army by name. [read: docs/yard/last-train/research/rails.md R39]"
+  },
+  {
+   "id": "rails-32",
+   "name": "Snowpiercer, Bong Joon Ho's 2013 film",
+   "kind": "name",
+   "owner": "a film (Snowpiercer, 2013)",
+   "match": [
+    "snowpiercer"
+   ],
+   "instead": "",
+   "why": "The film's title and its train's name. [read: docs/yard/last-train/research/rails.md R45]"
+  },
+  {
+   "id": "rails-33",
+   "name": "A train circling a frozen world for ever, its passengers ranked from the tail to the engine, and a revolt that fights forward car by car",
+   "kind": "mechanic",
+   "owner": "a film (Snowpiercer, 2013)",
+   "match": [],
+   "instead": "carriage order that means acting order, not class",
+   "why": "The film's premise; a train game ordering carriages front to back could read as it. [read: docs/yard/last-train/research/rails.md R45]"
+  },
+  {
+   "id": "rails-34",
+   "name": "Le Transperceneige, the French graphic novel Snowpiercer adapts",
+   "kind": "name",
+   "owner": "a book (Le Transperceneige, Jacques Lob)",
+   "match": [
+    "transperceneige"
+   ],
+   "instead": "",
+   "why": "The source work's title. [read: docs/yard/last-train/research/rails.md R45]"
+  },
+  {
+   "id": "rails-35",
+   "name": "Train to Busan, Yeon Sang-ho's 2016 film",
+   "kind": "name",
+   "owner": "a film (Train to Busan, 2016)",
+   "match": [
+    "train to busan"
+   ],
+   "instead": "",
+   "why": "The film's title; its survivors hold carriage doors against the infected, carriage by carriage. [read: docs/yard/last-train/research/rails.md R46]"
+  },
+  {
+   "id": "rails-36",
+   "name": "Thomas & Friends and Thomas the Tank Engine",
+   "kind": "name",
+   "owner": "a television series (Thomas & Friends)",
+   "match": [
+    "thomas the tank engine",
+    "thomas & friends"
+   ],
+   "instead": "",
+   "why": "The series' title and its hero. [read: docs/yard/last-train/research/rails.md R47]"
+  },
+  {
+   "id": "rails-37",
+   "name": "A steam engine with a human face on the front of its smokebox",
+   "kind": "look",
+   "owner": "a television series (Thomas & Friends)",
+   "match": [],
+   "look": "a locomotive whose front is a moulded human face",
+   "instead": "a locomotive whose front is a locomotive's, or a face of the game's own design",
+   "why": "The anthropomorphic engines are the series' and its books' defining image; Choo-Choo Charles was built on it. Checked by eye. [read: docs/yard/last-train/research/rails.md R47, R6]"
+  },
+  {
+   "id": "rails-38",
+   "name": "The Railway Series and its Island of Sodor",
+   "kind": "name",
+   "owner": "a book (The Railway Series, Wilbert Awdry)",
+   "match": [
+    "the railway series",
+    "island of sodor"
+   ],
+   "instead": "",
+   "why": "The books' title and their island. [read: docs/yard/last-train/research/rails.md R47, R62]"
+  },
+  {
+   "id": "rails-39",
+   "name": "The Polar Express, Chris Van Allsburg's 1985 picture book, filmed in 2004",
+   "kind": "name",
+   "owner": "a book (The Polar Express, Chris Van Allsburg)",
+   "match": [
+    "polar express"
+   ],
+   "instead": "",
+   "why": "The book's title, an 'Express' a train pun could echo. [read: docs/yard/last-train/research/rails.md R62]"
+  },
+  {
+   "id": "rails-40",
+   "name": "The Hogwarts Express and Platform 9¾, Harry Potter's school train",
+   "kind": "name",
+   "owner": "a book (Harry Potter, J. K. Rowling)",
+   "match": [
+    "hogwarts express",
+    "platform 9¾",
+    "platform nine and three quarters"
+   ],
+   "instead": "",
+   "why": "The series' train and platform by name. [read: docs/yard/last-train/research/rails.md R48]"
+  },
+  {
+   "id": "rails-41",
+   "name": "Galaxy Express 999, Leiji Matsumoto's manga of a space train",
+   "kind": "name",
+   "owner": "a book (Galaxy Express 999, Leiji Matsumoto)",
+   "match": [
+    "galaxy express 999",
+    "galaxy express"
+   ],
+   "instead": "",
+   "why": "The manga's title and its train's name. [read: docs/yard/last-train/research/rails.md R49]"
+  },
+  {
+   "id": "rails-42",
+   "name": "Hell on Wheels, AMC's 2011 to 2016 railroad Western",
+   "kind": "name",
+   "owner": "a television series (Hell on Wheels)",
+   "match": [
+    "hell on wheels"
+   ],
+   "instead": "the phrase may stand for the 1860s railhead camps it first named, chosen knowingly; as a title, boss or mode it reads as the series",
+   "why": "The series took the 1860s name for the camps that followed the railroad's builders; in a Hell train game the phrase points at the series first. [read: docs/yard/last-train/research/rails.md R50, R62]"
+  },
+  {
+   "id": "rails-43",
+   "name": "Charlie the Choo-Choo, Stephen King's 2016 book as Beryl Evans, from The Dark Tower",
+   "kind": "name",
+   "owner": "a book (Charlie the Choo-Choo, Stephen King)",
+   "match": [
+    "charlie the choo-choo"
+   ],
+   "instead": "",
+   "why": "The book's title, a creepy children's train. [read: docs/yard/last-train/research/rails.md R62, R6]"
+  },
+  {
+   "id": "rails-44",
+   "name": "Von Ryan's Express, the 1965 film of prisoners who hijack a freight train",
+   "kind": "name",
+   "owner": "a film (Von Ryan's Express, 1965)",
+   "match": [
+    "von ryan's express"
+   ],
+   "instead": "",
+   "why": "The film's title; a stolen train run to freedom is its plot. [read: docs/yard/last-train/research/rails.md R62]"
+  },
+  {
+   "id": "rails-45",
+   "name": "Murder on the Orient Express, Agatha Christie's 1934 novel",
+   "kind": "name",
+   "owner": "a book (Murder on the Orient Express, Agatha Christie)",
+   "match": [
+    "murder on the orient express"
+   ],
+   "instead": "",
+   "why": "The novel's title; the train service it is set on ran from 1883 to 2009 and is left out as history. [read: docs/yard/last-train/research/rails.md R53, R62]"
+  },
+  {
+   "id": "rails-46",
+   "name": "A minion that steals the rarest card from the draw pile and returns it to the hand when it dies (Bronze Orb's Stasis)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a carriage taken and given back by the game's own rule",
+   "why": "The reference game's own take-and-return rule, the nearest to a rival that steals a carriage. [read: docs/yard/last-train/research/rails.md R36]"
+  },
+  {
+   "id": "rails-47",
+   "name": "A thief that steals gold with each attack, flees after it defends, and returns the gold if killed first (Looter's Thievery)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a thief with a clock of the game's own",
+   "why": "The reference game's own steal-and-escape rule. [read: docs/yard/last-train/research/rails.md R34]"
+  },
+  {
+   "id": "rails-48",
+   "name": "Outposts that must be destroyed before the player or other bases can be attacked; destroyed bases go to the discard pile",
+   "kind": "mechanic",
+   "owner": "a board game (Star Realms)",
+   "match": [],
+   "instead": "a carriage rule of the game's own if a foe must break one carriage first",
+   "why": "Star Realms' defining base rule. [read: docs/yard/last-train/research/rails.md R31]"
+  },
+  {
+   "id": "rails-49",
+   "name": "Crazy Train, Ozzy Osbourne's 1980 single",
+   "kind": "name",
+   "owner": "a song (Crazy Train, Ozzy Osbourne)",
+   "match": [
+    "crazy train"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-50",
+   "name": "Last Train to Clarksville, the Monkees' 1966 single",
+   "kind": "name",
+   "owner": "a song (Last Train to Clarksville, the Monkees)",
+   "match": [
+    "last train to clarksville"
+   ],
+   "instead": "",
+   "why": "A train song title that holds the run's own words 'last train'. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-51",
+   "name": "Midnight Train to Georgia, first recorded under that title by Cissy Houston (1973), Gladys Knight & the Pips' hit",
+   "kind": "name",
+   "owner": "a song (Midnight Train to Georgia, Cissy Houston)",
+   "match": [
+    "midnight train to georgia"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52, R63]"
+  },
+  {
+   "id": "rails-52",
+   "name": "Love Train, the O'Jays' 1972 song",
+   "kind": "name",
+   "owner": "a song (Love Train, the O'Jays)",
+   "match": [
+    "love train"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-53",
+   "name": "Peace Train, Cat Stevens' 1971 song",
+   "kind": "name",
+   "owner": "a song (Peace Train, Cat Stevens)",
+   "match": [
+    "peace train"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-54",
+   "name": "Chattanooga Choo Choo, Glenn Miller and His Orchestra's 1941 recording",
+   "kind": "name",
+   "owner": "a song (Chattanooga Choo Choo, Glenn Miller and His Orchestra)",
+   "match": [
+    "chattanooga choo choo"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-55",
+   "name": "Long Train Runnin', the Doobie Brothers' 1973 song",
+   "kind": "name",
+   "owner": "a song (Long Train Runnin', the Doobie Brothers)",
+   "match": [
+    "long train runnin",
+    "long train running"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-56",
+   "name": "Long Black Train, Josh Turner's 2003 song",
+   "kind": "name",
+   "owner": "a song (Long Black Train, Josh Turner)",
+   "match": [
+    "long black train"
+   ],
+   "instead": "",
+   "why": "A train song title a dark train's name would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-57",
+   "name": "Mystery Train, Junior Parker's 1953 song",
+   "kind": "name",
+   "owner": "a song (Mystery Train, Junior Parker)",
+   "match": [
+    "mystery train"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-58",
+   "name": "The Train Kept A-Rollin', first recorded by Tiny Bradshaw in 1951",
+   "kind": "name",
+   "owner": "a song (The Train Kept A-Rollin', Tiny Bradshaw)",
+   "match": [
+    "train kept a-rollin'"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-59",
+   "name": "Downbound Train, Bruce Springsteen's 1984 song",
+   "kind": "name",
+   "owner": "a song (Downbound Train, Bruce Springsteen)",
+   "match": [
+    "downbound train"
+   ],
+   "instead": "",
+   "why": "A train song title a train bound down to Hell would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-60",
+   "name": "Locomotive Breath, Jethro Tull's 1971 song",
+   "kind": "name",
+   "owner": "a song (Locomotive Breath, Jethro Tull)",
+   "match": [
+    "locomotive breath"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-61",
+   "name": "Trans-Europe Express, Kraftwerk's 1977 song",
+   "kind": "name",
+   "owner": "a song (Trans-Europe Express, Kraftwerk)",
+   "match": [
+    "trans-europe express"
+   ],
+   "instead": "",
+   "why": "An 'Express' song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52]"
+  },
+  {
+   "id": "rails-62",
+   "name": "The Loco-Motion, first released by Little Eva in 1962",
+   "kind": "name",
+   "owner": "a song (The Loco-Motion, Little Eva)",
+   "match": [
+    "the loco-motion"
+   ],
+   "instead": "",
+   "why": "A train song title a pun would echo; 'locomotion' alone is an ordinary word and is left out. [read: docs/yard/last-train/research/rails.md R52, R63]"
+  },
+  {
+   "id": "rails-63",
+   "name": "Midnight Express, Alan Parker's 1978 prison film",
+   "kind": "name",
+   "owner": "a film (Midnight Express, 1978)",
+   "match": [
+    "midnight express"
+   ],
+   "instead": "",
+   "why": "An 'Express' title; by the film's article, its title is prison slang for an escape attempt. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-64",
+   "name": "Pineapple Express, the 2008 comedy",
+   "kind": "name",
+   "owner": "a film (Pineapple Express, 2008)",
+   "match": [
+    "pineapple express"
+   ],
+   "instead": "",
+   "why": "An 'Express' film title a pun would echo. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-65",
+   "name": "Strangers on a Train, Hitchcock's 1951 film of Highsmith's novel",
+   "kind": "name",
+   "owner": "a film (Strangers on a Train, 1951)",
+   "match": [
+    "strangers on a train"
+   ],
+   "instead": "",
+   "why": "A train film title a pun would echo. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-66",
+   "name": "Silver Streak, the 1976 train thriller comedy",
+   "kind": "name",
+   "owner": "a film (Silver Streak, 1976)",
+   "match": [
+    "silver streak"
+   ],
+   "instead": "",
+   "why": "A train film title. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-67",
+   "name": "The Taking of Pelham One Two Three, the 1974 subway hijack film",
+   "kind": "name",
+   "owner": "a film (The Taking of Pelham One Two Three, 1974)",
+   "match": [
+    "taking of pelham",
+    "pelham one two three",
+    "pelham 1 2 3"
+   ],
+   "instead": "",
+   "why": "A train hijack film title. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-68",
+   "name": "3:10 to Yuma, the 1957 Western",
+   "kind": "name",
+   "owner": "a film (3:10 to Yuma, 1957)",
+   "match": [
+    "3:10 to yuma"
+   ],
+   "instead": "",
+   "why": "A Western train title a timetable pun would echo. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-69",
+   "name": "Last Train from Gun Hill, the 1959 Western",
+   "kind": "name",
+   "owner": "a film (Last Train from Gun Hill, 1959)",
+   "match": [
+    "last train from gun hill"
+   ],
+   "instead": "",
+   "why": "A Western train title that holds the run's own words 'last train'. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-70",
+   "name": "Horror Express, the 1972 Trans-Siberian horror film",
+   "kind": "name",
+   "owner": "a film (Horror Express, 1972)",
+   "match": [
+    "horror express"
+   ],
+   "instead": "",
+   "why": "An 'Express' horror title a Hell train's name would echo. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-71",
+   "name": "Night Train to Munich, Carol Reed's 1940 thriller",
+   "kind": "name",
+   "owner": "a film (Night Train to Munich, 1940)",
+   "match": [
+    "night train to munich"
+   ],
+   "instead": "",
+   "why": "A train film title. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-72",
+   "name": "Soul Train, the 1971 to 2006 music television show",
+   "kind": "name",
+   "owner": "a television series (Soul Train)",
+   "match": [
+    "soul train"
+   ],
+   "instead": "",
+   "why": "A train title a damned-souls pun would reach for first. [read: docs/yard/last-train/research/rails.md R53]"
+  },
+  {
+   "id": "rails-73",
+   "name": "Hell Train, Christopher Fowler's novel; a 1985 French film shares the title",
+   "kind": "name",
+   "owner": "a book (Hell Train, Christopher Fowler)",
+   "match": [
+    "hell train"
+   ],
+   "instead": "",
+   "why": "A Hell train title held by a novel and a film; the row names the novel, and a hit means either. [read: docs/yard/last-train/research/rails.md R54]"
+  }
+ ]
+}

@@ -57,10 +57,11 @@ describe("the story's names", () => {
 });
 
 describe("the hook's home", () => {
-  it("is the manifest, beside the title, as one sentence", () => {
+  // The owner's hook (2026-12-13, through Codex) is two sentences, the second ending on a quoted title.
+  it("is the manifest, beside the title, in whole sentences", () => {
     const m = readManifest("beast");
     expect(m.title).toBe(manifest.title);
-    expect(m.hook).toMatch(/^[A-Z][^.]*\.$/);
+    expect(m.hook).toMatch(/^[A-Z].*[.!?][”"]?$/);
   });
 });
 
@@ -208,5 +209,70 @@ describe("the plan's rows", () => {
   it("says the plan's kinds in plain words of the game's own", () => {
     const key = (story.strings ?? []).filter((s) => s.path.startsWith("plan/key/")).map((s) => s.text);
     expect(key).toEqual(["Fight", "Hard fight", "Unknown", "Stores", "Rest", "Shop", "Boss"]);
+  });
+});
+
+// Round 5 (LN196, LN197, LN198; the owner, 2026-12-12): the game's last boss is SCP-3125 from the SCP Wiki, fought at
+// the gate and finished on the Beast's video. The Porter stays the villain, and Act 1 stays as it was built.
+describe("the last boss", () => {
+  const at = (s: (typeof story.scenes)[number]) => s.act * 100 + s.day;
+  const lastAct = Math.max(...story.scenes.map((s) => s.act));
+  const last = story.spine.bosses.find((b) => b.act === lastAct)!;
+  const fight = story.scenes.find((s) => s.key === last.scene)!;
+  const ending = story.scenes.find((s) => s.slot === "ending")!;
+  const touches = (s: (typeof story.scenes)[number]) =>
+    (s.meets ?? []).some((m) => m.person === last.boss) || (s.names?.people ?? []).includes(last.boss) || linesOf(s).some((l) => l.by === last.boss);
+  const hints = (s: (typeof story.scenes)[number]) => linesOf(s).filter((l) => l.hint !== undefined).length + (s.drawn ?? []).length;
+
+  // LN192, LN198: the Porter is still the villain behind every act, and he is still at the gate in the last fight.
+  it("is not the villain, who still holds the gate in its fight", () => {
+    expect(last.boss).not.toBe(story.spine.villain);
+    expect(story.cast.find((p) => p.id === last.boss)?.role).toBe("boss");
+    expect(linesOf(fight).some((l) => l.by === story.spine.villain)).toBe(true);
+    expect(fight.close?.text).toMatch(/\bPorter\b/);
+  });
+
+  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight.
+  it("has its page read by the keeper before the fight, on a scene every run sees", () => {
+    const met = story.scenes.filter((s) => (s.meets ?? []).some((m) => m.person === last.boss && m.by === "keeper"));
+    expect(met).toHaveLength(1);
+    expect(met[0]!.group).toBeUndefined();
+    expect(["late", "office", "midpoint"]).toContain(met[0]!.slot);
+    expect(at(met[0]!)).toBeLessThan(at(fight));
+  });
+
+  // LN198: "Act 1's villain and outline stay", and Act 2 only leads up to it.
+  it("is named by no scene before the last act, and Act 1 holds no hint of it", () => {
+    expect(story.scenes.filter((s) => s.act < lastAct && touches(s)).map((s) => s.key)).toEqual([]);
+    expect(story.scenes.filter((s) => s.act === 1 && hints(s) > 0).map((s) => s.key)).toEqual([]);
+    expect(story.scenes.filter((s) => s.act === 2).reduce((n, s) => n + hints(s), 0)).toBeGreaterThan(0);
+  });
+
+  // LN194: whatever the mechanic becomes, a thing that is beaten goes into a box. The last boss too.
+  it("goes into a box when it is beaten", () => {
+    expect(fight.close?.text).toMatch(/\bcage\b/);
+    expect(linesOf(ending).some((l) => l.by === "player" && /\bshut it in\b/.test(l.text))).toBe(true);
+  });
+
+  // LN197: "you basically overwhelm it by ... putting it on video and that's the ending. I mean you have to beat it".
+  // So the fight comes first, the video opens the ending, and round 4's ending follows it to its last word.
+  it("is put on video at the head of the ending, which still ends on the count", () => {
+    const lines = linesOf(ending);
+    const video = lines.findIndex((l) => l.by === "player" && /\bEverybody\b/.test(l.text) && /at once/.test(l.text));
+    const plea = lines.findIndex((l) => l.by === last.boss);
+    const gate = lines.findIndex((l) => /\bgate's shut\b/.test(l.text));
+    expect(video).toBe(0);
+    expect(plea).toBeGreaterThan(video);
+    expect(gate).toBeGreaterThan(plea);
+    expect(lines.at(-1)?.text).toBe("Day one.");
+    expect(at(ending)).toBeGreaterThan(at(fight));
+  });
+
+  // LN12 (2), LN198: the one entry the game takes is credited by its id, its title, its author, the wiki and the licence.
+  it("is credited in the bible's strings", () => {
+    const credit = (story.strings ?? []).filter((s) => s.path.startsWith("credits/entries/"));
+    expect(credit).toHaveLength(1);
+    for (const part of ["SCP-3125", "The Escapee", "qntm", "the SCP Wiki", "CC BY-SA 3.0"]) expect(credit[0]!.text, part).toContain(part);
+    expect(credit[0]!.story).toBe(false);
   });
 });

@@ -1,0 +1,195 @@
+// A gate's long measures run as a job, and say where they are (harness unit HW, gap 2). The second game's A3 gate stood
+// nine hours on 2026-12-13: a gate check made its growth measure in line, inside `pnpm yard advance`, its last chunk
+// held five hours in one decision of the measuring player, and nothing told the session. Now advance starts the
+// measures a stage's gate reads as a job in its lane and returns at once, saying what it waits on; STATUS.md, `yard
+// status` and `yard wait` say where each measure stands; a chunk a tool names stuck ends the wait with the command that
+// plays it alone; and a measure stopped past its hard bound halts the run naming that chunk, with no round spent. On a
+// scratch repository with a bare remote, the dry run's stub session, the real `yard job`, and a stand-in measure that
+// writes the progress file the lab tools write (run/progress.ts).
+
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { gateSpecOf } from "../../cmd/advance.ts";
+import { measuresOf } from "../../cmd/status.ts";
+import { waitForJob } from "../../cmd/wait.ts";
+import { gateJobPlanFile, jobAlive, readJobPlan } from "../../run/job-start.ts";
+import { whereStage } from "../../run/stage.ts";
+import type { JournalRow } from "../../run/journal.ts";
+import { MEASURES_HOLD, STUCK_HOLD } from "../../run/state.ts";
+import { DryRun, drive } from "../dryrun/session.ts";
+import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
+
+const made: DryRun[] = [];
+afterAll(() => {
+  for (const r of made) {
+    const plan = readJobPlan(gateJobPlanFile(r.dir, "T1", 1));
+    if (plan?.pid !== undefined && jobAlive(plan)) process.kill(plan.pid);
+    r.remove();
+  }
+  rmSync(CONFIG_DIR, { recursive: true, force: true });
+});
+
+const ofKind = (j: readonly JournalRow[], event: string) => j.filter((r) => r.event === event);
+const REPLAY = "pnpm discover:chunks one --game probe --key growth:a:30-39";
+
+/** A stand-in lab tool: writes the progress file a lab tool writes, then finishes, or names a chunk stuck and stops. */
+const STANDIN = `import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+const [out, , prog, mode] = process.argv.slice(2);
+mkdirSync(dirname(prog), { recursive: true });
+const now = () => new Date().toISOString();
+const chunk = { key: "growth:a:30-39", arm: "with Temper", seeds: [30, 39] };
+const base = { version: 1, tool: "discover:growth", game: "probe", pid: process.pid, started: now(), total: 4, cached: 0, fence: null, fenceWhy: "3 of 10 chunks played", stuck: [], stopped: null, error: null };
+const put = (p) => { writeFileSync(prog + ".tmp", JSON.stringify({ ...base, updated: now(), ...p })); renameSync(prog + ".tmp", prog); };
+put({ state: "running", done: 3, running: [{ ...chunk, started: now(), seconds: 0 }] });
+const fence = { basis: 10, q1: 30, q3: 40, iqr: 10, stuck: 70, stop: 140 };
+if (mode === "stuck") {
+  setTimeout(() => put({ state: "running", done: 3, fence, fenceWhy: null, running: [{ ...chunk, started: now(), seconds: 90 }], stuck: [{ ...chunk, seconds: 90, replay: ${JSON.stringify(REPLAY)} }] }), 2500);
+  setTimeout(() => { put({ state: "stopped", done: 3, fence, fenceWhy: null, running: [], stopped: { fault: "lab.chunk-stuck", ...chunk, seconds: 150, replay: ${JSON.stringify(REPLAY)} } }); process.exit(4); }, 6000);
+} else if (mode === "held") {
+  // Runs until the test lets it go (a file beside its progress), so what an advance does under a running job is read.
+  const { existsSync } = await import("node:fs");
+  const t = setInterval(() => { if (!existsSync(prog + ".go")) return; clearInterval(t); put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 100);
+} else setTimeout(() => { put({ state: "done", done: 4, running: [] }); writeFileSync(out, JSON.stringify({ tool: "discover:growth" })); }, 3000);
+`;
+
+/** The trunk's gate-measures spec maker replaced by one that runs the stand-in, as harness/jobs/gate.ts would run growth.ts. */
+function plantMeasures(run: DryRun, mode: "done" | "stuck" | "held", stamp: string | null = null): string {
+  const standin = join(run.root, "standin-growth.mjs");
+  writeFileSync(standin, STANDIN);
+  const prog = join(run.dir, "lab", "growth.progress.json");
+  const spec = { what: "the gate's measures: growth", fixed: 1, of: "the measures the gate's checks read", arms: 1, chunks: [{ id: "growth", cmd: [process.execPath, standin, "{out}", "--progress", prog, mode] }], chunkThreadSeconds: 1, workers: 1, wallBudget: 600 };
+  const file = join(run.lanes.repo, "yard", "harness", "jobs", "gate.ts");
+  mkdirSync(join(file, ".."), { recursive: true });
+  // With a stamp, as gate.ts prints under `--stamp`: the spec and the name of what its measures rest on.
+  writeFileSync(file, `console.log(${JSON.stringify(JSON.stringify(stamp === null ? spec : { stamp, spec }))});\n`);
+  git(run.lanes.repo, ["add", "-A"]);
+  git(run.lanes.repo, ["commit", "-qm", "the harness: a stand-in gate measures job"]);
+  git(run.lanes.repo, ["push", "-q", "origin", "main"]);
+  return prog;
+}
+
+const until = async (cond: () => boolean, ms = 30_000): Promise<void> => {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 200));
+  }
+};
+
+/** A commit on the trunk, pushed, that moves nothing a measure rests on (and is not a run folder's, so a lane takes it). */
+function moveTrunk(run: DryRun, name: string): void {
+  writeFileSync(join(run.lanes.repo, "yard", `${name}.md`), `${name}\n`);
+  git(run.lanes.repo, ["add", "-A"]);
+  git(run.lanes.repo, ["commit", "-qm", `the trunk moves: ${name}`]);
+  git(run.lanes.repo, ["push", "-q", "origin", "main"]);
+}
+
+describe("the gate job's spec as advance reads it", () => {
+  it("takes the stamp with the spec, and a bare spec from a lane whose harness gives none", () => {
+    expect(gateSpecOf(`a line\n${JSON.stringify({ stamp: "0123456789ab", spec: { fixed: 1 } })}\n`)).toEqual({ spec: { fixed: 1 }, stamp: "0123456789ab" });
+    expect(gateSpecOf(`${JSON.stringify({ fixed: 1, chunks: [] })}\n`)).toEqual({ spec: { fixed: 1, chunks: [] }, stamp: null });
+    expect(gateSpecOf("null\n")).toEqual({ spec: null, stamp: null });
+    expect(gateSpecOf("")).toEqual({ spec: null, stamp: null });
+    expect(gateSpecOf("not json")).toEqual({ spec: null, stamp: null });
+  });
+});
+
+describe("a gate whose checks read a long measure", () => {
+  // The fourth game's T5 gate, 2026-12-14: its measures' job was named by the lane's head, the advance that started it
+  // had merged the trunk into the lane first, so the next advance read another head, found no job of that name, and
+  // started 3.6 hours of measures again from nothing, though the trunk had moved in the brief alone.
+  it("names its measures' job by what they rest on, takes no trunk under the running job, and reads its gate on the tree it measured", async () => {
+    const run = new DryRun({ name: "a gate's measures across a merge", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    const prog = plantMeasures(run, "held", "0123456789ab");
+    const measures = () => ofKind(run.journal(), "gate").filter((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|"));
+    const merges = () => ofKind(run.journal(), "trunk").filter((r) => r.stage === "T1" && r["when"] === "gate");
+    // The trunk moves after every step, so it has moved when the round's work returns: the advance that reads the gate
+    // merges it into the lane first, then starts the job.
+    let moved = 0;
+    await drive(run, () => undefined, () => {
+      if (measures().length > 0) return true;
+      moveTrunk(run, `before-the-gate-${moved++}`);
+      return false;
+    });
+    expect(measures().map((r) => r.key)).toEqual(["measures|T1|r1|0123456789ab|1"]);
+    expect(merges().length).toBe(1);
+    // The trunk moves again while the job measures (its measure is under way): the lane is left as the job reads it.
+    await until(() => measuresOf(run.dir).join("\n").includes("3 of 4 chunks"));
+    const lane = whereStage({ repo: run.lanes.repo, game: "probe", stage: "T1" });
+    const head = git(lane, ["rev-parse", "HEAD"]);
+    // This move is one the measures rest on (the stand-in's stamp changes on the trunk), as when another game's stage
+    // merges rules: the fourth game's T5 gate took such a trunk after each finished job, read its measures as stale
+    // and measured four times, its gate read none (2026-12-14).
+    const gate = join(run.lanes.repo, "yard", "harness", "jobs", "gate.ts");
+    writeFileSync(gate, readFileSync(gate, "utf8").replace("0123456789ab", "ba9876543210"));
+    moveTrunk(run, "under-the-job");
+    await run.advance();
+    expect(git(lane, ["rev-parse", "HEAD"])).toBe(head);
+    expect(merges().length).toBe(1);
+    expect(run.state().stages["T1"]!.hold).toBe(MEASURES_HOLD);
+    // The job ends; the gate is read on the tree the measures were made for, the lane taking no trunk first, so the
+    // trunk's new rules send nothing stale: no second job. The stage's end takes the trunk.
+    writeFileSync(`${prog}.go`, "");
+    const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+    await until(() => !jobAlive(plan));
+    await run.advance();
+    expect(measures().length).toBe(1);
+    const t1 = run.state().stages["T1"]!;
+    expect([t1.status, t1.outcome, t1.round, t1.hold]).toEqual(["done", "passed", 1, null]);
+  });
+
+  it("starts it as a job and returns at once, says where it stands, and gates once the job's process is gone", async () => {
+    const run = new DryRun({ name: "a gate's measures", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    plantMeasures(run, "done");
+    const t0 = Date.now();
+    const out = await drive(run, () => undefined, () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|")));
+    expect(Date.now() - t0).toBeLessThan(120_000);
+    const st = run.state().stages["T1"]!;
+    expect([st.status, st.hold, st.round]).toEqual(["gating", MEASURES_HOLD, 1]);
+    expect(out.lines.join("\n")).toMatch(/T1's gate waits on its measures, made by a job in its lane \(process \d+, since .*\); its checks run at the first advance after it ends\. Run `pnpm yard wait --game probe` in the background/);
+    // No check has run: the gate row is the measures', and no verdict was read.
+    expect(ofKind(run.journal(), "cell").some((r) => r.stage === "T1")).toBe(false);
+    // Advanced while it runs: nothing moves, and STATUS.md says where the measure stands.
+    await until(() => measuresOf(run.dir).join("\n").includes("3 of 4 chunks"));
+    await run.advance();
+    expect(run.state().stages["T1"]!.hold).toBe(MEASURES_HOLD);
+    const status = readFileSync(join(run.dir, "STATUS.md"), "utf8");
+    expect(status).toContain("## Measures running");
+    expect(status).toMatch(/- T1's gate's measures \(round 1\) \(process \d+/);
+    expect(measuresOf(run.dir).join("\n")).toMatch(/discover:growth: 3 of 4 chunks done; oldest running growth:a:30-39 \(with Temper, seeds 30 to 39\) for/);
+
+    const waited = await waitForJob({ dir: run.dir, game: "probe", poll: 200 });
+    expect(waited.code).toBe(0);
+    expect(waited.lines[0]).toMatch(/^T1's gate's measures \(round 1, process \d+\) has exited with its result written$/);
+    const done = await run.advance();
+    const t1 = run.state().stages["T1"]!;
+    expect([t1.status, t1.outcome, t1.round, t1.hold]).toEqual(["done", "passed", 1, null]);
+    expect(ofKind(run.journal(), "cell").filter((r) => r.stage === "T1" && r["check"] === "balance.growth-pays").map((r) => r["state"])).toEqual(["pass"]);
+    expect(done.lines.join("\n")).not.toContain("waits on its measures");
+  });
+
+  it("names a chunk stuck to the waiting session with the command that plays it alone, and at the hard bound halts the run with no round", async () => {
+    const run = new DryRun({ name: "a gate's measure stuck", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
+    made.push(run);
+    plantMeasures(run, "stuck");
+    await drive(run, () => undefined, () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1" && String(r.key).startsWith("measures|T1|r1|")));
+    const waited = await waitForJob({ dir: run.dir, game: "probe", poll: 200 });
+    expect(waited.code).toBe(3);
+    expect(waited.lines.join("\n")).toContain(`STUCK: chunk growth:a:30-39 (with Temper, seeds 30 to 39) running`);
+    expect(waited.lines.join("\n")).toContain(`it plays alone with: ${REPLAY}`);
+
+    const plan = readJobPlan(gateJobPlanFile(run.dir, "T1", 1))!;
+    await until(() => !jobAlive(plan));
+    const halted = await run.advance();
+    const t1 = run.state().stages["T1"]!;
+    expect([t1.status, t1.hold, t1.round, t1.loop.fix]).toEqual(["gating", STUCK_HOLD, 1, 0]);
+    expect(run.state().halt?.message).toContain(`STOPPED (lab.chunk-stuck): chunk growth:a:30-39 (with Temper, seeds 30 to 39) ran`);
+    expect(run.state().halt?.message).toContain(`It plays alone with: ${REPLAY}`);
+    expect(run.journal().some((r) => r.key === "round|T1|r2")).toBe(false);
+    expect(halted.lines.join("\n")).toContain("pnpm yard advance --game probe --regate T1");
+  });
+});

@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym } from "@yard/core";
-import { LAST_STOP, SYMBOLS, kindPools } from "@yard/core";
+import { LAST_STOP, SYMBOLS, kindPools, modulesOf } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -52,7 +52,7 @@ export type PolicyTable = {
 };
 
 /** The policy a bot plays: the table's weights (with any overrides) and rates. */
-export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates };
+export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights };
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -226,7 +226,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
  * the rules (each says what it reads), scaled by the census's rates where one
  * applies.
  */
-function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features): void {
+function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features, healBase: number): void {
   const turns = Math.max(1, rates.turns);
   const hook = (h: string) => (rates.hooks[h] ?? 0) / turns;
   switch (s.mod) {
@@ -250,7 +250,8 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "scry", s.n * hook("scried") * perTurn);
     case "economy":
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
-      if (s.field === "healAfterCase") return add(x, "heal", (s.delta ?? 0) * perTurn / turns);
+      // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
+      if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
@@ -275,12 +276,12 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
  * Passives as card features. `perFire(hook)` is what one fire of a trigger on
  * that hook counts as; statics count `perTurn` a turn.
  */
-function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features): void {
+function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features, healBase = 0): void {
   for (const t of p.triggers) {
     const hook = t.on === "statusApplied" ? `statusApplied.${t.to}` : t.on === "playerStepFilled" && t.optional ? "playerStepFilled.optional" : t.on;
     effectFeatures(t.effect, perFire(hook) * condShare(t.when, rates), rates, x);
   }
-  for (const s of p.statics) staticFeatures(s, perTurn, rates, x);
+  for (const s of p.statics) staticFeatures(s, perTurn, rates, x, healBase);
 }
 
 /** Symbols in the deck, by kind, as shares of all non-wild symbols. */
@@ -365,6 +366,10 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
   if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
+  // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind), weighed as
+  // a relic's worth is.
+  const worth = def.type === "junk" ? 0 : modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def.id, upgraded) ?? 0), 0);
+  if (worth !== 0) add(x, "misc", worth);
   return x;
 }
 
@@ -372,12 +377,17 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
  * A relic's features: each trigger's effect times its hook's fires an
  * encounter over the plays a deck card gets an encounter (rates.plays over the
  * deck), so a relic that blocks 8 at every encounter's start counts as that
- * Block on as many cards as one card's plays make up; statics a turn alike.
+ * Block on as many cards as one card's plays make up; statics a turn alike. `healBase` is the run's heal after a case,
+ * which a relic that sets it replaces (only boss relics do, so the elite and Fence pools pass none).
  */
-export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates): Features {
+export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0, game?: Game): Features {
   const x: Features = {};
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
-  passiveFeatures(def.passives, (h) => (rates.hooks[h] ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x);
+  passiveFeatures(def.passives, (h) => (rates.hooks[h] ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase);
+  // A relic a module reads by its id is worth what the module says a fight (Mechanic.relicWorth), weighed as a passive's
+  // health a fight is (ask beast T5-relic-value).
+  const worth = game === undefined ? 0 : modulesOf(game).reduce((n, m) => n + (m.relicWorth?.(game, def.id) ?? 0), 0);
+  if (worth !== 0) add(x, "misc", worth * perEncounter);
   return x;
 }
 
@@ -402,6 +412,7 @@ function scaled(x: Features, m: number, into: Features = {}): Features {
  * (players.ts) gives the same, so both are scored alike.
  */
 export type BoardInput = {
+  readonly difficulty?: Observation["run"]["difficulty"];
   readonly day: number;
   readonly hp: number;
   readonly maxHp: number;
@@ -425,7 +436,7 @@ export type BoardInput = {
 export function boardInput(obs: Observation): BoardInput {
   const s = obs.screen;
   return {
-    day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
+    difficulty: obs.run.difficulty, day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
     offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
     ...(obs.run.map === undefined ? {} : { map: obs.run.map, act: obs.run.act }),
@@ -468,7 +479,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
           add(x, "eliteDay", actShare);
         }
       }
-      add(x, "caseHp", caseHp(game, a.lead, a.route) / 10);
+      add(x, "caseHp", caseHp(game, a.lead, a.route, b.difficulty) / 10);
     } else if (a.t === "offDuty") {
       add(x, "urgency", urgency);
       if (a.what === "rest") {
@@ -671,7 +682,7 @@ export function eliteRelicFeatures(game: Game, b: BoardInput, p: RunPolicy): Fea
   const pool = Object.values(game.content.relics)
     .filter((r) => (r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare") && !owned.has(r.id))
     .map((r) => {
-      const x = relicFeatures(r, b.deck.length, p.rates);
+      const x = relicFeatures(r, b.deck.length, p.rates, 0, game);
       return { x, v: dot(p.weights, x) };
     })
     .sort((a, c) => c.v - a.v);
@@ -839,7 +850,7 @@ function buyCardFeatures(game: Game, deckSize: number, day: number, card: string
 }
 
 function buyRelicFeatures(game: Game, deckSize: number, day: number, def: RelicDef, price: number, rates: PlayRates): Features {
-  const x = relicFeatures(def, deckSize, rates);
+  const x = relicFeatures(def, deckSize, rates, 0, game);
   add(x, "buyRelic", 1);
   add(x, "price", price / 100);
   add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
@@ -858,13 +869,17 @@ function removeFeatures(game: Game, card: string, upgraded: boolean, price: numb
  * once each. Read from the first wave alone, a case with a hard last wave looked as easy as its opening (core2-check,
  * the players' item 4).
  */
-export function caseHp(game: Game, lead: string, route: number | null): number {
+export function caseHp(game: Game, lead: string, route: number | null, difficulty: BoardInput["difficulty"] = "regular"): number {
   const def = game.content.leads[lead as keyof typeof game.content.leads];
   if (def === undefined) return 0;
   const caseId = def.target.kind === "case" ? def.target.case : def.target.routes[route ?? 0]?.case;
   const c = caseId === undefined ? undefined : game.content.cases[caseId];
   if (c === undefined) return 0;
-  const hp = (slots: readonly { readonly enemy: string }[]) => slots.reduce((s, e) => s + (game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.hp ?? 0), 0);
+  const hp = (slots: typeof c.enemies) => slots.reduce((sum, slot) => {
+    const enemy = game.content.enemies[slot.enemy];
+    const base = difficulty === "hard" ? enemy?.hardBaseHp ?? enemy?.hp : enemy?.hp;
+    return sum + (base ?? 0);
+  }, 0);
   return hp(c.enemies) + c.waves.reduce((s, w) => s + hp(w.enemies), 0);
 }
 
@@ -901,7 +916,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         if (a.t === "mech") return [{ legal, x: {} }];
         if (a.t !== "takeRelic") return [];
         const def = game.content.relics[a.relic];
-        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates) }];
+        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty], game) }];
       });
     }
     case "fence": {

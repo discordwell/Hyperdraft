@@ -23,7 +23,7 @@
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
 import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
-import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 
 export type T2Params = {
@@ -42,8 +42,10 @@ export type T2Params = {
   readonly exactScry?: boolean;
   /**
    * Where the defining module grows its rows: the kill probe (the rows grown again ranked by the foes' health left) and
-   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1. Off when absent, so a game's own
-   * players and its tests that plant an older search play as they did; the harness's measuring rungs set it.
+   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1; and in every game, a leaf that
+   * loses valued by how far it falls short, so the turn's tree does not tie every losing line with ending the turn
+   * (HX-b, ask beast T5-end-turn-full-hand). Off when absent, so a game's own players and its tests that plant an older
+   * search play as they did; the harness's measuring rungs set it.
    */
   readonly probes?: boolean;
   /**
@@ -54,6 +56,14 @@ export type T2Params = {
   readonly chanceShrink: number;
   /** Re-drawn samples on which a Habit in hand is tried for a turn to value it in play (habitWorth); 0 gives a Habit in play no value. */
   readonly habitSamples: number;
+  /**
+   * A depth's beam keeps one node of each outcome (outcomeKey: the same cards played in another order, or the other copy
+   * of an equal card, is one outcome), so its width is spent on lines that differ (ask beast T5-search-order: on every
+   * turn a search five times as wide beat the reference by more than 1 HP, the reference's beam at depth 2 held 10
+   * nodes of 1 to 4 outcomes, and the wide line's first two plays ranked 11th to 38th). Off when absent, so a game's own
+   * players and the first game's records play as they did; the harness's measuring rungs set it.
+   */
+  readonly distinct?: boolean;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
@@ -72,8 +82,10 @@ export type SearchCounter = { steps: number };
 function unseenAverage(es: EncSim): number {
   const unseen = es.enc.piles.unseen;
   if (unseen.length === 0) return 0;
+  // The steps' needs once for the pile, not once a card (Her Mark 5: 2% of the trace gate's slowest items).
+  const need = neededSymbols(es);
   let v = 0;
-  for (const uid of unseen) v += handCardValue(es, uid);
+  for (const uid of unseen) v += handCardValue(es, uid, need);
   return v / unseen.length;
 }
 
@@ -82,19 +94,19 @@ function unseenAverage(es: EncSim): number {
  * of it, with the gap up to a full hand valued at the unseen pile's average
  * card, as cards after the window are unseen.
  */
-export function scryObjective(es: EncSim, window: readonly CardUid[]): number {
-  return windowValue(es, window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseenAverage(es);
+export function scryObjective(es: EncSim, window: readonly CardUid[], unseen = unseenAverage(es)): number {
+  return windowValue(es, window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseen;
 }
 
 /** `card` at its best place in `window` (the earliest wins a tie), or left out (discarded) when leaving it out is better than every place. */
-function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid): CardUid[] {
+function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid, unseen = unseenAverage(es)): CardUid[] {
   let best: { w: CardUid[]; v: number } | null = null;
   for (let i = 0; i <= window.length; i++) {
     const w = [...window.slice(0, i), card, ...window.slice(i)];
-    const v = scryObjective(es, w);
+    const v = scryObjective(es, w, unseen);
     if (best === null || v > best.v + 1e-9) best = { w, v };
   }
-  return best !== null && best.v + 1e-9 >= scryObjective(es, window) ? best.w : [...window];
+  return best !== null && best.v + 1e-9 >= scryObjective(es, window, unseen) ? best.w : [...window];
 }
 
 /**
@@ -110,13 +122,15 @@ export function scryChoice(es: EncSim): Action {
   const shown = scryShown(es.enc);
   if (shown.length === 0) throw new Error("scryChoice: no scry pending");
   let w = [...es.enc.piles.window];
-  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card);
-  let v = scryObjective(es, w);
+  // The unseen pile does not change while the window is chosen: its average is read once.
+  const unseen = unseenAverage(es);
+  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card, unseen);
+  let v = scryObjective(es, w, unseen);
   for (let pass = 0; pass < 2 * shown.length; pass++) {
     let moved = false;
     for (const card of shown) {
-      const next = bestPlace(es, w.filter((u) => u !== card), card);
-      const nv = scryObjective(es, next);
+      const next = bestPlace(es, w.filter((u) => u !== card), card, unseen);
+      const nv = scryObjective(es, next, unseen);
       if (nv > v + 1e-9) {
         w = next;
         v = nv;
@@ -149,8 +163,9 @@ export function scryExact(es: EncSim): Action {
   const all = scryAnswers(es);
   if (all === null) return scryChoice(es);
   let best: { w: CardUid[]; v: number } | null = null;
+  const unseen = unseenAverage(es);
   for (const w of all) {
-    const v = scryObjective(es, w);
+    const v = scryObjective(es, w, unseen);
     if (best === null || v > best.v + 1e-9) best = { w, v };
   }
   return { t: "scryPlace", window: best!.w };
@@ -274,7 +289,15 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       return -leaf.foes;
     });
   }
-  return { value: best.value, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
+  // The loss plateau in the turn's tree (harness unit HX-b; ask beast T5-end-turn-full-hand): every leaf that loses
+  // valued the same (health clamped at 0), so a turn whose every line short of the whole one loses tied each of them
+  // with ending the turn, the beam kept the first ties, and the plan that won the tie was the first found, ending the
+  // turn: on the third game a full hand was left unplayed where four cards lived. With the probes a losing leaf is
+  // valued by the health it would have needed, so a line nearer living ranks above one further, and every line that
+  // lives above both.
+  const leafLoses = (leaf: LeafRead): boolean => leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0);
+  const shortBy = probes && leafLoses(scored.get(best.payload)!) ? short(best.payload) : 0;
+  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
 }
 
 /** What the payload search reads of a payload's leaf (`leafValue`): its outcome, Wren's health, and the foes as the kill probe ranks them. */
@@ -545,6 +568,20 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
   return dfs(root, []);
 }
 
+/** The best `beam` nodes of a depth, sorted best first, one of each outcome (T2Params.distinct): the first of equals stays. */
+function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
+  const kept: Node[] = [];
+  const seen = new Set<string>();
+  for (const n of sorted) {
+    if (kept.length >= beam) break;
+    const k = outcomeKey(simIn(game, n.state));
+    if (seen.has(k)) continue;
+    seen.add(k);
+    kept.push(n);
+  }
+  return kept;
+}
+
 /**
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
@@ -613,7 +650,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
       if (capHit) break;
     }
     next.sort((a, b) => b.leaf.value - a.leaf.value);
-    level = next.slice(0, params.beam);
+    level = params.distinct === true ? oneOfEach(game, next, params.beam) : next.slice(0, params.beam);
   }
   // G1 in this tree: take the best next play while it beats stopping here.
   let g: Node = rootNode;

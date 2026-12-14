@@ -1,0 +1,89 @@
+{
+ "tool": "player-cause",
+ "game": "beast",
+ "arm": "game=beast p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "player": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "distinct": true
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "wider": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "distinct": true,
+   "beam": 50,
+   "maxNodes": 600
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "limits": {
+  "width": 5,
+  "margin": 1,
+  "turnShare": 0.02,
+  "every": 1
+ },
+ "turns": {
+  "read": 702,
+  "beaten": 1,
+  "share": 0.0014245014245014246,
+  "meanGain": 2,
+  "chance": 3131,
+  "worst": [
+   {
+    "seed": 1000647,
+    "fight": 4,
+    "turn": 1,
+    "gain": 2,
+    "made": "Duck, then The Unboxing, then Put Up Bars, then Surprise!, then Surprise!, then End turn: hold the door",
+    "wider": "The Unboxing, then Put Up Bars, then Surprise!, then Surprise!, then Duck, then End turn"
+   }
+  ]
+ },
+ "headline": {
+  "name": "runs won",
+  "n": 200,
+  "base": 0.725,
+  "wider": 0.71,
+  "diff": -0.015,
+  "lo": -0.0318885855419582,
+  "hi": 0.0018885855419582022,
+  "gained": 0,
+  "lost": 3,
+  "stalled": {
+   "base": 0,
+   "wider": 0
+  }
+ },
+ "verdict": "trusted",
+ "reasons": [],
+ "contentHash": "468775aebf4087b8",
+ "code": {
+  "engineHash": "f8ea11d32894d3d4",
+  "playerHash": "db1de08cd8486143",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+ }
+}

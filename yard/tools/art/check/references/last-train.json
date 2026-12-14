@@ -1,0 +1,7839 @@
+{
+ "game": "last-train",
+ "method": "6fb7d8d6992a",
+ "named": null,
+ "covers": {
+  "what": "49 references in 7 families (the engine; the furnace; the pit; the range; the weird west; the line; the table), 216 pictures measured whole; each reference's pictures weighed alike, and the summary weighs the references alike, as the research measured them",
+  "crop": null,
+  "sources": [
+   {
+    "file": "Turner - Rain, Steam and Speed - National Gallery file.jpg",
+    "ref": "rain-steam-and-speed",
+    "commons": "File:Turner - Rain, Steam and Speed - National Gallery file.jpg"
+   },
+   {
+    "file": "American railroad scene- snowbound LCCN90708619.jpg",
+    "ref": "currier-ives-railroad",
+    "commons": "File:American railroad scene- snowbound LCCN90708619.jpg"
+   },
+   {
+    "file": "American railroad scene- lightning express trains leaving the junction LCCN90708612.jpg",
+    "ref": "currier-ives-railroad",
+    "commons": "File:American railroad scene- lightning express trains leaving the junction LCCN90708612.jpg"
+   },
+   {
+    "file": "The express train LCCN92520194.jpg",
+    "ref": "currier-ives-railroad",
+    "commons": "File:The express train LCCN92520194.jpg"
+   },
+   {
+    "file": "Through to the Pacific LCCN2002697130.jpg",
+    "ref": "currier-ives-railroad",
+    "commons": "File:Through to the Pacific LCCN2002697130.jpg"
+   },
+   {
+    "file": "Prairie fires of the great west LCCN96502161.jpg",
+    "ref": "currier-ives-railroad",
+    "commons": "File:Prairie fires of the great west LCCN96502161.jpg"
+   },
+   {
+    "file": "American Express Train (76446).jpg",
+    "ref": "currier-ives-railroad",
+    "commons": "File:American Express Train (76446).jpg"
+   },
+   {
+    "file": "George Inness - The Lackawanna Valley - Google Art Project.jpg",
+    "ref": "trains-in-paint",
+    "commons": "File:George Inness - The Lackawanna Valley - Google Art Project.jpg"
+   },
+   {
+    "file": "Adolph Menzel - Die Berlin-Potsdamer Bahn - Google Art Project.jpg",
+    "ref": "trains-in-paint",
+    "commons": "File:Adolph Menzel - Die Berlin-Potsdamer Bahn - Google Art Project.jpg"
+   },
+   {
+    "file": "Claude Monet - Train in the Snow.jpg",
+    "ref": "trains-in-paint",
+    "commons": "File:Claude Monet - Train in the Snow.jpg"
+   },
+   {
+    "file": "Pissarro - Lordship Lane Station, Dulwich (1871).jpg",
+    "ref": "trains-in-paint",
+    "commons": "File:Pissarro - Lordship Lane Station, Dulwich (1871).jpg"
+   },
+   {
+    "file": "Pony engine Union Pacific Railroad by Andrew J Russell.jpg",
+    "ref": "russell-union-pacific",
+    "commons": "File:Pony engine Union Pacific Railroad by Andrew J Russell.jpg"
+   },
+   {
+    "file": "Construction train Bear River Union Pacific Railroad by Andrew J Russell.jpg",
+    "ref": "russell-union-pacific",
+    "commons": "File:Construction train Bear River Union Pacific Railroad by Andrew J Russell.jpg"
+   },
+   {
+    "file": "Temporary and permanent bridges and Citadel Rock Green River by Andrew J Russell.jpg",
+    "ref": "russell-union-pacific",
+    "commons": "File:Temporary and permanent bridges and Citadel Rock Green River by Andrew J Russell.jpg"
+   },
+   {
+    "file": "Trestle at Promontory by Andrew J Russell.jpg",
+    "ref": "russell-union-pacific",
+    "commons": "File:Trestle at Promontory by Andrew J Russell.jpg"
+   },
+   {
+    "file": "Baldwin 4-4-0 locomotive of 1856, said to be sister of renowned locomotive \"The General\" of the American Civil War.jpg",
+    "ref": "locomotives-side-on",
+    "commons": "File:Baldwin 4-4-0 locomotive of 1856, said to be sister of renowned locomotive \"The General\" of the American Civil War.jpg"
+   },
+   {
+    "file": "Boston & Maine 0-4-0 locomotive by Baldwin, 1871.jpg",
+    "ref": "locomotives-side-on",
+    "commons": "File:Boston & Maine 0-4-0 locomotive by Baldwin, 1871.jpg"
+   },
+   {
+    "file": "Baldwin 2-4-0, Denver & Rio Grande Montezuma, 1871.jpg",
+    "ref": "locomotives-side-on",
+    "commons": "File:Baldwin 2-4-0, Denver & Rio Grande Montezuma, 1871.jpg"
+   },
+   {
+    "file": "Northern Pacific Railway, Steam Locomotive No. 1383, October 16, 1935 - Moscow, Idaho.jpg",
+    "ref": "locomotives-side-on",
+    "commons": "File:Northern Pacific Railway, Steam Locomotive No. 1383, October 16, 1935 - Moscow, Idaho.jpg"
+   },
+   {
+    "file": "Northern Pacific Railway, Steam Locomotive No. 2193, October 5, 1935 - Moscow, Idaho.jpg",
+    "ref": "locomotives-side-on",
+    "commons": "File:Northern Pacific Railway, Steam Locomotive No. 2193, October 5, 1935 - Moscow, Idaho.jpg"
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (16342810617).jpg",
+    "ref": "steam-at-night",
+    "commons": "File:RZD ER-774-38 steam locomotive at night. (16342810617).jpg"
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (15908546523).jpg",
+    "ref": "steam-at-night",
+    "commons": "File:RZD ER-774-38 steam locomotive at night. (15908546523).jpg"
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (16528743835).jpg",
+    "ref": "steam-at-night",
+    "commons": "File:RZD ER-774-38 steam locomotive at night. (16528743835).jpg"
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (16341116158).jpg",
+    "ref": "steam-at-night",
+    "commons": "File:RZD ER-774-38 steam locomotive at night. (16341116158).jpg"
+   },
+   {
+    "file": "Night Steam- Locomotive 542 - November 2016.jpg",
+    "ref": "steam-at-night",
+    "commons": "File:Night Steam- Locomotive 542 - November 2016.jpg"
+   },
+   {
+    "file": "Adolph Menzel - Eisenwalzwerk - Google Art Project.jpg",
+    "ref": "iron-rolling-mill",
+    "commons": "File:Adolph Menzel - Eisenwalzwerk - Google Art Project.jpg"
+   },
+   {
+    "file": "Philipp Jakob Loutherbourg d. J. 002.jpg",
+    "ref": "coalbrookdale-by-night",
+    "commons": "File:Philipp Jakob Loutherbourg d. J. 002.jpg"
+   },
+   {
+    "file": "Joseph Wright of Derby (1734-1797) - An Iron Forge - T06670 - Tate.jpg",
+    "ref": "wright-forges",
+    "commons": "File:Joseph Wright of Derby (1734-1797) - An Iron Forge - T06670 - Tate.jpg"
+   },
+   {
+    "file": "Joseph Wright of Derby. An Iron Forge Viewed from Without. 1773.jpg",
+    "ref": "wright-forges",
+    "commons": "File:Joseph Wright of Derby. An Iron Forge Viewed from Without. 1773.jpg"
+   },
+   {
+    "file": "Joseph Wright of Derby - The Blacksmith's Shop - Google Art Project.jpg",
+    "ref": "wright-forges",
+    "commons": "File:Joseph Wright of Derby - The Blacksmith's Shop - Google Art Project.jpg"
+   },
+   {
+    "file": "William Bell Scott - Iron and Coal.jpg",
+    "ref": "iron-and-coal",
+    "commons": "File:William Bell Scott - Iron and Coal.jpg"
+   },
+   {
+    "file": "Claude Monet - The Saint-Lazare Station - Google Art Project.jpg",
+    "ref": "saint-lazare",
+    "commons": "File:Claude Monet - The Saint-Lazare Station - Google Art Project.jpg"
+   },
+   {
+    "file": "Claude Monet - Arrival of the Normandy Train, Gare Saint-Lazare - Google Art Project.jpg",
+    "ref": "saint-lazare",
+    "commons": "File:Claude Monet - Arrival of the Normandy Train, Gare Saint-Lazare - Google Art Project.jpg"
+   },
+   {
+    "file": "La gare Saint-Lazare, Les signaux 1877 Claude Monet.jpg",
+    "ref": "saint-lazare",
+    "commons": "File:La gare Saint-Lazare, Les signaux 1877 Claude Monet.jpg"
+   },
+   {
+    "file": "Claude Monet - Saint-Lazare Station, the Western Region Goods Sheds.jpg",
+    "ref": "saint-lazare",
+    "commons": "File:Claude Monet - Saint-Lazare Station, the Western Region Goods Sheds.jpg"
+   },
+   {
+    "file": "Bessemer converter (iron into steel), Allegheny Ludlum Steel 1a35063v.jpg",
+    "ref": "bessemer-converters",
+    "commons": "File:Bessemer converter (iron into steel), Allegheny Ludlum Steel 1a35063v.jpg"
+   },
+   {
+    "file": "Bessemer converter Långshyttan.jpg",
+    "ref": "bessemer-converters",
+    "commons": "File:Bessemer converter Långshyttan.jpg"
+   },
+   {
+    "file": "DSC03739 Blast Furnace 1 at Night, voestalpine Donawitz, 2026-02.jpg",
+    "ref": "blast-furnaces-at-night",
+    "commons": "File:DSC03739 Blast Furnace 1 at Night, voestalpine Donawitz, 2026-02.jpg"
+   },
+   {
+    "file": "Flaring of Blast Furnace Gas at Night.jpg",
+    "ref": "blast-furnaces-at-night",
+    "commons": "File:Flaring of Blast Furnace Gas at Night.jpg"
+   },
+   {
+    "file": "DSC03947 Blast Furnaces and Sinter Plant at Night, voestalpine Leoben-Donawitz, 2026-02.jpg",
+    "ref": "blast-furnaces-at-night",
+    "commons": "File:DSC03947 Blast Furnaces and Sinter Plant at Night, voestalpine Leoben-Donawitz, 2026-02.jpg"
+   },
+   {
+    "file": "Duisburg Landschaftspark blast furnace 2 at night.jpg",
+    "ref": "blast-furnaces-at-night",
+    "commons": "File:Duisburg Landschaftspark blast furnace 2 at night.jpg"
+   },
+   {
+    "file": "Barlow train shed, St Pancras railway station - DSC08182.JPG",
+    "ref": "train-sheds",
+    "commons": "File:Barlow train shed, St Pancras railway station - DSC08182.JPG"
+   },
+   {
+    "file": "St Pancras railway station MMB I5.jpg",
+    "ref": "train-sheds",
+    "commons": "File:St Pancras railway station MMB I5.jpg"
+   },
+   {
+    "file": "Gustave Doré - Dante Alighieri - Inferno - Plate 9 (Canto III - Charon).jpg",
+    "ref": "dore-inferno",
+    "commons": "File:Gustave Doré - Dante Alighieri - Inferno - Plate 9 (Canto III - Charon).jpg"
+   },
+   {
+    "file": "Gustave Doré - Dante Alighieri - Inferno - Plate 65 (Canto XXXI - The Titans).jpg",
+    "ref": "dore-inferno",
+    "commons": "File:Gustave Doré - Dante Alighieri - Inferno - Plate 65 (Canto XXXI - The Titans).jpg"
+   },
+   {
+    "file": "Gustave Doré - Dante Alighieri - Inferno - Plate 22 (Canto VII - Hoarders and Wasters).jpg",
+    "ref": "dore-inferno",
+    "commons": "File:Gustave Doré - Dante Alighieri - Inferno - Plate 22 (Canto VII - Hoarders and Wasters).jpg"
+   },
+   {
+    "file": "Wrathful souls fighting upon the Styx, illustration to Dante’s Inferno by Gustave Doré.jpg",
+    "ref": "dore-inferno",
+    "commons": "File:Wrathful souls fighting upon the Styx, illustration to Dante’s Inferno by Gustave Doré.jpg"
+   },
+   {
+    "file": "Francesca da Rimini and Paolo among the lustful, carried by the infernal whirlwind, illustration to Dante’s Inferno by Gustave Doré.jpg",
+    "ref": "dore-inferno",
+    "commons": "File:Francesca da Rimini and Paolo among the lustful, carried by the infernal whirlwind, illustration to Dante’s Inferno by Gustave Doré.jpg"
+   },
+   {
+    "file": "John Martin - Pandemonium - WGA14149.jpg",
+    "ref": "john-martin",
+    "commons": "File:John Martin - Pandemonium - WGA14149.jpg"
+   },
+   {
+    "file": "John Martin - The Great Day of His Wrath - Google Art Project.jpg",
+    "ref": "john-martin",
+    "commons": "File:John Martin - The Great Day of His Wrath - Google Art Project.jpg"
+   },
+   {
+    "file": "Hell panel, Garden of Earthly Delights.jpg",
+    "ref": "bosch-hells",
+    "commons": "File:Hell panel, Garden of Earthly Delights.jpg"
+   },
+   {
+    "file": "Bosch - Hell, circa 1515, St 27 recto.jpg",
+    "ref": "bosch-hells",
+    "commons": "File:Bosch - Hell, circa 1515, St 27 recto.jpg"
+   },
+   {
+    "file": "Bosch - Haywain Triptych right panel ('Hell').jpg",
+    "ref": "bosch-hells",
+    "commons": "File:Bosch - Haywain Triptych right panel ('Hell').jpg"
+   },
+   {
+    "file": "Pieter Bruegel the Elder - The Fall of the Rebel Angels - Google Art Project.jpg",
+    "ref": "bruegel-hells",
+    "commons": "File:Pieter Bruegel the Elder - The Fall of the Rebel Angels - Google Art Project.jpg"
+   },
+   {
+    "file": "Dulle Griet, by Pieter Brueghel (I).jpg",
+    "ref": "bruegel-hells",
+    "commons": "File:Dulle Griet, by Pieter Brueghel (I).jpg"
+   },
+   {
+    "file": "The Triumph of Death by Pieter Bruegel the Elder.jpg",
+    "ref": "bruegel-hells",
+    "commons": "File:The Triumph of Death by Pieter Bruegel the Elder.jpg"
+   },
+   {
+    "file": "Sandro Botticelli - La Carte de l'Enfer.jpg",
+    "ref": "botticelli-inferno",
+    "commons": "File:Sandro Botticelli - La Carte de l'Enfer.jpg"
+   },
+   {
+    "file": "Botticelli Inferno XVIII.png",
+    "ref": "botticelli-inferno",
+    "commons": "File:Botticelli Inferno XVIII.png"
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy object 14 Butlin 812-14 Plutus.jpg",
+    "ref": "blake-dante",
+    "commons": "File:Illustrations to Dante's Divine Comedy object 14 Butlin 812-14 Plutus.jpg"
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy object 9 Butlin 812-9Minos.jpg",
+    "ref": "blake-dante",
+    "commons": "File:Illustrations to Dante's Divine Comedy object 9 Butlin 812-9Minos.jpg"
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy, object 72 Butlin 812-69 recto Lucifer.jpg",
+    "ref": "blake-dante",
+    "commons": "File:Illustrations to Dante's Divine Comedy, object 72 Butlin 812-69 recto Lucifer.jpg"
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy object 17 Butlin 812-17 Dante and Virgil about to Pass the Stygian Lake.jpg",
+    "ref": "blake-dante",
+    "commons": "File:Illustrations to Dante's Divine Comedy object 17 Butlin 812-17 Dante and Virgil about to Pass the Stygian Lake.jpg"
+   },
+   {
+    "file": "Luca Signorelli - The Damned - WGA21220.jpg",
+    "ref": "last-judgement-hells",
+    "commons": "File:Luca Signorelli - The Damned - WGA21220.jpg"
+   },
+   {
+    "file": "Hans Memling - Last Judgment Triptych (open) - WGA14829.jpg",
+    "ref": "last-judgement-hells",
+    "commons": "File:Hans Memling - Last Judgment Triptych (open) - WGA14829.jpg"
+   },
+   {
+    "file": "Frederic Remington - Fired On - Google Art Project.jpg",
+    "ref": "remington",
+    "commons": "File:Frederic Remington - Fired On - Google Art Project.jpg"
+   },
+   {
+    "file": "Frederic Remington - The Herd Boy - Google Art Project.jpg",
+    "ref": "remington",
+    "commons": "File:Frederic Remington - The Herd Boy - Google Art Project.jpg"
+   },
+   {
+    "file": "Frederic Remington - Moonlight, Wolf.jpg",
+    "ref": "remington",
+    "commons": "File:Frederic Remington - Moonlight, Wolf.jpg"
+   },
+   {
+    "file": "A Taint on the Wind.jpg",
+    "ref": "remington",
+    "commons": "File:A Taint on the Wind.jpg"
+   },
+   {
+    "file": "Frederic Remington The Scout Friends or Foes.jpg",
+    "ref": "remington",
+    "commons": "File:Frederic Remington The Scout Friends or Foes.jpg"
+   },
+   {
+    "file": "Charles Marion Russell - In the Enemy's Country - Google Art Project.jpg",
+    "ref": "russell-paintings",
+    "commons": "File:Charles Marion Russell - In the Enemy's Country - Google Art Project.jpg"
+   },
+   {
+    "file": "Charles Marion Russell - Buccaroos (1902).jpg",
+    "ref": "russell-paintings",
+    "commons": "File:Charles Marion Russell - Buccaroos (1902).jpg"
+   },
+   {
+    "file": "Charles Marion Russell – Smoke of a .45 – Google Art Project.jpg",
+    "ref": "russell-paintings",
+    "commons": "File:Charles Marion Russell – Smoke of a .45 – Google Art Project.jpg"
+   },
+   {
+    "file": "'Roping Fresh Mounts' by Charles Marion Russell, Cincinnati Art Museum.JPG",
+    "ref": "russell-paintings",
+    "commons": "File:'Roping Fresh Mounts' by Charles Marion Russell, Cincinnati Art Museum.JPG"
+   },
+   {
+    "file": "Thomas Moran - Grand Canyon of the Yellowstone - Smithsonian.jpg",
+    "ref": "moran-canyons",
+    "commons": "File:Thomas Moran - Grand Canyon of the Yellowstone - Smithsonian.jpg"
+   },
+   {
+    "file": "Thomas Moran - Grand Canyon with Rainbow.jpg",
+    "ref": "moran-canyons",
+    "commons": "File:Thomas Moran - Grand Canyon with Rainbow.jpg"
+   },
+   {
+    "file": "Moran Thomas Under the Red Wall Grand Canyon of ArizonaMOT005.jpg",
+    "ref": "moran-canyons",
+    "commons": "File:Moran Thomas Under the Red Wall Grand Canyon of ArizonaMOT005.jpg"
+   },
+   {
+    "file": "A Showery Day Grand Canyon Thomas Moran 1919.jpeg",
+    "ref": "moran-canyons",
+    "commons": "File:A Showery Day Grand Canyon Thomas Moran 1919.jpeg"
+   },
+   {
+    "file": "Albert Bierstadt - Among the Sierra Nevada, California - Google Art Project.jpg",
+    "ref": "bierstadt",
+    "commons": "File:Albert Bierstadt - Among the Sierra Nevada, California - Google Art Project.jpg"
+   },
+   {
+    "file": "Albert Bierstadt - A Storm in the Rocky Mountains, Mt. Rosalie - Google Art Project.jpg",
+    "ref": "bierstadt",
+    "commons": "File:Albert Bierstadt - A Storm in the Rocky Mountains, Mt. Rosalie - Google Art Project.jpg"
+   },
+   {
+    "file": "Albert Bierstadt - The Rocky Mountains, Lander's Peak.jpg",
+    "ref": "bierstadt",
+    "commons": "File:Albert Bierstadt - The Rocky Mountains, Lander's Peak.jpg"
+   },
+   {
+    "file": "Bierstadt Albert The Buffalo Trail.jpg",
+    "ref": "bierstadt",
+    "commons": "File:Bierstadt Albert The Buffalo Trail.jpg"
+   },
+   {
+    "file": "Northern Pacific switchback bridge 4, ca 1888 (MOHAI 6381).jpg",
+    "ref": "frontier-trestles",
+    "commons": "File:Northern Pacific switchback bridge 4, ca 1888 (MOHAI 6381).jpg"
+   },
+   {
+    "file": "White's Creek Bridge and Three Tunnels, British Columbia, ca 1887 (LAROCHE 30).jpeg",
+    "ref": "frontier-trestles",
+    "commons": "File:White's Creek Bridge and Three Tunnels, British Columbia, ca 1887 (LAROCHE 30).jpeg"
+   },
+   {
+    "file": "Northern Pacific line in Green River Valley, ca 1888 (MOHAI 6385).jpg",
+    "ref": "frontier-trestles",
+    "commons": "File:Northern Pacific line in Green River Valley, ca 1888 (MOHAI 6385).jpg"
+   },
+   {
+    "file": "Tracks and entrance to Stampede Pass tunnel, Northern Pacific Railway, Washington, winter, ca 1887 (WASTATE 2374).jpeg",
+    "ref": "frontier-trestles",
+    "commons": "File:Tracks and entrance to Stampede Pass tunnel, Northern Pacific Railway, Washington, winter, ca 1887 (WASTATE 2374).jpeg"
+   },
+   {
+    "file": "Grabill - Roundup scenes on Belle Fouche in 1887-3.jpg",
+    "ref": "roundups",
+    "commons": "File:Grabill - Roundup scenes on Belle Fouche in 1887-3.jpg"
+   },
+   {
+    "file": "Grabill - Roundup scenes on Belle Fouche in 1887-2.jpg",
+    "ref": "roundups",
+    "commons": "File:Grabill - Roundup scenes on Belle Fouche in 1887-2.jpg"
+   },
+   {
+    "file": "Texas Longhorn Steer Rocksprings.jpg",
+    "ref": "longhorns",
+    "commons": "File:Texas Longhorn Steer Rocksprings.jpg"
+   },
+   {
+    "file": "Texas Longhorn grazing (8426057223).jpg",
+    "ref": "longhorns",
+    "commons": "File:Texas Longhorn grazing (8426057223).jpg"
+   },
+   {
+    "file": "Longhorn LBJ State Park Texas 2023.jpg",
+    "ref": "longhorns",
+    "commons": "File:Longhorn LBJ State Park Texas 2023.jpg"
+   },
+   {
+    "file": "ss_b63953b0326df7a63288ec5e1a6e09b0f563ab2b",
+    "ref": "hard-west-2",
+    "store": {
+     "appid": 1282410,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_aaa90ab9d45e3125639084d4c63d30eaf41264ef",
+    "ref": "hard-west-2",
+    "store": {
+     "appid": 1282410,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_a9c49048ab3e147d34b5eca6346d825917dcac56",
+    "ref": "hard-west-2",
+    "store": {
+     "appid": 1282410,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_3247c820d191d0ae6466d4fb45d8ecca000db4bc",
+    "ref": "hard-west-2",
+    "store": {
+     "appid": 1282410,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_5323f81d884a45ed687376da6fc05633b3ec4e80",
+    "ref": "hard-west-2",
+    "store": {
+     "appid": 1282410,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_c023b7e377b3ff9e59746a8c30ec4718c86eda39",
+    "ref": "hard-west-2",
+    "store": {
+     "appid": 1282410,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_8191ce510bf3f95d009a47a4d06d4108d7d8ccda",
+    "ref": "weird-west",
+    "store": {
+     "appid": 1097350,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_9ab7c49159024dac00fe70fe6c12be9b904d500a",
+    "ref": "weird-west",
+    "store": {
+     "appid": 1097350,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_5110d9d2b16077f421361fc21eb22037b6822be3",
+    "ref": "weird-west",
+    "store": {
+     "appid": 1097350,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_ccd4e20b8f274b836eacb0c61d60e6991df43a93",
+    "ref": "weird-west",
+    "store": {
+     "appid": 1097350,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_7671ead3be93e87439caf81d6b45004e399994ea",
+    "ref": "weird-west",
+    "store": {
+     "appid": 1097350,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_f0af9023f13c9f3c4a37453a719de9cdb97f27a8",
+    "ref": "weird-west",
+    "store": {
+     "appid": 1097350,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_230adbc4b6a2e18fc5e42ec20cfae7168490f9a4",
+    "ref": "west-of-dead",
+    "store": {
+     "appid": 1016790,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_6855105e87c59951ed3aebea24f363f3bf726351",
+    "ref": "west-of-dead",
+    "store": {
+     "appid": 1016790,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_bab2eb9bb59d5507de37298bf52555285955f1c8",
+    "ref": "west-of-dead",
+    "store": {
+     "appid": 1016790,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_f9c42cfb148b4043f9b7dee23494e59528954a78",
+    "ref": "west-of-dead",
+    "store": {
+     "appid": 1016790,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_e8498620124ba6120f7f0c01d4b6bf2cc8f1fdd2",
+    "ref": "west-of-dead",
+    "store": {
+     "appid": 1016790,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_f17a385336afde04b9d238a1b1c5b8d4679a8e75",
+    "ref": "west-of-dead",
+    "store": {
+     "appid": 1016790,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_77321e59cbedd4bb9c1bab532a9ca02ddd89eb7a",
+    "ref": "hunt-showdown-1896",
+    "store": {
+     "appid": 594650,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_06e8b64880a467d5a29fa0acc49c27b09b24a473",
+    "ref": "hunt-showdown-1896",
+    "store": {
+     "appid": 594650,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_af9bce6f2e5688f7b40f110e2dbfd84a48463372",
+    "ref": "hunt-showdown-1896",
+    "store": {
+     "appid": 594650,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_acc4984c79c5f54fda9cfc79fbdf937e8422bc7f",
+    "ref": "hunt-showdown-1896",
+    "store": {
+     "appid": 594650,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_d4b2d60d9bad7f248cd6b7c8ced30fe5e735aebe",
+    "ref": "hunt-showdown-1896",
+    "store": {
+     "appid": 594650,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_e526d7bc49c9a1e2a1ec5efc953a3330f7c7985f",
+    "ref": "hunt-showdown-1896",
+    "store": {
+     "appid": 594650,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_1b789d8ba2b3d248349ab3d1fef87b5e680a7e55",
+    "ref": "evil-west",
+    "store": {
+     "appid": 1065310,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_feae13d5c4d396ab932842ea24159689b1c3fc85",
+    "ref": "evil-west",
+    "store": {
+     "appid": 1065310,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_e912a2574a3df8bec9b182a2f9a2071122d2a52a",
+    "ref": "evil-west",
+    "store": {
+     "appid": 1065310,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_0aca93e30a2a978e96bc8993610ddd6ea6e8a337",
+    "ref": "evil-west",
+    "store": {
+     "appid": 1065310,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_addaa78e128a87fe1a22f3320b4e9d79e6d5c6d3",
+    "ref": "evil-west",
+    "store": {
+     "appid": 1065310,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_c7a46c0fb9be02377b4e136280a01b3b86d77488",
+    "ref": "evil-west",
+    "store": {
+     "appid": 1065310,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_e1637f63755f0fcba789172262b26724037380ed",
+    "ref": "blood-west",
+    "store": {
+     "appid": 1587130,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_84ccdc963d6c74c532a9dcff062b40478ad87fc2",
+    "ref": "blood-west",
+    "store": {
+     "appid": 1587130,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_c202debace2721575e214d6c284ea747d9dfd357",
+    "ref": "blood-west",
+    "store": {
+     "appid": 1587130,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_40c52f3faff8ccdd2349a1f99b63d275f331d7e0",
+    "ref": "blood-west",
+    "store": {
+     "appid": 1587130,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_b3b7b43e268bd4ecc9fa0c6a4ef5ac64f16b8037",
+    "ref": "blood-west",
+    "store": {
+     "appid": 1587130,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_5f1a6d824bc8b428af59078048a64191168fbdc7",
+    "ref": "blood-west",
+    "store": {
+     "appid": 1587130,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_04572edc979601b038756f87861c6f8c6c337806",
+    "ref": "darkest-dungeon",
+    "store": {
+     "appid": 262060,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_799c78932c87f2be0cbd45dd1b80ebd0a355e575",
+    "ref": "darkest-dungeon",
+    "store": {
+     "appid": 262060,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_a967c2d7344433cdf72a53ef1922586b0d7cce69",
+    "ref": "darkest-dungeon",
+    "store": {
+     "appid": 262060,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_c9d41e74d574f6fa9bf53c0cf74f8430c2072cc2",
+    "ref": "darkest-dungeon",
+    "store": {
+     "appid": 262060,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_b78c562dc67379f42691dcc8522b40d5385bb32e",
+    "ref": "darkest-dungeon",
+    "store": {
+     "appid": 262060,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_ac1f594bf8128e376ca95ff266d400d404b639bf",
+    "ref": "darkest-dungeon",
+    "store": {
+     "appid": 262060,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_fc2ddaae686c772e87a9d36db6b7b754bf1b0fdf",
+    "ref": "last-train-home",
+    "store": {
+     "appid": 1469610,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_0b55590bbad98b42038cec3494ff8cff6b9cf87a",
+    "ref": "last-train-home",
+    "store": {
+     "appid": 1469610,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_77ee9cc992d327225a11defb62670957559c397f",
+    "ref": "last-train-home",
+    "store": {
+     "appid": 1469610,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_d4325e7d0f35641acb14977fa8eef529c7ace7da",
+    "ref": "last-train-home",
+    "store": {
+     "appid": 1469610,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_896fc9bb933b164377e06244bdac3e8e57aa7a4f",
+    "ref": "last-train-home",
+    "store": {
+     "appid": 1469610,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_11ab10e6e09cb8baa510ad6c6443298bbb729481",
+    "ref": "last-train-home",
+    "store": {
+     "appid": 1469610,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_4640a276227c2eedb6581834fd90c238fbe82d75",
+    "ref": "choo-choo-charles",
+    "store": {
+     "appid": 1766740,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_656dfa0b4bcf63fa5e4b58b9c08a246fcca7fa4a",
+    "ref": "choo-choo-charles",
+    "store": {
+     "appid": 1766740,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_a14759e19ccb4546a50089863e9475839edc256a",
+    "ref": "choo-choo-charles",
+    "store": {
+     "appid": 1766740,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_031d0dd9d47a77838a3476a4dd589b8494932921",
+    "ref": "choo-choo-charles",
+    "store": {
+     "appid": 1766740,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_b54cf2f33b0b8ce6c794e9d5bfa4b83251b6829a",
+    "ref": "choo-choo-charles",
+    "store": {
+     "appid": 1766740,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_7a2af42e644bbee10ba84ddf07f7a089448da7e3",
+    "ref": "choo-choo-charles",
+    "store": {
+     "appid": 1766740,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_d54d05dd1f2ecb0142678eb6f4466f632ba52e60",
+    "ref": "the-final-station",
+    "store": {
+     "appid": 435530,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_2faf56d1c27771cfc40f74b5a415e46990f17a75",
+    "ref": "the-final-station",
+    "store": {
+     "appid": 435530,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_e9160079452d0d4897acb291f19968e0dbb1c6f7",
+    "ref": "the-final-station",
+    "store": {
+     "appid": 435530,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_457d581d2b812ea58a4c8730a5f27eef8de99a38",
+    "ref": "the-final-station",
+    "store": {
+     "appid": 435530,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_8025581bd570c5f9ca8b5592afdda0827052373a",
+    "ref": "the-final-station",
+    "store": {
+     "appid": 435530,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_fe8f3ce922b7331c1db0cecfaaf624ebba98ef58",
+    "ref": "the-final-station",
+    "store": {
+     "appid": 435530,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_718c17d9145a8f11eb99de457d513fc79bd82979",
+    "ref": "unrailed",
+    "store": {
+     "appid": 1016920,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_60264335a97af2987159e787635f39cb9f19f648",
+    "ref": "unrailed",
+    "store": {
+     "appid": 1016920,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_8496602ef1f242770f079665740f542aaa4eb638",
+    "ref": "unrailed",
+    "store": {
+     "appid": 1016920,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_71511b260173d62f1fbc43b56b97611335f08c60",
+    "ref": "unrailed",
+    "store": {
+     "appid": 1016920,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_674eeece8947149f96dadf6624aea741b4ac5264",
+    "ref": "unrailed",
+    "store": {
+     "appid": 1016920,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_49f86ac69250a4392a9085b5acbb95899a690341",
+    "ref": "unrailed",
+    "store": {
+     "appid": 1016920,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_36f60f85c29cbd5c29a74a7a871d2b134077333d",
+    "ref": "sunless-skies",
+    "store": {
+     "appid": 596970,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_c916281f613e0afb31138cb51d022b0e07f94da4",
+    "ref": "sunless-skies",
+    "store": {
+     "appid": 596970,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_58b9f15ce416286c645fe511b47ed99bfa33c3a9",
+    "ref": "sunless-skies",
+    "store": {
+     "appid": 596970,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_50881b6bfd836b92bf069d63dd6f99f815987064",
+    "ref": "sunless-skies",
+    "store": {
+     "appid": 596970,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_a212baa955119ebcd55232eb77841d9befd9ac3d",
+    "ref": "sunless-skies",
+    "store": {
+     "appid": 596970,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_9f61369867acccb15081ec47c77c39872f8fca8f",
+    "ref": "sunless-skies",
+    "store": {
+     "appid": 596970,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_89d7e30e801ce6a6d65f4cbc6a757250060a1f5d",
+    "ref": "train-valley-2",
+    "store": {
+     "appid": 602320,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_20b720981c3c9abd7e4c6b1968baba9ebef76a2d",
+    "ref": "train-valley-2",
+    "store": {
+     "appid": 602320,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_2d63bc214ae1cbbb5562b343bdd8e107ca15ab84",
+    "ref": "train-valley-2",
+    "store": {
+     "appid": 602320,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_fd39c649877726e49a5dcfb950af5b0882024be7",
+    "ref": "train-valley-2",
+    "store": {
+     "appid": 602320,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_e4633d616a68ad90a455afdadbba5e2c152ee4af",
+    "ref": "train-valley-2",
+    "store": {
+     "appid": 602320,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_41bcfef1679b5242759cb1d718ac65dc24f879a7",
+    "ref": "train-valley-2",
+    "store": {
+     "appid": 602320,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_f0297eacbfb4266f311a8cb4137e4ef8b7cdd00b",
+    "ref": "metro-exodus",
+    "store": {
+     "appid": 412020,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_bd875dbf865e70cda73a7cd6b132cadacfdb768b",
+    "ref": "metro-exodus",
+    "store": {
+     "appid": 412020,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_7ef17676a804b0d646c38583ba0f68f33b3f3d9e",
+    "ref": "metro-exodus",
+    "store": {
+     "appid": 412020,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_23815433fdd4a63064da79222fdefb569eeafaba",
+    "ref": "metro-exodus",
+    "store": {
+     "appid": 412020,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_4613c0b4d861ac5dbbac9a1e06a8abecfa3b34d5",
+    "ref": "metro-exodus",
+    "store": {
+     "appid": 412020,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_a142b2ad182bce7032a9a3d46216080feb76a3f6",
+    "ref": "metro-exodus",
+    "store": {
+     "appid": 412020,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_edce778e9006c559cc347542ba2a61ed1461c945",
+    "ref": "monster-train",
+    "store": {
+     "appid": 1102190,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_de1c1453ce68155196cf15143047a615f28aee34",
+    "ref": "monster-train",
+    "store": {
+     "appid": 1102190,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_622feb3c33c2c6cd07dc8bab01809183e0b9dce0",
+    "ref": "monster-train",
+    "store": {
+     "appid": 1102190,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_cd1c375e15c677f1d79a5dcd59692f918b19ebde",
+    "ref": "monster-train",
+    "store": {
+     "appid": 1102190,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_f8d8e271f4e51ec75660cacb70364005c7352ff1",
+    "ref": "monster-train",
+    "store": {
+     "appid": 1102190,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_e8c89175e27943e0b55b6e6155e23bdb7d2e1247",
+    "ref": "monster-train",
+    "store": {
+     "appid": 1102190,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_c7d7b211276aa8e30caea22789786daf0ad118e1",
+    "ref": "monster-train-2",
+    "store": {
+     "appid": 2742830,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_63ad70bede999265c852acd74ca91747fdd2280d",
+    "ref": "monster-train-2",
+    "store": {
+     "appid": 2742830,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d",
+    "ref": "monster-train-2",
+    "store": {
+     "appid": 2742830,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287",
+    "ref": "monster-train-2",
+    "store": {
+     "appid": 2742830,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71",
+    "ref": "monster-train-2",
+    "store": {
+     "appid": 2742830,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_cbdf81f37bff6dd594e46b5e32a901914377149a",
+    "ref": "monster-train-2",
+    "store": {
+     "appid": 2742830,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5",
+    "ref": "slay-the-spire",
+    "store": {
+     "appid": 646570,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb",
+    "ref": "slay-the-spire",
+    "store": {
+     "appid": 646570,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_b757436d08ba08292796bfed9c60e7cc99d5f2c3",
+    "ref": "slay-the-spire",
+    "store": {
+     "appid": 646570,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_1299d7fe55771cf564848c5046fbef7936178440",
+    "ref": "slay-the-spire",
+    "store": {
+     "appid": 646570,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_8af73365121b1b1e2d8004fca2cbffb9b9f6d7a5",
+    "ref": "slay-the-spire",
+    "store": {
+     "appid": 646570,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_5b2b32f09da5a5bed99d5c5168b50fd681a4690c",
+    "ref": "slay-the-spire",
+    "store": {
+     "appid": 646570,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_96208723dbedef49d71bf1b0a74aee1689018c50",
+    "ref": "balatro",
+    "store": {
+     "appid": 2379780,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_4862112e5030f74a5818cd4c31347d699ac5adf3",
+    "ref": "balatro",
+    "store": {
+     "appid": 2379780,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_3be65a7dd3be072d567e11883d208861a7e959fa",
+    "ref": "balatro",
+    "store": {
+     "appid": 2379780,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_e32ac94d7d1d6be7dd015d78f2b52aeb4cc282ed",
+    "ref": "balatro",
+    "store": {
+     "appid": 2379780,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_b8455573ec1fd2c9412f22bd8df05f2d8027a95b",
+    "ref": "balatro",
+    "store": {
+     "appid": 2379780,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_075cb45cbfa97d8139fb11f21667d6e35f908640",
+    "ref": "balatro",
+    "store": {
+     "appid": 2379780,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_d7ed2146d858a0abd02a8256befe264328595537",
+    "ref": "wildfrost",
+    "store": {
+     "appid": 1811990,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_81c4f6108af5679782590dfbce1a3f948069d27b",
+    "ref": "wildfrost",
+    "store": {
+     "appid": 1811990,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_099d1276c899b5d6813bb2fd354fe1f0c9dbe789",
+    "ref": "wildfrost",
+    "store": {
+     "appid": 1811990,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_b749d8c76c55e060e44b7db56dfedc615333035f",
+    "ref": "wildfrost",
+    "store": {
+     "appid": 1811990,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_e398f9145d22a6afa92676dde13e32cff418f91d",
+    "ref": "wildfrost",
+    "store": {
+     "appid": 1811990,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_d9f7f1d4fc074ac1db54295677f415010d12bbed",
+    "ref": "wildfrost",
+    "store": {
+     "appid": 1811990,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_61d8442fc974476e7d4f5d521cb61a577995315f",
+    "ref": "cobalt-core",
+    "store": {
+     "appid": 2179850,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_9accfa526e235a4a5ee331969f8a315cb67bb94f",
+    "ref": "cobalt-core",
+    "store": {
+     "appid": 2179850,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_62a984c6b1eddb3316ce648981f0a3527702d345",
+    "ref": "cobalt-core",
+    "store": {
+     "appid": 2179850,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_6087eccadbec96d9dbebe2d2f7a08af80c73fd1c",
+    "ref": "cobalt-core",
+    "store": {
+     "appid": 2179850,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_72195592b11810ac9be63e505096678324717121",
+    "ref": "cobalt-core",
+    "store": {
+     "appid": 2179850,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_c6f47f8b880b5d4c6a14cd720559f799eff2f25c",
+    "ref": "cobalt-core",
+    "store": {
+     "appid": 2179850,
+     "id": 5
+    }
+   },
+   {
+    "file": "ss_0191a69b0e94a9a7784f5b81e27f06379910645a",
+    "ref": "inscryption",
+    "store": {
+     "appid": 1092790,
+     "id": 0
+    }
+   },
+   {
+    "file": "ss_3b714682e9e0a214df1630a234e9f6764528eece",
+    "ref": "inscryption",
+    "store": {
+     "appid": 1092790,
+     "id": 1
+    }
+   },
+   {
+    "file": "ss_7bfe728822807d232398df1cb1a5d64addd3d8fb",
+    "ref": "inscryption",
+    "store": {
+     "appid": 1092790,
+     "id": 2
+    }
+   },
+   {
+    "file": "ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6",
+    "ref": "inscryption",
+    "store": {
+     "appid": 1092790,
+     "id": 3
+    }
+   },
+   {
+    "file": "ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9",
+    "ref": "inscryption",
+    "store": {
+     "appid": 1092790,
+     "id": 4
+    }
+   },
+   {
+    "file": "ss_e3338b329e4d92b56121f2e849486ee805a56169",
+    "ref": "inscryption",
+    "store": {
+     "appid": 1092790,
+     "id": 5
+    }
+   }
+  ],
+  "measures": [
+   {
+    "file": "Turner - Rain, Steam and Speed - National Gallery file.jpg",
+    "colour": {
+     "pixels": 195584,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.1728,
+      "yellow": 0.0473,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2202,
+     "muted": 0.3852,
+     "neutral": 0.3772,
+     "black": 0.0174,
+     "white": 0,
+     "chroma": 14.7,
+     "L_mean": 58.83,
+     "top_band": "orange",
+     "top_band_share": 0.1728
+    }
+   },
+   {
+    "file": "American railroad scene- snowbound LCCN90708619.jpg",
+    "colour": {
+     "pixels": 206848,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0003,
+      "yellow": 0.0008,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0012,
+     "muted": 0.0158,
+     "neutral": 0.5152,
+     "black": 0,
+     "white": 0.4678,
+     "chroma": 6.86,
+     "L_mean": 71.43,
+     "top_band": "yellow",
+     "top_band_share": 0.0008
+    }
+   },
+   {
+    "file": "American railroad scene- lightning express trains leaving the junction LCCN90708612.jpg",
+    "colour": {
+     "pixels": 180224,
+     "bands": {
+      "red": 0.0172,
+      "orange": 0.1045,
+      "yellow": 0.0304,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1521,
+     "muted": 0.2621,
+     "neutral": 0.5509,
+     "black": 0.0348,
+     "white": 0,
+     "chroma": 13.25,
+     "L_mean": 57.9,
+     "top_band": "orange",
+     "top_band_share": 0.1045
+    }
+   },
+   {
+    "file": "The express train LCCN92520194.jpg",
+    "colour": {
+     "pixels": 182784,
+     "bands": {
+      "red": 0,
+      "orange": 0.0139,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0139,
+     "muted": 0.6816,
+     "neutral": 0.2937,
+     "black": 0,
+     "white": 0.0108,
+     "chroma": 14.14,
+     "L_mean": 61.85,
+     "top_band": "orange",
+     "top_band_share": 0.0139
+    }
+   },
+   {
+    "file": "Through to the Pacific LCCN2002697130.jpg",
+    "colour": {
+     "pixels": 195584,
+     "bands": {
+      "red": 0.0002,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0002,
+     "muted": 0.0983,
+     "neutral": 0.8521,
+     "black": 0.0012,
+     "white": 0.0483,
+     "chroma": 10.06,
+     "L_mean": 74.36,
+     "top_band": "red",
+     "top_band_share": 0.0002
+    }
+   },
+   {
+    "file": "Prairie fires of the great west LCCN96502161.jpg",
+    "colour": {
+     "pixels": 197120,
+     "bands": {
+      "red": 0.0081,
+      "orange": 0.0534,
+      "yellow": 0.0236,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0851,
+     "muted": 0.0939,
+     "neutral": 0.772,
+     "black": 0.0345,
+     "white": 0.0145,
+     "chroma": 10.05,
+     "L_mean": 60.84,
+     "top_band": "orange",
+     "top_band_share": 0.0534
+    }
+   },
+   {
+    "file": "American Express Train (76446).jpg",
+    "colour": {
+     "pixels": 170496,
+     "bands": {
+      "red": 0.0102,
+      "orange": 0.2438,
+      "yellow": 0.1979,
+      "lime": 0.0326,
+      "green": 0.0027,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0002,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4874,
+     "muted": 0.2497,
+     "neutral": 0.1493,
+     "black": 0.0704,
+     "white": 0.0432,
+     "chroma": 19.85,
+     "L_mean": 65.31,
+     "top_band": "orange",
+     "top_band_share": 0.2438
+    }
+   },
+   {
+    "file": "George Inness - The Lackawanna Valley - Google Art Project.jpg",
+    "colour": {
+     "pixels": 175616,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.3002,
+      "yellow": 0.2992,
+      "lime": 0.0068,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6063,
+     "muted": 0.3084,
+     "neutral": 0.0514,
+     "black": 0.0339,
+     "white": 0,
+     "chroma": 23.51,
+     "L_mean": 53.61,
+     "top_band": "orange",
+     "top_band_share": 0.3002
+    }
+   },
+   {
+    "file": "Adolph Menzel - Die Berlin-Potsdamer Bahn - Google Art Project.jpg",
+    "colour": {
+     "pixels": 216064,
+     "bands": {
+      "red": 0.0007,
+      "orange": 0.2967,
+      "yellow": 0.0318,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3291,
+     "muted": 0.3268,
+     "neutral": 0.0231,
+     "black": 0.3209,
+     "white": 0.0001,
+     "chroma": 18.14,
+     "L_mean": 36.44,
+     "top_band": "orange",
+     "top_band_share": 0.2967
+    }
+   },
+   {
+    "file": "Claude Monet - Train in the Snow.jpg",
+    "colour": {
+     "pixels": 197632,
+     "bands": {
+      "red": 0.0003,
+      "orange": 0.0026,
+      "yellow": 0.0025,
+      "lime": 0.0002,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0006,
+      "blue": 0.006,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0002
+     },
+     "saturated": 0.0124,
+     "muted": 0.0831,
+     "neutral": 0.7631,
+     "black": 0.1412,
+     "white": 0.0002,
+     "chroma": 7.45,
+     "L_mean": 43.12,
+     "top_band": "blue",
+     "top_band_share": 0.006
+    }
+   },
+   {
+    "file": "Pissarro - Lordship Lane Station, Dulwich (1871).jpg",
+    "colour": {
+     "pixels": 156160,
+     "bands": {
+      "red": 0.0004,
+      "orange": 0.0163,
+      "yellow": 0.0637,
+      "lime": 0.0674,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1479,
+     "muted": 0.2797,
+     "neutral": 0.5711,
+     "black": 0.0013,
+     "white": 0,
+     "chroma": 10.2,
+     "L_mean": 55.53,
+     "top_band": "lime",
+     "top_band_share": 0.0674
+    }
+   },
+   {
+    "file": "Pony engine Union Pacific Railroad by Andrew J Russell.jpg",
+    "colour": {
+     "pixels": 205312,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0003,
+     "neutral": 0.6206,
+     "black": 0.0013,
+     "white": 0.3778,
+     "chroma": 5.4,
+     "L_mean": 76.35,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Construction train Bear River Union Pacific Railroad by Andrew J Russell.jpg",
+    "colour": {
+     "pixels": 204800,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0002,
+     "neutral": 0.6222,
+     "black": 0.0024,
+     "white": 0.3752,
+     "chroma": 5.14,
+     "L_mean": 76.18,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Temporary and permanent bridges and Citadel Rock Green River by Andrew J Russell.jpg",
+    "colour": {
+     "pixels": 199168,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0058,
+     "neutral": 0.9382,
+     "black": 0.0321,
+     "white": 0.0239,
+     "chroma": 8.12,
+     "L_mean": 69.26,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Trestle at Promontory by Andrew J Russell.jpg",
+    "colour": {
+     "pixels": 205824,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0003,
+     "neutral": 0.6058,
+     "black": 0.015,
+     "white": 0.3788,
+     "chroma": 5.28,
+     "L_mean": 71.45,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Baldwin 4-4-0 locomotive of 1856, said to be sister of renowned locomotive \"The General\" of the American Civil War.jpg",
+    "colour": {
+     "pixels": 172032,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0.1068,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1069,
+     "muted": 0.6146,
+     "neutral": 0.1426,
+     "black": 0.1358,
+     "white": 0.0001,
+     "chroma": 15.13,
+     "L_mean": 56.94,
+     "top_band": "yellow",
+     "top_band_share": 0.1068
+    }
+   },
+   {
+    "file": "Boston & Maine 0-4-0 locomotive by Baldwin, 1871.jpg",
+    "colour": {
+     "pixels": 160256,
+     "bands": {
+      "red": 0,
+      "orange": 0.1012,
+      "yellow": 0.0096,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1108,
+     "muted": 0.7319,
+     "neutral": 0.0016,
+     "black": 0.1557,
+     "white": 0,
+     "chroma": 17.19,
+     "L_mean": 53.63,
+     "top_band": "orange",
+     "top_band_share": 0.1012
+    }
+   },
+   {
+    "file": "Baldwin 2-4-0, Denver & Rio Grande Montezuma, 1871.jpg",
+    "colour": {
+     "pixels": 160256,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0218,
+     "neutral": 0.6626,
+     "black": 0.2694,
+     "white": 0.0462,
+     "chroma": 9.63,
+     "L_mean": 46.26,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Northern Pacific Railway, Steam Locomotive No. 1383, October 16, 1935 - Moscow, Idaho.jpg",
+    "colour": {
+     "pixels": 152576,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0,
+     "neutral": 0.3682,
+     "black": 0.0716,
+     "white": 0.5603,
+     "chroma": 1.39,
+     "L_mean": 71.99,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Northern Pacific Railway, Steam Locomotive No. 2193, October 5, 1935 - Moscow, Idaho.jpg",
+    "colour": {
+     "pixels": 151040,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0,
+     "neutral": 0.4502,
+     "black": 0.0932,
+     "white": 0.4566,
+     "chroma": 1.44,
+     "L_mean": 68.5,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (16342810617).jpg",
+    "colour": {
+     "pixels": 174080,
+     "bands": {
+      "red": 0.0014,
+      "orange": 0.0211,
+      "yellow": 0,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.3667,
+      "magenta": 0.0554,
+      "rose": 0.0001
+     },
+     "saturated": 0.4449,
+     "muted": 0.1851,
+     "neutral": 0.1812,
+     "black": 0.1854,
+     "white": 0.0034,
+     "chroma": 18.6,
+     "L_mean": 31.53,
+     "top_band": "violet",
+     "top_band_share": 0.3667
+    }
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (15908546523).jpg",
+    "colour": {
+     "pixels": 174080,
+     "bands": {
+      "red": 0.1961,
+      "orange": 0.0614,
+      "yellow": 0.0002,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0.0255,
+      "rose": 0.4086
+     },
+     "saturated": 0.6918,
+     "muted": 0.0449,
+     "neutral": 0.0007,
+     "black": 0.2613,
+     "white": 0.0013,
+     "chroma": 21.77,
+     "L_mean": 28.17,
+     "top_band": "rose",
+     "top_band_share": 0.4086
+    }
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (16528743835).jpg",
+    "colour": {
+     "pixels": 174592,
+     "bands": {
+      "red": 0.1173,
+      "orange": 0.0858,
+      "yellow": 0.015,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.4077,
+      "magenta": 0.1122,
+      "rose": 0.1139
+     },
+     "saturated": 0.852,
+     "muted": 0.0378,
+     "neutral": 0.001,
+     "black": 0.1019,
+     "white": 0.0073,
+     "chroma": 33.14,
+     "L_mean": 49.33,
+     "top_band": "violet",
+     "top_band_share": 0.4077
+    }
+   },
+   {
+    "file": "RZD ER-774-38 steam locomotive at night. (16341116158).jpg",
+    "colour": {
+     "pixels": 147968,
+     "bands": {
+      "red": 0.0069,
+      "orange": 0.0706,
+      "yellow": 0.0152,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0.0001,
+      "rose": 0.0001
+     },
+     "saturated": 0.0929,
+     "muted": 0.5716,
+     "neutral": 0.1444,
+     "black": 0.1844,
+     "white": 0.0068,
+     "chroma": 13.71,
+     "L_mean": 32.27,
+     "top_band": "orange",
+     "top_band_share": 0.0706
+    }
+   },
+   {
+    "file": "Night Steam- Locomotive 542 - November 2016.jpg",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0008,
+      "orange": 0.0402,
+      "yellow": 0.012,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0004,
+      "violet": 0.0001,
+      "magenta": 0,
+      "rose": 0.0004
+     },
+     "saturated": 0.0539,
+     "muted": 0.008,
+     "neutral": 0.0397,
+     "black": 0.8773,
+     "white": 0.0213,
+     "chroma": 3.15,
+     "L_mean": 9.63,
+     "top_band": "orange",
+     "top_band_share": 0.0402
+    }
+   },
+   {
+    "file": "Adolph Menzel - Eisenwalzwerk - Google Art Project.jpg",
+    "colour": {
+     "pixels": 162816,
+     "bands": {
+      "red": 0.0105,
+      "orange": 0.0997,
+      "yellow": 0.0001,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1102,
+     "muted": 0.1246,
+     "neutral": 0.2884,
+     "black": 0.4769,
+     "white": 0,
+     "chroma": 11.27,
+     "L_mean": 22.1,
+     "top_band": "orange",
+     "top_band_share": 0.0997
+    }
+   },
+   {
+    "file": "Philipp Jakob Loutherbourg d. J. 002.jpg",
+    "colour": {
+     "pixels": 167424,
+     "bands": {
+      "red": 0.0405,
+      "orange": 0.2703,
+      "yellow": 0.0068,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3177,
+     "muted": 0.148,
+     "neutral": 0.0969,
+     "black": 0.4371,
+     "white": 0.0003,
+     "chroma": 17.94,
+     "L_mean": 29.94,
+     "top_band": "orange",
+     "top_band_share": 0.2703
+    }
+   },
+   {
+    "file": "Joseph Wright of Derby (1734-1797) - An Iron Forge - T06670 - Tate.jpg",
+    "colour": {
+     "pixels": 240640,
+     "bands": {
+      "red": 0.0027,
+      "orange": 0.1957,
+      "yellow": 0.0035,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2019,
+     "muted": 0.0098,
+     "neutral": 0.0006,
+     "black": 0.7878,
+     "white": 0,
+     "chroma": 13.88,
+     "L_mean": 12.31,
+     "top_band": "orange",
+     "top_band_share": 0.1957
+    }
+   },
+   {
+    "file": "Joseph Wright of Derby. An Iron Forge Viewed from Without. 1773.jpg",
+    "colour": {
+     "pixels": 195584,
+     "bands": {
+      "red": 0.002,
+      "orange": 0.0946,
+      "yellow": 0.0011,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0978,
+     "muted": 0.0171,
+     "neutral": 0.0646,
+     "black": 0.8198,
+     "white": 0.0008,
+     "chroma": 7.19,
+     "L_mean": 10.38,
+     "top_band": "orange",
+     "top_band_share": 0.0946
+    }
+   },
+   {
+    "file": "Joseph Wright of Derby - The Blacksmith's Shop - Google Art Project.jpg",
+    "colour": {
+     "pixels": 205824,
+     "bands": {
+      "red": 0.001,
+      "orange": 0.0688,
+      "yellow": 0.0003,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0702,
+     "muted": 0.0082,
+     "neutral": 0.0029,
+     "black": 0.9188,
+     "white": 0,
+     "chroma": 9.49,
+     "L_mean": 12.08,
+     "top_band": "orange",
+     "top_band_share": 0.0688
+    }
+   },
+   {
+    "file": "William Bell Scott - Iron and Coal.jpg",
+    "colour": {
+     "pixels": 259072,
+     "bands": {
+      "red": 0.0622,
+      "orange": 0.2331,
+      "yellow": 0.0039,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0021,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3014,
+     "muted": 0.1506,
+     "neutral": 0.3076,
+     "black": 0.2275,
+     "white": 0.013,
+     "chroma": 15.26,
+     "L_mean": 36.59,
+     "top_band": "orange",
+     "top_band_share": 0.2331
+    }
+   },
+   {
+    "file": "Claude Monet - The Saint-Lazare Station - Google Art Project.jpg",
+    "colour": {
+     "pixels": 195072,
+     "bands": {
+      "red": 0,
+      "orange": 0.0271,
+      "yellow": 0.0041,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0.0042,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0354,
+     "muted": 0.1488,
+     "neutral": 0.8058,
+     "black": 0.01,
+     "white": 0,
+     "chroma": 7.44,
+     "L_mean": 44.3,
+     "top_band": "orange",
+     "top_band_share": 0.0271
+    }
+   },
+   {
+    "file": "Claude Monet - Arrival of the Normandy Train, Gare Saint-Lazare - Google Art Project.jpg",
+    "colour": {
+     "pixels": 196608,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0002,
+      "yellow": 0.0005,
+      "lime": 0.0002,
+      "green": 0.0006,
+      "emerald": 0.0021,
+      "cyan": 0.0003,
+      "azure": 0.0103,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0143,
+     "muted": 0.2743,
+     "neutral": 0.7092,
+     "black": 0.0009,
+     "white": 0.0014,
+     "chroma": 9.77,
+     "L_mean": 49.89,
+     "top_band": "azure",
+     "top_band_share": 0.0103
+    }
+   },
+   {
+    "file": "La gare Saint-Lazare, Les signaux 1877 Claude Monet.jpg",
+    "colour": {
+     "pixels": 213504,
+     "bands": {
+      "red": 0.0092,
+      "orange": 0.25,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.0001,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2593,
+     "muted": 0.2596,
+     "neutral": 0.3411,
+     "black": 0.14,
+     "white": 0,
+     "chroma": 14.8,
+     "L_mean": 40.9,
+     "top_band": "orange",
+     "top_band_share": 0.25
+    }
+   },
+   {
+    "file": "Claude Monet - Saint-Lazare Station, the Western Region Goods Sheds.jpg",
+    "colour": {
+     "pixels": 195072,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0102,
+      "yellow": 0.002,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.002,
+      "blue": 0.0054,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0198,
+     "muted": 0.1403,
+     "neutral": 0.6912,
+     "black": 0.1484,
+     "white": 0.0004,
+     "chroma": 7.89,
+     "L_mean": 46.81,
+     "top_band": "orange",
+     "top_band_share": 0.0102
+    }
+   },
+   {
+    "file": "Bessemer converter (iron into steel), Allegheny Ludlum Steel 1a35063v.jpg",
+    "colour": {
+     "pixels": 210944,
+     "bands": {
+      "red": 0.0008,
+      "orange": 0.1743,
+      "yellow": 0.0021,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1772,
+     "muted": 0.003,
+     "neutral": 0.0095,
+     "black": 0.7983,
+     "white": 0.012,
+     "chroma": 11.22,
+     "L_mean": 16.22,
+     "top_band": "orange",
+     "top_band_share": 0.1743
+    }
+   },
+   {
+    "file": "Bessemer converter Långshyttan.jpg",
+    "colour": {
+     "pixels": 199680,
+     "bands": {
+      "red": 0.0729,
+      "orange": 0.0126,
+      "yellow": 0.0369,
+      "lime": 0.1639,
+      "green": 0.0003,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0003,
+      "violet": 0.0049,
+      "magenta": 0.0077,
+      "rose": 0.013
+     },
+     "saturated": 0.3123,
+     "muted": 0.1026,
+     "neutral": 0.2335,
+     "black": 0.2968,
+     "white": 0.0547,
+     "chroma": 16.44,
+     "L_mean": 32.94,
+     "top_band": "lime",
+     "top_band_share": 0.1639
+    }
+   },
+   {
+    "file": "DSC03739 Blast Furnace 1 at Night, voestalpine Donawitz, 2026-02.jpg",
+    "colour": {
+     "pixels": 174592,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0,
+     "neutral": 0.8034,
+     "black": 0.1903,
+     "white": 0.0063,
+     "chroma": 0.01,
+     "L_mean": 49.51,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Flaring of Blast Furnace Gas at Night.jpg",
+    "colour": {
+     "pixels": 174592,
+     "bands": {
+      "red": 0.03,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0022,
+      "blue": 0.0333,
+      "violet": 0.0241,
+      "magenta": 0.0214,
+      "rose": 0.052
+     },
+     "saturated": 0.163,
+     "muted": 0.004,
+     "neutral": 0,
+     "black": 0.8305,
+     "white": 0.0025,
+     "chroma": 7.91,
+     "L_mean": 8.87,
+     "top_band": "rose",
+     "top_band_share": 0.052
+    }
+   },
+   {
+    "file": "DSC03947 Blast Furnaces and Sinter Plant at Night, voestalpine Leoben-Donawitz, 2026-02.jpg",
+    "colour": {
+     "pixels": 174592,
+     "bands": {
+      "red": 0.0035,
+      "orange": 0.0217,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0252,
+     "muted": 0.064,
+     "neutral": 0.5887,
+     "black": 0.3173,
+     "white": 0.0048,
+     "chroma": 8.85,
+     "L_mean": 30.11,
+     "top_band": "orange",
+     "top_band_share": 0.0217
+    }
+   },
+   {
+    "file": "Duisburg Landschaftspark blast furnace 2 at night.jpg",
+    "colour": {
+     "pixels": 196608,
+     "bands": {
+      "red": 0.0153,
+      "orange": 0.0283,
+      "yellow": 0.0051,
+      "lime": 0.0019,
+      "green": 0.004,
+      "emerald": 0.0079,
+      "cyan": 0.0088,
+      "azure": 0.0486,
+      "blue": 0.0221,
+      "violet": 0.0101,
+      "magenta": 0.0043,
+      "rose": 0.0087
+     },
+     "saturated": 0.165,
+     "muted": 0.0445,
+     "neutral": 0.0496,
+     "black": 0.7389,
+     "white": 0.002,
+     "chroma": 10.42,
+     "L_mean": 16.77,
+     "top_band": "azure",
+     "top_band_share": 0.0486
+    }
+   },
+   {
+    "file": "Barlow train shed, St Pancras railway station - DSC08182.JPG",
+    "colour": {
+     "pixels": 196608,
+     "bands": {
+      "red": 0.006,
+      "orange": 0.0033,
+      "yellow": 0.0002,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0041,
+      "blue": 0.0101,
+      "violet": 0.0095,
+      "magenta": 0.0116,
+      "rose": 0.0035
+     },
+     "saturated": 0.0485,
+     "muted": 0.1244,
+     "neutral": 0.6859,
+     "black": 0.0927,
+     "white": 0.0485,
+     "chroma": 7.17,
+     "L_mean": 52.17,
+     "top_band": "magenta",
+     "top_band_share": 0.0116
+    }
+   },
+   {
+    "file": "St Pancras railway station MMB I5.jpg",
+    "colour": {
+     "pixels": 172032,
+     "bands": {
+      "red": 0.0128,
+      "orange": 0.1239,
+      "yellow": 0.0001,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1369,
+     "muted": 0.0853,
+     "neutral": 0.2656,
+     "black": 0.5082,
+     "white": 0.0039,
+     "chroma": 9.69,
+     "L_mean": 28.75,
+     "top_band": "orange",
+     "top_band_share": 0.1239
+    }
+   },
+   {
+    "file": "Gustave Doré - Dante Alighieri - Inferno - Plate 9 (Canto III - Charon).jpg",
+    "colour": {
+     "pixels": 190464,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0003,
+     "neutral": 0.5664,
+     "black": 0.2929,
+     "white": 0.1404,
+     "chroma": 4.19,
+     "L_mean": 42.37,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Gustave Doré - Dante Alighieri - Inferno - Plate 65 (Canto XXXI - The Titans).jpg",
+    "colour": {
+     "pixels": 209408,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0422,
+     "neutral": 0.8406,
+     "black": 0.0854,
+     "white": 0.0318,
+     "chroma": 5.37,
+     "L_mean": 48.86,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Gustave Doré - Dante Alighieri - Inferno - Plate 22 (Canto VII - Hoarders and Wasters).jpg",
+    "colour": {
+     "pixels": 208384,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.0288,
+     "neutral": 0.6318,
+     "black": 0.084,
+     "white": 0.2553,
+     "chroma": 6.95,
+     "L_mean": 59.5,
+     "top_band": "orange",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Wrathful souls fighting upon the Styx, illustration to Dante’s Inferno by Gustave Doré.jpg",
+    "colour": {
+     "pixels": 205824,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0,
+     "neutral": 0.7318,
+     "black": 0.1821,
+     "white": 0.0861,
+     "chroma": 2.15,
+     "L_mean": 47.29,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Francesca da Rimini and Paolo among the lustful, carried by the infernal whirlwind, illustration to Dante’s Inferno by Gustave Doré.jpg",
+    "colour": {
+     "pixels": 210944,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0,
+     "neutral": 0.9002,
+     "black": 0.0946,
+     "white": 0.0052,
+     "chroma": 2.09,
+     "L_mean": 43.38,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "John Martin - Pandemonium - WGA14149.jpg",
+    "colour": {
+     "pixels": 174080,
+     "bands": {
+      "red": 0.1896,
+      "orange": 0.1777,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0005
+     },
+     "saturated": 0.3678,
+     "muted": 0.1365,
+     "neutral": 0.0658,
+     "black": 0.4299,
+     "white": 0,
+     "chroma": 19.31,
+     "L_mean": 28.62,
+     "top_band": "red",
+     "top_band_share": 0.1896
+    }
+   },
+   {
+    "file": "John Martin - The Great Day of His Wrath - Google Art Project.jpg",
+    "colour": {
+     "pixels": 168960,
+     "bands": {
+      "red": 0.01,
+      "orange": 0.0655,
+      "yellow": 0.001,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0766,
+     "muted": 0.1134,
+     "neutral": 0.435,
+     "black": 0.3658,
+     "white": 0.0093,
+     "chroma": 10.67,
+     "L_mean": 33.65,
+     "top_band": "orange",
+     "top_band_share": 0.0655
+    }
+   },
+   {
+    "file": "Hell panel, Garden of Earthly Delights.jpg",
+    "colour": {
+     "pixels": 107520,
+     "bands": {
+      "red": 0.0053,
+      "orange": 0.2425,
+      "yellow": 0.0205,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0002,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2685,
+     "muted": 0.1049,
+     "neutral": 0.0967,
+     "black": 0.5299,
+     "white": 0,
+     "chroma": 13.94,
+     "L_mean": 24.37,
+     "top_band": "orange",
+     "top_band_share": 0.2425
+    }
+   },
+   {
+    "file": "Bosch - Hell, circa 1515, St 27 recto.jpg",
+    "colour": {
+     "pixels": 135680,
+     "bands": {
+      "red": 0.0005,
+      "orange": 0.2731,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2737,
+     "muted": 0.237,
+     "neutral": 0.4714,
+     "black": 0.0178,
+     "white": 0.0002,
+     "chroma": 14.65,
+     "L_mean": 34.54,
+     "top_band": "orange",
+     "top_band_share": 0.2731
+    }
+   },
+   {
+    "file": "Bosch - Haywain Triptych right panel ('Hell').jpg",
+    "colour": {
+     "pixels": 89600,
+     "bands": {
+      "red": 0.0061,
+      "orange": 0.5924,
+      "yellow": 0.0037,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6022,
+     "muted": 0.0373,
+     "neutral": 0.0102,
+     "black": 0.3503,
+     "white": 0,
+     "chroma": 29.47,
+     "L_mean": 26.62,
+     "top_band": "orange",
+     "top_band_share": 0.5924
+    }
+   },
+   {
+    "file": "Pieter Bruegel the Elder - The Fall of the Rebel Angels - Google Art Project.jpg",
+    "colour": {
+     "pixels": 189440,
+     "bands": {
+      "red": 0.0222,
+      "orange": 0.2761,
+      "yellow": 0.0064,
+      "lime": 0.0002,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3049,
+     "muted": 0.1458,
+     "neutral": 0.1597,
+     "black": 0.3896,
+     "white": 0,
+     "chroma": 16.62,
+     "L_mean": 28.81,
+     "top_band": "orange",
+     "top_band_share": 0.2761
+    }
+   },
+   {
+    "file": "Dulle Griet, by Pieter Brueghel (I).jpg",
+    "colour": {
+     "pixels": 189440,
+     "bands": {
+      "red": 0.1669,
+      "orange": 0.1462,
+      "yellow": 0.0001,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.3133,
+     "muted": 0.171,
+     "neutral": 0.2455,
+     "black": 0.2703,
+     "white": 0,
+     "chroma": 14.65,
+     "L_mean": 29.97,
+     "top_band": "red",
+     "top_band_share": 0.1669
+    }
+   },
+   {
+    "file": "The Triumph of Death by Pieter Bruegel the Elder.jpg",
+    "colour": {
+     "pixels": 186880,
+     "bands": {
+      "red": 0.0289,
+      "orange": 0.4299,
+      "yellow": 0.0377,
+      "lime": 0.0101,
+      "green": 0.0012,
+      "emerald": 0.0001,
+      "cyan": 0.0004,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.5081,
+     "muted": 0.1894,
+     "neutral": 0.1232,
+     "black": 0.1783,
+     "white": 0.0009,
+     "chroma": 22.54,
+     "L_mean": 41.18,
+     "top_band": "orange",
+     "top_band_share": 0.4299
+    }
+   },
+   {
+    "file": "Sandro Botticelli - La Carte de l'Enfer.jpg",
+    "colour": {
+     "pixels": 183296,
+     "bands": {
+      "red": 0.0045,
+      "orange": 0.3411,
+      "yellow": 0.3033,
+      "lime": 0.0067,
+      "green": 0.0043,
+      "emerald": 0.0042,
+      "cyan": 0.0002,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6644,
+     "muted": 0.1654,
+     "neutral": 0.1014,
+     "black": 0.0631,
+     "white": 0.0057,
+     "chroma": 24.54,
+     "L_mean": 50.03,
+     "top_band": "orange",
+     "top_band_share": 0.3411
+    }
+   },
+   {
+    "file": "Botticelli Inferno XVIII.png",
+    "colour": {
+     "pixels": 177152,
+     "bands": {
+      "red": 0.0162,
+      "orange": 0.1554,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0002,
+      "blue": 0.0081,
+      "violet": 0.0119,
+      "magenta": 0.0065,
+      "rose": 0.0193
+     },
+     "saturated": 0.2176,
+     "muted": 0.2794,
+     "neutral": 0.1795,
+     "black": 0.1974,
+     "white": 0.1261,
+     "chroma": 13.65,
+     "L_mean": 47.08,
+     "top_band": "orange",
+     "top_band_share": 0.1554
+    }
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy object 14 Butlin 812-14 Plutus.jpg",
+    "colour": {
+     "pixels": 186368,
+     "bands": {
+      "red": 0.0006,
+      "orange": 0.0022,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0005,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0033,
+     "muted": 0.0285,
+     "neutral": 0.857,
+     "black": 0.0007,
+     "white": 0.1105,
+     "chroma": 4.24,
+     "L_mean": 73.61,
+     "top_band": "orange",
+     "top_band_share": 0.0022
+    }
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy object 9 Butlin 812-9Minos.jpg",
+    "colour": {
+     "pixels": 187392,
+     "bands": {
+      "red": 0.0162,
+      "orange": 0.0281,
+      "yellow": 0.0165,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0006,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0029
+     },
+     "saturated": 0.0644,
+     "muted": 0.1239,
+     "neutral": 0.6442,
+     "black": 0.0944,
+     "white": 0.0732,
+     "chroma": 7.95,
+     "L_mean": 54.99,
+     "top_band": "orange",
+     "top_band_share": 0.0281
+    }
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy, object 72 Butlin 812-69 recto Lucifer.jpg",
+    "colour": {
+     "pixels": 185344,
+     "bands": {
+      "red": 0,
+      "orange": 0.0255,
+      "yellow": 0.0018,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0035,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0012
+     },
+     "saturated": 0.032,
+     "muted": 0.0582,
+     "neutral": 0.8328,
+     "black": 0.0186,
+     "white": 0.0584,
+     "chroma": 5.86,
+     "L_mean": 68.64,
+     "top_band": "orange",
+     "top_band_share": 0.0255
+    }
+   },
+   {
+    "file": "Illustrations to Dante's Divine Comedy object 17 Butlin 812-17 Dante and Virgil about to Pass the Stygian Lake.jpg",
+    "colour": {
+     "pixels": 184832,
+     "bands": {
+      "red": 0,
+      "orange": 0.0001,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0001,
+     "muted": 0.0084,
+     "neutral": 0.9184,
+     "black": 0,
+     "white": 0.0732,
+     "chroma": 7.75,
+     "L_mean": 73.56,
+     "top_band": "orange",
+     "top_band_share": 0.0001
+    }
+   },
+   {
+    "file": "Luca Signorelli - The Damned - WGA21220.jpg",
+    "colour": {
+     "pixels": 248320,
+     "bands": {
+      "red": 0.0119,
+      "orange": 0.3107,
+      "yellow": 0.0109,
+      "lime": 0.0005,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0009,
+      "blue": 0.0004,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3354,
+     "muted": 0.2624,
+     "neutral": 0.2867,
+     "black": 0.0786,
+     "white": 0.037,
+     "chroma": 17.46,
+     "L_mean": 55.97,
+     "top_band": "orange",
+     "top_band_share": 0.3107
+    }
+   },
+   {
+    "file": "Hans Memling - Last Judgment Triptych (open) - WGA14829.jpg",
+    "colour": {
+     "pixels": 176640,
+     "bands": {
+      "red": 0.1811,
+      "orange": 0.2322,
+      "yellow": 0.0023,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0001,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.4158,
+     "muted": 0.1737,
+     "neutral": 0.1417,
+     "black": 0.2193,
+     "white": 0.0495,
+     "chroma": 20.05,
+     "L_mean": 44.06,
+     "top_band": "orange",
+     "top_band_share": 0.2322
+    }
+   },
+   {
+    "file": "Frederic Remington - Fired On - Google Art Project.jpg",
+    "colour": {
+     "pixels": 176640,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0.0279,
+      "lime": 0.3251,
+      "green": 0.0736,
+      "emerald": 0.0303,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4569,
+     "muted": 0.0372,
+     "neutral": 0.0018,
+     "black": 0.5042,
+     "white": 0,
+     "chroma": 20.73,
+     "L_mean": 31.28,
+     "top_band": "lime",
+     "top_band_share": 0.3251
+    }
+   },
+   {
+    "file": "Frederic Remington - The Herd Boy - Google Art Project.jpg",
+    "colour": {
+     "pixels": 156672,
+     "bands": {
+      "red": 0,
+      "orange": 0.0111,
+      "yellow": 0.0028,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0139,
+     "muted": 0.0111,
+     "neutral": 0.8599,
+     "black": 0.0479,
+     "white": 0.0672,
+     "chroma": 4.89,
+     "L_mean": 71.5,
+     "top_band": "orange",
+     "top_band_share": 0.0111
+    }
+   },
+   {
+    "file": "Frederic Remington - Moonlight, Wolf.jpg",
+    "colour": {
+     "pixels": 200704,
+     "bands": {
+      "red": 0,
+      "orange": 0.0029,
+      "yellow": 0.2627,
+      "lime": 0.1763,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4418,
+     "muted": 0.1719,
+     "neutral": 0.2034,
+     "black": 0.1829,
+     "white": 0,
+     "chroma": 17.79,
+     "L_mean": 35.06,
+     "top_band": "yellow",
+     "top_band_share": 0.2627
+    }
+   },
+   {
+    "file": "A Taint on the Wind.jpg",
+    "colour": {
+     "pixels": 175616,
+     "bands": {
+      "red": 0,
+      "orange": 0.0014,
+      "yellow": 0.0499,
+      "lime": 0.1808,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2322,
+     "muted": 0.1273,
+     "neutral": 0.2124,
+     "black": 0.428,
+     "white": 0,
+     "chroma": 12.02,
+     "L_mean": 30.81,
+     "top_band": "lime",
+     "top_band_share": 0.1808
+    }
+   },
+   {
+    "file": "Frederic Remington The Scout Friends or Foes.jpg",
+    "colour": {
+     "pixels": 176128,
+     "bands": {
+      "red": 0,
+      "orange": 0.0066,
+      "yellow": 0.0005,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.007,
+     "muted": 0.1988,
+     "neutral": 0.7767,
+     "black": 0.0175,
+     "white": 0,
+     "chroma": 9.24,
+     "L_mean": 66.72,
+     "top_band": "orange",
+     "top_band_share": 0.0066
+    }
+   },
+   {
+    "file": "Charles Marion Russell - In the Enemy's Country - Google Art Project.jpg",
+    "colour": {
+     "pixels": 174592,
+     "bands": {
+      "red": 0.005,
+      "orange": 0.4398,
+      "yellow": 0.01,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0528,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.5076,
+     "muted": 0.1589,
+     "neutral": 0.2658,
+     "black": 0.0466,
+     "white": 0.021,
+     "chroma": 20.75,
+     "L_mean": 51.99,
+     "top_band": "orange",
+     "top_band_share": 0.4398
+    }
+   },
+   {
+    "file": "Charles Marion Russell - Buccaroos (1902).jpg",
+    "colour": {
+     "pixels": 181248,
+     "bands": {
+      "red": 0.0007,
+      "orange": 0.2003,
+      "yellow": 0.0113,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2124,
+     "muted": 0.2079,
+     "neutral": 0.2535,
+     "black": 0.0159,
+     "white": 0.3103,
+     "chroma": 13.08,
+     "L_mean": 72.87,
+     "top_band": "orange",
+     "top_band_share": 0.2003
+    }
+   },
+   {
+    "file": "Charles Marion Russell – Smoke of a .45 – Google Art Project.jpg",
+    "colour": {
+     "pixels": 174080,
+     "bands": {
+      "red": 0.0165,
+      "orange": 0.3992,
+      "yellow": 0.0005,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0001,
+      "violet": 0.0001,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4164,
+     "muted": 0.3405,
+     "neutral": 0.2417,
+     "black": 0.0004,
+     "white": 0.001,
+     "chroma": 18.15,
+     "L_mean": 61.66,
+     "top_band": "orange",
+     "top_band_share": 0.3992
+    }
+   },
+   {
+    "file": "'Roping Fresh Mounts' by Charles Marion Russell, Cincinnati Art Museum.JPG",
+    "colour": {
+     "pixels": 170496,
+     "bands": {
+      "red": 0.003,
+      "orange": 0.0613,
+      "yellow": 0.1314,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0099,
+      "blue": 0.0011,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2067,
+     "muted": 0.2037,
+     "neutral": 0.5667,
+     "black": 0.0181,
+     "white": 0.0048,
+     "chroma": 15.28,
+     "L_mean": 56.69,
+     "top_band": "yellow",
+     "top_band_share": 0.1314
+    }
+   },
+   {
+    "file": "Thomas Moran - Grand Canyon of the Yellowstone - Smithsonian.jpg",
+    "colour": {
+     "pixels": 150016,
+     "bands": {
+      "red": 0.023,
+      "orange": 0.4115,
+      "yellow": 0.0287,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0085,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.472,
+     "muted": 0.1568,
+     "neutral": 0.1203,
+     "black": 0.2493,
+     "white": 0.0016,
+     "chroma": 22.3,
+     "L_mean": 41.68,
+     "top_band": "orange",
+     "top_band_share": 0.4115
+    }
+   },
+   {
+    "file": "Thomas Moran - Grand Canyon with Rainbow.jpg",
+    "colour": {
+     "pixels": 215040,
+     "bands": {
+      "red": 0.0556,
+      "orange": 0.3186,
+      "yellow": 0.0421,
+      "lime": 0.0009,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0107,
+      "blue": 0.0354,
+      "violet": 0.0232,
+      "magenta": 0.0126,
+      "rose": 0.0249
+     },
+     "saturated": 0.524,
+     "muted": 0.1569,
+     "neutral": 0.149,
+     "black": 0.1702,
+     "white": 0,
+     "chroma": 22.47,
+     "L_mean": 39.23,
+     "top_band": "orange",
+     "top_band_share": 0.3186
+    }
+   },
+   {
+    "file": "Moran Thomas Under the Red Wall Grand Canyon of ArizonaMOT005.jpg",
+    "colour": {
+     "pixels": 186880,
+     "bands": {
+      "red": 0.0003,
+      "orange": 0.0163,
+      "yellow": 0.0084,
+      "lime": 0.0002,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0658,
+      "blue": 0.0136,
+      "violet": 0.0003,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1049,
+     "muted": 0.2001,
+     "neutral": 0.3285,
+     "black": 0.1749,
+     "white": 0.1916,
+     "chroma": 10.01,
+     "L_mean": 55.89,
+     "top_band": "azure",
+     "top_band_share": 0.0658
+    }
+   },
+   {
+    "file": "A Showery Day Grand Canyon Thomas Moran 1919.jpeg",
+    "colour": {
+     "pixels": 201216,
+     "bands": {
+      "red": 0.0021,
+      "orange": 0.0209,
+      "yellow": 0.0015,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0.0215,
+      "violet": 0.0137,
+      "magenta": 0.0041,
+      "rose": 0.0013
+     },
+     "saturated": 0.0651,
+     "muted": 0.2067,
+     "neutral": 0.4215,
+     "black": 0.1053,
+     "white": 0.2013,
+     "chroma": 8.47,
+     "L_mean": 63.7,
+     "top_band": "blue",
+     "top_band_share": 0.0215
+    }
+   },
+   {
+    "file": "Albert Bierstadt - Among the Sierra Nevada, California - Google Art Project.jpg",
+    "colour": {
+     "pixels": 156672,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.1714,
+      "yellow": 0.0019,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1734,
+     "muted": 0.2701,
+     "neutral": 0.1655,
+     "black": 0.3601,
+     "white": 0.0309,
+     "chroma": 12.68,
+     "L_mean": 42.65,
+     "top_band": "orange",
+     "top_band_share": 0.1714
+    }
+   },
+   {
+    "file": "Albert Bierstadt - A Storm in the Rocky Mountains, Mt. Rosalie - Google Art Project.jpg",
+    "colour": {
+     "pixels": 151552,
+     "bands": {
+      "red": 0,
+      "orange": 0.0445,
+      "yellow": 0.1214,
+      "lime": 0.0014,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.002,
+      "blue": 0.0001,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1695,
+     "muted": 0.1408,
+     "neutral": 0.2219,
+     "black": 0.4625,
+     "white": 0.0054,
+     "chroma": 11.65,
+     "L_mean": 30.79,
+     "top_band": "yellow",
+     "top_band_share": 0.1214
+    }
+   },
+   {
+    "file": "Albert Bierstadt - The Rocky Mountains, Lander's Peak.jpg",
+    "colour": {
+     "pixels": 157184,
+     "bands": {
+      "red": 0,
+      "orange": 0.1253,
+      "yellow": 0.1103,
+      "lime": 0.0002,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0357,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2716,
+     "muted": 0.1959,
+     "neutral": 0.3607,
+     "black": 0.1009,
+     "white": 0.0709,
+     "chroma": 13.87,
+     "L_mean": 53.08,
+     "top_band": "orange",
+     "top_band_share": 0.1253
+    }
+   },
+   {
+    "file": "Bierstadt Albert The Buffalo Trail.jpg",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.309,
+      "yellow": 0.3098,
+      "lime": 0.0004,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6193,
+     "muted": 0.0896,
+     "neutral": 0.0585,
+     "black": 0.2326,
+     "white": 0,
+     "chroma": 26.63,
+     "L_mean": 41.81,
+     "top_band": "yellow",
+     "top_band_share": 0.3098
+    }
+   },
+   {
+    "file": "Northern Pacific switchback bridge 4, ca 1888 (MOHAI 6381).jpg",
+    "colour": {
+     "pixels": 212480,
+     "bands": {
+      "red": 0,
+      "orange": 0.0073,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0073,
+     "muted": 0.5957,
+     "neutral": 0.3223,
+     "black": 0.0747,
+     "white": 0,
+     "chroma": 13.25,
+     "L_mean": 54.49,
+     "top_band": "orange",
+     "top_band_share": 0.0073
+    }
+   },
+   {
+    "file": "White's Creek Bridge and Three Tunnels, British Columbia, ca 1887 (LAROCHE 30).jpeg",
+    "colour": {
+     "pixels": 198144,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0.0001,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0001,
+     "muted": 0.0995,
+     "neutral": 0.6927,
+     "black": 0.0745,
+     "white": 0.1332,
+     "chroma": 7.83,
+     "L_mean": 54.82,
+     "top_band": "yellow",
+     "top_band_share": 0.0001
+    }
+   },
+   {
+    "file": "Northern Pacific line in Green River Valley, ca 1888 (MOHAI 6385).jpg",
+    "colour": {
+     "pixels": 208384,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.4046,
+     "neutral": 0.5531,
+     "black": 0.0423,
+     "white": 0,
+     "chroma": 12.11,
+     "L_mean": 54.54,
+     "top_band": "orange",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Tracks and entrance to Stampede Pass tunnel, Northern Pacific Railway, Washington, winter, ca 1887 (WASTATE 2374).jpeg",
+    "colour": {
+     "pixels": 195072,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0,
+     "neutral": 0.9103,
+     "black": 0.0811,
+     "white": 0.0086,
+     "chroma": 0.01,
+     "L_mean": 42.41,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "Grabill - Roundup scenes on Belle Fouche in 1887-3.jpg",
+    "colour": {
+     "pixels": 185856,
+     "bands": {
+      "red": 0,
+      "orange": 0.1114,
+      "yellow": 0.063,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1744,
+     "muted": 0.7569,
+     "neutral": 0.0066,
+     "black": 0,
+     "white": 0.062,
+     "chroma": 17.46,
+     "L_mean": 77.21,
+     "top_band": "orange",
+     "top_band_share": 0.1114
+    }
+   },
+   {
+    "file": "Grabill - Roundup scenes on Belle Fouche in 1887-2.jpg",
+    "colour": {
+     "pixels": 183808,
+     "bands": {
+      "red": 0,
+      "orange": 0.1548,
+      "yellow": 0.1118,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2666,
+     "muted": 0.712,
+     "neutral": 0.0005,
+     "black": 0,
+     "white": 0.0209,
+     "chroma": 19.03,
+     "L_mean": 76.03,
+     "top_band": "orange",
+     "top_band_share": 0.1548
+    }
+   },
+   {
+    "file": "Texas Longhorn Steer Rocksprings.jpg",
+    "colour": {
+     "pixels": 255488,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.002,
+      "yellow": 0.0118,
+      "lime": 0.0239,
+      "green": 0.0164,
+      "emerald": 0.0045,
+      "cyan": 0.0004,
+      "azure": 0.0004,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0595,
+     "muted": 0.2373,
+     "neutral": 0.4191,
+     "black": 0.2655,
+     "white": 0.0185,
+     "chroma": 9.53,
+     "L_mean": 39.99,
+     "top_band": "lime",
+     "top_band_share": 0.0239
+    }
+   },
+   {
+    "file": "Texas Longhorn grazing (8426057223).jpg",
+    "colour": {
+     "pixels": 177152,
+     "bands": {
+      "red": 0.06,
+      "orange": 0.1226,
+      "yellow": 0.0287,
+      "lime": 0.0016,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2129,
+     "muted": 0.5325,
+     "neutral": 0.1411,
+     "black": 0.1128,
+     "white": 0.0007,
+     "chroma": 17.53,
+     "L_mean": 45.05,
+     "top_band": "orange",
+     "top_band_share": 0.1226
+    }
+   },
+   {
+    "file": "Longhorn LBJ State Park Texas 2023.jpg",
+    "colour": {
+     "pixels": 174592,
+     "bands": {
+      "red": 0.0076,
+      "orange": 0.1316,
+      "yellow": 0.5386,
+      "lime": 0.0345,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0002,
+      "violet": 0.0002,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.7128,
+     "muted": 0.0896,
+     "neutral": 0.048,
+     "black": 0.1335,
+     "white": 0.0161,
+     "chroma": 29.94,
+     "L_mean": 47.97,
+     "top_band": "yellow",
+     "top_band_share": 0.5386
+    }
+   },
+   {
+    "file": "ss_b63953b0326df7a63288ec5e1a6e09b0f563ab2b",
+    "colour": {
+     "pixels": 144384,
+     "bands": {
+      "red": 0.0034,
+      "orange": 0.0002,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0007,
+      "azure": 0.3536,
+      "blue": 0.125,
+      "violet": 0.0181,
+      "magenta": 0.0029,
+      "rose": 0.0009
+     },
+     "saturated": 0.5048,
+     "muted": 0.1879,
+     "neutral": 0.0298,
+     "black": 0.2761,
+     "white": 0.0014,
+     "chroma": 25.75,
+     "L_mean": 30.7,
+     "top_band": "azure",
+     "top_band_share": 0.3536
+    }
+   },
+   {
+    "file": "ss_aaa90ab9d45e3125639084d4c63d30eaf41264ef",
+    "colour": {
+     "pixels": 146944,
+     "bands": {
+      "red": 0.0186,
+      "orange": 0.5174,
+      "yellow": 0.0042,
+      "lime": 0.0004,
+      "green": 0,
+      "emerald": 0.0001,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0001,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0002
+     },
+     "saturated": 0.5409,
+     "muted": 0.1637,
+     "neutral": 0.1919,
+     "black": 0.1026,
+     "white": 0.001,
+     "chroma": 21.13,
+     "L_mean": 51.37,
+     "top_band": "orange",
+     "top_band_share": 0.5174
+    }
+   },
+   {
+    "file": "ss_a9c49048ab3e147d34b5eca6346d825917dcac56",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0156,
+      "orange": 0.018,
+      "yellow": 0.0048,
+      "lime": 0.0018,
+      "green": 0.0008,
+      "emerald": 0.0034,
+      "cyan": 0.0002,
+      "azure": 0.0016,
+      "blue": 0.0003,
+      "violet": 0.0002,
+      "magenta": 0.0007,
+      "rose": 0.004
+     },
+     "saturated": 0.0514,
+     "muted": 0.0356,
+     "neutral": 0.0877,
+     "black": 0.8048,
+     "white": 0.0205,
+     "chroma": 6.23,
+     "L_mean": 13.27,
+     "top_band": "orange",
+     "top_band_share": 0.018
+    }
+   },
+   {
+    "file": "ss_3247c820d191d0ae6466d4fb45d8ecca000db4bc",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0046,
+      "orange": 0.3969,
+      "yellow": 0.2483,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0.0008,
+      "violet": 0.0001,
+      "magenta": 0.0001,
+      "rose": 0.0001
+     },
+     "saturated": 0.6509,
+     "muted": 0.1021,
+     "neutral": 0.105,
+     "black": 0.1402,
+     "white": 0.0018,
+     "chroma": 25.54,
+     "L_mean": 48.67,
+     "top_band": "orange",
+     "top_band_share": 0.3969
+    }
+   },
+   {
+    "file": "ss_5323f81d884a45ed687376da6fc05633b3ec4e80",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0034,
+      "orange": 0.0036,
+      "yellow": 0.0018,
+      "lime": 0.0019,
+      "green": 0.0002,
+      "emerald": 0.0002,
+      "cyan": 0.0001,
+      "azure": 0.1976,
+      "blue": 0.0687,
+      "violet": 0.0018,
+      "magenta": 0.0015,
+      "rose": 0.003
+     },
+     "saturated": 0.2837,
+     "muted": 0.1576,
+     "neutral": 0.125,
+     "black": 0.371,
+     "white": 0.0628,
+     "chroma": 19.19,
+     "L_mean": 40.04,
+     "top_band": "azure",
+     "top_band_share": 0.1976
+    }
+   },
+   {
+    "file": "ss_c023b7e377b3ff9e59746a8c30ec4718c86eda39",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0011,
+      "orange": 0.0103,
+      "yellow": 0.0001,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0116,
+     "muted": 0.0691,
+     "neutral": 0.2064,
+     "black": 0.7118,
+     "white": 0.001,
+     "chroma": 3.62,
+     "L_mean": 18.49,
+     "top_band": "orange",
+     "top_band_share": 0.0103
+    }
+   },
+   {
+    "file": "ss_8191ce510bf3f95d009a47a4d06d4108d7d8ccda",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0235,
+      "orange": 0.0148,
+      "yellow": 0.0047,
+      "lime": 0.0003,
+      "green": 0.0005,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0053,
+      "blue": 0.0027,
+      "violet": 0.0059,
+      "magenta": 0.0001,
+      "rose": 0.0004
+     },
+     "saturated": 0.0583,
+     "muted": 0.0408,
+     "neutral": 0.1141,
+     "black": 0.7851,
+     "white": 0.0018,
+     "chroma": 4.92,
+     "L_mean": 11.46,
+     "top_band": "red",
+     "top_band_share": 0.0235
+    }
+   },
+   {
+    "file": "ss_9ab7c49159024dac00fe70fe6c12be9b904d500a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0003,
+      "orange": 0.0018,
+      "yellow": 0.0046,
+      "lime": 0.0004,
+      "green": 0.0003,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.005,
+      "blue": 0.0016,
+      "violet": 0.0102,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0242,
+     "muted": 0.1129,
+     "neutral": 0.4438,
+     "black": 0.4066,
+     "white": 0.0124,
+     "chroma": 7.37,
+     "L_mean": 29.46,
+     "top_band": "violet",
+     "top_band_share": 0.0102
+    }
+   },
+   {
+    "file": "ss_5110d9d2b16077f421361fc21eb22037b6822be3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.002,
+      "orange": 0.0054,
+      "yellow": 0.0086,
+      "lime": 0.0005,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0101,
+      "violet": 0.0005,
+      "magenta": 0.0001,
+      "rose": 0.0002
+     },
+     "saturated": 0.0275,
+     "muted": 0.0576,
+     "neutral": 0.3014,
+     "black": 0.6129,
+     "white": 0.0006,
+     "chroma": 4.71,
+     "L_mean": 17.61,
+     "top_band": "blue",
+     "top_band_share": 0.0101
+    }
+   },
+   {
+    "file": "ss_ccd4e20b8f274b836eacb0c61d60e6991df43a93",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0112,
+      "orange": 0.0017,
+      "yellow": 0.0001,
+      "lime": 0.0001,
+      "green": 0.0051,
+      "emerald": 0.0071,
+      "cyan": 0.029,
+      "azure": 0.0619,
+      "blue": 0.0033,
+      "violet": 0.0042,
+      "magenta": 0.0064,
+      "rose": 0.0166
+     },
+     "saturated": 0.1466,
+     "muted": 0.0793,
+     "neutral": 0.0098,
+     "black": 0.7605,
+     "white": 0.0037,
+     "chroma": 9.15,
+     "L_mean": 12.31,
+     "top_band": "azure",
+     "top_band_share": 0.0619
+    }
+   },
+   {
+    "file": "ss_7671ead3be93e87439caf81d6b45004e399994ea",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0157,
+      "orange": 0.099,
+      "yellow": 0.0255,
+      "lime": 0.0003,
+      "green": 0.0003,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.001,
+      "violet": 0.0096,
+      "magenta": 0.0002,
+      "rose": 0.0003
+     },
+     "saturated": 0.1519,
+     "muted": 0.1607,
+     "neutral": 0.1754,
+     "black": 0.5115,
+     "white": 0.0004,
+     "chroma": 11.21,
+     "L_mean": 28.16,
+     "top_band": "orange",
+     "top_band_share": 0.099
+    }
+   },
+   {
+    "file": "ss_f0af9023f13c9f3c4a37453a719de9cdb97f27a8",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0019,
+      "orange": 0.0076,
+      "yellow": 0.0202,
+      "lime": 0.0006,
+      "green": 0.0019,
+      "emerald": 0.0131,
+      "cyan": 0.001,
+      "azure": 0.0075,
+      "blue": 0.0023,
+      "violet": 0.0063,
+      "magenta": 0.0001,
+      "rose": 0.0001
+     },
+     "saturated": 0.0626,
+     "muted": 0.0541,
+     "neutral": 0.085,
+     "black": 0.7963,
+     "white": 0.002,
+     "chroma": 6.4,
+     "L_mean": 12.97,
+     "top_band": "yellow",
+     "top_band_share": 0.0202
+    }
+   },
+   {
+    "file": "ss_230adbc4b6a2e18fc5e42ec20cfae7168490f9a4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.001,
+      "orange": 0.0073,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0.0045,
+      "emerald": 0,
+      "cyan": 0.0004,
+      "azure": 0.0026,
+      "blue": 0.0001,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0159,
+     "muted": 0.0097,
+     "neutral": 0.0582,
+     "black": 0.9126,
+     "white": 0.0036,
+     "chroma": 3.4,
+     "L_mean": 7.28,
+     "top_band": "orange",
+     "top_band_share": 0.0073
+    }
+   },
+   {
+    "file": "ss_6855105e87c59951ed3aebea24f363f3bf726351",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0016,
+      "orange": 0.0199,
+      "yellow": 0.0012,
+      "lime": 0,
+      "green": 0.002,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0246,
+     "muted": 0.0296,
+     "neutral": 0.009,
+     "black": 0.9343,
+     "white": 0.0025,
+     "chroma": 3.75,
+     "L_mean": 5.45,
+     "top_band": "orange",
+     "top_band_share": 0.0199
+    }
+   },
+   {
+    "file": "ss_bab2eb9bb59d5507de37298bf52555285955f1c8",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0013,
+      "orange": 0.0011,
+      "yellow": 0.0006,
+      "lime": 0,
+      "green": 0.0024,
+      "emerald": 0.0004,
+      "cyan": 0,
+      "azure": 0.0013,
+      "blue": 0.0006,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0075,
+     "muted": 0.021,
+     "neutral": 0.0691,
+     "black": 0.8907,
+     "white": 0.0117,
+     "chroma": 2.3,
+     "L_mean": 7.73,
+     "top_band": "green",
+     "top_band_share": 0.0024
+    }
+   },
+   {
+    "file": "ss_f9c42cfb148b4043f9b7dee23494e59528954a78",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0013,
+      "orange": 0.0375,
+      "yellow": 0.0036,
+      "lime": 0,
+      "green": 0.0037,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.046,
+     "muted": 0.045,
+     "neutral": 0.0103,
+     "black": 0.8913,
+     "white": 0.0074,
+     "chroma": 5.4,
+     "L_mean": 7.76,
+     "top_band": "orange",
+     "top_band_share": 0.0375
+    }
+   },
+   {
+    "file": "ss_e8498620124ba6120f7f0c01d4b6bf2cc8f1fdd2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0023,
+      "orange": 0.0195,
+      "yellow": 0.0005,
+      "lime": 0,
+      "green": 0.0045,
+      "emerald": 0.0008,
+      "cyan": 0.0029,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0307,
+     "muted": 0.0035,
+     "neutral": 0.007,
+     "black": 0.9573,
+     "white": 0.0015,
+     "chroma": 2.83,
+     "L_mean": 4.19,
+     "top_band": "orange",
+     "top_band_share": 0.0195
+    }
+   },
+   {
+    "file": "ss_f17a385336afde04b9d238a1b1c5b8d4679a8e75",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.008,
+      "yellow": 0.003,
+      "lime": 0.0002,
+      "green": 0.0059,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0027,
+      "blue": 0.0002,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0201,
+     "muted": 0.1512,
+     "neutral": 0.0558,
+     "black": 0.7705,
+     "white": 0.0023,
+     "chroma": 3.83,
+     "L_mean": 9.34,
+     "top_band": "orange",
+     "top_band_share": 0.008
+    }
+   },
+   {
+    "file": "ss_77321e59cbedd4bb9c1bab532a9ca02ddd89eb7a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0002,
+      "orange": 0.0219,
+      "yellow": 0.0065,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0285,
+     "muted": 0.0492,
+     "neutral": 0.3264,
+     "black": 0.3259,
+     "white": 0.27,
+     "chroma": 4.52,
+     "L_mean": 45.28,
+     "top_band": "orange",
+     "top_band_share": 0.0219
+    }
+   },
+   {
+    "file": "ss_06e8b64880a467d5a29fa0acc49c27b09b24a473",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0009,
+      "orange": 0.08,
+      "yellow": 0.0241,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.105,
+     "muted": 0.1094,
+     "neutral": 0.1612,
+     "black": 0.624,
+     "white": 0.0004,
+     "chroma": 8.08,
+     "L_mean": 19.39,
+     "top_band": "orange",
+     "top_band_share": 0.08
+    }
+   },
+   {
+    "file": "ss_af9bce6f2e5688f7b40f110e2dbfd84a48463372",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0083,
+      "yellow": 0.0001,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0084,
+     "muted": 0.0348,
+     "neutral": 0.3638,
+     "black": 0.4366,
+     "white": 0.1565,
+     "chroma": 3.58,
+     "L_mean": 37.15,
+     "top_band": "orange",
+     "top_band_share": 0.0083
+    }
+   },
+   {
+    "file": "ss_acc4984c79c5f54fda9cfc79fbdf937e8422bc7f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0009,
+      "orange": 0.2296,
+      "yellow": 0.0091,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2396,
+     "muted": 0.1582,
+     "neutral": 0.0771,
+     "black": 0.4257,
+     "white": 0.0994,
+     "chroma": 11.86,
+     "L_mean": 35.21,
+     "top_band": "orange",
+     "top_band_share": 0.2296
+    }
+   },
+   {
+    "file": "ss_d4b2d60d9bad7f248cd6b7c8ced30fe5e735aebe",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0008,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0355,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0363,
+     "muted": 0.083,
+     "neutral": 0.1423,
+     "black": 0.735,
+     "white": 0.0035,
+     "chroma": 5.26,
+     "L_mean": 14.65,
+     "top_band": "azure",
+     "top_band_share": 0.0355
+    }
+   },
+   {
+    "file": "ss_e526d7bc49c9a1e2a1ec5efc953a3330f7c7985f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0001,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0001,
+     "muted": 0.0338,
+     "neutral": 0.0827,
+     "black": 0.8788,
+     "white": 0.0046,
+     "chroma": 2.59,
+     "L_mean": 8.92,
+     "top_band": "orange",
+     "top_band_share": 0.0001
+    }
+   },
+   {
+    "file": "ss_1b789d8ba2b3d248349ab3d1fef87b5e680a7e55",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0279,
+      "orange": 0.0155,
+      "yellow": 0.0038,
+      "lime": 0.0008,
+      "green": 0.0004,
+      "emerald": 0.0002,
+      "cyan": 0.001,
+      "azure": 0.064,
+      "blue": 0.0491,
+      "violet": 0.0139,
+      "magenta": 0.0079,
+      "rose": 0.0198
+     },
+     "saturated": 0.2044,
+     "muted": 0.0711,
+     "neutral": 0.0536,
+     "black": 0.6584,
+     "white": 0.0125,
+     "chroma": 15.32,
+     "L_mean": 20.86,
+     "top_band": "azure",
+     "top_band_share": 0.064
+    }
+   },
+   {
+    "file": "ss_feae13d5c4d396ab932842ea24159689b1c3fc85",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0638,
+      "orange": 0.261,
+      "yellow": 0.0821,
+      "lime": 0.057,
+      "green": 0.0132,
+      "emerald": 0.0078,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.485,
+     "muted": 0.0187,
+     "neutral": 0.0026,
+     "black": 0.4885,
+     "white": 0.0052,
+     "chroma": 25.76,
+     "L_mean": 27.3,
+     "top_band": "orange",
+     "top_band_share": 0.261
+    }
+   },
+   {
+    "file": "ss_e912a2574a3df8bec9b182a2f9a2071122d2a52a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0016,
+      "orange": 0.1594,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0368,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1977,
+     "muted": 0.1305,
+     "neutral": 0.1281,
+     "black": 0.5421,
+     "white": 0.0015,
+     "chroma": 12.31,
+     "L_mean": 22.52,
+     "top_band": "orange",
+     "top_band_share": 0.1594
+    }
+   },
+   {
+    "file": "ss_0aca93e30a2a978e96bc8993610ddd6ea6e8a337",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0117,
+      "orange": 0.1306,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1423,
+     "muted": 0.0497,
+     "neutral": 0.002,
+     "black": 0.7985,
+     "white": 0.0074,
+     "chroma": 9.8,
+     "L_mean": 13.48,
+     "top_band": "orange",
+     "top_band_share": 0.1306
+    }
+   },
+   {
+    "file": "ss_addaa78e128a87fe1a22f3320b4e9d79e6d5c6d3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0046,
+      "orange": 0.1429,
+      "yellow": 0.0005,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.072,
+      "blue": 0.0454,
+      "violet": 0.0027,
+      "magenta": 0.0051,
+      "rose": 0.0019
+     },
+     "saturated": 0.2751,
+     "muted": 0.0584,
+     "neutral": 0.0114,
+     "black": 0.6516,
+     "white": 0.0035,
+     "chroma": 15.49,
+     "L_mean": 17.77,
+     "top_band": "orange",
+     "top_band_share": 0.1429
+    }
+   },
+   {
+    "file": "ss_c7a46c0fb9be02377b4e136280a01b3b86d77488",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0098,
+      "orange": 0.2825,
+      "yellow": 0.0016,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2939,
+     "muted": 0.04,
+     "neutral": 0.0879,
+     "black": 0.4536,
+     "white": 0.1247,
+     "chroma": 16.43,
+     "L_mean": 37.08,
+     "top_band": "orange",
+     "top_band_share": 0.2825
+    }
+   },
+   {
+    "file": "ss_e1637f63755f0fcba789172262b26724037380ed",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.01,
+      "blue": 0.0009,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0109,
+     "muted": 0.0053,
+     "neutral": 0.0029,
+     "black": 0.9808,
+     "white": 0,
+     "chroma": 2.24,
+     "L_mean": 4.89,
+     "top_band": "azure",
+     "top_band_share": 0.01
+    }
+   },
+   {
+    "file": "ss_84ccdc963d6c74c532a9dcff062b40478ad87fc2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0083,
+      "orange": 0.0747,
+      "yellow": 0.0024,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0057,
+      "blue": 0.0002,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0913,
+     "muted": 0.044,
+     "neutral": 0.0123,
+     "black": 0.8522,
+     "white": 0.0003,
+     "chroma": 9.76,
+     "L_mean": 12.37,
+     "top_band": "orange",
+     "top_band_share": 0.0747
+    }
+   },
+   {
+    "file": "ss_c202debace2721575e214d6c284ea747d9dfd357",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0016,
+      "orange": 0.0066,
+      "yellow": 0.0005,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0006,
+      "blue": 0.0006,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.01,
+     "muted": 0.0109,
+     "neutral": 0.0268,
+     "black": 0.9523,
+     "white": 0,
+     "chroma": 4.99,
+     "L_mean": 8.52,
+     "top_band": "orange",
+     "top_band_share": 0.0066
+    }
+   },
+   {
+    "file": "ss_40c52f3faff8ccdd2349a1f99b63d275f331d7e0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.014,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.014,
+     "muted": 0.0427,
+     "neutral": 0.0094,
+     "black": 0.9339,
+     "white": 0,
+     "chroma": 5.36,
+     "L_mean": 7.45,
+     "top_band": "azure",
+     "top_band_share": 0.014
+    }
+   },
+   {
+    "file": "ss_b3b7b43e268bd4ecc9fa0c6a4ef5ac64f16b8037",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0011,
+      "orange": 0.0031,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0003,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0045,
+     "muted": 0.0099,
+     "neutral": 0.0067,
+     "black": 0.9788,
+     "white": 0,
+     "chroma": 4.14,
+     "L_mean": 5.19,
+     "top_band": "orange",
+     "top_band_share": 0.0031
+    }
+   },
+   {
+    "file": "ss_5f1a6d824bc8b428af59078048a64191168fbdc7",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.002,
+      "orange": 0.0053,
+      "yellow": 0.0018,
+      "lime": 0.0005,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0002,
+      "blue": 0.0008,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0108,
+     "muted": 0.0111,
+     "neutral": 0.0505,
+     "black": 0.9276,
+     "white": 0,
+     "chroma": 3.39,
+     "L_mean": 6.74,
+     "top_band": "orange",
+     "top_band_share": 0.0053
+    }
+   },
+   {
+    "file": "ss_04572edc979601b038756f87861c6f8c6c337806",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0056,
+      "orange": 0.006,
+      "yellow": 0.0019,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0.0003,
+      "cyan": 0.0002,
+      "azure": 0.0003,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0144,
+     "muted": 0.0095,
+     "neutral": 0.0333,
+     "black": 0.9428,
+     "white": 0,
+     "chroma": 2.05,
+     "L_mean": 5.43,
+     "top_band": "orange",
+     "top_band_share": 0.006
+    }
+   },
+   {
+    "file": "ss_799c78932c87f2be0cbd45dd1b80ebd0a355e575",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.024,
+      "orange": 0.0589,
+      "yellow": 0.0027,
+      "lime": 0,
+      "green": 0.0002,
+      "emerald": 0,
+      "cyan": 0.0001,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.086,
+     "muted": 0.0048,
+     "neutral": 0.0104,
+     "black": 0.8989,
+     "white": 0,
+     "chroma": 6.47,
+     "L_mean": 6.28,
+     "top_band": "orange",
+     "top_band_share": 0.0589
+    }
+   },
+   {
+    "file": "ss_a967c2d7344433cdf72a53ef1922586b0d7cce69",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0347,
+      "orange": 0.0185,
+      "yellow": 0.0087,
+      "lime": 0.0019,
+      "green": 0.0012,
+      "emerald": 0,
+      "cyan": 0.0002,
+      "azure": 0.0007,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0.0001,
+      "rose": 0
+     },
+     "saturated": 0.0659,
+     "muted": 0.0292,
+     "neutral": 0.0345,
+     "black": 0.8702,
+     "white": 0.0001,
+     "chroma": 4.99,
+     "L_mean": 8.95,
+     "top_band": "red",
+     "top_band_share": 0.0347
+    }
+   },
+   {
+    "file": "ss_c9d41e74d574f6fa9bf53c0cf74f8430c2072cc2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0119,
+      "orange": 0.0036,
+      "yellow": 0.0008,
+      "lime": 0,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0.001,
+      "azure": 0.007,
+      "blue": 0,
+      "violet": 0.0003,
+      "magenta": 0.0001,
+      "rose": 0.004
+     },
+     "saturated": 0.029,
+     "muted": 0.0184,
+     "neutral": 0.0228,
+     "black": 0.9298,
+     "white": 0,
+     "chroma": 3.37,
+     "L_mean": 4.88,
+     "top_band": "red",
+     "top_band_share": 0.0119
+    }
+   },
+   {
+    "file": "ss_b78c562dc67379f42691dcc8522b40d5385bb32e",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0081,
+      "orange": 0.0233,
+      "yellow": 0.0059,
+      "lime": 0.0012,
+      "green": 0.0005,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0.0001,
+      "rose": 0
+     },
+     "saturated": 0.0391,
+     "muted": 0.0299,
+     "neutral": 0.082,
+     "black": 0.8486,
+     "white": 0.0004,
+     "chroma": 3.3,
+     "L_mean": 8.84,
+     "top_band": "orange",
+     "top_band_share": 0.0233
+    }
+   },
+   {
+    "file": "ss_ac1f594bf8128e376ca95ff266d400d404b639bf",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0417,
+      "orange": 0.0029,
+      "yellow": 0.0009,
+      "lime": 0.0003,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0004,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0462,
+     "muted": 0.0088,
+     "neutral": 0.0494,
+     "black": 0.8955,
+     "white": 0.0001,
+     "chroma": 4.97,
+     "L_mean": 7.42,
+     "top_band": "red",
+     "top_band_share": 0.0417
+    }
+   },
+   {
+    "file": "ss_fc2ddaae686c772e87a9d36db6b7b754bf1b0fdf",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0009,
+      "orange": 0.0126,
+      "yellow": 0.0524,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0002,
+      "azure": 0.0064,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0725,
+     "muted": 0.2093,
+     "neutral": 0.2784,
+     "black": 0.4394,
+     "white": 0.0004,
+     "chroma": 9.33,
+     "L_mean": 22.22,
+     "top_band": "yellow",
+     "top_band_share": 0.0524
+    }
+   },
+   {
+    "file": "ss_0b55590bbad98b42038cec3494ff8cff6b9cf87a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0069,
+      "orange": 0.0702,
+      "yellow": 0.0098,
+      "lime": 0.0013,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0884,
+     "muted": 0.2759,
+     "neutral": 0.3814,
+     "black": 0.2495,
+     "white": 0.0048,
+     "chroma": 10.8,
+     "L_mean": 36.15,
+     "top_band": "orange",
+     "top_band_share": 0.0702
+    }
+   },
+   {
+    "file": "ss_77ee9cc992d327225a11defb62670957559c397f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0007,
+      "orange": 0.0058,
+      "yellow": 0.0008,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0002,
+      "azure": 0.0027,
+      "blue": 0.0009,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0111,
+     "muted": 0.1581,
+     "neutral": 0.4646,
+     "black": 0.3654,
+     "white": 0.0007,
+     "chroma": 7.66,
+     "L_mean": 30.73,
+     "top_band": "orange",
+     "top_band_share": 0.0058
+    }
+   },
+   {
+    "file": "ss_d4325e7d0f35641acb14977fa8eef529c7ace7da",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0011,
+      "orange": 0.0032,
+      "yellow": 0.0005,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0048,
+     "muted": 0.013,
+     "neutral": 0.8834,
+     "black": 0.0801,
+     "white": 0.0186,
+     "chroma": 2.59,
+     "L_mean": 56.91,
+     "top_band": "orange",
+     "top_band_share": 0.0032
+    }
+   },
+   {
+    "file": "ss_896fc9bb933b164377e06244bdac3e8e57aa7a4f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0686,
+      "orange": 0.0328,
+      "yellow": 0.0066,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0009,
+      "blue": 0.0007,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0006
+     },
+     "saturated": 0.1101,
+     "muted": 0.0737,
+     "neutral": 0.6191,
+     "black": 0.1777,
+     "white": 0.0194,
+     "chroma": 9.39,
+     "L_mean": 44.14,
+     "top_band": "red",
+     "top_band_share": 0.0686
+    }
+   },
+   {
+    "file": "ss_11ab10e6e09cb8baa510ad6c6443298bbb729481",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0111,
+      "orange": 0.0273,
+      "yellow": 0.0041,
+      "lime": 0.0047,
+      "green": 0.001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0483,
+     "muted": 0.0298,
+     "neutral": 0.6133,
+     "black": 0.2488,
+     "white": 0.0599,
+     "chroma": 4.76,
+     "L_mean": 46.2,
+     "top_band": "orange",
+     "top_band_share": 0.0273
+    }
+   },
+   {
+    "file": "ss_4640a276227c2eedb6581834fd90c238fbe82d75",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0246,
+      "orange": 0.1583,
+      "yellow": 0.0017,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1847,
+     "muted": 0.1587,
+     "neutral": 0.4325,
+     "black": 0.2128,
+     "white": 0.0114,
+     "chroma": 11.38,
+     "L_mean": 31.75,
+     "top_band": "orange",
+     "top_band_share": 0.1583
+    }
+   },
+   {
+    "file": "ss_656dfa0b4bcf63fa5e4b58b9c08a246fcca7fa4a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0116,
+      "orange": 0.1458,
+      "yellow": 0.0148,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1722,
+     "muted": 0.156,
+     "neutral": 0.2145,
+     "black": 0.4539,
+     "white": 0.0033,
+     "chroma": 10.65,
+     "L_mean": 25.21,
+     "top_band": "orange",
+     "top_band_share": 0.1458
+    }
+   },
+   {
+    "file": "ss_a14759e19ccb4546a50089863e9475839edc256a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0107,
+      "orange": 0.6156,
+      "yellow": 0.0081,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6344,
+     "muted": 0.1457,
+     "neutral": 0.0569,
+     "black": 0.1563,
+     "white": 0.0068,
+     "chroma": 30.38,
+     "L_mean": 36.62,
+     "top_band": "orange",
+     "top_band_share": 0.6156
+    }
+   },
+   {
+    "file": "ss_031d0dd9d47a77838a3476a4dd589b8494932921",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0016,
+      "orange": 0.1388,
+      "yellow": 0.0055,
+      "lime": 0.0049,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1509,
+     "muted": 0.2185,
+     "neutral": 0.2047,
+     "black": 0.4253,
+     "white": 0.0006,
+     "chroma": 11.11,
+     "L_mean": 25.58,
+     "top_band": "orange",
+     "top_band_share": 0.1388
+    }
+   },
+   {
+    "file": "ss_b54cf2f33b0b8ce6c794e9d5bfa4b83251b6829a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0001,
+     "muted": 0.0063,
+     "neutral": 0.352,
+     "black": 0.6414,
+     "white": 0.0001,
+     "chroma": 4.27,
+     "L_mean": 18.76,
+     "top_band": "lime",
+     "top_band_share": 0.0001
+    }
+   },
+   {
+    "file": "ss_7a2af42e644bbee10ba84ddf07f7a089448da7e3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0084,
+      "yellow": 0.017,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.2022,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2277,
+     "muted": 0.0616,
+     "neutral": 0.1773,
+     "black": 0.5033,
+     "white": 0.0302,
+     "chroma": 13.59,
+     "L_mean": 26.74,
+     "top_band": "azure",
+     "top_band_share": 0.2022
+    }
+   },
+   {
+    "file": "ss_d54d05dd1f2ecb0142678eb6f4466f632ba52e60",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.007,
+      "orange": 0.1015,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.066,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1746,
+     "muted": 0.2834,
+     "neutral": 0.3104,
+     "black": 0.2316,
+     "white": 0,
+     "chroma": 11.65,
+     "L_mean": 34.92,
+     "top_band": "orange",
+     "top_band_share": 0.1015
+    }
+   },
+   {
+    "file": "ss_2faf56d1c27771cfc40f74b5a415e46990f17a75",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0015,
+      "orange": 0.0018,
+      "yellow": 0.0013,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0047,
+     "muted": 0.1234,
+     "neutral": 0.5865,
+     "black": 0.2852,
+     "white": 0.0003,
+     "chroma": 6.86,
+     "L_mean": 49,
+     "top_band": "orange",
+     "top_band_share": 0.0018
+    }
+   },
+   {
+    "file": "ss_e9160079452d0d4897acb291f19968e0dbb1c6f7",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0015,
+      "orange": 0.0013,
+      "yellow": 0.0012,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.053,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0571,
+     "muted": 0.2781,
+     "neutral": 0.2113,
+     "black": 0.1786,
+     "white": 0.2749,
+     "chroma": 8.41,
+     "L_mean": 61.34,
+     "top_band": "azure",
+     "top_band_share": 0.053
+    }
+   },
+   {
+    "file": "ss_457d581d2b812ea58a4c8730a5f27eef8de99a38",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0002,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0.0192,
+      "emerald": 0.0009,
+      "cyan": 0,
+      "azure": 0.0074,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0277,
+     "muted": 0.3468,
+     "neutral": 0.3836,
+     "black": 0.162,
+     "white": 0.0799,
+     "chroma": 10.12,
+     "L_mean": 61.73,
+     "top_band": "green",
+     "top_band_share": 0.0192
+    }
+   },
+   {
+    "file": "ss_8025581bd570c5f9ca8b5592afdda0827052373a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0026,
+      "orange": 0.0012,
+      "yellow": 0.0017,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0055,
+     "muted": 0.0374,
+     "neutral": 0.2044,
+     "black": 0.7524,
+     "white": 0.0005,
+     "chroma": 0.97,
+     "L_mean": 15.47,
+     "top_band": "red",
+     "top_band_share": 0.0026
+    }
+   },
+   {
+    "file": "ss_fe8f3ce922b7331c1db0cecfaaf624ebba98ef58",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0058,
+      "orange": 0.0011,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.1945
+     },
+     "saturated": 0.2014,
+     "muted": 0.2683,
+     "neutral": 0.2103,
+     "black": 0.3196,
+     "white": 0.0003,
+     "chroma": 10.96,
+     "L_mean": 37.92,
+     "top_band": "rose",
+     "top_band_share": 0.1945
+    }
+   },
+   {
+    "file": "ss_718c17d9145a8f11eb99de457d513fc79bd82979",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0902,
+      "orange": 0.1777,
+      "yellow": 0.055,
+      "lime": 0.0345,
+      "green": 0.0004,
+      "emerald": 0.0424,
+      "cyan": 0.0631,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.0004,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4636,
+     "muted": 0.2225,
+     "neutral": 0.2894,
+     "black": 0.0134,
+     "white": 0.011,
+     "chroma": 23.81,
+     "L_mean": 45.89,
+     "top_band": "orange",
+     "top_band_share": 0.1777
+    }
+   },
+   {
+    "file": "ss_60264335a97af2987159e787635f39cb9f19f648",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.2597,
+      "orange": 0.2272,
+      "yellow": 0.0009,
+      "lime": 0.0007,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.0004,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4893,
+     "muted": 0.2175,
+     "neutral": 0.2664,
+     "black": 0.0224,
+     "white": 0.0043,
+     "chroma": 30.19,
+     "L_mean": 41.79,
+     "top_band": "red",
+     "top_band_share": 0.2597
+    }
+   },
+   {
+    "file": "ss_8496602ef1f242770f079665740f542aaa4eb638",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0137,
+      "orange": 0.0049,
+      "yellow": 0.0058,
+      "lime": 0.0866,
+      "green": 0.0039,
+      "emerald": 0.0581,
+      "cyan": 0.1746,
+      "azure": 0.0013,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3489,
+     "muted": 0.1842,
+     "neutral": 0.4165,
+     "black": 0.005,
+     "white": 0.0454,
+     "chroma": 15.83,
+     "L_mean": 62.2,
+     "top_band": "cyan",
+     "top_band_share": 0.1746
+    }
+   },
+   {
+    "file": "ss_71511b260173d62f1fbc43b56b97611335f08c60",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0284,
+      "orange": 0.3134,
+      "yellow": 0.0124,
+      "lime": 0.0666,
+      "green": 0.0001,
+      "emerald": 0.0016,
+      "cyan": 0.0378,
+      "azure": 0.0002,
+      "blue": 0,
+      "violet": 0.0017,
+      "magenta": 0.0001,
+      "rose": 0.0002
+     },
+     "saturated": 0.4624,
+     "muted": 0.1339,
+     "neutral": 0.3759,
+     "black": 0.0196,
+     "white": 0.0081,
+     "chroma": 19.69,
+     "L_mean": 48.05,
+     "top_band": "orange",
+     "top_band_share": 0.3134
+    }
+   },
+   {
+    "file": "ss_674eeece8947149f96dadf6624aea741b4ac5264",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0015,
+      "orange": 0.0145,
+      "yellow": 0.0004,
+      "lime": 0.001,
+      "green": 0.0002,
+      "emerald": 0.0208,
+      "cyan": 0.0478,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0863,
+     "muted": 0.0453,
+     "neutral": 0.6076,
+     "black": 0.0108,
+     "white": 0.2501,
+     "chroma": 4.76,
+     "L_mean": 58.03,
+     "top_band": "cyan",
+     "top_band_share": 0.0478
+    }
+   },
+   {
+    "file": "ss_49f86ac69250a4392a9085b5acbb95899a690341",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.003,
+      "orange": 0.005,
+      "yellow": 0.0005,
+      "lime": 0,
+      "green": 0.0005,
+      "emerald": 0.0002,
+      "cyan": 0.027,
+      "azure": 0.0123,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0486,
+     "muted": 0.049,
+     "neutral": 0.8778,
+     "black": 0.0151,
+     "white": 0.0096,
+     "chroma": 3.16,
+     "L_mean": 37.19,
+     "top_band": "cyan",
+     "top_band_share": 0.027
+    }
+   },
+   {
+    "file": "ss_36f60f85c29cbd5c29a74a7a871d2b134077333d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.3171,
+      "yellow": 0.0782,
+      "lime": 0.0035,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3988,
+     "muted": 0.0071,
+     "neutral": 0.0026,
+     "black": 0.5906,
+     "white": 0.0009,
+     "chroma": 18.78,
+     "L_mean": 19.01,
+     "top_band": "orange",
+     "top_band_share": 0.3171
+    }
+   },
+   {
+    "file": "ss_c916281f613e0afb31138cb51d022b0e07f94da4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0289,
+      "yellow": 0.0002,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0057
+     },
+     "saturated": 0.0348,
+     "muted": 0.1205,
+     "neutral": 0.323,
+     "black": 0.5169,
+     "white": 0.0048,
+     "chroma": 8.29,
+     "L_mean": 21.79,
+     "top_band": "orange",
+     "top_band_share": 0.0289
+    }
+   },
+   {
+    "file": "ss_58b9f15ce416286c645fe511b47ed99bfa33c3a9",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.001,
+      "orange": 0.0115,
+      "yellow": 0.0085,
+      "lime": 0.0234,
+      "green": 0.0061,
+      "emerald": 0.0079,
+      "cyan": 0.0302,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0888,
+     "muted": 0.1884,
+     "neutral": 0.1257,
+     "black": 0.5959,
+     "white": 0.0012,
+     "chroma": 9.01,
+     "L_mean": 22.66,
+     "top_band": "cyan",
+     "top_band_share": 0.0302
+    }
+   },
+   {
+    "file": "ss_50881b6bfd836b92bf069d63dd6f99f815987064",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0039,
+      "orange": 0.1181,
+      "yellow": 0.0005,
+      "lime": 0.0001,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1227,
+     "muted": 0.1149,
+     "neutral": 0.0146,
+     "black": 0.7463,
+     "white": 0.0015,
+     "chroma": 8.25,
+     "L_mean": 13.74,
+     "top_band": "orange",
+     "top_band_share": 0.1181
+    }
+   },
+   {
+    "file": "ss_a212baa955119ebcd55232eb77841d9befd9ac3d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0004,
+      "orange": 0.0064,
+      "yellow": 0.0014,
+      "lime": 0.0008,
+      "green": 0.0012,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0102,
+     "muted": 0.0907,
+     "neutral": 0.3418,
+     "black": 0.5563,
+     "white": 0.0011,
+     "chroma": 6.16,
+     "L_mean": 20.06,
+     "top_band": "orange",
+     "top_band_share": 0.0064
+    }
+   },
+   {
+    "file": "ss_9f61369867acccb15081ec47c77c39872f8fca8f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0021,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0021,
+     "muted": 0.1233,
+     "neutral": 0.252,
+     "black": 0.5363,
+     "white": 0.0863,
+     "chroma": 5.57,
+     "L_mean": 29.3,
+     "top_band": "orange",
+     "top_band_share": 0.0021
+    }
+   },
+   {
+    "file": "ss_89d7e30e801ce6a6d65f4cbc6a757250060a1f5d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0237,
+      "orange": 0.4466,
+      "yellow": 0.2007,
+      "lime": 0.0082,
+      "green": 0.0257,
+      "emerald": 0.0033,
+      "cyan": 0.0398,
+      "azure": 0.0422,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.7902,
+     "muted": 0.096,
+     "neutral": 0.1105,
+     "black": 0.0001,
+     "white": 0.0032,
+     "chroma": 28.26,
+     "L_mean": 68.34,
+     "top_band": "orange",
+     "top_band_share": 0.4466
+    }
+   },
+   {
+    "file": "ss_20b720981c3c9abd7e4c6b1968baba9ebef76a2d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0175,
+      "orange": 0.1196,
+      "yellow": 0.358,
+      "lime": 0.0766,
+      "green": 0.0241,
+      "emerald": 0.0067,
+      "cyan": 0.0046,
+      "azure": 0.0164,
+      "blue": 0.0077,
+      "violet": 0.0012,
+      "magenta": 0.0002,
+      "rose": 0.0021
+     },
+     "saturated": 0.6347,
+     "muted": 0.1203,
+     "neutral": 0.2309,
+     "black": 0.0003,
+     "white": 0.0138,
+     "chroma": 26.91,
+     "L_mean": 63.71,
+     "top_band": "yellow",
+     "top_band_share": 0.358
+    }
+   },
+   {
+    "file": "ss_2d63bc214ae1cbbb5562b343bdd8e107ca15ab84",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0298,
+      "orange": 0.1257,
+      "yellow": 0.0351,
+      "lime": 0.0161,
+      "green": 0.0097,
+      "emerald": 0.0016,
+      "cyan": 0.1529,
+      "azure": 0.0609,
+      "blue": 0.003,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0002
+     },
+     "saturated": 0.435,
+     "muted": 0.1251,
+     "neutral": 0.4314,
+     "black": 0.0004,
+     "white": 0.008,
+     "chroma": 18.41,
+     "L_mean": 55.64,
+     "top_band": "cyan",
+     "top_band_share": 0.1529
+    }
+   },
+   {
+    "file": "ss_fd39c649877726e49a5dcfb950af5b0882024be7",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0135,
+      "orange": 0.0407,
+      "yellow": 0.1238,
+      "lime": 0.0073,
+      "green": 0.0006,
+      "emerald": 0.0022,
+      "cyan": 0.0024,
+      "azure": 0.0299,
+      "blue": 0.0014,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.222,
+     "muted": 0.152,
+     "neutral": 0.5317,
+     "black": 0.0001,
+     "white": 0.0942,
+     "chroma": 12.58,
+     "L_mean": 63.09,
+     "top_band": "yellow",
+     "top_band_share": 0.1238
+    }
+   },
+   {
+    "file": "ss_e4633d616a68ad90a455afdadbba5e2c152ee4af",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0105,
+      "orange": 0.4347,
+      "yellow": 0.1272,
+      "lime": 0.0354,
+      "green": 0.0107,
+      "emerald": 0.0019,
+      "cyan": 0.0004,
+      "azure": 0.0019,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6229,
+     "muted": 0.1252,
+     "neutral": 0.2473,
+     "black": 0.0002,
+     "white": 0.0045,
+     "chroma": 28.65,
+     "L_mean": 65.77,
+     "top_band": "orange",
+     "top_band_share": 0.4347
+    }
+   },
+   {
+    "file": "ss_41bcfef1679b5242759cb1d718ac65dc24f879a7",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0113,
+      "orange": 0.0508,
+      "yellow": 0.0066,
+      "lime": 0.0017,
+      "green": 0.0225,
+      "emerald": 0.0442,
+      "cyan": 0.0058,
+      "azure": 0.0137,
+      "blue": 0.0008,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1576,
+     "muted": 0.1157,
+     "neutral": 0.5732,
+     "black": 0.0002,
+     "white": 0.1535,
+     "chroma": 11.44,
+     "L_mean": 69.86,
+     "top_band": "orange",
+     "top_band_share": 0.0508
+    }
+   },
+   {
+    "file": "ss_f0297eacbfb4266f311a8cb4137e4ef8b7cdd00b",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0006,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0006,
+     "muted": 0.1069,
+     "neutral": 0.771,
+     "black": 0.071,
+     "white": 0.0505,
+     "chroma": 8.16,
+     "L_mean": 56.08,
+     "top_band": "red",
+     "top_band_share": 0.0006
+    }
+   },
+   {
+    "file": "ss_bd875dbf865e70cda73a7cd6b132cadacfdb768b",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0003,
+      "yellow": 0.0002,
+      "lime": 0,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.001,
+      "blue": 0.0024,
+      "violet": 0.0001,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0042,
+     "muted": 0.0054,
+     "neutral": 0.0574,
+     "black": 0.9328,
+     "white": 0.0001,
+     "chroma": 1.52,
+     "L_mean": 8.24,
+     "top_band": "blue",
+     "top_band_share": 0.0024
+    }
+   },
+   {
+    "file": "ss_7ef17676a804b0d646c38583ba0f68f33b3f3d9e",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0,
+     "muted": 0.1591,
+     "neutral": 0.6371,
+     "black": 0.1416,
+     "white": 0.0621,
+     "chroma": 7.94,
+     "L_mean": 48.2,
+     "top_band": "red",
+     "top_band_share": 0
+    }
+   },
+   {
+    "file": "ss_23815433fdd4a63064da79222fdefb569eeafaba",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0027,
+      "orange": 0.0443,
+      "yellow": 0.0011,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0481,
+     "muted": 0.1103,
+     "neutral": 0.6042,
+     "black": 0.1989,
+     "white": 0.0385,
+     "chroma": 6.95,
+     "L_mean": 44.98,
+     "top_band": "orange",
+     "top_band_share": 0.0443
+    }
+   },
+   {
+    "file": "ss_4613c0b4d861ac5dbbac9a1e06a8abecfa3b34d5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0259,
+      "yellow": 0.0011,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0065,
+      "blue": 0.0003,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0339,
+     "muted": 0.0831,
+     "neutral": 0.3432,
+     "black": 0.5296,
+     "white": 0.0102,
+     "chroma": 5.64,
+     "L_mean": 24.8,
+     "top_band": "orange",
+     "top_band_share": 0.0259
+    }
+   },
+   {
+    "file": "ss_a142b2ad182bce7032a9a3d46216080feb76a3f6",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0058,
+      "orange": 0.017,
+      "yellow": 0.0137,
+      "lime": 0.0231,
+      "green": 0.0028,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0625,
+     "muted": 0.1507,
+     "neutral": 0.2484,
+     "black": 0.5382,
+     "white": 0.0002,
+     "chroma": 8.03,
+     "L_mean": 22.59,
+     "top_band": "lime",
+     "top_band_share": 0.0231
+    }
+   },
+   {
+    "file": "ss_edce778e9006c559cc347542ba2a61ed1461c945",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.048,
+      "orange": 0.103,
+      "yellow": 0.0269,
+      "lime": 0.0124,
+      "green": 0.0063,
+      "emerald": 0.0067,
+      "cyan": 0.001,
+      "azure": 0.0163,
+      "blue": 0.0014,
+      "violet": 0.0044,
+      "magenta": 0.0011,
+      "rose": 0.0028
+     },
+     "saturated": 0.2303,
+     "muted": 0.0323,
+     "neutral": 0.1531,
+     "black": 0.5804,
+     "white": 0.004,
+     "chroma": 16.41,
+     "L_mean": 23.28,
+     "top_band": "orange",
+     "top_band_share": 0.103
+    }
+   },
+   {
+    "file": "ss_de1c1453ce68155196cf15143047a615f28aee34",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0134,
+      "orange": 0.4579,
+      "yellow": 0.0024,
+      "lime": 0.0012,
+      "green": 0.0011,
+      "emerald": 0.001,
+      "cyan": 0.0014,
+      "azure": 0.0046,
+      "blue": 0.0023,
+      "violet": 0.0008,
+      "magenta": 0.0004,
+      "rose": 0.0004
+     },
+     "saturated": 0.4869,
+     "muted": 0.3623,
+     "neutral": 0.0588,
+     "black": 0.0904,
+     "white": 0.0016,
+     "chroma": 21.69,
+     "L_mean": 61.24,
+     "top_band": "orange",
+     "top_band_share": 0.4579
+    }
+   },
+   {
+    "file": "ss_622feb3c33c2c6cd07dc8bab01809183e0b9dce0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0075,
+      "orange": 0.0257,
+      "yellow": 0.0111,
+      "lime": 0.1385,
+      "green": 0.0025,
+      "emerald": 0,
+      "cyan": 0.0012,
+      "azure": 0.0656,
+      "blue": 0.0323,
+      "violet": 0.0484,
+      "magenta": 0.0045,
+      "rose": 0.001
+     },
+     "saturated": 0.3385,
+     "muted": 0.12,
+     "neutral": 0.2956,
+     "black": 0.245,
+     "white": 0.0008,
+     "chroma": 16.86,
+     "L_mean": 29.96,
+     "top_band": "lime",
+     "top_band_share": 0.1385
+    }
+   },
+   {
+    "file": "ss_cd1c375e15c677f1d79a5dcd59692f918b19ebde",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0274,
+      "orange": 0.1195,
+      "yellow": 0.0464,
+      "lime": 0.0117,
+      "green": 0.0027,
+      "emerald": 0.0014,
+      "cyan": 0.0009,
+      "azure": 0.0224,
+      "blue": 0.0078,
+      "violet": 0.0047,
+      "magenta": 0.0007,
+      "rose": 0.0007
+     },
+     "saturated": 0.2463,
+     "muted": 0.0606,
+     "neutral": 0.2106,
+     "black": 0.4781,
+     "white": 0.0044,
+     "chroma": 15.54,
+     "L_mean": 28.55,
+     "top_band": "orange",
+     "top_band_share": 0.1195
+    }
+   },
+   {
+    "file": "ss_f8d8e271f4e51ec75660cacb70364005c7352ff1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0047,
+      "orange": 0.0293,
+      "yellow": 0.0044,
+      "lime": 0.0165,
+      "green": 0.0053,
+      "emerald": 0.0027,
+      "cyan": 0.0013,
+      "azure": 0.0018,
+      "blue": 0.0032,
+      "violet": 0.0008,
+      "magenta": 0.0001,
+      "rose": 0
+     },
+     "saturated": 0.0702,
+     "muted": 0.0475,
+     "neutral": 0.0863,
+     "black": 0.7946,
+     "white": 0.0015,
+     "chroma": 5.05,
+     "L_mean": 12.29,
+     "top_band": "orange",
+     "top_band_share": 0.0293
+    }
+   },
+   {
+    "file": "ss_e8c89175e27943e0b55b6e6155e23bdb7d2e1247",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0386,
+      "orange": 0.1275,
+      "yellow": 0.0239,
+      "lime": 0.0038,
+      "green": 0.0039,
+      "emerald": 0.0034,
+      "cyan": 0.0014,
+      "azure": 0.0067,
+      "blue": 0.0011,
+      "violet": 0.0027,
+      "magenta": 0.0005,
+      "rose": 0.0005
+     },
+     "saturated": 0.2141,
+     "muted": 0.0546,
+     "neutral": 0.2383,
+     "black": 0.4896,
+     "white": 0.0034,
+     "chroma": 14.62,
+     "L_mean": 27.87,
+     "top_band": "orange",
+     "top_band_share": 0.1275
+    }
+   },
+   {
+    "file": "ss_c7d7b211276aa8e30caea22789786daf0ad118e1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0258,
+      "orange": 0.0866,
+      "yellow": 0.0144,
+      "lime": 0.0027,
+      "green": 0.001,
+      "emerald": 0.0061,
+      "cyan": 0.0075,
+      "azure": 0.0074,
+      "blue": 0.0083,
+      "violet": 0.0075,
+      "magenta": 0.002,
+      "rose": 0.0031
+     },
+     "saturated": 0.1725,
+     "muted": 0.0539,
+     "neutral": 0.2134,
+     "black": 0.5548,
+     "white": 0.0054,
+     "chroma": 12.84,
+     "L_mean": 24.61,
+     "top_band": "orange",
+     "top_band_share": 0.0866
+    }
+   },
+   {
+    "file": "ss_63ad70bede999265c852acd74ca91747fdd2280d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0092,
+      "orange": 0.0295,
+      "yellow": 0.0014,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.036,
+      "azure": 0.0091,
+      "blue": 0.0061,
+      "violet": 0.0005,
+      "magenta": 0.0001,
+      "rose": 0.0006
+     },
+     "saturated": 0.0925,
+     "muted": 0.0244,
+     "neutral": 0.1087,
+     "black": 0.7692,
+     "white": 0.0051,
+     "chroma": 6.75,
+     "L_mean": 14.48,
+     "top_band": "cyan",
+     "top_band_share": 0.036
+    }
+   },
+   {
+    "file": "ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0192,
+      "orange": 0.1028,
+      "yellow": 0.0278,
+      "lime": 0.001,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0.0029,
+      "azure": 0.0064,
+      "blue": 0.0003,
+      "violet": 0.0011,
+      "magenta": 0.0006,
+      "rose": 0.0021
+     },
+     "saturated": 0.1644,
+     "muted": 0.0396,
+     "neutral": 0.2065,
+     "black": 0.5864,
+     "white": 0.003,
+     "chroma": 12.26,
+     "L_mean": 22.62,
+     "top_band": "orange",
+     "top_band_share": 0.1028
+    }
+   },
+   {
+    "file": "ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0522,
+      "orange": 0.1035,
+      "yellow": 0.008,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0.0005,
+      "cyan": 0.0047,
+      "azure": 0.0124,
+      "blue": 0.0118,
+      "violet": 0.0015,
+      "magenta": 0.0016,
+      "rose": 0.0057
+     },
+     "saturated": 0.2018,
+     "muted": 0.0942,
+     "neutral": 0.2321,
+     "black": 0.4676,
+     "white": 0.0043,
+     "chroma": 15.89,
+     "L_mean": 26.67,
+     "top_band": "orange",
+     "top_band_share": 0.1035
+    }
+   },
+   {
+    "file": "ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0129,
+      "orange": 0.0538,
+      "yellow": 0.0448,
+      "lime": 0.0045,
+      "green": 0.0034,
+      "emerald": 0.0005,
+      "cyan": 0.0486,
+      "azure": 0.18,
+      "blue": 0.0258,
+      "violet": 0.0022,
+      "magenta": 0.0005,
+      "rose": 0.0056
+     },
+     "saturated": 0.3824,
+     "muted": 0.1782,
+     "neutral": 0.1054,
+     "black": 0.3308,
+     "white": 0.003,
+     "chroma": 20.6,
+     "L_mean": 37.48,
+     "top_band": "azure",
+     "top_band_share": 0.18
+    }
+   },
+   {
+    "file": "ss_cbdf81f37bff6dd594e46b5e32a901914377149a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0244,
+      "orange": 0.0857,
+      "yellow": 0.0135,
+      "lime": 0.0073,
+      "green": 0.0105,
+      "emerald": 0.0108,
+      "cyan": 0.0113,
+      "azure": 0.0084,
+      "blue": 0.0013,
+      "violet": 0.0041,
+      "magenta": 0.0006,
+      "rose": 0.0007
+     },
+     "saturated": 0.1786,
+     "muted": 0.0451,
+     "neutral": 0.1874,
+     "black": 0.5854,
+     "white": 0.0036,
+     "chroma": 12.87,
+     "L_mean": 22.98,
+     "top_band": "orange",
+     "top_band_share": 0.0857
+    }
+   },
+   {
+    "file": "ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0078,
+      "orange": 0.0128,
+      "yellow": 0.0075,
+      "lime": 0.0117,
+      "green": 0.0036,
+      "emerald": 0.006,
+      "cyan": 0.0017,
+      "azure": 0.001,
+      "blue": 0.0003,
+      "violet": 0.0002,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.0526,
+     "muted": 0.0294,
+     "neutral": 0.1041,
+     "black": 0.8131,
+     "white": 0.0008,
+     "chroma": 7.19,
+     "L_mean": 15.85,
+     "top_band": "orange",
+     "top_band_share": 0.0128
+    }
+   },
+   {
+    "file": "ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0132,
+      "orange": 0.0253,
+      "yellow": 0.0076,
+      "lime": 0.0019,
+      "green": 0.0002,
+      "emerald": 0.0005,
+      "cyan": 0.0211,
+      "azure": 0.0262,
+      "blue": 0.0031,
+      "violet": 0.0015,
+      "magenta": 0.0004,
+      "rose": 0.0026
+     },
+     "saturated": 0.1036,
+     "muted": 0.1204,
+     "neutral": 0.1395,
+     "black": 0.6281,
+     "white": 0.0083,
+     "chroma": 12.38,
+     "L_mean": 19.49,
+     "top_band": "azure",
+     "top_band_share": 0.0262
+    }
+   },
+   {
+    "file": "ss_b757436d08ba08292796bfed9c60e7cc99d5f2c3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0039,
+      "orange": 0.0155,
+      "yellow": 0.0011,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0035
+     },
+     "saturated": 0.0241,
+     "muted": 0.2522,
+     "neutral": 0.1686,
+     "black": 0.529,
+     "white": 0.0262,
+     "chroma": 10.81,
+     "L_mean": 25.27,
+     "top_band": "orange",
+     "top_band_share": 0.0155
+    }
+   },
+   {
+    "file": "ss_1299d7fe55771cf564848c5046fbef7936178440",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0114,
+      "orange": 0.0177,
+      "yellow": 0.0035,
+      "lime": 0.0007,
+      "green": 0.0003,
+      "emerald": 0.0001,
+      "cyan": 0.0001,
+      "azure": 0.0002,
+      "blue": 0.0001,
+      "violet": 0.0178,
+      "magenta": 0.0017,
+      "rose": 0.0005
+     },
+     "saturated": 0.0542,
+     "muted": 0.0368,
+     "neutral": 0.4104,
+     "black": 0.4977,
+     "white": 0.001,
+     "chroma": 9.41,
+     "L_mean": 18.45,
+     "top_band": "violet",
+     "top_band_share": 0.0178
+    }
+   },
+   {
+    "file": "ss_8af73365121b1b1e2d8004fca2cbffb9b9f6d7a5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.1373,
+      "orange": 0.0447,
+      "yellow": 0.0124,
+      "lime": 0.0039,
+      "green": 0,
+      "emerald": 0.0001,
+      "cyan": 0.0122,
+      "azure": 0.0018,
+      "blue": 0.0001,
+      "violet": 0.0004,
+      "magenta": 0.0001,
+      "rose": 0.0031
+     },
+     "saturated": 0.2161,
+     "muted": 0.0192,
+     "neutral": 0.163,
+     "black": 0.5999,
+     "white": 0.0018,
+     "chroma": 13.3,
+     "L_mean": 19.94,
+     "top_band": "red",
+     "top_band_share": 0.1373
+    }
+   },
+   {
+    "file": "ss_5b2b32f09da5a5bed99d5c5168b50fd681a4690c",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0461,
+      "orange": 0.0263,
+      "yellow": 0.0384,
+      "lime": 0.0015,
+      "green": 0.0005,
+      "emerald": 0.0003,
+      "cyan": 0.0261,
+      "azure": 0.0303,
+      "blue": 0.0149,
+      "violet": 0.0003,
+      "magenta": 0.0006,
+      "rose": 0.0013
+     },
+     "saturated": 0.1866,
+     "muted": 0.4038,
+     "neutral": 0.2489,
+     "black": 0.1587,
+     "white": 0.002,
+     "chroma": 15.88,
+     "L_mean": 37.19,
+     "top_band": "red",
+     "top_band_share": 0.0461
+    }
+   },
+   {
+    "file": "ss_96208723dbedef49d71bf1b0a74aee1689018c50",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0547,
+      "orange": 0.0691,
+      "yellow": 0.0054,
+      "lime": 0.0006,
+      "green": 0.0005,
+      "emerald": 0.4783,
+      "cyan": 0.0021,
+      "azure": 0.0128,
+      "blue": 0.003,
+      "violet": 0.0002,
+      "magenta": 0.0007,
+      "rose": 0.0012
+     },
+     "saturated": 0.6285,
+     "muted": 0.0289,
+     "neutral": 0.1203,
+     "black": 0.0852,
+     "white": 0.137,
+     "chroma": 22.39,
+     "L_mean": 49.28,
+     "top_band": "emerald",
+     "top_band_share": 0.4783
+    }
+   },
+   {
+    "file": "ss_4862112e5030f74a5818cd4c31347d699ac5adf3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0079,
+      "orange": 0.04,
+      "yellow": 0.0023,
+      "lime": 0.0005,
+      "green": 0.0003,
+      "emerald": 0.0005,
+      "cyan": 0.0025,
+      "azure": 0.0003,
+      "blue": 0.003,
+      "violet": 0.4758,
+      "magenta": 0.0004,
+      "rose": 0.0081
+     },
+     "saturated": 0.5416,
+     "muted": 0.0315,
+     "neutral": 0.0456,
+     "black": 0.1559,
+     "white": 0.2254,
+     "chroma": 22.48,
+     "L_mean": 48.23,
+     "top_band": "violet",
+     "top_band_share": 0.4758
+    }
+   },
+   {
+    "file": "ss_3be65a7dd3be072d567e11883d208861a7e959fa",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0382,
+      "orange": 0.0358,
+      "yellow": 0.0056,
+      "lime": 0.002,
+      "green": 0.0051,
+      "emerald": 0.0038,
+      "cyan": 0.0121,
+      "azure": 0.3396,
+      "blue": 0.0752,
+      "violet": 0.0044,
+      "magenta": 0.0016,
+      "rose": 0.0026
+     },
+     "saturated": 0.5258,
+     "muted": 0.0376,
+     "neutral": 0.0518,
+     "black": 0.2433,
+     "white": 0.1415,
+     "chroma": 30.16,
+     "L_mean": 43.19,
+     "top_band": "azure",
+     "top_band_share": 0.3396
+    }
+   },
+   {
+    "file": "ss_e32ac94d7d1d6be7dd015d78f2b52aeb4cc282ed",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.2742,
+      "orange": 0.0096,
+      "yellow": 0.0357,
+      "lime": 0.0031,
+      "green": 0.0001,
+      "emerald": 0.0227,
+      "cyan": 0.0001,
+      "azure": 0.0458,
+      "blue": 0.0021,
+      "violet": 0.0005,
+      "magenta": 0,
+      "rose": 0.0003
+     },
+     "saturated": 0.3943,
+     "muted": 0.0631,
+     "neutral": 0.2461,
+     "black": 0.0955,
+     "white": 0.2009,
+     "chroma": 23.2,
+     "L_mean": 56.58,
+     "top_band": "red",
+     "top_band_share": 0.2742
+    }
+   },
+   {
+    "file": "ss_b8455573ec1fd2c9412f22bd8df05f2d8027a95b",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0041,
+      "orange": 0.0229,
+      "yellow": 0.0018,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0.0003,
+      "cyan": 0.0126,
+      "azure": 0.0753,
+      "blue": 0.0976,
+      "violet": 0.0622,
+      "magenta": 0.0197,
+      "rose": 0.0074
+     },
+     "saturated": 0.3039,
+     "muted": 0.094,
+     "neutral": 0.2312,
+     "black": 0.2976,
+     "white": 0.0733,
+     "chroma": 17.31,
+     "L_mean": 47.29,
+     "top_band": "blue",
+     "top_band_share": 0.0976
+    }
+   },
+   {
+    "file": "ss_075cb45cbfa97d8139fb11f21667d6e35f908640",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0058,
+      "orange": 0.092,
+      "yellow": 0.507,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0016,
+      "azure": 0.0011,
+      "blue": 0.0005,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0106
+     },
+     "saturated": 0.6187,
+     "muted": 0.019,
+     "neutral": 0.094,
+     "black": 0.0096,
+     "white": 0.2588,
+     "chroma": 23.35,
+     "L_mean": 57.01,
+     "top_band": "yellow",
+     "top_band_share": 0.507
+    }
+   },
+   {
+    "file": "ss_d7ed2146d858a0abd02a8256befe264328595537",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.1737,
+      "orange": 0.0504,
+      "yellow": 0.0009,
+      "lime": 0,
+      "green": 0.0002,
+      "emerald": 0.0005,
+      "cyan": 0.0469,
+      "azure": 0.3212,
+      "blue": 0.0092,
+      "violet": 0.0024,
+      "magenta": 0.0005,
+      "rose": 0.0083
+     },
+     "saturated": 0.6142,
+     "muted": 0.205,
+     "neutral": 0.0997,
+     "black": 0.0611,
+     "white": 0.02,
+     "chroma": 21.88,
+     "L_mean": 51.44,
+     "top_band": "azure",
+     "top_band_share": 0.3212
+    }
+   },
+   {
+    "file": "ss_81c4f6108af5679782590dfbce1a3f948069d27b",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0432,
+      "orange": 0.0453,
+      "yellow": 0.0011,
+      "lime": 0.0005,
+      "green": 0.0007,
+      "emerald": 0.004,
+      "cyan": 0.3702,
+      "azure": 0.129,
+      "blue": 0.0276,
+      "violet": 0,
+      "magenta": 0.0005,
+      "rose": 0.0003
+     },
+     "saturated": 0.6221,
+     "muted": 0.1669,
+     "neutral": 0.1087,
+     "black": 0.0044,
+     "white": 0.0978,
+     "chroma": 25.44,
+     "L_mean": 61.66,
+     "top_band": "cyan",
+     "top_band_share": 0.3702
+    }
+   },
+   {
+    "file": "ss_099d1276c899b5d6813bb2fd354fe1f0c9dbe789",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.2022,
+      "orange": 0.4591,
+      "yellow": 0.0321,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0081,
+      "azure": 0.0063,
+      "blue": 0.0021,
+      "violet": 0.0365,
+      "magenta": 0.0014,
+      "rose": 0.0188
+     },
+     "saturated": 0.7668,
+     "muted": 0.0322,
+     "neutral": 0.0203,
+     "black": 0.1597,
+     "white": 0.0209,
+     "chroma": 39.84,
+     "L_mean": 50.1,
+     "top_band": "orange",
+     "top_band_share": 0.4591
+    }
+   },
+   {
+    "file": "ss_b749d8c76c55e060e44b7db56dfedc615333035f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.1679,
+      "orange": 0.0596,
+      "yellow": 0.0026,
+      "lime": 0,
+      "green": 0.0001,
+      "emerald": 0.0014,
+      "cyan": 0.0122,
+      "azure": 0.0061,
+      "blue": 0.0095,
+      "violet": 0.2328,
+      "magenta": 0.1346,
+      "rose": 0.016
+     },
+     "saturated": 0.6429,
+     "muted": 0.0986,
+     "neutral": 0.1203,
+     "black": 0.099,
+     "white": 0.0392,
+     "chroma": 32.95,
+     "L_mean": 48.95,
+     "top_band": "violet",
+     "top_band_share": 0.2328
+    }
+   },
+   {
+    "file": "ss_e398f9145d22a6afa92676dde13e32cff418f91d",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0012,
+      "orange": 0.0094,
+      "yellow": 0.0034,
+      "lime": 0.0004,
+      "green": 0,
+      "emerald": 0.0008,
+      "cyan": 0.0703,
+      "azure": 0.0003,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.0859,
+     "muted": 0.0756,
+     "neutral": 0.1245,
+     "black": 0.7019,
+     "white": 0.0121,
+     "chroma": 7.44,
+     "L_mean": 17.82,
+     "top_band": "cyan",
+     "top_band_share": 0.0703
+    }
+   },
+   {
+    "file": "ss_d9f7f1d4fc074ac1db54295677f415010d12bbed",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.3109,
+      "orange": 0.0451,
+      "yellow": 0.0012,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0.0002,
+      "cyan": 0.015,
+      "azure": 0.0408,
+      "blue": 0.008,
+      "violet": 0.0029,
+      "magenta": 0.0006,
+      "rose": 0.0002
+     },
+     "saturated": 0.4251,
+     "muted": 0.2215,
+     "neutral": 0.1693,
+     "black": 0.1657,
+     "white": 0.0185,
+     "chroma": 18.42,
+     "L_mean": 34.39,
+     "top_band": "red",
+     "top_band_share": 0.3109
+    }
+   },
+   {
+    "file": "ss_61d8442fc974476e7d4f5d521cb61a577995315f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0149,
+      "orange": 0.0013,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0.0121,
+      "cyan": 0.0065,
+      "azure": 0.0287,
+      "blue": 0.0166,
+      "violet": 0.0259,
+      "magenta": 0.0178,
+      "rose": 0.1898
+     },
+     "saturated": 0.3137,
+     "muted": 0.0351,
+     "neutral": 0.0132,
+     "black": 0.6235,
+     "white": 0.0146,
+     "chroma": 33.63,
+     "L_mean": 19.15,
+     "top_band": "rose",
+     "top_band_share": 0.1898
+    }
+   },
+   {
+    "file": "ss_9accfa526e235a4a5ee331969f8a315cb67bb94f",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0141,
+      "orange": 0.0077,
+      "yellow": 0.0002,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0.0001,
+      "cyan": 0.0002,
+      "azure": 0.2214,
+      "blue": 0.0305,
+      "violet": 0.0218,
+      "magenta": 0.0071,
+      "rose": 0.0325
+     },
+     "saturated": 0.3356,
+     "muted": 0.0169,
+     "neutral": 0.0165,
+     "black": 0.6212,
+     "white": 0.0097,
+     "chroma": 33.06,
+     "L_mean": 20.94,
+     "top_band": "azure",
+     "top_band_share": 0.2214
+    }
+   },
+   {
+    "file": "ss_62a984c6b1eddb3316ce648981f0a3527702d345",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0218,
+      "orange": 0.0415,
+      "yellow": 0,
+      "lime": 0.0002,
+      "green": 0,
+      "emerald": 0.0007,
+      "cyan": 0.0097,
+      "azure": 0.086,
+      "blue": 0.0692,
+      "violet": 0.0064,
+      "magenta": 0.0013,
+      "rose": 0.0047
+     },
+     "saturated": 0.2415,
+     "muted": 0.0074,
+     "neutral": 0.0033,
+     "black": 0.6851,
+     "white": 0.0625,
+     "chroma": 40.36,
+     "L_mean": 27.43,
+     "top_band": "azure",
+     "top_band_share": 0.086
+    }
+   },
+   {
+    "file": "ss_6087eccadbec96d9dbebe2d2f7a08af80c73fd1c",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0064,
+      "orange": 0.0006,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0.0002,
+      "emerald": 0.0002,
+      "cyan": 0.0052,
+      "azure": 0.0411,
+      "blue": 0.0794,
+      "violet": 0.0359,
+      "magenta": 0.0026,
+      "rose": 0.0447
+     },
+     "saturated": 0.2165,
+     "muted": 0.0192,
+     "neutral": 0.0116,
+     "black": 0.7496,
+     "white": 0.0032,
+     "chroma": 33.1,
+     "L_mean": 17.96,
+     "top_band": "blue",
+     "top_band_share": 0.0794
+    }
+   },
+   {
+    "file": "ss_72195592b11810ac9be63e505096678324717121",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0023,
+      "orange": 0.0002,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0.0085,
+      "cyan": 0.0034,
+      "azure": 0.0434,
+      "blue": 0.0847,
+      "violet": 0.0021,
+      "magenta": 0.0013,
+      "rose": 0.0166
+     },
+     "saturated": 0.1623,
+     "muted": 0.0129,
+     "neutral": 0.0069,
+     "black": 0.8116,
+     "white": 0.0064,
+     "chroma": 26.52,
+     "L_mean": 12.67,
+     "top_band": "blue",
+     "top_band_share": 0.0847
+    }
+   },
+   {
+    "file": "ss_c6f47f8b880b5d4c6a14cd720559f799eff2f25c",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0047,
+      "orange": 0.0005,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0013,
+      "azure": 0.0142,
+      "blue": 0.0115,
+      "violet": 0.0324,
+      "magenta": 0.0002,
+      "rose": 0.0022
+     },
+     "saturated": 0.067,
+     "muted": 0.0074,
+     "neutral": 0.0055,
+     "black": 0.9163,
+     "white": 0.0038,
+     "chroma": 27.31,
+     "L_mean": 9.11,
+     "top_band": "violet",
+     "top_band_share": 0.0324
+    }
+   },
+   {
+    "file": "ss_0191a69b0e94a9a7784f5b81e27f06379910645a",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0004,
+      "orange": 0.0768,
+      "yellow": 0.0229,
+      "lime": 0.0308,
+      "green": 0.018,
+      "emerald": 0.0292,
+      "cyan": 0.0001,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1783,
+     "muted": 0.0133,
+     "neutral": 0.0005,
+     "black": 0.8079,
+     "white": 0,
+     "chroma": 12.12,
+     "L_mean": 10.59,
+     "top_band": "orange",
+     "top_band_share": 0.0768
+    }
+   },
+   {
+    "file": "ss_3b714682e9e0a214df1630a234e9f6764528eece",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0042,
+      "orange": 0.0388,
+      "yellow": 0.3237,
+      "lime": 0.0564,
+      "green": 0.0007,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4238,
+     "muted": 0.0075,
+     "neutral": 0,
+     "black": 0.5686,
+     "white": 0,
+     "chroma": 18.57,
+     "L_mean": 19.35,
+     "top_band": "yellow",
+     "top_band_share": 0.3237
+    }
+   },
+   {
+    "file": "ss_7bfe728822807d232398df1cb1a5d64addd3d8fb",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0007,
+      "orange": 0.0198,
+      "yellow": 0.0016,
+      "lime": 0.0002,
+      "green": 0.0002,
+      "emerald": 0.0001,
+      "cyan": 0.0001,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0227,
+     "muted": 0.0005,
+     "neutral": 0.0001,
+     "black": 0.9768,
+     "white": 0,
+     "chroma": 3.92,
+     "L_mean": 1.89,
+     "top_band": "orange",
+     "top_band_share": 0.0198
+    }
+   },
+   {
+    "file": "ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0002,
+      "orange": 0.1275,
+      "yellow": 0.0076,
+      "lime": 0.0001,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0,
+      "azure": 0.0002,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1358,
+     "muted": 0.0377,
+     "neutral": 0.0209,
+     "black": 0.8056,
+     "white": 0,
+     "chroma": 13.76,
+     "L_mean": 11.05,
+     "top_band": "orange",
+     "top_band_share": 0.1275
+    }
+   },
+   {
+    "file": "ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0015,
+      "orange": 0.0491,
+      "yellow": 0.0026,
+      "lime": 0.0006,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0.0022,
+      "azure": 0.0288,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.085,
+     "muted": 0.0125,
+     "neutral": 0.0022,
+     "black": 0.9002,
+     "white": 0,
+     "chroma": 6.77,
+     "L_mean": 5.59,
+     "top_band": "orange",
+     "top_band_share": 0.0491
+    }
+   },
+   {
+    "file": "ss_e3338b329e4d92b56121f2e849486ee805a56169",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.2028,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2028,
+     "muted": 0,
+     "neutral": 0,
+     "black": 0.7972,
+     "white": 0,
+     "chroma": 18.07,
+     "L_mean": 10.36,
+     "top_band": "orange",
+     "top_band_share": 0.2028
+    }
+   }
+  ]
+ },
+ "summary": {
+  "n": 49,
+  "bands": {
+   "red": {
+    "mean": 0.021781632653061222,
+    "p10": 0,
+    "median": 0.0091,
+    "p90": 0.06482
+   },
+   "orange": {
+    "mean": 0.10588979591836735,
+    "p10": 0.011720000000000003,
+    "median": 0.0854,
+    "p90": 0.25270000000000004
+   },
+   "yellow": {
+    "mean": 0.029955102040816327,
+    "p10": 0.0001800000000000001,
+    "median": 0.0106,
+    "p90": 0.09426000000000001
+   },
+   "lime": {
+    "mean": 0.008179591836734694,
+    "p10": 0,
+    "median": 0.0003,
+    "p90": 0.02084000000000001
+   },
+   "green": {
+    "mean": 0.001330612244897959,
+    "p10": 0,
+    "median": 0.0001,
+    "p90": 0.0032800000000000012
+   },
+   "emerald": {
+    "mean": 0.00306734693877551,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0038600000000000036
+   },
+   "cyan": {
+    "mean": 0.004769387755102041,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0062000000000000145
+   },
+   "azure": {
+    "mean": 0.012412244897959182,
+    "p10": 0,
+    "median": 0.0014,
+    "p90": 0.03442000000000001
+   },
+   "blue": {
+    "mean": 0.004324489795918368,
+    "p10": 0,
+    "median": 0.0001,
+    "p90": 0.014280000000000004
+   },
+   "violet": {
+    "mean": 0.007602040816326531,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.009500000000000001
+   },
+   "magenta": {
+    "mean": 0.0020551020408163265,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.004360000000000002
+   },
+   "rose": {
+    "mean": 0.0052,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0077800000000000065
+   }
+  },
+  "redOrange": {
+   "mean": 0.1276591836734694,
+   "p10": 0.01666,
+   "median": 0.109,
+   "p90": 0.28426
+  },
+  "chroma": {
+   "mean": 13.257755102040816,
+   "p10": 5.98,
+   "median": 13.56,
+   "p90": 19.142
+  },
+  "saturated": {
+   "mean": 0.20656734693877551,
+   "p10": 0.024739999999999998,
+   "median": 0.2205,
+   "p90": 0.39062000000000013
+  },
+  "black": {
+   "mean": 0.34321020408163266,
+   "p10": 0.01972,
+   "median": 0.2993,
+   "p90": 0.7495600000000002
+  }
+ },
+ "picked": null,
+ "accepted": null,
+ "discarded": []
+}

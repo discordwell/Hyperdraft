@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/cab-interior.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nWide 16:9 painted cab interior of a working late nineteenth-century steam engine, empty of figures. Standing eye-level view, one big flat open panel in the upper left beside the rounded iron firebox where a chart can be pinned in composition. Firebox at middle right, iron door with only a sliver of blue-white flame. Clinker's tall square stoking shovel leans beside it. A hanging whistle pull cord and an old black frock coat on a separate hook on far right both fully readable. Footplate foreground, one cab window with malachite dust light coming UP and faint violet country beyond. Large luminous green-grey planes, sparse rivets, simple soft shadows, a little flame only. No chart or writing in source.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "40bf8a910b89f3815fe9ea8f03332e90d5b9d7f137f1bd5e8bed74aa985f2332",
+ "generation_id": "38b40dd1-7e33-408b-8d8c-992da9684643",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-11-57-01a26f1a-327e-7912-b342-3ec841e950cb.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1a-327e-7912-b342-3ec841e950cb/exec-7b10bcf4-25df-4800-b9b3-8d95f1edfb23.png",
+ "wall_seconds": 43.9,
+ "tool_seconds": 29.0
+}

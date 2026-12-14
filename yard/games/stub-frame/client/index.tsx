@@ -3,7 +3,8 @@
 // screen dressed as loudly as the shell's frame lets a game dress it, as a video its hero hosts: the host's face at the
 // bar's left, three dress items (two jokes and one count of the run's state), the act as the video's chapter, a Route
 // line of three parts under the bar, every page standing in a rounded window on a pale page, a line said over the
-// stage, the run's introduction drawn in the window, and END TURN beside a play disc. It passes the screen checks.
+// stage, the run's introduction drawn in the window, END TURN beside a play disc, and a few sounds and beds drawn in code
+// (audio.ts). It passes the screen checks.
 //
 // Opened with `?dress=over`, the same screen dressed one step past the line, which `screen.dress` stops: a Subscribe
 // item that is a button, END TURN's words hidden behind its disc, and the line said over the stage moved onto the
@@ -18,7 +19,9 @@ import type { Dress } from "../../../harness/scaffold/client/dress.tsx";
 import type { Model, Shape } from "../../../harness/scaffold/client/engine.tsx";
 import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
 import { game } from "../../../harness/scaffold/content/index.ts";
+import { audioOf } from "./audio.ts";
 import { FACE, skins } from "./skin.tsx";
+import { BoxTheatre, WobbleTheatre } from "./theatre.tsx";
 
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -89,14 +92,23 @@ const dress = params?.get("dress") === "over" ? over : loud;
 // The template dressed (its views in the window, the window handed to the shell), with the dress's own skin, glyphs,
 // face and count.
 const dressed = clientWith(dress);
+/** What the fixture credits: its sound, which it makes in code (audio.ts). */
+const CREDITS = [{ title: "Sound", lines: [{ line: "Every sound and every bed of music is made in the game's own code. No recording is used.", page: null }] }];
 const client: GameClient<Shape> = {
   ...dressed,
+  words: { ...dressed.words, credits: CREDITS },
+  // The credits page, as the template scripts it for a game that credits what it takes.
+  frames: { ...dressed.frames, scripted: (v) => [...dressed.frames.scripted(v), { id: "title-credits", tags: ["drawer:credits"], save: null }] },
   skin: skins,
   glyphs: { ...dressed.glyphs, ...GLYPHS },
   art: { ...dressed.art, standIn: (key) => (key === "face/host" ? hostFace : dressed.art.standIn(key)) },
   facts: { ...dressed.facts, truth: (o) => ({ ...dressed.facts.truth(o), relics: o.run.relics.length }) },
+  // A few sounds and a bed for each kind of place, drawn in code, for the heard check and the browser's sound spec.
+  audio: audioOf(game),
   // The dress spec reads this fixture's own dress and its step past the line (packages/shell/gfx/input/dress.spec.ts).
-  hooks: () => ({ dressPlants: true }),
+  // The stage contract spec reads the 3D stages its page opens by `?theatre=` and the plant it must catch
+  // (packages/shell/gfx/input/stage-contract.spec.ts; theatre.tsx).
+  hooks: () => ({ dressPlants: true, stageTheatres: ["boxes"], stagePlant: "wobble" }),
 };
 
 // ---------------------------------------------------------------------------
@@ -159,6 +171,15 @@ const ownOps: GameClient<Shape> = {
 /** The planted pages by name. */
 export const planted = { "own-cost": ownCost, "own-ops": ownOps } as const;
 
-const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : null;
+/**
+ * `?theatre=boxes`: the fight drawn on a 3D stage of the fixture's own (theatre.tsx), as a game whose stage was built
+ * outside its round draws it; the stage's contract is held there (packages/shell/gfx/input/stage-contract.spec.ts).
+ */
+const boxes: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: BoxTheatre } };
+/** `?theatre=wobble`: the contract's plant, the boxes turned by the browser's own clock (theatre.tsx). */
+const wobble: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: WobbleTheatre } };
+const THEATRES: Readonly<Record<string, GameClient<Shape>>> = { boxes, wobble };
+
+const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : (THEATRES[params?.get("theatre") ?? ""] ?? null);
 
 export default defineGame<Shape>(plantedByAddress ?? client);

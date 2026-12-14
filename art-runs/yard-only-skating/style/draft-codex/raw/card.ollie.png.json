@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/card.ollie.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nKeep the same face, build, clothes and equipment as the supplied reference. A clean ollie crossing a single grey stair lip, landing spot visible, board close to shoes. Landscape card painting with the rider and wheels contained comfortably in the central two thirds. Wet slate stairs and a long rail above black marble, grey cathedral facades and cobalt-grey smoke, a small wedge of violet through high windows and silvered yellow light reflected along the wet iron. Cold white searchlight shafts cross the distance. Fire and sparks are tiny.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "d59ab63e40cf530f7ee7a63b8add801584dbc906919f75b57537c426358bfa59",
+ "generation_id": "9f820dd3-0659-46d3-bacf-b0f47bea03c1",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-26-51-01a26fcc-a1ea-75f2-8107-981415784f31.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fcc-a1ea-75f2-8107-981415784f31/exec-cd412d00-2edd-494e-b486-f7be43523ee6.png",
+ "wall_seconds": 73.4,
+ "tool_seconds": 54.8
+}

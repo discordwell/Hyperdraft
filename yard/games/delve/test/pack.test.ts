@@ -108,7 +108,7 @@ const T3_R4_SIZE: Readonly<Record<"wolf" | "stone" | "noonman" | "bear" | "thaw"
 const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {
   wolf: ["Bite", 6], stone: ["Crush", 11], noonman: ["Strike", 7], bear: ["Maul", 12], thaw: ["Crush", 16], tor: ["Slam", 14],
 };
-/** 2.11: what the dark woke. The King, his folk, his menders and the lamp-eaters are not. */
+/** 2.11: what the dark woke. The King, his miners, his menders and the lamp-eaters are not. */
 const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "eel", "shell", "crawler", "serpent"];
 /** 6.2: what each place's noise sends. */
 const SENDS: Readonly<Record<Place, FoeKey>> = { fell: "wolf", salt: "eel", hall: "household" };
@@ -175,12 +175,12 @@ describe("the probe pack ports the simulation", () => {
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
-  household: "King's Folk", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
+  household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
 };
 const STORY_FIGHTS: readonly string[] = [
   "Wolves at the Door", "Walking Rocks", "Under the Floor", "Bear in the Hill", "Three Wolves", "The Ice Cave", "The Great Tor",
   "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
-  "His Folk", "A Mender at the Wall", "Lamp-eaters", "The Menders' Yard", "The Shield-bearer", "The King",
+  "The Miners", "A Mender at the Wall", "Lamp-eaters", "The Menders' Yard", "The Shield-bearer", "The King",
 ];
 /** Words of the last story the owner's send-back dropped (story section 11, "Dropped"; the names table of synthesis "What round 3 changed"). */
 const DROPPED = /\b(Fell|Salt|Noon|Stowe|Household|Cage-Tender|Heat-Hungry|Noonman|Maren|Sea Serpent|Road-Crawler|morning|glare|slate|salt-iron|Pail|Daylight|splinter|sun|Hanging House|Kept Rooms|Bread Store)\b/i;

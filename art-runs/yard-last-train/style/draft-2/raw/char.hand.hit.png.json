@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-2/raw/char.hand.hit.png",
+ "prompt": "The reference image shows this same cowhand. Draw the same cowhand, matching its shape, face, clothes, colours and proportions exactly, in the new pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: knocked back toward screen-right, his hat flying off his horns, the branding iron flung up, arms flailing, eyes squeezed shut.\none of the Devil's brand crew: a lanky devil cowhand, thin as a rail, with long arms and legs, in a battered wide-brimmed grey hat with two short black horns through holes in its brim, a dusty grey-green shirt with rolled sleeves, a canvas apron, chaps of grey canvas and boots with spurs. His skin is the pale grey of ash; a long thin face with a mean grin and a thin pointed tail. He carries a long iron branding iron whose head, the Devil's own mark (a plain ring with two short horns on top), glows blue-white hot.\nStyle: a painted illustration for a Western horror comedy, in broad flat planes like a moonlit oil sketch simplified to poster shapes: big simple shapes, a few confident strokes, no fine texture, no hatching, no grain. Every figure and machine is drawn in full and reads as one solid shape, with a thin deep bottle-green contour line, and the edges that face the moon (its top and its left side) carry a thin bright rim of lime-green moonlight. The light is a huge lime-green moon, a yellow-green halfway between lemon and leaf green: it lays a clear yellow-green on every lit top and edge. Shade is light and soft, never deep: a shadow side is a dusky sage green or a dusky mauve at a middle value, so every part keeps its own colour in shadow, and only the thin contour line is dark. Nothing is black. The Devil's own black (his coat, hat and boots, his horse, and his engine's iron) is a dark charcoal plum with lighter plum-grey planes where it turns, and the lime on its edges. Colours are clear where the moon falls. Hell's fire burns cold: the stolen engine's firebox, lamps and sparks burn lime-white, and the Devil's branding fires and furnaces burn blue-white. The one warm colour is a deep raspberry rose (a cool crimson-pink leaning to magenta, never scarlet, never orange), and it marks only what the Devil owns: his tags, his brands, his danger flags and the driving wheels of his engine. No orange, no gold, no brass, no copper, no yellow-orange, no red-orange and no warm brown light anywhere.\nOne flat colour on each large part with one step of shade and the lime rim; hair, cloth and hide are a few big shapes, never many small locks or folds. A figure's own colours are the ones its description names; the moon only lights them.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, steam, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-2/raw/char.hand.idle.png",
+   "sha256": "4fa6aa6196245cbc042f3616f003e7ab65f943e78d281191b7678100f4aa8994"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "ea4230e4010f8e21a9679763cd9637e560f6f2b25d6c596f1a528b67d8038d5d",
+ "generation_id": "80a39d20-604f-4c10-bcec-cc34b8c46eba",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-40-05-01a26f33-f47b-78e1-b6e3-f3da39ce8a03.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f33-f47b-78e1-b6e3-f3da39ce8a03/exec-8c1e1e34-f6ea-482b-aa5c-4abe02bcd26a.png",
+ "wall_seconds": 105.7,
+ "tool_seconds": 82.2
+}

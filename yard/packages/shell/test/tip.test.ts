@@ -202,3 +202,67 @@ describe("a tooltip and a press, and a replay", () => {
     expect(open()).toBe("Work");
   });
 });
+
+// Regression (ask beast T7-tip-orphan, 2026-12-12): a hand card's control was swapped under a still pointer as the hand
+// was dealt, no leave came for the element taken away, and its tooltip stayed open over the stage.
+describe("a tooltip whose anchor leaves the page", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    tips.clear();
+  });
+  afterEach(() => {
+    tips.clear();
+    vi.useRealTimers();
+  });
+
+  const gone = (h: Hover) => void ((h.el as { isConnected: boolean }).isConnected = false);
+
+  it("closes on the mouse's next move once the element that took the pointer is gone, with no leave", () => {
+    const card = anchor("Play Surprise!");
+    tips.hover(card);
+    move();
+    wait();
+    expect(open()).toBe("Play Surprise!");
+    gone(card);
+    expect(open()).toBe("Play Surprise!");
+    move();
+    expect(open()).toBeNull();
+  });
+
+  it("closes when the pointer's element is gone though the tooltip stands by another that stays", () => {
+    const plate = el();
+    const figure: Hover = { ...anchor("Rat Swarm"), anchor: () => plate };
+    tips.hover(figure);
+    move();
+    wait();
+    expect(open()).toBe("Rat Swarm");
+    gone(figure);
+    move();
+    expect(open()).toBeNull();
+  });
+
+  it("opens none for an element taken away while its tooltip waited", () => {
+    const card = anchor("Duck");
+    tips.hover(card);
+    move();
+    gone(card);
+    wait();
+    expect(open()).toBeNull();
+  });
+
+  it("closes at once, and waits no longer, when its anchor's component unmounts", () => {
+    const card = anchor("Hold the Door");
+    tips.hover(card);
+    move();
+    wait();
+    expect(open()).toBe("Hold the Door");
+    tips.gone(card.id);
+    expect(open()).toBeNull();
+    const next = anchor("Lean on It");
+    tips.hover(next);
+    tips.gone(next.id);
+    move();
+    wait();
+    expect(open()).toBeNull();
+  });
+});

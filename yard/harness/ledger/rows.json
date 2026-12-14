@@ -3680,9 +3680,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "brief:A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice. | observation:fights.harder-pays prints each act's harder fights' pay beside its plain fights'; a ceiling waits on a measure of it"
+      "kind": "brief",
+      "line": "A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice.",
+      "observation": "fights.harder-pays prints each act's harder fights' pay beside its plain fights' (the checks' evidence at T5, A4 and F1); a ceiling on it is not measured"
     },
     "proposed": []
   },
@@ -3695,9 +3695,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "brief:Material taken under a share-alike licence is credited by entry in the game and in its wiki, and what is made from it is shared alike. | observation:research.credits, once written, holds each usable entry's credit in the game and the wiki"
+      "kind": "check",
+      "id": "page.credits-shown"
     },
     "proposed": []
   },
@@ -4706,10 +4705,8 @@
     "scope": "game:delve",
     "alone": "A verdict on this game's build at its first stop.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.block-world-fun",
-      "told": "The block world is fun to play as its slice stands, and what makes it so is kept through tuning."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -4919,10 +4916,1501 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
+      "kind": "check",
+      "id": "fights.every-fight-ends"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN170",
+    "date": "2026-12-12",
+    "quote": "I do feel like the mechanics for the beast run feels a little bit janked.",
+    "rule": "The third game's mechanics, as its preview builds play, feel janky to the owner.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A verdict on this game's build.",
+    "holder": {
       "kind": "pending",
       "unit": "harness",
-      "then": "check:gate:content.no-soft-lock",
-      "told": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does."
+      "then": "check:band:balance.beast-mechanics-janky",
+      "told": "The third game's mechanics, as its preview builds play, feel janky to the owner."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN171",
+    "date": "2026-12-12",
+    "quote": "I still don't understand what the tallies do.",
+    "rule": "After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own tally of days and its hundred-day lock.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.tally-not-understood-census",
+      "told": "After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN172",
+    "date": "2026-12-12",
+    "quote": "I still don't understand what the tallies do.",
+    "rule": "Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.counts-explained"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN173",
+    "date": "2026-12-12",
+    "quote": "Pot, it feels like it's basically just bars, but a slightly different version.",
+    "rule": "The pot asks a decision of its own; as built it plays as a second kind of bars.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own pot and bars.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.pot-reads-as-bars-census",
+      "told": "The pot asks a decision of its own; as built it plays as a second kind of bars."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN174",
+    "date": "2026-12-12",
+    "quote": "Pot, it feels like it's basically just bars, but a slightly different version.",
+    "rule": "Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.count-twice"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN175",
+    "date": "2026-12-12",
+    "quote": "The hype, I do understand",
+    "rule": "Hype is understood as built.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A verdict on this game's Hype.",
+    "holder": {
+      "kind": "check",
+      "id": "content.counts-explained"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN176",
+    "date": "2026-12-12",
+    "quote": "really I think the problem is the mechanics kind of need more cards and more depth.",
+    "rule": "The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own mechanic and pool.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.beast-mechanic-thin-census",
+      "told": "The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN177",
+    "date": "2026-12-12",
+    "quote": "A lot of things have to interact with the mechanic for them to be interesting. Look at the Silent. Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. Those are her two core mechanics. Look at ratios. Same for Ironclad and Exhaust. This is Slay This Fire.",
+    "rule": "A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.core-share"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN178",
+    "date": "2026-12-12",
+    "quote": "Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. ... Look at ratios. Same for Ironclad and Exhaust.",
+    "rule": "Count, from Slay the Spire itself, how many of the Silent's cards and relics involve poison and how many involve shivs, and how many of the Ironclad's involve exhaust, each as a share of that character's pool, and carry the numbers to every game's pool stage.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN179",
+    "date": "2026-12-12",
+    "quote": "Also I went with the strategy of playing super defensive, just focusing on bars, because a dude who's in the cage, even when I haven't shut the cage yet, he's not attacking me. / And really as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.",
+    "rule": "Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own pen, bars and held door.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.safe-slow-bars-line-census",
+      "told": "Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN180",
+    "date": "2026-12-12",
+    "quote": "as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.",
+    "rule": "No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.safe-wait"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN186",
+    "date": "2026-12-12",
+    "quote": "you can keep the current beast as a beast v0.5.",
+    "rule": "The third game as it stood on 2026-12-12, the slice he played, is kept as beast v0.5: its source under a tag and a build that can still be played.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's present build.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN187",
+    "date": "2026-12-12",
+    "quote": "Go ahead and take it back to the research and mechanic design stages.",
+    "rule": "The third game goes back to its research stage and its mechanic stage, done again on his words of 2026-12-12 about its thin mechanics, and every stage after them follows.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A decision about this game's run.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN192",
+    "date": "2026-12-12",
+    "quote": "The story is basically okay and style and aesthetics, I think, are fine so that does not need to be changed.",
+    "rule": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's story and style as built.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/guard.ts",
+      "example": "a stage the owner's send-back keeps (`yard back --keep`) has its end hold each file of its result it changes or removes, with no round opened, until a checkpoint names the finding that made it false (`--kept <path>=\"<the finding>\"`), as a shrink states its reason"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN193",
+    "date": "2026-12-12",
+    "quote": "I would like the visuals redone to be fully 3D. This is something where I'm going to use Astra because it's much better at this.",
+    "rule": "The third game's visuals are to be redone fully 3D with the model he names for it (Astra), so this run's picture stages make no new flat pictures for it.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's pictures.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN194",
+    "date": "2026-12-12",
+    "quote": "I do want the mechanic of putting things into boxes to continue. That does not have to be through bars or it could be through bars, changed in a certain way.",
+    "rule": "Whatever the third game's mechanic becomes, putting things into boxes stays in it, with or without bars, and at the least a thing that is beaten goes into a box.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN195",
+    "date": "2026-12-12",
+    "quote": "It ends up being just a very traditional basic bitch roguelike so it is possible to change the mechanics without changing the rest of the game.",
+    "rule": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "brief",
+      "line": "The third game's mechanic may be changed as far as a plain fight in which a beaten thing goes into a box, with the rest of the game left as it is.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN196",
+    "date": "2026-12-12",
+    "quote": "for Act 2 and 3, I want the final boss to be the enemy from \"There is no Antimemetics Division.\"",
+    "rule": "The third game's last boss, met when Acts 2 and 3 are built, is the enemy of 'There Is No Antimemetics Division'.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's last boss.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN197",
+    "date": "2026-12-12",
+    "quote": "you basically overwhelm it by forcing it to use its antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it obviously",
+    "rule": "The third game ends with the last boss beaten in a real fight and overwhelmed by being put on video, which forces it to use its antimemetic property on everyone watching at once.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's ending.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN202",
+    "date": "2026-12-13",
+    "quote": "we should have audio for all the games, by the way: ambient soundtracks.",
+    "rule": "Every game is heard when played, with an ambient soundtrack under its pages.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "audio.beds-under"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN203",
+    "date": "2026-12-13",
+    "quote": "On the floor in occasional Beast rooms, you can see fallen D-class personnel, scientists, soldiers, mostly just at the beginning but occasionally later on.",
+    "rule": "Some of the third game's rooms show fallen D-class personnel, scientists and soldiers on the floor, mostly in the run's first rooms and now and then later.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's rooms.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN204",
+    "date": "2026-12-13",
+    "quote": "The facility should look a little bit battle-damaged because these monsters have been murdering their way through everyone.",
+    "rule": "The third game's Site looks a little battle-damaged, as a place the loose things have killed their way through.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's look.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN205",
+    "date": "2026-12-13",
+    "quote": "Every time you hover over a body, it will tell you their status, their viewer status: how many of your videos they liked and whether they were a subscriber or not.",
+    "rule": "Hovering a fallen person in the third game shows that person's viewer status: how many of the Beast's videos they liked and whether they were a subscriber.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's fallen staff.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN206",
+    "date": "2026-12-13",
+    "quote": "This serves no gameplay purpose. It's simply an extra.",
+    "rule": "The third game's fallen staff and their viewer status change nothing in play: they are an extra that builds out the lore.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's fallen staff.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN207",
+    "date": "2026-12-13",
+    "quote": "Don't fucking say it serves no gameplay purpose",
+    "rule": "No text a player reads says that the fallen staff or their viewer status serve no purpose in play.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's fallen staff.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN209",
+    "date": "2026-12-13",
+    "quote": "Good news Claude. You get to build this one.",
+    "rule": "This session builds the whole game, its pictures and screens included.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Who builds this game.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the session at T0, T6's referee, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "This session builds the whole game, its pictures and screens included."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN210",
+    "date": "2026-12-13",
+    "quote": "Except you're a cow. That's the plot. You are a cow and you died in a slaughterhouse and then, to add insult to injury, went to Cow Hell. And then you stole a train and now you're escaping Cow Hell.",
+    "rule": "The hero is a cow who died in a slaughterhouse, went to Cow Hell, stole a train there and is escaping Cow Hell on it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's theme and story.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee, T7's lookers, A4's fixer, G1's art lookers and W1's lookers read their stage's result against it, row by row",
+      "told": "The hero is a cow who died in a slaughterhouse, went to Cow Hell, stole a train there and is escaping Cow Hell on it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN211",
+    "date": "2026-12-13",
+    "quote": "Suffice it to say, there are a lot of cow puns.",
+    "rule": "The game's names and lines are full of cow puns.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's voice.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T4's verifier, T7's lookers, A3's fixer, A4's fixer, F5's lookers and W1's lookers read their stage's result against it, row by row",
+      "told": "The game's names and lines are full of cow puns."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN212",
+    "date": "2026-12-13",
+    "quote": "Anyhow this one is going to be very tricky to balance so I expect you to do an extra good job there.",
+    "rule": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Said of this game's mechanic.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A2's seat, A3's fixer, A5's seat, A6's mid-check, F2's seat and F3's mid-check read their stage's result against it, row by row",
+      "told": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN213",
+    "date": "2026-12-13",
+    "quote": "Keep the boiler hot, pick up damned souls, and don't stop for anything.",
+    "rule": "The train keeps moving, its boiler is kept hot and it picks up the damned on the way.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN214",
+    "date": "2026-12-13",
+    "quote": "Core mechanic: Your deck is a train. Every card you acquire can either be played normally or permanently installed in an available train carriage for the duration of combat.",
+    "rule": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's defining mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.play-or-install",
+      "told": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN215",
+    "date": "2026-12-13",
+    "quote": "Installed cards activate automatically each turn, from the locomotive to the caboose.",
+    "rule": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's defining mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.carriages-fire-in-order",
+      "told": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN216",
+    "date": "2026-12-13",
+    "quote": "Imagine installing these three cards: Coal Shovel: Generate 2 Heat. Steam Hammer: Spend 2 Heat to deal 12 damage. Salvage Crew: Whenever a carriage deals damage, draw a card. Now you've built a little automated damage-and-draw engine.",
+    "rule": "Installed cards feed one another, as one that makes Heat, one that spends it to hit and one that draws when a carriage hits.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN217",
+    "date": "2026-12-13",
+    "quote": "But what if you find: Double Shift: Activate the preceding carriage again. Dead Man's Switch: When this carriage is destroyed, activate every other carriage. Runaway Boiler: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn. Dining Car: Whenever you draw your third card this turn, gain 1 energy. Coupling Rod: Swap two carriages. Activate both.",
+    "rule": "Some cards act on the train itself: one fires the carriage before it again, one fires the rest when its carriage is destroyed, one doubles the Heat at a price, one swaps two carriages and fires both.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN218",
+    "date": "2026-12-13",
+    "quote": "The really interesting decision is that installing a card removes it from your normal draw cycle. You're simultaneously constructing an engine and thinning your deck.",
+    "rule": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's defining mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.install-thins-the-deck",
+      "told": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN219",
+    "date": "2026-12-13",
+    "quote": "Enemies can board the train, attack specific carriages, damage the tracks ahead, or race alongside you.",
+    "rule": "Enemies act on the train itself: they board it, attack particular carriages, damage the track ahead or race alongside.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's own content.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A4's fixer and G1's art lookers read their stage's result against it, row by row",
+      "told": "Enemies act on the train itself: they board it, attack particular carriages, damage the track ahead or race alongside."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN220",
+    "date": "2026-12-13",
+    "quote": "Bosses: The Hangman Express: A rival train that steals your rearmost carriage. The Company Town: A mobile industrial city that manufactures increasingly dangerous enemies. The Devil Himself: Riding a magnificent black horse alongside your train at sixty miles an hour.",
+    "rule": "The three bosses are a rival train that steals the rearmost carriage, a moving factory city that makes ever more dangerous enemies, and the Devil himself riding beside the train.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's own content.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer, F1's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "The three bosses are a rival train that steals the rearmost carriage, a moving factory city that makes ever more dangerous enemies, and the Devil himself riding beside the train."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN221",
+    "date": "2026-12-13",
+    "quote": "Art direction: Supernatural Western meets industrial Gothic. A fully rendered side-on locomotive tearing through the underworld. Sparks flying, connecting rods pumping, burning trestle bridges, enormous silhouettes moving through the smoke.",
+    "rule": "The look is supernatural Western meeting industrial Gothic, with the whole train drawn side-on and moving through the underworld.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's look.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "The look is supernatural Western meeting industrial Gothic, with the whole train drawn side-on and moving through the underworld."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN222",
+    "date": "2026-12-13",
+    "quote": "Every installed carriage visibly changes your train.",
+    "rule": "Each installed card is seen on the drawn train, in its carriage.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's screen.",
+    "holder": {
+      "kind": "check",
+      "id": "screen.installed-card-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN223",
+    "date": "2026-12-13",
+    "quote": "Why I love it: This is the game where I want you to occasionally build something so absurdly powerful that the game practically plays itself. Getting there is the challenge.",
+    "rule": "Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Said of this game ('This is the game where').",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.engine-plays-itself-census",
+      "told": "Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN224",
+    "date": "2026-12-13",
+    "quote": "Design risk: An optimal engine becomes automatic and leaves the player with nothing interesting to do. We need meaningful active cards, changing battlefield circumstances and opportunities to deliberately overload the machine.",
+    "rule": "With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that changes, and chances to overload the machine on purpose.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Said of this game's mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.engine-leaves-decisions-census",
+      "told": "With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that changes, and chances to overload the machine on purpose."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN225",
+    "date": "2026-12-13",
+    "quote": "My rating: 9.7/10.",
+    "rule": "The idea is rated 9.7 of 10 before anything is built.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "A verdict on this game's idea.",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN233",
+    "date": "2026-12-13",
+    "quote": "I do feel like a lot of the games, not so much Hermark but some of the other games, suffer from a limited card pool.",
+    "rule": "A game's card pool is broad enough that a player does not feel its limits within a few runs.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN234",
+    "date": "2026-12-13",
+    "quote": "Especially now, in the Miner game, the card pool is tight. You can definitely tell it's well balanced but you can tell that it's limited.",
+    "rule": "Block world's pool, as played, is well balanced and too small.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's build.",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN235",
+    "date": "2026-12-13",
+    "quote": "The same for the Moth game. The Moth game feels a lot more samey though.",
+    "rule": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN236",
+    "date": "2026-12-13",
+    "quote": "Honestly we just need to have a lot more breadth",
+    "rule": "A game's pool has a lot more breadth than the builds so far: more cards, of more kinds.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN237",
+    "date": "2026-12-13",
+    "quote": "this is where you really need to use that game-playing harness because as you add more cards, the trick is to add cards that work with existing cards in synergistic ways.",
+    "rule": "A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.added-cards-work-together-census",
+      "told": "A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN238",
+    "date": "2026-12-13",
+    "quote": "Not everything has to be a super obvious synergy. Not everything has to be spelled out as a synergy.",
+    "rule": "Many of a pool's synergies are left for the player to find, with no keyword or card text that names them.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.unstated-synergies-census",
+      "told": "Many of a pool's synergies are left for the player to find, with no keyword or card text that names them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN239",
+    "date": "2026-12-13",
+    "quote": "For example the Matic and the Strike Twice: that's a strong synergy because you're playing a car that costs 2 spaces twice with a 1-space card. It's a good synergy because you're not explicit. There's no explicit mechanic that says, \"Hey this is a synergy. Come look at me.\"",
+    "rule": "The Mattock, which takes two spaces, fired twice by a card that takes one, is a strong synergy and a good one, as nothing on either card names it.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's own illustration, and a verdict on two of its cards.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN240",
+    "date": "2026-12-13",
+    "quote": "I want you to look at the three non-Hermark games and improve the card selection.",
+    "rule": "The card selection of block world, the Beast and the Moth game is looked at and improved now.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A task on three named games, of which this is one.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.improve-three-pools-census",
+      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN257",
+    "date": "2026-12-13",
+    "quote": "All right we got the sixth game",
+    "rule": "A sixth game is built.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "The task that starts this game.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the session at T0 reads its stage's result against it",
+      "told": "A sixth game is built."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN258",
+    "date": "2026-12-13",
+    "quote": "in the grim darkness of the far future there is only Skating.",
+    "rule": "The game is set in the grim dark far future, and what the player does there is skate.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's theme and world.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee and T3's referee read their stage's result against it, row by row",
+      "told": "The game is set in the grim dark far future, and what the player does there is skate."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN259",
+    "date": "2026-12-13",
+    "quote": "The Imperial Guard wants your booty.",
+    "rule": "The Imperial Guard is after the skater, and what it wants is the skater's loot.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee and T3's referee read their stage's result against it, row by row",
+      "told": "The Imperial Guard is after the skater, and what it wants is the skater's loot."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN260",
+    "date": "2026-12-13",
+    "quote": "The Orks want to eat you.",
+    "rule": "The Orks are after the skater, and what they want is to eat the skater.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee and T3's referee read their stage's result against it, row by row",
+      "told": "The Orks are after the skater, and what they want is to eat the skater."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN261",
+    "date": "2026-12-13",
+    "quote": "Trazyn wants you to get off his lawn, metaphorically speaking.",
+    "rule": "Trazyn is against the skater, and what he wants is the skater off ground he counts as his; it is not a literal lawn.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee and T3's referee read their stage's result against it, row by row",
+      "told": "Trazyn is against the skater, and what he wants is the skater off ground he counts as his; it is not a literal lawn."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN262",
+    "date": "2026-12-13",
+    "quote": "You can absolutely choose the power of chaos, which will of course never end well",
+    "rule": "The player may choose the power of Chaos, and choosing it always costs the player later.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's own power and its cost.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.chaos-by-choice-census",
+      "told": "The player may choose the power of Chaos, and choosing it always costs the player later."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN263",
+    "date": "2026-12-13",
+    "quote": "but look if you can do a 720 even the dark gods will be like \"yeah, consequences are for other people.\"",
+    "rule": "A big enough trick lets the player skip what Chaos's power would cost.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's own rule.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.big-trick-skips-the-cost-census",
+      "told": "A big enough trick lets the player skip what Chaos's power would cost."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN264",
+    "date": "2026-12-13",
+    "quote": "if you can do a 720 even the dark gods will be like \"yeah, consequences are for other people.\"",
+    "rule": "A 720 is such a trick, and the dark gods shrug it off in a line like 'consequences are for other people'.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN265",
+    "date": "2026-12-13",
+    "quote": "Games Workshop can pursue away. I'd be honored if they actually did that.",
+    "rule": "The owner accepts that Games Workshop may object to this game; that risk is not a reason he gives weight to.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "His answer about this game's source.",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN266",
+    "date": "2026-12-13",
+    "quote": "You can make it very obviously a fucking Space Marine and very obviously Warhammer art.",
+    "rule": "The owner allows the game's figures and art to be plainly Warhammer 40,000's, which the session declined on 2026-12-13 (BRIEF 5.39), so the game takes none of Warhammer 40,000's names, characters, designs, art, text or look, under those names or others, and its figures and art are its own.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's source and the session's answer to it.",
+    "holder": {
+      "kind": "check",
+      "id": "research.names-list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN267",
+    "date": "2026-12-13",
+    "quote": "I want the style to be absolutely perfect, like that one fan film.",
+    "rule": "The style's finish is that of the fan film Astartes: its weight, grit and cinematic light, on the game's own designs.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's style.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "The style's finish is that of the fan film Astartes: its weight, grit and cinematic light, on the game's own designs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN268",
+    "date": "2026-12-13",
+    "quote": "You don't have to say, \"This is a copyrighted character,\"",
+    "rule": "The game carries no notice that a character is someone's copyright.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's source.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee and W1's lookers read their stage's result against it, row by row",
+      "told": "The game carries no notice that a character is someone's copyright."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN269",
+    "date": "2026-12-13",
+    "quote": "but it's pretty obvious what a Necron looks like, okay? You know what a Space Marine looks like. You know what Imperial Guards are. These are tropes that are well understood.",
+    "rule": "The game's parties are the well-understood tropes of the grim dark far future (armoured knights of a fanatic empire, its conscript infantry, skeletal metal undead, green brutes and dark gods who sell power), each drawn so a player knows the trope at a glance, in a design that is the game's own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast and look.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "The game's parties are the well-understood tropes of the grim dark far future (armoured knights of a fanatic empire, its conscript infantry, skeletal metal undead, green brutes and dark gods who sell power), each drawn so a player knows the trope at a glance, in a design that is the game's own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN270",
+    "date": "2026-12-13",
+    "quote": "But you don't actually say, \"This is Trazyn, copyrighted character",
+    "rule": "The game never names Trazyn and never says a character is someone's copyright; the collector who wants the skater off his ground has a name and a design of his own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "check",
+      "id": "research.names"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN271",
+    "date": "2026-12-13",
+    "quote": "you can do the old Games Workshop style. You can do the style that they had in the '80s, as opposed to the more modern style.",
+    "rule": "The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-gothic science-fiction illustration of 1980s Britain and its skate-zine ink, shown beside the fan-film finish at the style stage, with no Games Workshop picture or design copied.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's style.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-gothic science-fiction illustration of 1980s Britain and its skate-zine ink, shown beside the fan-film finish at the style stage, with no Games Workshop picture or design copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN272",
+    "date": "2026-12-13",
+    "quote": "You should copy the style of Games Workshop in the '80s.",
+    "rule": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's style and the session's answer to it.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
+      "told": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN273",
+    "date": "2026-12-13",
+    "quote": "You should include as many of the factions as possible as well.",
+    "rule": "The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's own on a well-understood trope of the grim dark far future, with none of Warhammer 40,000's own factions taken.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T3's referee, A3's fixer and A4's fixer read their stage's result against it, row by row",
+      "told": "The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's own on a well-understood trope of the grim dark far future, with none of Warhammer 40,000's own factions taken."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN274",
+    "date": "2026-12-13",
+    "quote": "",
+    "rule": "The theme's Imperial Guard, Orks, Trazyn, Chaos and its opening line are Warhammer 40,000's, and by LN266 this game takes none of that game's names, characters, designs, art, text or look, so every stage reads rows LN258 to LN264 as the parties' roles and wants (an empire's conscript army after the skater's loot, brutes who want to eat the skater, an ancient collector who wants the skater off his ground, dark gods whose power costs later unless a big trick is landed), gives each a name and a design of the game's own, and the research lists Warhammer 40,000's names among the names that belong to others.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's source and the session's answer to it.",
+    "holder": {
+      "kind": "check",
+      "id": "research.names"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN294",
+    "date": "2026-12-13",
+    "quote": "I can't see my money anywhere so I have no idea how much money I have at any point in time, given that money is fairly important.",
+    "rule": "The run's money is on screen at every point of a run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.money-always-shown"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN295",
+    "date": "2026-12-13",
+    "quote": "The temper becomes incredibly OP. I think I complained about the power of temper but in the new retuned version it becomes even more overpowered.",
+    "rule": "Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's card.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.temper-overpowered-again",
+      "told": "Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN296",
+    "date": "2026-12-13",
+    "quote": "Basically as soon as you can start getting upgrades, the first couple of fights are hard if you pick Temper and then it's just cruising.",
+    "rule": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.no-cruise"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN297",
+    "date": "2026-12-13",
+    "quote": "Like, having something that rewards you so much for picking all of the offensive items that you're going to have anyways, that you basically start with: all the picks and chisels and mattocks. Picking more of those is just very, very, very strong.",
+    "rule": "A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: what it counts is something the deck must go out of its way to have.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.scaler-counts-what-you-would-not-have-census",
+      "told": "A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: what it counts is something the deck must go out of its way to have."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN298",
+    "date": "2026-12-13",
+    "quote": "Set a prop becomes almost necessary if you want to have a chance at winning. But that's more about deck scaling. I don't feel like the card itself is broken in the same way.",
+    "rule": "Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's card and its course.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.set-a-prop-near-required",
+      "told": "Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN304",
+    "date": "2026-12-13",
+    "quote": "I think it should be referred to as CowTrain and CowTrans, which is making fun of Caltrain and CalTrans.",
+    "rule": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's name.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T7's lookers, G1's art lookers, W1's lookers, F5's lookers and F7's seat read their stage's result against it, row by row",
+      "told": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN305",
+    "date": "2026-12-13",
+    "quote": "Try to get a similar logo but cow-themed.",
+    "rule": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's logo.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G1's art lookers, G3's art lookers, W1's lookers and F7's seat read their stage's result against it, row by row",
+      "told": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN306",
+    "date": "2026-12-13",
+    "quote": "Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.",
+    "rule": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A task on this game's two lines of work.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A3's fixer, G4's lookers and J1's lookers read their stage's result against it, row by row",
+      "told": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN308",
+    "date": "2026-12-13",
+    "quote": "So you can call the game \"The Last Train Out of Hell\" but we need Caltrain and Caltrans references.",
+    "rule": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title and world.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T7's lookers, G1's art lookers, W1's lookers, F5's lookers and F7's seat read their stage's result against it, row by row",
+      "told": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN309",
+    "date": "2026-12-13",
+    "quote": "I tend to play fast and loose with game titles but I think \"Last Train Out of Hell\" sounds better.",
+    "rule": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the session at T0 and T2's referee read their stage's result against it, row by row",
+      "told": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN311",
+    "date": "2026-12-13",
+    "quote": "The official title and the title that you show can be \"Last Train.\" I don't think you need to say \"Last Train Out of Hell.\"",
+    "rule": "The game's official title, and the title it shows, is Last Train.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T7's lookers, G1's art lookers, W1's lookers, F5's lookers and F7's seat read their stage's result against it, row by row",
+      "told": "The game's official title, and the title it shows, is Last Train."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN312",
+    "date": "2026-12-13",
+    "quote": "It can just be \"Last Last Train Out\" but it should look like Caltrain and Caltrans logos.",
+    "rule": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title and its logo.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G1's art lookers, G3's art lookers, W1's lookers and F7's seat read their stage's result against it, row by row",
+      "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN317",
+    "date": "2026-12-13",
+    "quote": "You can pick multiple offers.",
+    "rule": "When the dark gods offer gifts, the player may take more than one of them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's offer.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players and A3's fixer read their stage's result against it, row by row",
+      "told": "When the dark gods offer gifts, the player may take more than one of them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN318",
+    "date": "2026-12-13",
+    "quote": "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.",
+    "rule": "The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN319",
+    "date": "2026-12-13",
+    "quote": "If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up",
+    "rule": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A3's fixer and A4's fixer read their stage's result against it, row by row",
+      "told": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN321",
+    "date": "2026-12-13",
+    "quote": "Honestly having something where you can decide not to take it is a good game decision!",
+    "rule": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN323",
+    "date": "2026-12-13",
+    "quote": "If your simulated players always take the Gods offer, this is not necessarily good.",
+    "rule": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-weigh-an-offer-census",
+      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN324",
+    "date": "2026-12-13",
+    "quote": "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    "rule": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.taking-everything-loses",
+      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN325",
+    "date": "2026-12-13",
+    "quote": "It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.",
+    "rule": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A1's verifier, A3's fixer and A4's fixer read their stage's result against it, row by row",
+      "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN332",
+    "date": "2026-12-13",
+    "quote": "a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.",
+    "rule": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN333",
+    "date": "2026-12-13",
+    "quote": "how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.",
+    "rule": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.pool-seen-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN334",
+    "date": "2026-12-13",
+    "quote": "The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, \"Okay they can't count on a given card appearing.\"",
+    "rule": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN335",
+    "date": "2026-12-13",
+    "quote": "That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.",
+    "rule": "Block world's pool is widened until a player cannot count on a given card appearing in a run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "He names this game as one of the worst; the other two named games have their own runs.",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN340",
+    "date": "2026-12-13",
+    "quote": "Relics too",
+    "rule": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.pool-seen"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN371",
+    "date": "2026-12-14",
+    "quote": "Can you hand the slice off to Codex? For visuals when it's ready",
+    "rule": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "last-train",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN372",
+    "date": "2026-12-14",
+    "quote": "Can you hand the slice off to Codex? For visuals when it's ready",
+    "rule": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "only-skating",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN374",
+    "date": "2026-12-14",
+    "quote": "Are you able to hand-start the handoff of Art to Codex on Last Train?",
+    "rule": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "last-train",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys."
     },
     "proposed": []
   }

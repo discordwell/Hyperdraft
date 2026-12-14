@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/card-hammer.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nSteerworks: blue-grey slag and soot-black iron with white steam, cool blue-white furnace apertures. The slag throws a pale mineral-green reflection on undersides.\n\nCentered card picture with full painted bleed, portrait-friendly focus. One square-framed railway steam hammer pounding a plate, huge silver piston in the upper half and one compact blue-white impact, a calm green-grey slag floor. No characters, border or writing.",
+ "transparent": false,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "231d95300e146e8e85923246a7d4a0f525c4041626ebade4fe801bf5a3c2481a",
+ "generation_id": "482f9daa-8162-4425-9c69-b4b6729ada3e",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-12-29-01a26f1a-ad54-7ba1-98c9-a6cb47aa8273.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1a-ad54-7ba1-98c9-a6cb47aa8273/exec-432620c7-7fc0-4c1e-b18e-2c3731a1a28d.png",
+ "wall_seconds": 42.2,
+ "tool_seconds": 27.3
+}

@@ -53,10 +53,54 @@ export type Likeness = {
 };
 
 const PY = join(import.meta.dirname, "measure.py");
+const SCREEN_PY = join(import.meta.dirname, "screen.py");
+const METHOD_PY = join(import.meta.dirname, "method.py");
 const PYTHON = process.env["YARD_PYTHON"] ?? "python3";
 
-/** A hash of measure.py: a cached measure, or a recorded reference, is good only for the method that made it. */
-export const method = (): string => createHash("sha256").update(readFileSync(PY)).digest("hex").slice(0, 12);
+/**
+ * The code a measure runs: its file, its entry function, and the modules it reads through an alias (screen.py reads
+ * measure.py's functions as `M.<name>`). `whole` is the files the method was hashed whole over before (12 hex), in order.
+ */
+export type MeasureCode = { readonly main: string; readonly entry: string; readonly aliases: Readonly<Record<string, string>>; readonly whole: readonly string[] };
+
+/** measure.py's measure: a picture's colour, edges and matte. */
+export const PICTURE_CODE: MeasureCode = { main: PY, entry: "measure", aliases: {}, whole: [PY] };
+/** screen.py's measure: a composed screen read whole with measure.py's own functions. */
+export const SCREEN_CODE: MeasureCode = { main: SCREEN_PY, entry: "measure", aliases: { M: PY }, whole: [PY, SCREEN_PY] };
+
+const methods = new Map<string, string>();
+
+/**
+ * A measure's method (method.py): a hash of the code the measure runs, "reads:" and 12 hex, so a reading recorded by
+ * it is good while that code is; a function added beside the measure, a comment or a docstring moves nothing.
+ */
+export function readsMethod(code: MeasureCode): string {
+  const files = [code.main, ...Object.values(code.aliases)];
+  const key = createHash("sha256").update(JSON.stringify([code.entry, code.aliases])).update(files.map((f) => readFileSync(f, "utf8")).join("\0")).digest("hex");
+  const known = methods.get(key);
+  if (known !== undefined) return known;
+  const r = spawnSync(PYTHON, ["-I", METHOD_PY, code.main, code.entry, ...Object.entries(code.aliases).map(([a, f]) => `${a}=${f}`)], { encoding: "utf8" });
+  if (r.error !== undefined) throw new Error(`method.py could not start (${PYTHON}): ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`method.py failed (exit ${r.status ?? r.signal}): ${r.stderr.trim().split("\n").slice(-3).join(" | ")}`);
+  const m = r.stdout.trim();
+  methods.set(key, m);
+  return m;
+}
+
+/** The method as it was hashed before method.py: the whole files, 12 hex. */
+const wholeMethod = (code: MeasureCode): string => code.whole.reduce((h, f) => h.update(readFileSync(f)), createHash("sha256")).digest("hex").slice(0, 12);
+
+/**
+ * Whether a recorded method is the measure's current one: its method now, or a method of the old form (a hash of the
+ * whole files) while those files are unchanged.
+ */
+export const isCurrent = (recorded: string, code: MeasureCode): boolean => recorded === readsMethod(code) || (/^[0-9a-f]{12}$/.test(recorded) && recorded === wholeMethod(code));
+
+/** measure.py's method: a cached measure, or a recorded reference, is good only for the method that made it. */
+export const method = (): string => readsMethod(PICTURE_CODE);
+
+/** A method as a folder name. */
+const folder = (m: string): string => m.replace(":", "-");
 
 const cacheDir = (): string => {
   const dir = process.env["YARD_ART_CACHE"] ?? join(tmpdir(), "yard-art-check");
@@ -88,7 +132,7 @@ function keyOf(job: MeasureJob, m: string): string {
 export function measure(jobs: readonly MeasureJob[], workers = 2): readonly (Measure | { readonly path: string; readonly error: string })[] {
   if (jobs.length === 0) return [];
   const m = method();
-  const dir = join(cacheDir(), m);
+  const dir = join(cacheDir(), folder(m));
   mkdirSync(dir, { recursive: true });
   const keys = jobs.map((j) => (existsSync(j.path) ? keyOf(j, m) : null));
   const out: (Measure | { readonly path: string; readonly error: string } | undefined)[] = keys.map((k, i) => {
@@ -114,10 +158,8 @@ export function measure(jobs: readonly MeasureJob[], workers = 2): readonly (Mea
 
 // ---- composed screens (screen.py) ---------------------------------------------------------------------------------
 
-const SCREEN_PY = join(import.meta.dirname, "screen.py");
-
-/** A hash of screen.py and measure.py, which it reads every screen with: a screen's reading is good only for both. */
-export const screenMethod = (): string => createHash("sha256").update(readFileSync(PY)).update(readFileSync(SCREEN_PY)).digest("hex").slice(0, 12);
+/** screen.py's method, over what it runs of screen.py and of measure.py: a screen's reading is good only for it. */
+export const screenMethod = (): string => readsMethod(SCREEN_CODE);
 
 /** One composed screen to measure: its figures' mask when it has one, and the widths to read it again at (recording). */
 export type ScreenJob = { readonly path: string; readonly mask?: string; readonly widths?: readonly number[]; readonly line?: number };
@@ -138,6 +180,12 @@ export type ScreenMeasure = {
   readonly at?: Readonly<Record<string, number>>;
   /** Each figure of its mask, left to right; absent when no mask was given. */
   readonly figures?: readonly FigureOutline[];
+  /**
+   * With a mask, the figure band in two parts (ask T7-band-under-feet): the cover crop's row where the lowest figure's
+   * feet stand, and the band's edge share carried above it (where the figures stand) and under it (the page's
+   * furniture under their feet), each a share of the band's whole, so the two add up to `edges.edge_share_band`.
+   */
+  readonly band?: { readonly feet: number; readonly figures: number; readonly under: number };
   /** Why the mask could not be read. */
   readonly mask_error?: string;
 };
@@ -152,7 +200,7 @@ function screenKey(job: ScreenJob, m: string): string {
 export function measureScreens(jobs: readonly ScreenJob[], workers = 2): readonly (ScreenMeasure | { readonly path: string; readonly error: string })[] {
   if (jobs.length === 0) return [];
   const m = screenMethod();
-  const dir = join(cacheDir(), `screen-${m}`);
+  const dir = join(cacheDir(), `screen-${folder(m)}`);
   mkdirSync(dir, { recursive: true });
   const keys = jobs.map((j) => (existsSync(j.path) ? screenKey(j, m) : null));
   const out = keys.map((k, i): ScreenMeasure | { readonly path: string; readonly error: string } | undefined => {

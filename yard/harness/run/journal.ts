@@ -28,6 +28,7 @@ export type JournalEvent =
   | "ceiling" // a loop reached its end (2.5)
   | "premise" // a premise attack
   | "step-back"
+  | "kept" // the owner's words keep stages' results, with no send-back (`yard back --keep` alone; guard.ts keptBy)
   | "bound" // a step back refused at its bound
   | "stale" // stages reopened by a step back
   | "degraded" // 2.7
@@ -39,7 +40,8 @@ export type JournalEvent =
   | "halt"
   | "resume"
   | "finished"
-  | "ask"; // an ask across lanes given the stage that must close it, answered or declined (`yard ask`)
+  | "ask" // an ask across lanes given the stage that must close it, answered or declined (`yard ask`)
+  | "referee"; // a several stage's referee finding carried to a later stage, or not carried and why (run/referee.ts)
 
 export type JournalRow = {
   readonly at: string;

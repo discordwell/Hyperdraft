@@ -13,7 +13,7 @@ import { madeRuns } from "../players/job-result.ts";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
-export type LabTool = "census" | "growth" | "boss";
+export type LabTool = "census" | "growth" | "boss" | "pool-seen" | "cruise";
 
 /** What every such result carries for its stamp. */
 export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };
@@ -35,6 +35,24 @@ export function makeLab(ctx: Ctx, tool: LabTool): void {
 export type LabRead<T> = { readonly result: T | null; readonly faults: Fault[]; readonly shown: string };
 
 /**
+ * The chunk a lab measure writing `result` stopped on (its progress file says `stopped`), in words, with the command
+ * that plays it alone; null when it did not stop on one.
+ */
+export function stuckChunk(result: string): { readonly what: string; readonly replay: string } | null {
+  const file = result.replace(/\.json$/, ".progress.json");
+  if (!existsSync(file)) return null;
+  try {
+    const p = JSON.parse(readFileSync(file, "utf8")) as import("../../../packages/sim/src/progress.ts").Progress;
+    if (p.state !== "stopped" || p.stopped === null) return null;
+    const s = p.stopped;
+    const fence = p.fence === null ? "" : `, past the bound of ${Math.round(p.fence.stop ?? p.fence.stuck)} s its ${p.fence.basis} finished fellows set (their upper quartile ${Math.round(p.fence.q3)} s)`;
+    return { what: `chunk ${s.key} (arm ${s.arm}, seeds ${s.seeds[0]} to ${s.seeds[1]}) ran ${Math.round(s.seconds)} s${fence}, with ${p.done} of ${p.total} chunks done`, replay: s.replay };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reads the result, or says why it cannot be read: missing, unparsed, of another tool, of other content, another
  * engine or other players. `unread` names what the result should hold and does not.
  */
@@ -44,6 +62,10 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
   const faults: Fault[] = [];
   const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: shown, message, row, fix });
   const cmd = labCommand(ctx, tool);
+  // A measure stopped on a chunk that would not end says so first: its result is missing or of an older tree, and the
+  // chunk is the cause (sim progress.ts; harness unit HW-b, gap 2).
+  const stuck = stuckChunk(file);
+  if (stuck !== null) fault("lab.chunk-stuck", `the ${tool} measure stopped: ${stuck.what}`, `play the chunk alone to find why it does not end (from yard/): ${stuck.replay} --watch 500; mend that, then run the measure again: ${cmd}`);
   if (!existsSync(file)) {
     fault(`content.no-${tool}`, `no ${tool} result for ${ctx.gameId}`, `run it: ${cmd}`);
     return { result: null, faults, shown };

@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { type JobSpec, billLines, loadSpec, parseSpec } from "../cmd/job.ts";
 import { fold, styleJob } from "../jobs/T6.job.ts";
-import { forksJob } from "../jobs/T5.job.ts";
+import { forksJob, t5Chunks } from "../jobs/T5.job.ts";
 import { cardUse, pilotJob } from "../jobs/A2.job.ts";
 import { joinJob } from "../jobs/J1.job.ts";
 import { variantsJob } from "../jobs/F4.job.ts";
@@ -118,6 +118,16 @@ describe("T5's job", () => {
     expect(() => forksJob({ forks: [{ id: "a", measure: "m", direction: "d" }] }, "forks.json")).toThrow(/'job' is the spec/);
   });
 
+  // Asks T4-forks-lift (last-train, only-skating): the game's fork chunks ran before the census chunk that writes the
+  // selective drafter's table, so on the job's first start every arm drafted by the reference player's run policy.
+  it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", () => {
+    const own = [{ id: "door-a", cmd: ["node", "games/stub/players/forks.ts"] }, { id: "door-b", cmd: ["node", "games/stub/players/forks.ts"] }];
+    const chunks = parseSpec({ ...spec, chunks: t5Chunks("stub", join(YARD, "runs"), own, ["--bot", "p4"]) }, "T5").chunks;
+    expect(chunks.map((c) => c.id)).toEqual(["census", "door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "pool-seen", "fight-ends"]);
+    expect(chunks.filter((c) => c.id.startsWith("door")).map((c) => [c.slots, c.measure])).toEqual([[undefined, true], [undefined, true]]);
+    expect(chunks.filter((c) => !c.id.startsWith("door")).every((c) => c.slots === "tool" && c.measure === true)).toBe(true);
+  });
+
   it("is defined, and says what T4 owes when the game has no forks file", async () => {
     await expect(loadSpec({ game: "four-dollars", stage: "T5", round: 1, yard: YARD }, null)).rejects.toThrow(/bible\/forks\.json does not exist: T4 writes each open fork/);
   });
@@ -181,6 +191,8 @@ describe("the ladder (A5, F2)", () => {
     expect(spec.bot).toBe("p4");
     expect(spec.lookahead?.kinds).toEqual(["hub"]);
     expect(spec.t2?.probes).toBe(true);
+    // One line of each outcome in the beam (ask beast T5-search-order): the measuring player is the switch's reader.
+    expect(spec.t2?.distinct).toBe(true);
     // A game without a fitted run policy is measured on the search rung, played so.
     expect(measuringRung(manifest(join(tmp, "bare")))!.flags.slice(0, 4)).toEqual(["--bot", "p4", "--policy", "prior"]);
     // The beam is the game's own, found where `pnpm sim:cause` reads the player trusted.
@@ -196,7 +208,7 @@ describe("the ladder (A5, F2)", () => {
     const { runTask } = await import("../../packages/sim/src/task.ts");
     const game = { module: resolve(YARD, "harness/scaffold/content/index.ts"), export: "game" };
     const play = (flags: readonly string[]) => runTask({ game, spec: parseFlags([...flags]).spec, seeds: [1, 2, 3], difficulty: "hard", overrides: { tuning: [], content: [] } });
-    const rung = await play(["--bot", "t2", "--policy", "prior"]);
+    const rung = await play(["--bot", "t2", "--policy", "prior", "--distinct", "1"]);
     const measuring = await play(["--bot", "p4", "--policy", "prior", ...RUN_SEARCH]);
     const played = (rows: readonly { readonly seconds: number; readonly botSeconds: number }[]) => rows.map(({ seconds: _s, botSeconds: _b, ...row }) => row);
     expect(played(measuring.rows)).toEqual(played(rung.rows));

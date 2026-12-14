@@ -97,6 +97,7 @@ function frozenPage(): boolean {
 export function StageCanvas(props: { readonly rect: Rect; readonly scale: number; readonly scene: StageScene }) {
   const store = useStore();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const street = useRef<HTMLCanvasElement>(null);
   const app = useRef<StageApp | null>(null);
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));
   // Capped (resolution.ts): the art holds no more, and a bigger buffer made a drag of a big window slow.
@@ -107,11 +108,14 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
+    const surface = street.current;
+    const lost = () => setFailed(true);
+    surface?.addEventListener("webglcontextlost", lost);
     // The session this stage draws (the canvas is keyed by it): the hooks wait for the stage of the session loaded.
     const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -131,6 +135,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     });
     return () => {
       cancelled = true;
+      surface?.removeEventListener("webglcontextlost", lost);
       unsubscribe();
       app.current?.destroy();
       app.current = null;
@@ -150,7 +155,10 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
 
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
-      {failed ? <StageFallback scene={props.scene} /> : <canvas ref={canvas} style={{ width: props.rect.w, height: props.rect.h, display: "block" }} />}
+      {failed ? <StageFallback scene={props.scene} /> : <>
+        <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        <canvas ref={canvas} style={{ position: "relative", width: props.rect.w, height: props.rect.h, display: "block" }} />
+      </>}
     </div>
   );
 }

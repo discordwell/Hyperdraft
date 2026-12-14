@@ -7,6 +7,7 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
+import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 
 export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
@@ -44,7 +45,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried" } as const;
+export const KEY = { save: "save", settings: "settings", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -73,6 +74,11 @@ export type Envelope<G extends GameShape> = {
    * step. A save from before it was kept reads as none.
    */
   readonly undo: UndoHistory<G> | null;
+  /**
+   * The run was won: the title offers it still, and CONTINUE opens its ending where the player was (ask G2-won-reload:
+   * a reload on a won run's ending lost its pictures and its summary). Absent: not won, or a save of before it was kept.
+   */
+  readonly won?: true;
 };
 
 export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
@@ -86,7 +92,12 @@ function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
 }
 
 /** What a page expects of a save: its game, its schema and this build's content hash for each variant it has. */
-export type EnvelopeExpect = { readonly game: Namespace; readonly schema: number; contentHash(variant: string | null): string | null };
+export type EnvelopeExpect = {
+  readonly game: Namespace;
+  readonly schema: number;
+  contentHash(variant: string | null): string | null;
+  migrateSave?(state: unknown, previousHash: string, currentHash: string): unknown;
+};
 
 /**
  * The slot read: no save, a save this build loads, or a stale one (another game, another build) with why and its
@@ -116,10 +127,20 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   if (variant !== null && typeof variant !== "string") return { kind: "stale", why: "the save's variant is not a name", profile };
   const hash = expect.contentHash(variant);
   if (hash === null) return { kind: "stale", why: `this build has no variant ${String(variant)}`, profile };
-  if (e.contentHash !== hash) return { kind: "stale", why: "the save is of another build's content", profile };
+  if (e.contentHash !== hash) {
+    const previous = e.contentHash;
+    const stale = { kind: "stale", why: "the save is of another build's content", profile } as const;
+    if (typeof previous !== "string" || !expect.migrateSave) return stale;
+    const state = expect.migrateSave(e.state, previous, hash);
+    if (state == null) return stale;
+    const undo = undoOf<G>(e.undo);
+    const base = undo && expect.migrateSave(undo.base, previous, hash);
+    e.undo = base == null || !undo ? null : { ...undo, base };
+    e.state = state;
+  }
   if (e.state === undefined || e.state === null) return { kind: "stale", why: "the save holds no state", profile };
   // Trusted from here: this build's schema and content hash say this build wrote it.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -141,9 +162,14 @@ export type Settings = {
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
   readonly skin: string | null;
+  /** Sound on or off: off, nothing plays, whatever the volumes. */
+  readonly sound: boolean;
+  /** The music's and the effects' volume, 0 to 1. */
+  readonly music: number;
+  readonly effects: number;
 };
 
-export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null };
+export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
@@ -245,6 +271,12 @@ export type Slice<G extends GameShape> = {
   cancel?(local: LocalOf<G>): LocalOf<G> | null;
   /** The part of the local state a reload keeps, written into the save. */
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
+  /**
+   * The part of the local state this device keeps across runs (a hint once done), under `yard.<ns>.device`: read into the
+   * local state as each run and the title begin, and written as it changes during a run; nothing but the browser clears
+   * it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
+   */
+  readonly device?: { write(local: LocalOf<G>): unknown; read(raw: unknown, local: LocalOf<G>): LocalOf<G> };
 };
 
 /** The design box (layout/screens.ts): its size in design pixels, and how it maps onto the window. */
@@ -373,6 +405,13 @@ export type Delivered<E extends GameEvent> = {
   readonly replay: number;
 };
 
+/**
+ * A cue as the stage is given it: its beats and its place on the replay's clock, without the game's event it was made
+ * from. A stage moves by beats alone (`StageProps.replay`), so a replay draws the same whatever the game's state, and a
+ * stage built outside the round (`Theatre`) can read nothing of the game's.
+ */
+export type StageCue = Omit<Delivered<GameEvent>, "cue">;
+
 export type Replay<G extends GameShape> = {
   readonly shown: Log<EventOf<G>>;
   /** The presented view of the new state: where the replay must end. */
@@ -467,8 +506,12 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" }
   | { readonly beat: "defeat"; readonly who: FigureId; readonly how: "fall" | "flee"; readonly weight: Weight }
-  /** A figure shows a pose: the hero playing a card. */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string }
+  /**
+   * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
+   * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
+   * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   */
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
@@ -513,6 +556,12 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
+   * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
+   * in or across on its own: it comes and goes with its carrier, or by its own beats. Absent: it stands on the ground.
+   */
+  readonly rides?: FigureId;
 };
 
 export type StageScene = {
@@ -525,6 +574,11 @@ export type StageScene = {
   readonly acting: FigureId | null;
   /** Where the bottom band (a hand, a bench) starts: the shade under it rises from here; null for none. */
   readonly bandTop: number | null;
+  /**
+   * The figures a foe's intent names (the carriage it means to hit; ask last-train T6-train-stage): the shell draws
+   * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
+   */
+  readonly marked?: readonly FigureId[];
 };
 
 /** How a figure takes a hit: a flash toward the skin's stage flash, or none. */
@@ -533,17 +587,39 @@ export type HitLook = "flash" | "none";
  * How a figure goes down: ink draining into its shadow, two tinted copies slipping out of register, stone, a fade; or
  * `stays`, for a game whose defeat is no death (a game that cages its foes): it falls into its defeat pose (with
  * none, it crumples in its hit pose) and stays on the stage in it, in colour, for the rest of the fight, and the scene
- * names it from then on as `down`.
+ * names it from then on as `down`. `slides`: it is left behind, sliding off the stage's right edge in the pose it was in,
+ * as a train runs on past a beaten foe or an uncoupled car (ask last-train T6-train-stage); the row closes up as the
+ * scene lays it again.
  */
-export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
+export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides";
+
+/**
+ * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
+ * coupled on, a vehicle drawing up; ask last-train T6-train-stage).
+ */
+export type EnterLook = "walks" | "slides";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
 
+/**
+ * A stage drawn another way than the shell's 2D stage (a 3D one: cinema/stage.tsx `makeStage`, or one built outside a
+ * game's rounds), given what any stage is given and nothing more (`StageProps`): the scene's figures, each by a stable
+ * id for its place and its art key; the beats as they land on the replay's clock (`StageCue`, no game event); the motion
+ * level, read every frame; the design box's scale. It may not read the game's state: none reaches it. It moves a
+ * figure only by a beat, so a replay draws the same twice; it keeps the page's hooks (controls, numbers and piles stay
+ * the page's, over its canvas, which takes no input). The shell draws it only where WebGL2 is there and the page was not
+ * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
+ * checks read that stage.
+ */
+export type Theatre = ComponentType<StageProps>;
+
 export type StageTable = {
+  /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
+  readonly renderer?: Theatre;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
-  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook };
+  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): { readonly picture: string } | { readonly drawn: Drawn };
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
@@ -560,8 +636,11 @@ export type StageProps = {
   readonly art: ArtTable;
   readonly tokens: ShellTokens["stage"];
   readonly clock: Clock;
-  /** The cues as they land, the replay's clock, and where the stage says how far a blow must travel. */
-  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach" | "setGoing" | "setPlaced">;
+  /**
+   * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
+   * says how far a blow must travel.
+   */
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;
@@ -606,6 +685,12 @@ export type CardFace = {
 export type CardSlots = {
   readonly cost?: (face: CardFace) => ReactNode;
   readonly rarity?: (face: CardFace) => ReactNode;
+  /**
+   * How much of the title bar's right end the game's rarity mark takes, in design px, at a face `w` wide: the title
+   * stops short of it (ask T7-rarity-pin: a tag pinned at the face's top right stood over the end of a long name on a
+   * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
+   */
+  readonly rarityRoom?: (face: CardFace, w: number) => number;
   readonly band?: (face: CardFace) => ReactNode;
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
@@ -629,7 +714,12 @@ export type Intent = {
   readonly unread: boolean;
 };
 
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string };
+/**
+ * A status under a figure: its glyph, its count and its tooltip. `shown`: how its count is drawn, "none" for a state on
+ * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
+ * its count.
+ */
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds" };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {
@@ -647,6 +737,11 @@ export type PlateModel = {
    * Absent: its health.
    */
   readonly tip?: string;
+  /**
+   * A short mark at the plate's left end: a car's place in the order its cars fire ("1", "2"; ask last-train
+   * T6-train-stage). Absent: none.
+   */
+  readonly mark?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -817,6 +912,18 @@ export type GameWords = {
    * T7-kind-tip: it said the card's name again under the kind). A kind with no line draws its tag with no tooltip.
    */
   readonly kinds?: Readonly<Record<string, string>>;
+  /**
+   * What the hard setting does, said on the new-run page's HARD (ask T7-hard-healing: the shell said "less healing" for a
+   * game whose rests heal the same on both). Absent: "Harder fights and less healing."
+   */
+  readonly hard?: string;
+  /**
+   * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
+   * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
+   * wiki's. Made from the game's data: its story's sources (the bible's `credits/` strings), its beds, its pictures'.
+   * Absent or empty: no credits page.
+   */
+  readonly credits?: Credits;
 };
 
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;
@@ -839,6 +946,7 @@ export type FactsTable<G extends GameShape> = {
   readonly budgets: Readonly<Partial<Record<Exclude<PageKind, "fight">, number>>>;
   /** Every number the screen may show, by the field its `data-value-of` names, as the engine says it. */
   truth(obs: ObsOf<G>): Readonly<Record<string, number>>;
+  paid?(field: string, log: Log<EventOf<G>>): number | undefined;
   /** The card zones a pending choice must leave drawn and uncovered. */
   readonly reach: readonly string[];
   /** The pending choice's name, or null: what `body[data-pending]` says. */
@@ -877,11 +985,78 @@ export type Staging = {
   readonly by: readonly string[];
 };
 
-/** Sounds by beat and beds by kind of page. The shell's first build plays none: a game leaves this null. */
+/**
+ * The first shape of a game's sound table: a sound's name by beat and a bed's by kind of page, with no way to make
+ * either, so the shell cannot play it. A client that gives it is heard as giving no table (`audio.heard` says so); it
+ * gives a `GameAudio` instead.
+ */
 export type AudioTable = {
   readonly beds: Readonly<Partial<Record<PageKind, string>>>;
   sound(beat: Beat): string | null;
 };
+
+/** Where the run stands, as a bed is chosen by it: its act (null before a run) and whether the fight is a boss's. */
+export type BedAt = { readonly act: number | null; readonly boss: boolean };
+
+/** The bus a sound plays on: the table's effects, or the interface's. Beds play on the music bus. */
+export type SoundBus = "effects" | "ui";
+
+/**
+ * A sound, drawn in the page by the game's own synth: each take (`variant`) is drawn into an offline context's
+ * destination, `ms` long at 48 kHz, then levelled to its bus's peak less `level` dB, or to the momentary ceiling under
+ * that peak, whichever is lower, as the shared renderer levels it for the audio report. Takes play in turn.
+ */
+export type AudioSound = {
+  readonly bus: SoundBus;
+  readonly variants: number;
+  readonly ms: number;
+  /** dB under the bus's peak: a frequent tick sits under a heavy blow. */
+  readonly level: number;
+  draw(ctx: BaseAudioContext, variant: number): void;
+};
+
+/**
+ * A bed, looped under a page: a built track (each file a format of it, the first the browser can play is played), or a
+ * loop drawn in the page, `seconds` long.
+ */
+export type AudioBed = { readonly files: readonly string[] } | { readonly seconds: number; draw(ctx: BaseAudioContext): void };
+
+/** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
+export type AudioMix = {
+  /** Each sound bus's sample peak, dBFS. */
+  readonly busPeak?: Readonly<Record<SoundBus, number>>;
+  /** The momentary loudness ceiling under a sound's peak, dB. */
+  readonly momentaryUnderPeak?: number;
+  /** The output's ceiling, dBTP: the limiter's threshold. */
+  readonly truePeak?: number;
+  /** Each bus's gain, dB, before the player's volume. */
+  readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
+  /** How long one bed fades into the next, ms. */
+  readonly crossfadeMs?: number;
+};
+
+/**
+ * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
+ * and the rules that choose them. A cue of an event plays the sound `event` names for the event's own values; where it
+ * names none, each of the cue's beats plays the sound `beat` names. A page plays the bed `bed` names for its kind and
+ * for where the run stands (`at`). No sound starts before the player's first press, and none at Instant or in a skip.
+ */
+export type GameAudio<G extends GameShape = GameShape> = {
+  readonly sounds: Readonly<Record<string, AudioSound>>;
+  readonly beds: Readonly<Record<string, AudioBed>>;
+  readonly mix?: AudioMix;
+  /** The sound an engine event plays, by the event's own values; null for none. */
+  event?(e: EventOf<G>): string | null;
+  /** The sound a beat plays; null for none. */
+  beat?(b: Beat): string | null;
+  /** Where the run stands, read off the newest observation; absent, no act and no boss. */
+  at?(obs: ObsOf<G>): BedAt;
+  /** The bed under a page; null for none. */
+  bed(page: PageKind, at: BedAt): string | null;
+};
+
+/** Whether a client's table is one the shell can play (a `GameAudio`), not the first shape. */
+export const playable = <G extends GameShape>(a: GameAudio<G> | AudioTable | null): a is GameAudio<G> => a !== null && "sounds" in a && typeof (a as { bed?: unknown }).bed === "function";
 
 /** The game's own `window.__yard.game` hooks, made once the page's store exists. */
 export type GameHooks<G extends GameShape> = (api: { readonly send: Send<G>; model(): ModelOf<G> | null; obs(): ObsOf<G> | null }) => Readonly<Record<string, unknown>>;
@@ -905,7 +1080,8 @@ export type GameClient<G extends GameShape> = {
   readonly gestures: Gestures<G>;
   readonly frames: FrameSource<G>;
   readonly facts: FactsTable<G>;
-  readonly audio: AudioTable | null;
+  /** The game's sound, or null: a page with none plays nothing. */
+  readonly audio: GameAudio<G> | AudioTable | null;
   readonly hooks: GameHooks<G> | null;
   /** The window its pages stand in (`Frame`); absent for a game drawn on the page's ground. */
   readonly frame?: Frame;
@@ -928,6 +1104,8 @@ export type DressItem = {
   readonly n: number;
   readonly word: string;
   readonly field?: string;
+  /** What pointing at it says, as a bar item's tooltip does (ask T7-dress-tips); it is still never a control. */
+  readonly tip?: { readonly title: string; readonly line: string };
 };
 
 /**

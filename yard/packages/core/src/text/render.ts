@@ -30,7 +30,7 @@ import type { StatusKey } from "../statuses.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText } from "../mechanic.ts";
-import { wordsOf } from "./words.ts";
+import { defeatedWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
@@ -58,7 +58,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
-  if (face.keywords.includes("exhaust")) parts.push("Exhaust.");
+  if (face.keywords.includes("exhaust")) parts.push(`${wordsOf(tc.game).exhaust ?? "Exhaust"}.`);
   return parts.filter((p) => p !== "").join(" ");
 }
 
@@ -351,7 +351,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "scried":
       return `Whenever you scry, ${cond}${body}.`;
     case "enemyDefeated":
-      return `Whenever an enemy is defeated on your turn, ${cond}${body}.`;
+      return `Whenever an enemy ${defeatedWord(wordsOf(tc.game))} on your turn, ${cond}${body}.`;
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":

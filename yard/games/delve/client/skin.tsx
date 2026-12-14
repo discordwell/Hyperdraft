@@ -6,6 +6,7 @@
 // cast's from the built palette (`yard/games/delve/art/built/voxel/palette.vox`), each moved only where the look test
 // names why.
 
+import type { CSSProperties } from "react";
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
@@ -238,7 +239,21 @@ export const voxel: Skin = {
       [`${p}-sky`, GROUND[p].sky],
     ])),
   },
+  // LN121 (the maintainer, 2026-12-12; ask T7-card-metal): a card's frame is its metal (packet section 8), so the shell
+  // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
+  // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
+  card: { frame: "game" },
 };
+
+/**
+ * The style a card's wrapper sets so the card is drawn in its metal (LN121): `--card-frame` as the skin's ink for the
+ * tier's metal (`--game-metal-<name>`), past the last the last.
+ */
+export function cardFrame(tier: number): CSSProperties {
+  const names = Object.keys(METAL) as (keyof typeof METAL)[];
+  const name = names[Math.max(0, Math.min(names.length - 1, Math.floor(tier)))]!;
+  return { "--card-frame": `var(--game-metal-${name})` } as CSSProperties;
+}
 
 /** The template's drawing inks, by its names, in the voxel's: what a file of the client that draws in code may read. */
 export const DRAW = { ground: GROUND.fell.course, wall: RUN.shut[1], line: INK.key, paper: INK.paper, ink: INK.key, hero: INK.coat, enemy: INK.rose, boss: INK.rose, light: INK.lamp } as const;

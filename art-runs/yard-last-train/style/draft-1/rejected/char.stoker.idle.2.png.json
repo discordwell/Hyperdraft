@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/char.stoker.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom and end to end, centred, filling about 70% of the canvas, with clear margins on every side.\nPose: standing in three-quarter view facing screen-right, leaning on the upright shovel with both hands, looking up, unimpressed.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: Clinker, the stoker of the Devil's own engine: a small imp about as tall as a man's knee, round-bellied and short-legged, with a big round head, two stubby horns, big round eyes, a wide mouth, long thin arms with big hands and a thin pointed tail. He carries a coal shovel taller than he is, held upright beside him. His whole body is deep slate-blue soot, so dark it reads as black, with ash-grey smudges, his big round eyes lemon-white, the inside of his mouth soft greyish pink. His neckerchief is jade green. His shovel's blade is pale steel and its long handle pale ash wood. \nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nOne flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1195,
+ "height": 1316,
+ "mode": "RGBA",
+ "sha256": "bc266e789f343cb98f69758b941103b826605bd4e72560b33d37cce8555c5251",
+ "generation_id": "7b85ecf4-35a9-4eb6-b131-1f1d545ee863",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-23-31-01a26f24-c606-7fc2-8f23-8bd2bd33720f.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f24-c606-7fc2-8f23-8bd2bd33720f/exec-55648142-ab9c-49c3-ad16-5d44632cd7f7.png",
+ "wall_seconds": 59.5,
+ "tool_seconds": 39.3
+}

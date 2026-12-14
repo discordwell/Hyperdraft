@@ -393,10 +393,10 @@ So every row answers two separate questions.
 |---|---|---|---|
 | **Example** | "maybe", "something like", "say", "I don't know", "I'm spitballing", a number inside an illustration, a story beat, a hedged table | Loose | It is built first as given, with a dated comment. Its numbers may then change on evidence, with a cause table, and the change heads the change list (L81). No check. |
 | **Complaint about an instance** | "this was clipped", "there was one guy calling two dudes" | The instance is fixed. | A census of the class, printed once and kept on the page. A standing gate only when the class is mechanical with no fair exception: a clipped control, a resize that blanks the screen. |
-| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept | A gate where the thing can be decided yes or no with no fair exception. Otherwise a census, and a departure is not an exception with a reason: it is an entry in "Decided in your seat" with both variants built. |
-| **Guideline** | The owner loosened it: "generally", "or something like that", "The rules are guidelines, they're not 100%." | Loose | A census. It makes a list and nothing else (3.2). |
+| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept | A gate where the thing can be decided yes or no with no fair exception. Otherwise the seats of the stages it bears on hold it (a referee, a verifier, the lookers), told to them, and a departure is an entry in "Decided in your seat" with both variants built. |
+| **Guideline** | The owner loosened it: "generally", "or something like that", "The rules are guidelines, they're not 100%." | Loose | The seats of the stages it bears on, told to them. |
 | **Owner number** | An unhedged figure: "About one in four." "Default should be 3 to 4." | Kept | A test that pins it, and a dated comment (L72, P8). |
-| **Verdict** | "well-tuned", "I love the vibrancy" | An anchor | The measure recorded on that build (L121): the centre of a band, or a one-sided limit. |
+| **Verdict** | "well-tuned", "I love the vibrancy" | An anchor | Asked again at each stop, its default "it still is". A band anchored on the measure recorded on that build (L121) is bound by hand where one reads it. |
 | **Design philosophy** | The owner says it is one: "I'm saying that, as this is kind of the design philosophy" | Kept, every game | A band whose line is set from controls (5.5). |
 | **Direction** | "looser", "bolder", "less busy" | | Two variants (5.6). |
 | **Question** | | | An answer. |
@@ -481,8 +481,11 @@ the row under "Not measured". A check written for every game may hold a
 game's rows (`gameRows`): the research checks do (6.9).
 
 A loose row never gets a gate, whatever intake thinks. A kept row outside the
-six kinds gets a census and the departure rule. Sections 3, 6 and 7 class
-every check by this table, and `ledger check` fails a gate whose row is loose.
+six kinds is held by the seats that judge it and the departure rule: intake
+names no census check after a row, since no unit writes one (the fourth and
+sixth games' theme rows waited on seventeen such checks). Only a row a measure
+reads waits on a check. Sections 3, 6 and 7 class every check by this table,
+and `ledger check` fails a gate whose row is loose.
 
 **The loosening is local.** "The rules are guidelines" was said about rarity.
 It makes the rarity rows loose. It does not loosen "I don't want a timer."
@@ -955,6 +958,14 @@ latest stop's copy from any checkout (`--stop N` another), builds only with
 again. The stage's end says whether the trunk's checkout holds what the client
 imports, so a missing folder is found before the stop.
 
+`pnpm yard play` returns once the server is up. It bundles the play server to
+`<git common dir>/yard/play/play-server.mjs` and runs it detached, working in
+the folder it serves, outside every worktree, so no stage's end or park counts
+it as the lane's. It prints the address and `kill <pid>`, the line that stops
+it; run again, it says the server already serves. A play server working inside
+a lane is `process.foreign`: the end holds, names the kill line, and opens no
+round.
+
 **The release pin.** The trunk is the branch the public site is built from,
 and another session may deploy the site for its own reasons. So a push is not
 a release. Each game has `games/<id>/release.json`, which names one commit.
@@ -968,7 +979,7 @@ No stage has a token budget (L3).
 
 | Budget | Value | Held by |
 |---|---|---|
-| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
+| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, for every load but the stage's own lanes' (other games' measuring jobs among it; harness unit HX), and by at most 2†. | The loop fails over its budget (L86). A loop slowed by its own tests earns no longer budget. A loop past its budget on a machine the bench did not read as loaded past its cap is read once more; past it twice on fewer workers than it asked for, or a step whose worker died with no failing test, is the machine's (`machine.lock-grant`, `machine.worker-signal`) and holds the stage (2.8). |
 | A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |
@@ -1089,14 +1100,17 @@ floor; more than 20%† of image requests failing in a batch (art pauses, and
 the game goes on with drawn stand-ins for cards and relics only); the
 harness's own process tree holding the machine above its slots for 20
 minutes†; an API that does not come back after the prefix's probes; a deploy
-or other confirmed action; a stage's end refused by the machine alone (a loop
-past its budget while the bench reads the machine as loaded from outside at
-its cap, or past the wait for the worker lock a budget forgives; a lane whose
-packages do not install), or a gate whose checks examined nothing for records
-it could not make (2.6). That last opens no fix round, since the work was not
-at fault: the stage waits at its gate, and the halt names the one command that
+or other confirmed action; or a gate whose checks examined nothing for records
+it could not make (2.6). That opens no fix round, since the work was not at
+fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
---regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a
+--regate <stage> --why "<what freed the machine>"`. A stage's end refused by the
+machine alone (a loop past its budget while the bench reads the machine as
+loaded at its cap, or twice on a thin grant; a worker that died with no failing
+test; past the wait for the worker lock a budget forgives; a lane whose packages
+do not install) halts nothing and opens no round: the stage holds at its gate
+with the reason, and the next advance ten minutes or more later reads its end
+again by itself (harness unit HX); the regate reads it at once. Twice the game's plan in agent-hours sends a
 message and does not halt (2.5).
 
 **The restart job.** Only a session can launch a workflow, and a wake-up set

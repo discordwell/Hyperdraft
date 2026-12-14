@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/intro-road.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nLow Country: violet dusk, bone-pale dust, grey-green dead grass, plum shadows, tiny blue branding fires on the far range. Dominant malachite is the reflected ground color.\n\nDaisy, a natural adult brown-and-ivory dairy cow, rust-brown patch around the left eye, white blaze down the nose, dark wet muzzle, short pale horn nubs and a single small plain square zinc ear tag on the left. Her expression is steady and intent. Four bovine legs, normal hooves, no clothes, no brand. Wide story painting. The road down: Daisy is the foreground subject in right-facing side profile with all hooves visible as she looks back uphill toward the last light. A queue of natural cattle nose to tail winds down the wide bone-dust switchback into a canyon toward a violet glow and far rows of pens. Enormous faceless mounted silhouettes drive them, riders' heads dissolving high in violet mineral smoke. An unsettling vast space beneath a colored dusk. A few remote blue fires. Nothing written.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/daisy-model.png",
+   "sha256": "5ddd49ef53fda355df5812de67a991dcdf25946324277d4d0fb483b70c4a53de"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "ff94e443175c4a620259bc439a2daaa61a3c85da75eed510c0bf3c8c97324087",
+ "generation_id": "d1c9f6cc-138c-406b-9488-188bcfcda129",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-16-28-01a26f1e-52f7-7e91-bf33-4714a26de831.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1e-52f7-7e91-bf33-4714a26de831/exec-763a2821-279a-46e6-991c-10a9ae99475c.png",
+ "wall_seconds": 51.9,
+ "tool_seconds": 33.4
+}

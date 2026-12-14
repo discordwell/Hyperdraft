@@ -13,17 +13,18 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bench } from "../../run/bench.ts";
-import { globRe, secretsIn } from "../../run/guard.ts";
+import { globRe, keptBy, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, statedOnly, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -173,6 +174,77 @@ describe("stage end refuses", () => {
     expect((await end(s, "A3")).state).toBe("merged");
   });
 
+  // The HU check's "Not held" 2 (2026-12-11): its plant cut a content table of 60 lines to 5; as table.ts the end held
+  // it, and as table.json it merged unsaid. A data table is held as a source file is.
+  it("a data table shrunk by more than half with no stated reason, as a source file is (P11)", async () => {
+    const s = fresh();
+    write(s.repo, "yard/games/demo/content/table.json", `${JSON.stringify(Array.from({ length: 58 }, (_, i) => ({ id: i })), null, 0).replace(/},/g, "},\n")}\n`);
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's table"]);
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/games/demo/content/table.json", '[{"id":0}]\n');
+    expect(unit(s, "A3", "table", ["yard/games/demo/content/table.json"]).unstated?.map((f) => f.code)).toEqual(["diff.shrink"]);
+    const r = await end(s, "A3");
+    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["diff.shrink", "yard/games/demo/content/table.json"]]]);
+    expect(statedOnly(r)).toBe(true);
+    unit(s, "A3", "reasons", ["yard/games/demo/content/table.json"], [["yard/games/demo/content/table.json", "the table moved into the pack's cards"]]);
+    expect((await end(s, "A3")).state).toBe("merged");
+  });
+
+  // LN192 (2026-12-12): the owner sent the third game back to its research and mechanic and said its story, style and
+  // look stand. A stage his send-back keeps names the finding that made each part of its result it changes false, as a
+  // shrink states its reason: its end holds the change that names none, and opens no round.
+  it("a stage whose result the owner said stands names the finding for each part it changes", async () => {
+    const s = fresh();
+    const runs = mkdtempSync(join(tmpdir(), "yard-kept-runs-"));
+    try {
+      write(s.repo, "yard/games/demo/content/story.ts", "export const story = 'the cellar';\n");
+      run(s.repo, ["add", "-A"]);
+      run(s.repo, ["commit", "-qm", "the demo's story"]);
+      const journal = (row: Record<string, unknown>) => appendFileSync(join(runs, "demo", "journal.jsonl"), `${JSON.stringify(row)}\n`);
+      mkdirSync(join(runs, "demo"), { recursive: true });
+      journal({ at: "2026-12-12T00:00:00.000Z", key: "step-back|1", event: "step-back", by: "the owner", to: ["T3"], keep: ["A3"], notes: ["LN192"] });
+      expect(keptBy(join(runs, "demo"), "A3")).toEqual({ rows: ["LN192"], at: "2026-12-12T00:00:00.000Z" });
+      expect(keptBy(join(runs, "demo"), "A4")).toBeNull();
+      startStage(at(s, "A3"));
+      write(s.lanes["gameplay"]!, "yard/games/demo/content/story.ts", "export const story = 'the cellar, and its pen';\n");
+      write(s.lanes["gameplay"]!, "yard/games/demo/content/pen.ts", "export const pen = 1;\n");
+      unit(s, "A3", "follows", ["yard/games/demo/content"]);
+      const r = await end(s, "A3", runs);
+      expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["kept.changed", "yard/games/demo/content/story.ts"]]]);
+      expect(r.faults[0]!.message).toContain('which the owner said stands (LN192); `pnpm yard stage checkpoint A3 --game demo --unit reasons --path yard/games/demo/content/story.ts --kept yard/games/demo/content/story.ts="<the finding that made it false>"`');
+      expect(statedOnly(r)).toBe(true);
+      checkpoint({ ...at(s, "A3"), unit: "reasons", paths: ["yard/games/demo/content/story.ts"], kept: [["yard/games/demo/content/story.ts", "the mechanic drafted fresh at T3 keeps its beasts in a pen"]] });
+      expect((await end(s, "A3", runs)).state).toBe("merged");
+      // A later send-back to the stage itself: its result no longer stands.
+      journal({ at: "2026-12-13T00:00:00.000Z", key: "step-back|2", event: "step-back", by: "the owner", to: ["A3"], keep: [], notes: ["LN300"] });
+      expect(keptBy(join(runs, "demo"), "A3")).toBeNull();
+    } finally {
+      rmSync(runs, { recursive: true, force: true });
+    }
+  });
+
+  // Ask A1-doc-forge-prop (2026-12-12): two sentences of the second game's mechanic document no longer said what the
+  // game does, and no lane after the theme phase could write the document. A later stage amends it for a finding it
+  // names, held as a shrink's reason is: the end holds an amendment that names none, and opens no round.
+  it("a stage after the theme amends the game's documents for a finding it names", async () => {
+    const s = fresh();
+    write(s.repo, "docs/yard/demo/mechanic/synthesis.md", "# The mechanic\n\nThe forge works one whole piece a visit.\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's mechanic document"]);
+    startStage(at(s, "A3"));
+    const doc = "docs/yard/demo/mechanic/synthesis.md";
+    expect(stagePaths(at(s, "A3"))).toContain("docs/yard/demo");
+    write(s.lanes["gameplay"]!, doc, "# The mechanic\n\nThe forge raises while the ore lasts.\n");
+    expect(unit(s, "A3", "forge", [doc]).ok).toBe(true);
+    const r = await end(s, "A3");
+    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["docs.amend-unsaid", doc]]]);
+    expect(r.faults[0]!.message).toContain(`\`pnpm yard stage checkpoint A3 --game demo --unit reasons --path ${doc} --amends ${doc}="<the finding that made it false>"\` names it`);
+    expect(statedOnly(r)).toBe(true);
+    checkpoint({ ...at(s, "A3"), unit: "reasons", paths: [doc], amends: [[doc, "one raise a visit was measured against the expert and the forge raises while the ore lasts (rule course.forge)"]] });
+    expect((await end(s, "A3")).state).toBe("merged");
+  });
+
   it("a diff that adds a key or a token, and never repeats what it found", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
@@ -255,16 +327,18 @@ describe("processes", () => {
   });
 });
 
-// The bench before the loop (BUILD.md N4a, DESIGN 2.5, L86): the budget is scaled for load from outside the harness
-// only, at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
+// The bench before the loop (BUILD.md N4a, DESIGN 2.5, L86): the budget is scaled for the machine's load outside the
+// stage's own lanes (other games' jobs among it since harness unit HX), at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
 // and the load split is given; the loop's own tests take 4.5 s against a budget of 3 s.
 describe("the bench before the loop", () => {
-  const slowMachine = async (s: Scratch, load: { total: number; own: number; outside: number; ownProcs: number }) => {
+  // The memory a test means: the machine these tests run on may itself be short of it.
+  const ROOM = { pressure: 1, swapUsedMb: 0, swapTotalMb: 0 };
+  const slowMachine = async (s: Scratch, load: { total: number; own: number; outside: number; ownProcs: number }, memory: { pressure: number | null; swapUsedMb: number | null; swapTotalMb: number | null } = ROOM) => {
     const file = join(s.root, "fast.json");
-    await bench({ roots: [], threads: 1, units: 200_000, file, load });
+    await bench({ roots: [], threads: 1, units: 200_000, file, load, memory });
     const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
     writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 3, what: "the loop" } }, bench: { threads: 1, units: 200_000, file, load } });
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 3, what: "the loop" } }, bench: { threads: 1, units: 200_000, file, load, memory } });
     s.loop("wait 4500");
   };
   const slowStage = (s: Scratch) => {
@@ -273,7 +347,7 @@ describe("the bench before the loop", () => {
     unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
   };
 
-  it("a loop slowed by its own tests, on a machine the harness itself loads, still fails at its own budget", async () => {
+  it("a loop slowed by its own tests, on a machine its own lanes load, still fails at its own budget, read twice", async () => {
     const s = fresh();
     await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 });
     slowStage(s);
@@ -292,7 +366,7 @@ describe("the bench before the loop", () => {
     const r = await end(s, "A3");
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     expect(r.lines.join("\n")).toMatch(/budget scale: 2\.00 \(100% of the busy cores are from outside; capped at 2\)/);
-    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for the machine's load outside this stage\)/);
   });
 
   // HC (2026-12-08): a loop past its budget on a machine others loaded sent the stage to a fix round, whose agents
@@ -305,9 +379,24 @@ describe("the bench before the loop", () => {
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     expect(codes(r.faults)).toEqual(["machine.loaded"]);
-    expect(r.faults[0]!.message).toMatch(/ran past its budget of 6 s \(3 s, scaled for load from outside the harness\).*the machine's fault, not the stage's/);
+    expect(r.faults[0]!.message).toMatch(/ran past its budget of 6 s \(3 s, scaled for the machine's load outside this stage\).*the machine's fault, not the stage's/);
     expect(machineOnly(r)).toBe(true);
     expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
+  });
+
+  // 2026-12-12: a system process held 48 GB, swap was full and the system's pressure level read "warning". The bench's
+  // workload pages nothing, so it read a scale of 1.04, the third game's research stage's loop ran past four times its
+  // budget, and the stage was held at fault. Short of memory by the system's own report, the end is the machine's.
+  it("a loop past its budget on a machine its system reports as short of memory is the machine's fault", async () => {
+    const s = fresh();
+    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 }, { pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 });
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(codes(r.faults)).toEqual(["machine.memory"]);
+    expect(r.faults[0]!.message).toMatch(/ran past its budget of 3 s at the merged head.*short of memory before the loop began \(the memory: the system's pressure level is warning \(2\), swap 38\.0 of 39\.0 GB in use\): the machine's fault, not the stage's/);
+    expect(machineOnly(r)).toBe(true);
+    expect(r.lines.join("\n")).toMatch(/the loop: the memory: the system's pressure level is warning/);
   });
 
   it("a loop that waited for the worker lock past the wait a budget forgives is the machine's fault", async () => {
@@ -376,7 +465,11 @@ describe("the bench before the loop", () => {
     slowStage(t);
     const slow = await end(t, "A3");
     expect(slow.state).toBe("failed");
-    expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
+    // Past the stretched budget, and on fewer workers than it asked for when read again: the lock did not grant them,
+    // the machine's fault and no round's (harness unit HX, gap 1).
+    expect(codes(slow.faults)).toEqual(["machine.lock-grant"]);
+    expect(slow.faults[0]!.message).toMatch(/read twice, and the second time a step still ran on 2 times fewer workers than it asked for/);
+    expect(machineOnly(slow)).toBe(true);
   });
 
   it("a play copy's build a killed end left running is stopped by the next end, which leaves no record", async () => {

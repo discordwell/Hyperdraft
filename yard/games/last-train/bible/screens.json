@@ -1,0 +1,93 @@
+{
+  "marks": [
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Title and character select",
+      "mark": "changed",
+      "why": "One hero, Daisy, so no character select. The title screen is the Devil's black engine side-on in the yards with its steam up, the title, and under it one line, the owner's own (the pitch, 2026-12-13): \"You stole a locomotive from the Devil. He's noticed.\" New run, continue, Regular or Hard (the only selector) and the run's seed. No ascension ladder: Hard is the only step up."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Neow (run start)",
+      "mark": "changed",
+      "why": "After the first fight, not before it, the Cash Cow's handcar comes up on the next track with three things on her crate, and the player takes one: \"the first one's free.\" No blessing-giver, and no cost on any of the three. What the three are is the mechanic's."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Map",
+      "mark": "changed",
+      "why": "The chart of the line, pinned up in the cab (synthesis 6.1): the Devil's own railroad chart of the act's country, with the stoker's soot marks on it. Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, by the railroad's sign and a key of plain words (Fight, Hard fight, Pick-up, Unknown, Find, Water, Shop, Boss); the boss drawn at the end of the line; drawing on it, in coal; opened from any screen. Changed: the line splits at switches and every line meets at two junctions (rows 6 and 10), where the act's story plays; a row of water towers stands before the boss; a fight shows where its trouble comes from (Ahead, Alongside, Aboard); a Pick-up stop is a kind of its own. The way taken is blacked with soot, and a switch passed shows its red disc on the line not taken. The train goes forward only."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Top bar (every screen)",
+      "mark": "changed",
+      "why": "Health, scrip, fittings, the deck and the chart, as numbers and icons with text on hover, and one count more: the herd aboard (LN213), whose use is the mechanic's. The act and the row. No potion belt unless the mechanic makes one; no keys and no ascension number. Nothing on it counts down (L75)."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat",
+      "mark": "changed",
+      "why": "The hero's place is taken by the whole train, drawn side-on from the locomotive to the caboose and moving, each installed card seen in its carriage (LN215, LN222). Foes stand where their trouble comes from: ahead on the line, alongside on horses, handcars or the next track, and aboard on the roofs. An intent names the carriage it will hit by its place, or the stretch of line it will break. The train is a pile the player can open, beside draw, discard and exhaust. A card shows its played use and its installed use. End turn; no timer and no log."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Card reward",
+      "mark": "changed",
+      "why": "One of three or skip. The large view shows the card's two uses, played and installed, each with its upgrade on a toggle; rarity by the frame; a boss offers rares. No relic that swaps the skip for health."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat rewards",
+      "mark": "changed",
+      "why": "Scrip, a fitting and a card reward, each taken or left. No keys; a tonic only if the mechanic makes one."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Rest site",
+      "mark": "changed",
+      "why": "A Water stop on the chart, taken at a walk: Daisy gets a long drink and her breath back, or Clinker spends the stretch on one car and it runs better, one or the other. The upgrade shows the card before and after, side by side, and can be cancelled. A row of water towers stands before every boss. No Lift, Toke, Dig or Recall: no fitting grants them."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Merchant",
+      "mark": "changed",
+      "why": "A Shop stop: the Cash Cow's handcar alongside on the next track. Looking costs nothing; she sells cards and fittings, has one thing cheap, and takes a card off the player's hands for a price. Hover any item for its text. Her prices rise by act."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Event (? room)",
+      "mark": "changed",
+      "why": "Two kinds on the chart, each a picture, a line or two and one optional step that says what it pays and pays at once: a Pick-up, where the damned waiting by the line climb aboard at a walk, and an Unknown, a stop the stoker never learned. One step, not the reference's two to four options: the step is taken or left, and the way out reads the same either way."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Treasure",
+      "mark": "changed",
+      "why": "A Find: a car left on a siding, taken on the fly. Its fitting is taken or left."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Boss relic choice",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Deck view",
+      "mark": "changed",
+      "why": "Every card, with both its uses and its raised face on a toggle; sort. In a fight the train stands beside it, each carriage with its card."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Death and victory",
+      "mark": "changed",
+      "why": "The loss is one picture: the engine cold in the yards and Daisy at the front of the line at the Devil's desk. \"Back in line, nine hundred and four.\" \"I'll take it again.\" The win is the ending's five pictures. Under either: the chart with the way taken, and the herd this run picked up. No score breakdown and no unlocks."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Run history and compendium",
+      "mark": "absent",
+      "why": "The game's wiki holds every card, foe and fitting, as every game of this yard ships one. Runs are recorded for the harness and are not replayed on a screen: the shell draws no such screen."
+    }
+  ]
+}

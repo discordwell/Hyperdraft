@@ -5,17 +5,19 @@
 import { describe, expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
-import { introScreens } from "../../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import { STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
+import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { engine } from "../engine.tsx";
-import { RUN_SEED, facts, frames, script } from "../facts.tsx";
-import { INTRO } from "../intro.ts";
+import { CREDITS_TAG, PEEK_TAG, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
+import { KEEPSAKES, PIECE } from "../fixtures.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
-import { COMPOSED, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
-import { COURSE_SPAN } from "../table.tsx";
+import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { runCounts } from "../stats.tsx";
+import { COURSE_SPAN, nextOf } from "../table.tsx";
+import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -60,21 +62,8 @@ describe("the scripted frames", () => {
     for (const id of Object.values(FRAME)) expect(all.filter((f) => f.id === id), id).toHaveLength(1);
   });
 
-  // screen.intro-pictured (B5.24-intro-pictured): one frame of each of the intro's screens, in order, tagged with it.
-  // A1 r2 (2026-12-12, LN122): a new run opens on its first choice, so the intro is drawn over that.
-  it("open the run on its introduction, one frame a screen in order, over the run's first choice", () => {
-    const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
-    const n = introScreens(INTRO).length;
-    expect(intro.map((f) => f.tags.find((t) => t.startsWith(`${INTRO_SCREEN_TAG}:`)))).toEqual(Array.from({ length: n }, (_, i) => `${INTRO_SCREEN_TAG}:${i + 1}`));
-    expect(intro[0]!.id).toBe("intro");
-    for (const f of intro) {
-      expect(f.tags, f.id).toContain("page:reward");
-      expect(f.save, f.id).toEqual(byId(FRAME.opening).save);
-    }
-  });
-
   // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`).
-  it("draw first the fullest page of each kind: the fight bare of the intro, the reward with the forge, the run page", () => {
+  it("draw first the fullest page of each kind: the fight, the reward with the forge, the run page", () => {
     expect(all.find((f) => f.tags.includes("page:fight"))?.id).toBe("fight");
     expect(all.find((f) => f.tags.includes("page:reward"))?.id).toBe("reward");
     expect(all.find((f) => f.tags.includes("page:run"))?.id).toBe("run");
@@ -202,8 +191,6 @@ describe("the scripted frames", () => {
     });
     expect(ways).toContain(true);
     expect(ways).toContain(false);
-    // A1 r2 (2026-12-12, LN162): the run's first choice; the stops that are no fight, each the page it opens; a row's
-    // scene over its page; an act's seam, pressed from the act's last reward; a won run's ending with its pictures.
     expect(screenOf(FRAME.opening)).toMatchObject({ view: "reward", opening: true });
     expect(screenOf(FRAME.bench)).toMatchObject({ view: "reward", choice: { choice: "card" } });
     const bench = screenOf(FRAME.bench);
@@ -213,17 +200,10 @@ describe("the scripted frames", () => {
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
     expect(Number(byId(FRAME.rest).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
-    expect(obsOf(FRAME.rowScene).inner.run.map?.scenes?.length ?? 0).toBeGreaterThan(0);
-    // Every other frame is its page drawn past the scenes it plays, but the seam's, which plays them after the act's.
-    for (const f of all.filter((y) => y.id !== FRAME.rowScene && y.id !== FRAME.seam && y.save !== null)) expect((x(f).inner.run.map?.scenes ?? []).length, `${f.id} is drawn past its scenes`).toBe(0);
-    // The seam's frame is the next act's first fight, the act's closing and opening kept by the state (DelveState.seam).
     const seam = stateOf(FRAME.seam);
     expect(seam.inner.screen.screen).toBe("encounter");
     expect(seam.inner.run.act).toBe(stateOf(FRAME.rewardActEnd).inner.run.act + 1);
-    expect(seam.seam?.length ?? 0).toBeGreaterThan(1);
-    const ending = screenOf(FRAME.ending);
-    expect(ending.view === "over" && ending.result === "won" && ending.ending.length > 0).toBe(true);
-    expect(byId("ending-won").tags).toContain(`scene:${ending.view === "over" ? ending.ending.length : 0}`);
+    expect(seam.inner.run.map?.scenes).toBeUndefined();
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
     // The widest course: the cap's blocks, or with no top (A3 r1 caps 1 and 2) the eight the page is drawn for, and the
@@ -242,7 +222,168 @@ describe("the scripted frames", () => {
     // The run layer keeps the ore the fight dug, and the forge is open on it.
     const board = screenOf("run");
     expect(board.view === "board" && (board.hub?.length ?? 0) > 0).toBe(true);
-    expect([screenOf("ending-won"), screenOf("ending-lost")].map((s) => s.view === "over" && s.result)).toEqual(["won", "lost"]);
+    expect([screenOf(FRAME.summary), screenOf("ending-lost")].map((s) => s.view === "over" && s.result)).toEqual(["won", "lost"]);
+  });
+});
+
+// G2 (2026-12-12): the frames of the screen list (parity.ts), each showing its moment, from a real state where the engine
+// reaches it and on a fixture where the pack lacks the content.
+describe("the screen list's frames", () => {
+  const tag = (id: string, k: string): string | undefined => byId(id).tags.find((t) => t.startsWith(`${k}:`))?.slice(k.length + 1);
+  const presses = (id: string): string[] => byId(id).tags.filter((t) => t.startsWith(`${PRESS_TAG}:`)).map((t) => t.slice(PRESS_TAG.length + 1));
+  const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [Number(/raise:(\d+)$/.exec(l.key)![1])] : []));
+  const oreOf = (s: DelveState): Record<string, number> => ((s.inner.run.mech?.["course"] ?? {}) as { ore?: Record<string, number> }).ore ?? {};
+  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes, FRAME.cache, FRAME.piece]);
+
+  it("name a fixture on the frames that stand on one, and on no other", () => {
+    for (const v of variants)
+      for (const f of scripts.get(v)!.frames) {
+        if (f.save === null) continue;
+        expect((f.save as DelveState).fixture, `${f.id} under ${v ?? "the default"}`).toBe(fixtureFrames.has(f.id) ? (f.id === FRAME.piece ? "piece" : "keepsakes") : undefined);
+      }
+  });
+
+  it("open a card's peek on a card the page draws, in the hand with a card laid, on a reward, at the forge and in the deck", () => {
+    const fight = screenOf(FRAME.fightPeek);
+    const peek = Number(tag(FRAME.fightPeek, PEEK_TAG));
+    expect(fight.view === "encounter" && fight.hand.some((c) => c.uid === peek)).toBe(true);
+    expect(stateOf(FRAME.fightPeek).row.length).toBeGreaterThan(0);
+    expect(stateOf(FRAME.fightPeek).row.some((l) => l.uid === peek)).toBe(false);
+    // The reward page draws its offers from 1000 (views.tsx `Reward`).
+    const reward = screenOf(FRAME.rewardPeek);
+    const offered = Number(tag(FRAME.rewardPeek, PEEK_TAG)) - 1000;
+    expect(reward.view === "reward" && reward.choice.choice === "card" && offered >= 0 && offered < reward.choice.options.length).toBe(true);
+    expect(raises(obsOf(FRAME.forgePeek))).toContain(Number(tag(FRAME.forgePeek, PEEK_TAG)));
+    expect(byId(FRAME.deckPeek).tags).toContain("drawer:deck");
+    expect(obsOf(FRAME.deckPeek).inner.run.deck.map((c) => c.uid as unknown as number)).toContain(Number(tag(FRAME.deckPeek, PEEK_TAG)));
+  });
+
+  it("open the run page's drawers: the deck, the run's counts and the pause", () => {
+    for (const [id, drawer] of [
+      [FRAME.deckRun, "deck"],
+      [FRAME.stats, "stats"],
+      [FRAME.pause, "settings"],
+    ] as const) {
+      expect(screenOf(id).view, id).toBe("board");
+      expect(tag(id, "drawer"), id).toBe(drawer);
+    }
+  });
+
+  // Regression (G2 integrator, 2026-12-12): the hints' frames pressed a lay and Work on the page from the first turn's
+  // save, so the gate's page.says-true read the dig page's claims (its new hand's lays) against a save that held none.
+  it("draw the hints' frames from saves of the pages they show, each hint read off its save", () => {
+    const modelOf = (id: string) => {
+      const o = obsOf(id);
+      return { obs: o, shown: o, view: engine.present(stateOf(id)), hintsDone: [] };
+    };
+    for (const id of [FRAME.hintFight, FRAME.hintDig]) expect(presses(id), id).toEqual([]);
+    // The first fight's first turn with the wall laid: the hint to press Work.
+    const fight = obsOf(FRAME.hintFight);
+    expect(stateOf(FRAME.hintFight).row).toHaveLength(1);
+    expect(fight.inner.screen.view === "encounter" ? fight.inner.screen.turn : null).toBe(1);
+    expect(hintNow(modelOf(FRAME.hintFight))?.id).toBe("work");
+    // The turn after that Work, nothing dug: the seam holds ore and a card of the hand digs the face laid alone.
+    const dig = obsOf(FRAME.hintDig);
+    expect(dig.inner.screen.view).toBe("encounter");
+    expect(dig.turn?.course.dug).toBe(0);
+    expect(dig.turn!.course.seam.ore).toBeGreaterThan(0);
+    expect(dig.turn!.course.reach.some((r) => (r.after ?? []).length === 0)).toBe(true);
+    expect(hintNow(modelOf(FRAME.hintDig))?.id).toBe("dig");
+  });
+
+  it("list the forge's raises with some short of ore, and raise a forged card to roots-metal in the last act", () => {
+    // Every raise: some in reach, and a card the forge raised a tier is short of the next metal.
+    const all = obsOf(FRAME.forgeAll);
+    expect(all.inner.screen.view).toBe("board");
+    expect(raises(all).length).toBeGreaterThan(0);
+    const raised = all.inner.run.deck.filter((c) => c.tier > game.content.tuning.starterTier!);
+    expect(raised.length).toBeGreaterThan(0);
+    for (const c of raised) expect(raises(all)).not.toContain(c.uid as unknown as number);
+    // Roots-metal: the last act, a card forged to lake-iron offered its raise to roots-metal, and that ore in the pack.
+    const roots = stateOf(FRAME.forgeRoots);
+    const top = Math.max(...game.content.acts.map((a) => a.act));
+    expect(roots.inner.run.act).toBe(top);
+    const metals = courseTuning(game).seamMetal;
+    const rootsMetal = metals[metals.length - 1]!;
+    expect(oreOf(roots)[String(rootsMetal)]).toBeGreaterThan(0);
+    const tiers = new Map(obsOf(FRAME.forgeRoots).inner.run.deck.map((c) => [c.uid as unknown as number, c.tier]));
+    expect(raises(obsOf(FRAME.forgeRoots)).some((uid) => tiers.get(uid) === rootsMetal - 1)).toBe(true);
+  });
+
+  it("draw the run bar of the last act with the kit the keepers gave, and the bar holding everything it can", () => {
+    const top = Math.max(...game.content.acts.map((a) => a.act));
+    const kit = stateOf(FRAME.barKit);
+    expect([kit.inner.run.act, kit.inner.screen.screen]).toEqual([top, "board"]);
+    expect(kit.inner.run.flags.filter((f) => (Object.values(KIT) as string[]).includes(f)).length).toBeGreaterThan(0);
+    const full = stateOf(FRAME.barFull);
+    expect(full.inner.run.relics).toEqual(expect.arrayContaining([...KEEPSAKES]));
+    expect(full.inner.run.gold).toBeGreaterThan(0);
+    for (const m of new Set(courseTuning(game).seamMetal)) expect(oreOf(full)[String(m)], `ore ${m}`).toBeGreaterThan(0);
+    // Drawn with Wren's own health, not the walk's.
+    for (const id of [FRAME.barKit, FRAME.barFull]) expect(stateOf(id).inner.run.maxHp, id).toBeLessThan(999);
+  });
+
+  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three, a find's one", () => {
+    const offers = [
+      [FRAME.rewardKeepsake, "eliteRelic", 2],
+      [FRAME.bossKeepsakes, "bossRelic", 3],
+      [FRAME.cache, "prizeRelic", 1],
+    ] as const;
+    for (const [id, choice, n] of offers) {
+      const o = screenOf(id);
+      expect(o.view === "reward" ? [o.choice.choice, o.choice.options.length] : o.view, id).toEqual([choice, n]);
+      const keys = obsOf(id).legal.flatMap((l) => (l.action.t === "inner" ? [l.action.action.t] : []));
+      expect(keys.filter((k) => k === "takeRelic"), id).toHaveLength(n);
+    }
+  });
+
+  it("open a pool piece's fight on its opening line", () => {
+    const s = stateOf(FRAME.piece);
+    expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE.case);
+    const o = obsOf(FRAME.piece).inner.screen;
+    expect(o.view === "encounter" && o.case.id).toBe(PIECE.case);
+    // The line said over the stage as the fight opens (core StageView.line, rule 175), the fixture's.
+    expect(o.view === "encounter" && o.stage.line?.says).toBe(PIECE.says);
+  });
+
+  it("end a whole run won: its summary, then the credits", () => {
+    for (const id of [FRAME.summary, FRAME.credits]) {
+      const o = screenOf(id);
+      expect(o.view === "over" && o.result, id).toBe("won");
+      // A run walked to its end, every act's last fight closed on the way, not a new run put into the King's fight.
+      expect(stateOf(id).inner.run.closed.length, id).toBeGreaterThan(game.content.acts.length);
+    }
+    expect(byId(FRAME.credits).tags).toContain(CREDITS_TAG);
+    expect(byId(FRAME.summary).tags).not.toContain(CREDITS_TAG);
+  });
+
+  // Regression (G2 r1 p1, looker-screen 8): the frame `ending-won` drew a won run's ending for a run put straight into the
+  // King's fight, "You got 0 rows down its map" with 0 keepers beaten, a summary no won run shows.
+  it("draw a won run's ending only as a won run reaches it: on the last act's last row", () => {
+    const last = Math.max(...game.content.acts.map((a) => a.act));
+    const over = (f: FrameRecord) => engine.observe(x(f)).inner.screen;
+    const won = all.filter((f) => f.save !== null && over(f).view === "over" && (over(f) as { readonly result?: string }).result === "won");
+    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary].sort());
+    for (const f of won) {
+      const o = engine.observe(x(f));
+      const map = o.inner.run.map!;
+      const counts = runCounts(o);
+      expect(counts.act, f.id).toBe(last);
+      expect(counts.row, f.id).toBe(Math.max(...map.stops.map((s) => (s.row ?? 0) + 1)));
+    }
+  });
+
+  it("place a frame's peek after its presses, and its credits", () => {
+    const sent = (id: string): unknown[] => {
+      const out: unknown[] = [];
+      frames.place(byId(id).tags, (x) => void out.push(x));
+      return out;
+    };
+    expect(sent(FRAME.fightPeek)).toEqual([{ kind: "local", msg: { t: "peek", card: Number(tag(FRAME.fightPeek, PEEK_TAG)) } satisfies Msg }]);
+    expect(presses("reward-raised")).toHaveLength(1);
+    expect(sent("reward-raised")).toEqual(presses("reward-raised").map((key) => ({ kind: "act", key })));
+    const credits = sent(FRAME.credits);
+    expect(credits).toEqual([{ kind: "local", msg: { t: "credits" } satisfies Msg }]);
   });
 });
 
@@ -319,11 +460,24 @@ describe("the facts", () => {
   });
 
   it("say what the run bar shows on every page: health, gold, ore by metal, the deck", () => {
-    for (const id of ["reward", "run", "ending-won"]) {
+    for (const id of ["reward", "run", FRAME.summary]) {
       const o = obsOf(id);
       const t = facts.truth(o);
       expect([t[valueField.hp(HERO)], t[VALUE.gold], t[VALUE.deck]], id).toEqual([o.inner.run.hp, o.inner.run.gold, o.inner.run.deck.length]);
     }
+    // G2 (2026-12-12): the act and the row of the map the run stands on, from 1, on every frame; the run's counts the
+    // observation holds, and no number for a count it does not.
+    for (const f of all) {
+      if (f.save === null) continue;
+      const o = engine.observe(f.save as DelveState);
+      const t = facts.truth(o);
+      const map = o.inner.run.map;
+      const at = map?.stops.find((x) => x.id === map.at);
+      expect([t[VALUE.act], t[VALUE.row]], f.id).toEqual([o.inner.run.act, at === undefined ? 0 : at.row + 1]);
+      const counts = runCounts(o);
+      for (const k of COUNTS) expect(t[VALUE.count(k)], `${f.id} ${k}`).toBe(counts[k] ?? undefined);
+    }
+    expect(facts.truth(obsOf(FRAME.barKit))[VALUE.row]).toBeGreaterThan(1);
     // The ore the full row dug, kept in its metal.
     const t = facts.truth(obsOf("run"));
     expect(Object.entries(obsOf("run").ore).every(([m, n]) => t[VALUE.ore(Number(m))] === n)).toBe(true);
@@ -345,7 +499,8 @@ describe("the facts", () => {
         for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
         if (x.intentHidden === true) {
           hidden++;
-          expect(h.intent, f.id).toEqual({ unread: true, chips: [] });
+          // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6).
+          expect(h.intent, f.id).toEqual(nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: "unread", n: null, times: 1 }] });
           continue;
         }
         const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && (x.intent!.nothing ?? null) === null ? [{ n: p.perHit, times: p.hits }] : []));

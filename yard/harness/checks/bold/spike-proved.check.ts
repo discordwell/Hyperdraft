@@ -13,6 +13,7 @@
 // - a pool with no scaler at all (`least`): "you want some scaling".
 
 import type { Check, Fault, Verdict } from "../types.ts";
+import { keptApart } from "./kept.ts";
 import { readRoutes, routesCommand, routesStamp } from "./routes-result.ts";
 
 const ROW = "L124";
@@ -25,6 +26,7 @@ const check: Check = {
   stages: ["A3", "A6"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "bold.spike-proved",
+  needs: "A card an owner's kept row holds as built goes in the plan's `kept` (games/<game>/bible/plan.ts) with the row's id: its faults are listed apart with the row, and the check fails only on the others.",
   plants: ["bold.self-starting-scaler", "bold.starts-on-some-hands"],
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
@@ -38,15 +40,21 @@ const check: Check = {
         faults.push({ code: "bold.pool-fed", path: v.id, message: `${v.id}: ${v.why}`, row: ROW, fix: "make what it counts something only some of the pool's cards give, so a deck must be built for it (fewer cards that feed it, or a count of one kind of thing); keep its height, never cap it (L125). Then run the measure again" });
       if (j.scalers.length === 0) faults.push({ code: "bold.no-scaler", path: r.file, message: "the pool holds no scaler: nothing grows with a count the game keeps", row: ROW, fix: `give the pool routes to break the game by (A3.md), then ${routesCommand(ctx)}` });
     }
+    // A card an owner's kept row holds as built is read apart, with its row (ask delve A3-kept-verdict).
+    const { faults: held, apart } = keptApart(faults, ctx, ROW);
+    faults.length = 0;
+    faults.push(...held);
     const examined = j?.scalers.length ?? 0;
     return {
       check: check.id,
       state: faults.length === 0 ? "pass" : "fail",
+      ...(apart.length > 0 ? { entries: apart.map((a) => ({ path: a.path })) } : {}),
       value: (j?.selfStarting.length ?? 0) + (j?.poolFed.length ?? 0),
       examined,
       stamp: routesStamp(ctx, r.measured, "the lab's pilot"),
       faults,
       evidence: [
+        ...apart.map((a) => a.line),
         r.measured === null ? `no result at ${r.file}` : `the scaling measure ${r.file}`,
         j === null ? "not judged" : `${examined} scalers at the line ${j.line}: ${j.scalers.map((v) => `${v.id} ${v.verdict} (alone ${v.growth.alone.toFixed(2)}, filler ${v.growth.filler.toFixed(2)}, ${v.hands.started} of ${v.hands.read} hands start it, partners ${v.growth.partners.toFixed(2)})`).join("; ")}`,
         faults.length === 0 ? "no fault" : `${faults.length} faults`,

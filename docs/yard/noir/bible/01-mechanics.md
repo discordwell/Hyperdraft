@@ -86,7 +86,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 44. A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.
 45. A Rewrite aimed at a step that is already filled does nothing.
 181. **Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.
-182. When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.
+182. When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed. Each time it comes in again with no step filled since it last came, its enemies come with 2 more Grit and half again the health of the time before; otherwise as it first came.
 
 ### 2.5 Enemies, the Scene and rivals
 
@@ -929,3 +929,27 @@ A consistency pass against `02-story.md` and BRIEF.md on 2026-12-02. The section
 **For the owner.**
 - BRIEF §5 asks for "25 enemy types, 3 bosses". This file now reads the 25 as regular types, with 9 elites beside them. With elites included, the count is 34. Please confirm the reading.
 - BRIEF §1.4 lists the off-duty action as "upgrade a card". Study upgrades 2 cards (§3.1): the owner ruled so in BRIEF 5.11 (2026-12-06), after tune-economy had cut it to 1.
+
+### 11.28 Her Mark 5, the tuning wave: Act 3 (2026-12-12)
+
+Measured on Hard against the reference (the sim's expert with its fixed leaf), in `yard/notes/her-mark-5.act3.notes.md`.
+
+- **Rule 182 grows what repeats.** A last wave that comes in again with no step filled since it last came brings each of its enemies 2 more Grit and half again the health of the time before; after a step fills, it comes as it first came. The owner's rule for a fight nobody finishes: what repeats costs more each time, so the fight ends one way or the other, and never by a turn limit. The bound of 40 stays. A player who works the case never meets the growth; one who farms the returns meets it within a few, and even the old leaf, which farmed them to Grit 954, then cracked every house and Mirrors it had passed by returns.
+- **The Ashworth House's glass cuts.** Its reach leaves 4 Bleeding on Augie every other turn while the rite is worked, and stops when the glass opens: the house threatens from its first turn with a cost Block cannot stop and the rite worked fast ends. Ashworth's own numbers are unchanged: doubled, they added under 10 HP to a built deck's house, since rule 54 keeps him out of the enemy turn after he comes through and a built deck fells him in the next two.
+- **Act 3's enemies have a fifth more health:** the Lamplighter 41, the Masked Guest 38, the Usher 46, the Chorister 48, the Dead Man 96, the Faceless Guest 31, the Pale Crawler 50, Honoria Vail 120, the County Recorder 144. Their hits and Graves stay as they were.
+
+### 11.29 Her Mark 5, the tuning wave: the whole run (2026-12-12)
+
+Measured on Hard against the reference (the sim's expert, once it priced an energy), in `yard/notes/her-mark-5.run.notes.md`.
+
+- **Mayor Hale grows on his later turns:** Gavel 19 (was 16) and Hold Him Under 14 twice (was 8 twice). The reference that priced an energy relic met him with 47 HP and he killed 8% of it; now 15% of the decks that reach him (the boss band 19%). His opening stays under half again his band for a deck that fills fast, so the growth is on the turns after the gate shuts.
+- **Act 3's regulars and elites hit a quarter harder:** the Lamplighter's Brass Pole 11, the Usher's Show You Out 11, the Chorister's Hymnal 11, the Dead Man's Reaches for You 15, the Faceless Guest's Strikes 9, the Pale Crawler's Bite 15, Graves's Carving Knife 18, Honoria Vail's Crescendo 8 three times, the County Recorder's Strike Through 21. The Lamplighter's palm and lamp, the Reflection and Ashworth stay as they were. A built deck paid no more for an Act 3 fight than an Act 2 one; now 4.9 HP a won ordinary fight against Act 2's 3.8, and the run on Hard 44%, inside its band (25 to 50%).
+
+### 11.30 Her Mark 5, after the check and the look (2026-12-13)
+
+Measured on Hard against the reference as it now plays (the sim's expert, a boss's fight by encounter search), in `yard/notes/her-mark-5.fix.notes.md`.
+
+- **Rule 182's first return grows too.** The rule counts the returns with no step filled since the wave last came from its first coming; the engine had counted them from the first return, so the first came as the wave first came. Now it brings 2 more Grit and half again the health, as the rule says. A player who works the case meets it nowhere: no house or Mirrors fight of the reference moved.
+- **A trigger that watches for a defeat says a flee counts:** "Whenever an enemy is defeated or flees on your turn" (Back Alley Rules, Lead Pipe, Prize Belt). Rule 58 already made a flee a defeat; the words now say it.
+- **A spend that closes the case says what the optional step would have taken:** the symbols lost, and that the optional step takes symbols only when it goes first (rule 42). The FIRST toggle is ringed while the staged spend holds a symbol the optional step takes.
+- **The reference plays a boss's fight by encounter search** (4 candidate plans, 6 rollouts each, 4 turns on), every other fight by the turn search. A one-turn search sees one enemy turn, and Mayor Hale's threat is his second: the expert spent its answer on turn 1. Hale's numbers stay; against the stronger line they still cost a deck 3.5 HP a fight more than his old ones.

@@ -1,0 +1,2 @@
+three draws / search {"acts": 19, "of": 20, "fell": {"boss": 1}, "rooms": 21.2, "boss": 19, "boss_lost": 46.2, "boss_turns": 6.84}
+five draws / search {"acts": 15, "of": 20, "fell": {"boss": 5}, "rooms": 10.1, "boss": 8, "boss_lost": 57.5, "boss_turns": 8.38}

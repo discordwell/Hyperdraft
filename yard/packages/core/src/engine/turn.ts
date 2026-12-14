@@ -13,7 +13,7 @@ import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -40,11 +40,15 @@ export function startPlayerTurn(es: EncSim): void {
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
 
-  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1.
+  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
+  // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const removed = player.block;
-    player.block = 0;
-    log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: 0 });
+    const kept = Math.min(player.block, mechKeptBlock(es));
+    const removed = player.block - kept;
+    if (removed > 0) {
+      player.block = kept;
+      log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
+    }
   }
   bleed(es, { unit: "player" });
   if (enc.outcome === null) {
@@ -62,6 +66,9 @@ export function startPlayerTurn(es: EncSim): void {
     }
     drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), chances);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
+    drive(es);
+    // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
+    runAfterDraw(es);
     drive(es);
   }
   if (enc.outcome === null) {
@@ -92,8 +99,8 @@ export function startPlayerTurn(es: EncSim): void {
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
  * next turn starts.
  */
-export function endTurn(es: EncSim, payload: string): void {
-  endTurnThroughEnemyTurn(es, payload);
+export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
+  endTurnThroughEnemyTurn(es, payload, undefined, between);
   if (es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
@@ -101,9 +108,11 @@ export function endTurn(es: EncSim, payload: string): void {
 /**
  * endTurn short of the next turn: rule 21 and the enemy turn, stopping before
  * the next draw, so a search can value the end of a turn and the screen can
- * forecast it (`watch`, forecast.ts).
+ * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
+ * the enemy turn, where the fight goes on (sim counts.ts reads there a count
+ * the turn's end raised; StepOptions.betweenTurns).
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): void {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   runTurnEnd(es, payload);
@@ -120,6 +129,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   }
   log.close();
   if (enc.outcome !== null) return;
+  between?.(es);
   runEnemyTurn(es, watch);
 }
 
@@ -157,14 +167,16 @@ export function spendAction(spend: readonly CardUid[], optionalFirst = false): A
   return { t: "endTurn", payload: spendPayload(spend, optionalFirst) };
 }
 
+const UID_TEXT = new RegExp("^[1-9][0-9]{0,8}$");
+
 /** A spend payload read back, in any order of its uids, or null when the text is not one. */
 export function parseSpendPayload(payload: string): { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean } | null {
   const optionalFirst = payload.endsWith(":opt");
   const body = optionalFirst ? payload.slice(0, -":opt".length) : payload;
   if (body === "") return { spend: [], optionalFirst };
   const parts = body.split(",");
-  const isUid = (p: string) => p.length > 0 && p.length <= 9 && p[0] !== "0" && [...p].every((c) => c >= "0" && c <= "9");
-  if (!parts.every(isUid)) return null;
+  // One to nine digits, the first not 0 (read at every leaf of a search, so a pattern, not a spread of each text).
+  if (!parts.every((p) => UID_TEXT.test(p))) return null;
   const spend = parts.map((p) => cardUid(Number(p)));
   return new Set(spend).size === spend.length ? { spend, optionalFirst } : null;
 }

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/enemy.levy.idle.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe infantry conscript is lean and tired. A mismatched rumpled tin helmet with one blunt cheek flap, a long chalk-blue coat reinforced at one knee and one elbow with garment patches, an empty cream canvas sack hanging open, and a slender plain pike with a small steel bayonet. The rifle-free thin shaft and the empty open sack are readable on the outside of the silhouette. Face exposed, no armour shoulders, no signs of rank. He wants the rider's bag.\n\nOne full-length game cutout, looking left and planted on a level stair tread, pike lowered across the silhouette, open sack in his far fist. Barely turn the chest toward camera, finish with both boot soles aligned. Keep every extremity inside the canvas. Isolate on real transparency, with no drawn ground, no cast shadow, no baseline. If a backdrop is required it must be a perfectly flat bright sky-blue key, zero texture. Outer fabric rim catches a fine white indirect edge.",
+ "transparent": true,
+ "refs": [],
+ "width": 1079,
+ "height": 1458,
+ "mode": "RGBA",
+ "sha256": "2e8ecb719bec03c937185df6964e097b28454e534ae8a925975cea3212fdd4e4",
+ "generation_id": "a6effd46-fd5c-43a8-8a83-6826c8dbf1d2",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-19-25-01a26fc5-d2c6-7c23-82ac-e59ff15a25e9.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fc5-d2c6-7c23-82ac-e59ff15a25e9/exec-0347699d-c452-4e23-b19e-fd8cb0fb4448.png",
+ "wall_seconds": 59.4,
+ "tool_seconds": 42.3
+}

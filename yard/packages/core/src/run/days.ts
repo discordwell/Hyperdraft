@@ -119,6 +119,21 @@ function goStraightOn(sim: Sim): void {
 }
 
 /**
+ * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
+ * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
+ * such a stop. The step's log says what the act did, for the page it comes to. The lead board keeps its page after a
+ * module's act (X4b: the act ends no day).
+ */
+function goOnFromBoard(sim: Sim): void {
+  const { game, state } = sim;
+  if (!onMap(game) || state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
+  if (choosingAt(game, state.run) !== null) return;
+  const ways = travelActions(game, state);
+  const way = ways.length === 1 ? ways[0]! : null;
+  if (way !== null && way.t === "travel") travel(sim, way.stop);
+}
+
+/**
  * Ends the day's one action (rule 106): the next day, or after day 12 the next
  * act. Rule 109: unused off-duty actions are lost. Rule 145: act-long cards
  * leave once the boss case has closed. Leads still open go cold (rule 158),
@@ -231,7 +246,11 @@ export function boardActions(game: Game, state: GameState): Action[] {
   const out: Action[] = choosing !== null ? choosing.map((what): Action => ({ t: "offDuty", what })) : onMap(game) ? travelActions(game, state) : dayActions(game, state);
   // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's, on every board day, a forced one
   // included (T5 r1 finding F2: the forge was listed and refused on the day a lead had to be followed): none ends the day.
-  for (const h of hubOffers(game, run)) out.push(h.action);
+  // An act the game gives (`HubOffer.forced`) is taken before anything else: while one is listed it is all the board offers.
+  const hubs = hubOffers(game, run);
+  const given = hubs.filter((h) => h.offer.forced === true);
+  if (given.length > 0) return given.map((h) => h.action);
+  for (const h of hubs) out.push(h.action);
   return out;
 }
 
@@ -272,7 +291,8 @@ export function boardAction(sim: Sim, action: Action): void {
     case "walkBeat":
       return walkBeat(sim);
     case "mech":
-      return applyHub(sim, action.id, action.payload);
+      applyHub(sim, action.id, action.payload);
+      return goOnFromBoard(sim);
     case "travel":
       return travel(sim, action.stop);
     default:

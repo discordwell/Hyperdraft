@@ -1838,6 +1838,551 @@ where a person does it on the first turn, so the harness is asked for a
 measuring player that plays as a first-time person does and for recorded
 runs that stop inside a fight to be played on.
 
+### 5.33 The owner plays the third game's previews: thin mechanics, and a safe place to wait (2026-12-12)
+
+He played two preview builds of the third game's slice (rounds 6 and 7,
+runs `r-edae975c` and `r-59205152` in `yard/playtests/runlogs/`), ahead of
+its first stop, and said:
+
+> I do feel like the mechanics for the beast run feels a little bit janked.
+>
+> I still don't understand what the tallies do. Pot, it feels like it's
+> basically just bars, but a slightly different version. The hype, I do
+> understand but really I think the problem is the mechanics kind of need
+> more cards and more depth.
+>
+> A lot of things have to interact with the mechanic for them to be
+> interesting. Look at the Silent. Look at how many cards involve poison
+> interactions. How many relics involve poison interactions? Same for Shivs.
+> Those are her two core mechanics. Look at ratios. Same for Ironclad and
+> Exhaust. This is Slay This Fire.
+>
+> Also I went with the strategy of playing super defensive, just focusing on
+> bars, because a dude who's in the cage, even when I haven't shut the cage
+> yet, he's not attacking me.
+
+And a few minutes later:
+
+> And really as long as I can build up enough bars and I can defend a little
+> bit, I can take my time scaring them properly.
+
+The maintainer's reading (the third game's rows LN170 to LN180; "Slay This
+Fire" is Slay the Spire, by dictation; "tallies" is read as the days chalked
+on the pen's door):
+
+- **The tally is not understood** (a complaint). After several fights he
+  cannot say what the days on the door do. For every game: every count a
+  fight keeps on the screen is one a person can explain after a run.
+- **The pot plays as bars** (a complaint). In the rules as built, what a
+  thing takes of the prize it does not push the bars with, so the pot does
+  the bars' job. For every game: two counts of one mechanic ask different
+  decisions, and one that does another's job is given its own or taken out.
+- **Hype is understood** (a verdict).
+- **The mechanic is thin** (a complaint, and a design philosophy for every
+  game): a core mechanic is what a large share of the cards and relics act
+  on, at about the share Slay the Spire gives the Silent's poison and shivs
+  and the Ironclad's exhaust. "Look at ratios" is a direction: the shares
+  are counted from that game's own lists
+  (`docs/yard/research/reference-mechanic-share.md`), and a pool is held to
+  the count.
+- **There is a safe place to wait** (a complaint). A thing behind a held
+  door loses its move, so enough bars and a little Block let the player take
+  as long as they like. For every game: no line of play lets the player wait
+  in safety; a state that stops the enemies' threat without ending the fight
+  costs more the longer it is held, and the harness's players look for the
+  safest slow line and report it.
+
+What the maintainer did with it: the rows are told to the third game's
+rules, pilot, pool and foes stages (A1 to A4), which come after its first
+stop, and to the mechanic and first-tuning stages of every later game; the
+reference's shares are being counted by two independent counts and a referee,
+then the same count on the three games' pools. The harness offered to send
+the third game back to its research and mechanic stages; that is the owner's
+to say, and it was not done.
+
+### 5.34 The owner sends the third game back, and keeps it as v0.5 (2026-12-12)
+
+Told that the harness offered to send the third game back to its research
+and mechanic stages on his words of 5.33, and that the maintainer had not
+taken the offer, he said:
+
+> Yeah go ahead and you can keep the current beast as a beast v0.5. Go ahead
+> and take it back to the research and mechanic design stages.
+
+What was done (rows LN186 and LN187):
+
+- **Beast v0.5 is kept.** The screen stage's lane as it stood after round 7
+  is the tag `beast-v0.5` (pushed), and its build is kept at
+  `art-runs/yard-beast/review/beast-v0.5`. The round then running on the art
+  band was stopped; nothing of it was merged.
+- **The run went back** with `pnpm yard back --game beast --to T1,T3` on rows
+  LN170 to LN180 and LN187. Research and the mechanic are done again, the
+  mechanic drafted fresh; the story, the style, the mechanic in text, the
+  probes and the slice follow, each from its last result. Said to stand, as
+  what his words did not fault: Hype, the theme's research, and the premise
+  in play (things frightened into a pen whose door the player shuts, with
+  the answer to a thing frightened past its nerve).
+
+### 5.35 The third game: story and style stand, boxes stay, 3D pictures, the last boss (2026-12-12)
+
+Told that the research was done again and that the story and style stages
+would follow before the mechanic was drafted fresh, he said:
+
+> the story and the style are fine. I would like the visuals redone to be
+> fully 3D. This is something where I'm going to use Astra because it's much
+> better at this. The story is basically okay and style and aesthetics, I
+> think, are fine so that does not need to be changed.
+
+And then, in a second message:
+
+> Normally I say mechanics. The reason that I have it do, going in that
+> order, is that I do want the mechanic of putting things into boxes to
+> continue. That does not have to be through bars or it could be through
+> bars, changed in a certain way. It could be simply that you could maintain
+> the mechanic while doing something where, if you beat something, it just
+> goes into a box. It ends up being just a very traditional basic bitch
+> roguelike so it is possible to change the mechanics without changing the
+> rest of the game.
+>
+> Oh and for Act 2 and 3, I want the final boss to be the enemy from "There
+> is no Antimemetics Division." And you basically overwhelm it by forcing it
+> to use its antimemetic properties on everyone at once by putting it on
+> video and that's the ending. I mean you have to beat it obviously because
+> it's a final boss but that's sort of what it looks like.
+
+Rows LN192 to LN197. The maintainer's readings, which he may overrule:
+
+- **Story and style stand** (LN192). Their stages follow the new research
+  and change only what it makes false.
+- **Boxes stay; the rest of the mechanic is free** (LN194, LN195). Bars may
+  stay, change or go. The plain form, a beaten thing goes into a box, is the
+  floor a draft may fall back to, not the target: 5.33 still asks for depth.
+- **Pictures go 3D, by Astra** (LN193). Read as: he runs that model himself,
+  as on the fourth game, so this run makes no new flat pictures for the
+  third game. Not confirmed by him.
+- **The last boss** (LN196, LN197). Read as the boss that ends Act 3, which
+  Act 2 may lead up to: SCP-3125, taken from the SCP wiki's text (CC BY-SA
+  3.0, credited in the game) and not from the 2025 book edition. The fight
+  is a real fight; its close is the Beast putting it on video.
+
+### 5.36 Sound for every game; the third game's fallen staff (2026-12-13)
+
+After the third game's new mechanic was reported to him, he said:
+
+> Okay on the Beast, we should have audio for all the games, by the way:
+> ambient soundtracks.
+>
+> On the floor in occasional Beast rooms, you can see fallen D-class
+> personnel, scientists, soldiers, mostly just at the beginning but
+> occasionally later on. The facility should look a little bit
+> battle-damaged because these monsters have been murdering their way
+> through everyone.
+>
+> Every time you hover over a body, it will tell you their status, their
+> viewer status: how many of your videos they liked and whether they were a
+> subscriber or not.
+
+And at once after:
+
+> This serves no gameplay purpose. It's simply an extra. Don't fucking say
+> it serves no gameplay purpose but the point is that it does not explicitly
+> serve a purpose as much as it is to sort of build out the lore.
+
+Rows LN202 to LN207. The maintainer's readings, which he may overrule:
+
+- **Sound** (LN202) is asked of every game: an ambient soundtrack under its
+  pages. Read as the games the harness builds; whether the ten card games
+  behind the Draft door are meant too is asked of him.
+- **The fallen** (LN203, LN204): D-class, scientists and soldiers on the
+  floor of some rooms, most in the run's first rooms; the Site a little
+  battle-damaged. Their pictures belong to the 3D redo (5.35); this run
+  builds where they lie, what a hover says, and how often.
+- **Viewer status** (LN205 to LN207): a hover names how many of his videos
+  the person liked and whether they subscribed. It changes nothing in play
+  and no rule, card or count reads it; no text says so.
+
+### 5.37 The fourth game: a cow steals a train out of Cow Hell (2026-12-13)
+
+He started a fourth game:
+
+> Good news Claude. You get to build this one.  Except you're a cow. That's
+> the plot. You are a cow and you died in a slaughterhouse and then, to add
+> insult to injury, went to Cow Hell. And then you stole a train and now
+> you're escaping Cow Hell. Suffice it to say, there are a lot of cow puns.
+> Anyhow this one is going to be very tricky to balance so I expect you to
+> do an extra good job there.
+
+With it he pasted this pitch, whole:
+
+> ## No. 05 — The Last Train Out of Hell
+>
+> You stole a locomotive from the Devil. He's noticed. Keep the boiler hot,
+> pick up damned souls, and don't stop for anything.
+>
+> Core mechanic: Your deck is a train.
+>
+> Every card you acquire can either be played normally or permanently
+> installed in an available train carriage for the duration of combat.
+> Installed cards activate automatically each turn, from the locomotive to
+> the caboose.
+>
+> You're essentially building a programmable machine while fighting.
+>
+> Imagine installing these three cards:
+>
+> | Carriage | Card | Effect |
+> |---|---|---|
+> | 1 | Coal Shovel | Generate 2 Heat. |
+> | 2 | Steam Hammer | Spend 2 Heat to deal 12 damage. |
+> | 3 | Salvage Crew | Whenever a carriage deals damage, draw a card. |
+>
+> Now you've built a little automated damage-and-draw engine.
+>
+> But what if you find:
+>
+> - Double Shift — Activate the preceding carriage again.
+> - Dead Man's Switch — When this carriage is destroyed, activate every other carriage.
+> - Runaway Boiler — Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.
+> - Dining Car — Whenever you draw your third card this turn, gain 1 energy.
+> - Coupling Rod — Swap two carriages. Activate both.
+>
+> The really interesting decision is that installing a card removes it from
+> your normal draw cycle. You're simultaneously constructing an engine and
+> thinning your deck.
+>
+> Enemies can board the train, attack specific carriages, damage the tracks
+> ahead, or race alongside you.
+>
+> Bosses
+>
+> - The Hangman Express — A rival train that steals your rearmost carriage.
+> - The Company Town — A mobile industrial city that manufactures increasingly dangerous enemies.
+> - The Devil Himself — Riding a magnificent black horse alongside your train at sixty miles an hour.
+>
+> Art direction: Supernatural Western meets industrial Gothic. A fully
+> rendered side-on locomotive tearing through the underworld. Sparks flying,
+> connecting rods pumping, burning trestle bridges, enormous silhouettes
+> moving through the smoke. Every installed carriage visibly changes your
+> train.
+>
+> Why I love it: This is the game where I want you to occasionally build
+> something so absurdly powerful that the game practically plays itself.
+> Getting there is the challenge.
+>
+> Design risk: An optimal engine becomes automatic and leaves the player
+> with nothing interesting to do. We need meaningful active cards, changing
+> battlefield circumstances and opportunities to deliberately overload the
+> machine.
+>
+> My rating: 9.7/10.
+
+Rows LN209 to LN225; the game's id is `last-train`. The maintainer's
+readings, which he may overrule:
+
+- **Who builds it** (LN209): this session builds the whole game, its
+  pictures and screens too. The third game's pictures went to another
+  model (5.35); "You get to build this one" is read against that.
+- **The plot** (LN210, LN211) is his own words and outranks the pitch: the
+  hero is a cow, the Hell is Cow Hell, and the names and lines are full of
+  cow puns. The pitch's thief, its Devil and its damned souls are read
+  through that.
+- **The mechanic** (LN214, LN215, LN218) is kept as said: a card is played
+  or installed in a free carriage for the rest of the combat; installed
+  cards fire by themselves each turn from the locomotive to the caboose;
+  an installed card leaves the draw. The pitch's cards, Heat and numbers
+  (LN216, LN217) are examples.
+- **The bosses** (LN220): what each is and does is kept (a rival train
+  that steals the rearmost carriage, a moving factory city, the Devil
+  riding beside the train); their names may take the cow plot.
+- **Balance** (LN212, LN223, LN224): more care than a game's usual share.
+  Now and then a run builds a train that nearly plays itself, reaching it
+  is hard, and with the engine running the player still decides something
+  each turn.
+
+### 5.38 The pools are too small (2026-12-13)
+
+The same night, after playing the second game and the Moth game:
+
+> Anyhow I do feel like a lot of the games, not so much Hermark but some of
+> the other games, suffer from a limited card pool. Especially now, in the
+> Miner game, the card pool is tight. You can definitely tell it's well
+> balanced but you can tell that it's limited. The same for the Moth game.
+> The Moth game feels a lot more samey though.
+>
+> Honestly we just need to have a lot more breadth and this is where you
+> really need to use that game-playing harness because as you add more
+> cards, the trick is to add cards that work with existing cards in
+> synergistic ways. Not everything has to be a super obvious synergy. Not
+> everything has to be spelled out as a synergy.
+>
+> For example the Matic and the Strike Twice: that's a strong synergy
+> because you're playing a car that costs 2 spaces twice with a 1-space
+> card. It's a good synergy because you're not explicit. There's no explicit
+> mechanic that says, "Hey this is a synergy. Come look at me."
+>
+> I want you to look at the three non-Hermark games and improve the card
+> selection.
+
+Rows LN233 to LN240. The maintainer's readings, which he may overrule:
+
+- **Every game** (LN233, LN235 to LN238): a pool is broad enough that a
+  player does not feel its limits; runs of one game do not feel alike; a
+  card is added for how it works with the cards already there, and the
+  harness's players measure that it does; many synergies are named on no
+  card.
+- **The names are dictated.** "The Matic and the Strike Twice" is read as
+  the second game's Mattock, which takes two spaces, fired twice by Swing
+  Through, which takes one (LN239).
+- **The three games** (LN240) are the second game, the third game and the
+  Moth game. The second game's pool stage is open and takes the rows now
+  (its pool stood at 102 cards, more than any build he had played). The
+  third game's pool is built after its mechanic. The Moth game is another
+  session's: its pool is widened on a branch of its own, `yard-moth-pool`,
+  for that session or him to take.
+- No number is his. The scale is the maintainer's: the reference game's
+  pool of about 75 cards a character.
+
+### 5.39 The sixth game: only skating (2026-12-13)
+
+The same night:
+
+> All right we got the sixth game and in the grim darkness of the far future
+> there is only Skating. The Imperial Guard wants your booty. The Orks want
+> to eat you. Trazyn wants you to get off his lawn, metaphorically speaking.
+> You can absolutely choose the power of chaos, which will of course never
+> end well but look if you can do a 720 even the dark gods will be like
+> "yeah, consequences are for other people."
+
+Rows LN257 to LN264. The game's id is `only-skating`; "Only Skating" is the
+maintainer's working title. The maintainer told him that the Imperial Guard,
+the Orks, Trazyn, Chaos and the opening line are Games Workshop's (Warhammer
+40,000), and asked whether the names stay. His four answers, in order:
+
+> Games Workshop can pursue away. I'd be honored if they actually did that.
+> You can make it very obviously a fucking Space Marine and very obviously
+> Warhammer art. I want the style to be absolutely perfect, like that one
+> fan film. You don't have to say, "This is a copyrighted character," but
+> it's pretty obvious what a Necron looks like, okay? You know what a Space
+> Marine looks like. You know what Imperial Guards are. These are tropes
+> that are well understood.
+
+He sent that twice; the second sending left out "very obviously a fucking
+Space Marine and". Then:
+
+> But you don't actually say, "This is Trazyn, copyrighted character you can
+> do the old Games Workshop style. You can do the style that they had in the
+> '80s, as opposed to the more modern style.
+
+> You should copy the style of Games Workshop in the '80s. You should
+> include as many of the factions as possible as well.
+
+Rows LN265 to LN274.
+
+- **Declined by the session, each time he asked (2026-12-13).** The session
+  that builds the game does not build another game's names, characters,
+  designs, art or look, under those names or others. It told him so after
+  each message. So the game takes none of Warhammer 40,000's (LN266, LN272,
+  LN274). This is the session's limit, not a ruling of his: his words stand
+  above as he said them, and he has not withdrawn them.
+- **Built in full** (LN258 to LN264, LN269, LN273): a skating game in a grim
+  dark far future of its own, told straight; many parties after the skater,
+  each with its own want, each a trope a player knows on sight (an empire's
+  armoured knights and its conscript army, which wants the skater's loot;
+  brutes who want to eat the skater; an ancient collector of metal bones who
+  wants the skater off his ground; dark gods who sell power). Each has a
+  name and a design of the game's own (LN270).
+- **The dark power** (LN262 to LN264) is taken by choice and always costs
+  later, unless the player lands a trick big enough. The 720 is his example.
+- **The style** (LN267, LN271): the finish of "that one fan film", read by
+  the maintainer as Astartes, is one candidate; a candidate from the
+  punk-gothic science fiction and skate-zine ink of 1980s Britain is
+  another. Both are shown on composed screens and he picks (row L57).
+- Three stops, as he did not say "no stops".
+
+### 5.40 The second game, played whole: money and Temper (2026-12-13)
+
+After playing the second game's three acts in a build Codex had changed for him:
+
+> Okay, a couple of things on existing roguelikes. I had Codex make some
+> changes to the Minecraft one and the problem is:
+> 1. I can't see my money anywhere so I have no idea how much money I have at
+> any point in time, given that money is fairly important.
+> 2. The temper becomes incredibly OP. I think I complained about the power
+> of temper but in the new retuned version it becomes even more overpowered.
+> Basically as soon as you can start getting upgrades, the first couple of
+> fights are hard if you pick Temper and then it's just cruising. Like,
+> having something that rewards you so much for picking all of the offensive
+> items that you're going to have anyways, that you basically start with: all
+> the picks and chisels and mattocks. Picking more of those is just very,
+> very, very strong. Set a prop becomes almost necessary if you want to have
+> a chance at winning. But that's more about deck scaling. I don't feel like
+> the card itself is broken in the same way.
+
+Rows LN294 to LN303. The maintainer's readings, which he may overrule:
+
+- **Every game** (LN294, LN296, LN297): the run's money is on screen at
+  every point of a run; no pick turns the rest of a run into a cruise once it
+  comes online; a scaler does not pay for what a deck starts with or would
+  take anyway.
+- **The money was already drawn on the trunk.** The second game's bar shows
+  gold since its screen stage of 2026-12-12. The build he played is pinned
+  at a commit of the branch Codex works on (82c364ec4), which had not taken
+  that stage's work.
+- **Temper** (LN295, LN302): its count is every edge the forge has raised,
+  the starter's Picks, Chisel and Mattock among them, and it has no top. The
+  lab read it as dead, because its fights hold no forged edge, and the
+  probes stage closed its fork with that route winning 97.5% of Hard runs.
+  Both are the harness's faults (asks A3-scaler-as-run-plays, A3-no-cruise).
+- **Set a Prop** (LN298, LN303) is not cut or weakened: the scaling that
+  makes it close to required is measured first.
+
+### 5.41 CowTrain, and the second game's two lines joined (2026-12-13)
+
+The same evening:
+
+> All right, status on the train game, the Cow Train, and 40k skate  I think
+> it should be referred to as CowTrain and CowTrans, which is making fun of
+> Caltrain and CalTrans. Try to get a similar logo but cow-themed.
+>
+> Yeah you should combo the Blockworld Codex's stuff. You should combine that
+> work with your work. Take the best of both and make sure that it all plays
+> together nicely.
+
+Rows LN304 to LN306. The maintainer's readings, which he may overrule:
+
+- **CowTrain is the fourth game's name** and its railway's (LN304).
+  **CowTrans** is read as the authority that runs Cow Hell's roads and
+  rails, since Caltrans is a transport department. The story stage's title,
+  *The Last Train Out of Hell*, becomes the line under the name.
+- **Corrected by him the same hour** (LN308 to LN310): "So you can call the
+  game \"The Last Train Out of Hell\" but we need Caltrain and Caltrans
+  references. I tend to play fast and loose with game titles but I think
+  \"Last Train Out of Hell\" sounds better." The title stays; CowTrain and
+  CowTrans are names in the game's world. A name he calls a game by in
+  passing is not its title (LN309, every game).
+- **And again** (LN311 to LN313): "The official title and the title that you
+  show can be \"Last Train.\" I don't think you need to say \"Last Train Out
+  of Hell.\" It can just be \"Last Last Train Out\" but it should look like
+  Caltrain and Caltrans logos." The title is *Last Train*, drawn as a logo
+  in the look of a transit agency's. "Last Last Train Out" is dictated and
+  read as *Last Train Out*, a second wording he can pick with a word.
+- **The logo** (LN305) is a cow-themed send-up in the look of a transit
+  agency's wordmark: its own lettering and its own mark, with neither
+  agency's artwork reproduced. It asks for more likeness than the send-up
+  row allows (B5.26-send-up: no logos or trade dress of the real one); the
+  two rows stand side by side, and this is how they are both kept.
+- **The second game's two lines** (LN306): Codex's is the branch the main
+  checkout holds (the staging in 3D, the story's interruptions taken out,
+  saved runs kept, deliberate card drops, the release pins), the harness's
+  is the trunk (the map, the money on the bar, the sound, the credits, the
+  checks). They are joined on a branch of their own, tested and played in a
+  browser, and then taken into the trunk. That branch carries Codex's work on
+  the other games too, since the shell is shared: it comes with it, and no
+  release pin is moved by the join.
+
+### 5.42 The sixth game: the dark gods' gifts (2026-12-13)
+
+When told the mechanic stage had built the gods' offer as one gift or none:
+
+> You can pick multiple offers. Alternately the Dark Gods will simply give
+> you their gifts because that's a very chaos thing to do. If it's something
+> that you would always accept, then the game can simply force it upon you
+> and you need to, when it comes up
+
+The message stops there. Rows LN317 to LN320. The maintainer's readings,
+which he may overrule:
+
+- **Every game** (LN319): a thing a player would always accept is not put
+  as a choice. The game gives it, and what the player decides is how to
+  deal with it when its cost comes due. The cut-off end is read that way.
+- **Then, the same hour** (LN321, every game): "Honestly having something
+  where you can decide not to take it is a good game decision!" The offer
+  stays one the player may refuse; the unasked gift is kept only where a
+  measure shows it would always be taken.
+- **And what he meant by the first** (LN323 to LN325, every game): "If your
+  simulated players always take the Gods offer, this is not necessarily
+  good. I do think that taking everything as being the worst way to play is
+  like a player should use judgment. This is good game design. It's more
+  like, if there's something, usually the downside is that you have to fight
+  a hard enemy to get access to it. Or if it's relics that are largely
+  upside, you get the choice between a couple of options." The harness's
+  players weigh an offer they may leave; taking everything being the worst
+  play is right; a thing that is mostly upside sits behind a hard fight or
+  is one of a couple to pick between.
+- **This game** (LN317, LN318): several gifts may be taken at an offer; or
+  the gods give unasked. The mechanic stage measures the three shapes of
+  the offer on the same seeds and keeps what the measures say.
+
+### 5.43 Card variety: what a run shows of its pool (2026-12-13)
+
+> Okay give me a status on the number of cards because I feel that a
+> weakness of the games that are not her mark is that they simply don't
+> have enough card variety. Therefore we're seeing the same cards
+> throughout the course of a run.
+>
+> Look at, say, this fire: how many of your cards of each type are you
+> likely to see in the course of a given run? How many rares, how many of
+> the rares, how many of the uncommons, and how many of the commons?
+> Compare that proportionately to our games.
+>
+> The thing is you don't need a huge amount of variety. You just need
+> enough variety where people feel like, "Okay they can't count on a given
+> card appearing." That is very much not true for Mothlight, kind of not
+> true for the Beast, and I do think that one of the worst sufferers is the
+> Minecraft game.
+
+Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
+(the maintainer's reading).
+
+- **Every game** (LN332): a run does not show the same cards again and
+  again; the pool is wide enough for the number of cards a run offers.
+- **Every game** (LN333): the measure is how many cards of each rarity a
+  run shows and what share of that rarity's pool that is, held beside the
+  reference game's shares.
+- **Every game** (LN334): wide enough means a player cannot count on a
+  given card appearing in a run. A huge pool is not wanted.
+- **Block world** (LN335): one of the worst; Mothlight is the worst named
+  and the Beast is partly so.
+- **Then, on the first status** (LN340, every game): "Mothlite also has
+  variety issues. Relics too". What holds for cards holds for relics: the
+  same measure, and the same test of a relic that cannot be counted on.
+
+### 5.44 The slice's visuals go to Codex (2026-12-13)
+
+> With the visuals from 5.6.3, is it ready to be handed off for visuals?
+> What's the status? What stands between us now? Okay, tuning, that's
+> fine. Can you hand the slice off to Codex? For visuals when it's ready
+
+Rows LN371 (Last Train) and LN372 (the skating game). "5.6.3" is Codex's
+model, as he confirmed the same day: "Yeah I meant 6.3, the Codex model.
+Just hand it off to the Codex agent when the visuals are ready." Asked after hearing that neither
+game has a screen yet and that tuning stands before the slice.
+
+- **Last Train and the skating game**: when a game's slice works, its
+  visuals are handed to Codex. The slice stage builds the playable screen
+  (controls, beats, a plain fallback stage), makes no new picture batch of
+  its own, and gives Codex the real layout and beats to draw the game by.
+  That the handoff covers every picture, not the stage alone, is the
+  maintainer's reading.
+- Tuning comes first, and that is accepted.
+
+### 5.45 Last Train's art starts now (2026-12-14)
+
+> Okay I want to be able to go to sleep. Are you able to hand-start the
+> handoff of Art to Codex on Last Train?
+
+Row LN374. Asked at night with the game still in tuning, after 5.44 had
+set the handoff at the slice's gates.
+
+- **Last Train**: its art is handed to Codex now, by hand, ahead of the
+  slice stage. Codex paints from the kept style and the content as they
+  stand, the steadiest things first (the cast, the train, the places, the
+  title and logos, then foes, then cards and fittings). The slice stage
+  makes no picture of its own and reads the pictures by the content's keys.
+- What the art needs to start is `yard/notes/last-train-art-handoff.md`
+  and its data file. That the order above is the right one while tuning
+  moves the cards is the maintainer's reading.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

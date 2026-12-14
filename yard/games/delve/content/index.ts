@@ -27,7 +27,6 @@ import { ENEMIES } from "./foes.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
 import { SEEDS } from "./seeds.ts";
-import { PEOPLE } from "./told.ts";
 import { STATUSES } from "./statuses.ts";
 import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
@@ -134,7 +133,7 @@ const content: Content = {
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  people: indexById(PEOPLE),
+  people: {},
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
   acts: ACTS,
