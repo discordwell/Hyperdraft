@@ -211,9 +211,15 @@ class EventPipeline:
         In a Magic game an indestructible permanent is not destroyed: the
         event is prevented before any interceptor runs, so it never resolves
         and nothing hears it die.
+
+        Damage marked ``cant_be_prevented`` ("Damage can't be prevented.")
+        runs no PREVENT interceptor, so none prevents it, uses a charge or
+        makes a side effect.
         """
         if self._indestructible_survives(event):
             return True, []
+        if event.type == EventType.DAMAGE and event.payload.get("cant_be_prevented"):
+            return False, []
         for interceptor in self._get_interceptors(InterceptorPriority.PREVENT):
             if not interceptor.filter(event, self.state):
                 continue

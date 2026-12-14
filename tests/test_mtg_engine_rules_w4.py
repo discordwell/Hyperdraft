@@ -417,3 +417,47 @@ def test_a_cost_auto_paid_inside_an_event_being_processed_logs_each_event_once()
             if e.type in (EventType.COIN_FLIP, EventType.TAP, EventType.LIFE_CHANGE)] == [
         EventType.COIN_FLIP, EventType.TAP, EventType.LIFE_CHANGE]
     assert _taps(game, since) == [("Starting Town", True, town.id)]
+
+
+# Step 5. Damage that can't be prevented (the engine half of Sunspine Lynx).
+
+def _prevent_all_damage_to(game, obj):
+    """A shield built here: prevent all damage that would be dealt to ``obj``."""
+    used = []
+
+    def prevent(event, state):
+        used.append(event.payload["amount"])
+        return InterceptorResult(action=InterceptorAction.PREVENT)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(), source="TEST", controller="TEST", priority=InterceptorPriority.PREVENT,
+        filter=lambda event, state: event.type == EventType.DAMAGE and event.payload.get("target") == obj.id,
+        handler=prevent, duration="forever",
+    ))
+    return used
+
+
+def test_a_prevent_all_damage_shield_stops_damage_but_not_damage_that_cant_be_prevented():
+    game, a, _ = _game()
+    bear = _put(game, a, _definition("Bear", power=2, toughness=3))
+    used = _prevent_all_damage_to(game, bear)
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": bear.id, "amount": 1}))
+    assert bear.state.damage == 0 and used == [1]
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": bear.id, "amount": 2, "cant_be_prevented": True}))
+    assert bear.state.damage == 2 and used == [1]
+
+
+def test_anti_venoms_prevention_is_skipped_by_damage_that_cant_be_prevented():
+    """Anti-Venom, Horrifying Healer's own PREVENT interceptor turns damage
+    into +1/+1 counters; damage that can't be prevented is dealt instead and
+    makes no counter."""
+    game, a, _ = _game()
+    venom = _put(game, a, ALL_CARDS["Anti-Venom, Horrifying Healer"])
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": venom.id, "amount": 2}))
+    assert venom.state.damage == 0 and venom.state.counters.get("+1/+1") == 2
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": venom.id, "amount": 3, "cant_be_prevented": True}))
+    assert venom.state.damage == 3 and venom.state.counters.get("+1/+1") == 2
