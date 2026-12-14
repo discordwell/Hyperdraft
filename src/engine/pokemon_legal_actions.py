@@ -452,7 +452,7 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
             for index, attack in enumerate(active.card_def.attacks or []):
                 tags = ["attack"]
                 if opp_active:
-                    final_damage = combat.calculate_damage(active.id, opp_active.id, attack.get("damage", 0))
+                    final_damage = combat.calculate_damage(active.id, opp_active.id, attack.get("damage", 0), attack=attack)
                     remaining = max(0, (opp_active.card_def.hp or 0) - opp_active.state.damage_counters * 10)
                     if final_damage >= remaining > 0:
                         tags.append("lethal")

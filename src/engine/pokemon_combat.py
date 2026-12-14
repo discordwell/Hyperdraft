@@ -4,8 +4,8 @@ Pokemon Combat Manager
 Attack declaration, damage calculation (weakness/resistance), and knockout handling.
 
 Damage pipeline:
-1. Base damage (from attack definition + coin flips + conditionals)
-2. Attacking-side modifiers (tools, abilities, effects)
+1. Base damage: the attack's printed damage plus its ``damage_bonus``
+2. Attacking-side modifiers: the attacker's Tool's ``damage_bonus``
 3. Weakness (x2 if defender weak to attacker's type)
 4. Resistance (-30 if defender resistant)
 5. Defending-side modifiers (damage reduction)
@@ -24,6 +24,13 @@ from .turn_state import _get_rng
 
 if TYPE_CHECKING:
     from .pipeline import EventPipeline
+
+
+def _bonus(source, attacker, defender, state) -> int:
+    """``source``'s ``damage_bonus(attacker, defender, state)``: an attack dict's
+    key, or a Tool's card definition attribute; 0 when it has none."""
+    bonus = source.get('damage_bonus') if isinstance(source, dict) else getattr(source, 'damage_bonus', None)
+    return bonus(attacker, defender, state) if bonus else 0
 
 
 class PokemonCombatManager:
@@ -89,7 +96,16 @@ class PokemonCombatManager:
 
     def declare_attack(self, attacker_id: str, attack_index: int,
                        targets: list[str] = None) -> list[Event]:
-        """Execute an attack. Returns events for the full attack resolution."""
+        """Execute an attack. Returns events for the full attack resolution.
+
+        An attack dict may carry, beside ``name``, ``cost`` and ``damage``:
+        ``effect_fn(attacker, state)``, run before the damage;
+        ``damage_bonus(attacker, defender, state) -> int``, added to the
+        damage before Weakness and Resistance; ``discard_cost``, the Energy
+        discarded after the damage; and ``after_damage(attacker, defender_id,
+        state) -> list[Event]``, run after the damage and the discard and
+        before the knockout check. Each returns its events unemitted.
+        """
         events = []
         attacker = self.state.objects.get(attacker_id)
         if not attacker or not attacker.card_def:
@@ -156,7 +172,7 @@ class PokemonCombatManager:
 
         # Apply damage if attack has damage
         if base_damage > 0 and defender_id:
-            damage = self.calculate_damage(attacker_id, defender_id, base_damage)
+            damage = self.calculate_damage(attacker_id, defender_id, base_damage, attack=attack)
             if damage > 0:
                 damage_events = self.apply_damage(defender_id, damage)
                 events.extend(damage_events)
@@ -170,6 +186,11 @@ class PokemonCombatManager:
             if to_discard:
                 events.extend(self._emit(energy_system.discard_energy(attacker_id, to_discard)))
 
+        # The attack's text after its damage (Heat Tackle, Icy Wind, ...)
+        after_damage = attack.get('after_damage')
+        if after_damage:
+            events.extend(self._emit(after_damage(attacker, defender_id, self.state) or []))
+
         # Check for knockouts
         ko_events = self.check_knockouts()
         events.extend(ko_events)
@@ -177,14 +198,20 @@ class PokemonCombatManager:
         return events
 
     def calculate_damage(self, attacker_id: str, defender_id: str,
-                         base_damage: int) -> int:
-        """Apply weakness, resistance, and modifiers. Returns final damage."""
+                         base_damage: int, attack: Optional[dict] = None) -> int:
+        """The damage ``attack`` does: its printed damage, plus its own
+        ``damage_bonus`` and the attacker's Tool's (Choice Belt), then
+        Weakness and Resistance. An attack that prints no damage does none."""
         attacker = self.state.objects.get(attacker_id)
         defender = self.state.objects.get(defender_id)
         if not attacker or not defender:
             return max(0, base_damage)
 
         damage = base_damage
+        if damage > 0:
+            damage += _bonus(attack, attacker, defender, self.state)
+            tool = self.state.objects.get(attacker.state.attached_tool) if attacker.state.attached_tool else None
+            damage += _bonus(tool.card_def if tool else None, attacker, defender, self.state)
 
         # Weakness: x2 if defender is weak to attacker's type
         attacker_type = None

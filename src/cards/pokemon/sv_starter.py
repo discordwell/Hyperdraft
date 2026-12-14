@@ -12,6 +12,7 @@ from src.engine.game import (
 )
 from src.engine.pokemon_choices import PokemonChoice, open_choice
 from src.engine.pokemon_stack import put_on_top
+from src.engine.pokemon_status import apply_status
 from src.engine.turn_state import _get_rng
 from src.engine.types import PokemonType, Event, EventType, ZoneType, CardType
 
@@ -599,6 +600,37 @@ def _potion_effect(event, state):
 
 
 # =============================================================================
+# ATTACK EFFECTS
+# =============================================================================
+# An attack's ``damage_bonus`` and ``after_damage`` keys (``declare_attack``).
+# An effect returns its events; the combat manager emits them.
+
+def _place_counters(pokemon, count: int) -> list[Event]:
+    """Put ``count`` damage counters on ``pokemon`` (no Weakness or Resistance)."""
+    pokemon.state.damage_counters += count
+    return [Event(
+        type=EventType.PKM_PLACE_DAMAGE_COUNTERS,
+        payload={'pokemon_id': pokemon.id, 'count': count, 'total_counters': pokemon.state.damage_counters},
+        source=pokemon.id,
+    )]
+
+
+def _burning_dark_bonus(attacker, defender, state) -> int:
+    """30 more for each Prize card the opponent has taken (6 are dealt)."""
+    return 30 * max(0, 6 - state.players[defender.controller].prizes_remaining)
+
+
+def _heat_tackle_recoil(attacker, defender_id, state) -> list[Event]:
+    """This Pokemon also does 30 damage to itself."""
+    return _place_counters(attacker, 3)
+
+
+def _icy_wind_sleep(attacker, defender_id, state) -> list[Event]:
+    """Your opponent's Active Pokemon is now Asleep."""
+    return apply_status(defender_id, 'asleep', state) if defender_id else []
+
+
+# =============================================================================
 # FIRE POKEMON
 # =============================================================================
 
@@ -609,7 +641,7 @@ CHARMANDER = make_pokemon(
     evolution_stage="Basic",
     attacks=[
         {"name": "Ember", "cost": [{"type": "R", "count": 1}], "damage": 30,
-         "text": "Discard an Energy from this Pokemon."},
+         "text": "Discard an Energy from this Pokemon.", "discard_cost": [{"type": "C", "count": 1}]},
     ],
     weakness_type=PokemonType.WATER.value,
     retreat_cost=1,
@@ -640,7 +672,8 @@ CHARIZARD_EX = make_pokemon(
     attacks=[
         {"name": "Brave Wing", "cost": [{"type": "R", "count": 1}], "damage": 60, "text": ""},
         {"name": "Burning Dark", "cost": [{"type": "R", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 180, "text": "This attack does 30 more damage for each Prize card your opponent has taken."},
+         "damage": 180, "text": "This attack does 30 more damage for each Prize card your opponent has taken.",
+         "damage_bonus": _burning_dark_bonus},
     ],
     weakness_type=PokemonType.WATER.value,
     retreat_cost=2,
@@ -656,7 +689,8 @@ ARCANINE = make_pokemon(
     evolves_from="Growlithe",
     attacks=[
         {"name": "Heat Tackle", "cost": [{"type": "R", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 120, "text": "This Pokemon also does 30 damage to itself."},
+         "damage": 120, "text": "This Pokemon also does 30 damage to itself.",
+         "after_damage": _heat_tackle_recoil},
     ],
     weakness_type=PokemonType.WATER.value,
     retreat_cost=2,
@@ -717,7 +751,7 @@ BLASTOISE_EX = make_pokemon(
     attacks=[
         {"name": "Surf", "cost": [{"type": "W", "count": 1}, {"type": "C", "count": 1}], "damage": 60, "text": ""},
         {"name": "Twin Cannons", "cost": [{"type": "W", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 280, "text": "Discard 2 Energy from this Pokemon."},
+         "damage": 280, "text": "Discard 2 Energy from this Pokemon.", "discard_cost": [{"type": "C", "count": 2}]},
     ],
     weakness_type=PokemonType.LIGHTNING.value,
     retreat_cost=3,
@@ -732,7 +766,7 @@ LAPRAS = make_pokemon(
     evolution_stage="Basic",
     attacks=[
         {"name": "Icy Wind", "cost": [{"type": "W", "count": 1}], "damage": 30,
-         "text": "Your opponent's Active Pokemon is now Asleep."},
+         "text": "Your opponent's Active Pokemon is now Asleep.", "after_damage": _icy_wind_sleep},
         {"name": "Splash Arch", "cost": [{"type": "W", "count": 2}, {"type": "C", "count": 1}],
          "damage": 100, "text": ""},
     ],
