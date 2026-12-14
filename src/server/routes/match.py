@@ -26,7 +26,7 @@ from src.cards import ALL_CARDS
 from src.cards.set_registry import get_cards_in_set, get_sets_for_card
 
 # Deck imports
-from src.decks import STANDARD_DECKS, ALL_DECKS, get_deck, get_random_deck, load_deck
+from src.decks import ALL_DECKS, get_random_deck, load_deck
 
 router = APIRouter(prefix="/match", tags=["match"])
 
@@ -1061,7 +1061,6 @@ async def get_match_replay(
 
     session = session_manager.get_session(match_id)
     if session is not None:
-        total = len(session.replay_frames)
         return ReplayResponse(
             game_id=session.id,
             winner=session.winner_id,
@@ -1155,7 +1154,8 @@ async def submit_action(
     """
     Submit a player action.
 
-    The action must be legal for the current game state.
+    Answers in the engine's words: the ``(success, message)`` of
+    ``session.handle_action``, with the new state when the move was taken.
     """
     session = session_manager.get_session(match_id)
     if not session:
@@ -1209,7 +1209,7 @@ async def submit_action(
 
     return ActionResultResponse(
         success=True,
-        message="Action processed",
+        message=message,
         new_state=new_state
     )
 

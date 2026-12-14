@@ -202,3 +202,32 @@ def test_a_reporting_engines_game_ending_move_is_in_the_last_state(socket):
         assert _times(after["game_log"], line) == 1
 
     asyncio.run(run())
+
+
+# --- The move route's answer -------------------------------------------------
+
+
+def test_the_move_route_answers_in_the_engines_words():
+    """``POST /api/match/{id}/action`` answered "Action processed" for every
+    taken move; it answers what the engine said."""
+    from src.server.routes.match import submit_action
+
+    async def run():
+        session, human, bot = await new_match("minecraft")
+
+        async def play():
+            await session.start_game()
+            await session.run_until_human_input()
+
+        loop_task = asyncio.ensure_future(play())
+        try:
+            await wait_for_human_turn(session, human, loop_task)
+            request = await ENDINGS["minecraft"](session, human, bot)
+            response = await submit_action(session.id, request)
+        finally:
+            if not loop_task.done():
+                loop_task.cancel()
+        assert (response.success, response.message) == (True, "Turn ended")
+        assert response.new_state is not None and response.new_state.is_game_over
+
+    asyncio.run(run())
