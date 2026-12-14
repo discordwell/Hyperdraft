@@ -8,9 +8,23 @@ gate is measured in full once, and a playable build is never held for a measure.
 - 2026-12-14 17:10 UTC. Merged origin/yard-trunk (`ef4da3c4e`). Read graph.ts, state.ts afterGate, advance.ts gate and
   measuresFirst, jobs/gate.ts, client-suite.ts, carry.ts. Interface below proposed to builder B.
 
-## The interface with builder B (proposed 2026-12-14 17:10 UTC)
+## The interface with builder B: agreed 2026-12-14 17:25 UTC, on B's shape
 
-One flag in, one record out.
+Builder B's proposal (yard-hz-b, `yard/notes/harness-HZ-b.notes.md`, commit 48fd24320) is taken as written, and
+replaces mine below:
+
+- Changed-only is every measure tool's default: it reads the result at its `--out` and keeps each reading whose content
+  it rests on is unchanged. **A's gate.ts adds `--full` to every measure chunk's command when the stage's gate makes
+  its first full measure** (`measured.full` unset on the stage's row), and to no later round's. The flag is in the
+  chunk's command, so the job's key and its chunks' signatures part the two modes.
+- Told back: each result file (`<runs>/<game>/lab/<lab>.json`) carries `making: { version: 1, mode, whyAll, made,
+  stood: [{ id, on, at }], sample, replay, lines }`. A's runner reads it from each lab file its gate job's chunks name,
+  journals one row a measure (`measured|<stage>|r<n>|<lab>`), keeps the counts on the stage's row, and writes `lines`
+  to the gate's log and the stop page. A result without `making` is said as "made before changed-only measures; its
+  readings are not marked", never as fresh. A reads the JSON field itself at the boundary; B's `makingOf` reader can
+  replace that once both branches are merged (a line for the checker).
+
+My first proposal, set aside for B's (a `--changed` flag asked for by later rounds):
 
 - **Asked.** `advance` runs `harness/jobs/gate.ts ... --stamp [--changed] -- <checks>` in the stage's lane. It passes
   `--changed` once the stage's row holds a full measure from an earlier round (`measured.full < round`). gate.ts then
