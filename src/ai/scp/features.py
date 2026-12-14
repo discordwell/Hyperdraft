@@ -365,42 +365,56 @@ def _lose_hand_card(s: Snap) -> None:
     s.hand -= 1
 
 
+def _meet_rezzed(s: Snap, layer: Layer) -> bool:
+    """A rezzed layer met by the run, in place: broken at its cheapest cost, or it fires. False when it
+    ends the run."""
+    cost = _break_cost(s.rig, s.i_cells, layer)
+    if cost is not None:
+        s.i_cells -= cost
+        return True
+    if layer.sub == "end_run":
+        return False
+    if layer.sub == "neutralize":
+        if s.rig:
+            rig = list(s.rig)
+            rig.remove(min(rig, key=lambda op: (_TRASH_ORDER.get(op[0], 3), -op[1])))
+            s.rig = tuple(rig)
+        else:
+            _damage(s, 1)
+    elif layer.sub == "damage2":
+        _damage(s, 2)
+    elif layer.sub == "expose":
+        s.exposed += 1
+    elif layer.sub == "discard":
+        s.i_hand = max(0.0, s.i_hand - 1)
+    return True
+
+
+def _rez(s: Snap, layer: Layer) -> None:
+    s.funding -= layer.rez
+    s.rezzed = s.rezzed | {layer.id}
+
+
 def _meet_stack(s: Snap, target: str) -> bool:
-    """Walk ``target``'s stack, in place; True when the run gets through to access."""
-    rezzed = set(s.rezzed)
-    rig = list(s.rig)
+    """Walk ``target``'s stack, in place, the Foundation rezzing each layer it can pay for; True when the
+    run gets through to access."""
     for layer in s.stacks.get(target, ()):
-        if layer.id not in rezzed:
+        if layer.id not in s.rezzed:
             if s.funding < layer.rez:
                 continue
-            s.funding -= layer.rez
-            rezzed.add(layer.id)
-        cost = _break_cost(tuple(rig), s.i_cells, layer)
-        if cost is not None:
-            s.i_cells -= cost
-            continue
-        if layer.sub == "end_run":
-            s.rezzed, s.rig = frozenset(rezzed), tuple(rig)
+            _rez(s, layer)
+        if not _meet_rezzed(s, layer):
             return False
-        if layer.sub == "neutralize":
-            if rig:
-                rig.remove(min(rig, key=lambda op: (_TRASH_ORDER.get(op[0], 3), -op[1])))
-            else:
-                _damage(s, 1)
-        elif layer.sub == "damage2":
-            _damage(s, 2)
-        elif layer.sub == "expose":
-            s.exposed += 1
-        elif layer.sub == "discard":
-            s.i_hand = max(0.0, s.i_hand - 1)
-    s.rezzed, s.rig = frozenset(rezzed), tuple(rig)
     return True
 
 
 def _run(s: Snap, target: str) -> None:
     """One run on ``target``, in place: the stack, then access if the run got through."""
-    if not _meet_stack(s, target):
-        return
+    if _meet_stack(s, target):
+        _access(s, target)
+
+
+def _access(s: Snap, target: str) -> None:
     if target == "hq":
         _lose_hand_card(s)
     elif target == "research":
