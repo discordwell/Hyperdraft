@@ -209,22 +209,25 @@ def test_the_engine_awaits_a_mulligan_handler_that_answers_with_a_coroutine():
 
 
 def test_with_no_bottom_handler_the_default_pick_goes_to_the_bottom():
-    """A guard: a harness that sets only the keep handler plays as before (the default pick)."""
+    """A guard (it passes at the base too): a harness that sets only a plain keep handler plays as
+    before, and one card of the kept hand goes to the bottom."""
     game, a = _deck_game()
     answers = iter([False, True])
-    game.set_mulligan_handler(lambda pid, hand, count: next(answers))
-    picked = []
-    real = game._mulligan_default_bottom
+    kept = []
 
-    def spy(pid, count):
-        picked.extend(real(pid, count))
-        return picked
+    def decide(pid, hand, count):
+        keep = next(answers)
+        if keep:
+            kept.extend(c.id for c in hand)
+        return keep
 
-    game._mulligan_default_bottom = spy
+    game.set_mulligan_handler(decide)
     asyncio.run(game._resolve_mulligans(a.id))
 
-    assert len(picked) == 1 and game.state.zones[f"library_{a.id}"].objects[-1] == picked[0]
-    assert len(game.get_hand(a.id)) == 6
+    library = game.state.zones[f"library_{a.id}"].objects
+    hand = _ids(game.get_hand(a.id))
+    assert len(kept) == 7 and len(hand) == 6 and len(library) == 54
+    assert library[-1] in kept and set(hand) == set(kept) - {library[-1]}
 
 
 def test_a_bottom_card_that_is_not_in_the_hand_is_refused_and_nothing_moves():
