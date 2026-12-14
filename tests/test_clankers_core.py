@@ -557,6 +557,50 @@ RENDERED = [
     (core.Effect(core.ENTERS, core.SCRAP_FROM_HAND, then=core.DRAW, then_n=1),
      "When this enters your floor, you may put a card from your hand into your scrap heap. "
      "If you do, draw a card."),
+    (core.Effect(core.START_OF_REASSEMBLE, core.SCRAP_FROM_HAND, then=core.GAIN_COMPUTE, then_n=2),
+     "At the start of your Reassemble, you may put a card from your hand into your scrap heap. "
+     "If you do, gain 2 compute."),
+    (core.Effect(core.START_OF_REASSEMBLE, core.DRAW, 1, check=core.Check(core.IF_PLAYED, core.TRANSIENT)),
+     "At the start of your Reassemble, if you played a transient this turn, draw a card."),
+    (core.Effect(core.END_OF_YOUR_TURN, core.DRAW, 1, check=core.Check(core.IF_PLAYED_NONE, core.TRANSIENT)),
+     "At the end of your turn, if you played no transients this turn, draw a card."),
+    (core.Effect(core.RESOLVES, core.DRAW, 2, check=core.Check(core.IF_IN_HEAP, core.TRANSIENT, 3), instead=3),
+     "Draw 2 cards. If 3 or more transients are in your scrap heap, draw 3 cards instead."),
+    (core.Effect(core.STATIC, core.POWER, 2, applies=core.HOST, check=core.Check(core.IF_HOST_DAMAGE, n=4)),
+     "While its host has 4 or more damage, its host has +2 power."),
+    (core.Effect(core.PLAY_TRANSIENT, core.POWER, 1, applies=core.SELF, duration=core.UNTIL_END_OF_TURN),
+     "Whenever you play a transient, this gets +1 power until end of turn."),
+    (core.Effect(core.PLAY_TRANSIENT, core.INTEGRITY, 1, applies=core.HOST, duration=core.UNTIL_END_OF_TURN),
+     "Whenever you play a transient, its host gets +1 integrity until end of turn."),
+    (core.Effect(core.PLAY_TRANSIENT, core.DRAW, 1, condition=core.Condition(kind=core.TRANSIENT,
+                                                                          first_each_turn=True)),
+     "Whenever you play your first transient each turn, draw a card."),
+    (core.Effect(core.PLAY_TRANSIENT, core.DRAW, 1, once_each_turn=True),
+     "Once each turn, when you play a transient, draw a card."),
+    (core.Effect(core.PLAY_TRANSIENT, core.SCRY, 1), "Whenever you play a transient, scry 1."),
+    (core.Effect(core.THIS_ATTACHED, core.SCRY, 1), "Whenever this is attached to a chassis, scry 1."),
+    (core.Effect(core.RESOLVES, core.SCRY, 3), "Scry 3."),
+    (core.Effect(core.HOST_ATTACKS, core.MAY_SCRAP_TOP, condition=core.Condition(kind=core.TRANSIENT),
+                 then=core.DRAW, then_n=1),
+     "Whenever its host attacks, you may put the top card of your library into your scrap heap. "
+     "If it is a transient, draw a card."),
+    (core.Effect(core.HOST_ATTACKS, core.LOCK_ADD_ONS),
+     "Whenever its host attacks, your opponent's add-ons don't ready at their next Boot."),
+    (core.Effect(core.START_OF_BOOT, core.READY_ADD_ON), "At the start of your Boot, ready an exhausted add-on of yours."),
+    (core.Effect(core.START_OF_BOOT, core.GAIN_COMPUTE, 1), "At the start of your Boot, gain 1 compute."),
+    (core.Effect(core.ABSORBS, core.DRAW, 1), "Whenever this prevents damage, draw a card."),
+    (core.Effect(core.ACTIVATED, core.RETURN_TO_HAND, cost=core.Cost(compute=2, exhaust_self=True),
+                 targets=(core.Target((core.TRANSIENT,), zone=core.SCRAP_HEAP),)),
+     "Pay 2 compute, exhaust this: return a target transient card from your scrap heap to your hand."),
+    (core.Effect(core.RESOLVES, core.REMOVE_DAMAGE, targets=(_T,)), "Remove all damage from a target chassis of yours."),
+    (core.Effect(core.RESOLVES, core.DEAL_WEAPON_DAMAGE, targets=(_T, core.Target((core.CHASSIS, core.CORE),
+                                                                                  whose="any"))),
+     "A target chassis of yours deals damage equal to the number of weapons attached to it to a target chassis "
+     "or Core."),
+    (core.Effect(core.RESOLVES, core.NEXT_DISCOUNT, 2, condition=core.Condition(kind=core.TRANSIENT)),
+     "The next transient you play this turn costs 2 less (min 0)."),
+    (core.Effect(core.PRICE, core.SCRAP_COST, 3), "As you play this, pay 3 scrap."),
+    (core.Effect(core.STATIC, core.OWN_BONUSES), "While this is solo, it is a 1/1 plus its own bonuses."),
 ]
 
 
@@ -576,6 +620,9 @@ def test_every_verb_and_trigger_has_a_rendering_check():
      "Reassemble, pay 1 compute: move this from its chassis to another target chassis of yours with room for it."),
     (core.Keyword(core.ARMOR_KEYWORD, 3), "Armor 3.",
      "When damage would be dealt to its host while this is ready, prevent up to 3 of it and exhaust this."),
+    (core.Keyword(core.RETICULATE), "Reticulate.",
+     "At the end of your turn, if you played no transients this turn, draw a card."),
+    (core.Keyword(core.SELF_MOBILE), "Self-Mobile.", "While this is solo, it is a 1/1 plus its own bonuses."),
 ])
 def test_a_keyword_renders_as_its_name_and_its_reminder_from_its_effects(keyword, text, reminder):
     card = core.Card("Test Part", core.WEAPON, "test", keywords=(keyword,))
