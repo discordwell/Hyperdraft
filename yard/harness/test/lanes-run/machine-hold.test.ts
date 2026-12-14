@@ -65,10 +65,10 @@ describe("a stage's end beside the machine's other work", () => {
       await untilTrue(() => holders().held >= 7);
       const run = new DryRun({ name: "a stage end beside a busy job", stops: [], verdicts: {}, work: {} });
       made.push(run);
-      // Its tests ask for all eight workers and take 3 s on them, eight times that on one: within a budget of 8 s only
-      // when the lock gives them what they ask for.
+      // Its tests ask for all eight workers and take 5 s on them, eight times that on one: within a budget of 8 s
+      // (stretched at most four times for a thin grant) only when the lock gives them what they ask for.
       run.lanes.config({ loops: loops(8) });
-      run.lanes.loop("slots 8 3000");
+      run.lanes.loop("slots 8 5000");
       const fails: string[] = [];
       await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "merge").some((r) => r.stage === "T1") || t1Rounds(run).length > 0);
       expect(fails).toEqual([]);
