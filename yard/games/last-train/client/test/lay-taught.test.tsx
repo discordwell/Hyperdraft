@@ -1,0 +1,86 @@
+// The fight teaches its own gesture (early slice, verifier r1): finding 2, a new player could not find how to lay a card
+// (a card with one play played at a press, its tooltip said only "Play Headbutt on Yard Bull", a flatcar had no
+// tooltip, and the card's words said "Couple:" with nothing saying how); finding 3, Open Her Up's "Highball now: the
+// whole train runs again" ran no car when played before the cards laid that turn had coupled, and nothing said so;
+// finding 5, a day with one way on goes straight into its fight, the chart unseen, and the fight said nothing of where
+// the player was.
+// From yard/:
+//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/lay-taught.test.tsx --maxWorkers 2
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { playLine, playsHighball, whereTip } from "../fight.tsx";
+import type { Shape } from "../shape.tsx";
+import { KEYWORDS } from "../words.tsx";
+import client from "../index.tsx";
+
+/** A scripted frame loaded as the graphics loop loads it, and its page's markup at 1440 by 900. */
+export function drawn(id: string): string {
+  const f = client.frames.scripted().find((x) => x.id === id);
+  if (f === undefined) throw new Error(`no scripted frame ${id}`);
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(f.save as Shape["state"]);
+  store.settleNow();
+  client.frames.place(f.tags, (i) => store.send(i));
+  store.settleNow();
+  const b = boxFor({ w: 1440, h: 900 });
+  if (!b.ok) throw new Error("1440 by 900 is a size of the grid");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+describe("the first fight teaches how a card is laid", () => {
+  const m = drawn("fight");
+
+  it("says on each hand card that a press plays it and a drag onto a free flatcar lays it", () => {
+    const tips = [...m.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-action-key/g)].map((x) => unescape(x[2]!));
+    const hand = tips.filter((t) => t.startsWith("Press it to play it"));
+    expect(hand.length).toBeGreaterThan(0);
+    for (const t of hand) expect(t).toContain("drag it onto a free flatcar");
+  });
+
+  it("gives each free flatcar a tooltip that says how a card gets there", () => {
+    const free = [...m.matchAll(/<span[^>]*data-tip="(Flatcar \d+: free)" data-tip-line="([^"]*)"[^>]*data-free-flatcar="\d+"/g)];
+    expect(free.length).toBeGreaterThan(0);
+    for (const x of free) expect(unescape(x[2]!)).toContain("Drag a card from your hand onto it");
+  });
+
+  it("says in the Couple keyword's tooltip how a card is coupled", () => {
+    expect(KEYWORDS["couple"]).toMatch(/^Drag the card onto a free flatcar/);
+    expect(KEYWORDS["flatcar"]).toContain("Drag a card");
+  });
+});
+
+describe("a highball played from the hand", () => {
+  it("is Open Her Up's play, at both tiers, and no starter's", () => {
+    expect(playsHighball("open_her_up", 0)).toBe(true);
+    expect(playsHighball("open_her_up", 1)).toBe(true);
+    expect(playsHighball("headbutt", 0)).toBe(false);
+  });
+
+  it("says how many cars it runs now, and that cards laid this turn couple after it", () => {
+    expect(playLine({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
+    expect(playLine({ target: null, lays: 0, highball: true, coupled: 2 })).toContain("Its highball runs the 2 cars coupled now.");
+    expect(playLine({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Press it to play it at Yard Bull. Or drag it onto a free flatcar: it couples on when you end the turn and fires by itself every turn.");
+  });
+});
+
+describe("the fight says where it is on the line", () => {
+  it("draws the day of the act on its run bar, its place and today's fight behind a hover", () => {
+    const m = drawn("fight");
+    const day = /aria-label="Day (\d+) of (\d+)"/.exec(m);
+    expect(day).not.toBeNull();
+    const tip = whereTip(1, Number(day![1]), "Yard Bull");
+    expect(m).toContain(`data-tip="${tip.title}"`);
+    expect(tip.line).toMatch(/^Today: Yard Bull\./);
+  });
+});

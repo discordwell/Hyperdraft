@@ -129,9 +129,27 @@ export type Local = {
   /** The pictures of the seam the last step played that the player has gone on from (views `over`). */
   readonly seamAt: number;
   readonly taken: readonly Taken[];
+  /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
+  readonly won?: Won;
+  /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
+  readonly lost?: readonly Lost[];
 };
 
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "seam" };
+/**
+ * A car the last step took off the train: its flatcar, its card, how (knocked loose by a hit past Block, pulled off,
+ * hooked off the back) and the foe whose act did it (null: none, a card's own act). From the step's log (the train's
+ * `loose`, `pull` and `hook`, in a foe's `enemyAct` block, whose label is the foe's name).
+ */
+export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | "pull" | "hook"; readonly by: string | null };
+
+/**
+ * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`, the
+ * train's `pickUp`): the fight's name, the scrip, the health healed, and the flatcars a Pick-up leaves the train with
+ * (0: the riders paid their fare, the train at its most; null: no Pick-up).
+ */
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly pickUp: number | null };
+
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "seam" } | { readonly t: "won"; readonly won: Won };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -142,6 +160,8 @@ export type Model = {
   readonly rest: { readonly heal: number } | null;
   readonly seamAt: number;
   readonly taken: readonly Taken[];
+  readonly won?: Won;
+  readonly lost?: readonly Lost[];
   readonly shell: ShellState;
 };
 

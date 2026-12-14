@@ -29,15 +29,20 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { wordsOf } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
 import { aspectOf } from "./art.tsx";
-import type { Shape } from "./shape.tsx";
+import { SLOT } from "./layout.tsx";
+import type { Lost, Shape } from "./shape.tsx";
 import { CONTROL, VALUE, ZONE, faceOf, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
 import { dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, heroPlate, laysOf, layoutOfModel, playsOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
-const CARD = { w: 120, h: 170 } as const;
+/** A hand card's whole face, as its peek draws it: the hand slot's size. */
+const CARD = { w: SLOT.w, h: SLOT.h } as const;
 
 /**
  * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each
@@ -128,6 +133,87 @@ function aimLine(plays: number, lays: number, aimed: boolean): string {
   return plays > 0 ? (lays > 0 ? "Pick it up, then pick a foe or a flatcar. Or drag it there." : "Pick it up, then pick a foe. Or drag it there.") : "Lay it on a flatcar: drag it there, or pick it up and pick the flatcar.";
 }
 
+const W = wordsOf(game);
+/** The run's money, in the game's word (scrip). */
+const MONEY = W.money ?? "gold";
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+/** The days of an act: its last is the boss's. */
+const DAYS = game.content.economy.daysPerAct;
+
+/**
+ * Where the fight stands on the line, behind the run bar's day: the act's place, the day, today's fight. Regression
+ * (early slice, verifier r1 finding 5): a day with one way on goes straight into its fight (core days.ts `goStraightOn`),
+ * so the chart is never shown that day, and nothing on the fight said where the player was.
+ */
+export function whereTip(act: number, day: number, fight: string): { readonly title: string; readonly line: string } {
+  const place = game.content.acts[act - 1]?.name ?? "";
+  return { title: `Day ${day} of ${DAYS}${place === "" ? "" : `, ${place}`}`, line: `Today: ${fight}. The act ends on day ${DAYS}; a day with one way on runs straight into its fight.` };
+}
+
+/** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */
+export function playsHighball(card: string, tier: number): boolean {
+  const kind = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[card];
+  const face = kind?.played[Math.min(tier, kind.played.length - 1)] ?? [];
+  return face.some((a) => a.do === "highball");
+}
+
+/**
+ * What a hand card with one play says when pointed at: a press plays it (at its foe), and a drag onto a free flatcar
+ * lays it. A highball from the hand says how many cars it runs now. Regressions (early slice, verifier r1): finding 2,
+ * the tooltip said only "Play Headbutt on Yard Bull" and nothing on the screen said how a card is laid; finding 3, Open
+ * Her Up played with two cards laid that turn ran no car (they couple at the whistle, after it), and nothing said so.
+ */
+export function playLine(p: { readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number }): string {
+  const play = `Press it to play it${p.target === null ? "" : ` at ${p.target}`}.`;
+  const lay = p.lays > 0 ? " Or drag it onto a free flatcar: it couples on when you end the turn and fires by itself every turn." : "";
+  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now`;
+  const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
+  return `${play}${lay}${highball}`;
+}
+
+/** A hand card with one play: a press plays it, its tooltip says that and how it is laid. */
+function PlayButton(props: { readonly name: string; readonly line: string; readonly actionKey: ActionKey; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.name, line: props.line });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} style={props.style} attrs={props.attrs}>
+      {props.children}
+    </ActionButton>
+  );
+}
+
+/**
+ * A free flatcar: what it is for when pointed at, and ringed while a card that can be laid there is pointed at in the
+ * hand (early slice, verifier r1 finding 2: a flatcar had no tooltip, and with one foe a card's flatcars were never shown).
+ */
+function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly lit: boolean }) {
+  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: "Drag a card from your hand onto it. The card couples on when you end the turn and fires by itself every turn, from the engine back." }, { focusable: false });
+  return <span {...tip} data-free-flatcar={props.flatcar} data-lit={props.lit ? "true" : undefined} style={{ ...at(props.rect), borderRadius: 4, border: props.lit ? "2px dashed var(--game-ring)" : "2px solid transparent", boxShadow: props.lit ? "0 0 8px var(--game-ring)" : undefined }} />;
+}
+
+/** What a car taken off says: how it went, by whom, and where its card is now. */
+export function lostLine(l: Lost, card: string): { readonly title: string; readonly line: string } {
+  const who = l.by ?? "";
+  const how = l.how === "hook" ? `${who === "" ? "Hooked" : `${who} hooked it`} off the back of the train. ${card} rides with the hook until it falls.` : l.how === "pull" ? `${who === "" ? "Pulled" : `${who} pulled it`} off the train. ${card} went to your discard pile.` : `${who === "" ? "Knocked" : `${who} knocked it`} loose: a hit got past your Block. ${card} went to your discard pile.`;
+  return { title: `Flatcar ${l.flatcar}: car lost`, line: how };
+}
+
+/** The glyph a car taken off is marked with: the hook, the pull, or the blow that knocked it loose. */
+const LOST_GLYPH: Readonly<Record<Lost["how"], string>> = { hook: "hook", pull: "pull", loose: "hit" };
+
+/**
+ * A car the last step took off, marked on its empty flatcar until the next step: the glyph of how it went, the words
+ * behind a hover. Regression (early slice, verifier r1 finding 7): the Brand Inspector's car and the Hangman's hooked
+ * car went with no cause on the screen.
+ */
+function LostCar(props: { readonly lost: Lost; readonly card: string; readonly rect: Rect }) {
+  const tip = useTip(lostLine(props.lost, props.card), { focusable: false });
+  return (
+    <span {...tip} data-lost-car={props.lost.flatcar} role="img" aria-label={`Flatcar ${props.lost.flatcar}: car lost`} style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "grid", placeItems: "center", borderRadius: 4, background: "var(--plate)", border: "2px dashed var(--line)", opacity: 0.9 }}>
+      <Glyph name={LOST_GLYPH[props.lost.how]} size={Math.max(16, Math.round(props.rect.h * 0.6))} />
+    </span>
+  );
+}
+
 /** A card picked up by a press and then played on its foe or laid on its flatcar, with the tooltip that says so. */
 function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly lays: number; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const tip = useTip({ title: props.card.name, line: aimLine(props.plays, props.lays, props.aimed) });
@@ -188,9 +274,10 @@ function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; r
 }
 
 /** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. */
-function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect }) {
+function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly boarder: string | null }) {
   const { f, card } = props;
-  const line = card.line === "" ? `Coupled on flatcar ${f.flatcar}.` : `Flatcar ${f.flatcar}. ${card.line}`;
+  const on = props.boarder === null ? "" : ` ${props.boarder} stands on it: a hit on this car that gets past your Block knocks it loose.`;
+  const line = `${card.line === "" ? `Coupled on flatcar ${f.flatcar}.` : `Flatcar ${f.flatcar}. ${card.line}`}${on}`;
   const tip = useTip({ title: card.name, line: f.next ? `${line} It fires next.` : line }, { focusable: false });
   return (
     <span {...tip} style={{ ...at(props.rect), zIndex: "var(--z-live)" }}>
@@ -318,11 +405,23 @@ export function Fight(props: Props) {
   const drops = dropsOf(l);
   const energy = v === null || v.turn === 0 || fight === null ? null : Math.max(0, v.energy - fight.reserved);
   const aimedName = aim === null ? "" : (held.hand.find((h) => h.uid === aim)?.name ?? "the card");
+  const coupledNow = cars.filter((f) => f.coupled !== null).length;
+  // Who stands on which car, and the cars the last step took off.
+  const boarders = new Map(l.foes.flatMap((f) => (f.place.at === "aboard" ? [[f.place.flatcar, foes.get(f.uid)?.name ?? "A foe"] as const] : [])));
+  const lostNow = new Map((m.lost ?? []).map((x) => [x.flatcar, x]));
+  const cardName = (uid: number | null): string => (uid === null ? "Its card" : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "Its card"));
+  // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
+  const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar) }}
-        left={<BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at the Cash Cow between fights." }} />}
+        left={
+          <>
+            <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${cap(MONEY)} ${run.gold}`} tip={{ title: `${run.gold} ${MONEY}`, line: "Spent at the Cash Cow between fights." }} />
+            <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />
+          </>
+        }
         right={
           <>
             <BarItem glyph="deck" n={run.deck.length} valueOf={VALUE.deck} label={`Deck ${run.deck.length}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
@@ -355,7 +454,9 @@ export function Fight(props: Props) {
         const over = f.coupled !== null && f.marked !== null ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - 4) } : spot.chip;
         return (
           <div key={f.flatcar}>
-            {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} />}
+            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={spot.drop} lit={pointed.has(f.flatcar)} />}
+            {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} boarder={boarders.get(f.flatcar) ?? null} />}
+            {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={over} />}
           </div>
         );
@@ -393,9 +494,15 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : plays.length === 1 ? (
-                <ActionButton actionKey={plays[0]!.key} style={style} attrs={fan}>
+                <PlayButton
+                  name={h.name}
+                  line={playLine({ target: plays[0]!.target === null ? null : (foes.get(plays[0]!.target)?.name ?? null), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow })}
+                  actionKey={plays[0]!.key}
+                  style={style}
+                  attrs={fan}
+                >
                   {face}
-                </ActionButton>
+                </PlayButton>
               ) : (
                 <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}

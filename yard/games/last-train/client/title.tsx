@@ -16,8 +16,11 @@
 // line. No other words.
 
 import type { ReactNode } from "react";
-import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import { useState } from "react";
+import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { HARD_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
+import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -89,15 +92,7 @@ export function Title(props: ViewProps<Shape>) {
   const L = titleLayout(W, H);
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <Abs at={{ x: 0, y: 0, w: W, h: H }}>
-        <Art artKey={TITLE_PLACE} w={W} h={H} fit="cover" style={{ objectPosition: "50% 0%" }} />
-      </Abs>
-      <Abs at={L.engine}>
-        <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
-      </Abs>
-      <h1 data-logo="title" style={{ position: "absolute", left: L.logo.x, top: L.logo.y, width: L.logo.w, height: L.logo.h, margin: 0 }}>
-        <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={words.title} fit="contain" />
-      </h1>
+      <Poster W={W} H={H} alt={words.title} />
       {/* The timetable board: a flat plum panel on the open ground, the line and the controls on it (packet section 5). */}
       <div data-region="title-board" className="col plate" style={{ position: "absolute", left: L.board.x, top: L.board.y, width: L.board.w, alignItems: "stretch", gap: 10, padding: "14px 24px 18px", borderRadius: "var(--radius)", textAlign: "center" }}>
         {TITLE_LINE !== "" && (
@@ -127,8 +122,96 @@ export function Title(props: ViewProps<Shape>) {
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The poster behind the title and the new-run page: the place, the engine on the line and the logo, its marks at the foot. */
+function Poster(props: { readonly W: number; readonly H: number; readonly alt: string }) {
+  const L = titleLayout(props.W, props.H);
+  return (
+    <>
+      <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
+        <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
+      </Abs>
+      <Abs at={L.engine}>
+        <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
+      </Abs>
+      <h1 data-logo="title" style={{ position: "absolute", left: L.logo.x, top: L.logo.y, width: L.logo.w, height: L.logo.h, margin: 0 }}>
+        <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
+      </h1>
       <Mark artKey={LOGO.railway} alt="CowTrain" tip={MARK_TIPS.railway} at={L.marks.railway} name="cowtrain" />
       <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} at={L.marks.authority} name="cowtrans" />
+    </>
+  );
+}
+
+/** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
+const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
+  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+  { v: "hard", label: "HARD", title: "Hard", line: hard },
+];
+
+function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
+  const tip = useTip({ title: props.d.title, line: props.d.line });
+  return (
+    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
+      {props.d.label}
+    </button>
+  );
+}
+
+/**
+ * The new-run page (game.ts `Views.newRun`), on the title's poster: the logo over the line, and on the timetable board
+ * the difficulty, the tunings while the game is in tuning, the notices and BACK and START, as the shell's own page
+ * (app/NewRun.tsx) offers them. Regression (early slice, verifier r1 finding 6): the shell's page drew "LAST TRAIN" in
+ * plain letters on a flat ground, the one page between the poster and the run with no logo and no picture.
+ */
+export function NewRunPage(props: ViewProps<Shape>) {
+  const { w: W, h: H } = props.box.size;
+  const store = useStore();
+  const variants = store.game.engine.variants;
+  const save = props.model.shell.save;
+  const [difficulty, setDifficulty] = useState<Difficulty>("regular");
+  const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
+  const L = titleLayout(W, H);
+  return (
+    <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      <Poster W={W} H={H} alt={store.game.words.title} />
+      <div data-region="title-board" className="col plate" style={{ position: "absolute", left: L.board.x, top: L.board.y, width: L.board.w, alignItems: "center", gap: 12, padding: "16px 24px 18px", borderRadius: "var(--radius)", textAlign: "center" }}>
+        <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
+          {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
+            <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
+          ))}
+        </div>
+        {store.inTuning && variants.length > 1 && (
+          <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
+            {variants.map((v) => (
+              <TipButton key={v.name} words={{ title: v.title, line: "Play the game as it is tuned this way." }} role="radio" aria-checked={variant === v.name} data-selected={variant === v.name ? "true" : undefined} data-setting={`variant-${v.name}`} onClick={() => setVariant(v.name)}>
+                {v.title.toUpperCase()}
+              </TipButton>
+            ))}
+          </div>
+        )}
+        {store.recordNotice && (
+          <p className="small" data-region="record-notice" style={{ margin: 0 }}>
+            {RECORD_NOTICE}
+          </p>
+        )}
+        {save.kind === "ok" && (
+          <p className="small" data-region="replaces-save" style={{ margin: 0 }}>
+            Starting a new run gives up the run you have saved.
+          </p>
+        )}
+        <div className="row" style={{ gap: 10 }}>
+          <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
+            BACK
+          </TipButton>
+          <TipButton words={{ title: "Start", line: `Begin the run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => props.send({ kind: "newRun", difficulty, variant })}>
+            START
+          </TipButton>
+        </div>
+      </div>
     </div>
   );
 }

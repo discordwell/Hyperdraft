@@ -9,10 +9,12 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
 import type { Shape } from "./shape.tsx";
-import { Title } from "./title.tsx";
+import { NewRunPage, Title } from "./title.tsx";
 
 export const views: Views<Shape> = {
   title: Title,
+  // The new-run page on the title's poster (early slice, verifier r1 finding 6).
+  newRun: NewRunPage,
   run: RunPage,
   layer: layerOf,
   fight: Fight,

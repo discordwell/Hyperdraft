@@ -4,9 +4,10 @@
 // the act seam the last step played; and the ways taken on the board, which the chart draws as the stops passed and a
 // reload keeps. A step clears the pick and the seam gone through; a pick whose card left the hand goes; Escape lets go.
 
-import type { Action } from "../../../packages/core/src/index.ts";
-import type { Slice } from "../../../packages/shell/src/game.ts";
-import type { Local, Shape, Taken } from "./shape.tsx";
+import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
+import { TRAIN } from "../mechanics/types.ts";
+import type { Local, Lost, LtEvent, Shape, Taken, Won } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0, taken: [] };
 
@@ -27,9 +28,64 @@ function readTaken(raw: unknown): Local | null {
   return { ...NONE, taken };
 }
 
+/** Every event of a log, blocks opened, in order. */
+function events(log: Log<LtEvent>): LtEvent[] {
+  const out: LtEvent[] = [];
+  const walk = (xs: readonly LogEntry<LtEvent>[]): void => {
+    for (const x of xs) if ("children" in x) walk(x.children);
+    else out.push(x);
+  };
+  walk(log);
+  return out;
+}
+
+/**
+ * What the step paid for the fight it won (early slice, verifier r1 finding 6: the reward's page said nothing of the
+ * scrip, the healing or the flatcar the fight had paid): read from its log after the fight's `encounterEnded`; null for
+ * a step that won no fight.
+ */
+export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>): Won | null {
+  if (before.inner.screen.view !== "encounter" || after.inner.screen.view !== "reward") return null;
+  const all = events(shown);
+  const end = all.findIndex((e) => e.e === "encounterEnded" && (e as Extract<GameEvent, { e: "encounterEnded" }>).result === "victory");
+  if (end < 0) return null;
+  let gold = 0;
+  let heal = 0;
+  let pickUp: number | null = null;
+  for (const e of all.slice(end + 1)) {
+    if (e.e === "gold") gold += (e as Extract<GameEvent, { e: "gold" }>).delta;
+    else if (e.e === "hp") {
+      const h = e as Extract<GameEvent, { e: "hp" }>;
+      if (h.unit.unit === "player" && h.cause === "heal") heal += h.delta;
+    } else if (e.e === "mech" && (e as { by?: string }).by === TRAIN && (e as { ev?: string }).ev === "pickUp") pickUp = (e as { n: number }).n;
+  }
+  return { fight: before.inner.screen.case.name, gold, heal, pickUp };
+}
+
+/**
+ * The cars a step took off the train, with the foe that did it (early slice, verifier r1 finding 7: a boarded or hooked
+ * car went with no cause on screen, only in the screen reader's log).
+ */
+export function lostBy(shown: Log<LtEvent>): Lost[] {
+  const out: Lost[] = [];
+  const walk = (xs: readonly LogEntry<LtEvent>[], by: string | null): void => {
+    for (const x of xs) {
+      if ("children" in x) {
+        walk(x.children, x.block === "enemyAct" ? x.label : by);
+        continue;
+      }
+      const e = x as { e: string; by?: string; ev?: string; about?: { block?: number; card?: number } };
+      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "pull" && e.ev !== "hook") || e.about?.block === undefined) continue;
+      out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev, by });
+    }
+  };
+  walk(shown, null);
+  return out;
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -40,6 +96,8 @@ export const slice: Slice<Shape> = {
         return { ...local, rest: { heal: msg.heal } };
       case "seam":
         return { ...local, seamAt: local.seamAt + 1 };
+      case "won":
+        return { ...local, won: msg.won };
     }
   },
   // A way taken on the board is kept for the chart; a water stop opens its page with what it healed; the seam the step
@@ -49,9 +107,20 @@ export const slice: Slice<Shape> = {
     const a = step.action.t === "inner" ? step.action.action : null;
     const took = a !== null && before.screen.view === "board" && BOARD.has(a.t) ? [{ act: before.run.act as number, day: before.run.day, action: a }] : [];
     const healed = a !== null && a.t === "offDuty" && a.what === "rest" ? step.after.inner.run.hp - before.run.hp : null;
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, taken: [...local.taken, ...took] };
+    const won = wonBy(step.before, step.after, step.shown);
+    const lost = step.after.inner.screen.view === "encounter" ? lostBy(step.shown) : [];
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, taken: [...local.taken, ...took], ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }) };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === local.aim) ? local : { ...local, aim: null }),
   cancel,
   kept: { write: (local) => ({ taken: local.taken }), read: readTaken },
 };
+
+/** A fight's pay as a frame's tag (`won:<scrip>:<healed>:<flatcars or ->:<the fight>`), which `frames.place` opens. */
+export const wonTag = (w: Won): string => `won:${w.gold}:${w.heal}:${w.pickUp ?? "-"}:${encodeURIComponent(w.fight)}`;
+
+/** A `won` tag's value read back, or null. */
+export function wonOfTag(v: string | undefined): Won | null {
+  const m = v === undefined ? null : /^(-?\d+):(-?\d+):(-|\d+):(.*)$/.exec(v);
+  return m === null ? null : { gold: Number(m[1]), heal: Number(m[2]), pickUp: m[3] === "-" ? null : Number(m[3]), fight: decodeURIComponent(m[4]!) };
+}

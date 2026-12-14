@@ -13,7 +13,7 @@
 
 import type { Action, CaseDef, EndingPanel, EventBlock, Game, GameState, LegalAction, LogEntry, PartView } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, createLog, encSim, enemyId, gameForRun, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
+import type { FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -23,7 +23,8 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
 import { INTRO } from "./intro.ts";
-import type { Lay, LtState, Shape } from "./shape.tsx";
+import type { Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
+import { wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { FIG, VALUE, ZONE } from "./shape.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -377,6 +378,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
 
   // The walk: the whole line, Daisy tough.
   let s = withHealth(first, TOUGH, TOUGH);
+  // What the last fight won paid, for the reward's page (`won:` tag; the page's heading and haul).
+  let won: Won | null = null;
   for (let i = 0; i < 2000 && s.screen.screen !== "over"; i++) {
     const o = observe(g, s);
     const sc = o.screen;
@@ -409,6 +412,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       };
       const r = policyStep(g, s, 1, look);
       if (r === null) break;
+      won = wonBy({ inner: o } as LtObs, { inner: observe(g, r.s) } as LtObs, r.events as Log<LtEvent>);
       s = seamFrames(r, s);
       continue;
     }
@@ -429,7 +433,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push(id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`] : []);
       }
     } else if (sc.view === "reward" && sc.choice.choice === "card") {
-      push("reward", lt(own(s)));
+      push("reward", lt(own(s)), won === null ? [] : [wonTag(won)]);
     } else if (sc.view === "reward") {
       // A fitting offered (a hard fight's, a boss's), and the page the run goes on to once one is taken.
       if (!has("reward-relic")) {
@@ -525,5 +529,7 @@ export const frames: FrameSource<Shape> = {
     for (let k = Number(tagValue(tags, "seam") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "seam" } });
     const aim = tagValue(tags, "aim");
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });
+    const won = wonOfTag(tagValue(tags, "won"));
+    if (won !== null) send({ kind: "local", msg: { t: "won", won } });
   },
 };

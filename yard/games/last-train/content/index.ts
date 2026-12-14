@@ -35,7 +35,7 @@ export const EAR_TAG: JunkCardDef = {
   name: "Ear Tag",
   rarity: "special",
   leaves: "never",
-  says: "Your lot number from the yards. It takes a place in your hand.",
+  says: "Your lot number from the yards.",
 };
 
 const CARDS: readonly CardDef[] = [...CARD_DEFS, EAR_TAG];
@@ -150,7 +150,9 @@ const words: Partial<Words> = {
   money: "scrip",
   relic: "fitting",
   junkRefused: "it can't be played",
-  hardJunk: "Hard puts it in your deck, and nothing takes it out.",
+  // Early slice, verifier r1 finding 9: "Hard puts it in your deck, and nothing takes it out" read as the workshop's
+  // words, and the card's five lines stood at the face's least size.
+  hardJunk: "Hard's price: it can't be played, and it never leaves your deck.",
   toldBy: "hero",
   statusCounts: { [STRENGTH]: "adds" },
   // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before

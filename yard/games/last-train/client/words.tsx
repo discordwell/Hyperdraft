@@ -20,8 +20,9 @@ export const KEYWORDS: Readonly<Record<string, string>> = {
   Drag: "Laid on the train by trouble ahead. The cars at the back, as many as the Drag, sit out each pass.",
   Cinder: cinderWords(),
   Strength: "Each of its hits lands harder by this much. It never wears off.",
-  flatcar: "A place on the train for a card. Lay a card on a free flatcar and it couples on at the whistle.",
-  couple: "A card coupled on a flatcar rides as a car for the rest of the fight and fires by itself each pass, from the engine back to the caboose.",
+  // Early slice, verifier r1 finding 2: the words said what coupling does and never how a card is coupled.
+  flatcar: "A place on the train for a card. Drag a card from your hand onto a free flatcar, and it couples on when you end the turn.",
+  couple: "Drag the card onto a free flatcar instead of playing it. It couples on when you end the turn, rides as a car for the rest of the fight and fires by itself each pass, from the engine back to the caboose.",
   highball: rule("train.highball"),
   whistle: rule("train.whistle"),
 };

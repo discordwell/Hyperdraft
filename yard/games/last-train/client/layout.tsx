@@ -65,9 +65,20 @@ export const DROP_UNDER = 8;
 /** The band's columns: the counters at the left, the hand's row, UNDO, HIGHBALL and END TURN at the right. */
 export const HAND_X = 150;
 export const END_COLUMN = 236;
-/** The slots the hand's row always shows, and a slot's size: a card's (the client template's). */
+/** The slots the hand's row always shows. */
 export const SLOTS = 5;
-export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/**
+ * A hand card's size: the tallest the band's 214 px holds, and the widest that keeps the shell's narrow face (under 136,
+ * its thinner frame and smaller cost disc), so a card's text keeps at least three quarters of its picture (faces.ts).
+ * Regression (early slice, verifier r1 finding 1): at the template's 120 by 170, seventeen of Last Train's thirty-two
+ * cards, whose faces say a Play and a Couple, cut their picture to a strip or to nothing (Steam Hammer, Bellows,
+ * Scalding Jet, Open Her Up, Cinder). At 134 by 196 one face keeps half its picture (Firebox Blast+, its title on two
+ * lines) and every other three quarters or more.
+ */
+export const SLOT = { w: 134, h: 196, gap: 10 } as const;
+/** The hand's row: its top under the band's edge, room under it for a picked card's outline. */
+const HAND_TOP = 8;
+const HAND_H = 200;
 
 const enemies = game.content.enemies as Readonly<Record<string, { readonly role?: string } | undefined>>;
 /** Whether a foe kind is a boss: it stands 1.12 times a foe's height. */
@@ -179,20 +190,21 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const plateWish = (centre: number, w: number) => ({ centre, w: Math.max(PLATE.least, Math.min(PLATE.w, w)) });
   const carCentre = (n: number): number => carSpots[n - 1]!.spot.feet.x;
   const rowFoes = foes.filter((f) => f.place.at !== "alongside");
+  // A boarder's plate and its car's chip share the car's length where they can, so the chip stands under its own car.
+  // Regression (early slice, verifier r1 finding 7): the plate took the car's whole length, which pushed the chip of car
+  // 1 out under the tender, beside Daisy's plate, where it read as hers.
+  const boarderW = plateWish(0, Cl - chipW - PLATE_GAP).w;
   const row = spread(
     [
       plateWish(engine.feet.x, El * 0.8),
       ...rowFoes.map((f) => {
         const p = f.place;
         // A boarder's plate beside its car's chip, the two together under the car.
-        if (p.at === "aboard") {
-          const w = plateWish(0, Cl).w;
-          return { centre: carCentre(p.flatcar) + (chipW + PLATE_GAP) / 2, w };
-        }
+        if (p.at === "aboard") return { centre: carCentre(p.flatcar) + (chipW + PLATE_GAP) / 2, w: boarderW };
         const i = ahead.indexOf(f);
         return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!);
       }),
-      ...boardedCars.map((n) => ({ centre: carCentre(n) - (plateWish(0, Cl).w + PLATE_GAP) / 2, w: chipW })),
+      ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
     EDGE,
     W - EDGE,
@@ -252,7 +264,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     }
     return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: trainTop, w: Cl + gap, h: rail + DROP_UNDER - trainTop }, chip };
   });
-  const hand: Rect = { x: HAND_X, y: bandTop + 18, w: W - HAND_X - END_COLUMN, h: 186 };
+  const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - END_COLUMN, h: HAND_H };
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };
   const dragAt: Point = { x: caboose.feet.x, y: caboose.box.y + caboose.box.h / 2 };
   return {

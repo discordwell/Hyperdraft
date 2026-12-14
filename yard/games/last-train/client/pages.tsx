@@ -15,7 +15,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -25,8 +25,11 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, BerthRow, Chart, TrainBar, bible, wayOf } from "./chart.tsx";
-import type { LtObs, Model, Shape } from "./shape.tsx";
+import { backdropOf } from "./scene.tsx";
+import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "./shape.tsx";
+import { DRAWER_GAP, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
+import { SLOT } from "./layout.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -159,6 +162,38 @@ function berthHeight(box: DesignBox, n: number): number {
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
 
+/** One thing a fight paid: its glyph and its number, what it is behind a hover. */
+function Paid(props: { readonly glyph: string; readonly n: string; readonly tip: TipWords }) {
+  const tip = useTip(props.tip);
+  return (
+    <span {...tip} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+      <Glyph name={props.glyph} size={26} />
+      <span>{props.n}</span>
+    </span>
+  );
+}
+
+/**
+ * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed, a Pick-up's flatcar), each a
+ * glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
+ * the fight had paid.
+ */
+function Haul(props: { readonly won: Won }) {
+  const w = props.won;
+  return (
+    <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
+        {w.fight}: beaten
+      </h2>
+      <div className="row" style={{ gap: 28, alignItems: "center" }}>
+        {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `+${w.gold} ${MONEY}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
+        {w.heal > 0 && <Paid glyph="health" n={`+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: "Daisy's health, back after the fight." }} />}
+        {w.pickUp !== null && (w.pickUp > 0 ? <Paid glyph="flatcar" n={`${w.pickUp}`} tip={{ title: `A flatcar picked up: ${w.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in scrip." }} />)}
+      </div>
+    </div>
+  );
+}
+
 /** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
 export function Reward(props: Props) {
   const m = props.model;
@@ -170,9 +205,11 @@ export function Reward(props: Props) {
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m, o);
   const room = berthHeight(props.box, berth.length);
+  const won = m.won ?? null;
   return (
     <>
     <Page {...props} region="reward" style={{ bottom: room }}>
+      {won !== null && <Haul won={won} />}
       {choice.choice === "card" ? (
         <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
           {choice.options.map((f, i) => (
@@ -230,8 +267,6 @@ export function Rest(props: Props) {
 
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
-const SHOP_CARD = { w: 128, h: 180 } as const;
-const SHOP_RELIC = 170;
 const SHOP_GAP = 14;
 
 /** The Cash Cow's handcar: her cards and fittings at her prices, a card taken off Daisy's hands, and her line for the act. */
@@ -255,7 +290,7 @@ export function Shop(props: Props) {
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
   // Her line's captions, her crate with its prices, the removal's price, and LEAVE in the corner below the deck.
   const above = BAR_H + said.length * 38 + card.h + 40 + 44;
-  const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - above - 76), { w: 120, h: 170 });
+  const deckSize = fitCards(o.run.deck.length, props.box.size.w - 64, Math.max(90, props.box.size.h - above - 76), SLOT);
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
       <Lines lines={said} />
@@ -318,9 +353,13 @@ function SoldSlot(props: { readonly w: number; readonly h: number }) {
   return <span {...tip} role="img" aria-label="Sold" style={{ display: "block", width: props.w, height: props.h, borderRadius: 8, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
 
-/** A fitting Daisy can't pay for: drawn dim, no control. */
+/**
+ * A fitting Daisy can't pay for: drawn dim, no control, with what it does as a fitting she can buy says it, and in its
+ * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
+ * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
+ */
 function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number }) {
-  const tip = useTip(props.why);
+  const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
     <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, padding: 12, opacity: 0.45, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
       <span style={{ width: 80, height: 80 }}>
@@ -329,13 +368,23 @@ function RelicDim(props: { readonly relic: string; readonly name: string; readon
       <span className="display" style={{ fontSize: "var(--fs-md)", textAlign: "center" }}>
         {props.name}
       </span>
+      <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, textAlign: "center" }}>
+        <RulesText text={props.text} size={13} tips={false} />
+      </span>
     </span>
   );
 }
 
 // ---- the engine shed ---------------------------------------------------------------------------------------------------
 
-/** The engine shed: each card of the deck that can go a tier up, drawn as it will be; DONE leaves. */
+/** Between a card as it is and as the shed leaves it: the arrow's width. */
+const SHED_ARROW = 30;
+
+/**
+ * The engine shed: each card of the deck that can go a tier up, as it is and, beside it, as it will be (the control
+ * that works on it); DONE leaves. Regression (early slice, verifier r1 finding 6): the page had no heading and drew only
+ * the upgraded faces, so what a tier changes could not be read.
+ */
 export function Shed(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -343,13 +392,29 @@ export function Shed(props: Props) {
   const ups = o.screen.upgrades;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
   const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
-  const size = fitCards(ups.length, props.box.size.w - 64, props.box.size.h - BAR_H - 120, CARD);
+  // A pair a place of the grid: the card now, the arrow, the card worked on.
+  const pair = fitCards(ups.length, props.box.size.w - 64, props.box.size.h - BAR_H - 170, { w: 2 * SLOT.w + SHED_ARROW, h: SLOT.h }, 24);
+  const card = { w: Math.floor((pair.w - SHED_ARROW) / 2), h: pair.h };
+  const now = (uid: number) => o.run.deck.find((d) => (d.uid as unknown as number) === uid);
   return (
     <Page {...props} region="shed">
-      <div data-zone={ZONE.shed} style={rowsOf(size)}>
-        {ups.map((c) => (
-          <OfferedCard key={c.uid} face={c} uid={c.uid as unknown as number} actionKey={key(c.uid as unknown as number)} zone={ZONE.shed} w={size.w} h={size.h} tip={{ title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }} why={{ title: c.name, line: "Not now." }} />
-        ))}
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
+        {W.dayOffName.study}
+      </h2>
+      <div data-zone={ZONE.shed} style={rowsOf(pair, 24)}>
+        {ups.map((c, i) => {
+          const was = now(c.uid as unknown as number);
+          // The card as it is, drawn apart (its own uid, no zone): the card itself is the face worked on beside it.
+          return (
+            <div key={c.uid} className="row" style={{ gap: 0, alignItems: "center", flexWrap: "nowrap" }}>
+              {was === undefined ? <span style={{ width: card.w }} /> : <Card face={faceOf(was, 3000 + i)} w={card.w} h={card.h} kindWord={false} style={{ opacity: 0.75 }} />}
+              <span aria-hidden="true" className="display" style={{ width: SHED_ARROW, textAlign: "center", fontSize: "var(--fs-xl)" }}>
+                ›
+              </span>
+              <OfferedCard face={c} uid={c.uid as unknown as number} actionKey={key(c.uid as unknown as number)} zone={ZONE.shed} w={card.w} h={card.h} kindWord={false} tip={{ title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }} why={{ title: c.name, line: "Not now." }} />
+            </div>
+          );
+        })}
       </div>
       {done !== null && (
         <Plain actionKey={done} tip={{ title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` }} moveOn="done">
@@ -385,7 +450,17 @@ export function Ending(props: Props) {
   const title = won ? (story.scenes.find((s) => s.key === "a3-end")?.title ?? "") : "";
   const w = Math.min(720, props.box.size.w - 96);
   const h = Math.round(w / 2);
+  const { w: W, h: H } = props.box.size;
   return (
+    <>
+    {/* The line where the run ended, dimmed under the page (early slice, verifier r1 finding 6: a lost run ended on one
+        figure on a flat ground). */}
+    {!won && o !== undefined && (
+      <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <Art artKey={backdropOf(o.run.act)} w={W} h={H} fit="cover" />
+        <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: 0.55 }} />
+      </div>
+    )}
     <Page {...props} region="ending">
       {won && title !== "" && <h1 style={{ fontSize: "var(--fs-title)" }}>{title}</h1>}
       {won && (
@@ -404,18 +479,20 @@ export function Ending(props: Props) {
         TITLE
       </TipButton>
     </Page>
+    </>
   );
 }
 
 // ---- the deck's drawer -------------------------------------------------------------------------------------------------
 
-/** Every card of the deck, as the hand draws them. */
+/** Every card of the deck, two a row, each large enough to keep its picture beside its words (faces.ts). */
 export function DeckDrawer(props: Props) {
   const o = props.model.obs?.inner;
+  const face = drawerFace(props.box);
   return (
-    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${face.w}px)`, gap: DRAWER_GAP, marginTop: 8 }}>
       {(o?.run.deck ?? []).map((c) => (
-        <Card key={c.uid} face={faceOf(c)} w={104} h={146} zone={ZONE.deck} kindWord={false} />
+        <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
       ))}
     </div>
   );
