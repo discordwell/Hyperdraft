@@ -252,10 +252,11 @@ class CombatManager:
         defending_players = self._get_defending_players()
 
         for defender_id in defending_players:
-            # Get attackers this player needs to block
+            # The attackers this player may block: those attacking them or a
+            # planeswalker they control (CR 506.2, 509.1a).
             relevant_attackers = [
                 a for a in self.combat_state.attackers
-                if a.defending_player_id == defender_id
+                if self._attacks_player_or_their_permanent(a, defender_id)
             ]
 
             if not relevant_attackers:
@@ -292,6 +293,15 @@ class CombatManager:
             await self.priority_system.run_priority_loop()
 
         return events
+
+    def _attacks_player_or_their_permanent(self, attack: AttackDeclaration, player_id: str) -> bool:
+        """Whether ``attack`` is on ``player_id`` or on a permanent they
+        control (a planeswalker): an attack on a planeswalker carries the
+        planeswalker's id as its defender."""
+        if attack.defending_player_id == player_id:
+            return True
+        attacked = self.state.objects.get(attack.defending_player_id)
+        return attacked is not None and attacked.controller == player_id
 
     async def _combat_damage_step(self) -> list[Event]:
         """

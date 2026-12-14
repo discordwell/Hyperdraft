@@ -13,7 +13,7 @@ can stop in a main phase without running a whole turn.
 import pytest
 
 from src.cards import ALL_CARDS
-from src.engine import ActionType, Event, EventType, Game, PlayerAction
+from src.engine import ActionType, AttackDeclaration, BlockDeclaration, Event, EventType, Game, PlayerAction
 from src.engine.activated import register_activated_ability
 from src.engine.queries import has_ability
 from src.engine.turn import Phase, Step
@@ -245,3 +245,28 @@ async def test_sapling_nurserys_indestructible_treefolk_survives_shoot_the_sheri
     assert sheriff.zone == ZoneType.GRAVEYARD
     assert treefolk.zone == ZoneType.BATTLEFIELD
     assert heard == []
+
+
+# Step 3. Blocks against an attack on a planeswalker (CR 506.2, 509.1a).
+
+async def test_an_attack_on_a_planeswalker_asks_its_controller_to_block_and_the_block_saves_its_loyalty():
+    game, a, b = _game()
+    game.turn_manager.turn_state.active_player_id = game.state.active_player = a.id
+    vivien = _put(game, b, ALL_CARDS["Vivien Reid"])
+    vivien.state.counters["loyalty"] = 5
+    attacker = _put(game, a, _definition("Attacker", power=2, toughness=2))
+    wall = _put(game, b, _definition("Wall", power=0, toughness=4))
+    asked = []
+
+    def blocks(player_id, attacks, legal_blockers):
+        asked.append((player_id, [x.attacker_id for x in attacks], list(legal_blockers)))
+        return [BlockDeclaration(blocker_id=wall.id, blocking_attacker_id=attacker.id)]
+
+    game.set_attack_handler(lambda player_id, legal: [
+        AttackDeclaration(attacker.id, vivien.id, is_attacking_planeswalker=True)])
+    game.set_block_handler(blocks)
+    await game.combat_manager.run_combat()
+
+    assert asked == [(b.id, [attacker.id], [wall.id])]
+    assert vivien.state.counters["loyalty"] == 5
+    assert wall.state.damage == 2
