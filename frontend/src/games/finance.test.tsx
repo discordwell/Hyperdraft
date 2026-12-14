@@ -660,16 +660,11 @@ describe('Finance board at rest', () => {
     const count = countWords(container);
     const names = restFixture().gameState.battlefield.map((c) => c.name);
     const tiles: Record<string, number> = {};
-    const tileWords: Record<string, string[]> = {};
     for (const tile of [...rowTiles('YOUR TRADING FLOOR'), ...rowTiles("Bot's TRADING FLOOR")]) {
       const name = names.find((n) => tile.textContent?.startsWith(n)) ?? tile.textContent ?? '';
-      const words = countWords(tile);
-      tiles[name] = words.total;
-      tileWords[name] = [...words.faces.flatMap((f) => f.words), ...words.outside];
+      tiles[name] = countWords(tile).total;
     }
     console.log(`FIN-5 rest count: ${JSON.stringify({ total: count.total, outside: count.outside.length, tiles })}`);
-    console.log(`FIN-5 rest words outside: ${count.outside.join(' ')}`);
-    console.log(`FIN-5 rest tile words: ${JSON.stringify(tileWords)}`);
     expect(count.total).toBeLessThanOrEqual(REST_AT_BASE.total);
     expect(count.outside.length).toBeLessThanOrEqual(REST_AT_BASE.outside);
     for (const [name, words] of Object.entries(REST_AT_BASE.tiles)) {
