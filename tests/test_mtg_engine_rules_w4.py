@@ -221,6 +221,30 @@ def test_an_indestructible_creature_with_zero_toughness_still_dies():
     assert heard == [shield.id]
 
 
+def test_a_cards_sacrifice_moves_an_indestructible_creature():
+    """A sacrifice is not destruction, so indestructible (CR 702.12b, "can't be
+    destroyed") does not keep the creature. Pick Your Poison's and Nettlevine
+    Blight's sacrifices are OBJECT_DESTROYED events; each marked the sacrifice
+    with a key of its own ('sacrificed' / 'sacrifice': True) that the PREVENT
+    rule does not read, so the creature stayed (MTG-19's verifier)."""
+    from types import SimpleNamespace
+
+    from src.cards.custom.fae_but_mid import _nettlevine_endstep_effect
+    from src.cards.murders_karlov_manor import _pick_your_poison_handle_sacrifice
+
+    game, a, _ = _game()
+    shield = _put(game, a, SHIELDED)
+    for event in _pick_your_poison_handle_sacrifice(SimpleNamespace(source_id="poison"), [shield.id], game.state):
+        game.emit(event)
+    assert shield.zone == ZoneType.GRAVEYARD
+
+    game, a, _ = _game()
+    shield = _put(game, a, SHIELDED)
+    for event in _nettlevine_endstep_effect(shield, Event(type=EventType.PHASE_START, payload={}), game.state):
+        game.emit(event)
+    assert shield.zone == ZoneType.GRAVEYARD
+
+
 async def test_sapling_nurserys_indestructible_treefolk_survives_shoot_the_sheriff():
     """Sapling Nursery (Mono-Green Landfall) grants indestructible with its own
     ability, activated through the priority loop; the opponent's Shoot the

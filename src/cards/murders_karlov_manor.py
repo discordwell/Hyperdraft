@@ -8248,7 +8248,7 @@ def _pick_your_poison_handle_sacrifice(choice, selected: list, state: GameState)
     permanent_id = selected[0]
     return [Event(
         type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': permanent_id, 'sacrificed': True},
+        payload={'object_id': permanent_id, 'reason': 'sacrifice'},
         source=choice.source_id
     )]
 
