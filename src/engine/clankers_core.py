@@ -9,7 +9,7 @@ The calls a caller uses:
 
 - `new_game(seed, seats)` deals a game and runs it to the first decision.
 - `pending(state)` is whose decision it is and of which kind (refill, main,
-  attack, block), or None once the game is over.
+  attack, block, choice), or None once the game is over.
 - `legal_actions(state, seat)` lists every action that seat can take, and the
   ones it cannot take with the reason. It changes nothing.
 - `apply(state, action)` takes one enabled action and runs the game on to the
@@ -21,7 +21,20 @@ Triggers resolve right after the step that caused them. A step's triggers are
 ordered by their source: the active seat's first, then by object id number,
 then by the effect's place on its card; the triggers of a later step wait behind
 those of an earlier one. What a trigger causes is settled (lethal damage checked,
-its own triggers resolved) before the next waiting trigger resolves.
+its own triggers resolved) before the next waiting trigger resolves. The waiting
+triggers are in the state (`state.waiting`), as plain records.
+
+Rules CLK-4 adds (rows 23 to 36 of its brief; CLK-11's manual reads them here):
+
+- 23. A choice asked while an effect resolves stops the game: `pending` is
+  `Pending(seat, "choice")` for the controller of the card that asks, whose turn
+  it may not be. `legal_actions` lists one `choose` action per option; cards in a
+  hand, a scrap heap or a library are one option per name, cards on a floor one
+  per object. Waiting triggers stay queued and nothing automatic runs until the
+  answer, which finishes the effect, then the waiting triggers, then the turn.
+  A choice with one option is made without asking; one with none does nothing.
+- 36. A game that ends clears the waiting triggers and the waiting choice. A
+  Core at 0 ends the game even while a choice waits.
 
 Nothing here uses the global `random`, `uuid` or `hash()`: the deal comes from
 `state.rng`, and every collection the rules walk is a list or an
@@ -99,8 +112,12 @@ READY_SELF = "ready_self"
 COMBAT_DAMAGE = "combat_damage"  # the host deals +n combat damage this combat
 SHIELD = "shield"  # prevent the next n damage to the chassis that entered
 ARMOR = "armor"  # HOST_DAMAGED: prevent up to n of it and exhaust this
+RETURN_TO_HAND = "return_to_hand"  # a `condition.kind` card from your scrap heap to your hand: the target, or a pick
+SCRAP_FROM_HAND = "scrap_from_hand"  # you may put a card from your hand into your scrap heap; if you do, `then`
 DOS = (DISCOUNT, GAIN_SCRAP, DRAW, ADD_COUNTER, POWER, INTEGRITY, SCRAP_TOP, PUT_ONTO_FLOOR, MOVE_SELF,
-       DEAL_DAMAGE, DEAL_POWER_DAMAGE, READY_SELF, COMBAT_DAMAGE, SHIELD, ARMOR)
+       DEAL_DAMAGE, DEAL_POWER_DAMAGE, READY_SELF, COMBAT_DAMAGE, SHIELD, ARMOR, RETURN_TO_HAND, SCRAP_FROM_HAND)
+# The verbs that ask their controller a choice while they resolve (row 23).
+CHOOSES = (RETURN_TO_HAND, SCRAP_FROM_HAND)
 
 # Whom a bonus or a discount applies to.
 SELF, HOST, YOURS, TARGET = "self", "host", "yours", "target"
@@ -163,6 +180,8 @@ class Effect:
     exhausted: bool = False  # PUT_ONTO_FLOOR: the card enters exhausted
     may: bool = False  # SCRAP_TOP: a chassis may come to the floor instead (a mode of the play)
     needs: str = ""  # ACTIVATED: NEEDS_ATTACHED or NEEDS_EXHAUSTED
+    then: str = ""  # what happens if a "may" was done: DRAW or GAIN_COMPUTE, `then_n` of it
+    then_n: int = 0
 
 
 @dataclass(frozen=True)
@@ -324,12 +343,18 @@ class State:
     deathclock: Optional[int] = None  # None until it starts; then the ticks dealt so far
     next_id: int = 1
     result: Optional[Outcome] = None
+    # Triggers waiting to resolve, in order: {"source": object id, "effect": index in all_effects of its card,
+    # "info": JSON values}. Empty at every decision but a choice.
+    waiting: list[dict] = field(default_factory=list)
+    # The choice a seat must make before anything else happens (row 23), or None: {"seat", "source", "effect",
+    # "info", "seen": the cards it looks at, "play": {"next", "targets"} when it stopped a Transient mid-play}.
+    choice: Optional[dict] = None
 
 
 @dataclass(frozen=True)
 class Pending:
     seat: str
-    kind: str  # "refill", "main", "attack", "block"
+    kind: str  # "refill", "main", "attack", "block", or "choice" (an effect asks it while it resolves)
 
 
 @dataclass(frozen=True)
@@ -545,6 +570,8 @@ def price(state: State, seat: str, card_id: str) -> int:
 def pending(state: State) -> Optional[Pending]:
     if state.result is not None:
         return None
+    if state.choice is not None:
+        return Pending(state.choice["seat"], "choice")
     if state.phase == ALLOCATE:
         return Pending(state.active, "refill")
     if state.phase in (ASSEMBLE, REASSEMBLE):
@@ -599,6 +626,15 @@ def _new_obj(state: State, name: str, owner: str, zone: str) -> str:
     return oid
 
 
+def _json_copy(value):
+    """A deep copy of JSON values (dicts, lists and scalars)."""
+    if isinstance(value, dict):
+        return {k: _json_copy(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_json_copy(v) for v in value]
+    return value
+
+
 def clone(state: State) -> State:
     """A full, independent copy: no list, dict or record is shared."""
     rng = Random()
@@ -610,6 +646,7 @@ def clone(state: State) -> State:
         rng=rng, turn=state.turn, active=state.active, phase=state.phase,
         attackers=list(state.attackers), blocks=dict(state.blocks), temps=list(state.temps),
         deathclock=state.deathclock, next_id=state.next_id, result=state.result,
+        waiting=_json_copy(state.waiting), choice=_json_copy(state.choice),
     )
 
 
@@ -628,6 +665,8 @@ def to_json(state: State) -> dict:
                   for t in state.temps],
         "result": None if state.result is None else {
             "winner": state.result.winner, "cause": state.result.cause, "turns": state.result.turns},
+        "waiting": _json_copy(state.waiting),
+        "choice": _json_copy(state.choice),
         "seats": {k: {"id": s.id, "core": s.core, "integrity": s.integrity, "compute": s.compute,
                       "scrap": s.scrap, "library": list(s.library), "hand": list(s.hand),
                       "floor": list(s.floor), "scrap_heap": list(s.scrap_heap), "played": dict(s.played)}
@@ -675,6 +714,8 @@ def legal_actions(state: State, seat: str) -> list[Action]:
     p = pending(state)
     if p is None or p.seat != seat:
         return []
+    if p.kind == "choice":
+        return _choice_actions(state, state.choice)
     if p.kind == "refill":
         need = HAND_SIZE - len(state.seats[seat].hand)
         n = min(need, len(state.seats[seat].library))
@@ -719,7 +760,7 @@ def _main_actions(state: State, seat_id: str) -> list[Action]:
                              else f"{head} on {where}: lands solo, no room")
                     acts.append(_act("play", label, oid, placement=ch))
         elif card.kind == TRANSIENT:
-            eff = next((e for e in all_effects(card) if e.when == RESOLVES), None)
+            eff = next((e for e in all_effects(card) if e.when == RESOLVES and e.targets), None)
             options, none_reason = _target_options(state, seat_id, eff, oid) if eff else ([()], None)
             if short is not None or none_reason is not None:
                 acts.append(_act("play", head, oid, reason=short or none_reason))
@@ -829,25 +870,25 @@ def _target_options(state: State, seat_id: str, eff: Effect, source: str) -> tup
 # ── Apply ────────────────────────────────────────────────────────────────────
 
 
-@dataclass
-class _Trigger:
-    source: str
-    effect: Effect
-    index: int
-    info: dict
+def _trig(source: str, index: int, **info) -> dict:
+    """A waiting trigger, as the plain record `state.waiting` holds: its info is JSON values."""
+    return {"source": source, "effect": index, "info": _json_copy(info)}
+
+
+def _effect_of(state: State, trig: dict) -> Effect:
+    return all_effects(_card(state, trig["source"]))[trig["effect"]]
 
 
 class _Ctx:
-    """What one `apply` collects: its events, its notes, the triggers waiting and the damage of this step."""
+    """What one `apply` collects: its events, its notes, and the damage of this step. The triggers waiting are
+    in the state (`state.waiting`), so a choice can stop resolution and a later `apply` resume it."""
 
     def __init__(self) -> None:
         self.events: list[dict] = []
         self.notes: list[str] = []
-        self.queue: list[_Trigger] = []
         self.mark = 0  # where the next step's triggers go in the queue: after the earlier steps' of this one
         self.hits: dict[str, str] = {}  # damaged object -> source of its last damage this step
         self.core_cause: dict[str, str] = {}  # seat -> what last damaged its Core
-        self.modes: dict[str, tuple[int, ...]] = {}  # a played card -> the modes chosen for it
 
 
 def apply(state: State, action: Action) -> Result:
@@ -899,6 +940,8 @@ def _perform(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
     elif a.kind == "confirm_blocks":
         ctx.events.append({"kind": "blocks", "seat": seat_id, "blocks": dict(state.blocks)})
         state.phase = DAMAGE
+    elif a.kind == "choose":
+        _answer(state, ctx, a)
     else:  # pragma: no cover - legal_actions offers no other kind
         raise ValueError(a.kind)
 
@@ -915,20 +958,14 @@ def _play(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
     ctx.events.append({"kind": "play", "seat": seat_id, "obj": oid, "card": card.name, "paid": cost,
                        "printed": card.cost, "discounts": discounts, "targets": list(a.targets),
                        "placement": a.placement})
-    if a.modes:
-        ctx.modes[oid] = a.modes
     if card.kind == TRANSIENT:
-        for i, eff in enumerate(all_effects(card)):
-            if eff.when == RESOLVES:
-                _resolve(state, ctx, _Trigger(oid, eff, i, {"targets": a.targets}))
-        state.objects[oid].zone = SCRAP_HEAP
-        seat.scrap_heap.append(oid)
+        _resolve_transient(state, ctx, seat_id, oid, a.targets, 0)
         return
     if card.kind == STRUCTURE and a.placement is not None:
         _leave_floor(state, a.placement)
         ctx.events.append({"kind": "scrapped", "obj": a.placement, "card": _name(state, a.placement),
                            "reason": "replaced"})
-    _enter_floor(state, ctx, oid, via="play")
+    _enter_floor(state, ctx, oid, via="play", modes=a.modes)
     if card.kind in PARTS and a.placement is not None:
         if _has_room(state, a.placement, card):
             ctx.events.append({"kind": "attach", "seat": seat_id, "obj": oid, "card": card.name,
@@ -939,6 +976,22 @@ def _play(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
             ctx.notes.append(note)
             ctx.events.append({"kind": "landed_solo", "seat": seat_id, "obj": oid, "card": card.name,
                                "host": a.placement})
+
+
+def _resolve_transient(state: State, ctx: _Ctx, seat_id: str, oid: str, targets: Sequence[str], start: int) -> None:
+    """A Transient's effects from the `start`th on, then it goes to the scrap heap. A choice one of them asks
+    stops the play; answering it comes back here with the next effect."""
+    seat = state.seats[seat_id]
+    effects = all_effects(_card(state, oid))
+    for i in range(start, len(effects)):
+        if effects[i].when != RESOLVES:
+            continue
+        _resolve(state, ctx, _trig(oid, i, targets=list(targets) if effects[i].targets else []))
+        if state.choice is not None:
+            state.choice["play"] = {"next": i + 1, "targets": list(targets)}
+            return
+    state.objects[oid].zone = SCRAP_HEAP
+    seat.scrap_heap.append(oid)
 
 
 def _activate(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
@@ -953,7 +1006,7 @@ def _activate(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
         state.objects[oid].exhausted = True
     ctx.events.append({"kind": "activate", "seat": seat_id, "obj": oid, "card": card.name, "index": index,
                        "targets": list(a.targets), "compute": eff.cost.compute, "scrap": eff.cost.scrap})
-    _resolve(state, ctx, _Trigger(oid, eff, all_effects(card).index(eff), {"targets": a.targets}))
+    _resolve(state, ctx, _trig(oid, all_effects(card).index(eff), targets=list(a.targets)))
 
 
 def _confirm_attack(state: State, ctx: _Ctx, seat_id: str) -> None:
@@ -969,7 +1022,7 @@ def _confirm_attack(state: State, ctx: _Ctx, seat_id: str) -> None:
         for pid in state.objects[oid].parts:
             for i, eff in enumerate(all_effects(_card(state, pid))):
                 if eff.when == HOST_ATTACKS:
-                    found.append(_Trigger(pid, eff, i, {"host": oid}))
+                    found.append(_trig(pid, i, host=oid))
     _push(state, ctx, found)
     state.phase = BLOCKERS
 
@@ -1011,8 +1064,10 @@ def _leave_floor(state: State, oid: str) -> None:
     state.temps = [t for t in state.temps if t.obj != oid]
 
 
-def _enter_floor(state: State, ctx: _Ctx, oid: str, *, via: str, exhausted: bool = False) -> None:
-    """Put a card onto its owner's floor from wherever it is, fresh, and queue what its entering triggers."""
+def _enter_floor(state: State, ctx: _Ctx, oid: str, *, via: str, exhausted: bool = False,
+                 modes: tuple[int, ...] = ()) -> None:
+    """Put a card onto its owner's floor from wherever it is, fresh, and queue what its entering triggers.
+    `modes` are those its play chose (Iron Spire's), carried in its own enter triggers."""
     obj = state.objects[oid]
     if obj.zone != RESOLVING:
         _remove_from_zone(state, oid)
@@ -1023,12 +1078,13 @@ def _enter_floor(state: State, ctx: _Ctx, oid: str, *, via: str, exhausted: bool
     card = _card(state, oid)
     ctx.events.append({"kind": "enter", "seat": obj.owner, "obj": oid, "card": card.name, "via": via,
                        "exhausted": exhausted})
-    found = [_Trigger(oid, eff, i, {}) for i, eff in enumerate(all_effects(card)) if eff.when == ENTERS]
+    info = {"modes": list(modes)} if modes else {}
+    found = [_trig(oid, i, **info) for i, eff in enumerate(all_effects(card)) if eff.when == ENTERS]
     if card.kind == CHASSIS:
         for sid in seat.floor:
             for i, eff in enumerate(all_effects(_card(state, sid))):
                 if eff.when == CHASSIS_ENTERS and _matches(eff.condition, card):
-                    found.append(_Trigger(sid, eff, i, {"chassis": oid}))
+                    found.append(_trig(sid, i, chassis=oid))
     _push(state, ctx, found)
 
 
@@ -1036,7 +1092,7 @@ def _attach(state: State, ctx: _Ctx, part: str, chassis: str) -> None:
     state.objects[part].host = chassis
     state.objects[chassis].parts.append(part)
     pc = _card(state, part)
-    found = [_Trigger(chassis, eff, i, {"part": part}) for i, eff in enumerate(all_effects(_card(state, chassis)))
+    found = [_trig(chassis, i, part=part) for i, eff in enumerate(all_effects(_card(state, chassis)))
              if eff.when == ATTACHED_TO_THIS and _matches(eff.condition, pc)]
     _push(state, ctx, found)
 
@@ -1127,22 +1183,27 @@ def _combat_damage(state: State, ctx: _Ctx) -> None:
 # ── The resolver ─────────────────────────────────────────────────────────────
 
 
-def _push(state: State, ctx: _Ctx, found: list[_Trigger]) -> None:
+def _push(state: State, ctx: _Ctx, found: list[dict]) -> None:
     """Queue a step's triggers in the documented order: after the earlier steps of the action or trigger
     being resolved, ahead of the triggers that were already waiting before it."""
     active = state.active
-    found.sort(key=lambda t: (state.objects[t.source].owner != active, _num(t.source), t.index))
-    ctx.queue[ctx.mark:ctx.mark] = found
+    found.sort(key=lambda t: (state.objects[t["source"]].owner != active, _num(t["source"]), t["effect"]))
+    state.waiting[ctx.mark:ctx.mark] = found
     ctx.mark += len(found)
 
 
-def _resolve(state: State, ctx: _Ctx, trig: _Trigger) -> None:
-    """Run one effect. The only place card effects change the state."""
-    eff, src = trig.effect, trig.source
+def _resolve(state: State, ctx: _Ctx, trig: dict) -> None:
+    """Run one effect. The only place card effects change the state (with `_finish`, which ends an effect
+    that asked a choice)."""
+    eff, src = _effect_of(state, trig), trig["source"]
     obj = state.objects[src]
     owner = obj.owner
     card = _card(state, src)
-    targets = tuple(trig.info.get("targets", ()))
+    info = trig["info"]
+    targets = tuple(info.get("targets", ()))
+    if eff.do in CHOOSES:
+        _resolve_choosing(state, ctx, trig, eff, targets)
+        return
     event = {"kind": "effect", "card": card.name, "source": src, "do": eff.do, "when": eff.when, "seat": owner}
     ctx.events.append(event)
     if eff.do == GAIN_SCRAP:
@@ -1153,19 +1214,19 @@ def _resolve(state: State, ctx: _Ctx, trig: _Trigger) -> None:
     elif eff.do == ADD_COUNTER:
         obj.counters[eff.counter] = obj.counters.get(eff.counter, 0) + eff.n
     elif eff.do in (POWER, INTEGRITY):
-        whom = {TARGET: targets[0] if targets else None, HOST: obj.host or trig.info.get("host"),
+        whom = {TARGET: targets[0] if targets else None, HOST: obj.host or info.get("host"),
                 SELF: src}.get(eff.applies)
         if whom is not None and eff.duration and is_unit(state, whom):
             state.temps.append(Temp(whom, eff.do, eff.n, eff.duration, card.name))
     elif eff.do == COMBAT_DAMAGE:
-        whom = obj.host or trig.info.get("host")
+        whom = obj.host or info.get("host")
         if whom is not None:
             state.temps.append(Temp(whom, COMBAT_DAMAGE, eff.n, UNTIL_END_OF_COMBAT, card.name))
     elif eff.do == SCRAP_TOP:
         seat = state.seats[owner]
         if seat.library:
             top = seat.library[0]
-            take = ctx.modes.get(src, (1,))[0] == 1
+            take = info.get("modes", [1])[0] == 1
             if eff.may and take and _matches(eff.condition, _card(state, top)):
                 event["kept"] = _name(state, top)
                 _enter_floor(state, ctx, top, via=card.name)
@@ -1189,7 +1250,7 @@ def _resolve(state: State, ctx: _Ctx, trig: _Trigger) -> None:
     elif eff.do == READY_SELF:
         obj.exhausted = False
     elif eff.do == SHIELD:
-        whom = trig.info["chassis"]
+        whom = info["chassis"]
         if state.objects[whom].zone == FLOOR:
             counters = state.objects[whom].counters
             counters[COUNTER_SHIELD] = counters.get(COUNTER_SHIELD, 0) + eff.n
@@ -1197,16 +1258,124 @@ def _resolve(state: State, ctx: _Ctx, trig: _Trigger) -> None:
         raise ValueError(f"{card.name}: no resolver for {eff.do!r}")
 
 
-def _settle(state: State, ctx: _Ctx) -> None:
-    """Check lethal damage and the Cores, then resolve waiting triggers one at a time, until none wait."""
-    while True:
-        _state_check(state, ctx)
-        if state.result is not None or not ctx.queue:
-            ctx.mark = 0
+# ── Choices asked while an effect resolves (row 23) ──────────────────────────
+
+
+def _resolve_choosing(state: State, ctx: _Ctx, trig: dict, eff: Effect, targets: tuple[str, ...]) -> None:
+    """A verb that may need its controller's choice. With its target already chosen it just acts; otherwise
+    its options are counted: none does nothing, one is taken without asking, more stop the game at a choice."""
+    src = trig["source"]
+    record = {"seat": state.objects[src].owner, "source": src, "effect": trig["effect"],
+              "info": _json_copy(trig["info"]), "seen": [], "play": None}
+    if targets:
+        _finish(state, ctx, record, targets, ())
+        return
+    options = _choice_actions(state, record)
+    if len(options) == 1:
+        _finish(state, ctx, record, options[0].targets, options[0].modes)
+    elif options:
+        state.choice = record
+        ctx.events.append({"kind": "choice", "seat": record["seat"], "card": _name(state, src), "source": src,
+                           "do": eff.do, "options": len(options)})
+
+
+def _by_name(state: State, ids: Iterable[str]) -> list[str]:
+    """The first card of each name, in order: options for cards in a hand, a scrap heap or a library."""
+    seen, out = set(), []
+    for oid in ids:
+        name = _name(state, oid)
+        if name not in seen:
+            seen.add(name)
+            out.append(oid)
+    return out
+
+
+def _choice_actions(state: State, record: dict) -> list[Action]:
+    """The `choose` actions of a choice, the plainest (do nothing, where it may) first."""
+    src = record["source"]
+    eff = all_effects(_card(state, src))[record["effect"]]
+    seat = state.seats[record["seat"]]
+
+    def choose(label: str, targets: tuple[str, ...] = (), modes: tuple[int, ...] = ()) -> Action:
+        return _act("choose", label, src, targets=targets, modes=modes)
+
+    if eff.do == SCRAP_FROM_HAND:
+        return [choose("Keep your hand")] + [choose(f"Scrap {_name(state, o)} from your hand", (o,))
+                                             for o in _by_name(state, seat.hand)]
+    if eff.do == RETURN_TO_HAND:
+        kind = eff.condition.kind or TRANSIENT
+        return [choose(f"Return {_name(state, o)} to your hand", (o,))
+                for o in _by_name(state, (o for o in seat.scrap_heap if _card(state, o).kind == kind))]
+    raise ValueError(f"{eff.do!r} asks no choice")  # pragma: no cover - CHOOSES lists the verbs above
+
+
+def _answer(state: State, ctx: _Ctx, a: Action) -> None:
+    """Finish the effect that asked, then the rest of the Transient it stopped, if it stopped one."""
+    record = state.choice
+    state.choice = None
+    _finish(state, ctx, record, a.targets, a.modes)
+    play = record["play"]
+    if play is not None:
+        _resolve_transient(state, ctx, record["seat"], record["source"], play["targets"], play["next"])
+
+
+def _do(state: State, ctx: _Ctx, seat_id: str, verb: str, n: int, card: str) -> None:
+    """A plain verb an effect does after its choice ("If you do, draw a card")."""
+    if verb == DRAW:
+        drawn = _draw(state, seat_id, n)
+        ctx.events.append({"kind": "draw", "seat": seat_id, "drew": len(drawn), "card": card})
+    else:  # pragma: no cover - the data's `then` holds no other verb
+        raise ValueError(f"{card}: no resolver for {verb!r} after a choice")
+
+
+def _to_hand(state: State, oid: str) -> None:
+    obj = state.objects[oid]
+    _remove_from_zone(state, oid)
+    obj.zone = HAND
+    state.seats[obj.owner].hand.append(oid)
+
+
+def _to_heap(state: State, oid: str) -> None:
+    obj = state.objects[oid]
+    _remove_from_zone(state, oid)
+    obj.zone = SCRAP_HEAP
+    state.seats[obj.owner].scrap_heap.append(oid)
+
+
+def _finish(state: State, ctx: _Ctx, record: dict, targets: tuple[str, ...], modes: tuple[int, ...]) -> None:
+    """Do what a choosing verb does with the cards or the answer chosen. Writes the effect event only when the
+    state changes (row 35): a declined "may" writes none."""
+    src = record["source"]
+    eff = all_effects(_card(state, src))[record["effect"]]
+    owner = record["seat"]
+    card = _name(state, src)
+    event = {"kind": "effect", "card": card, "source": src, "do": eff.do, "when": eff.when, "seat": owner}
+    if eff.do == SCRAP_FROM_HAND:
+        if not targets or state.objects[targets[0]].zone != HAND:
             return
-        trigger = ctx.queue.pop(0)
+        ctx.events.append({**event, "scrapped": _name(state, targets[0])})
+        _to_heap(state, targets[0])
+        _do(state, ctx, owner, eff.then, eff.then_n, card)
+    elif eff.do == RETURN_TO_HAND:
+        if state.objects[targets[0]].zone != SCRAP_HEAP:
+            return
+        ctx.events.append({**event, "returned": _name(state, targets[0])})
+        _to_hand(state, targets[0])
+
+
+def _settle(state: State, ctx: _Ctx) -> None:
+    """Check lethal damage and the Cores, then resolve waiting triggers one at a time, until none wait or a
+    choice stops them. While a choice waits nothing is checked, unless a Core is at 0: the game ends at once."""
+    while True:
+        if state.choice is not None and all(state.seats[s].integrity > 0 for s in state.order):
+            break
+        _state_check(state, ctx)
+        if state.result is not None or state.choice is not None or not state.waiting:
+            break
+        trigger = state.waiting.pop(0)
         ctx.mark = 0
         _resolve(state, ctx, trigger)
+    ctx.mark = 0
 
 
 def _state_check(state: State, ctx: _Ctx) -> None:
@@ -1215,20 +1384,19 @@ def _state_check(state: State, ctx: _Ctx) -> None:
                   if is_unit(state, o) and state.objects[o].damage >= effective_integrity(state, o)]
         if not lethal:
             break
-        found: list[_Trigger] = []
+        found: list[dict] = []
         doomed: list[tuple[str, Optional[str]]] = []  # (object, the chassis whose cascade took it)
         for oid in lethal:
             doomed.append((oid, None))
             doomed += [(p, oid) for p in state.objects[oid].parts]
         for oid, cascade in doomed:
-            found += [_Trigger(oid, eff, i, {}) for i, eff in enumerate(all_effects(_card(state, oid)))
-                      if eff.when == DESTROYED]
+            found += [_trig(oid, i) for i, eff in enumerate(all_effects(_card(state, oid))) if eff.when == DESTROYED]
         for oid in lethal:
             by = ctx.hits.get(oid)
             if _card(state, oid).kind != CHASSIS or by is None or state.objects[by].zone != FLOOR:
                 continue
             for pid in state.objects[by].parts:
-                found += [_Trigger(pid, eff, i, {"victim": oid})
+                found += [_trig(pid, i, victim=oid)
                           for i, eff in enumerate(all_effects(_card(state, pid))) if eff.when == HOST_DESTROYS]
         for oid, cascade in doomed:
             ctx.events.append({"kind": "destroyed", "seat": state.objects[oid].owner, "obj": oid,
@@ -1245,6 +1413,11 @@ def _state_check(state: State, ctx: _Ctx) -> None:
         cause = ctx.core_cause.get(lost[0], "damage")
         state.result = Outcome(winner, cause, state.turn)
         state.phase = OVER
+        if state.choice is not None and state.choice["play"] is not None:  # a Transient stopped mid-play
+            stopped = state.objects[state.choice["source"]]
+            stopped.zone = SCRAP_HEAP
+            state.seats[stopped.owner].scrap_heap.append(stopped.id)
+        state.waiting, state.choice = [], None  # row 36: what waits dies with the game
         ctx.events.append({"kind": "game_over", "winner": winner, "cause": cause, "turn": state.turn})
 
 
@@ -1254,7 +1427,7 @@ def _state_check(state: State, ctx: _Ctx) -> None:
 def _advance(state: State, ctx: _Ctx) -> None:
     """Run the automatic steps until a seat has a decision or the game is over."""
     _settle(state, ctx)
-    while state.result is None and state.phase in _AUTOMATIC:
+    while state.result is None and state.choice is None and state.phase in _AUTOMATIC:
         _AUTOMATIC[state.phase](state, ctx)
         _settle(state, ctx)
 
@@ -1429,7 +1602,17 @@ def _effect_phrase(eff: Effect) -> str:
         return f"its host deals +{eff.n} combat damage this combat"
     if eff.do == SHIELD:
         return f"prevent the next {eff.n} damage that would be dealt to it"
+    if eff.do == RETURN_TO_HAND:
+        if eff.targets:
+            return f"return {_target_phrase(eff.targets[0])} to your hand"
+        return f"return a {_NOUN[eff.condition.kind or TRANSIENT]} card from your scrap heap to your hand"
+    if eff.do == SCRAP_FROM_HAND:
+        return "you may put a card from your hand into your scrap heap. If you do, " + _then_phrase(eff)
     raise ValueError(f"no words for {eff.do!r}")
+
+
+def _then_phrase(eff: Effect) -> str:
+    return _effect_phrase(Effect(RESOLVES, eff.then, eff.then_n))
 
 
 def effect_text(eff: Effect) -> str:

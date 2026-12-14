@@ -551,6 +551,12 @@ RENDERED = [
      "Whenever a chassis enters your floor, prevent the next 1 damage that would be dealt to it."),
     (core.Effect(core.HOST_DAMAGED, core.ARMOR, 2),
      "When damage would be dealt to its host while this is ready, prevent up to 2 of it and exhaust this."),
+    # CLK-4
+    (core.Effect(core.DESTROYED, core.RETURN_TO_HAND, condition=core.Condition(kind=core.TRANSIENT)),
+     "When this is destroyed, return a transient card from your scrap heap to your hand."),
+    (core.Effect(core.ENTERS, core.SCRAP_FROM_HAND, then=core.DRAW, then_n=1),
+     "When this enters your floor, you may put a card from your hand into your scrap heap. "
+     "If you do, draw a card."),
 ]
 
 
