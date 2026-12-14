@@ -381,3 +381,52 @@ Reruns (`<scratch>/reruns.out`): at the base checkout, the recording id and the 
 - **Whoever owns `cats_core.py` next:** a public function for what a hypothetical claim of given cards into a pile would score (`plans._forced_gain` builds a `CatsState` by hand to ask it, and CATS-8's server computes the claim preview the same way), for example `claim_gain(state, seat, cards, pile) -> int`.
 - **No rule read wrong once Hard played it.** Gary the One-Eyed Tabby's `SneakyPrinted` (CATS-6's note) is unchanged and stays CATS-10's retune.
 - **The legacy Hard tier still reads the hidden hand** (frozen), so criterion 1 is judged against a bot that sees more than Hard.
+
+## Round 2 (the fixer)
+
+The verifier's round 1 (`<scratch>/verify-r1.md`) failed the unit on one finding, criterion 3a, and added two notes. Round-2 files are in `<scratch>/r2/`. Every design run below used tuning seeds 101 to 110 only. Run seed 1 was not played with any new design.
+
+### Finding 1 (blocks): criterion 3a against random-legal
+
+**Reproduced.** At `4287aab82`, `python3 scripts/ladder.py run --game cats --a hard --b random --pairs 200 --out <scratch>/r2/repro_hard_vs_random.json` printed `0.945, 95% interval [0.922, 0.965]` with 378 won, 22 lost and 0 drawn. Its 400 outcomes equal the builder's game for game. `ladder.py bar` on it printed `fail 3a against random-legal: ... needs share >= 0.950` and exited 1. The miss is real as measured: the flat 0.95 is not met. Under the Cats reading, 0.976 - 0.945 = 0.031, which is more than 0.02.
+
+**The verifier's candidate fix, built and measured.** I built it in a scratch copy of the tree (`<scratch>/r2/tree`, diff `<scratch>/r2/hard_experiment.diff`) and committed none of it. In this candidate, the rollouts play the other seat as random-legal (a uniform card from its hand, a uniform legal pile), and every candidate in one world shares one random stream. Each run below is 50 pairs on each of the tuning seeds 101 to 104 against random-legal (`<scratch>/r2/designs.out`):
+
+| Design | 101 | 102 | 103 | 104 | Mean, 200 pairs | Hard p95 |
+|---|---|---|---|---|---|---|
+| Regular | 0.970 | 0.970 | 0.955 | 0.955 | **0.9625** | 0.2-4.6 ms |
+| Hard as built (`669ecf867`) | 0.970 | 0.970 | 0.965 | 0.935 | **0.9600** | 44-47 ms |
+| Random-model search when the evidence reads non-Regular (the verifier's candidate) | 0.960 | 0.960 | 0.955 | 0.945 | 0.9550 | 44-47 ms |
+| The same, with claims searched too | 0.970 | 0.960 | 0.945 | 0.940 | 0.9537 | 45-47 ms |
+| Mixed model: the other seat plays as Regular with probability sigmoid(evidence), else at random | 0.950 | 0.950 | 0.940 | 0.965 | 0.9513 | 40-44 ms |
+| Random-model search at every decision | 0.960 | 0.960 | 0.945 | 0.965 | 0.9575 | 36-37 ms |
+| The same with no time bar: 30 worlds, every card and every legal claim, no 2-standard-error rule | 0.950 | 0.950 | 0.970 | 0.975 | 0.9613 | 217-221 ms |
+| The hidden-card search (`ceil_seed1.py 30 50 <seed>`, which reads the hidden cards) | 0.930 | 0.910 | 0.980 | 0.975 | 0.9488 | (none) |
+
+None of these designs beats Regular or Hard as built against random-legal on these games. One run ignores the time bar and searches every card and every claim in 30 worlds, which is the honest analogue of the hidden-card search. It scores 0.9613, level with Regular's 0.9625. On these 200 pairs, the hidden-card search scores below all of them.
+
+**The reference itself, over all ten tuning seeds.** I ran the hidden-card search, Regular and Hard as built on the same 1000 games: run seeds 101 to 110, 50 pairs each, the same game seeds in all three. The commands were `ladder.py run --game cats --a {regular,hard} --b random --pairs 50 --run-seed <s> --out ...` and `ceil_seed1.py 30 50 <s>`. `<scratch>/r2/probes/paired.py` resamples pairs for a 95% paired bootstrap (`<scratch>/r2/paired.out`, `paired_seed1.out`, `paired_all.out`):
+
+| Seeds | Pairs | Hidden-card search | Hard | Regular | Search minus Hard, 95% interval |
+|---|---|---|---|---|---|
+| 101-110 (tuning) | 500 | 0.9645 | 0.9590 | 0.9605 | +0.0055 [-0.0110, +0.0210] |
+| 1 (the proof seed) | 200 | 0.976 | 0.945 | 0.940 | +0.0312 [+0.0075, +0.0550] |
+| 1 and 101-110 | 700 | 0.9679 | 0.9550 | 0.9546 | +0.0129 [-0.0007, +0.0264] |
+
+Per tuning seed, the search's share runs from 0.910 to 0.990 and Hard's from 0.935 to 0.970.
+
+**What this shows.**
+
+- The cause of the miss lies in the comparison, not in a fault of Hard that a change could mend. Against random-legal, the hidden-card search leads Hard by 0.0055 over 500 tuning pairs, inside the 0.02 the Cats reading allows. On run seed 1 it leads by 0.031. Seed 1 is a high draw for the search (0.976 against its tuning mean of 0.9645) and a low one for Hard and Regular (0.945 and 0.940 against 0.959 and 0.9605).
+- No source of strength against random-legal play is left to find with search: the honest analogue of the search, with no time bar, gains nothing over Regular (0.9613 against 0.9625). Against random-legal, Regular is already about as strong as a search over the same rollouts.
+- I did not change Hard. No design beat the as-built Hard on the tuning seeds. Running seed 1 with a design that is no better on them would only redraw the seed-1 noise, so seed 1 was not played again. The random-model candidate would also have needed the verifier's random-versus-person test. That test is moot now, since the random model is not used.
+
+**Status: 3a is still not met on run seed 1**, under both readings: 0.945 is below the flat 0.95, and it trails the search by 0.031 on the same 400 games. I did not lower the bar, and the coordinator decides. The data for the decision are the three tables above: over 700 pairs, Hard trails the reference by 0.013, inside the 0.02 the reading allows, and within the tuning seeds Hard and Regular are level.
+
+### Note 1: the brief's step-1 grep
+
+True. The pattern `_printed(` also matches `sneaky_printed(` and test names such as `..._as_printed(`. The word match is the proof: `git grep -nw _printed HEAD -- src tests scripts frontend/src prompts .claude` prints nothing and exits 1 (rerun at this head). Step 1 above already used it. No code change.
+
+### Note 2: `port.redealt`
+
+Kept as it is. `_dealt(state, seat, rng | None)` is one deal with two modes. `port.py` names each mode publicly: `canonical(state, seat)` is the deal in (name, id) order, and `redealt(state, seat, rng)` is the shuffled deal, `redeal`'s deal of one state. If `_dealt` itself became public, its `rng=None` mode would be a third public way to get the canonical deal, under a name that says "redealt". The verifier marked the change optional and cosmetic. No code change.
