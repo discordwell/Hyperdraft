@@ -18,6 +18,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EAR_TAG, game } from "../../content/index.ts";
 import { wordCount } from "../../../../harness/checks/content/card-words.check.ts";
+import { TARGETS } from "../../../../harness/targets.ts";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
 import client from "../index.tsx";
@@ -103,6 +104,8 @@ describe("the hard setting's Ear Tag", () => {
     const text = cardTextAt({ game, combat: null }, EAR_TAG, 0);
     expect(text).not.toContain("nothing takes it out");
     expect(text).toContain("never leaves your deck");
-    expect(wordCount(text)).toBeLessThanOrEqual(18);
+    // Its lay is on its face too (verifier r2 finding 7): within the card's word budget, and measured to fit (faces.test).
+    expect(text).toMatch(/lay it for \d/);
+    expect(wordCount(text)).toBeLessThanOrEqual(TARGETS["cards.words"].value);
   });
 });

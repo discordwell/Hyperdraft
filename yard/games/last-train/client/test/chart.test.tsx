@@ -16,7 +16,8 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
-import { RunPage, chartPlan, layerOf, overlap } from "../chart.tsx";
+import { BAR_LAYER, RunPage, chartPlan, daysAhead, layerOf, overlap } from "../chart.tsx";
+import { METRICS } from "../../../../packages/shell/src/theme/css.ts";
 import type { Model, Shape, Taken } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
@@ -289,5 +290,68 @@ describe("the chart's plan", () => {
     const p = chartPlan(box(1440, 900).size, { days: 6, today: 3, lanes: 2, runOn: true, named: [], keyRows: 3, top: 36, bottom: 0 });
     expect(p.lanes[0]!.offset).toBe(0);
     expect(p.lanes[1]!.offset).not.toBe(0);
+  });
+});
+
+// ---- early slice, verifier r2 ---------------------------------------------------------------------------------------
+
+/** A layer's z-index as the page's CSS resolves it, from the shell's layer table (theme/css.ts `METRICS.layer`). */
+function zOf(z: string): number {
+  const m = /^calc\(var\(--z-([a-z]+)\) \+ (\d+)\)$/.exec(z) ?? /^var\(--z-([a-z]+)\)$/.exec(z);
+  if (m === null) return Number(z);
+  return (METRICS.layer as Readonly<Record<string, number>>)[m[1]!]! + Number(m[2] ?? 0);
+}
+
+describe("the run's money on the chart (verifier r2 findings 1 and 6)", () => {
+  it("stands first on the bar, at its left, clear of the drawers that open from the right", () => {
+    for (const b of [daysOff, hardLead, act2]) {
+      const html = draw(modelOf(b.s, b.taken));
+      const bar = /<div data-region="run-bar"[\s\S]*$/.exec(html)![0]!;
+      expect(/data-value-of="([^"]*)"/.exec(bar)?.[1]).toBe("gold");
+    }
+  });
+
+  it("stands its bar over the run's introduction and the panels over a page, and under the drawers and tooltips", () => {
+    const html = draw(modelOf(daysOff.s, daysOff.taken));
+    const style = /<div data-region="run-bar"[^>]*style="([^"]*)"/.exec(html)![1]!;
+    expect(style).toContain(`z-index:${BAR_LAYER}`);
+    // The intro and a page's panels stand in the flight layer (App.tsx); the drawers in the dialog layer, tooltips over it.
+    expect(zOf(BAR_LAYER)).toBeGreaterThan(METRICS.layer.flight);
+    expect(zOf(BAR_LAYER)).toBeLessThan(METRICS.layer.dialog);
+  });
+});
+
+describe("the days ahead on the chart (verifier r2 finding 2)", () => {
+  const second = boardWhere((o) => o.run.act === 1 && o.run.day === 2 && ways(o).length >= 2);
+
+  it("draws on each day ahead the signs of what it can still hold, read off the board's fights and stops", () => {
+    for (const b of [second, hardLead, daysOff, midpoint]) {
+      const m = modelOf(b.s, b.taken);
+      const o = m.obs!.inner;
+      const html = draw(m);
+      const fixed = new Set(board(o)!.ahead!.days.map((d) => d.day));
+      for (let d = o.run.day + 1; d <= game.content.economy.daysPerAct; d++) {
+        if (fixed.has(d)) continue;
+        const open = board(o)!.leads.filter((l) => l.lastDay >= d);
+        const row = new RegExp(`data-day-ways="${d}"[^>]*>([\\s\\S]*?)</span>`).exec(html);
+        const stops = board(o)!.offDutyUsable > 0;
+        if (open.length === 0 && !stops) continue;
+        expect(row, `day ${d} draws what it can hold`).not.toBeNull();
+        const glyphs = [...row![1]!.matchAll(/data-glyph="([^"]*)"/g)].map((x) => x[1]);
+        expect(glyphs.includes("hit"), `day ${d}: a fight`).toBe(open.some((l) => l.harder !== true));
+        expect(glyphs.includes("elite"), `day ${d}: a hard fight`).toBe(open.some((l) => l.harder === true));
+        expect(glyphs.includes("shop"), `day ${d}: the stops`).toBe(stops);
+        // Its tooltip names each fight by its title with the last day it stays open.
+        const tip = new RegExp(`data-tip-line="([^"]*)"[^>]*data-day-ways="${d}"|data-day-ways="${d}"[^>]*data-tip-line="([^"]*)"`).exec(html);
+        const line = tip?.[1] ?? tip?.[2] ?? "";
+        for (const l of open) expect(line, `day ${d}`).toContain(`${l.title}`);
+      }
+    }
+    // After the first fight, the days to the late fight are no longer blank: days 3 to 5 of the first act.
+    const m = modelOf(second.s, second.taken);
+    const drawn = daysAhead(m.obs!.inner).filter((w) => w.fights.length > 0 || w.stops > 0).map((w) => w.day);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const d of drawn) expect(draw(m)).toContain(`data-day-ways="${d}"`);
+    expect(readable(draw(m))).not.toContain("show when you reach it");
   });
 });

@@ -262,7 +262,10 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       if (over.length > 0) chip = { ...chip, y: Math.min(...over.map((r) => r.y)) - CHIP.gap - chipH };
       chip = { ...chip, y: Math.max(chip.y, bar.h + 2) };
     }
-    return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: trainTop, w: Cl + gap, h: rail + DROP_UNDER - trainTop }, chip };
+    // A car a foe stands on takes a lay on its own body, so the foe over it takes a play on its whole figure (early
+    // slice, verifier r2 finding 3: the column from the train's top laid a card pressed on a boarder's legs).
+    const top = under === undefined ? trainTop : spot.box.y;
+    return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: top, w: Cl + gap, h: rail + DROP_UNDER - top }, chip };
   });
   const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - END_COLUMN, h: HAND_H };
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };

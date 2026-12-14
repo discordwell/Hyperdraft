@@ -25,14 +25,16 @@ import { highballCost, layCost, payloadOf } from "../../mechanics/train/payload.
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
-import { Fight, fightKeys } from "../fight.tsx";
+import { DRAG_LINE, Fight, fightKeys } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { ART, CONTROL, DROP, FIG, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
-import { dropKey, endsOf, laysOf, playsOf } from "../table.tsx";
+import { dropKey, dropsOf, endsOf, layoutOfModel, laysOf, playsOf } from "../table.tsx";
+import { trainLayout } from "../layout.tsx";
+import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 
 // ---- an engine of the test's own, over core's observe (contract.md section 3, as the test needs it) --------------
 
@@ -398,5 +400,127 @@ describe("the stage", () => {
     expect(rustler.feet.y).toBeCloseTo(car.feet.y - car.height, 6);
     expect(sceneOf({ ...m, view: null }, boxes[0]!.box, aspectOf)).toBeNull();
     expect(sceneOf({ ...m, obs: { ...m.obs!, fight: null }, shown: null }, boxes[0]!.box, aspectOf)).toBeNull();
+  });
+});
+
+// ---- early slice, verifier r2 -------------------------------------------------------------------------------------
+
+/** A rect's placement as the markup draws it (`at`: left, top, width, height in px). */
+function placed(e: El): { x: number; y: number; w: number; h: number } {
+  const px = (k: string) => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(e.attrs["style"] ?? "")?.[1] ?? NaN);
+  return { x: px("left"), y: px("top"), w: px("width"), h: px("height") };
+}
+const holds = (r: { x: number; y: number; w: number; h: number }, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+describe("a picked card's foe (verifier r2 finding 3)", () => {
+  it("is pressed on its figure as well as its plate: each foe the card can be played at draws a press over its figure", () => {
+    const o = look(twoFoes);
+    const card = (o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null)!.action as { action: { card: number } }).action.card;
+    const plays = playsOf(o.legal, card).filter((p) => p.target !== null);
+    expect(plays.length).toBe(2);
+    for (const { box } of boxes) {
+      const store = storeOf(twoFoes, card);
+      const m = store.getSnapshot().model as Model;
+      const l = layoutOfModel(m, box, aspectOf)!;
+      const els = elements(drawn(store, box));
+      for (const p of plays) {
+        const foe = l.foes.find((f) => f.uid === p.target)!;
+        const aim = select(els, `[data-action-key="${p.key}"]`).filter((e) => e.attrs["data-control"] === "aim-at");
+        expect(aim.length, `${p.key} at ${box.size.w}x${box.size.h}`).toBe(1);
+        expect(anchorsTip(aim[0]!)).toBe(true);
+        const r = placed(aim[0]!);
+        expect(holds(r, foe.box.x + foe.box.w / 2, foe.box.y + foe.box.h / 2), `${foe.id}'s figure ${JSON.stringify(foe.box)} under its press ${JSON.stringify(r)} ${aim[0]!.attrs["style"]}`).toBe(true);
+      }
+    }
+    // With no card picked, no foe is a press of its own.
+    expect(select(elements(drawn(storeOf(twoFoes), boxes[0]!.box)), `[data-control="aim-at"]`)).toEqual([]);
+  });
+
+  it("takes a drop or a press anywhere on the body of a foe alongside, past its plate's width", () => {
+    for (const { name, box } of boxes) {
+      const l = trainLayout(box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
+      const drops = dropsOf(l);
+      const along = [...l.foes].sort((a, b) => a.feet.x - b.feet.x);
+      for (const [i, f] of along.entries()) {
+        const y = f.box.y + f.box.h / 2;
+        // The body from its own edge (the first's left, the last's right) to the middle between two foes' feet.
+        const from = i === 0 ? f.box.x + 2 : (along[i - 1]!.feet.x + f.feet.x) / 2 + 2;
+        const to = i === along.length - 1 ? f.box.x + f.box.w - 2 : (f.feet.x + along[i + 1]!.feet.x) / 2 - 2;
+        for (const x of [from, (from + to) / 2, to]) expect(dropUnder(drops, x, y, 0), `${name}: ${f.id} at ${Math.round(x)},${Math.round(y)}`).toBe(DROP.foe(f.uid));
+      }
+    }
+  });
+});
+
+describe("the Drag (verifier r2 findings 4 and 5)", () => {
+  /** The first fight with Drag 2 laid on the train. */
+  const dragged = (() => {
+    const g = structuredClone(first);
+    trainOf(g)!.drag = 2;
+    return g;
+  })();
+  const dragTwo: LtState = { inner: dragged, lays: [], seam: [] };
+
+  it("is drawn with the engine's count on the caboose, at every size", () => {
+    for (const { name, box } of boxes) {
+      const store = storeOf(dragTwo);
+      const o = store.getSnapshot().model.obs!;
+      expect(o.fight!.train.drag).toBe(2);
+      const n = select(elements(drawn(store, box)), `[data-value-of="${VALUE.drag}"]`);
+      expect(n.length, name).toBe(1);
+      expect(n[0]!.text, name).toBe(String(o.fight!.train.drag));
+    }
+  });
+
+  it("says what the engine's step does: it stays turn after turn until a highball clears it", () => {
+    const end = (hb: boolean) => {
+      const l = legalAction(game, dragged, endKey([], hb));
+      if (l === null) throw new Error(`no end turn${hb ? " with a highball" : ""}`);
+      const r = step(game, dragged, l.action);
+      if (!r.ok) throw new Error("the end of the turn was refused");
+      return trainOf(r.state);
+    };
+    // A whistle with no highball keeps it for the next turn's pass; a highball clears it. The foes act after either, and
+    // lay the same Drag after both.
+    expect((end(false)?.drag ?? 0) - (end(true)?.drag ?? 0)).toBe(2);
+    const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
+    expect(tip.attrs["data-tip-line"]).toBe(DRAG_LINE);
+    expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a highball/);
+    expect(DRAG_LINE).not.toMatch(/next/);
+  });
+});
+
+describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
+  /** A Hard run's first fight with the Ear Tag dealt into the hand, in the first card's place. */
+  const hard = (() => {
+    const g = structuredClone(newRun(game, { seed: seed(7), difficulty: "hard" }));
+    if (g.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight on Hard");
+    const tag = Number(Object.entries(g.run.deck).find(([, c]) => (c.card as string) === (game.content.hardJunk as string))?.[0] ?? -1);
+    if (tag < 0) throw new Error("Hard dealt no Ear Tag");
+    const piles = g.screen.enc.piles;
+    const uid = tag as never;
+    if (!piles.hand.some((h) => (h.uid as unknown as number) === tag)) {
+      for (const pile of [piles.window, piles.unseen, piles.discard]) {
+        const i = pile.indexOf(uid);
+        if (i >= 0) pile.splice(i, 1, piles.hand[0]!.uid);
+      }
+      piles.hand[0] = { uid, paired: false };
+    }
+    return { g, tag };
+  })();
+
+  it("says on its face what laying it costs, the energy the engine holds back when it is marked to lay", () => {
+    const s: LtState = { inner: hard.g, lays: [], seam: [] };
+    const o = look(s);
+    const lay = laysOf(o.legal, hard.tag)[0];
+    expect(lay, "the Ear Tag can be laid").toBeDefined();
+    const cost = look({ ...s, lays: [{ card: hard.tag, flatcar: lay!.flatcar }] }).fight!.reserved;
+    expect(cost).toBeGreaterThan(0);
+    const face = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : []).find((h) => (h.uid as unknown as number) === hard.tag)!;
+    expect(face.text).toContain(`lay it for ${cost}`);
+    expect(face.text).toContain("never leaves your deck");
+    // Drawn so on the hand's card.
+    const html = drawn(storeOf(s), boxes[2]!.box).replace(/<!-- -->/g, "");
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`lay it for ${cost}`);
   });
 });

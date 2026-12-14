@@ -33,9 +33,10 @@ import { wordsOf } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { aspectOf } from "./art.tsx";
+import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { SLOT } from "./layout.tsx";
 import type { Lost, Shape } from "./shape.tsx";
-import { CONTROL, VALUE, ZONE, faceOf, pageObs, paintToken } from "./shape.tsx";
+import { CONTROL, DROP, VALUE, ZONE, faceOf, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
 import { dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, heroPlate, laysOf, layoutOfModel, playsOf, presentedHand } from "./table.tsx";
 
@@ -120,7 +121,7 @@ export function Held(props: { readonly o: Observation }) {
   return (
     <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
       {props.o.run.relics.map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} size={FITTING} />
       ))}
     </span>
   );
@@ -305,6 +306,19 @@ function LayHere(props: { readonly name: string; readonly uid: number; readonly 
   return <ActionButton actionKey={props.actionKey} tip={tip} control="lay-here" attrs={says} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 4 }}>{null}</ActionButton>;
 }
 
+/**
+ * A picked-up card's play at a foe, by a press on the foe: its figure and its plate, its drop's whole box, ringed while
+ * the card is picked. Regression (early slice, verifier r2 finding 3): the picked card's tip said "pick a foe", and a
+ * press on the foe's figure did nothing; only its plate took the card.
+ */
+function AimAt(props: { readonly card: string; readonly foe: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
+  const tip = useTip({ title: props.foe, line: `Play ${props.card} at ${props.foe}.` });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 6 }}>{null}</ActionButton>;
+}
+
+/** The Drag's words: what it does and what clears it, as the train's own step keeps it (run.ts, foes.ts). */
+export const DRAG_LINE = "That many of your rearmost cars sit out every pass, turn after turn, until a highball clears it.";
+
 /** A count the train keeps on its vehicle: the engine's Heat, the caboose's Drag. */
 function TrainCount(props: { readonly glyph: string; readonly n: number; readonly valueOf: string; readonly rect: Rect; readonly title: string; readonly line: string; readonly ink: string }) {
   const tip = useTip({ title: `${props.title} ${props.n}`, line: props.line }, { focusable: false });
@@ -415,7 +429,7 @@ export function Fight(props: Props) {
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
-        style={{ ...at(l.bar) }}
+        style={{ ...at(l.bar), zIndex: BAR_LAYER }}
         left={
           <>
             <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${cap(MONEY)} ${run.gold}`} tip={{ title: `${run.gold} ${MONEY}`, line: "Spent at the Cash Cow between fights." }} />
@@ -466,7 +480,13 @@ export function Fight(props: Props) {
         return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} />;
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
-      {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line="That many of your rearmost cars sit out the next run. A highball clears it." />}
+      {/* A picked card's foes, each a press that plays it there. */}
+      {aim !== null &&
+        drops.flatMap((d) => {
+          const p = aimPlays.find((x) => x.target !== null && DROP.foe(x.target) === d.name);
+          return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} />];
+        })}
+      {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
         <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
           <Gauge n={energy} full={enc.energyPerTurn} />

@@ -23,7 +23,7 @@ import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { freshRun, freshTurn } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
-import { TRAIN_TELLS, cardWords, cinderWords, dataWords, faceWords, fittingWords, rulesAt, trainNarrate, trainObserve, trainRules, trainTell } from "../mechanics/train/words.ts";
+import { TRAIN_TELLS, cardWords, cinderWords, dataWords, faceWords, fittingWords, hardJunkWords, rulesAt, trainNarrate, trainObserve, trainRules, trainTell } from "../mechanics/train/words.ts";
 import type { CardData, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
@@ -144,8 +144,11 @@ describe("a card's words, read from its acts", () => {
     for (const k of CARD_KEYS) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier))]).toEqual([k, tier, false]);
   });
 
-  it("a card with no train data is left to the chassis", () => {
-    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, null]);
+  it("a card with no train data is left to the chassis, but Hard's junk, which the train lays as a dead car, says its lay", () => {
+    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, c.id === game.content.hardJunk ? hardJunkWords(game, c) : null]);
+    // Early slice, verifier r2 finding 7: the Ear Tag's face named no lay, and a lay took the train's lay floor.
+    const junk = Object.values(scaffold.content.cards).find((c) => c.id === game.content.hardJunk)!;
+    expect(cardWords(game, junk, 0)).toContain(`lay it for ${TRAIN_TUNING.layFloor}`);
   });
 
   it("every card fits the words a card holds at every tier, read by content.card-words' own reader against cards.words", async () => {

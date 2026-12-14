@@ -65,12 +65,25 @@ export function figureId(key: string): string | null {
 }
 
 /**
+ * The figure whose finals a key draws: its own; for the car of a card the art run paints no car for (the Cinder's and
+ * the Ear Tag's, junk laid as a dead car: "The two junk cards have no car", LN375's first pass), the bare flatcar's,
+ * its card's chip over it saying what it carries. The scene keeps the car's own art id (`car_cinder`, LN330), so a
+ * stage with a car of its own for it draws that. Regression (early slice, verifier r2 finding 8): such a car stood in as
+ * a cream box with a lamp in it, the one unfinished thing on the train.
+ */
+export function paintedId(key: string): string | null {
+  const id = figureId(key);
+  if (id === null || !id.startsWith("car_") || FINALS[`char.${id}.idle`] !== undefined) return id;
+  return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
+}
+
+/**
  * A figure's picture in a pose: its own final when painted; for a pose that is a card's kind, its attack (a car at work,
  * Daisy playing); for any other pose it has no picture of (a hit, where none is painted), its idle. Null when the
  * figure has no final at all: the stage then draws its stand-in.
  */
 export function figureUrl(key: string, pose: string): string | null {
-  const id = figureId(key);
+  const id = paintedId(key);
   if (id === null) return null;
   const own = FINALS[`char.${id}.${pose}`];
   if (own !== undefined) return own;
@@ -356,7 +369,7 @@ export const stage: StageTable = {
   // ./skin/theatre.tsx) once the commit that holds it is named and merged. Until then no renderer: the 2D stage and the
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${figureId(key)!}.${p}`] !== undefined)),
+  poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
   // A struck figure flashes toward white fire, never red (packet section 7); a beaten foe fades as it is left behind.
   looks: () => ({ hit: "flash", defeat: "fade" }),
   // The act's place, read through the art table by its key (its stand-in included).
@@ -366,7 +379,7 @@ export const stage: StageTable = {
 
 /** A figure's idle box in its own pixels: the measured final's alpha box, or null for a figure with none. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
-  const id = figureId(key);
+  const id = paintedId(key);
   const s = id === null ? undefined : SIZES[`char.${id}.idle`];
   if (s === undefined) return null;
   const [l, t, r, b] = s.box;

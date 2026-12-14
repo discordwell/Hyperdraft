@@ -3626,28 +3626,28 @@
    "tier": 0,
    "rarity": "special",
    "title": "Ear Tag",
-   "text": "Hard's price: it can't be played, and it never leaves your deck. Your lot number from the yards.",
+   "text": "Hard's price: it never leaves your deck. Can't be played; lay it for 1 as a dead car. Your lot number from the yards.",
    "titleAt10": 30.5,
    "at": {
     "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
      "whole": 93.9,
      "cut": 88.5
     },
-    "104": {
-     "whole": 80.5,
-     "cut": 75.9
-    },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "120": {
      "whole": 80.5,
      "cut": 75.9
     },
     "126": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "128": {
      "whole": 67.1,
@@ -3662,20 +3662,20 @@
      "cut": 63.3
     },
     "149": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "150": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "167": {
      "whole": 53.7,
      "cut": 50.6
     },
     "188": {
-     "whole": 40.3,
-     "cut": 38
+     "whole": 53.7,
+     "cut": 50.6
     }
    }
   },
@@ -3684,28 +3684,28 @@
    "tier": 1,
    "rarity": "special",
    "title": "Ear Tag+",
-   "text": "Hard's price: it can't be played, and it never leaves your deck. Your lot number from the yards.",
+   "text": "Hard's price: it never leaves your deck. Can't be played; lay it for 1 as a dead car. Your lot number from the yards.",
    "titleAt10": 37.5,
    "at": {
     "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
      "whole": 93.9,
      "cut": 88.5
     },
-    "104": {
-     "whole": 80.5,
-     "cut": 75.9
-    },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "120": {
      "whole": 80.5,
      "cut": 75.9
     },
     "126": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "128": {
      "whole": 67.1,
@@ -3720,20 +3720,20 @@
      "cut": 63.3
     },
     "149": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "150": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "167": {
      "whole": 53.7,
      "cut": 50.6
     },
     "188": {
-     "whole": 40.3,
-     "cut": 38
+     "whole": 53.7,
+     "cut": 50.6
     }
    }
   }

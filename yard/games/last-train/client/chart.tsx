@@ -226,8 +226,20 @@ export function layerOf(m: Model): RunLayer<Stop> {
 export const BAR_H = 36;
 
 /**
- * The run bar on every page of a run between fights and at its end (LN294): Daisy's health, the scrip (`valueOf
- * "gold"`), the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
+ * The run bar's layer: over the shell's flight layer, where the run's introduction and a page's panels stand, and under
+ * its drawers and tooltips (theme/css.ts `layer`). With the scrip first at the bar's left, clear of a drawer that opens
+ * from the right, the run's money stays on screen at every point of a run (LN294). Regressions (early slice, verifier r2
+ * findings 1 and 6): the introduction covered the whole page, the bar and its scrip with it, after the run had started;
+ * and the deck's and the settings' drawers covered the scrip at the bar's right on the chart.
+ */
+export const BAR_LAYER = "calc(var(--z-flight) + 1)";
+
+/** A fitting's picture on the bar, as tall as the bar lets it stand (early slice, verifier r2: at 24 it read as a dot). */
+export const FITTING = 30;
+
+/**
+ * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
+ * health, the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
  */
 export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape> }) {
   const o = pageObs(props.model)?.inner;
@@ -235,14 +247,18 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   return (
     <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H }}
-      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />}
-      right={
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
+      left={
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`${cap(MONEY)} ${o.run.gold}`} tip={{ title: `${o.run.gold} ${MONEY}`, line: "The Devil's own paper money, spent at the shop." }} />
+          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+        </>
+      }
+      right={
+        <>
           <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck ${o.run.deck.length}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
           {o.run.relics.map((r) => (
-            <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} size={24} />
+            <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} size={FITTING} />
           ))}
         </>
       }
@@ -630,6 +646,45 @@ function todayOf(o: Observation, layer: RunLayer<Stop>, legal: readonly Legal<Sh
   return { open, shut, berth };
 }
 
+/** What a day ahead can still hold, read off the board as it stands today: each open fight that is open till then, and the stops left. */
+export type DayWays = { readonly day: number; readonly fights: readonly { readonly title: string; readonly harder: boolean; readonly lastDay: number }[]; readonly stops: number };
+
+/**
+ * Each day ahead whose fight the rules do not fix, with what it can still hold: every fight on the board today that
+ * stays open till that day (its `lastDay`), and the stops the act has left to take (`offDutyUsable`). A fight that turns
+ * up later is not known yet. The engine's own view of the days ahead fixes only some days (core `AheadView`; ask
+ * T7-early-ahead-days asks it for each day); until it says more, the chart reads each day off the board's fights.
+ * Regression (early slice, verifier r2 finding 2): after the first fight, days 3 to 5 were blank stations whose tooltip
+ * said "The ways open here show when you reach it", so no route through the act could be planned (LN22).
+ */
+export function daysAhead(o: Observation): readonly DayWays[] {
+  const b = o.screen.view === "board" ? o.screen : null;
+  if (b === null) return [];
+  const days = game.content.economy.daysPerAct;
+  const fixed = new Set((b.ahead?.days ?? []).map((d) => d.day));
+  const stops = b.noDaysOff === true ? 0 : b.offDutyUsable;
+  const out: DayWays[] = [];
+  for (let d = o.run.day + 1; d <= days; d++) {
+    if (fixed.has(d)) continue;
+    out.push({ day: d, fights: b.leads.filter((l) => l.lastDay >= d).map((l) => ({ title: l.title, harder: l.harder === true, lastDay: l.lastDay })), stops });
+  }
+  return out;
+}
+
+/** The signs of what a day ahead can hold: a fight, a hard fight, the stops. */
+function waysGlyphs(w: DayWays): readonly GlyphName[] {
+  return [...(w.fights.some((f) => !f.harder) ? (["hit"] as const) : []), ...(w.fights.some((f) => f.harder) ? (["elite"] as const) : []), ...(w.stops > 0 ? (["water", "shed", "shop"] as const) : [])];
+}
+
+/** A day ahead's tooltip line: what it can still hold, each fight with the last day it stays open. */
+function waysLine(w: DayWays): string {
+  const fights = w.fights.map((f) => `${f.title}${f.harder ? `, ${W.eliteLead}` : ""} (open till day ${f.lastDay})`);
+  const names = [W.dayOffName.rest, W.dayOffName.study, W.dayOffName.fence].map((x) => x.toLowerCase());
+  const stops = w.stops > 0 ? [`a ${W.dayOff ?? "stop"} at the ${names[0]}, the ${names[1]} or the ${names[2]} (${w.stops} left this act)`] : [];
+  const can = [...fights, ...stops];
+  return `${can.length === 0 ? "Nothing on the line yet reaches this day." : `It can still hold: ${can.join("; ")}.`} More fights may turn up by then.`;
+}
+
 /** The chart: the act's line, its stations, today's ways, the days ahead and the boss, the key. */
 export function Chart(props: { readonly model: Model; readonly box: DesignBox; readonly top: number }) {
   const m = props.model;
@@ -645,9 +700,10 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
   const boss = bossCase(act, bossDay?.name ?? null);
   const bossName = bossDay?.name ?? boss?.name ?? "";
   const fixed = ahead.filter((d) => d.kind !== "boss");
+  const open = daysAhead(o);
   const runOn = t.open.length === 1;
   // The key says each sign on the chart now: the stops passed, today's and the fixed days', and the trouble marks.
-  const signs = new Set<GlyphName>([...layer.passed.map((p) => p.glyph), ...t.open.map((w) => w.place.glyph), ...fixed.map((d) => glyphOfDay(d.kind))]);
+  const signs = new Set<GlyphName>([...layer.passed.map((p) => p.glyph), ...t.open.map((w) => w.place.glyph), ...fixed.map((d) => glyphOfDay(d.kind)), ...open.flatMap(waysGlyphs)]);
   const marks = new Set<Trouble>([...layer.passed, ...t.open.map((w) => w.place)].flatMap((p) => (p.trouble === null ? [] : [p.trouble])));
   for (const c of [...fixed.map((d) => caseNamed(act, d.name)), boss]) {
     const tr = troubleOfCase(c);
@@ -655,7 +711,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
   }
   const keyed = [...(["hit", "elite", "water", "shed", "shop", "on"] as const).filter((g) => signs.has(g)), ...(["ahead", "alongside", "aboard"] as const).filter((g) => marks.has(g))];
   const berthRows = t.berth.length === 0 ? 0 : berthRowsOf(props.box.size.w, t.berth.length);
-  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, runOn, named: fixed.map((d) => d.day), keyRows: keyed.length, top: props.top, bottom: berthRows === 0 ? 0 : berthRows * (BERTH.h + 8) + 44 });
+  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length, top: props.top, bottom: berthRows === 0 ? 0 : berthRows * (BERTH.h + 8) + 44 });
   const st = (d: number): Point => plan.stations[d - 1]!;
   const stretchTo = Math.min(today + 1, days);
   const soot = plan.stations.slice(0, today);
@@ -725,13 +781,23 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
         if (d === today) return <Station key={d} at={p} day={d} state="today" glyph={null} tip={{ title: `${where}: today`, line: "Daisy is here. Pick a way on." }} />;
         const fix = ahead.find((x) => x.day === d);
         const glyph = fix === undefined ? null : glyphOfDay(fix.kind);
-        const line = fix === undefined ? "The ways open here show when you reach it." : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.` : `${fix.name} comes on this day.`;
+        const ways = open.find((w) => w.day === d);
+        const line = fix === undefined ? (ways === undefined ? "More fights may turn up by then." : waysLine(ways)) : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.` : `${fix.name} comes on this day.`;
         return <Station key={d} at={p} day={d} state="ahead" glyph={glyph} tip={{ title: where, line }} />;
       })}
 
       {/* The fixed days ahead by name, each clear of its station. */}
       {plan.labels.map((l) => {
         const fix = fixed.find((x) => x.day === l.day);
+        const ways = open.find((w) => w.day === l.day);
+        if (fix === undefined && ways !== undefined)
+          return (
+            <Marked key={l.day} tip={{ title: `Day ${l.day}`, line: waysLine(ways) }} label={`Day ${l.day}`} attrs={{ "data-day-ways": String(l.day) }} style={{ ...at(l.box), justifyContent: "flex-end", gap: 4, color: INK }}>
+              {waysGlyphs(ways).map((g) => (
+                <Glyph key={g} name={g} size={18} />
+              ))}
+            </Marked>
+          );
         if (fix === undefined) return null;
         const tr = troubleOfCase(caseNamed(act, fix.name));
         return (

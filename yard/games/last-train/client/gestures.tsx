@@ -6,6 +6,7 @@
 // |------------------------------------------|-----------------------------------------------------------|-------------------------------|
 // | play a card with one way to play it      | the hand card, an action button with the play's key       | click it                      |
 // | play a card at one of several foes       | the hand card; each foe's drop box and plate              | drag it onto the foe          |
+// |                                          | or, once it is picked up, each foe's figure and plate     | click the card, then the foe  |
 // | lay a card on a flatcar (`lay:<uid>@<n>`)| the hand card; each flatcar's drop box over its car       | drag it onto the flatcar      |
 // | take a marked card back (`lift:<uid>`)   | the marked card drawn on its flatcar, an action button    | click it                      |
 // | END TURN (`endTurn:<the marked lays>`)   | the whistle disc with END TURN under it                   | click it                      |

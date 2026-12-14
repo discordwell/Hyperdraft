@@ -152,7 +152,9 @@ const words: Partial<Words> = {
   junkRefused: "it can't be played",
   // Early slice, verifier r1 finding 9: "Hard puts it in your deck, and nothing takes it out" read as the workshop's
   // words, and the card's five lines stood at the face's least size.
-  hardJunk: "Hard's price: it can't be played, and it never leaves your deck.",
+  // Early slice, verifier r2 finding 7: the face goes on to say it can't be played and what its lay costs (the train's
+  // words.ts `hardJunkWords`, at the train's lay floor).
+  hardJunk: "Hard's price: it never leaves your deck.",
   toldBy: "hero",
   statusCounts: { [STRENGTH]: "adds" },
   // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before

@@ -26,7 +26,7 @@ import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
 import { SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
-import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, stage, standInKind } from "../art.tsx";
+import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, paintedId, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -511,5 +511,20 @@ describe("the style packet's mends (LN279)", () => {
     expect(packet).toContain("Every foe is drawn at one height");
     expect(packet).toContain("`renderer` slot");
     expect(packet.startsWith("# Last Train: the style packet")).toBe(true);
+  });
+});
+
+describe("a car with no picture of its own (verifier r2 finding 8)", () => {
+  it("draws the bare flatcar's final, sized and posed as it, for every card the game can lay that the art run paints no car for", () => {
+    const bare = Object.keys(CARDS).filter((k) => !FINAL_NAMES.includes(`char.car_${k}.idle`));
+    expect(bare.length).toBeGreaterThan(0);
+    for (const k of bare) {
+      expect(paintedId(`car_${k}`), k).toBe("car_empty");
+      for (const pose of ["idle", "attack", "hit", k]) expect(isFinal(figureUrl(`car_${k}`, pose), "char.car_empty.idle"), `${k} ${pose}`).toBe(true);
+      expect(aspectOf(`car_${k}`), k).toBe(aspectOf("car_empty"));
+      expect(stage.poses(`car_${k}`), k).toEqual(stage.poses("car_empty"));
+    }
+    // A car of a card the game does not know is no figure at all.
+    expect(figureUrl("car_nothing", "idle")).toBeNull();
   });
 });

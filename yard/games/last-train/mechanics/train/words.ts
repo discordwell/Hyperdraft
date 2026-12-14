@@ -22,6 +22,7 @@
 // his eight, so his sentences come out of the same renderer as every other card's. The rules say both pairs are one.
 
 import type { CardDef, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { Act, AshTuning, CardData, CarName, Hears, Paint, Tally, TrainState, TrainTuning } from "../types.ts";
 import { CINDER } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
@@ -226,9 +227,21 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
   return `Can't be played. Lay it for ${t.layFloor}: a dead car. ${held} Gone when the fight ends.`;
 }
 
+/**
+ * Hard's junk card (content `hardJunk`, the Ear Tag): why it is in the deck, in the game's words, then its lay at the
+ * train's lay floor, then what it is. Regression (early slice, verifier r2 finding 7): its face said it can't be played
+ * and named no lay, yet laying it took 1 energy, where the Cinder's face says "Lay it for 1".
+ */
+export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_TUNING): string {
+  const why = wordsOf(game).hardJunk ?? "It never leaves your deck.";
+  const says = card.type === "junk" && card.says !== undefined ? ` ${card.says}` : "";
+  return `${why} Can't be played; lay it for ${t.layFloor} as a dead car.${says}`;
+}
+
 /** A card's words at a tier (the module's `cardText`); null for a card that is no train card. */
 export function cardWords(game: Game, card: CardDef, tier: number): string | null {
   if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game));
+  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
   const d = card.type === "junk" ? null : cardData(card);
   return d === null ? null : dataWords(d, tier, trainTuning(game));
 }

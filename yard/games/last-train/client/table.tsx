@@ -113,10 +113,12 @@ export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage">): Re
 
 /**
  * Where a card is dropped on a foe, never over a flatcar's drop or another foe's, so every drop's middle lies in its
- * own box alone and a drag to it lands there: a foe aboard takes its car's column over the train, from its intent down
- * to the train's top; a foe ahead its own share of the line past the cowcatcher, from its intent to under the rail
- * (foes ahead standing close split the room between them); a foe alongside its plate's width, from under the rail
- * down to its plate.
+ * own box alone and a drag to it lands there: a foe aboard takes its car's column, from its intent down to the car's
+ * roof it stands on (its car's own lay starts there, layout.tsx); a foe ahead its own share of the line past the cowcatcher, from its intent to under the rail
+ * (foes ahead standing close split the room between them); a foe alongside its figure and its plate, from under the
+ * rail down to its plate, foes alongside standing close splitting the room between them at the middle of their feet.
+ * Regression (early slice, verifier r2 finding 3): a foe alongside took only its plate's width, so a press on the
+ * Heeler's body, wider than its plate, after picking a card up did nothing.
  */
 export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine">, f: FoeSpot): Rect {
   const top = f.intent.y - INTENT.h;
@@ -135,7 +137,11 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine"
     return { x: left, y: top, w: Math.max(8, right - left), h: bottom - top };
   }
   const y = Math.max(top, l.rail + DROP_UNDER + 1);
-  return { x: f.plate.x, y, w: f.plate.w, h: f.plate.y + f.plate.h - y };
+  const along = l.foes.filter((x) => x.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
+  const i = along.indexOf(f);
+  const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
+  const right = i === along.length - 1 ? Math.max(f.box.x + f.box.w, f.plate.x + f.plate.w) : (f.feet.x + along[i + 1]!.feet.x) / 2;
+  return { x: left, y, w: Math.max(8, right - left), h: f.plate.y + f.plate.h - y };
 }
 
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
