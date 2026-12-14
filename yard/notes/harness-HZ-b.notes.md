@@ -66,3 +66,8 @@ Read on the box (95c9a338's parent, 2026-12-14): the probe pack's census, strong
   the replay (2 one-block arms), and the grown arms (they draft the whole pool by the census's table, so any pool
   change makes them again: grown:dead and each failing card's, about 12 chunks): about 26 of 76 chunks, a third of
   the time, about 80 s against 229.
+- Read (box, 2026-12-14): full 76 chunks in 302 s (the box busier than at step 1); after the three-card change,
+  changed only, 26 chunks played in 98 s, 32% of the full measure's time. The 26 were as the theory said: the three
+  cards' arms, the two replays (base, dead: the same), and the grown arms (grown:dead, k13 and k14 grown). The log
+  first named the grown arms "asked another way" (their table moved); a pool change is the deeper cause, so the own
+  stamp is now read before the asking.

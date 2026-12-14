@@ -137,8 +137,8 @@ export type Fate = { readonly kind: "same" } | { readonly kind: "shared" } | { r
 /** What becomes of a kept reading `was` asked again with the stamp `now` (the engine and players are read first, `allWhy`). */
 export function fateOf(now: RestsOn, was: RestsOn | undefined): Fate {
   if (was === undefined) return { kind: "make", why: "new" };
-  if (was.how !== now.how) return { kind: "make", why: "asked another way" };
   if (was.own !== now.own) return { kind: "make", why: "its own cards changed" };
+  if (was.how !== now.how) return { kind: "make", why: "asked another way" };
   if (was.base !== now.base) return { kind: "shared" };
   return { kind: "same" };
 }
