@@ -275,6 +275,26 @@ def test_confounding_riddle_counters_only_an_unpaid_spell():
     assert all(land.state.tapped for land in lands)
 
 
+def test_dispelling_exhale_counters_only_an_unpaid_spell():
+    """Dispelling Exhale countered with no chance to pay {2} (its resolve also
+    read a choice field its own resolve never set, and raised)."""
+    t = Table()
+    bear, lands = _their_bear_on_the_stack(t, open_lands=2)
+    t.lands("Island", 2)
+    t.cast(t.card(TDM, "Dispelling Exhale", ZoneType.HAND))
+    t.answer([bear.id])
+    t.resolve(answers=[["pay"]])
+    assert bear.zone == ZoneType.BATTLEFIELD
+    assert all(land.state.tapped for land in lands)
+
+    t = Table()
+    bear, lands = _their_bear_on_the_stack(t, open_lands=2)
+    t.lands("Island", 2)
+    t.cast(t.card(TDM, "Dispelling Exhale", ZoneType.HAND))
+    t.answer([bear.id])
+    t.resolve(answers=[["decline"]])
+    assert bear.zone == ZoneType.GRAVEYARD
+
 
 def test_phantom_interference_counter_mode_counters_only_an_unpaid_spell():
     """Phantom Interference's +{1} mode countered with no chance to pay {2}.

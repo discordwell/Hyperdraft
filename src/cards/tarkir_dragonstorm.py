@@ -38,7 +38,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: divide-damage resolver (Twin Bolt et al.)
     make_divide_damage_resolve,
     # Card helpers shared by the real sets
-    discard_a_card, mana_value, resolving, target_id_groups,
+    counter_unless_paid, discard_a_card, mana_value, resolving, target_id_groups,
 )
 
 # Phase 5b cast-time target requirements
@@ -1245,15 +1245,12 @@ def wail_of_war_resolve(targets: list, state: GameState) -> list[Event]:
 # DISPELLING EXHALE - Counter unless pays {2} (or {4} with Dragon beheld)
 def _dispelling_exhale_execute(choice, selected, state: GameState) -> list[Event]:
     """Execute Dispelling Exhale - counter spell unless controller pays."""
-    target_id = selected[0] if selected else None
-    if not target_id:
+    target = state.objects.get(selected[0]) if selected else None
+    if target is None or target.zone != ZoneType.STACK:
         return []
-    cost = 4 if choice.callback_data.get('dragon_beheld') else 2
-    return [Event(
-        type=EventType.COUNTER_SPELL_UNLESS_PAY,
-        payload={'spell_id': target_id, 'cost': cost},
-        source=choice.source_id
-    )]
+    cost = 4 if getattr(choice, 'callback_data', {}).get('dragon_beheld') else 2
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=choice.source_id,
+                               mana_cost=f"{{{cost}}}")
 
 
 def dispelling_exhale_resolve(targets: list, state: GameState) -> list[Event]:
