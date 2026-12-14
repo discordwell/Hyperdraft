@@ -11,12 +11,13 @@ import asyncio
 import copy
 
 from src.cards.yugioh.decks import YGO_DECKS
-from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
+from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON, MARSHMALLON
 from src.cards.yugioh.ygo_optimized import (
-    LAVA_GOLEM, MESSENGER_OF_PEACE, SANGAN, WAVE_MOTION_CANNON, ZABORG_THE_THUNDER_MONARCH,
+    AIRKNIGHT_PARSHATH, GIANT_GERM, LAVA_GOLEM, MASKED_DRAGON, MESSENGER_OF_PEACE, MYSTIC_TOMATO,
+    SANGAN, SPIRIT_REAPER, WAVE_MOTION_CANNON, ZABORG_THE_THUNDER_MONARCH,
 )
-from src.cards.yugioh.ygo_starter import LUSTER_DRAGON
-from src.engine.game import Game
+from src.cards.yugioh.ygo_starter import DARK_HOLE, LUSTER_DRAGON, MAN_EATER_BUG
+from src.engine.game import Game, make_ygo_monster
 from src.engine.types import CardType, EventType, ZoneType
 
 
@@ -189,3 +190,194 @@ def test_a_tribute_summon_with_five_monsters_takes_the_freed_slot():
     five = [_place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE) for _ in range(5)]
     zaborg = _tribute_summon(g, a.id, ZABORG_THE_THUNDER_MONARCH, [five[2]])
     assert g.state.zones[f"monster_zone_{a.id}"].objects[2] == zaborg.id
+
+
+# ---------------------------------------------------------------------------
+# Step 3: the battle through the pipeline
+# ---------------------------------------------------------------------------
+
+def _attack(g, a, attacker, target):
+    opponent = next(pid for pid in g.state.players if pid != a.id)
+    return g.combat_manager.resolve_attack(a.id, attacker.id, target.id if target else None, opponent)
+
+
+def _monsters(g, pid):
+    return [g.state.objects[o] for o in _ids(g, f"monster_zone_{pid}")]
+
+
+def test_a_face_up_marshmallon_survives_battle_and_its_controller_takes_the_damage():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    mallow = _place(g, b.id, MARSHMALLON, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, mallow)
+    assert mallow.zone == ZoneType.MONSTER_ZONE
+    assert b.lp == 8000 - (1900 - 300)
+
+
+def test_in_a_tie_the_other_monster_is_destroyed_and_marshmallon_stays():
+    g, a, b = _game()
+    equal = _place(g, a.id, make_ygo_monster("Three Hundred", 300, 300, 1), ZoneType.MONSTER_ZONE)
+    mallow = _place(g, b.id, MARSHMALLON, ZoneType.MONSTER_ZONE)
+    _attack(g, a, equal, mallow)
+    assert equal.zone == ZoneType.GRAVEYARD
+    assert mallow.zone == ZoneType.MONSTER_ZONE
+    assert (a.lp, b.lp) == (8000, 8000)
+
+
+def test_spirit_reaper_survives_battle():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    reaper = _place(g, b.id, SPIRIT_REAPER, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, reaper)
+    assert reaper.zone == ZoneType.MONSTER_ZONE
+    assert b.lp == 8000 - (1900 - 300)
+
+
+def test_mystic_tomato_destroyed_by_battle_recruits_a_dark_monster_from_its_deck():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    tomato = _place(g, b.id, MYSTIC_TOMATO, ZoneType.MONSTER_ZONE)
+    deck_before = set(_ids(g, f"library_{b.id}"))
+    _attack(g, a, luster, tomato)
+    assert tomato.zone == ZoneType.GRAVEYARD
+    (recruit,) = _monsters(g, b.id)
+    assert recruit.id in deck_before
+    assert recruit.card_def.attribute == "DARK" and recruit.card_def.atk <= 1500
+
+
+def test_mystic_tomato_destroyed_by_dark_hole_recruits_nothing():
+    g, a, b = _game()
+    tomato = _place(g, b.id, MYSTIC_TOMATO, ZoneType.MONSTER_ZONE)
+    hole = _place(g, a.id, DARK_HOLE, ZoneType.HAND)
+    g.turn_manager._execute_action(a.id, {"action_type": "activate_spell", "card_id": hole.id})
+    assert tomato.zone == ZoneType.GRAVEYARD
+    assert _monsters(g, b.id) == []
+
+
+def test_masked_dragon_destroyed_by_battle_recruits_a_dragon():
+    g, a, b = _game("goat_control", "dragon_beatdown")
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    masked = _place(g, b.id, MASKED_DRAGON, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, masked)
+    assert masked.zone == ZoneType.GRAVEYARD
+    (recruit,) = _monsters(g, b.id)
+    assert "Dragon" in recruit.card_def.characteristics.subtypes and recruit.card_def.atk <= 1500
+
+
+def test_airknight_parshath_draws_when_it_inflicts_battle_damage():
+    g, a, b = _game()
+    airknight = _place(g, a.id, AIRKNIGHT_PARSHATH, ZoneType.MONSTER_ZONE)
+    _attack(g, a, airknight, None)
+    assert b.lp == 8000 - 1900
+    assert len(_ids(g, f"hand_{a.id}")) == 1
+
+
+def test_spirit_reaper_battle_damage_discards_from_the_opponents_hand():
+    g, a, b = _game()
+    reaper = _place(g, a.id, SPIRIT_REAPER, ZoneType.MONSTER_ZONE)
+    held = _place(g, b.id, LUSTER_DRAGON, ZoneType.HAND)
+    _attack(g, a, reaper, None)
+    assert b.lp == 8000 - 300
+    assert held.zone == ZoneType.GRAVEYARD
+    assert held.id in _ids(g, f"graveyard_{b.id}")
+
+
+def test_spirit_reaper_that_takes_damage_attacking_a_wall_discards_nothing():
+    """Battle damage the defending monster inflicts is not damage Spirit Reaper inflicts."""
+    g, a, b = _game()
+    reaper = _place(g, a.id, SPIRIT_REAPER, ZoneType.MONSTER_ZONE)
+    wall = _place(g, b.id, make_ygo_monster("Wall", 0, 2000, 4), ZoneType.MONSTER_ZONE, "face_up_def")
+    held = _place(g, b.id, LUSTER_DRAGON, ZoneType.HAND)
+    _attack(g, a, reaper, wall)
+    assert a.lp == 8000 - (2000 - 300)
+    assert held.zone == ZoneType.HAND
+
+
+def test_sangan_destroyed_by_battle_searches():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    sangan = _place(g, b.id, SANGAN, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, sangan)
+    assert sangan.zone == ZoneType.GRAVEYARD
+    (found,) = [g.state.objects[o] for o in _ids(g, f"hand_{b.id}")]
+    assert found.card_def.atk <= 1500
+
+
+def test_giant_germ_destroyed_by_battle_burns_its_controllers_opponent():
+    g, a, b = _game("goat_control", "chain_burn")
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    germ = _place(g, b.id, GIANT_GERM, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, germ)
+    assert germ.zone == ZoneType.GRAVEYARD
+    assert a.lp == 7500
+    assert b.lp == 8000 - (1900 - 1000)
+
+
+def test_an_attack_on_a_card_in_the_opponents_hand_is_refused():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    in_hand = _place(g, b.id, SANGAN, ZoneType.HAND)
+    assert g.combat_manager.resolve_attack(a.id, luster.id, in_hand.id, b.id) == []
+    assert in_hand.zone == ZoneType.HAND and b.lp == 8000
+    assert g.turn_manager.ygo_turn_state.attacks_declared == {}
+    assert g.state.event_log == []
+
+
+def test_an_attack_on_the_attackers_own_monster_is_refused():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    own = _place(g, a.id, SANGAN, ZoneType.MONSTER_ZONE)
+    assert g.combat_manager.resolve_attack(a.id, luster.id, own.id, b.id) == []
+    assert own.zone == ZoneType.MONSTER_ZONE and (a.lp, b.lp) == (8000, 8000)
+    assert g.state.event_log == []
+
+
+def test_a_lethal_direct_attack_ends_the_game_through_the_lp_change():
+    g, a, b = _game()
+    b.lp = 1000
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, None)
+    assert b.lp == 0 and b.has_lost
+    assert len(_logged(g, EventType.YGO_GAME_OVER)) == 1
+
+
+_BATTLE = (EventType.YGO_BATTLE_DECLARE, EventType.YGO_FLIP, EventType.YGO_LP_CHANGE,
+           EventType.YGO_BATTLE_DAMAGE, EventType.YGO_DESTROY)
+
+
+def test_an_attack_on_a_stronger_face_down_wall_logs_declare_flip_and_damage_in_order():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    wall = _place(g, b.id, make_ygo_monster("Wall", 0, 2000, 4), ZoneType.MONSTER_ZONE, "face_down_def")
+    _attack(g, a, luster, wall)
+    seen = _logged(g, *_BATTLE)
+    assert [e.type for e in seen] == [EventType.YGO_BATTLE_DECLARE, EventType.YGO_FLIP,
+                                      EventType.YGO_LP_CHANGE, EventType.YGO_BATTLE_DAMAGE]
+    assert seen[1].payload["cause"] == "attack"
+    assert seen[3].payload == {"player": a.id, "amount": 100, "source": wall.id}
+    assert a.lp == 7900 and wall.state.ygo_position == "face_up_def"
+
+
+def test_an_attack_that_destroys_a_weaker_monster_logs_damage_before_the_destruction():
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    weak = _place(g, b.id, make_ygo_monster("Weak", 1000, 1000, 4), ZoneType.MONSTER_ZONE)
+    _attack(g, a, luster, weak)
+    seen = _logged(g, *_BATTLE)
+    assert [e.type for e in seen] == [EventType.YGO_BATTLE_DECLARE, EventType.YGO_LP_CHANGE,
+                                      EventType.YGO_BATTLE_DAMAGE, EventType.YGO_DESTROY]
+    assert seen[3].payload["reason"] == "battle" and seen[3].payload["target_ids"] == [weak.id]
+    assert weak.zone == ZoneType.GRAVEYARD and b.lp == 7100
+
+
+def test_a_flip_effect_resolves_after_damage_calculation():
+    """Man-Eater Bug flipped by an attack is destroyed by the battle first, then its FLIP destroys."""
+    g, a, b = _game()
+    luster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    bug = _place(g, b.id, MAN_EATER_BUG, ZoneType.MONSTER_ZONE, "face_down_def")
+    _attack(g, a, luster, bug)
+    destroys = _logged(g, EventType.YGO_DESTROY)
+    assert [e.payload.get("reason") for e in destroys] == ["battle", None]
+    assert destroys[0].payload["target_ids"] == [bug.id]
+    assert destroys[1].payload["card_id"] == luster.id
+    assert bug.zone == luster.zone == ZoneType.GRAVEYARD
