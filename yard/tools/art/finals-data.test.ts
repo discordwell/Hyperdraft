@@ -46,7 +46,7 @@ const ART: GameArt = {
   cast: {
     eel: { name: "Salt Eel", kind: "an eel of salt", look: "white and cyan", height: 0.5, anchor: "body" },
     stone: { name: "Risen Stone", kind: "a stone that walks", look: "slate", height: 1.3 },
-    wren: { name: "Wren", kind: "the digger, a girl", look: "a lamp on her brow", hero: true, poses: { idle: "standing ready, facing screen-right", attack: "swinging her pick, facing screen-right" } },
+    wren: { name: "Wren", kind: "the digger, a girl", look: "a lamp on her brow", hero: true, poses: { idle: "standing ready, facing screen-right", attack: "swinging her pick, facing screen-right" }, lifts: { attack: 0.05, fly: 0.2 } },
   },
   people: { smith: { who: "the smith, a man", look: "a leather apron", figure: { pose: "standing by his anvil, three-quarter view facing screen-left", height: 0.95 } } },
   places: { "bg/fell/ground": { act: 1, scene: "a slate floor", raining: false }, "bg/salt/ground": { act: 1, scene: "a salt floor under dripping brine", raining: true } },
@@ -129,6 +129,13 @@ describe("pnpm art:finals on a game whose table is its content and data", () => 
       expect(Math.abs(idle[3] - idle[1] - share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT), id).toBeLessThanOrEqual(1);
     }
     expect(manifest.characters["eel"]!.poses).toEqual(["idle", "attack", "hit"]);
+  });
+
+  // Ask only-skating T6-pose-lift: a pose painted in the air stood on the floor, for every pose's lowest row stands on
+  // the baseline. Its lift in stage units goes to the manifest, for a pose that has a final, and the stage raises it.
+  it("gives each pose painted off the ground its lift in the manifest", () => {
+    expect(manifest.characters["wren"]!.lifts).toEqual({ attack: 0.05 });
+    expect(manifest.characters["eel"]!.lifts).toBeUndefined();
   });
 
   it("stands the bystander on its own canvas at its share, facing as its pose's words say; centres the bust and the relic on squares", () => {

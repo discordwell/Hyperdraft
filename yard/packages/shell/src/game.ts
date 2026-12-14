@@ -562,7 +562,19 @@ export type StageFigure = {
    * in or across on its own: it comes and goes with its carrier, or by its own beats. Absent: it stands on the ground.
    */
   readonly rides?: FigureId;
+  /**
+   * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
+   * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
+   * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.
+   * Absent: every pose stands on the feet.
+   */
+  readonly lifts?: Readonly<Record<string, number>>;
 };
+
+/** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
+export function liftsOf(entry: { readonly height: number; readonly lifts?: Readonly<Record<string, number>> }): Readonly<Record<string, number>> {
+  return entry.height <= 0 ? {} : Object.fromEntries(Object.entries(entry.lifts ?? {}).map(([pose, lift]) => [pose, lift / entry.height]));
+}
 
 export type StageScene = {
   /** Where the stage stands in the design box. */

@@ -170,6 +170,12 @@ export type FigureData = {
   readonly height?: number;
   /** "body": the finals stand it on its body's middle, not under its feet (a beast on all fours). */
   readonly anchor?: "body";
+  /**
+   * Each pose painted off the ground (a skater's ollie), with how high its drawing stands above the floor in stage units
+   * (a share of the background's height): the finals' manifest carries it and the stage raises the pose by it, the
+   * shadow kept on the floor (ask only-skating T6-pose-lift). Absent: every pose stands on the floor.
+   */
+  readonly lifts?: Readonly<Record<string, number>>;
 };
 
 /** A person: one face, and a full figure where the game stands them in a picture. */

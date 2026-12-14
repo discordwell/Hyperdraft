@@ -146,6 +146,8 @@ export type FinalsTable = {
   readonly background: (row: FinalsRow) => boolean;
   /** A character's height, by content id. */
   readonly height: (id: string) => Height | undefined;
+  /** A character's poses painted off the ground, each its height above the floor in stage units, by content id. */
+  readonly lifts?: (id: string) => Readonly<Record<string, number>> | undefined;
   /** A bystander's height, by content id. */
   readonly person: (id: string) => { readonly share: number } | undefined;
   /** Each background's weather, by key. */
@@ -270,6 +272,8 @@ export type CharacterEntry = {
   readonly poses: readonly string[];
   /** For a character that wears another's art (the first game's Debtor), whose. */
   readonly shows?: string;
+  /** Each pose painted off the ground, its height above the floor in stage units (the stage raises it; `FigureData.lifts`). */
+  readonly lifts?: Readonly<Record<string, number>>;
 };
 
 /** A bystander's entry: one figure, so one file (`person.<id>`), on its own canvas. */
@@ -527,7 +531,8 @@ export function makeFinals(o: {
         push(r, p);
         for (const e of enemies) push({ ...r, file: `char.${e}.${pose}` }, p);
       }
-      characters[id] = { height: round4(h.share * heroHeight), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()] };
+      const lifted = Object.entries(t.lifts?.(id) ?? {}).filter(([pose]) => lay.poses.has(pose));
+      characters[id] = { height: round4(h.share * heroHeight), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()], ...(lifted.length === 0 ? {} : { lifts: Object.fromEntries(lifted) }) };
       for (const e of enemies) characters[e] = characters[id];
     }
     // A character that wears another's art (the first game's Debtor on the Mugger) gets that one's entry.
@@ -725,6 +730,7 @@ export function tableFromArt(l: Loaded, art: GameArt): FinalsTable {
       if (d === undefined) return undefined;
       return { share: d.height ?? 1, why: d.height === undefined ? "the art tables give no height: a standing figure, the hero's" : "the art tables' height", ...(d.anchor === undefined ? {} : { anchor: d.anchor }) };
     },
+    lifts: (id) => cast[id]?.lifts,
     person: (id) => (people[id] === undefined ? undefined : { share: people[id]!.figure?.height ?? 1 }),
     scenes: Object.fromEntries(Object.entries(places).map(([k, p]) => [k, p.raining === undefined ? {} : { raining: p.raining }])),
     drawnScale: (style) => fin.drawnScale?.[style] ?? {},
