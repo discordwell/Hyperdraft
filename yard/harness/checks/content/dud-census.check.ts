@@ -18,7 +18,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustFaults, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN79";
 
@@ -78,6 +78,7 @@ const check: Check = {
     }
     const examined = m?.cards.length ?? 0;
     const trust = await readOrMakeTrust(ctx, game);
+    faults.push(...trustFaults(trust));
     // The census reads pay at the run's end: where its measuring player wins no run there, it compares losers.
     const losing = first === undefined ? null : nobodyWins(first.won, first.runs, "by the run's end with the starter");
     const lines =

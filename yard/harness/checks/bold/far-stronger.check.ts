@@ -41,23 +41,34 @@ const check: Check = {
   needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale. A card an owner's kept row holds as built goes in the plan's `kept` with the row's id, and its faults are listed apart.",
   async run(game, ctx): Promise<Verdict> {
     let r = await readStrength(game, ctx, ROW);
+    // Inside `advance` no measure is made in line (harness unit HY, gap 1a): the gate's measures job made it, or the
+    // check reads nothing and holds its stage (lab-result.ts notMadeInLine).
+    const { inlineMeasureBarred } = await import("../../run/verdict.ts");
+    const { notMadeInLine } = await import("../content/lab-result.ts");
+    const notMade: Fault[] = [];
     if (ctx.plant === null && r.faults.some((f) => f.code === "bold.no-strength" || f.code === "bold.stale-strength" || f.code === "bold.strength-unread")) {
-      const { makeStrength } = await import("./strength-make.ts");
-      await makeStrength(ctx);
-      r = await readStrength(game, ctx, ROW);
+      if (inlineMeasureBarred()) notMade.push(notMadeInLine("the strength measure", `runs/${ctx.gameId}/lab/strength.json`));
+      else {
+        const { makeStrength } = await import("./strength-make.ts");
+        await makeStrength(ctx);
+        r = await readStrength(game, ctx, ROW);
+      }
     }
     // The tiers a run reaches, where the game raises a card past the starter's tier.
     const { starterTier, topTier } = await import("../../../packages/core/src/index.ts");
     const tiered = topTier(game) > starterTier(game);
     let t = tiered ? await readTiers(game, ctx, ROW) : null;
     if (t !== null && ctx.plant === null && t.measured === null) {
-      const { makeTiers } = await import("./strength-make.ts");
-      await makeTiers(ctx);
-      t = await readTiers(game, ctx, ROW);
+      if (inlineMeasureBarred()) notMade.push(notMadeInLine("the strength measure at the tiers a run reaches", `runs/${ctx.gameId}/lab/strength-tiers.json`));
+      else {
+        const { makeTiers } = await import("./strength-make.ts");
+        await makeTiers(ctx);
+        t = await readTiers(game, ctx, ROW);
+      }
     }
     // A plant of the starter's reading plants no tier reading: there, a missing one is not read, never a fault.
     const tierFaults = t === null || (ctx.plant !== null && t.faults.every((f) => f.code === "bold.no-strength")) ? [] : t.faults;
-    const faults: Fault[] = [...r.faults, ...tierFaults];
+    const faults: Fault[] = [...r.faults, ...tierFaults, ...notMade];
     const j = r.judged;
     const m = r.measured;
     const hp = m?.hp ?? 0;
