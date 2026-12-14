@@ -47,3 +47,17 @@ A reads this; B builds it first. Say in harness-HY-a.notes.md if a field is want
 - ce1ea69d6 HY-1a B part: notMadeInLine in readOrMake, readOrMakeTrust (Trust.notMade, trustFaults), far-stronger,
   every-fight-ends; hyb-no-inline.test.ts 9 of 9 (Mac, one worker). A's 54154e8c1 cherry-picked (b1babd5bf) for
   inlineMeasureBarred.
+- e9af7d973 T5-cause-run-policy: where the player wins < 5 runs, a drafting arm (draft first) on the same seeds; it
+  winning beyond noise names the run policy the cause; no arm winning reads blind. player-cause.test.ts 13 of 13.
+- c3e84fcf9 T5-strength-credit: core MechAbout.shares; strength.ts creditNamedLoss credits by share.
+  strength-shares.test.ts red 2 of 3 on the old crediting, green after. HV-NH4: far-stronger already faults
+  bold.strength-hidden (since HQ); the shares make it mendable for a landing.
+- LN323/LN324: sim BotSpec.offers (OfferRuleBot), census offers:take/offers:leave arms where a module has hub.leave,
+  checks content.players-weigh-an-offer-census, balance.taking-everything-loses, target offers.judged, plants, rows bound.
+
+## For builder A (or the checker): lines B needs in A's files
+
+- harness/jobs/gate.ts GATE_MEASURES: `"content.players-weigh-an-offer-census": ["census"]` and
+  `"balance.taking-everything-loses": ["census"]` (gate-measures-cover.test.ts is red on yard-hy-b without them).
+- harness/stop/balance.ts walkStep: a `mech` event with `about.shares` (core MechAbout.shares) credits the damage
+  after it in its step to those cards by share, as discover strength.ts creditNamedLoss now does.
