@@ -883,78 +883,95 @@ def _higher(a: int, b: int, first: int, second: int) -> int | None:
     return first if a > b else second if b > a else None
 
 
-def _decide_mood(w: _Work, mood: CounterRule, ps: CardSpec, cs: CardSpec):
-    pounce, counter = 1 - w.lead, w.lead
+def decide_trick(pounce: CardSpec, counter: CardSpec, *, lead: int, piles: tuple[int, int],
+                 hands: tuple[int, int], printed: tuple[bool, bool]) -> tuple:
+    """Who wins a trick and why: rules 3, 10 and 11, the only copy of them.
+
+    `pounce` and `counter` are the two cards' specs. `lead` is the round's lead,
+    the seat that plays the Counter; the other seat played the Pounce. The rest
+    are by seat (index 0 and 1), as they stand when the trick resolves, both
+    cards already out of the hands:
+
+    - `piles`: each seat's pile cards (`pile_cards`), read by Fluffy's and
+      Scrappy's tie and by the pile-count Moods;
+    - `hands`: each seat's hand size, read by a fewer-cards-in-hand Mood;
+    - `printed`: whether the seat's cards use their printed Value under Sneaky
+      (a `SneakyPrinted` effect counts for it), read only under Sneaky.
+
+    The Pounce's Category sets the rule (no Category: Sleek); a Counter Mood
+    with a `CounterRule` rewrites it; a Trinket forfeits. Returns the fields of
+    `TrickResolved` after `round`, `pounce` and `counter`, in its order:
+    `(rule, set_by, values, tie, winner, forfeit)`. `winner` is a seat, or None
+    when both cards are Trinkets. It reads nothing but its arguments, so a bot
+    may ask it about tricks that were never played; `apply` decides every trick
+    through it.
+    """
+    p, c = 1 - lead, lead
+    p_trinket, c_trinket = pounce.kind == TRINKET, counter.kind == TRINKET
+    if p_trinket or c_trinket:
+        return None, None, None, None, (None if p_trinket and c_trinket else c if p_trinket else p), True
+    if counter.kind == MOOD:
+        mood = next((e for e in counter.effects if type(e) is CounterRule), None)
+        if mood is not None:
+            return _decide_mood(mood, pounce, counter, p, c, piles, hands)
+    rule = pounce.category or "Sleek"
+    pv, cv = pounce.value, counter.value
+    if rule == "Sneaky":
+        if pounce.sneaky is not None and not printed[p]:
+            pv = pounce.sneaky
+        if counter.sneaky is not None and not printed[c]:
+            cv = counter.sneaky
+    if rule == "Scrappy":
+        winner = _higher(cv, pv, p, c)
+    else:
+        winner = _higher(pv, cv, p, c)
+    tie = None
+    if winner is None and rule in ("Fluffy", "Scrappy"):
+        winner = _higher(piles[c], piles[p], p, c)
+        tie = "fewer pile cards" if winner is not None else None
+    if winner is None:
+        winner, tie = c, "the Counter"
+    return rule, rule, (pv, cv), tie, winner, False
+
+
+def _decide_mood(mood: CounterRule, ps: CardSpec, cs: CardSpec, p: int, c: int, piles, hands) -> tuple:
     if mood.test in (LOWEST, HIGHEST):
         pv, cv = ps.value, cs.value
     elif mood.test == FEWER_HAND:
-        pv, cv = len(w.seats[pounce].hand), len(w.seats[counter].hand)
+        pv, cv = hands[p], hands[c]
     else:
-        pv, cv = pile_cards(w, pounce), pile_cards(w, counter)
-    winner = _higher(pv, cv, pounce, counter) if _HIGH_WINS[mood.test] else _higher(cv, pv, pounce, counter)
+        pv, cv = piles[p], piles[c]
+    winner = _higher(pv, cv, p, c) if _HIGH_WINS[mood.test] else _higher(cv, pv, p, c)
     tie = None
     if winner is None and mood.then is not None:
         a, b = ps.value, cs.value
-        winner = _higher(a, b, pounce, counter) if _HIGH_WINS[mood.then] else _higher(b, a, pounce, counter)
+        winner = _higher(a, b, p, c) if _HIGH_WINS[mood.then] else _higher(b, a, p, c)
         tie = _TEST_WORDS[mood.then] if winner is not None else None
     if winner is None:
-        winner, tie = counter, "the Counter"
-    return winner, mood.test, cs.name, (pv, cv), tie
+        winner, tie = c, "the Counter"
+    return mood.test, cs.name, (pv, cv), tie, winner, False
 
 
-def _decide(w: _Work, pounce_card: str, counter_card: str):
-    """The trick's winner, the rule that decided, what set it, the values compared and the tie-break used."""
-    pounce, counter = 1 - w.lead, w.lead
-    ps, cs = w.spec(pounce_card), w.spec(counter_card)
-    if cs.kind == MOOD:
-        mood = next((e for e in cs.effects if type(e) is CounterRule), None)
-        if mood is not None:
-            return _decide_mood(w, mood, ps, cs)
-    rule = w.trick.rule
-    pv, cv = ps.value, cs.value
-    if rule == "Sneaky":
-        if ps.sneaky is not None and not _printed(w, pounce):
-            pv = ps.sneaky
-        if cs.sneaky is not None and not _printed(w, counter):
-            cv = cs.sneaky
-    if rule == "Scrappy":
-        winner = _higher(cv, pv, pounce, counter)
-    else:
-        winner = _higher(pv, cv, pounce, counter)
-    tie = None
-    if winner is None and rule in ("Fluffy", "Scrappy"):
-        winner = _higher(pile_cards(w, counter), pile_cards(w, pounce), pounce, counter)
-        tie = "fewer pile cards" if winner is not None else None
-    if winner is None:
-        winner, tie = counter, "the Counter"
-    return winner, rule, rule, (pv, cv), tie
-
-
-def _printed(w: _Work, seat: int) -> bool:
-    return any(type(e) is SneakyPrinted for e, _, _ in _active(w, seat))
+def _printed(state, seat: int) -> bool:
+    return any(type(e) is SneakyPrinted for e, _, _ in _active(state, seat))
 
 
 def _resolve(w: _Work) -> None:
-    trick = w.trick
-    pounce, counter = 1 - w.lead, w.lead
-    pc, cc = trick.pounce, trick.counter
-    p_trinket, c_trinket = w.spec(pc).kind == TRINKET, w.spec(cc).kind == TRINKET
-    plays = (pounce, pc), (counter, cc)
-    if p_trinket and c_trinket:
-        w.events.append(TrickResolved(w.round, *plays, None, None, None, None, None, True))
+    lead = w.lead
+    pc, cc = w.trick.pounce, w.trick.counter
+    ps = w.spec(pc)
+    # `printed` is read only under Sneaky, which only a Sneaky Pounce sets; skip `_active` otherwise.
+    printed = (_printed(w, 0), _printed(w, 1)) if ps.category == "Sneaky" else (False, False)
+    call = decide_trick(ps, w.spec(cc), lead=lead, piles=(pile_cards(w, 0), pile_cards(w, 1)),
+                        hands=(len(w.seats[0].hand), len(w.seats[1].hand)), printed=printed)
+    rule, _, _, _, winner, forfeit = call
+    w.events.append(TrickResolved(w.round, (1 - lead, pc), (lead, cc), *call))
+    if winner is None:
         _end_round(w)
         return
-    rule = None
-    if p_trinket or c_trinket:
-        winner = counter if p_trinket else pounce
-        w.events.append(TrickResolved(w.round, *plays, None, None, None, None, winner, True))
-        won, lost = (cc if p_trinket else pc), None
-        claim = (won,)
-    else:
-        winner, rule, set_by, values, tie = _decide(w, pc, cc)
-        w.events.append(TrickResolved(w.round, *plays, rule, set_by, values, tie, winner, False))
-        won, lost = (pc, cc) if winner == pounce else (cc, pc)
-        claim = (pc, cc)
+    won = pc if winner == 1 - lead else cc
+    lost = None if forfeit else (cc if won == pc else pc)
+    claim = (won,) if forfeit else (pc, cc)
     _fire(w, won, WIN, winner)
     if lost is not None:
         _fire(w, lost, LOSE, 1 - winner)
