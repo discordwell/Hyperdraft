@@ -66,9 +66,9 @@ def test_every_spell_is_cast_with_a_vessel_on_each_side(name):
     if spec:
         target = next(obj for obj in battlefield(game)
                       if depths.target_refusal(game.state, me.id, spell, obj.id, spec) is None)
-    x = 1 if parse_charge_cost(spell.characteristics.mana_cost).x_pool else 0
+    x = {"x": 1} if parse_charge_cost(spell.characteristics.mana_cost).x_pool else {}
 
-    ok, message, _events = depths.cast_spell(game, me.id, card_id=spell.id, targets=[target.id], x=x)
+    ok, message, _events = depths.cast_spell(game, me.id, card_id=spell.id, targets=[target.id], **x)
 
     assert ok, message
     assert spell.zone != ZoneType.HAND
