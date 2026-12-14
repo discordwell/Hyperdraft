@@ -17,6 +17,13 @@ from src.engine import scp_actions as A
 F = importlib.import_module("src.ai.core.fork")
 
 
+def clear_cache() -> None:
+    """Empty the pattern cache (the base, ce560a848, has none: the tests run there too)."""
+    cached = getattr(F, "_pattern_for", None)
+    if cached is not None:
+        cached.cache_clear()
+
+
 def renumber_at_base(value: Any, ids: Iterable[str]) -> Any:
     """``renumber`` as it was before the cache (ce560a848), kept to compare against."""
     pattern = F._literal_pattern({i for i in ids if i})
@@ -77,7 +84,7 @@ CASES = [
 
 def test_two_digests_of_one_game_build_the_id_pattern_once(table, monkeypatch):
     """The regression test: at ce560a848 every ``state_digest`` rebuilt the pattern (2 builds here)."""
-    F._pattern_for.cache_clear()
+    clear_cache()
     built = []
     real = F._literal_pattern
 
@@ -96,7 +103,7 @@ def test_two_digests_of_one_game_build_the_id_pattern_once(table, monkeypatch):
 def test_the_output_is_the_bases_with_a_cold_cache_a_warm_one_and_after_another_set():
     for value, ids in CASES:
         expected = renumber_at_base(value, ids)
-        F._pattern_for.cache_clear()
+        clear_cache()
         cold = renumber(value, ids)
         warm = renumber(value, ids)
         renumber(["other-1 other-22"], ["other-1", "other-22"])
@@ -105,7 +112,7 @@ def test_the_output_is_the_bases_with_a_cold_cache_a_warm_one_and_after_another_
 
 
 def test_an_id_added_between_two_calls_is_renumbered():
-    F._pattern_for.cache_clear()
+    clear_cache()
     ids = ["p1-aaaa", "obj-bbbb"]
     assert renumber("p1-aaaa obj-bbbb obj-new1", ids) == "#1 #2 obj-new1"
     assert renumber("p1-aaaa obj-bbbb obj-new1", ids + ["obj-new1"]) == "#1 #2 #3"
