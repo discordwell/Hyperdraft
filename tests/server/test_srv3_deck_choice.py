@@ -26,7 +26,7 @@ from src.server.routes.match import create_match
 from src.server.session import session_manager
 
 MATCH_SEED = 7
-GLOBAL_SEEDS = (1, 2, 3)
+GLOBAL_SEEDS = (1, 2, 3, 4, 5, 6)
 
 
 async def _with_match_seed(make, seed):
@@ -100,13 +100,13 @@ def _deals_across_global_seeds(make) -> list:
 @pytest.mark.parametrize("game_mode", MATCH_DRAWS)
 def test_a_bot_vs_bot_match_deals_by_its_seed(game_mode):
     dealt = _deals_across_global_seeds(lambda seed: _bot_vs_bot_match(game_mode, seed))
-    assert dealt[0] == dealt[1] == dealt[2], f"{game_mode}: one match seed dealt different decks"
+    assert all(d == dealt[0] for d in dealt), f"{game_mode}: one match seed dealt different decks"
 
 
 @pytest.mark.parametrize("mode", sorted(BOT_GAME_DRAWS))
 def test_a_watched_bot_game_deals_by_its_seed(mode):
     dealt = _deals_across_global_seeds(lambda seed: _bot_game(mode, seed, **BOT_GAME_DRAWS[mode]))
-    assert dealt[0] == dealt[1] == dealt[2], f"{mode}: one match seed dealt different decks"
+    assert all(d == dealt[0] for d in dealt), f"{mode}: one match seed dealt different decks"
 
 
 def _deck(session, pid):
