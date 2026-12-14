@@ -414,6 +414,61 @@ def _make_depths_phase_trigger(
     )
 
 
+def fires_once_this_turn(obj: GameObject, state: GameState, per: str = "") -> bool:
+    """True the first time it is asked for ``obj`` and ``per`` this turn, False after.
+
+    The record, ``{per: turn number}``, is kept on the object's state, so a
+    forked state carries it. ``per`` names what the limit counts, for example
+    one entry per Vessel.
+    """
+    record = getattr(obj.state, "depths_fired_turn", None)
+    if record is None:
+        record = {}
+        obj.state.depths_fired_turn = record
+    if record.get(per) == state.turn_number:
+        return False
+    record[per] = state.turn_number
+    return True
+
+
+def make_crush_dive_trigger(obj: GameObject, effect_fn) -> Interceptor:
+    """Crush-Dive: ``effect_fn(event, state)`` runs when ``obj`` dives or
+    surfaces (SUBS.md §2), at most once each turn.
+
+    The interceptor is tagged ``depths_mechanic = "Crush-Dive"``, which the
+    card-text test reads.
+    """
+    src_id = obj.id
+
+    def _filter(event: Event, state: GameState) -> bool:
+        if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
+            return False
+        if event.payload.get("object_id") != src_id:
+            return False
+        src = state.objects.get(src_id)
+        return src is not None and src.zone == ZoneType.BATTLEFIELD
+
+    def _handler(event: Event, state: GameState) -> InterceptorResult:
+        if not fires_once_this_turn(state.objects[src_id], state, "Crush-Dive"):
+            return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(
+            action=InterceptorAction.REACT,
+            new_events=list(effect_fn(event, state) or []),
+        )
+
+    interceptor = Interceptor(
+        id=new_id(),
+        source=src_id,
+        controller=obj.controller,
+        priority=InterceptorPriority.REACT,
+        filter=_filter,
+        handler=_handler,
+        duration="while_on_battlefield",
+    )
+    interceptor.depths_mechanic = "Crush-Dive"
+    return interceptor
+
+
 def make_depths_end_phase_trigger(source_obj, effect_fn, *, controller_only=True):
     """Run effect_fn at the start of the depths SURFACE phase (the end phase)."""
     return _make_depths_phase_trigger(
@@ -436,6 +491,8 @@ __all__ = [
     "make_action",
     "make_doctrine",
     "make_drone_token",
+    "fires_once_this_turn",
+    "make_crush_dive_trigger",
     "make_depths_end_phase_trigger",
     "make_depths_dive_phase_trigger",
     "DepthBand",

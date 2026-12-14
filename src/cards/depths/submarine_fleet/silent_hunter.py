@@ -62,6 +62,7 @@ from src.engine.types import (
 )
 
 from ._factories import (
+    make_crush_dive_trigger,
     make_vessel,
     make_crew,
     make_weapon,
@@ -304,27 +305,9 @@ COLD_HULL_ENGINEER = make_crew(
 # ---------------------------------------------------------------------------
 
 def _stalker_sub_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    src_id = obj.id
-    controller = obj.controller
-
-    def _filter(event: Event, st: GameState) -> bool:
-        if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
-            return False
-        return event.payload.get("object_id") == src_id
-
-    def _handler(event: Event, st: GameState) -> InterceptorResult:
-        return InterceptorResult(action=InterceptorAction.REACT,
-                                 new_events=[charge_event(controller, src_id, sc=1)])
-
-    return [Interceptor(
-        id=new_id(),
-        source=src_id,
-        controller=controller,
-        priority=InterceptorPriority.REACT,
-        filter=_filter,
-        handler=_handler,
-        duration="while_on_battlefield",
-    )]
+    def _effect(event: Event, st: GameState) -> list[Event]:
+        return [charge_event(obj.controller, obj.id, sc=1)]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 STALKER_SUB = make_vessel(
@@ -963,43 +946,27 @@ def _black_sea_veteran_setup(obj: GameObject, state: GameState) -> list[Intercep
     src_id = obj.id
     controller = obj.controller
 
-    def _filter(event: Event, st: GameState) -> bool:
-        if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
-            return False
-        return event.payload.get("object_id") == src_id
-
-    def _handler(event: Event, st: GameState) -> InterceptorResult:
+    def _effect(event: Event, st: GameState) -> list[Event]:
         # Pick a target: first opposing Vessel that is undetected (not Flagship).
-        candidates = [v for v in _opposing_undetected_vessels(st, controller)]
+        candidates = _opposing_undetected_vessels(st, controller)
         if not candidates:
-            return InterceptorResult(action=InterceptorAction.PASS)
+            return []
         target = candidates[0]
         target.state.detected = True
         target.state.detected_until = "end_of_turn"
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.DEPTHS_DETECT,
-                payload={
-                    "defender": controller,
-                    "attacker_id": target.id,
-                    "cost_paid": 0,
-                    "reason": "black_sea_veteran_free_detect",
-                },
-                source=src_id,
-                controller=controller,
-            )],
-        )
+        return [Event(
+            type=EventType.DEPTHS_DETECT,
+            payload={
+                "defender": controller,
+                "attacker_id": target.id,
+                "cost_paid": 0,
+                "reason": "black_sea_veteran_free_detect",
+            },
+            source=src_id,
+            controller=controller,
+        )]
 
-    return [Interceptor(
-        id=new_id(),
-        source=src_id,
-        controller=controller,
-        priority=InterceptorPriority.REACT,
-        filter=_filter,
-        handler=_handler,
-        duration="while_on_battlefield",
-    )]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 BLACK_SEA_VETERAN = make_vessel(
@@ -1201,39 +1168,19 @@ PERISCOPE_SWEEP = make_action(
 # ---------------------------------------------------------------------------
 
 def _submersion_veteran_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    src_id = obj.id
-    controller = obj.controller
-
-    def _filter(event: Event, st: GameState) -> bool:
-        if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
-            return False
-        return event.payload.get("object_id") == src_id
-
-    def _handler(event: Event, st: GameState) -> InterceptorResult:
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.PT_MODIFICATION,
-                payload={
-                    "object_id": src_id,
-                    "power_mod": 1,
-                    "toughness_mod": 0,
-                    "duration": "end_of_turn",
-                },
-                source=src_id,
-                controller=controller,
-            )],
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=src_id,
-        controller=controller,
-        priority=InterceptorPriority.REACT,
-        filter=_filter,
-        handler=_handler,
-        duration="while_on_battlefield",
-    )]
+    def _effect(event: Event, st: GameState) -> list[Event]:
+        return [Event(
+            type=EventType.PT_MODIFICATION,
+            payload={
+                "object_id": obj.id,
+                "power_mod": 1,
+                "toughness_mod": 0,
+                "duration": "end_of_turn",
+            },
+            source=obj.id,
+            controller=obj.controller,
+        )]
+    return [make_crush_dive_trigger(obj, _effect)]
 
 
 SUBMERSION_VETERAN = make_vessel(
