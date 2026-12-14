@@ -6,13 +6,18 @@ break 4: the bot's Bamboo Farmer blocked a Zombie, then a Scout). The engine
 also dropped an illegal attacker or block without a word and took the rest.
 
 Now a mob blocks at most once a turn, and a declaration or a block answer is
-taken whole or refused whole with its reason.
+taken whole or refused whole with its reason. A person's turn ended after 200
+moves, refused ones counted, and a refused block was never asked again; now
+only End Turn ends the turn, and the block prompt asks until it has an answer.
 """
 
 from __future__ import annotations
 
+import asyncio
+
 from src.cards.minecraft import MINECRAFT_CARDS
 from src.engine import minecraft as mc
+from src.engine import minecraft_turn
 from src.engine.game import Game
 from src.engine.types import EventType, ZoneType
 
@@ -130,3 +135,84 @@ def test_every_other_refusal_names_its_reason():
     assert _block(game, d, (zombie, spider)) == (False, "Not your mob")
     assert game.state.minecraft_combat["phase"] == "declare_blockers"
     assert d.life == 20
+
+
+def _ask(tm, answers):
+    """A person's prompt that answers ``answers`` in order and records, at each
+    ask, the answer the engine stored for the move before."""
+    seen = []
+
+    async def ask(pid, state):
+        seen.append(tm.human_action_result)
+        return answers[len(seen) - 1]
+
+    tm.human_action_handler = ask
+    return seen
+
+
+def _mine(worker, biome):
+    return {"action_type": "MC_ASSIGN_WORKER", "worker_id": worker.id, "biome_index": biome}
+
+
+def test_200_refused_moves_do_not_end_a_persons_turn():
+    game, a, d = _duel()
+    worker = _put(game, a, "Steve's Helper", sick=True)
+    tm = game.turn_manager
+    answers = [_mine(worker, 0)] * 201 + [
+        {"action_type": "MC_AVATAR_ACTION", "kind": "mine", "biome_index": 0},
+        {"action_type": "MC_END_TURN"},
+    ]
+    seen = _ask(tm, answers)
+
+    events = asyncio.run(tm._run_human_turn(a.id))
+
+    assert len(seen) == 203
+    assert seen[201] == (False, "Worker is not ready")
+    assert seen[202] == (True, "Mined biome")
+    assert game.state.minecraft_biomes[a.id][0]["mined"]
+    assert events[-1].type == EventType.MC_END_TURN
+
+
+def test_at_the_move_limit_a_person_is_told_and_the_turn_goes_on(monkeypatch):
+    monkeypatch.setattr(minecraft_turn, "MAX_MOVES_PER_TURN", 2)
+    game, a, d = _duel()
+    w1, w2 = _put(game, a, "Steve's Helper"), _put(game, a, "Steve's Helper")
+    tm = game.turn_manager
+    seen = _ask(tm, [
+        {"action_type": "MC_AVATAR_ACTION", "kind": "mine", "biome_index": 0},
+        _mine(w1, 1),
+        _mine(w2, 2),
+        _mine(w2, 2),
+        {"action_type": "MC_END_TURN"},
+    ])
+
+    asyncio.run(tm._run_human_turn(a.id))
+
+    assert seen[1:] == [
+        (True, "Mined biome"),
+        (True, "Mined biome"),
+        (False, "Move limit reached: end the turn"),
+        (False, "Move limit reached: end the turn"),
+    ]
+    assert not game.state.minecraft_biomes[a.id][2]["mined"]
+    assert not w2.state.tapped
+    assert tm.human_action_result == (True, "Turn ended")
+
+
+def test_the_block_prompt_asks_again_after_a_refused_block():
+    game, a, d = _duel()
+    ghast = _put(game, a, "Ghast")
+    wolf = _put(game, d, "Wolf Pack")
+    tm = game.turn_manager
+    assert _attack(game, a, (ghast, 0)) == (True, "Awaiting blockers")
+    seen = _ask(tm, [
+        {"action_type": "MC_DECLARE_BLOCKERS", "blockers": [{"attacker_id": ghast.id, "blocker_id": wolf.id}]},
+        {"action_type": "MC_DECLARE_BLOCKERS", "blockers": []},
+    ])
+
+    asyncio.run(tm._run_pending_block_prompt())
+
+    assert len(seen) == 2
+    assert seen[1] == (False, "Only Aerial or Reach can block Ghast")
+    assert tm.human_action_result == (True, "Combat resolved")
+    assert d.life == 15

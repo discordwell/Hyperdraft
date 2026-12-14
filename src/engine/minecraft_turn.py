@@ -14,6 +14,12 @@ from .types import Event, EventType, GameState
 from . import minecraft as mc
 
 
+# A guard against an endless line of free moves: once a person has taken this
+# many moves in a turn, every move but End Turn is refused. Refused moves do
+# not count.
+MAX_MOVES_PER_TURN = 200
+
+
 class MinecraftTurnManager(TurnManager):
     def __init__(self, state: GameState):
         super().__init__(state)
@@ -108,14 +114,17 @@ class MinecraftTurnManager(TurnManager):
         return events
 
     async def _run_human_turn(self, player_id: str) -> list[Event]:
+        """A person's turn: ask for a move until End Turn (the prompt's
+        timeout sends one), an empty answer, or the game's end. A refused move
+        costs nothing; after ``MAX_MOVES_PER_TURN`` taken moves, every move
+        but End Turn is refused."""
         events: list[Event] = []
         game = getattr(self.state, "_game", None)
         if not game:
             return events
 
-        for _ in range(200):
-            if game.is_game_over():
-                break
+        taken = 0
+        while not game.is_game_over():
             action = await self.human_action_handler(player_id, self.state)
             if not action:
                 break
@@ -126,15 +135,17 @@ class MinecraftTurnManager(TurnManager):
                 events.append(marker)
                 self.human_action_result = (True, "Turn ended")
                 break
+            if taken >= MAX_MOVES_PER_TURN:
+                self.human_action_result = (False, "Move limit reached: end the turn")
+                continue
             ok, message, action_events = await self.execute_action(player_id, action)
             self.human_action_result = (ok, message)
             if ok:
+                taken += 1
                 events.extend(action_events)
             game.check_state_based_actions()
             events.extend(mc.handle_avatar_deaths(game))
             events.extend(await self._run_pending_block_prompt())
-            if game.is_game_over():
-                break
         return events
 
     async def _run_pending_block_prompt(self) -> list[Event]:
@@ -148,16 +159,19 @@ class MinecraftTurnManager(TurnManager):
             return events
 
         if not self._is_ai_player(defender_id) and self.human_action_handler:
-            action = await self.human_action_handler(defender_id, self.state)
-            if action and action.get("action_type") == "MC_DECLARE_BLOCKERS":
-                ok, message, action_events = await self.execute_action(defender_id, action)
-                self.human_action_result = (ok, message)
-                if ok:
-                    events.extend(action_events)
-            else:
-                ok, _message, action_events = mc.declare_blockers(game, defender_id, [])
-                if ok:
-                    events.extend(action_events)
+            # A refused block leaves the combat waiting; the next ask returns
+            # the refusal to the request that sent it and asks again.
+            while (self.state.minecraft_combat or {}).get("phase") == "declare_blockers" and not game.is_game_over():
+                action = await self.human_action_handler(defender_id, self.state)
+                if action and action.get("action_type") == "MC_DECLARE_BLOCKERS":
+                    ok, message, action_events = await self.execute_action(defender_id, action)
+                    self.human_action_result = (ok, message)
+                    if ok:
+                        events.extend(action_events)
+                else:
+                    ok, _message, action_events = mc.declare_blockers(game, defender_id, [])
+                    if ok:
+                        events.extend(action_events)
         elif self._is_ai_player(defender_id):
             attackers = combat.get("attackers") or []
             # Prefer the AI handler's choose_blockers so per-seat bias
