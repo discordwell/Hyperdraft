@@ -28,3 +28,31 @@ What builder A needs from `packages/discover` (B's files), and what A builds its
 3. **HX-3, the fence (B's)**: `yard wait` reads the progress file only; A changes nothing for it.
 
 ## Log
+
+### 2026-12-14 05:00 UTC: the proof of sameness (HX-2, before anything else)
+
+Theory: the census is seeded and single-threaded per job, so every number is the same on both machines; only the
+timing (`threadHours`) and the summary's own path differ; the cache rows are the same lines.
+
+Commands (the box through the scratch helper `remote.sh <worktree> hx-a '<cmd>'`, at `ff3579dd6`; the box's lock and
+temporary folders set under its root):
+
+    node packages/discover/bin/census.ts --game stub --runs 4 --workers 1 --out <dir>/census.json --summary <dir>/summary.json
+
+here into `yard-hx-scratch/a/same1/` (11 s, load 12) and on the box into its scratch folder (31 s), the box's copied
+back to `yard-hx-scratch/a/same1-box/`.
+
+Read: `census.md` and `lift.json` byte for byte the same; `census.json` the same but `threadHours` (0.003 here, 0.008
+there: timing); `summary.json` the same but its `file` (the out path) and `threadHours`; the 14 cache rows' values
+byte for byte the same (`jq -cS .v | sort`), **but every cache key differs**. Wrong in one point: the keys.
+
+Why (found, B's file): `gameRefOf` (`packages/discover/src/game.ts`) gives `{ module: packUrl(m) }`, a `file://` URL
+of the game's pack by absolute path, and every pool job's input (so `DiskCache.key([salt, kind, input])`) holds it.
+A cache is keyed by the checkout it was made in: one made on the box is never read here, one made in a lane never in
+the trunk's checkout, and the reverse. No number of the measure differs; its cache is not portable.
+
+**For B**: key the cache by the pack's path from `yard/` (or by the game's id with the content hash the salt already
+holds), never by its absolute URL, with a test that two checkouts at one commit make the same keys. Every live
+game's lab cache goes cold once at that change (their next measure plays every chunk again); say so in B's report.
+Until then A's remote runner keeps the box's cache on the box, in the job's own folder there, so a lost connection
+still continues from it; the cache brought back here is read here only once B's key lands.
