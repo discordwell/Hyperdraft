@@ -120,14 +120,31 @@ def make_spell(game, owner_id, card_def, zone=ZoneType.HAND):
 def submit_spree(game, player_id, indices):
     choice = game.state.pending_choice
     assert choice is not None, "expected pending Spree choice"
-    payload = [{"index": i} for i in indices]
+    payload = [str(i) for i in indices]  # what the client sends: each option's id
     return game.submit_choice(choice.id, player_id, payload)
 
 
 def submit_target(game, player_id, target_id):
+    """Answer a chosen mode's target prompt, which the cast opens after the
+    modes and before the cost is paid (CR 601.2c); the last answer puts the
+    spell on the stack."""
     choice = game.state.pending_choice
     assert choice is not None, "expected pending target choice"
+    assert choice.choice_type == "target", f"expected target; got {choice.choice_type}"
     return game.submit_choice(choice.id, player_id, [target_id])
+
+
+def option_ids(choice) -> list:
+    return [o["id"] if isinstance(o, dict) else o for o in choice.options]
+
+
+def resolve_top_and_emit(game) -> list:
+    """Resolve the top of the stack and emit what it returns, as the priority
+    loop does."""
+    emitted = []
+    for ev in game.stack.resolve_top():
+        emitted.extend(game.emit(ev))
+    return emitted
 
 
 def make_bear(game, owner_id, name="Bear", power=2, toughness=2, subtypes=None):
@@ -206,7 +223,9 @@ def _their_spell_on_the_stack(game, p2):
 
 
 def test_three_steps_ahead_counter_mode():
-    """+ {1}{U}: counter target spell; only another spell on the stack is offered."""
+    """+ {1}{U}: counter target spell. The target is chosen as the spell is
+    cast (CR 601.2c), before the cost is paid; only another spell on the
+    stack is offered."""
     print("\n=== Test: Three Steps Ahead counter mode ===")
     game, p1, p2 = make_two_player_game()
     theirs = _their_spell_on_the_stack(game, p2)
@@ -214,18 +233,22 @@ def test_three_steps_ahead_counter_mode():
     add_mana(game, p1.id, "U", 2)
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0])  # counter
-    game.stack.resolve_top()
-    pc = game.state.pending_choice
-    assert pc is not None and pc.options == [theirs.id], pc
-    ok, msg, events = submit_target(game, p1.id, theirs.id)
+    ok, msg, _ = submit_spree(game, p1.id, [0])  # counter
     assert ok, msg
+    pc = game.state.pending_choice
+    assert pc is not None and option_ids(pc) == [theirs.id], pc
+    assert game.mana_system.get_pool(p1.id).total() == 3, "nothing is paid before the target"
+    ok, msg, _ = submit_target(game, p1.id, theirs.id)
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK and game.mana_system.get_pool(p1.id).total() == 0
+    resolve_top_and_emit(game)
     assert theirs.zone == ZoneType.GRAVEYARD and game.stack.size() == 0
     print("OK: Three Steps Ahead countered the other spell")
 
 
 def test_three_steps_ahead_copy_mode_makes_a_token_copy():
-    """+ {3}: a token that's a copy of target artifact or creature you control."""
+    """+ {3}: a token that's a copy of target artifact or creature you control,
+    the target chosen at cast."""
     print("\n=== Test: Three Steps Ahead copy mode ===")
     game, p1, p2 = make_two_player_game()
     my_bear = make_bear(game, p1.id, name="My Bear", power=3, toughness=3)
@@ -234,12 +257,13 @@ def test_three_steps_ahead_copy_mode_makes_a_token_copy():
     add_mana(game, p1.id, "U", 1)
     add_mana(game, p1.id, "C", 3)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [1])  # copy
-    game.stack.resolve_top()
+    ok, msg, _ = submit_spree(game, p1.id, [1])  # copy
+    assert ok, msg
     pc = game.state.pending_choice
-    assert pc is not None and pc.options == [my_bear.id], pc  # yours only
+    assert pc is not None and option_ids(pc) == [my_bear.id], pc  # yours only
     ok, msg, _ = submit_target(game, p1.id, my_bear.id)
     assert ok, msg
+    resolve_top_and_emit(game)
     copies = [o for o in game.state.objects.values()
               if o.zone == ZoneType.BATTLEFIELD and o.name == "My Bear" and o.id != my_bear.id]
     assert len(copies) == 1 and copies[0].controller == p1.id
@@ -260,8 +284,10 @@ def test_three_steps_ahead_draw_mode():
     add_mana(game, p1.id, "U", 1)
     add_mana(game, p1.id, "C", 2)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [2])  # draw two, discard one
-    game.stack.resolve_top()
+    ok, msg, _ = submit_spree(game, p1.id, [2])  # draw two, discard one: no target
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK
+    resolve_top_and_emit(game)
     hand = game.state.zones[f"hand_{p1.id}"].objects
     assert len(hand) == 2, "drew two"
     pc = game.state.pending_choice
@@ -289,12 +315,14 @@ def test_three_steps_ahead_all_modes():
     add_mana(game, p1.id, "U", 2)
     add_mana(game, p1.id, "C", 6)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0, 1, 2])
-    game.stack.resolve_top()
-    ok, msg, _ = submit_target(game, p1.id, theirs.id)  # counter
+    ok, msg, _ = submit_spree(game, p1.id, [0, 1, 2])
     assert ok, msg
-    ok, msg, _ = submit_target(game, p1.id, my_bear.id)  # copy
+    ok, msg, _ = submit_target(game, p1.id, theirs.id)  # counter, asked at cast
     assert ok, msg
+    ok, msg, _ = submit_target(game, p1.id, my_bear.id)  # copy, asked at cast
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK and game.mana_system.get_pool(p1.id).total() == 0
+    resolve_top_and_emit(game)
     pc = game.state.pending_choice  # the discard, after drawing two
     assert pc is not None and len(pc.options) == 2, pc
     ok, msg, _ = game.submit_choice(pc.id, p1.id, [pc.options[0]["id"]])

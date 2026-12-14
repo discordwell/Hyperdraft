@@ -44,8 +44,8 @@ def _float(t, player, **colours):
         "+ {2} — Draw two cards, then discard a card.")
 def test_three_steps_ahead_counters_copies_and_loots_as_printed():
     """Cast on the play path with its mana floated, choosing every mode. The
-    cast path at this base takes a Spree mode's targets as it resolves (the
-    cast-time targets are MTG-6b's), so each target is answered at resolve."""
+    modes are answered by option id, and each chosen mode's target is chosen
+    as the spell is cast, before its cost is paid (CR 601.2c)."""
     t = Table()
     deck = [t.any_card(name, ZoneType.LIBRARY) for name in ("Island", "Swamp")]
     mine = t.card(FDN, "Bear Cub")
@@ -65,17 +65,14 @@ def test_three_steps_ahead_counters_copies_and_loots_as_printed():
             return answer
         return choose
 
-    t.answer([{"index": 0}, {"index": 1}, {"index": 2}])  # every mode, all paid
-    with play(t.game):  # it resolves: counter, copy, draw two; the discard waits
-        t._answers = [pick("counter", [theirs.id]), pick("copy", [mine.id])]
-        t._run(t.game.priority_system.run_priority_loop())
-        while t._answers:
-            t._answer(t.state.pending_choice)
-            t._run(t.game.priority_system.run_priority_loop())
-    assert offered == {"counter": [theirs.id], "copy": [mine.id]}
+    # Every mode, then the counter's and the copy's targets, all at cast.
+    t.answer(pick("modes", ["0", "1", "2"]), pick("counter", [theirs.id]), pick("copy", [mine.id]))
+    assert offered == {"modes": ["0", "1", "2"], "counter": [theirs.id], "copy": [mine.id]}
+    assert steps.zone == ZoneType.STACK  # cast, all of it paid
+    spare = t.any_card("Mountain", ZoneType.HAND)
+    with play(t.game):  # it resolves: counter, copy, draw two, then discard one
+        t.resolve(answers=[pick("discard", [spare.id])])
     assert theirs.zone == ZoneType.GRAVEYARD  # countered
     assert [o.name for o in t.battlefield(t.you) if o.state.is_token] == ["Bear Cub"]  # a token copy
-    assert sorted(c.name for c in t.hand()) == ["Island", "Swamp"]  # drew two
-    with play(t.game):
-        t.resolve(answers=[[deck[0].id]])  # then discard one
-    assert [c.name for c in t.hand()] == ["Swamp"] and deck[0].zone == ZoneType.GRAVEYARD
+    assert sorted(offered["discard"]) == sorted([spare.id] + [c.id for c in deck])  # drew two first
+    assert sorted(c.name for c in t.hand()) == ["Island", "Swamp"] and spare.zone == ZoneType.GRAVEYARD
