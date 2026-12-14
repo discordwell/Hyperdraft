@@ -113,6 +113,8 @@ class FinanceCombatManager:
           - Controlled by player_id
           - Not tapped
           - No summoning sickness
+          - No card has said it cannot attack this turn
+            (``fin_cant_attack_<id>``, a turn flag)
         """
         legal: list[str] = []
         for obj in _battlefield_objects(self.state):
@@ -123,6 +125,8 @@ class FinanceCombatManager:
             if obj.state.tapped:
                 continue
             if obj.state.summoning_sickness:
+                continue
+            if self.state.turn_data.get(f"fin_cant_attack_{obj.id}"):
                 continue
             legal.append(obj.id)
         return legal
@@ -135,6 +139,8 @@ class FinanceCombatManager:
           - Type FIN_TRADER
           - Controlled by player_id (the defending player)
           - Not tapped
+          - No card has said it cannot block this turn
+            (``fin_cant_block_<id>``, a turn flag)
 
         One blocker may only block one attacker; the caller handles the mapping.
         ``attacker_ids`` is accepted for future use (e.g. "can't be blocked"
@@ -147,6 +153,8 @@ class FinanceCombatManager:
             if not _is_fin_trader(obj):
                 continue
             if obj.state.tapped:
+                continue
+            if self.state.turn_data.get(f"fin_cant_block_{obj.id}"):
                 continue
             legal.append(obj.id)
         return legal

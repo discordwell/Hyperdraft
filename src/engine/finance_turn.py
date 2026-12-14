@@ -16,9 +16,10 @@ Five-phase turn structure for the Finance TCG:
 Every phase emits ``PHASE_START`` / ``PHASE_END`` events with payload
 ``{"phase": "<name>", "player": <id>}`` so card triggers can hook them.
 
-Orders (FIN_ORDER) can be played at instant speed during the opponent's
-Research, Trading Session, Settlement, and Market Close phases, and during
-your own Pre-Market, Research, and Market Close phases.
+Cards are played in their controller's Trading Session and Settlement. An
+Order can also be cast in response to an Order or Strategy the opponent casts
+(``_run_priority_loop``); ``_order_refusal`` holds the rest of the Order
+timing, and ``_price`` is what a play and a response both cost.
 
 Primary pattern: HearthstoneTurnManager (hearthstone_turn.py).
 Secondary pattern: DepthsTurnManager (depths_turn.py).
@@ -32,7 +33,14 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Optional
 
-from .finance import get_deriv_desk, remove_from_deriv_desk, reset_liquidity_for_turn
+from .finance import (
+    get_dark_pool,
+    get_deriv_desk,
+    remove_from_deriv_desk,
+    reset_liquidity_for_turn,
+    retire_fired_dark_pool_order,
+    stage_dark_pool_order,
+)
 from .turn import TurnManager, Phase, Step
 from .types import (
     CardType,
@@ -340,11 +348,16 @@ class FinanceTurnManager(TurnManager):
                     self.state.turn_data.pop(f"short_sell_bonus_counters_{obj_id}", None)
 
         # Untap all Traders (and other tapped permanents) controlled by player.
+        # A frozen one (Bandwidth Predator) stays tapped through this one
+        # Pre-Market, and is no longer frozen.
         battlefield = self.state.zones.get("battlefield")
         if battlefield:
             for obj_id in list(battlefield.objects):
                 obj = self.state.objects.get(obj_id)
                 if obj is None or obj.controller != player_id:
+                    continue
+                if obj.state.frozen:
+                    obj.state.frozen = False
                     continue
                 if not getattr(obj.state, "tapped", False):
                     continue
@@ -418,10 +431,16 @@ class FinanceTurnManager(TurnManager):
         - Emit PHASE_END
         """
         events: list[Event] = []
+        staged = get_dark_pool(self.state)
         events.extend(self._emit_phase("trading_session", "start", player_id))
         # The Dark Pool fires at this phase start; its Order may ask its
-        # controller for a target before anyone acts.
+        # controller for a target before anyone acts. Then the Order goes to
+        # its owner's graveyard, unless it staged itself again.
         await self._await_human_choices()
+        for ev in retire_fired_dark_pool_order(self.state, staged):
+            if (pl := self._emit_pipeline):
+                pl.emit(ev)
+            events.append(ev)
 
         # Pre-combat action loop.
         events.extend(await self._action_loop(player_id))
@@ -449,17 +468,24 @@ class FinanceTurnManager(TurnManager):
         # Human attackers are declared within the TRADING_SESSION action loop via
         # FIN_DECLARE_ATTACKERS; we don't prompt again here so FIN_END_TURN cleanly
         # advances to SETTLEMENT in one step.
-        attackers: list[str] = list(self.fin_turn_state.attackers_declared)
+        declared: list[str] = list(self.fin_turn_state.attackers_declared)
         if self._is_ai_player(player_id):
             ai = self._get_ai(player_id)
             if ai is not None:
-                attackers = await self._maybe_await(
+                declared = list(await self._maybe_await(
                     ai.choose_attackers(self.state, player_id)
-                ) or []
+                ) or [])
+        # Momentum Ignition: its Traders attack if able, whoever declares.
+        declared += self.state.turn_data.get("fin_forced_attackers", [])
 
-        self.fin_turn_state.attackers_declared = list(attackers)
-
-        events.extend(await combat_mgr.declare_attackers(player_id, attackers))
+        # The combat manager skips a Trader that cannot attack; the fight is
+        # between the attackers it took, each once.
+        declare_events = await combat_mgr.declare_attackers(player_id, list(dict.fromkeys(declared)))
+        events.extend(declare_events)
+        attackers = list(dict.fromkeys(
+            e.payload["attacker_id"] for e in declare_events if e.type == EventType.ATTACK_DECLARED
+        ))
+        self.fin_turn_state.attackers_declared = attackers
         self._check_game_over()
         if self._is_game_over():
             return events
@@ -724,7 +750,7 @@ class FinanceTurnManager(TurnManager):
             return f"{obj.name} is tapped"
         if attacking and obj.state.summoning_sickness:
             return f"{obj.name} entered this turn"
-        return f"{obj.name} cannot {'attack' if attacking else 'block'}"
+        return f"{obj.name} cannot {'attack' if attacking else 'block'} this turn"
 
     def _name(self, object_id: Optional[str]) -> str:
         obj = self.state.objects.get(object_id) if object_id else None
@@ -753,8 +779,9 @@ class FinanceTurnManager(TurnManager):
         """The Liquidity a play costs, or why it is refused. Changes nothing.
 
         Checked in this order: the card exists and is in the player's hand,
-        Liquidity covers the cost, a Dark Pool consumer finds a staged Order,
-        and the card's ``cast_prerequisite`` holds.
+        the Order timing allows it (``_order_refusal``), Liquidity covers its
+        price (``_price``), a Dark Pool consumer finds a staged Order, and the
+        card's ``cast_prerequisite`` holds.
         """
         obj = self.state.objects.get(card_id) if card_id else None
         if obj is None:
@@ -767,41 +794,12 @@ class FinanceTurnManager(TurnManager):
         if not self._card_is_in_player_hand(player_id, card_id):
             return None, f"{obj.name} is not in your hand"
 
-        # Compute mana cost (simple numeric extraction — finance uses {N}).
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            nums = re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in nums)
+        # A play is made with the stack empty, so a counter has nothing to counter.
+        refusal = self._order_refusal(player_id, obj, top=None)
+        if refusal is not None:
+            return None, refusal
 
-        # Dynamic cost override.
-        if (
-            getattr(obj, "card_def", None) is not None
-            and hasattr(obj.card_def, "dynamic_cost")
-            and obj.card_def.dynamic_cost
-        ):
-            try:
-                cost = obj.card_def.dynamic_cost(obj, self.state)
-            except Exception:
-                pass
-
-        # Cost modifiers (discount effects).
-        for mod in getattr(player, "cost_modifiers", []):
-            if mod.get("amount"):
-                cost = max(0, cost + mod["amount"])
-
-        # bug #28: apply registered QUERY_COST cost-reduction interceptors
-        # (e.g. Dark Flow Engine "Dark Pool Orders cost {1} less"). Without this
-        # call, those interceptors are registered but never consulted.
-        try:
-            from .cost_query import get_effective_mana_cost as _gemc
-            from .mana import ManaCost as _ManaCost
-            base = _ManaCost(generic=cost)
-            reduced = _gemc(obj, player_id, self.state, base_cost=base)
-            cost = max(0, reduced.generic)
-        except Exception:
-            pass
-
-        # Liquidity check.
+        cost = self._price(player_id, obj)
         if player.mana_crystals_available < cost:
             return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
 
@@ -812,18 +810,75 @@ class FinanceTurnManager(TurnManager):
         if cd_pre is not None:
             consumer = getattr(cd_pre, "_dark_pool_consumer", False)
             prereq_fn = getattr(cd_pre, "cast_prerequisite", None)
-            if consumer:
-                from .finance import get_dark_pool as _get_dp
-                if _get_dp(self.state) is None:
-                    return None, f"{obj.name} needs a staged Dark Pool Order"
-            if callable(prereq_fn):
-                try:
-                    if not prereq_fn(obj, self.state):
-                        return None, f"{obj.name} cannot be played now"
-                except Exception:
-                    pass
+            if consumer and get_dark_pool(self.state) is None:
+                return None, f"{obj.name} needs a staged Dark Pool Order"
+            if callable(prereq_fn) and not prereq_fn(obj, self.state):
+                return None, f"{obj.name} cannot be played now"
 
         return cost, None
+
+    def _price(self, player_id: str, obj) -> int:
+        """What ``obj`` costs ``player_id`` now, as a play or as a response.
+
+        The printed cost, or the card's ``dynamic_cost``; then the player's
+        cost modifiers; then the QUERY_COST reductions (Dark Flow Engine).
+        A Dark Pool Order costs 0 while Lit-Market Decoy's
+        ``fin_free_dark_pool_<player>`` is set this turn.
+        """
+        from .cost_query import get_effective_mana_cost
+        from .mana import ManaCost
+
+        card_def = obj.card_def
+        if (
+            card_def is not None
+            and getattr(card_def, "_dark_pool", False)
+            and self.state.turn_data.get(f"fin_free_dark_pool_{player_id}")
+        ):
+            return 0
+        cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
+        if card_def is not None and getattr(card_def, "dynamic_cost", None):
+            cost = card_def.dynamic_cost(obj, self.state)
+        for mod in getattr(self.state.players[player_id], "cost_modifiers", []):
+            if mod.get("amount"):
+                cost = max(0, cost + mod["amount"])
+        reduced = get_effective_mana_cost(obj, player_id, self.state, base_cost=ManaCost(generic=cost))
+        return max(0, reduced.generic)
+
+    def _order_refusal(self, player_id: str, obj, top) -> Optional[str]:
+        """Why the Order timing refuses ``obj`` now, or None (PLAN §3.6).
+
+        An Order is played in its controller's Trading Session or Settlement,
+        or cast in response to the Order or Strategy on top of the stack
+        (``top``, None for a play). Beyond that:
+        - "opponent cannot play Orders" (Spoofing Algo, OTC Behemoth) refuses
+          every Order of the locked player this turn;
+        - a counter needs a card of the kind it counters on top of the stack;
+        - Pre-Market Raid is cast only in response, in the opponent's
+          Trading Session.
+        """
+        if CardType.FIN_ORDER not in obj.characteristics.types:
+            return None
+        locked_by = self.state.turn_data.get(f"fin_orders_locked_{player_id}")
+        if locked_by:
+            return f"{locked_by} stops your Orders until Market Close"
+        if getattr(obj.card_def, "_opponents_trading_session_only", False) and (
+            top is None
+            or self.fin_turn_state.phase != FinancePhase.TRADING_SESSION
+            or self.fin_turn_state.active_player_id == player_id
+        ):
+            return f"{obj.name} is cast in the opponent's Trading Session"
+        counters = getattr(obj.card_def, "_counters", None)
+        if counters:
+            if top is None:
+                return "Nothing to counter"
+            top_obj = self.state.objects.get(top.card_id)
+            if top_obj is None or not (top_obj.characteristics.types & counters):
+                kinds = " or ".join(
+                    _TYPE_NAMES[t] for t in (CardType.FIN_ORDER, CardType.FIN_STRATEGY) if t in counters
+                )
+                article = "an" if kinds.startswith("O") else "a"
+                return f"{obj.name} counters {article} {kinds}"
+        return None
 
     async def _play_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> list[Event]:
         """Play ``card_id``, which ``_play_cost`` accepted at ``cost``."""
@@ -856,10 +911,7 @@ class FinanceTurnManager(TurnManager):
         # Notify external observers (e.g. server market feed) when an AI
         # plays a card, so the human player can see it in the log.
         if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            try:
-                self.action_log_handler(player_id, "play_card", obj)
-            except Exception:
-                pass
+            self.action_log_handler(player_id, "play_card", obj)
 
         # Move card to battlefield (for Traders / Assets / Structures) or
         # graveyard (for Orders / Strategies) via ZONE_CHANGE.
@@ -893,14 +945,12 @@ class FinanceTurnManager(TurnManager):
                 },
                 source=card_id,
             )
+            # Entering the battlefield makes the Trader summoning sick
+            # (the zone handler), before its entry triggers, so an entry
+            # trigger that readies it (All-In, Colocation Server) holds.
             if (pl := self._emit_pipeline):
                 pl.emit(zone_ev)
             events.append(zone_ev)
-            # Mark summoning sickness on Traders.
-            re_obj = self.state.objects.get(card_id)
-            if re_obj and is_trader:
-                if hasattr(re_obj.state, "summoning_sickness"):
-                    re_obj.state.summoning_sickness = True
 
             # Auto-attach logic: wire the ATTACH event so stat interceptors fire.
             if is_derivative:
@@ -915,57 +965,17 @@ class FinanceTurnManager(TurnManager):
                 )
 
         elif is_oneshot:
-            # bug #15: route Dark Pool Orders to the DP slot via set_dark_pool
-            # instead of straight-to-graveyard. The card object stays alive in
-            # ZoneType.EXILE as a hidden staging zone (mirrors Dark Flow Aggregator).
+            # A Dark Pool Order stages face-down in the shared slot instead of
+            # going on the stack; it fires at the next Trading Session.
             card_def = getattr(obj, "card_def", None)
             is_dp = bool(card_def and getattr(card_def, "_dark_pool", False))
             if is_dp:
-                from .finance import get_dark_pool, set_dark_pool
-
-                # If DP slot occupied, the new card overwrites the old (last-in wins).
-                # Move the displaced order to graveyard so it doesn't leak.
-                existing = get_dark_pool(self.state)
-                if existing is not None:
-                    old = self.state.objects.get(existing)
-                    if old is not None:
-                        old.zone = ZoneType.GRAVEYARD
-                        gz = self.state.zones.get(f"graveyard_{old.controller}")
-                        if gz is not None and existing not in gz.objects:
-                            gz.objects.append(existing)
-                    set_dark_pool(self.state, None)
-
-                # Move the staged card out of hand into hidden staging (EXILE proxy).
-                hand_zone = self.state.zones.get(f"hand_{player_id}")
-                if hand_zone and card_id in hand_zone.objects:
-                    hand_zone.objects.remove(card_id)
-                obj.zone = ZoneType.EXILE
-                set_dark_pool(self.state, card_id)
-                # Track DP play count (used by Liquidity Event etc.)
-                key = f"fin_dp_played_{player_id}"
-                self.state.turn_data[key] = self.state.turn_data.get(key, 0) + 1
-                # Run setup_interceptors NOW so dark_pool_setup registers the
-                # card-level FIN_MARKET_EVENT REACT trigger before the next
-                # PHASE_START(trading_session) fires the system interceptor.
-                if card_def and getattr(card_def, "setup_interceptors", None):
-                    try:
-                        ics = card_def.setup_interceptors(obj, self.state)
-                        if ics:
-                            game = getattr(self, "game", None)
-                            for ic in ics:
-                                obj.interceptor_ids.append(ic.id)
-                                if game is not None and hasattr(game, "register_interceptor"):
-                                    game.register_interceptor(ic)
-                                elif (pl := self._emit_pipeline) is not None:
-                                    # Fallback: register via pipeline's interceptor list.
-                                    if hasattr(pl, "register_interceptor"):
-                                        pl.register_interceptor(ic)
-                                    elif hasattr(pl, "interceptors"):
-                                        pl.interceptors.append(ic)
-                    except Exception:
-                        pass
-                # No graveyard event for staged DP Orders — they leave the slot
-                # only when the system interceptor fires FIN_MARKET_EVENT.
+                for ev in stage_dark_pool_order(self.state, card_id):
+                    if (pl := self._emit_pipeline):
+                        pl.emit(ev)
+                    events.append(ev)
+                # Lit-Market Decoy's free Dark Pool Order is used.
+                self.state.turn_data.pop(f"fin_free_dark_pool_{player_id}", None)
             else:
                 # Non-DP Orders/Strategies push onto the FinanceStack and
                 # the opponent gets a priority window before resolution.
@@ -1006,10 +1016,7 @@ class FinanceTurnManager(TurnManager):
                     pl.emit(cast_ev)
                 events.append(cast_ev)
                 if self.action_log_handler is not None:
-                    try:
-                        self.action_log_handler(player_id, "fin_card_cast", obj)
-                    except Exception:
-                        pass
+                    self.action_log_handler(player_id, "fin_card_cast", obj)
 
                 # Run the priority loop — opponent may push responses.
                 opponent_id = self._get_opponent(player_id)
@@ -1105,8 +1112,8 @@ class FinanceTurnManager(TurnManager):
         return None
 
     def _response_cost(self, player_id: str, card_id: str) -> tuple[int, None] | tuple[None, str]:
-        """The Liquidity a responding Order costs, or why it cannot be cast.
-        Changes nothing."""
+        """The Liquidity a responding Order costs (``_price``, as a play's),
+        or why it cannot be cast now. Changes nothing."""
         obj = self.state.objects.get(card_id)
         if obj is None:
             return None, "Choose an Order to respond with"
@@ -1122,47 +1129,19 @@ class FinanceTurnManager(TurnManager):
         if CardType.FIN_ORDER not in card_types:
             return None, f"{obj.name} is not an Order"
 
-        # Compute cost (same path as _play_card_action).
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            nums = re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in nums)
-        if (
-            getattr(obj, "card_def", None) is not None
-            and hasattr(obj.card_def, "dynamic_cost")
-            and obj.card_def.dynamic_cost
-        ):
-            try:
-                cost = obj.card_def.dynamic_cost(obj, self.state)
-            except Exception:
-                pass
-        for mod in getattr(player, "cost_modifiers", []):
-            if mod.get("amount"):
-                cost = max(0, cost + mod["amount"])
-        if player.mana_crystals_available < cost:
-            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
-
+        # Dark Pool Orders stage face-down; they do not go on the stack.
         card_def = getattr(obj, "card_def", None)
-        # Dark Pool Orders cannot be played as responses (they stage,
-        # they don't resolve). Skip for now — stack semantics don't fit.
         if card_def and getattr(card_def, "_dark_pool", False):
             return None, f"{obj.name} is a Dark Pool Order and cannot respond"
 
-        return cost, None
-
-    async def _cast_response_to_stack(
-        self,
-        player_id: str,
-        card_id: str,
-        targets: list,
-    ) -> list[Event]:
-        """Cast a responding Order onto the stack. Mirrors the cost-pay
-        and FIN_PLAY_CARD emission of ``_play_card_action`` for spells.
-        A response that cannot be cast returns no events."""
-        cost, refusal = self._response_cost(player_id, card_id)
+        refusal = self._order_refusal(player_id, obj, top=self.fin_stack.peek())
         if refusal is not None:
-            return []
-        return self._cast_response_paid(player_id, card_id, targets, cost)
+            return None, refusal
+
+        cost = self._price(player_id, obj)
+        if player.mana_crystals_available < cost:
+            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
+        return cost, None
 
     def _cast_response_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> list[Event]:
         """Cast ``card_id``, which ``_response_cost`` accepted at ``cost``."""
@@ -1197,10 +1176,7 @@ class FinanceTurnManager(TurnManager):
         events.append(play_event)
 
         if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            try:
-                self.action_log_handler(player_id, "play_response", obj)
-            except Exception:
-                pass
+            self.action_log_handler(player_id, "play_response", obj)
 
         # Push onto the stack.
         stack_item = FinanceStackItem(
@@ -1228,10 +1204,7 @@ class FinanceTurnManager(TurnManager):
             pl.emit(cast_ev)
         events.append(cast_ev)
         if self.action_log_handler is not None:
-            try:
-                self.action_log_handler(player_id, "fin_card_cast", obj)
-            except Exception:
-                pass
+            self.action_log_handler(player_id, "fin_card_cast", obj)
 
         if hasattr(player, "cards_played_this_turn"):
             player.cards_played_this_turn += 1
@@ -1279,10 +1252,7 @@ class FinanceTurnManager(TurnManager):
                 pl.emit(counter_ev)
             events.append(counter_ev)
             if self.action_log_handler is not None:
-                try:
-                    self.action_log_handler(player_id, "fin_card_countered", obj)
-                except Exception:
-                    pass
+                self.action_log_handler(player_id, "fin_card_countered", obj)
         else:
             # Every Finance Order and Strategy resolves through card_def.resolve.
             resolve_fn = item.resolve_fn or (
@@ -1315,8 +1285,6 @@ class FinanceTurnManager(TurnManager):
                         if (pl := self._emit_pipeline):
                             pl.emit(ev)
                         events.append(ev)
-                except Exception:
-                    pass
                 finally:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = False
@@ -1335,10 +1303,7 @@ class FinanceTurnManager(TurnManager):
                 pl.emit(resolved_ev)
             events.append(resolved_ev)
             if self.action_log_handler is not None:
-                try:
-                    self.action_log_handler(player_id, "fin_card_resolved", obj)
-                except Exception:
-                    pass
+                self.action_log_handler(player_id, "fin_card_resolved", obj)
 
         # Move card to graveyard regardless of countered state.
         grv_ev = Event(
@@ -1823,6 +1788,11 @@ class FinanceTurnManager(TurnManager):
                 # FINM Buyback text is cumulative: "Each Nth Order or Strategy
                 # you cast..." The per-card count must not reset at turn end.
                 or k.startswith("finm_buyback_count_")
+                # "this game" counts: Dark Pool Orders that triggered (Dark
+                # Liquidity Surge, Rho Leverage Amplifier) and Arbitrage
+                # triggers (Machine Learning Optimizer).
+                or (k.startswith("fin_dp_triggered_") and not k.startswith("fin_dp_triggered_this_turn_"))
+                or k.startswith("fin_arb_triggers_")
             }
             self.state.turn_data.clear()
             self.state.turn_data.update(persistent)

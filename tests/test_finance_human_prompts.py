@@ -558,10 +558,12 @@ def _destroyed(game, obj):
 
 # card name, whose Traders it offers, (heuristic pick's power, the sent target's power),
 # whether they attack, and what the effect changes.
+# Pre-Market Raid is cast only in response, in the opponent's Trading Session
+# (tests/test_finance_order_timing.py), so it is not played here.
 TARGETED = [
     ("Sub-Penny Intercept", "theirs", (3, 3), True, _power),
-    ("Pre-Market Raid", "theirs", (3, 3), False, lambda game, obj: obj.state.damage),
-    ("Cancel Order", "theirs", (3, 3), False, lambda game, obj: obj.state.tapped),
+    ("Cancel Order", "theirs", (3, 3), False,
+     lambda game, obj: bool(game.state.turn_data.get(f"fin_cant_attack_{obj.id}"))),
     ("Quote Stuffing Burst", "mine", (4, 1), False, _power),
     ("Circuit Breaker Trip", "theirs", (6, 4), False, _destroyed),
     ("Pump-and-Dump", "mine", (4, 1), False, _leverage),
