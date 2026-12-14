@@ -75,10 +75,19 @@ The gaps:
   xfails of tests/test_otj_interceptors.py (`KNOWN_FAILURES`), each checked
   by hand; the reason says what fails.
 - `custom_inert`: a served custom card whose setup is all-inert.
+- `optional_cost`: a card whose text, reminder text stripped, offers an
+  optional cost ("Kicker ..." or "As an additional cost to cast this spell,
+  you may ...") and for which no cast names that cost, in hand with every cost
+  payable: lands of each colour, a graveyard of high mana values, a creature of
+  each player's, at the caster's main phase (`optional_cost_offered`).
+  `PrioritySystem.get_legal_actions` offers a cast of its own for each
+  optional cost `priority.parse_optional_cost` reads (src/engine/priority.py).
 
 A setup is all-inert when its body, or every function defined inside it, is
 `return []` (docstrings aside). An all-inert setup is not live code, so its
-card is also judged by `unwired`.
+card is also judged by `unwired`. A setup that wraps another
+(`make_warp_setup`'s `inner_setup`) has its inner setup's shape when that is
+not live: the wrapper's own code is the cast keyword's, not the card's text.
 
 The census reads the engine only through public paths: `Game`,
 `create_object`, `emit`, `PrioritySystem.get_legal_actions` and the card
@@ -177,10 +186,22 @@ def _returns_empty_list(fn: ast.FunctionDef) -> bool:
             and isinstance(body[0].value, ast.List) and not body[0].value.elts)
 
 
+def wrapped_setup(fn):
+    """The setup ``fn`` wraps (`make_warp_setup`'s `inner_setup`), or None."""
+    try:
+        return inspect.getclosurevars(fn).nonlocals.get("inner_setup")
+    except TypeError:
+        return None
+
+
 @lru_cache(maxsize=None)
 def setup_shape(fn) -> str:
     """'inert' when the setup or every function defined in it is `return []`,
-    'part' when some of those functions are, else 'live'."""
+    'part' when some of those functions are, else 'live'. A setup that wraps
+    another has the inner one's shape when that is not 'live'."""
+    inner = wrapped_setup(fn)
+    if inner is not None and (shape := setup_shape(inner)) != "live":
+        return shape
     top = ast.parse(textwrap.dedent(inspect.getsource(fn))).body[0]
     if not isinstance(top, ast.FunctionDef):
         return "live"
@@ -328,7 +349,47 @@ def card_gaps(key: str, card_def) -> dict:
     if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures() \
             and card_def.name not in OTJ_PROVED:
         gaps["otj_xfail"] = otj_known_failures()[card_def.name]
+    words = optional_cost_words(card_def)
+    if words and not optional_cost_offered(card_def, words):
+        gaps["optional_cost"] = f'no cast names its optional cost: "{words}"'
     return gaps
+
+
+_OPTIONAL_COST = re.compile(
+    r"^(?:(kicker\b[^.(\n]*?)\s*(?:\(|\.|$)|as an additional cost to cast this spell, you may ([^.]+)\.)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def optional_cost_words(card_def):
+    """The optional cost a card's text offers as it is cast, lowercased
+    ("kicker {4}", "collect evidence 6"), or None."""
+    match = _OPTIONAL_COST.search(plain_text(card_def))
+    return (match.group(1) or match.group(2)).strip().lower() if match else None
+
+
+def optional_cost_offered(card_def, words: str) -> bool:
+    """Whether a cast of ``card_def`` from hand names ``words`` when every
+    optional cost can be paid: the caster's precombat main phase, six untapped
+    lands of each basic type, Craterhoof Behemoths (mana value 8) in the
+    graveyard, a Grizzly Bears on each side and a card in each library."""
+    from src.engine.turn import Phase, Step
+    game, you, opponent = _bare_game()
+    game.turn_manager.turn_state.phase, game.turn_manager.turn_state.step = Phase.PRECOMBAT_MAIN, Step.MAIN
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+    for land in ("Plains", "Island", "Swamp", "Mountain", "Forest"):
+        for _ in range(6):
+            _put(game, you.id, land)
+    for _ in range(3):
+        _put(game, you.id, "Craterhoof Behemoth", ZoneType.GRAVEYARD)
+    for player in (you, opponent):
+        _put(game, player.id, "Grizzly Bears")
+        _put(game, player.id, "Island", ZoneType.LIBRARY)
+    card = game.create_object(name=card_def.name, owner_id=you.id, zone=ZoneType.HAND,
+                              characteristics=card_def.characteristics, card_def=card_def)
+    return any(la.type == ActionType.CAST_SPELL and la.card_id == card.id
+               and words in la.description.lower().replace(card_def.name.lower(), "")
+               for la in game.priority_system.get_legal_actions(you.id))
 
 
 def modal_declares_its_targets(card_def) -> bool:
@@ -395,7 +456,7 @@ KNOWN_GAPS: dict = {
 
 GAP_KINDS = {
     "unwired", "partial", "text_fallback", "untargeted", "mana_condition",
-    "unpayable_cost", "otj_xfail", "custom_inert",
+    "unpayable_cost", "otj_xfail", "custom_inert", "optional_cost",
 }
 
 
@@ -633,6 +694,40 @@ def test_a_modal_spell_whose_targeted_mode_declares_no_target_is_untargeted():
         ]),
     )
     assert "untargeted" in card_gaps("MTG::Test Charm", card_def)
+
+
+def _test_burn(name: str, cost_line: str):
+    from src.cards.card_factories import make_instant
+    from src.engine.targeting import target_any
+    return make_instant(name=name, mana_cost="{R}", colors=set(),
+                        text=f"{cost_line}\n{name} deals 2 damage to any target.",
+                        resolve=lambda targets, state: [], target_requirements=[target_any()])
+
+
+def test_a_spell_whose_optional_cost_no_cast_offers_has_the_optional_cost_gap():
+    card_def = _test_burn("Test Burn", "As an additional cost to cast this spell, you may forage.")
+    assert card_gaps("MTG::Test Burn", card_def).get("optional_cost") == \
+        'no cast names its optional cost: "forage"'
+
+
+def test_a_kicker_spell_has_no_optional_cost_gap():
+    card_def = _test_burn("Test Burn", "Kicker {1} (You may pay an additional {1} as you cast this spell.)")
+    assert "optional_cost" not in card_gaps("MTG::Test Burn", card_def)
+
+
+def test_a_warp_card_whose_inner_setup_does_nothing_is_unwired():
+    from src.cards.interceptor_helpers import make_warp_setup
+    from src.engine import make_creature
+
+    def test_dragon_setup(obj, state):
+        return []
+
+    card_def = make_creature(
+        name="Test Dragon", power=4, toughness=4, mana_cost="{3}{R}", colors=set(), subtypes={"Dragon"},
+        text="When this creature enters, it deals 1 damage to any target.\nWarp {1}{R}",
+        setup_interceptors=make_warp_setup("{1}{R}", inner_setup=test_dragon_setup))
+    assert setup_shape(card_def.setup_interceptors) == "inert"
+    assert "unwired" in card_gaps("MTG::Test Dragon", card_def)
 
 
 # ---------------------------------------------------------------------------
