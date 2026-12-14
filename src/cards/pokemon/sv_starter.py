@@ -6,13 +6,12 @@ Includes a mix of types, evolution lines, trainers, and energy
 sufficient for 2 playable 30-card decks.
 """
 
-import copy
-
 from src.engine.game import (
     make_pokemon, make_trainer_item, make_trainer_supporter,
     make_trainer_stadium, make_pokemon_tool, make_basic_energy,
 )
 from src.engine.pokemon_choices import PokemonChoice, open_choice
+from src.engine.pokemon_stack import put_on_top
 from src.engine.turn_state import _get_rng
 from src.engine.types import PokemonType, Event, EventType, ZoneType, CardType
 
@@ -243,9 +242,9 @@ def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
     A Basic of the seat's in play that has been in play a turn and has not
     evolved this turn, with a Stage 2 in the seat's hand whose Stage 1
     evolves from that Basic. The Stage 1 is read from its card definition in
-    this set, so the pair does not depend on a Stage 1 card being left in the
-    game (an evolution removes the card it evolves with); a Stage 1 of
-    another set (Beyond Ravnica's) is found as an object in the game by name.
+    this set, so the pair does not depend on a Stage 1 card being in the
+    game; a Stage 1 of another set (Beyond Ravnica's) is found as an object
+    in the game by name, a card beneath a Pokémon in play included.
     """
     hand = state.zones.get(f"hand_{player_id}")
     if not hand:
@@ -370,21 +369,10 @@ def _rare_candy_resolve(player_id: str, pair_id: str, state) -> list[Event]:
     """Evolve the pair's Basic into its Stage 2, skipping the Stage 1."""
     basic_id, stage2_id = pair_id.split("/")
     basic, stage2 = state.objects[basic_id], state.objects[stage2_id]
-    hand = state.zones[f"hand_{player_id}"]
-    if stage2.id in hand.objects:
-        hand.objects.remove(stage2.id)
-
     old_name = basic.name
-    basic.name = stage2.name
-    basic.card_def = stage2.card_def
-    basic.characteristics = copy.deepcopy(stage2.card_def.characteristics)
-    basic.state.evolution_stage_num += 2
-    basic.state.evolved_from_id = stage2.id
+    put_on_top(state, basic, stage2, stages=2)
     basic.state.evolved_this_turn = True
     basic.state.status_conditions = set()
-
-    if stage2.id in state.objects:
-        del state.objects[stage2.id]
 
     return [Event(
         type=EventType.PKM_EVOLVE,

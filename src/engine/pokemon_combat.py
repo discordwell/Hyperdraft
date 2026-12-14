@@ -16,6 +16,7 @@ Damage pipeline:
 from typing import Optional, TYPE_CHECKING
 
 from .pokemon_choices import PokemonChoice, open_choice
+from .pokemon_stack import leave_play_for_discard
 from .types import (
     GameState, Event, EventType, EventStatus, CardType, ZoneType
 )
@@ -365,13 +366,8 @@ class PokemonCombatManager:
                 self.pipeline.emit(detach_event)
             events.append(detach_event)
 
-        # Move Pokemon to discard pile
-        self._remove_from_zone(pokemon_id)
-        graveyard_key = f"graveyard_{owner}"
-        if graveyard_key in self.state.zones:
-            self.state.zones[graveyard_key].objects.append(pokemon_id)
-        pokemon.zone = ZoneType.GRAVEYARD
-        pokemon.entered_zone_at = self.state.timestamp
+        # The Pokemon and the cards beneath it go to the discard pile
+        leave_play_for_discard(self.state, pokemon)
 
         # Opponent takes prizes
         opponent_id = self._get_opponent_id(controller)
@@ -531,12 +527,6 @@ class PokemonCombatManager:
             if pid != player_id:
                 return pid
         return None
-
-    def _remove_from_zone(self, object_id: str):
-        """Remove object from whatever zone it's currently in."""
-        for zone in self.state.zones.values():
-            if object_id in zone.objects:
-                zone.objects.remove(object_id)
 
     # MTG compatibility methods
     async def run_combat(self) -> list[Event]:

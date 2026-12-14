@@ -15,9 +15,11 @@ deals), ``active`` (one Pokémon), ``bench`` (up to 5), ``prizes`` or
 seat's deck, attached as ``PokemonEnergySystem.attach_energy`` leaves them),
 ``damage`` (damage counters), ``status``, ``evolved_from`` (the lower stages, Basic
 first; a Basic alone under a Stage 2 is a Rare Candy evolution) and
-``played_this_turn``. An evolved Pokémon is left as ``evolve_pokemon`` leaves one:
-one object with the top card's name, definition and characteristics, its stage
-count raised, and the lower cards gone from the game.
+``played_this_turn``. An evolved Pokémon is built as ``evolve_pokemon`` and Rare
+Candy build one, with ``pokemon_stack.put_on_top``: the Basic is created in play
+and each upper card in the hand, then put on top, so the Pokémon in play keeps the
+Basic's object id and the lower cards stay beneath it (``cards_beneath``). Every
+card of each seat's deck is in the game.
 
 Neither seat is a bot seat, so every choice the engine asks of a seat is left
 open. A Trainer whose choice picks one option (Switch, Potion, Boss's Orders,
@@ -30,7 +32,6 @@ leaves the Active Spot empty and opens the seat's promotion.
 """
 from __future__ import annotations
 
-import copy
 import random
 from collections import Counter
 from itertools import pairwise
@@ -45,6 +46,7 @@ from src.ai.core.port import DecisionKind
 from src.cards.pokemon.sv_starter import SV_STARTER_CARDS, make_fire_deck, make_water_deck
 from src.engine.game import Game
 from src.engine.pokemon_legal_actions import apply_pokemon_action, legal_pokemon_actions
+from src.engine.pokemon_stack import cards_beneath, put_on_top
 from src.engine.pokemon_status import ALL_CONDITIONS, ROTATION_CONDITIONS
 from src.engine.pokemon_turn import PokemonPhase
 from src.engine.turn_state import _get_rng
@@ -152,7 +154,7 @@ def _deal_seat(game, seat: str, pid: str, spec: dict, rng: random.Random,
                labels: dict[str, str], names: dict[str, list[str]]) -> tuple[dict[str, int], int]:
     """Steps 2-3 for one seat: its cards in their zones, then its deck rest (hand_random,
     prizes_random, then the library). Returns the zone counts the setup implies and the
-    number of the seat's cards left in the game (the deck less the cards under evolutions)."""
+    number of the seat's cards in the game (its whole deck)."""
     if set(spec) - SEAT_KEYS:
         raise PuzzleError(f"{seat}: keys {sorted(set(spec) - SEAT_KEYS)} unknown")
     if spec.get("deck") not in DECKS:
@@ -184,7 +186,6 @@ def _deal_seat(game, seat: str, pid: str, spec: dict, rng: random.Random,
                "bench": [_entry(raw, "bench", seat) for raw in spec.get("bench") or []]}
     if len(in_play["bench"]) > BENCH_SIZE:
         raise PuzzleError(f"{seat}: the Bench holds at most {BENCH_SIZE} Pokémon")
-    consumed = 0
     for zone, entries in in_play.items():
         for entry in entries:
             chain = [take(name) for name in entry.get("evolved_from") or []] + [take(entry["card"])]
@@ -192,11 +193,8 @@ def _deal_seat(game, seat: str, pid: str, spec: dict, rng: random.Random,
                 raise PuzzleError(f"{seat}: {entry['card']!r} in play is not a Pokémon")
             steps = _evolution_steps(chain, seat)
             obj = create(chain[0], IN_PLAY[zone])
-            for stage, step in zip(chain[1:], steps, strict=True):  # as evolve_pokemon / Rare Candy leave it
-                obj.name, obj.card_def = stage.name, stage
-                obj.characteristics = copy.deepcopy(stage.characteristics)
-                obj.state.evolution_stage_num += step
-            consumed += len(chain) - 1
+            for stage, step in zip(chain[1:], steps, strict=True):  # as evolve_pokemon / Rare Candy build it
+                put_on_top(game.state, obj, create(stage, ZoneType.HAND), stages=step)
             _set_pokemon_fields(obj, entry, seat)
             for name in entry.get("energy") or []:
                 energy = take(name)
@@ -238,7 +236,7 @@ def _deal_seat(game, seat: str, pid: str, spec: dict, rng: random.Random,
         _zone_key(ZoneType.PRIZE_CARDS, pid): prizes,
         _zone_key(ZoneType.LIBRARY, pid): len(zones["library"]) + len(rest) - dealt - prized,
     }
-    return counts, len(deck) - consumed
+    return counts, len(deck)
 
 
 def build(position: dict) -> Built:
@@ -324,7 +322,8 @@ def build(position: dict) -> Built:
 
 
 def _check_invariants(built: Built, expected: dict | None, owned: dict, players: dict) -> None:
-    """Every object in exactly one zone, or attached to one Pokémon in play; counts and labels as set up."""
+    """Every object in exactly one zone, or attached to or beneath one Pokémon in play;
+    counts and labels as set up."""
     state = built.game.state
     where: dict[str, str] = {}
     for key, zone in state.zones.items():
@@ -344,6 +343,11 @@ def _check_invariants(built: Built, expected: dict | None, owned: dict, players:
             if obj.zone not in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH):
                 raise PuzzleError(f"{obj.name} holds Energy outside play")
             where[eid] = f"attached to {oid}"
+        if obj.zone in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH):
+            for card in cards_beneath(state, obj):
+                if card.id in where or card.zone != ZoneType.BATTLEFIELD:
+                    raise PuzzleError(f"{card.name} beneath {obj.name} is not placed as put_on_top places it")
+                where[card.id] = f"beneath {oid}"
     missing = set(state.objects) - set(where)
     if missing:
         raise PuzzleError(f"objects in no zone: {sorted(state.objects[o].name for o in missing)}")
@@ -355,7 +359,7 @@ def _check_invariants(built: Built, expected: dict | None, owned: dict, players:
             continue
         mine = sum(obj.owner == pid for obj in state.objects.values())
         if mine != owned[pid]:
-            raise PuzzleError(f"{seat}: {mine} cards in the game, the deck less its evolutions makes {owned[pid]}")
+            raise PuzzleError(f"{seat}: {mine} cards in the game, its deck holds {owned[pid]}")
         for zone_type in ZONE_KEYS:
             key = _zone_key(zone_type, pid)
             count = len(state.zones[key].objects)

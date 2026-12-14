@@ -426,3 +426,39 @@ def test_twins_that_differ_in_view_fail_check_8():
     twin[1]["setup"]["players"]["p2"]["hand"] = ["Potion"]
     with pytest.raises(AssertionError):
         check_twins(broken)
+
+
+# --- PKM-5: the loader builds what the engine builds --------------------------------
+
+def _table(p2: dict) -> dict:
+    """A position on game turn 6, Water (p2) to move against a Fire Charmander."""
+    return {"id": "pkm-5", "seat": "p2", "decision": "main", "setup": {
+        "seed": 5, "turn": 6, "active": "p2", "players": {
+            "p1": {"deck": "fire", "active": "Charmander", "prizes_random": 6},
+            "p2": {"deck": "water", "prizes_random": 6, **p2}}}}
+
+
+def _beneath(state, pokemon) -> list:
+    """The cards under ``pokemon``, top down, read from the stack links."""
+    out, link = [], pokemon.state.evolved_from_id
+    while link is not None and link in state.objects:
+        out.append(state.objects[link])
+        link = state.objects[link].state.evolved_from_id
+    return out
+
+
+@pytest.mark.parametrize("evolved_from,under", [
+    (["Squirtle", "Wartortle"], ["Wartortle", "Squirtle"]),
+    (["Squirtle"], ["Squirtle"]),  # Rare Candy: the Basic straight to the Stage 2
+], ids=["stage_by_stage", "rare_candy"])
+def test_an_evolved_pokemon_is_built_as_the_engines_stack(evolved_from, under):
+    built = build(_table({"active": {"card": "Blastoise ex", "label": "blastoise", "evolved_from": evolved_from}}))
+    state = built.game.state
+    blastoise = state.objects[built.labels["blastoise"]]
+    stack = _beneath(state, blastoise)
+    assert [card.name for card in stack] == under
+    assert blastoise.state.evolution_stage_num == 2
+    for card in stack:
+        assert card.zone.name == "BATTLEFIELD" and card.owner == built.seat
+        assert not any(card.id in zone.objects for zone in state.zones.values())
+    assert sum(obj.owner == built.seat for obj in state.objects.values()) == 60  # the whole Water deck

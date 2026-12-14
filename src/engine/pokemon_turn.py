@@ -20,6 +20,7 @@ from .types import (
 )
 from .pokemon_choices import PokemonChoice, choice_kind, open_choice
 from .pokemon_legal_actions import apply_pokemon_action
+from .pokemon_stack import put_on_top
 from .turn import TurnManager, Phase, Step
 from .turn_state import _get_rng
 
@@ -376,9 +377,9 @@ class PokemonTurnManager(TurnManager):
 
     def evolve_pokemon(self, pokemon_id: str, evolution_card_id: str) -> list[Event]:
         """
-        Evolve a Pokemon:
-        - Update characteristics to new card
-        - Keep attached energy, tools, damage counters
+        Evolve a Pokemon: the evolution card goes on top of it (``put_on_top``).
+        - The Pokemon keeps its id, attached energy, tools, damage counters
+        - The card it evolved from stays beneath it
         - Remove all status conditions
         - Set evolved_this_turn = True
         """
@@ -388,50 +389,13 @@ class PokemonTurnManager(TurnManager):
 
         pokemon = self.state.objects.get(pokemon_id)
         evolution = self.state.objects.get(evolution_card_id)
-
-        # Remove evolution card from hand
-        hand_key = f"hand_{pokemon.controller}"
-        if hand_key in self.state.zones:
-            hand = self.state.zones[hand_key]
-            if evolution_card_id in hand.objects:
-                hand.objects.remove(evolution_card_id)
-
-        # Store previous stage
         old_name = pokemon.name
-
-        # Update Pokemon to new stage
-        pokemon.name = evolution.name
-        pokemon.card_def = evolution.card_def
-        if evolution.card_def:
-            import copy
-            pokemon.characteristics = copy.deepcopy(evolution.card_def.characteristics)
-
-        # Track evolution
-        pokemon.state.evolution_stage_num += 1
-        pokemon.state.evolved_from_id = evolution_card_id
+        put_on_top(self.state, pokemon, evolution, stages=1)
         pokemon.state.evolved_this_turn = True
 
         # Remove all status conditions
         from .pokemon_status import remove_all_status
         remove_all_status(pokemon_id, self.state)
-
-        # Remove the evolution card object (it's now part of the Pokemon)
-        if evolution_card_id in self.state.objects:
-            del self.state.objects[evolution_card_id]
-
-        # Re-register interceptors from new card_def
-        if pokemon.card_def and pokemon.card_def.setup_interceptors:
-            # Clean old interceptors
-            for int_id in list(pokemon.interceptor_ids):
-                if int_id in self.state.interceptors:
-                    del self.state.interceptors[int_id]
-            pokemon.interceptor_ids.clear()
-
-            new_interceptors = pokemon.card_def.setup_interceptors(pokemon, self.state) or []
-            for interceptor in new_interceptors:
-                interceptor.timestamp = self.state.next_timestamp()
-                self.state.interceptors[interceptor.id] = interceptor
-                pokemon.interceptor_ids.append(interceptor.id)
 
         return self._emit([Event(
             type=EventType.PKM_EVOLVE,
