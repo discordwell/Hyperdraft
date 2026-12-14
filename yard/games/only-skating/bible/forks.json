@@ -167,12 +167,6 @@
      "sets": {
       "tuning.mech.line.quickLine": "seven"
      }
-    },
-    {
-     "name": "free-flip",
-     "sets": {
-      "tuning.mech.line.quickLine": "freeFlip"
-     }
     }
    ]
   },
@@ -251,7 +245,7 @@
  ],
  "job": {
   "what": "only-skating's line and debt forks on the real modules, each arm on its population for its fork's players (players/forks.ts), with LN315's five readings and T5's rows on every arm's base runs. Timed by the forks unit (T4 r1, 2026-12-13), one unit of each kind on one thread of a loaded machine: a reference run 1.3 to 3.3 s, a lookahead run 32 s, a fight in the routes measure's shape 0.1 to 1.2 s, a fight from full health under 0.2 s; a chunk 400 to 800 thread-seconds, fork offer's four about 6,800 (its lookahead pass), about 39,000 in all, so 1,500 a chunk on the mean",
-  "arms": 26,
+  "arms": 25,
   "seeds": 200,
   "interval": "whole runs of 200 dev seeds, paired by seed across arms: two arms within about eight runs won of each other are not told apart (synthesis 15.0); a share of turns or offers read over the thousands a population plays, about 0.03 either way; the routes measure's readings on the pool's first 48 seeds (12 a random hand), and the parties' reading on its first 16",
   "chunkThreadSeconds": 1500,
@@ -636,29 +630,6 @@
      "quick-line",
      "--arm",
      "seven",
-     "--pool",
-     "dev",
-     "--from",
-     "{from}",
-     "--to",
-     "{to}",
-     "--workers",
-     "{workers}",
-     "--out",
-     "{out}"
-    ],
-    "from": 0,
-    "to": 200
-   },
-   {
-    "id": "quick-line-free-flip",
-    "cmd": [
-     "node",
-     "games/only-skating/players/forks.ts",
-     "--fork",
-     "quick-line",
-     "--arm",
-     "free-flip",
      "--pool",
      "dev",
      "--from",

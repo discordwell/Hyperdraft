@@ -133,8 +133,8 @@ export type CardLine = {
  * - `penance` (the Sisters): this act hits `n` more for each trick she played last turn (its intent shows the sum);
  * - `load` (the Pay Wagon): `n` of her coin into its strongbox, and its cannon 1 more for each 5 in it.
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "mark" | "fee" | "heave" | "sand" | "eat" | "seize" | "penance" | "load";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "mark", "fee", "heave", "sand", "eat", "seize", "penance", "load"];
+export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "mark" | "fee" | "heave" | "sand" | "eat" | "seize" | "penance" | "load" | "squeeze";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "mark", "fee", "heave", "sand", "eat", "seize", "penance", "load", "squeeze"];
 
 /**
  * A foe's word to the debt (`debt/fight.ts` `enemyOp`):
@@ -374,8 +374,11 @@ export type LineTuning = {
   readonly fix: { readonly adds: number; readonly per: number; readonly block: number };
   /** Fork hold-reader: Hang On reads `spent` Hold (built) or `grabs` in the line. */
   readonly holdReader: "spent" | "grabs";
-  /** Fork quick-line: Roll Away at `six` a flip (built), `seven` a flip, or `freeFlip` (a free flip that draws). */
-  readonly quickLine: "six" | "seven" | "freeFlip";
+  /**
+   * Fork quick-line: Roll Away at `six` a flip (built) or `seven`. 13.3's "or a free flip that draws" is not an arm: the
+   * page gives it no card or rule to play (the T4 integrator).
+   */
+  readonly quickLine: "six" | "seven";
   /** Fork scout-twice: a second Scout takes `all` three (built), or `drawOne` more. */
   readonly scoutTwice: "all" | "drawOne";
   /** Fork draw-grows: the hand is five whatever the deck (`flat`), or one more for each four cards past ten (`perFour`). */

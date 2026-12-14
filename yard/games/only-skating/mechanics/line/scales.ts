@@ -38,8 +38,7 @@ export function readerAt(t: LineTuning, d: CardLine, tier: number): ReaderRead |
   const r = d.reader;
   if (r === undefined) return null;
   const at = tier > 0 ? 1 : 0;
-  // Fork quick-line: `seven` is Roll Away at one more a flip (13.3). `freeFlip` ("a free flip that draws") has no rule
-  // on the page yet, so it reads as the built arm until the card op that plays it says what it is.
+  // Fork quick-line: `seven` is Roll Away at one more a flip (13.3).
   const per = r.per[at] + (r.count === "flips" && t.quickLine === "seven" ? 1 : 0);
   if (r.count === "held" && t.holdReader === "grabs") return { scale: GRABS.scale, said: GRABS.said, per, once: false };
   return { scale: SCALE_COUNTS[r.count], said: SAID[r.count], per, once: READS_IF[r.count] };

@@ -521,6 +521,10 @@ floor: three cards and three parts. A3 brings debts to the floor and counts each
 
 ## 9. The example fight, as decided
 
+**As built (T4).** The engine plays this fight in `test/example.test.ts` with two differences, and she ends on 53
+health, not 48. A Bailiff who comes in as her turn starts sits out that enemy turn (core rule 54), so turn 1 takes
+only the shot of 4. The strongbox raises every hit of the wagon, not its cannon alone, so turn 6's shot meets Hold too.
+
 The simulation's searching player on the decided rules (section 15; `example5.py`, seed 3038). Deck: the starter,
 360, Frontside 180, Kick Turn, Wind Up, Pop Out, 50-50, Boardslide, Stalefish. Slate Grip Tape. She owes one debt:
 Speed. Act 1's boss, the Pay Wagon (120 health).
@@ -557,6 +561,10 @@ landing that carries on and Hold. It does not show breath: she owed only while a
 shows that.
 
 ## 10. Between fights (B5.14-office, `MapRules`)
+
+**As built (T4).** `content/map.ts` builds these rows. The story's six follow-ups stand on a kind of their own,
+worded Fight and dealt as she enters, so until she reaches one it shows no party or spot (ask `T4-follow-marks`).
+Every other fight shows both before it is chosen.
 
 **The page is the story's (its 6.3), row by row.** Row 1: the first fight, one of two or three. Row 1.5: home, a
 talk; in Act 1 it is the stash, with the run's opening pick of two things and the one wrapped gift (2.5). Rows 2 to
@@ -758,7 +766,7 @@ measure, direction, players, population and arms are in `bible/forks.json`, and 
 | `breath` (round 2) | a hit through while she owes costs a card next turn | the oldest debt's Bailiff at every hard fight | the share of owed turns between bosses on which she is Winded sits between none and all and under the share she is hit on with breath off; weighed over never. The other arm read 15 and 21 against never's 14 and 18 |
 | `ride-pays` (round 2) | a ride earns nothing by itself; three gifts pay one | Speed's rule is the game's: 1 more energy on a turn the line came through | the starter's share of turn ends that ride, and the parties that change the end of the turn on a fifth of turns: more than five of fifteen |
 | `hold-reader` | Hang On reads Hold spent, at 20 | it reads grabs in the line | its route with partners over `routes.line`, alone and random hands under; it reads 2.33 and 2.30 now, under; if neither arm clears, the Held Line is cut and grabs stay the line's guard |
-| `quick-line` | Roll Away at 6 a flip | 7 a flip, or a free flip that draws | the route with partners over `routes.line` on confirm seeds (3.02, and 2.50 on confirm) |
+| `quick-line` | Roll Away at 6 a flip | 7 a flip (as built at T4: "a free flip that draws" names no card or rule, so it is not an arm) | the route with partners over `routes.line` on confirm seeds (3.02, and 2.50 on confirm) |
 | `draw-grows` | the hand is five whatever the deck | one more card for each four past ten | `balance.growth-pays`: a deck grown by a route's cards does not lose to its smaller self |
 | `scout-twice` | the second Scout takes all three | the second draws one more | 720s a run with two Scouts against one: more than twice (L26, `stack.second-use`) |
 | `offer` (T4; LN318 to LN327, LN345, LN348) | `weighed`: an offer she may leave, the menu ordered by the weighing (2.5) | `always` (every gift shown), `never` (none), `unasked` (LN318: one gift given at the stash and at each Rest, with no offer) | runs won: weighed over never over always, each beyond the noise (LN324); the share refused well between none and all in every act, for the run policy and the lookahead (LN322, LN323, LN345); the unasked arm is the game's if a searching player takes the gift nearly every time (LN319) |

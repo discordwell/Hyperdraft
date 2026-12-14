@@ -30,6 +30,7 @@ const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: nu
   seize: { party: "priests", hp: 30, act: [hit(4), say("seize", 1)] },
   penance: { party: "nuns", hp: 30, act: [hit(3), say("penance", 1)] },
   load: { party: "conscripts", hp: 60, act: [hit(4), say("load", 10)], boss: true },
+  squeeze: { party: "brutes", hp: 70, act: [hit(4), say("squeeze", 6), say("grab", 1)] },
   cue: { party: "troupe", hp: 30, act: [hit(4, ["cue"])] },
   loot: { party: "conscripts", hp: 30, act: [hit(5, ["loot"])] },
   example: { party: "officers", hp: 30, act: [hit(9, ["example"])] },

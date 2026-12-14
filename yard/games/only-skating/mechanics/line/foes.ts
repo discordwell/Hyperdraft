@@ -21,6 +21,8 @@
 //   intents show it.
 // - Loot (`takeLoot`) is a hit word, so it acts in the line's step before Block: `lineBeforeBlock` calls it with what
 //   it passes on.
+// - A squeeze (the Cook's pot, 4.1: 22 if she is grabbed, 8 otherwise) is a hit of its own, `n`, dealt only while she
+//   is Grabbed by that foe, so an all-cover turn under his grab costs her and a landing on him spares it (integrator).
 
 import type { CardUid, EncSim, EnemyId, EnemyUid, Game, IncomingHit, MechFault, StatusDef } from "../../../../packages/core/src/index.ts";
 import { changeStacks, dealHit, emitMech, enemyDef, gainGold, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
@@ -125,6 +127,9 @@ export const lineEnemyOp = {
       case "load":
         if (by !== null) load(es, k, by);
         break;
+      case "squeeze":
+        if (by !== null && s.grabbedBy === by && k > 0) dealHit(es, { src: "enemy", enemy: by }, { unit: "enemy", uid: by }, { unit: "player" }, k, true);
+        break;
     }
     settleFoes(es, s);
   },
@@ -155,6 +160,8 @@ export const lineEnemyOp = {
         return `hits ${n} more for each trick you played this turn`;
       case "load":
         return `loads up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it takes`;
+      case "squeeze":
+        return `hits ${n} more if it has you grabbed`;
     }
   },
 };

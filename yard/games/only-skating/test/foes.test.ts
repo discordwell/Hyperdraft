@@ -125,6 +125,17 @@ describe("the parties' words to the line", () => {
     expect(legalAction(G, s, `endTurn:land:${foe}`)).not.toBeNull();
   });
 
+  it("a squeeze hits more only while its foe has her grabbed, so a turn ended without landing on him costs her (the Cook's pot)", () => {
+    const s = endTurn(G, start("squeeze"), "").state;
+    const [squeezer] = foesOn(G, s) as [number];
+    expect(lineIn(G, s).grabbedBy).toBe(squeezer);
+    const held = endTurn(G, s, "").state;
+    expect(s.run.hp - held.run.hp).toBe(4 + 6);
+    const landed = endTurn(G, plays(G, s, ["ollie"]), `land:${squeezer}`).state;
+    expect(s.run.hp - landed.run.hp).toBe(4);
+    expect(lineEnemyOp.text("squeeze", 14)).toBe("hits 14 more if it has you grabbed");
+  });
+
   it("a grab: no riding, a landing only on the grabber, and his fall frees her", () => {
     let s = endTurn(G, start("grab_pair"), "").state;
     const [grabber, dummy] = foesOn(G, s) as [number, number];
@@ -398,11 +409,14 @@ function hitsAsSaid(game: Game): string[] {
       });
       const foe = foeViews(g, s)[0];
       if (foe === undefined || foe.intent === null) break;
-      const shown = foe.intent.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+      // A squeeze is a hit of its own, said in the intent's words, while the foe has her grabbed.
+      const grabbed = lineIn(g, s).grabbedBy === foe.uid;
+      const squeeze = foe.intent.parts.reduce((n, p) => n + (p.part === "mech" && p.ev === "squeeze" && grabbed ? p.n : 0), 0);
+      const shown = squeeze + foe.intent.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
       const r = act(g, s, `endTurn:${payloadsOf(g).none(read(g, s))}`);
       const lost = firstActLoss(r.events);
       if (shown !== lost) faults.push(`${id} ${foe.intent.action}: shows ${shown}, takes ${lost}`);
-      byAct.set(foe.intent.action, [...(byAct.get(foe.intent.action) ?? []), lost]);
+      byAct.set(foe.intent.action, [...(byAct.get(foe.intent.action) ?? []), lost - squeeze]);
       s = r.state;
     }
     if (isBoss(g, id)) continue;

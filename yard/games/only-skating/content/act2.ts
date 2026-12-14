@@ -18,9 +18,8 @@
 // - The Cook's cleaver grows 4 a swing as the simulation's does, and no other hit of his grows (promise 30): each swing
 //   is its own action showing its own number, and a trait says it on him from the first turn (as Act 1's Pay Wagon's
 //   cannon). The pattern spells out `SWINGS` rounds and then repeats the last, past any fight's length.
-// - The Cook's pot is 8. The simulation's pot hit 22 while she was Grabbed; Grabbed she lands only on him, so she is
-//   still Grabbed at the pot only after a turn she ended with an empty line. The contract has no word for "more while
-//   Grabbed" (asked of the integrator in the unit's result).
+// - The Cook's pot is 8, and 14 more while he has her grabbed (the line's `squeeze`; 4.1's 22): Grabbed she lands only
+//   on him, so she is still Grabbed at the pot only after a turn she ended without landing on him.
 // - The Teeming bring one more in up to four of them (core `summon` `upTo`), where the simulation stopped at five foes.
 // - Every hit says how it is done (`how`), and no other move does (core's content lint).
 //
@@ -181,14 +180,14 @@ export const FOES2: readonly Foe[] = [
     key: "swarm_mother", name: "Gorged Crawler", hp: 30, data: { party: "swarm" },
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })]), move("Brood", null, [summon("crawler", 4), onLine("eat")])],
   },
-  // sim `cook` (round 2's boss acts): 200 health; a grab of 8, the pot (8; the header), the cleaver of 10 and 4 more each
+  // sim `cook` (round 2's boss acts): 200 health; a grab of 8, the pot (8, 22 grabbed), the cleaver of 10 and 4 more each
   // swing, a bite of 10 that mends 12. Every act takes health (4.1, the T3 referee's T7).
   {
     key: "cook", name: castName("boss-2"), hp: 200, data: { party: "brutes", role: "boss" },
     traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
     cycle: [
       move("Grab for the Pot", "fist", [hit(8), onLine("grab")]),
-      move("Into the Pot", "flame", [hit(8)]),
+      move("Into the Pot", "flame", [hit(8), onLine("squeeze", 14)]),
       move("Cleaver", "knife", [hit(10)], 4),
       move("Taste", "bite", [hit(10), mend(12)]),
     ],
