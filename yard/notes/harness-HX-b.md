@@ -11,9 +11,10 @@ now:
    strong card is not.
 4. Stops the measuring player ending a turn with nothing played because every losing line tied (gap 8).
 5. Gives builder A a cache that names no checkout, a merge by key, and a cache for the boss reading (gap 2).
-6. Answers 17 more asks (below), each with a test that was red before.
+6. Answers 22 asks of four games, each mended for every game with a test that was red before (or, for the nine rows,
+   bound to the check that now holds them).
 
-The first game's records did not move: POOL_TRACE_LINE.
+The first game's records did not move: its trace gate read 101 items, 0 differ, identical, and its text digest test passed among the fast tests.
 
 ---
 
@@ -27,11 +28,11 @@ measure ran on the second machine (seats `hx-b*` under its build folder), at mos
 
 | Item | What | Commits (first to last) |
 |---|---|---|
-| 1, the fence | sim `progress.ts`: the fence over chunks played whole by this process; a cached chunk, or a lab chunk that played only what the cache lacked, is done and untimed; `STUCK_LEAST_S` 60 and `STOP_LEAST_S` 600 floors; with fewer than 3 played no fence, nothing stopped, named stuck past `UNFENCED_S` (1 h). Tests `packages/discover/test/fence-cache.test.ts` (6, red on `9aaef01af`), `stuck-chunk.test.ts` keeps the relative rule with the floors at 0 | `9aaef01af`, then the fix commit after it |
-| 2, the pool census | `packages/discover/src/pool-seen.ts` (`playSeenRun`, `readSeen`, named slots, `drawChance`, `poolFor`), `pool-seen-report.ts`, `bin/pool-seen.ts` (`pnpm discover:pool-seen`); `harness/targets.ts` `pool.count-on` (band), `pool.seen` (advisory), LIMITS `pool.count-on-line` 0.67†, `pool-seen.runs` 300, `pool-seen.floor` 0.3, `pool-seen.fight-turns` 60, and `POOL_REFERENCE` (Slay the Spire, with its source); checks `balance.pool-seen` (band, A3 A6) and `content.pool-seen-census` (advisory, T5 F3); plant `balance.pool-counted-on`; rows LN332, LN333, LN334, LN335, LN340, LN233, LN234, LN235 bound. Tests `packages/discover/test/pool-seen.test.ts`, `harness/test/pool-seen.test.ts` | the commits named "the pool census" and "the pool band and census" |
-| 3, no cruise | census `ArmAgg.cost`, `costFights` (each fight's cost by its place in the run); `packages/discover/src/cruise.ts` (`readCruise`: a pick's later-over-early cost against the starter's on the same seeds); `balance.no-cruise` (band, T5 A3 A6; LN296); LIMITS `cruise.wins-line` 0.75†, `cruise.cost-share` 0.33†, `cruise.early-fights` 3, `cruise.least-late-fights` 30; plant `balance.pick-carries-run`; fixture `packages/discover/test/fixtures/cruise.ts`. Tests `harness/test/no-cruise.test.ts`, `packages/discover/test/cruise.soak.test.ts` | "the cruise band", "by a fight's place", "against the starter's" |
-| 4, the empty turn | sim `turn-search.ts leafValue`: under the probes switch a losing leaf is valued by the health it would have needed. Test `packages/sim/test/loss-plateau-tree.test.ts` (red then green) | `bdc9b5983` and the test before it |
-| 5, the second machine | discover `cache.ts` `portable` keys, `mergeCache`, `sameCache`, `bin/cache.ts`; `bin/boss.ts` keeps `boss-cache/`. Test `packages/discover/test/cache-portable.test.ts` | "a lab cache names no checkout" |
+| 1, the fence | sim `progress.ts`: the fence over chunks played whole by this process; a cached chunk, or a lab chunk that played only what the cache lacked, is done and untimed; `STUCK_LEAST_S` 60 and `STOP_LEAST_S` 600 floors; with fewer than 3 played no fence, nothing stopped, named stuck past `UNFENCED_S` (1 h). Tests `packages/discover/test/fence-cache.test.ts` (6, red on `9aaef01af`), `stuck-chunk.test.ts` keeps the relative rule with the floors at 0 | `9aaef01af` (red), `8b61676ed` |
+| 2, the pool census | `packages/discover/src/pool-seen.ts` (`playSeenRun`, `readSeen`, named slots, `drawChance`, `poolFor`), `pool-seen-report.ts`, `bin/pool-seen.ts` (`pnpm discover:pool-seen`); `harness/targets.ts` `pool.count-on` (band), `pool.seen` (advisory), LIMITS `pool.count-on-line` 0.67†, `pool-seen.runs` 300, `pool-seen.floor` 0.3, `pool-seen.fight-turns` 60, and `POOL_REFERENCE` (Slay the Spire, with its source); checks `balance.pool-seen` (band, A3 A6) and `content.pool-seen-census` (advisory, T5 F3); plant `balance.pool-counted-on`; rows LN332, LN333, LN334, LN335, LN340, LN233, LN234, LN235 bound. Tests `packages/discover/test/pool-seen.test.ts`, `harness/test/pool-seen.test.ts` | `00e522d1e`, `f269205ff`, `391716f79`, `86173ccb5`, `173ca7ec8`, `6fe1b268b`, `9fe1bf185`, `9f008cafe` |
+| 3, no cruise | census `ArmAgg.cost`, `costFights` (each fight's cost by its place in the run); `packages/discover/src/cruise.ts` (`readCruise`: a pick's later-over-early cost against the starter's on the same seeds); `balance.no-cruise` (band, T5 A3 A6; LN296); LIMITS `cruise.wins-line` 0.75†, `cruise.cost-share` 0.33†, `cruise.early-fights` 3, `cruise.least-late-fights` 30; plant `balance.pick-carries-run`; fixture `packages/discover/test/fixtures/cruise.ts`. Tests `harness/test/no-cruise.test.ts`, `packages/discover/test/cruise.soak.test.ts` | `5183b717c`, `560a7889b`, `3f617c034`, `ea04345d3`, `1ed77d71d` |
+| 4, the empty turn | sim `turn-search.ts leafValue`: under the probes switch a losing leaf is valued by the health it would have needed. Test `packages/sim/test/loss-plateau-tree.test.ts` (red then green) | `304de240a` (red), `bdc9b5983` |
+| 5, the second machine | discover `cache.ts` `portable` keys, `mergeCache`, `sameCache`, `bin/cache.ts`; `bin/boss.ts` keeps `boss-cache/`. Test `packages/discover/test/cache-portable.test.ts` | `81c2ace89` |
 
 ### The pool census, read
 
@@ -82,7 +83,12 @@ to decide after it comes online.
 
 ### Each ask, by id
 
-**Answered (21).** beast: T5-fence-from-cache, T5-end-turn-full-hand, T5-run-blind (the harness's half), T5-wait-boss-tier.
+Each ask's commits: T4-counts-reading and T4-counts-payers `41ccd6d19` (red), `2cb295715`, `183b2aefd`; T3-hub-refuse
+`9aa851dbd`, `02319196b`; T4-l62-probe-heat `6e3abce33`; T5-run-blind `966e214f2`; T5-wait-boss-tier `37d0421bc`;
+T4-fell-to-win `c44851520`; T3-fixture `d3fea1119`, `e1a96f42d`, `bae64de28`; T3-drawn-this-turn `58f649f8b`, `86fc88137`;
+the stage texts T5 and A3 `ca7b36cce`, `a7309e4d0`.
+
+**Answered (22).** beast: T5-fence-from-cache, T5-end-turn-full-hand, T5-run-blind (the harness's half), T5-wait-boss-tier.
 delve: A3-no-cruise, A3-pool-seen-census, LN332-, LN333-, LN334-, LN335-, LN340-, LN233-, LN234-, LN235-, LN296-holder.
 last-train: T4-counts-reading, T4-l62-probe-heat, T4-fell-to-win, T3-drawn-this-turn. only-skating: T4-counts-payers,
 T3-hub-refuse, T3-fixture. Each in one sentence:
@@ -139,7 +145,28 @@ A3-offer-lean, L26, B5.14-office.
 
 ### Suites at the head, on the second machine
 
-SUITES
+On the second machine, under a load of 3 to 20 shared with the other builders; a test that reads a picture's pixels or
+needs Python's picture library cannot run there (the art checks, the art and audio tools, `research.test.ts`, the
+stop page's composed screens, the screen and page checks that read frames).
+
+- **The first game's trace gate** (`node packages/sim/bin/trace.ts --workers 2`, at `e3e25bd0c`; the commits after it touch
+  no play but a guard for a game with no modules): **101 items, 0 differ, identical** (5,932 s). Nothing under
+  `games/four-dollars`, `packages/content-noir` or `packages/client` changed.
+- **`pnpm typecheck`**: 45 projects clean.
+- **`pnpm yard ledger check`**: ok.
+- **`harness/test`**: 84 of 85 files, 599 of 606 tests; the one file is `research.test.ts` (Python's picture library),
+  which fails the same way on the trunk there.
+- **`harness/test/dryrun`**: 5 of 5 files, 43 of 43 tests (`YARD_WORKER_MD` pointed at a copy of the worker file).
+- **`harness/brief/test`**: 7 of 7 run files after two mends of my stage texts (a number, a page's length).
+- **`harness/intake/test`**: 18 of 19 files; the one is `stop/test/story.test.ts` (the art run's pictures), failing the
+  same way on the trunk there.
+- **`pnpm game --game four-dollars --workers 2`**: its type checks, ledger, wiki and play-server steps ok; the fast tests
+  5,941 passed and 32 failed under a load near 20: the core rule tests that draw on a game with no modules (my draw
+  hook; mended at `86fc88137`, the three files pass alone), the picture tests, and timeouts that pass alone at the head
+  (`harness-books.test.ts` 6 of 6) or time out the same on the trunk there (`runlog-read.test.ts`, 91 s against its
+  60 s on both); `checks/screen/test/registry.test.ts`'s `afterAll` after a timed-out `beforeAll` is ask
+  HX-registry-afterall-hides-timeout (builders A and C).
+- **The fixtures**: PNPM_FIXTURES
 
 ### What each live game meets at its next stage (one sentence each)
 
