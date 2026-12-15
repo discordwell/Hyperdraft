@@ -143,3 +143,58 @@ def test_a_mob_with_nothing_to_target_names_none_and_an_action_lists_nothing():
     putrefy = _object(game, me.id, "Putrefy", ZoneType.HAND)
     assert mc.target_choices(game.state, me.id, skinwalker) is None
     assert mc.target_choices(game.state, me.id, putrefy) == []
+
+
+# ---------------------------------------------------------------------------
+# The legacy bot names only a target its card allows
+# ---------------------------------------------------------------------------
+
+def _bot_plays(game, bot_id, **materials):
+    from src.ai.minecraft_adapter import MinecraftAIAdapter
+
+    player = game.state.players[bot_id]
+    for material in mc.MATERIALS:
+        player.mc_materials[material] = materials.get(material, 0)
+    MinecraftAIAdapter()._play_affordable_cards(game.state, bot_id, game)
+
+
+def test_the_bots_fog_roll_goes_on_its_own_mob():
+    game, bot, them = _new_game()
+    zombie = _object(game, bot.id, "Zombie")
+    wall = _on_grid(game, them.id, "Cobblestone Wall", 0, 2)
+    fog = _object(game, bot.id, "Fog Roll", ZoneType.HAND)
+
+    _bot_plays(game, bot.id, wood=1, stone=1)
+
+    assert fog.zone == ZoneType.GRAVEYARD
+    assert "climb" in mc.mc_keywords_of(zombie)
+    assert "climb" not in mc.mc_keywords_of(wall)
+
+
+def test_the_bots_putrefy_destroys_the_opponents_strongest_mob():
+    game, bot, them = _new_game()
+    zombie = _object(game, them.id, "Zombie")       # 2 ATK
+    golem = _object(game, them.id, "Iron Golem")    # 3 ATK
+    bed = _on_grid(game, them.id, "Bed", 1, 2)
+    _object(game, bot.id, "Putrefy", ZoneType.HAND)
+
+    _bot_plays(game, bot.id, wood=1, iron=1)
+
+    assert golem.zone == ZoneType.GRAVEYARD
+    assert zombie.zone == ZoneType.BATTLEFIELD
+    assert bed.zone == ZoneType.BATTLEFIELD
+
+
+def test_the_bot_keeps_putrefy_when_no_enemy_mob_is_in_play():
+    game, bot, them = _new_game()
+    own = _object(game, bot.id, "Zombie")
+    _on_grid(game, them.id, "Bed", 1, 2)
+    putrefy = _object(game, bot.id, "Putrefy", ZoneType.HAND)
+    zombie_card = _object(game, bot.id, "Zombie", ZoneType.HAND)
+
+    _bot_plays(game, bot.id, wood=2, iron=1)
+
+    assert putrefy.zone == ZoneType.HAND
+    assert zombie_card.zone == ZoneType.BATTLEFIELD
+    assert own.zone == ZoneType.BATTLEFIELD
+    assert game.state.players[bot.id].mc_materials["iron"] == 1
