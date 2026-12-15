@@ -16,3 +16,5 @@
 - suites so far: tsc ok; harness/test ic-alone lab-stuck ia- back.test records art-disk: 9 of 10 files passed together, ia-holds timed out in its beforeAll under load and passed alone (10/10); intake config (intake + stop tests, restart and go): 18 of 19 together, bind.test timed out in its beforeAll and passed alone (13/13); machine/: 10 files, 68 passed; ledger check ok.
 - running: lanes-run (whole suite) and dryrun (whole suite), in the background.
 - first lanes-run and dryrun runs: every test that reached a lane gate's `yard check --record` timed out (300 s; dryrun.test's beforeAll at 1,800 s). The gate's records take the machine's one browser slot (records.ts withBrowser), and the slot was held 70 min by another run's T7 looker (`lock.ts --browser T7 beast looker-rules mouse play`). Not this change: the walks stalled at T1's first gate. Stopped the lanes-run run; rerunning both suites with YARD_LOCK_DIR set to a scratch lock folder of mine (as hxck-away does).
+- dryrun rerun (private lock folder): 5 files, 42 tests passed (607 s).
+- lanes-run rerun (private lock folder): 20 files, 70 tests passed (752 s). tsc ok at the head. Done.
