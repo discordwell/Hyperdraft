@@ -16,7 +16,6 @@ Wraith and Pint-Sized Summoner changed costs from the hand or the library.
 import ast
 import asyncio
 import copy
-import time
 from pathlib import Path
 
 import pytest
@@ -40,6 +39,7 @@ from src.engine.types import (
     CardType, Event, EventType, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType,
     new_id,
 )
+from tests.time_bounds import Meter
 
 PATHS = ("human", "legal", "bot")
 BOT = HearthstoneAIAdapter(difficulty="hard")
@@ -564,19 +564,21 @@ def _check_card(game, a, card_def, counts) -> bool:
 
 
 def test_the_three_paths_agree_on_every_served_card():
-    started = time.perf_counter()
+    """Within 30 s on the reference machine, read through ``tests.time_bounds``."""
+    meter = Meter()
     counts = {"decks": 0, "cards": 0, "checks": 0, "not offered": 0, "human plays": 0}
     for _name, deck, setup in _served_decks():
         counts["decks"] += 1
         distinct = list({card_def.name: card_def for card_def in deck}.values())
         counts["cards"] += len(distinct)
         for state_name in STATES:
-            game, a, _ = _state_game(setup, state_name)
-            for card_def in distinct:
-                counts["checks"] += 1
-                if _check_card(game, a, card_def, counts):
-                    game, a, _ = _state_game(setup, state_name)
-    elapsed = time.perf_counter() - started
-    print(f"\n{counts} over {len(STATES)} states in {elapsed:.1f}s")
+            with meter.part():
+                game, a, _ = _state_game(setup, state_name)
+                for card_def in distinct:
+                    counts["checks"] += 1
+                    if _check_card(game, a, card_def, counts):
+                        game, a, _ = _state_game(setup, state_name)
+    print(f"\n{counts} over {len(STATES)} states in {meter.cpu_ms / 1000:.1f} s of CPU here, "
+          f"{meter.reference_ms / 1000:.1f} s on the reference machine")
     assert counts["decks"] == 15
-    assert elapsed < 30
+    assert meter.reference_ms < 30_000, (meter.cpu_ms, meter.reference_ms)
