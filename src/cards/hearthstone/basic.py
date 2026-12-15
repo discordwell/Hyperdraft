@@ -39,8 +39,7 @@ THE_COIN = make_spell(
     mana_cost="{0}",
     text="Gain 1 Mana Crystal this turn only.",
     rarity="Common",
-    spell_effect=coin_effect,
-    requires_target=False
+    spell_effect=coin_effect
 )
 
 

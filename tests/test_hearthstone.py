@@ -12,7 +12,6 @@ from src.cards.hearthstone.heroes import HEROES
 from src.cards.hearthstone.hero_powers import HERO_POWERS
 from src.cards.hearthstone.basic import (
     WISP, STONETUSK_BOAR, CHILLWIND_YETI, BLOODFEN_RAPTOR, BOULDERFIST_OGRE,
-    SEN_JIN_SHIELDMASTA,
 )
 from src.cards.hearthstone.warlock import SHADOWFLAME, CORRUPTION
 from src.cards.hearthstone.rogue import SAP, ASSASSINATE, BETRAYAL, EVISCERATE
@@ -25,6 +24,8 @@ from src.cards.hearthstone.shaman import (
     WINDFURY_SPELL, HEX, ANCESTRAL_SPIRIT, ANCESTRAL_HEALING,
 )
 from src.cards.hearthstone import riftclash, frierenrift
+from src.engine.hearthstone_play import play_card
+from src.engine.hearthstone_targets import legal_targets
 
 
 def test_game_mode_initialization():
@@ -271,75 +272,34 @@ def _make_obj(game, card_def, owner, zone=ZoneType.BATTLEFIELD):
 
 
 def test_shadowflame_emits_pending_choice_for_human_caster():
-    """Casting Shadowflame with no AI registered should leave a PendingChoice
-    on state, list all friendly minions as options, and NOT auto-sacrifice."""
-    game, p1, _p2 = _make_shadowflame_scene()
-    yeti = _make_obj(game, CHILLWIND_YETI, p1)          # 4/5
-    boar = _make_obj(game, STONETUSK_BOAR, p1)          # 1/1
-    wisp = _make_obj(game, WISP, p1)                    # 1/1
-    enemy = _make_obj(game, BLOODFEN_RAPTOR, _p2)       # 3/2 (untouched)
+    """A person's Shadowflame with no target is refused and opens no choice; only friendly minions may be named."""
+    game, p1, p2 = _hs_scene()
+    yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    boar = _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    _make_obj(game, BLOODFEN_RAPTOR, p2)
+    answer, card = _play(game, SHADOWFLAME, p1)
 
-    # Cast Shadowflame.
-    shadowflame_obj = game.create_object(
-        name=SHADOWFLAME.name,
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=SHADOWFLAME.characteristics,
-        card_def=SHADOWFLAME,
-    )
-    events = SHADOWFLAME.spell_effect(shadowflame_obj, game.state, [])
-
-    # Human path: no events emitted yet, choice is pending.
-    assert events == [], f"Expected no immediate events on human path, got {events}"
-
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert pc.choice_type == "target"
-    assert pc.player == p1.id
-    assert pc.source_id == shadowflame_obj.id
-
-    option_ids = {opt["id"] for opt in pc.options}
-    assert yeti.id in option_ids
-    assert boar.id in option_ids
-    assert wisp.id in option_ids
-    assert enemy.id not in option_ids  # enemy minions aren't options
-
-    # No sacrifice has happened yet — the yeti is still alive.
-    assert yeti.state.damage == 0
-    destroy_events = [
-        e for e in game.state.event_log
-        if e.type == EventType.OBJECT_DESTROYED
-        and e.payload.get("reason") == "shadowflame"
-    ]
-    assert destroy_events == []
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id, boar.id, wisp.id}
 
 
 def test_shadowflame_heuristic_pick_preserves_ai_max_attack_target():
-    """The pending choice's heuristic_pick must equal the highest-attack
-    friendly minion id — the prior AI behavior. This preserves the
-    auto-pick when the caster is an AI player.
-    """
-    game, p1, _p2 = _make_shadowflame_scene()
-    yeti = _make_obj(game, CHILLWIND_YETI, p1)      # 4/5 — biggest power
-    boar = _make_obj(game, STONETUSK_BOAR, p1)      # 1/1
-    wisp = _make_obj(game, WISP, p1)                # 1/1
+    """Shadowflame at the friendly minion the move names destroys it and deals its Attack to the enemy minions."""
+    game, p1, p2 = _hs_scene()
+    yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    boar = _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    raptor = _make_obj(game, BLOODFEN_RAPTOR, p2)
+    answer, _card = _play(game, SHADOWFLAME, p1, [yeti.id])
 
-    shadowflame_obj = game.create_object(
-        name=SHADOWFLAME.name,
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=SHADOWFLAME.characteristics,
-        card_def=SHADOWFLAME,
-    )
-    SHADOWFLAME.spell_effect(shadowflame_obj, game.state, [])
-
-    pc = game.state.pending_choice
-    assert pc is not None
-    hp = (pc.callback_data or {}).get("heuristic_pick")
-    assert hp == [yeti.id], (
-        f"heuristic_pick should be the max-attack friendly minion "
-        f"(Yeti @ {yeti.characteristics.power} ATK), got {hp}"
-    )
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert yeti.zone == ZoneType.GRAVEYARD
+    assert raptor.zone == ZoneType.GRAVEYARD
+    assert boar.zone == ZoneType.BATTLEFIELD and wisp.zone == ZoneType.BATTLEFIELD
 
 
 def test_shadowflame_no_friendly_minions_short_circuits():
@@ -399,59 +359,53 @@ def _cast(game, card_def, owner, targets=None):
     return obj, events
 
 
+def _play(game, card_def, owner, targets=()):
+    """A person's play of ``card_def`` from the hand through the one rule: (answer, card)."""
+    card = game.create_object(name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
+                              characteristics=card_def.characteristics, card_def=card_def)
+    owner.mana_crystals_available = 10
+    game.state.active_player = owner.id
+    return play_card(game, owner.id, card.id, list(targets)), card
+
+
 # ---- Sap (rogue): bounce an enemy minion ----
 
 def test_sap_emits_pending_choice_for_human_caster():
-    """Sap on a human caster leaves a PendingChoice over enemy minions."""
+    """A person's Sap with no target is refused; any enemy minion may be named."""
     game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     yeti = _make_obj(game, CHILLWIND_YETI, p2)
     boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, SAP, p1)
 
-    sap_obj, events = _cast(game, SAP, p1)
-
-    # Human path: choice stashed, no bounce yet.
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert pc.choice_type == "target"
-    assert pc.player == p1.id
-    option_ids = {opt["id"] for opt in pc.options}
-    assert ogre.id in option_ids
-    assert yeti.id in option_ids
-    assert boar.id in option_ids
-
-    # Heuristic should target the 6-attack Ogre.
-    hp = (pc.callback_data or {}).get("heuristic_pick")
-    assert hp == [ogre.id]
-
-    # No RETURN_TO_HAND event yet.
-    bounce = [e for e in game.state.event_log if e.type == EventType.RETURN_TO_HAND]
-    assert bounce == []
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {ogre.id, yeti.id, boar.id}
 
 
 def test_sap_heuristic_resolves_for_ai_caster():
-    """When the caster is AI, Sap resolves inline against the heuristic pick."""
+    """Sap at the enemy minion the move names returns it, for any seat."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     _make_obj(game, WISP, p2)
+    answer, _card = _play(game, SAP, p1, [ogre.id])
 
-    _sap, _events = _cast(game, SAP, p1)
-
+    assert answer.ok, answer.reason
     assert game.state.pending_choice is None
-    bounce = [e for e in game.state.event_log
-              if e.type == EventType.RETURN_TO_HAND
-              and e.payload.get("object_id") == ogre.id]
-    assert len(bounce) == 1
+    assert ogre.zone == ZoneType.HAND
 
 
 def test_sap_no_enemy_minions_short_circuits():
-    """No enemies = no choice, no events."""
-    game, p1, _p2 = _hs_scene()
-    _sap, events = _cast(game, SAP, p1)
-    assert events == []
+    """No enemy minion: Sap cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, SAP, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 def test_sap_legacy_explicit_target_bypasses_choice():
@@ -472,63 +426,73 @@ def test_sap_legacy_explicit_target_bypasses_choice():
 # ---- Assassinate (rogue): destroy an enemy minion ----
 
 def test_assassinate_emits_pending_choice_for_human():
+    """A person's Assassinate with no target is refused; any enemy minion may be named."""
     game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, ASSASSINATE, p1)
 
-    _ass, events = _cast(game, ASSASSINATE, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert pc.choice_type == "target"
-    assert {opt["id"] for opt in pc.options} == {ogre.id, yeti.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {ogre.id, yeti.id, boar.id}
 
 
 def test_assassinate_heuristic_kills_for_ai():
+    """Assassinate destroys the enemy minion the move names."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
+    wisp = _make_obj(game, WISP, p2)
+    answer, _card = _play(game, ASSASSINATE, p1, [ogre.id])
 
-    _ass, _events = _cast(game, ASSASSINATE, p1)
-    destroyed = [e for e in game.state.event_log
-                 if e.type == EventType.OBJECT_DESTROYED
-                 and e.payload.get("reason") == "assassinate"
-                 and e.payload.get("object_id") == ogre.id]
-    assert len(destroyed) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert ogre.zone == ZoneType.GRAVEYARD
+    assert wisp.zone == ZoneType.BATTLEFIELD
 
 
 def test_assassinate_no_enemies_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _ass, events = _cast(game, ASSASSINATE, p1)
-    assert events == []
+    """No enemy minion: Assassinate cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, ASSASSINATE, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Execute (warrior): destroy a damaged enemy minion ----
 
 def test_execute_emits_pending_choice_for_human_over_damaged_only():
+    """A person's Execute with no target is refused; only damaged enemy minions may be named."""
     game, p1, p2 = _hs_scene()
-    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)  # damaged
-    yeti = _make_obj(game, CHILLWIND_YETI, p2)    # undamaged
-    ogre.state.damage = 1
+    _make_obj(game, BOULDERFIST_OGRE, p2)
+    yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    _make_obj(game, STONETUSK_BOAR, p2)
+    yeti.state.damage = 1
+    boar_friend = _make_obj(game, WISP, p1)
+    boar_friend.state.damage = 1
+    answer, card = _play(game, EXECUTE, p1)
 
-    _exec, events = _cast(game, EXECUTE, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    # Only the damaged ogre is a legal option.
-    assert {opt["id"] for opt in pc.options} == {ogre.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id}
 
 
 def test_execute_no_damaged_targets_short_circuits():
+    """No damaged enemy minion: Execute cannot be played."""
     game, p1, p2 = _hs_scene()
-    _make_obj(game, CHILLWIND_YETI, p2)  # undamaged
+    _make_obj(game, CHILLWIND_YETI, p2)
+    answer, card = _play(game, EXECUTE, p1)
 
-    _exec, events = _cast(game, EXECUTE, p1)
-    assert events == []
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 def test_execute_legacy_explicit_target_path():
@@ -547,97 +511,104 @@ def test_execute_legacy_explicit_target_path():
 # ---- Shadow Word: Pain (priest): destroy ATK<=3 ----
 
 def test_shadow_word_pain_choice_filtered_to_low_attack():
+    """Shadow Word: Pain may name only a minion with 3 or less Attack."""
     game, p1, p2 = _hs_scene()
-    senjin = _make_obj(game, SEN_JIN_SHIELDMASTA, p2)  # 3/5 — legal
-    boar = _make_obj(game, STONETUSK_BOAR, p2)         # 1/1 — legal
-    yeti = _make_obj(game, CHILLWIND_YETI, p2)         # 4/5 — illegal
+    _make_obj(game, BOULDERFIST_OGRE, p2)
+    _make_obj(game, CHILLWIND_YETI, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, SHADOW_WORD_PAIN, p1)
 
-    _swp, events = _cast(game, SHADOW_WORD_PAIN, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    opts = {opt["id"] for opt in pc.options}
-    assert senjin.id in opts
-    assert boar.id in opts
-    assert yeti.id not in opts
-    # Heuristic should be the 3-attack Sen'jin.
-    assert (pc.callback_data or {}).get("heuristic_pick") == [senjin.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {boar.id}
 
 
 def test_shadow_word_pain_no_valid_targets():
+    """No minion with 3 or less Attack: Shadow Word: Pain cannot be played."""
     game, p1, p2 = _hs_scene()
-    _make_obj(game, CHILLWIND_YETI, p2)  # 4/5 — too high
+    _make_obj(game, CHILLWIND_YETI, p2)
+    answer, card = _play(game, SHADOW_WORD_PAIN, p1)
 
-    _swp, events = _cast(game, SHADOW_WORD_PAIN, p1)
-    assert events == []
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Shadow Word: Death (priest): destroy ATK>=5 ----
 
 def test_shadow_word_death_choice_filtered_to_high_attack():
+    """Shadow Word: Death may name only a minion with 5 or more Attack."""
     game, p1, p2 = _hs_scene()
-    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)  # 6/7 — legal
-    yeti = _make_obj(game, CHILLWIND_YETI, p2)    # 4/5 — illegal
+    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
+    _make_obj(game, CHILLWIND_YETI, p2)
+    _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, SHADOW_WORD_DEATH, p1)
 
-    _swd, events = _cast(game, SHADOW_WORD_DEATH, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {ogre.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {ogre.id}
 
 
 def test_shadow_word_death_no_valid_targets():
+    """No minion with 5 or more Attack: Shadow Word: Death cannot be played."""
     game, p1, p2 = _hs_scene()
-    _make_obj(game, CHILLWIND_YETI, p2)  # 4/5 — too low
+    _make_obj(game, CHILLWIND_YETI, p2)
+    answer, card = _play(game, SHADOW_WORD_DEATH, p1)
 
-    _swd, events = _cast(game, SHADOW_WORD_DEATH, p1)
-    assert events == []
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Shadow Madness (priest): steal ATK<=3 until end of turn ----
 
 def test_shadow_madness_choice_filtered_to_low_attack():
+    """Shadow Madness may name only an enemy minion with 3 or less Attack."""
     game, p1, p2 = _hs_scene()
-    senjin = _make_obj(game, SEN_JIN_SHIELDMASTA, p2)
-    yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    _make_obj(game, BOULDERFIST_OGRE, p2)
+    _make_obj(game, CHILLWIND_YETI, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    _make_obj(game, WISP, p1)
+    answer, card = _play(game, SHADOW_MADNESS, p1)
 
-    _sm, events = _cast(game, SHADOW_MADNESS, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert senjin.id in {opt["id"] for opt in pc.options}
-    assert yeti.id not in {opt["id"] for opt in pc.options}
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {boar.id}
 
 
 def test_shadow_madness_heuristic_resolves_for_ai():
+    """Shadow Madness takes the enemy minion the move names until end of turn."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
-    senjin = _make_obj(game, SEN_JIN_SHIELDMASTA, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    _make_obj(game, WISP, p2)
+    answer, _card = _play(game, SHADOW_MADNESS, p1, [boar.id])
 
-    _sm, _events = _cast(game, SHADOW_MADNESS, p1)
-    gain = [e for e in game.state.event_log
-            if e.type == EventType.GAIN_CONTROL
-            and e.payload.get("object_id") == senjin.id]
-    assert len(gain) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert boar.controller == p1.id
 
 
 # ---- Cabal Shadow Priest (priest): steal ATK<=2 permanently via battlecry ----
 
 def test_cabal_shadow_priest_battlecry_emits_choice():
+    """A person's Cabal Shadow Priest must name an enemy minion with 2 or less Attack while one stands."""
     game, p1, p2 = _hs_scene()
-    boar = _make_obj(game, STONETUSK_BOAR, p2)   # 1/1 — legal
-    yeti = _make_obj(game, CHILLWIND_YETI, p2)   # 4/5 — illegal
+    boar = _make_obj(game, STONETUSK_BOAR, p2)   # 1/1: legal
+    yeti = _make_obj(game, CHILLWIND_YETI, p2)   # 4/5: not legal
+    answer, cabal = _play(game, CABAL_SHADOW_PRIEST, p1)
 
-    cabal_obj = _make_obj(game, CABAL_SHADOW_PRIEST, p1)
-    events = CABAL_SHADOW_PRIEST.battlecry(cabal_obj, game.state)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert boar.id in {opt["id"] for opt in pc.options}
-    assert yeti.id not in {opt["id"] for opt in pc.options}
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert legal_targets(game.state, p1.id, cabal) == [boar.id]
+
+    answer = play_card(game, p1.id, cabal.id, [boar.id])
+    assert answer.ok, answer.reason
+    assert boar.controller == p1.id and yeti.controller == p2.id
 
 
 def test_cabal_shadow_priest_battlecry_no_valid_targets():
@@ -653,20 +624,15 @@ def test_cabal_shadow_priest_battlecry_no_valid_targets():
 # ---- Cinder Lance (riftclash): branched single-target burn ----
 
 def test_cinder_lance_emits_pending_choice_for_human():
-    game = Game(mode="hearthstone")
-    p1 = game.add_player("Pyro", life=30)
-    p2 = game.add_player("Cryo", life=30)
-    game.setup_hearthstone_player(p1, riftclash.IGNIS_REFORGED, riftclash.EMBER_VOLLEY)
-    game.setup_hearthstone_player(p2, riftclash.GLACIEL_REFORGED, riftclash.CRYO_WARD)
+    """It hits the highest-Attack enemy minion, as printed, and opens no choice."""
+    game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     wisp = _make_obj(game, WISP, p2)
+    answer, _card = _play(game, riftclash.CINDER_LANCE, p1)
 
-    lance_obj, events = _cast(game, riftclash.CINDER_LANCE, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {ogre.id, wisp.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert ogre.state.damage == 3 and wisp.state.damage == 0
 
 
 def test_cinder_lance_no_enemy_minions_falls_through_to_hero():
@@ -691,20 +657,14 @@ def test_cinder_lance_no_enemy_minions_falls_through_to_hero():
 # ---- Zoltraak Bolt (frierenrift): 3 damage with choice ----
 
 def test_zoltraak_bolt_emits_pending_choice_for_human():
-    game = Game(mode="hearthstone")
-    p1 = game.add_player("Frieren", life=30)
-    p2 = game.add_player("Macht", life=30)
-    game.setup_hearthstone_player(p1, frierenrift.FRIEREN_HERO, frierenrift.ANALYZE_FORMULA)
-    game.setup_hearthstone_player(p2, frierenrift.MACHT_HERO, frierenrift.GOLD_HEX)
+    """It hits the highest-Attack enemy minion, as printed, and opens no choice."""
+    game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     wisp = _make_obj(game, WISP, p2)
-
     _bolt, events = _cast(game, frierenrift.ZOLTRAAK_BOLT, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {ogre.id, wisp.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+
+    assert game.state.pending_choice is None
+    assert ogre.state.damage == 3 and wisp.state.damage == 0
 
 
 def test_zoltraak_bolt_no_minions_burns_hero():
@@ -727,20 +687,15 @@ def test_zoltraak_bolt_no_minions_burns_hero():
 # ---- Ice Shackle (riftclash): damage + freeze with choice ----
 
 def test_ice_shackle_emits_pending_choice_for_human():
-    game = Game(mode="hearthstone")
-    p1 = game.add_player("Pyro", life=30)
-    p2 = game.add_player("Cryo", life=30)
-    game.setup_hearthstone_player(p1, riftclash.IGNIS_REFORGED, riftclash.EMBER_VOLLEY)
-    game.setup_hearthstone_player(p2, riftclash.GLACIEL_REFORGED, riftclash.CRYO_WARD)
+    """It hits the highest-Attack enemy minion, as printed, and opens no choice."""
+    game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     wisp = _make_obj(game, WISP, p2)
+    answer, _card = _play(game, riftclash.ICE_SHACKLE, p1)
 
-    _shackle, events = _cast(game, riftclash.ICE_SHACKLE, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {ogre.id, wisp.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert ogre.state.damage == 2 and ogre.state.frozen and wisp.state.damage == 0
 
 
 def test_ice_shackle_no_enemy_minions_short_circuits():
@@ -767,46 +722,44 @@ def test_ice_shackle_no_enemy_minions_short_circuits():
 # ---- Betrayal (rogue): splash an enemy's attack onto its neighbours ----
 
 def test_betrayal_emits_pending_choice_for_human_caster():
+    """A person's Betrayal with no target is refused; any enemy minion may be named."""
     game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     yeti = _make_obj(game, CHILLWIND_YETI, p2)
     boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, BETRAYAL, p1)
 
-    _bet, events = _cast(game, BETRAYAL, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert pc.choice_type == "target"
-    opts = {opt["id"] for opt in pc.options}
-    assert ogre.id in opts
-    assert yeti.id in opts
-    assert boar.id in opts
-    # Highest-attack pick = the 6-attack Ogre.
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {ogre.id, yeti.id, boar.id}
 
 
 def test_betrayal_heuristic_resolves_for_ai_caster():
-    """AI path: BETRAYAL splashes the 6-attack Ogre onto the adjacent Yeti."""
+    """The enemy minion the move names deals its damage to the minions next to it."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, _card = _play(game, BETRAYAL, p1, [yeti.id])
 
-    _bet, _events = _cast(game, BETRAYAL, p1)
+    assert answer.ok, answer.reason
     assert game.state.pending_choice is None
-    # The Yeti is adjacent to the Ogre, so it takes 6 splash damage.
-    splash = [e for e in game.state.event_log
-              if e.type == EventType.DAMAGE
-              and e.payload.get("target") == yeti.id
-              and e.payload.get("amount") == 6]
-    assert len(splash) == 1
+    assert ogre.zone == ZoneType.GRAVEYARD or ogre.state.damage == 4
+    assert boar.zone == ZoneType.GRAVEYARD
+    assert yeti.state.damage == 0
 
 
 def test_betrayal_no_enemy_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _bet, events = _cast(game, BETRAYAL, p1)
-    assert events == []
+    """No enemy minion: Betrayal cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, BETRAYAL, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 def test_betrayal_legacy_explicit_target_bypasses_choice():
@@ -825,61 +778,46 @@ def test_betrayal_legacy_explicit_target_bypasses_choice():
 # ---- Eviscerate (rogue): single-target burn, hero or minion ----
 
 def test_eviscerate_emits_pending_choice_for_human_caster():
+    """A person's Eviscerate with no target is refused; any character may be named."""
     game, p1, p2 = _hs_scene()
-    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
-    yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    raptor = _make_obj(game, BLOODFEN_RAPTOR, p2)
+    wisp = _make_obj(game, WISP, p1)
+    answer, card = _play(game, EVISCERATE, p1)
 
-    _ev, events = _cast(game, EVISCERATE, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    opts = {opt["id"] for opt in pc.options}
-    assert ogre.id in opts
-    assert yeti.id in opts
-    assert p2.hero_id in opts  # hero is also a legal target
-    # Heuristic should prefer the highest-attack minion over the hero.
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {raptor.id, wisp.id, p1.hero_id, p2.hero_id}
 
 
 def test_eviscerate_heuristic_resolves_for_ai_caster():
+    """Eviscerate deals 2 to the character the move names."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
-    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
+    yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    answer, _card = _play(game, EVISCERATE, p1, [yeti.id])
 
-    _ev, _events = _cast(game, EVISCERATE, p1)
-    burn = [e for e in game.state.event_log
-            if e.type == EventType.DAMAGE
-            and e.payload.get("target") == ogre.id
-            and e.payload.get("amount") == 2]
-    assert len(burn) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert yeti.state.damage == 2
 
 
 def test_eviscerate_combo_applied_via_choice():
-    """Eviscerate's combo damage should flow through the choice path."""
+    """With Combo, Eviscerate deals 4 to the character the move names."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
-    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
-    p1.cards_played_this_turn = 1  # combo active
+    yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    p1.cards_played_this_turn = 1
+    answer, _card = _play(game, EVISCERATE, p1, [yeti.id])
 
-    _ev, _events = _cast(game, EVISCERATE, p1)
-    burn = [e for e in game.state.event_log
-            if e.type == EventType.DAMAGE
-            and e.payload.get("target") == ogre.id
-            and e.payload.get("amount") == 4]
-    assert len(burn) == 1
+    assert answer.ok, answer.reason
+    assert yeti.state.damage == 4
 
 
 def test_eviscerate_no_targets_short_circuits():
-    """No enemies at all means no choice and no events."""
+    """Called with no target, Eviscerate's effect does nothing and opens no choice."""
     game, p1, _p2 = _hs_scene()
-    # No board, but enemy hero still exists. Default _hs_scene wires both heroes,
-    # so we need a scene with no players for true emptiness; instead verify the
-    # choice only contains the hero when no minions exist.
-    _ev, events = _cast(game, EVISCERATE, p1)
+    _ev, events = _cast(game, EVISCERATE, p1, [])
     assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {_p2.hero_id}
+    assert game.state.pending_choice is None
 
 
 def test_eviscerate_legacy_explicit_target_bypasses_choice():
@@ -898,37 +836,42 @@ def test_eviscerate_legacy_explicit_target_bypasses_choice():
 # ---- Hand of Protection (paladin): grant Divine Shield to a friendly ----
 
 def test_hand_of_protection_emits_pending_choice_for_human_caster():
-    game, p1, _p2 = _hs_scene()
+    """A person's Hand of Protection with no target is refused; any minion may be named."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
     boar = _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, card = _play(game, HAND_OF_PROTECTION, p1)
 
-    _hop, events = _cast(game, HAND_OF_PROTECTION, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {yeti.id, boar.id}
-    # Heuristic picks highest-attack friendly = Yeti (4 attack).
-    assert (pc.callback_data or {}).get("heuristic_pick") == [yeti.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id, boar.id, wisp.id}
 
 
 def test_hand_of_protection_heuristic_resolves_for_ai():
-    game, p1, _p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
+    """Hand of Protection gives the minion the move names Divine Shield."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, _card = _play(game, HAND_OF_PROTECTION, p1, [yeti.id])
 
-    _hop, _events = _cast(game, HAND_OF_PROTECTION, p1)
-    grants = [e for e in game.state.event_log
-              if e.type == EventType.KEYWORD_GRANT
-              and e.payload.get("object_id") == yeti.id
-              and e.payload.get("keyword") == "divine_shield"]
-    assert len(grants) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert yeti.state.divine_shield and not wisp.state.divine_shield
 
 
 def test_hand_of_protection_no_friendly_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _hop, events = _cast(game, HAND_OF_PROTECTION, p1)
-    assert events == []
+    """No minion: Hand of Protection cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, HAND_OF_PROTECTION, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 def test_hand_of_protection_legacy_explicit_target_bypasses_choice():
@@ -947,138 +890,170 @@ def test_hand_of_protection_legacy_explicit_target_bypasses_choice():
 # ---- Blessing of Wisdom (paladin): friendly attacks => draw ----
 
 def test_blessing_of_wisdom_emits_pending_choice_for_human_caster():
-    game, p1, _p2 = _hs_scene()
+    """A person's Blessing of Wisdom with no target is refused; any minion may be named."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
     boar = _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, card = _play(game, BLESSING_OF_WISDOM, p1)
 
-    _bow, events = _cast(game, BLESSING_OF_WISDOM, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {yeti.id, boar.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [yeti.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id, boar.id, wisp.id}
 
 
 def test_blessing_of_wisdom_heuristic_attaches_interceptor_for_ai():
-    game, p1, _p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
-    _yeti = _make_obj(game, CHILLWIND_YETI, p1)
-    interceptors_before = len(game.state.interceptors)
+    """When the minion the move names attacks, its caster draws."""
+    game, p1, p2 = _hs_scene()
+    yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, _card = _play(game, BLESSING_OF_WISDOM, p1, [yeti.id])
 
-    _bow, _events = _cast(game, BLESSING_OF_WISDOM, p1)
+    assert answer.ok, answer.reason
     assert game.state.pending_choice is None
-    # Resolution attaches a draw-on-attack interceptor for the chosen minion.
-    assert len(game.state.interceptors) >= interceptors_before + 1
+    draws = lambda attacker: [e for e in game.emit(Event(  # noqa: E731
+        type=EventType.ATTACK_DECLARED, payload={"attacker_id": attacker.id, "target_id": p2.hero_id}))
+        if e.type == EventType.DRAW and e.payload.get("player") == p1.id]
+    assert len(draws(yeti)) == 1
+    assert draws(wisp) == []
 
 
 def test_blessing_of_wisdom_no_friendly_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _bow, events = _cast(game, BLESSING_OF_WISDOM, p1)
-    assert events == []
+    """No minion: Blessing of Wisdom cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, BLESSING_OF_WISDOM, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Corruption (warlock): mark an enemy for destruction next turn ----
 
 def test_corruption_emits_pending_choice_for_human_caster():
+    """A person's Corruption with no target is refused; any enemy minion may be named."""
     game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, CORRUPTION, p1)
 
-    _corr, events = _cast(game, CORRUPTION, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {ogre.id, yeti.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {ogre.id, yeti.id, boar.id}
 
 
 def test_corruption_heuristic_attaches_interceptor_for_ai():
+    """Corruption destroys the enemy minion the move names at the start of its caster's turn."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
-    _ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
-    interceptors_before = len(game.state.interceptors)
+    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
+    wisp = _make_obj(game, WISP, p2)
+    answer, _card = _play(game, CORRUPTION, p1, [ogre.id])
 
-    _corr, _events = _cast(game, CORRUPTION, p1)
+    assert answer.ok, answer.reason
     assert game.state.pending_choice is None
-    # The delayed-destroy interceptor should be registered.
-    assert len(game.state.interceptors) >= interceptors_before + 1
+    game.emit(Event(type=EventType.TURN_START, payload={"player": p1.id}))
+    assert ogre.zone == ZoneType.GRAVEYARD
+    assert wisp.zone == ZoneType.BATTLEFIELD
 
 
 def test_corruption_no_enemy_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _corr, events = _cast(game, CORRUPTION, p1)
-    assert events == []
+    """No enemy minion: Corruption cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, CORRUPTION, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Windfury (shaman): grant Windfury to a friendly minion ----
 
 def test_windfury_spell_emits_pending_choice_for_human_caster():
-    game, p1, _p2 = _hs_scene()
+    """A person's Windfury with no target is refused; any minion may be named."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
     boar = _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, card = _play(game, WINDFURY_SPELL, p1)
 
-    _wf, events = _cast(game, WINDFURY_SPELL, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {yeti.id, boar.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [yeti.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id, boar.id, wisp.id}
 
 
 def test_windfury_spell_heuristic_grants_for_ai():
-    game, p1, _p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
+    """Windfury goes to the minion the move names."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, _card = _play(game, WINDFURY_SPELL, p1, [yeti.id])
 
-    _wf, _events = _cast(game, WINDFURY_SPELL, p1)
-    grants = [e for e in game.state.event_log
-              if e.type == EventType.KEYWORD_GRANT
-              and e.payload.get("object_id") == yeti.id
-              and e.payload.get("keyword") == "windfury"]
-    assert len(grants) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    from src.engine.queries import has_ability
+    assert has_ability(yeti, "windfury", game.state) or yeti.state.windfury
+    assert not (has_ability(wisp, "windfury", game.state) or wisp.state.windfury)
 
 
 def test_windfury_spell_no_friendly_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _wf, events = _cast(game, WINDFURY_SPELL, p1)
-    assert events == []
+    """No minion: Windfury cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, WINDFURY_SPELL, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Hex (shaman): polymorph an enemy minion into a Frog ----
 
 def test_hex_emits_pending_choice_for_human_caster():
+    """A person's Hex with no target is refused; any minion may be named."""
     game, p1, p2 = _hs_scene()
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
     yeti = _make_obj(game, CHILLWIND_YETI, p2)
+    boar = _make_obj(game, STONETUSK_BOAR, p2)
+    answer, card = _play(game, HEX, p1)
 
-    _hex, events = _cast(game, HEX, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {ogre.id, yeti.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {ogre.id, yeti.id, boar.id}
 
 
 def test_hex_heuristic_transforms_for_ai():
+    """Hex turns the minion the move names into a Frog."""
     game, p1, p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
     ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
+    wisp = _make_obj(game, WISP, p2)
+    answer, _card = _play(game, HEX, p1, [ogre.id])
 
-    _hex, _events = _cast(game, HEX, p1)
-    polys = [e for e in game.state.event_log
-             if e.type == EventType.TRANSFORM
-             and e.payload.get("object_id") == ogre.id]
-    assert len(polys) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    assert ogre.name == "Frog" and wisp.name == "Wisp"
 
 
 def test_hex_no_enemy_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _hex, events = _cast(game, HEX, p1)
-    assert events == []
+    """No minion: Hex cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, HEX, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 def test_hex_legacy_explicit_target_bypasses_choice():
@@ -1097,75 +1072,88 @@ def test_hex_legacy_explicit_target_bypasses_choice():
 # ---- Ancestral Spirit (shaman): give a friendly minion resummon deathrattle ----
 
 def test_ancestral_spirit_emits_pending_choice_for_human_caster():
-    game, p1, _p2 = _hs_scene()
+    """A person's Ancestral Spirit with no target is refused; any minion may be named."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
     boar = _make_obj(game, STONETUSK_BOAR, p1)
+    wisp = _make_obj(game, WISP, p1)
+    answer, card = _play(game, ANCESTRAL_SPIRIT, p1)
 
-    _as, events = _cast(game, ANCESTRAL_SPIRIT, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    assert {opt["id"] for opt in pc.options} == {yeti.id, boar.id}
-    assert (pc.callback_data or {}).get("heuristic_pick") == [yeti.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id, boar.id, wisp.id}
 
 
 def test_ancestral_spirit_heuristic_attaches_for_ai():
-    game, p1, _p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
-    _yeti = _make_obj(game, CHILLWIND_YETI, p1)
-    interceptors_before = len(game.state.interceptors)
+    """The minion the move names comes back when it dies."""
+    game, p1, p2 = _hs_scene()
+    yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    _make_obj(game, STONETUSK_BOAR, p1)
+    _make_obj(game, WISP, p1)
+    answer, _card = _play(game, ANCESTRAL_SPIRIT, p1, [yeti.id])
 
-    _as, _events = _cast(game, ANCESTRAL_SPIRIT, p1)
+    assert answer.ok, answer.reason
     assert game.state.pending_choice is None
-    assert len(game.state.interceptors) >= interceptors_before + 1
+    events = game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": yeti.id}))
+    assert any(e.type == EventType.CREATE_TOKEN and e.payload["token"]["name"] == "Chillwind Yeti" for e in events)
 
 
 def test_ancestral_spirit_no_friendly_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _as, events = _cast(game, ANCESTRAL_SPIRIT, p1)
-    assert events == []
+    """No minion: Ancestral Spirit cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, ANCESTRAL_SPIRIT, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 # ---- Ancestral Healing (shaman): full heal + Taunt for any minion ----
 
 def test_ancestral_healing_emits_pending_choice_for_human_caster():
+    """A person's Ancestral Healing with no target is refused; any minion may be named."""
     game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
     boar = _make_obj(game, STONETUSK_BOAR, p1)
-    ogre = _make_obj(game, BOULDERFIST_OGRE, p2)
+    wisp = _make_obj(game, WISP, p1)
+    raptor = _make_obj(game, BLOODFEN_RAPTOR, p2)
+    answer, card = _play(game, ANCESTRAL_HEALING, p1)
 
-    _ah, events = _cast(game, ANCESTRAL_HEALING, p1)
-    assert events == []
-    pc = game.state.pending_choice
-    assert pc is not None
-    # All minions are legal targets — friendly AND enemy.
-    opts = {opt["id"] for opt in pc.options}
-    assert yeti.id in opts
-    assert boar.id in opts
-    assert ogre.id in opts
-    # Heuristic picks highest-attack across all minions = Ogre (6 attack).
-    assert (pc.callback_data or {}).get("heuristic_pick") == [ogre.id]
+    assert (answer.ok, answer.reason) == (False, "Choose a target")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert set(legal_targets(game.state, p1.id, card)) == {yeti.id, boar.id, wisp.id, raptor.id}
 
 
 def test_ancestral_healing_heuristic_grants_taunt_for_ai():
-    game, p1, _p2 = _hs_scene()
-    game.turn_manager.ai_players.add(p1.id)
+    """Ancestral Healing restores the minion the move names and gives it Taunt."""
+    game, p1, p2 = _hs_scene()
     yeti = _make_obj(game, CHILLWIND_YETI, p1)
+    _make_obj(game, STONETUSK_BOAR, p1)
+    _make_obj(game, WISP, p1)
+    yeti.state.damage = 3
+    answer, _card = _play(game, ANCESTRAL_HEALING, p1, [yeti.id])
 
-    _ah, _events = _cast(game, ANCESTRAL_HEALING, p1)
-    grants = [e for e in game.state.event_log
-              if e.type == EventType.KEYWORD_GRANT
-              and e.payload.get("object_id") == yeti.id
-              and e.payload.get("keyword") == "taunt"]
-    assert len(grants) == 1
+    assert answer.ok, answer.reason
+    assert game.state.pending_choice is None
+    from src.engine.queries import has_ability
+    assert yeti.state.damage == 0
+    assert has_ability(yeti, "taunt", game.state)
 
 
 def test_ancestral_healing_no_minions_short_circuits():
-    game, p1, _p2 = _hs_scene()
-    _ah, events = _cast(game, ANCESTRAL_HEALING, p1)
-    assert events == []
+    """No minion: Ancestral Healing cannot be played."""
+    game, p1, p2 = _hs_scene()
+    pass
+    answer, card = _play(game, ANCESTRAL_HEALING, p1)
+
+    assert (answer.ok, answer.reason) == (False, "No legal target")
     assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+    assert p1.mana_crystals_available == 10
 
 
 if __name__ == "__main__":

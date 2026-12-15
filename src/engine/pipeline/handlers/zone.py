@@ -356,6 +356,19 @@ def _run_graveyard_setup(obj, state: GameState) -> None:
         obj.interceptor_ids.append(interceptor.id)
 
 
+def _board_index(objects: list[str], controller: Optional[str], slot: int, state: GameState) -> int:
+    """Where in ``objects`` a minion goes to be its controller's ``slot``-th minion
+    (0 is the left end); past the last minion it goes to the end."""
+    seen = 0
+    for index, oid in enumerate(objects):
+        other = state.objects.get(oid)
+        if other is not None and other.controller == controller and CardType.MINION in other.characteristics.types:
+            if seen == slot:
+                return index
+            seen += 1
+    return len(objects)
+
+
 def _handle_zone_change(event: Event, state: GameState):
     """Handle ZONE_CHANGE event."""
     object_id = event.payload.get('object_id')
@@ -473,10 +486,16 @@ def _handle_zone_change(event: Event, state: GameState):
                     obj.entered_zone_at = state.timestamp
                     return
 
-    # Add to new zone
+    # Add to new zone: at the end, or, for a minion entering the battlefield
+    # with a ``slot`` (Hearthstone's place on the board), before its
+    # controller's slot-th minion.
     if to_zone and to_zone in state.zones:
         zone = state.zones[to_zone]
-        zone.objects.append(object_id)
+        slot = event.payload.get('slot')
+        if to_zone_type == ZoneType.BATTLEFIELD and isinstance(slot, int) and not isinstance(slot, bool):
+            zone.objects.insert(_board_index(zone.objects, obj.controller, slot, state), object_id)
+        else:
+            zone.objects.append(object_id)
 
     # Update object's zone
     if to_zone_type is not None:
@@ -826,29 +845,31 @@ def _handle_exile(event: Event, state: GameState):
         obj.entered_zone_at = state.timestamp
 
 
-def _handle_return_to_hand(event: Event, state: GameState):
+def _handle_return_to_hand(event: Event, state: GameState) -> Optional[Event]:
     """
-    Handle RETURN_TO_HAND / BOUNCE event.
+    Handle RETURN_TO_HAND / BOUNCE: the ZONE_CHANGE that moves an object from
+    its current zone (usually the battlefield) to its owner's hand.
 
-    Moves an object from its current zone (usually battlefield) to its owner's hand.
+    The move is returned, not made here, so the pipeline processes it in the
+    same emit like any other ZONE_CHANGE: its interceptors hear it (a cost
+    aura's remover, a leave-the-battlefield trigger) and the object's
+    battlefield interceptors are cleaned up after it.
     Payload:
         object_id: The ID of the object to return
     """
     obj_id = event.payload.get('object_id')
     if not obj_id or obj_id not in state.objects:
-        return
+        return None
 
     obj = state.objects[obj_id]
-    from_zone_type = obj.zone or ZoneType.BATTLEFIELD
-
-    # Delegate to the zone change handler
-    zone_event = Event(
+    return Event(
         type=EventType.ZONE_CHANGE,
         payload={
             'object_id': obj_id,
-            'from_zone_type': from_zone_type,
+            'from_zone_type': obj.zone,
             'to_zone_type': ZoneType.HAND,
+            'to_zone': f"hand_{obj.owner}",
         },
-        source=event.source
+        source=event.source,
+        controller=event.controller,
     )
-    _handle_zone_change(zone_event, state)

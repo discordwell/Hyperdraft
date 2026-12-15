@@ -14,8 +14,9 @@ class its own deck, ``src/server/routes/match.py``), ``life``, ``armor``, ``mana
 turn unless it is ``sick``; weapons and Secrets are refused, as no position needs one
 yet. A ``token`` is made from the token definition its source card's own effect uses
 (``TOKEN_SOURCES``) by the engine's CREATE_TOKEN handler, called directly so that no
-interceptor fires. Both seats are bot seats, as in a bot_vs_bot match, so a card's
-own choice (Execute's damaged minion) resolves for the seat as it does for a bot.
+interceptor fires. Neither seat is a bot: every choice a card asks for is a field of
+the move (its target, ``choice`` and ``slot``), which ``_normalize`` reads as the
+pattern's ``targets``, ``modes`` and ``placement``.
 """
 from __future__ import annotations
 
@@ -164,8 +165,6 @@ def build(position: dict) -> Built:
     # 1. The game, two players in seat order, heroes and hero powers.
     game = Game(mode="hearthstone")
     seats = {seat: game.add_player(seat, life=30).id for seat in SEATS}
-    for pid in seats.values():
-        game.set_ai_player(pid)
     for seat in SEATS:
         spec = players[seat]
         if set(spec) - SEAT_KEYS:
@@ -338,8 +337,10 @@ def _normalize(built: Built, action: dict) -> dict:
         source, targets = payload.get("card_id"), list(payload.get("targets") or [])
     else:
         source, targets = None, [payload["target_id"]] if payload.get("target_id") else []
+    choice = payload.get("choice")
     return {"kind": kind, "source": _ref(built, source), "targets": tuple(_ref(built, t) for t in targets),
-            "modes": (), "placement": None, "x": None, "attackers": frozenset(), "blocks": {}}
+            "modes": () if choice is None else (choice,), "placement": payload.get("slot"), "x": None,
+            "attackers": frozenset(), "blocks": {}}
 
 
 def legal_now(built: Built) -> list[dict]:

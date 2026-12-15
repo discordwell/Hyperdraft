@@ -168,12 +168,16 @@ def _after_rift_conflagration():
     return game, a
 
 
+def _enemy_hero(game, player):
+    return next(p.hero_id for pid, p in game.state.players.items() if pid != player.id)
+
+
 def _costs_two(game, a):
     assert _hero_power_offered_at(game, a) == [2, 3]
     _set_mana(a, 1)
     assert BOT._should_use_hero_power(game.state, a.id) is False
     assert _server_cost(game, a) == 2
-    assert asyncio.run(game.use_hero_power(a.id, None)) is False
+    assert asyncio.run(game.use_hero_power(a.id, _enemy_hero(game, a))) is False
     assert a.mana_crystals_available == 1 and not a.hero_power_used
 
 
@@ -184,7 +188,7 @@ def test_the_next_hero_power_after_rift_conflagration_costs_0_on_every_path():
     assert BOT._should_use_hero_power(game.state, a.id) is True
     assert _server_cost(game, a) == 0
 
-    assert asyncio.run(game.use_hero_power(a.id, None)) is True
+    assert asyncio.run(game.use_hero_power(a.id, _enemy_hero(game, a))) is True
     assert a.mana_crystals_available == 0 and a.hero_power_used
     assert [m for m in a.cost_modifiers if m["card_type"] == CardType.HERO_POWER] == []
 

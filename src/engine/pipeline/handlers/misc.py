@@ -84,6 +84,12 @@ def _handle_silence_target(event: Event, state: GameState):
             del state.interceptors[int_id]
     obj.interceptor_ids.clear()
 
+    # Its aura's remover went with its interceptors, so end the cost changes
+    # the aura wrote (each names the minion as its source). A one-shot
+    # discount its Battlecry gave names no source and stays.
+    for player in state.players.values():
+        player.cost_modifiers = [m for m in player.cost_modifiers if m.get('source') != target_id]
+
     # Clear abilities (keywords like Taunt, Divine Shield, etc.)
     obj.characteristics.abilities = []
 

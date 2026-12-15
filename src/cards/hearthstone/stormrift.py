@@ -686,37 +686,11 @@ STORMRIFT_PHOENIX = make_minion(
 
 # --- 6-cost LEGENDARY: Ignis Ascendant ---
 
-def _register_leave_cleanup(obj: GameObject, cleanup_fn, state: GameState) -> Interceptor:
-    """Register an interceptor that runs cleanup_fn when obj leaves the battlefield or dies."""
-    def leave_filter(event: Event, s: GameState) -> bool:
-        if event.type == EventType.OBJECT_DESTROYED:
-            return event.payload.get('object_id') == obj.id
-        if event.type == EventType.ZONE_CHANGE:
-            return (event.payload.get('object_id') == obj.id and
-                    event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD and
-                    event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD)
-        return False
-
-    def leave_handler(event: Event, s: GameState) -> InterceptorResult:
-        cleanup_fn(s)
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    icept = Interceptor(
-        id=new_id(), source=obj.id, controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=leave_filter, handler=leave_handler,
-        duration='permanent',
-    )
-    state.interceptors[icept.id] = icept
-    obj.interceptor_ids.append(icept.id)
-    return icept
-
-
 def ignis_ascendant_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
     LEGENDARY (Pyromancer, 6m, 5/6):
     "While Ignis Ascendant is on the battlefield, your spells deal +1 damage
-    and your hero power deals 3 damage instead of 1."
+    and your hero power deals 3 damage instead of 2."
 
     Rubric hit: PERSISTENT STATE MODIFIERS (#3) -- rewrites your hero power
     arithmetic while on board. Also resource-axis break (#2): 2-mana hero
@@ -727,15 +701,32 @@ def ignis_ascendant_setup(obj: GameObject, state: GameState) -> list[Interceptor
     """
     interceptors: list[Interceptor] = []
 
-    # Mark object so hero power reads the flag
+    # Mark object so hero power reads the flag. The flag is cleared when Ignis
+    # leaves, by an interceptor that goes with it, so setup runs again (and
+    # sets the flag again) when it re-enters.
     obj.state.ascendant_pyromancer = True
 
-    def clear_flag(s: GameState):
+    def leave_filter(event: Event, s: GameState) -> bool:
+        if event.payload.get('object_id') != obj.id:
+            return False
+        if event.type == EventType.OBJECT_DESTROYED:
+            return True
+        return (event.type == EventType.ZONE_CHANGE
+                and event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+                and event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD)
+
+    def clear_flag(_event: Event, s: GameState) -> InterceptorResult:
         me = s.objects.get(obj.id)
         if me:
             me.state.ascendant_pyromancer = False
+        return InterceptorResult(action=InterceptorAction.PASS)
 
-    _register_leave_cleanup(obj, clear_flag, state)
+    interceptors.append(Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT,
+        filter=leave_filter, handler=clear_flag,
+        duration='until_leaves',
+    ))
 
     # Spell damage +1
     interceptors.append(make_spell_damage_boost(obj, amount=1))
@@ -778,7 +769,7 @@ IGNIS_ASCENDANT = make_minion(
     attack=5, health=6,
     mana_cost="{6}",
     subtypes={"Elemental", "Pyromancer"},
-    text="Your spells deal +1 damage. Your hero power deals 3 damage instead of 1. After your first spell each turn, summon a 1/1 Ascendant Spark.",
+    text="Your spells deal +1 damage. Your hero power deals 3 damage instead of 2. After your first spell each turn, summon a 1/1 Ascendant Spark.",
     rarity="legendary",
     setup_interceptors=ignis_ascendant_setup,
 )

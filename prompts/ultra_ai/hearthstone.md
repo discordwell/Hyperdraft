@@ -60,22 +60,16 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 | `action_type`         | Required fields                                | Notes |
 |-----------------------|------------------------------------------------|-------|
-| `HS_PLAY_CARD`        | `card_id`, optional `targets:[[target_id]]`    | Play a minion/spell/weapon from hand. |
+| `HS_PLAY_CARD`        | `card_id`; `targets:[[target_id]]` when the card names a target | Play a minion/spell/weapon from hand. Sent with no target, a card that names one is refused "Choose a target"; a Choose One card is refused "Choose an option" (the request carries no option yet). |
 | `HS_ATTUNE_CARD`      | `card_id`                                      | Attune (variant-specific resource generation). |
 | `HS_ATTACK`           | `source_id` (your minion/hero), `targets:[[target_id]]` | Attack a minion or the opp's hero. Required to specify both attacker and target. |
-| `HS_HERO_POWER`       | optional `targets:[[target_id]]`               | Use your hero power (costs `hero_power_cost`, usually 2). |
+| `HS_HERO_POWER`       | `targets:[[target_id]]` when the Hero Power names a target | Use your hero power (costs `hero_power_cost`, usually 2). Sent with no target, one that names a target is refused "Choose a target". |
 | `HS_END_TURN`         | none                                           | End your turn. |
 
 ## Pending choice flow
 
-If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID`:
-
-```bash
-curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
-  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":[0]}'
-```
-
-Used for Discover, modal spells, target prompts, etc.
+Hearthstone opens no pending choice: a card's target is part of the move
+(`targets`), never a later prompt.
 
 ## Turn loop
 
