@@ -24,7 +24,7 @@ import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { readRecords, recordAtGate } from "../run/records.ts";
 import { verdictsHome } from "../run/scratch.ts";
-import { RECORDS_CHECK, blocks, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile } from "../run/verdict.ts";
+import { RECORDS_CHECK, blocks, holdsStageOf, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile } from "../run/verdict.ts";
 
 export const about = "--stage <id> | --check <id> | --all [--game <id>]: run checks, write their verdicts";
 
@@ -150,6 +150,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     machine,
     plan,
     classes: { ...Object.fromEntries(selected.map((c) => [c.id, c.cls])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: "gate" as const }) },
+    // A client that does not build holds its stage: it is the build (LN385).
+    holds: { ...Object.fromEntries(selected.map((c) => [c.id, holdsStageOf(c)])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: true }) },
     verdicts,
     refused: registry.refused,
     blocking,

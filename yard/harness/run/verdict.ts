@@ -172,6 +172,16 @@ export function unbuiltVerdict(machine: MachineStamp, gameId: string, why: strin
 /** A gate blocks the merge on anything but a pass (2.6). A band or an advisory check never blocks. */
 export const blocks = (check: Check, v: Verdict): boolean => check.cls === "gate" && v.state !== "pass";
 
+/**
+ * Whether a check's failure holds its stage (LN385): the registry's `holds` (builder B's field, `holds.stage`). Until a
+ * check states it, a gate holds and nothing else does, as before.
+ */
+export function holdsStageOf(check: Check): boolean {
+  const h = (check as { readonly holds?: unknown }).holds;
+  const stage = typeof h === "object" && h !== null ? (h as { readonly stage?: unknown }).stage : undefined;
+  return typeof stage === "boolean" ? stage : check.cls === "gate";
+}
+
 /** What one `yard check` wrote. */
 export type VerdictFile = {
   readonly game: string;
@@ -182,6 +192,11 @@ export type VerdictFile = {
   readonly plan: Plan;
   /** The class of each check run, by id, so a reader of the file needs no registry. */
   readonly classes: Readonly<Record<CheckId, Check["cls"]>>;
+  /**
+   * Whether each check's failure holds its stage (LN385), by id. Absent in a file written before it existed: the runner
+   * asks the registry, else reads a gate as holding (run/state.ts `holdsIn`).
+   */
+  readonly holds?: Readonly<Record<CheckId, boolean>>;
   readonly verdicts: readonly Verdict[];
   readonly refused: readonly Refusal[];
   /** The gates that block. */
