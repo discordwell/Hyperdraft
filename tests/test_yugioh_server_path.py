@@ -12,20 +12,20 @@ import contextlib
 
 from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON, MAGIC_CYLINDER, RING_OF_DESTRUCTION
 from src.cards.yugioh.ygo_optimized import (
-    BOTTOMLESS_TRAP_HOLE, BRAIN_CONTROL, JUST_DESSERTS, MYSTIC_TOMATO, NOBLEMAN_OF_CROSSOUT, SANGAN,
-    STEALTH_BIRD, TRIBE_INFECTING_VIRUS, ZABORG_THE_THUNDER_MONARCH,
+    BOTTOMLESS_TRAP_HOLE, BRAIN_CONTROL, GIANT_GERM, JUST_DESSERTS, LAVA_GOLEM, MYSTIC_TOMATO,
+    NOBLEMAN_OF_CROSSOUT, SANGAN, STEALTH_BIRD, TRIBE_INFECTING_VIRUS, ZABORG_THE_THUNDER_MONARCH,
 )
 from src.cards.yugioh.ygo_starter import (
     DARK_HOLE, LUSTER_DRAGON, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON, SAKURETSU_ARMOR,
-    SWORDS_OF_REVEALING_LIGHT,
+    SWORDS_OF_REVEALING_LIGHT, WITCH_OF_THE_BLACK_FOREST,
 )
-from src.engine.types import ZoneType
+from src.engine.types import Event, EventType, ZoneType
 from src.engine.yugioh_types import YGOPhase
 from src.server.models import PlayerActionRequest
 from src.server.session import session_manager
 from tests.ai.yugioh.puzzle_setup import build, load_document
 from tests.server.test_mode_loop import new_match, wait_for_human_turn
-from tests.test_yugioh_battle import _game, _place
+from tests.test_yugioh_battle import _game, _ids, _place
 
 
 @contextlib.asynccontextmanager
@@ -614,3 +614,100 @@ def test_a_game_that_ends_during_the_discard_leaves_the_wait_quietly():
     assert waiting, "no choice was open"
     assert (error, future, pending) == (None, None, None)
     assert len(discarded) == 2
+
+
+# --- Step 8: Lava Golem, Sangan and Witch of the Black Forest, Giant Germ ----------------------
+
+
+def test_lava_golem_goes_to_the_opponent_by_tributing_two_of_theirs():
+    async def run():
+        async with _persons_turn() as (session, human, bot, loop_task):
+            g = session.game
+            turn = g.turn_manager.ygo_turn_state.turn_number
+            theirs = [_place(g, bot, LUSTER_DRAGON, ZoneType.MONSTER_ZONE) for _ in range(2)]
+            golem = _place(g, human, LAVA_GOLEM, ZoneType.HAND)
+            answer, lines = await _send(session, human, action_type="YGO_NORMAL_SUMMON",
+                                        card_id=golem.id, targets=[[m.id for m in theirs]])
+            placed = (golem.id in g.state.zones[f"monster_zone_{bot}"].objects, golem.controller == bot,
+                      golem.owner == human, golem.state.ygo_position)
+            tributes = [m.id in g.state.zones[f"graveyard_{bot}"].objects for m in theirs]
+            summon_left = not g.turn_manager.ygo_turn_state.normal_summon_used
+            await _send(session, human, action_type="YGO_END_TURN")
+            await _until(lambda: g.turn_manager.ygo_turn_state.turn_number > turn + 1, loop_task)
+            # The bot's own LP changes from Lava Golem (its attacks damage the person, not the bot).
+            burns = [(e.payload.get("player"), e.payload.get("amount")) for e in g.state.event_log
+                     if e.type == EventType.YGO_LP_CHANGE and e.payload.get("source") == "Lava Golem"
+                     and e.payload.get("player") == bot]
+            return answer, lines, placed, tributes, summon_left, burns, bot, session.player_names[bot]
+
+    answer, lines, placed, tributes, summon_left, burns, bot, bot_name = _run(run())
+    assert answer == (True, "")
+    assert placed == (True, True, True, "face_up_atk")
+    assert tributes == [True, True]
+    assert summon_left, "the procedure used the turn's Normal Summon"
+    assert lines == [f"Human gave Lava Golem to {bot_name}!"]
+    assert burns == [(bot, -1000)]
+
+
+def test_lava_golem_with_its_owners_own_monsters_is_refused():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            g = session.game
+            mine = [_place(g, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE) for _ in range(2)]
+            golem = _place(g, human, LAVA_GOLEM, ZoneType.HAND)
+            answer, lines = await _send(session, human, action_type="YGO_NORMAL_SUMMON",
+                                        card_id=golem.id, targets=[[m.id for m in mine]])
+            return answer, lines, golem.zone, {m.zone for m in mine}
+
+    answer, lines, golem_zone, mine_zones = _run(run())
+    assert answer == (False, "Lava Golem is summoned by tributing 2 monsters your opponent controls.")
+    assert golem_zone == ZoneType.HAND and mine_zones == {ZoneType.MONSTER_ZONE} and lines == []
+
+
+def _discard_as_spirit_reaper_did(card_def, reason):
+    """Move a card from A's hand to A's graveyard and announce it as Spirit Reaper's and
+    Thestalos's discards did before this unit: ``YGO_SEND_TO_GY`` with no ``from_zone``."""
+    g, a, _b = _game()
+    card = _place(g, a.id, card_def, ZoneType.HAND)
+    before = len(_ids(g, f"hand_{a.id}"))
+    g.state.zones[f"hand_{a.id}"].objects.remove(card.id)
+    g.state.zones[f"graveyard_{a.id}"].objects.append(card.id)
+    card.zone = ZoneType.GRAVEYARD
+    g.emit(Event(type=EventType.YGO_SEND_TO_GY, payload={"card_id": card.id, "reason": reason,
+                                                          "player": a.id}))
+    return before, len(_ids(g, f"hand_{a.id}"))
+
+
+def test_a_discarded_sangan_searches_nothing():
+    assert _discard_as_spirit_reaper_did(SANGAN, "spirit_reaper_discard") == (1, 0)
+
+
+def test_a_discarded_witch_of_the_black_forest_searches_nothing():
+    assert _discard_as_spirit_reaper_did(WITCH_OF_THE_BLACK_FOREST, "thestalos_discard") == (1, 0)
+
+
+def test_a_set_sangan_banished_by_nobleman_searches_nothing():
+    g, a, b = _game()
+    sangan = _place(g, b.id, SANGAN, ZoneType.MONSTER_ZONE, position="face_down_def")
+    nobleman = _place(g, a.id, NOBLEMAN_OF_CROSSOUT, ZoneType.HAND)
+    events, _ = _activate(g, a.id, "activate_spell", nobleman, [sangan.id])
+    assert events and sangan.id in g.state.zones[f"banished_{b.id}"].objects
+    assert _ids(g, f"hand_{b.id}") == []
+
+
+def test_a_sangan_destroyed_by_dark_hole_still_searches():
+    g, a, _b = _game()
+    _place(g, a.id, SANGAN, ZoneType.MONSTER_ZONE)
+    hole = _place(g, a.id, DARK_HOLE, ZoneType.HAND)
+    events, _ = _activate(g, a.id, "activate_spell", hole)
+    hand = _ids(g, f"hand_{a.id}")
+    assert events and len(hand) == 1 and g.state.objects[hand[0]].name != "Dark Hole"
+
+
+def test_giant_germ_destroyed_by_dark_hole_burns_nothing():
+    g, a, b = _game("chain_burn", "chain_burn")
+    _place(g, a.id, GIANT_GERM, ZoneType.MONSTER_ZONE)
+    hole = _place(g, b.id, DARK_HOLE, ZoneType.HAND)
+    g.turn_manager.ygo_turn_state.active_player_id = b.id
+    events, _ = _activate(g, b.id, "activate_spell", hole)
+    assert events and (a.lp, b.lp) == (8000, 8000)

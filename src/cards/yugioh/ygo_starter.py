@@ -48,6 +48,29 @@ def spell_or_trap_on_field(state, player_id: str, obj) -> bool:
             and bool({CardType.YGO_SPELL, CardType.YGO_TRAP} & set(obj.characteristics.types)))
 
 
+def sent_from_field_to_graveyard(obj, event, state) -> bool:
+    """``event`` sent ``obj`` from the field to the graveyard (Sangan's, Witch of the Black
+    Forest's "sent from the field to the GY"): ``obj`` is in a graveyard now, and the event is a
+    destruction (only a card on the field is destroyed; Dark Hole's and Mirror Force's notices
+    name no ``from_zone``) or names a Monster Zone or a Spell & Trap Zone as ``from_zone``. A
+    send with no ``from_zone``, or from the hand, is not from the field, and a banished card did
+    not go to the graveyard."""
+    if event.type not in (EventType.YGO_SENT_TO_GY, EventType.YGO_SEND_TO_GY,
+                          EventType.YGO_DESTROYED, EventType.YGO_DESTROY):
+        return False
+    target_ids = event.payload.get('target_ids') or []
+    if target_ids and obj.id not in target_ids:
+        return False
+    if not target_ids and event.payload.get('card_id') != obj.id:
+        return False
+    if obj.zone != ZoneType.GRAVEYARD:
+        return False
+    if event.type in (EventType.YGO_DESTROY, EventType.YGO_DESTROYED):
+        return True
+    from_zone = event.payload.get('from_zone') or ''
+    return 'monster_zone_' in from_zone or 'spell_trap_zone_' in from_zone
+
+
 def opponents_attack_position_monster(state, player_id: str, obj) -> bool:
     """A face-up Attack Position monster ``player_id``'s opponent controls."""
     return (obj.zone == ZoneType.MONSTER_ZONE and obj.controller != player_id
@@ -293,17 +316,7 @@ def _witch_setup(obj, state):
         return []
 
     def _filter(event, state):
-        if event.type not in (EventType.YGO_SENT_TO_GY, EventType.YGO_SEND_TO_GY,
-                              EventType.YGO_DESTROYED, EventType.YGO_DESTROY):
-            return False
-        target_ids = event.payload.get('target_ids') or []
-        if target_ids and obj.id not in target_ids:
-            return False
-        if not target_ids and event.payload.get('card_id') != obj.id:
-            return False
-        from_zone = event.payload.get('from_zone') or ''
-        # "Sent from the field" — accept monster zone, spell/trap zone moves
-        return 'monster_zone_' in from_zone or 'spell_trap_zone_' in from_zone or not from_zone
+        return sent_from_field_to_graveyard(obj, event, state)
 
     def _handler(event, state):
         return InterceptorResult(

@@ -20,14 +20,15 @@ from src.cards.yugioh.ygo_starter import (
     BREAKER_THE_MAGICAL_WARRIOR, CALL_OF_THE_HAUNTED, DARK_HOLE, LUSTER_DRAGON, MAGICIAN_OF_FAITH,
     MAN_EATER_BUG, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON, SAKURETSU_ARMOR,
     SOLEMN_JUDGMENT, SPEAR_DRAGON, SWORDS_OF_REVEALING_LIGHT, MOUNTAIN_FIELD as MOUNTAIN,
-    has_monster_room, opponents_attack_position_monster, spell_or_trap_on_field,
+    has_monster_room, opponents_attack_position_monster, sent_from_field_to_graveyard,
+    spell_or_trap_on_field,
 )
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import Event, EventType, ZoneType, CardType
 from src.engine.yugioh_helpers import (
     destroy_all_monsters,
     revive_from_graveyard, destroy_spell_trap,
-    make_ygo_summon_trigger, make_ygo_destroy_trigger,
+    make_ygo_summon_trigger,
     make_ygo_standby_trigger, make_ygo_battle_damage_trigger,
     emit_lp_change,
     make_ygo_ignition_effect,
@@ -561,14 +562,7 @@ def _sangan_setup(obj, state):
                               EventType.YGO_DESTROYED, EventType.YGO_DESTROY):
             return False
         # Must be this card going to GY
-        target_ids = event.payload.get('target_ids') or []
-        if target_ids and obj.id not in target_ids:
-            return False
-        if not target_ids and event.payload.get('card_id') != obj.id:
-            return False
-        # Must have come from the field (monster zone / spell trap zone)
-        from_zone = event.payload.get('from_zone') or ''
-        return 'monster_zone_' in from_zone or 'spell_trap_zone_' in from_zone or not from_zone
+        return sent_from_field_to_graveyard(obj, event, state)
 
     from src.engine.types import (
         Interceptor, InterceptorPriority, InterceptorAction,
@@ -796,7 +790,8 @@ def _spirit_reaper_setup(obj, state):
             cobj.zone = ZoneType.GRAVEYARD
         events.append(Event(type=EventType.YGO_SEND_TO_GY,
                             payload={'card_id': cid, 'reason': 'spirit_reaper_discard',
-                                     'player': defender, 'source': 'Spirit Reaper'}))
+                                     'player': defender, 'source': 'Spirit Reaper',
+                                     'from_zone': f"hand_{defender}"}))
         return events
     return [make_ygo_battle_damage_trigger(obj, effect_fn)]
 
@@ -978,7 +973,7 @@ def _thestalos_setup(obj, state):
             discarded.zone = ZoneType.GRAVEYARD
         events.append(Event(type=EventType.YGO_SEND_TO_GY,
                             payload={'card_id': cid, 'reason': 'thestalos_discard',
-                                     'player': opp, 'source': 'Thestalos'}))
+                                     'player': opp, 'source': 'Thestalos', 'from_zone': f"hand_{opp}"}))
         # If it was a monster, burn 100 × level
         if discarded and discarded.card_def:
             is_monster = CardType.YGO_MONSTER in discarded.card_def.characteristics.types
@@ -1262,8 +1257,8 @@ MONARCH_STRATEGY = {
 
 def _lava_golem_setup(obj, state):
     """During each of its controller's Standby Phases: burn that controller
-    for 1000 LP. (The 'give to opponent' clause is handled outside the trigger
-    — typically as part of the Special Summon path.)"""
+    for 1000 LP. (The 'give to opponent' clause is its summon procedure, which
+    the turn manager runs from ``target_requirements`` below.)"""
     def effect_fn(o, state):
         return emit_lp_change(o.controller, -1000, "Lava Golem")
     return [make_ygo_standby_trigger(obj, effect_fn)]
@@ -1277,6 +1272,16 @@ LAVA_GOLEM = make_ygo_monster(
     setup_interceptors=_lava_golem_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/102380.jpg",
 )
+
+
+def _opponents_monster(state, player_id, obj) -> bool:
+    zone = state.zones.get(f"monster_zone_{obj.controller}")
+    return (obj.controller != player_id and obj.zone == ZoneType.MONSTER_ZONE
+            and bool(zone) and obj.id in zone.objects)
+
+
+# Its summon procedure: the turn manager tributes these two and gives it to their controller.
+LAVA_GOLEM.target_requirements = [YgoTarget("2 monsters your opponent controls", _opponents_monster, count=2)]
 
 def _stealth_bird_flip(obj, state):
     """FLIP: Inflict 1000 damage to opponent."""
@@ -1331,15 +1336,26 @@ DES_KOALA = make_ygo_monster(
 )
 
 def _giant_germ_setup(obj, state):
-    """When destroyed (by battle): burn opponent 500. (SS-2-copies clause
+    """When destroyed by battle: burn opponent 500. (SS-2-copies clause
     omitted — engine doesn't expose deck search by name yet.)"""
-    def effect_fn(o, state):
+    from src.engine.types import (
+        Interceptor, InterceptorPriority, InterceptorAction,
+        InterceptorResult, new_id,
+    )
+
+    def _handler(event, state):
         events = []
         for pid in state.players:
-            if pid != o.controller:
+            if pid != obj.controller:
                 events.extend(emit_lp_change(pid, -500, "Giant Germ"))
-        return events
-    return [make_ygo_destroy_trigger(obj, effect_fn)]
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return [Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT,
+        filter=lambda e, s: _battle_destroyed_filter(obj, e, s),
+        handler=_handler, duration='forever', uses_remaining=1,
+    )]
 
 
 GIANT_GERM = make_ygo_monster(

@@ -567,6 +567,12 @@ class YugiohTurnManager(TurnManager):
         name = player.name if player else "AI"
 
         if action_type == 'normal_summon':
+            given = next((e for e in events if e.type == EventType.YGO_SPECIAL_SUMMON
+                          and e.payload.get('summon_type') == 'procedure'), None)
+            if given is not None:
+                taker = self.state.players.get(given.payload.get('player'))
+                cb(f"{name} gave {card_name} to {taker.name if taker else 'the opponent'}!", "summon", player_id)
+                return
             how = "Tribute" if any(e.type == EventType.YGO_TRIBUTE_SUMMON for e in events) else "Normal"
             cb(f"{name} {how} Summoned {card_name or 'a monster'}!", "summon", player_id)
         elif action_type == 'set_monster':
@@ -603,6 +609,8 @@ class YugiohTurnManager(TurnManager):
         if not obj:
             return self._refuse("That card is not in this game.")
         tribute_ids = list(action.get('tribute_ids') or [])
+        if ygo_targets(obj.card_def) and CardType.YGO_MONSTER in obj.characteristics.types:
+            return self._summon_procedure(player_id, obj, tribute_ids, face_down)
         refusal = self._summon_refusal(player_id, obj) or self._tribute_refusal(player_id, obj, tribute_ids)
         if refusal:
             return self._refuse(refusal)
@@ -638,6 +646,43 @@ class YugiohTurnManager(TurnManager):
                          'tributes': tribute_ids},
                 source=card_id, controller=player_id,
             ))
+        return events
+
+    def _summon_procedure(self, player_id: str, obj, tribute_ids: list[str], face_down: bool) -> list[Event]:
+        """A monster that declares targets is summoned only by its own procedure: it tributes
+        the declared monsters (Lava Golem: 2 the opponent controls) and is Special Summoned
+        face-up in Attack Position to the opponent's field, under the opponent's control (its
+        owner unchanged). It does not use the turn's Normal Summon, and it cannot be Set."""
+        if obj.zone != ZoneType.HAND or obj.controller != player_id:
+            return self._refuse("That card is not in your hand.")
+        declared = ygo_targets(obj.card_def)
+        how = f"{obj.name} is summoned by tributing {'; '.join(t.what for t in declared)}."
+        count = sum(t.count for t in declared)
+        if face_down or len(tribute_ids) != count or len(set(tribute_ids)) != count:
+            return self._refuse(how)
+        start = 0
+        for t in declared:
+            for tid in tribute_ids[start:start + t.count]:
+                tribute = self.state.objects.get(tid)
+                if tribute is None or not t.legal(self.state, player_id, tribute):
+                    return self._refuse(how)
+            start += t.count
+
+        events = self._tribute(player_id, tribute_ids)
+        opponent = self._get_opponent(player_id)
+        slot = self._find_empty_monster_slot(opponent)
+        if slot is None:
+            return events  # a tribute was prevented and kept its slot
+        self._move_to_monster_zone(obj.id, opponent, slot)
+        obj.controller = opponent
+        obj.state.face_down = False
+        obj.state.ygo_position = 'face_up_atk'
+        events.append(Event(
+            type=EventType.YGO_SPECIAL_SUMMON,
+            payload={'player': opponent, 'card_id': obj.id, 'card_name': obj.name,
+                     'summon_type': 'procedure'},
+            source=obj.id, controller=opponent,
+        ))
         return events
 
     def _tribute(self, player_id: str, tribute_ids: list[str]) -> list[Event]:

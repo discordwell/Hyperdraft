@@ -11,6 +11,7 @@ import asyncio
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.engine.types import CardType
+from src.engine.yugioh_turn import ygo_targets
 from src.engine.yugioh_types import YGOPhase
 from src.server.models import GameLogEntry
 
@@ -243,6 +244,11 @@ class YugiohModeAdapter(ModeAdapter):
             return [_line(session, f"{player_name} set a monster.", "set", pid)]
         if action == "YGO_SET_SPELL_TRAP":
             return [_line(session, f"{player_name} set a card.", "set", pid)]
+        if action == "YGO_NORMAL_SUMMON" and card_obj is not None and ygo_targets(card_obj.card_def):
+            # A monster summoned by its own procedure goes to the opponent (Lava Golem).
+            taker = next((name for p, name in session.player_names.items() if p != pid), "the opponent")
+            return [_line(session, f"{player_name} gave {card_obj.name} to {taker}!", "summon", pid,
+                          card_ids=[request.card_id])]
         if action in ("YGO_NORMAL_SUMMON", "YGO_FLIP_SUMMON", "YGO_SPECIAL_SUMMON"):
             how = {"YGO_NORMAL_SUMMON": "Normal", "YGO_FLIP_SUMMON": "Flip", "YGO_SPECIAL_SUMMON": "Special"}[action]
             if action_dict.get("tribute_ids"):
