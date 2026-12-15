@@ -238,26 +238,25 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "fix",
+      "why": "the gate failed: players.wins-through (fail: the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose)",
       "work": [
-        "job",
         "play"
       ],
-      "run": "wf_68be8205-c54",
-      "started": "2026-12-13T17:52:05.115Z",
-      "progress": "2026-12-14T07:59:12.016Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-14T09:10:23.260Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -266,7 +265,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T17:52:05.115Z",
         "cost": null
       },
       "listed": {
