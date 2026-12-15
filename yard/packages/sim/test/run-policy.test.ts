@@ -113,6 +113,20 @@ describe("the run policy reads what things do", () => {
     expect(at(1000, never)).toBe(0);
   });
 
+  // last-train T5 r2: the Fence was priced as if its removal could take Hard's junk that never leaves (core rule 135
+  // refuses it), worth about 20, so last-train's measuring player took the Fence over every rest and every Study.
+  it("prices no removal of a card the Fence cannot remove: a junk card that never leaves is worth nothing to the Fence, one that leaves is", () => {
+    const fence: Action = { t: "offDuty", what: "fence" };
+    // A table under which only taking a junk card out pays: nothing is bought, and removing a card that does something costs.
+    const removing: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: 0, price: 0, fence: 0 }, rates: RUN_POLICY.rates };
+    const deck = boardObs.run.deck;
+    const plus = (card: string) => withRun(boardObs, { gold: 1000, deck: [...deck, { ...deck[0]!, card: card as never, upgraded: false }] });
+    expect(noir.content.cards["hangover" as never]).toMatchObject({ type: "junk", leaves: "never" });
+    expect(noir.content.cards["chalked_palm" as never]).toMatchObject({ type: "junk", leaves: "act" });
+    expect(scoreOf(noir, plus("hangover"), fence, removing)).toBe(0);
+    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(0);
+  });
+
   // Elites as chosen risk (act1-rulings item 10; game2-players, 2026-12-04): no fixed HP line. An elite lead is worth its
   // relic to the build against what its fight risks at the HP the run has, read from the census's elite fights.
   describe("takes an elite as a chosen risk", () => {

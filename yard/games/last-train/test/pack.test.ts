@@ -105,13 +105,16 @@ const SIM_FOES: Readonly<Record<FoeKey, readonly [number, Trouble, readonly stri
   rail_gang: [75, "ahead", null, [["drag 1", "hit 6"], ["hit 9", "+1"]]],
   committee_man: [24, "alongside", null, [["car:front 7", "+1"], ["hit 7", "+1"]]],
   repo_man: [44, "aboard", ["board:third", "+1"], [["car:mine 9", "+1"], ["hit 9", "+1"]]],
-  company_town: [120, "alongside", null, [["town 8"]]],
-  town_model: [16, "ahead", null, [["hit 7"], ["car:rear 7"]]],
-  tie_burner: [70, "ahead", null, [["drag 3", "hit 7", "+1"], ["hit 14", "+1"]]],
+  // T5 r2 (2026-12-15) moved the Town, its models, the Tie Burner, the Drovers and the Devil off the simulation's numbers
+  // (content/foes.ts says why above each; run/changes.tsv): 120 and 8, 7, 70 with Drag 3 and 14, Drag 2 and +2, 170 with
+  // Drag 2 and +2 before.
+  company_town: [75, "alongside", null, [["town 6"]]],
+  town_model: [16, "ahead", null, [["hit 5"], ["car:rear 5"]]],
+  tie_burner: [56, "ahead", null, [["drag 1", "hit 7", "+1"], ["hit 12", "+1"]]],
   outrider: [22, "alongside", null, [["hit 8", "+1"], ["car:rear 8", "+1"]]],
   coyote: [30, "aboard", ["board:rear", "+1"], [["car:mine 9", "+1"], ["hit 10", "+1"]]],
-  drover: [100, "alongside", null, [["hit 14", "+2"], ["drag 2", "hit 8", "+2"], ["car:front 16", "+2"]]],
-  devil: [170, "alongside", null, [["hit 10", "+2"], ["drag 2", "hit 6", "+2"], ["pull", "hit 7", "+2"], ["hit 8x2", "+2"]]],
+  drover: [100, "alongside", null, [["hit 14", "+1"], ["drag 1", "hit 8", "+1"], ["car:front 16", "+1"]]],
+  devil: [140, "alongside", null, [["hit 10", "+1"], ["drag 1", "hit 6", "+1"], ["pull", "hit 7", "+1"], ["hit 8x2", "+1"]]],
 };
 
 /**
@@ -180,7 +183,8 @@ describe("the probe pack", () => {
       ["town_model", "model"],
       ["devil", "devil"],
     ]);
-    expect(foeData("company_town").town).toEqual({ model: "town_model", hp: 16, step: 6, shell: 8 });
+    // T5 r2 (2026-12-15): the shelling 6, from 8 (content/foes.ts).
+    expect(foeData("company_town").town).toEqual({ model: "town_model", hp: 16, step: 6, shell: 6 });
   });
 
   it("states one status, Strength, and every ramp writes it", () => {

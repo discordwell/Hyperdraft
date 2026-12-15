@@ -305,6 +305,9 @@ const carOf = (ev: MechEvent): string => {
  */
 export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
   couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `flatcar ${flatcarOf(ev)}`}.`,
+  // A car starting to fire (run.ts `fireCar`): the log's and the screen's mark of whose hits follow, and no line; `fire`
+  // says the car after its acts (T5 r2).
+  firing: () => "",
   fire: (ev) => `${carOf(ev)} fires${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train runs, and no car fires." : `The train runs: ${ev.n === 1 ? "1 car fires" : `${ev.n} cars fire`}.`),
   highball: (ev) => `Highball: the whole train runs again, ${ev.n === 1 ? "1 car" : `${ev.n} cars`}, and the Drag is gone.`,
