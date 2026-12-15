@@ -30,7 +30,7 @@ from typing import Callable, Iterator, NamedTuple
 
 import cloudpickle
 
-REFERENCE_CALIBRATION_MS = 4.76
+REFERENCE_CALIBRATION_MS = 2.24
 """``calibration()``'s CPU time on the reference machine, in ms: PROVISIONAL."""
 
 FORK_LIMIT_MS = 15.0
