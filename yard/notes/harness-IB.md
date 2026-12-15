@@ -202,3 +202,8 @@ Run on the box from this branch with the lane's games/delve and sim turn-search.
 - The trace gate (`YARD_TRACE_WORKERS=2`, soak-trace): both files stopped at their timeouts (2,400 s and 600 s), not at
   a difference. Nothing the trace gate loads changed (sim, core, mechanics, content-noir, protocol, games/four-dollars
   are as the base), so the first game's trace and text digest cannot move.
+- Again, on a quieter box: the discover suite alone, 42 of 44 files passed; census-routes.test.ts and census.test.ts
+  each stopped at a test's timeout (300 s, 120 s) under load. Alone and back to back they pass in 85 s at this head and
+  98 s at the base (66d8d122d): the sampler is no slower. The brief tests pass (8 files, 91 tests). The intake tests
+  pass but stop/test/story.test.ts's "read from the head's tree where the checkout does not hold the art run" (it reads
+  the art run, which the box has as LFS pointers).
