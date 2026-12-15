@@ -320,3 +320,24 @@ pnpm yard play --game beast
 # The hand-built worktree can then go: stop the server the session started from it (by its own pid), then
 git worktree remove ../../yard-beast-v05
 ```
+
+## For the checker (lines in A's files, and merge notes)
+
+1. `cmd/check.ts` (A): write the verdict file's `holds` per verdict with B's `holdsStage(check, verdict)` from
+   checks/registry.ts, not A's `holdsStageOf(check)` (run/verdict.ts), which reads `holds.stage` alone and so holds
+   the six checks with `holds.only` on every failure (jobs.one-head on a job not run, stop.page on a wordy page,
+   audio.report on a missing cue, content.fire-census on a card never fired, fights.every-fight-ends on a missing
+   reading, screen.recording-replays on a page out of step). `records.unbuilt` keeps `true`. `holdsStageOf` can go, or
+   stay as the fallback for a check the registry no longer has.
+2. `cmd/advance.ts` (A): delete its own `playNowLine`; import `playNowLine` from run/play-copy.ts and pass `now`
+   (`writeStatus` has it). Its imports of `latestCopy`, `newestCopyStop`, `readCopy`, `hasClient` may then be unused.
+   A's dynamic `keepPlayable` lookup can import B's statically.
+3. `test/hz-play-now.test.ts`: import `playNowLine` from run/play-copy.ts and pass a `now`; its last two expectations
+   become `serves the copy T7's end built at aaaaaaaaaaaa, of 2026-12-14, <n> hours old; ...` (B's
+   test/stage/ia-play.test.ts holds the new line).
+4. `test/toy.ts` and `test/dryrun/registry.ts`: B's are A's byte for byte (taken from origin/yard-ia-a 6474577c6).
+5. `test/verdict.test.ts`: B added `holds` to its check fixture, a line the required field forces.
+6. `stop/read.ts` (neither's, optional): the stop page's first screen names a stop's own copy only; with none it could
+   name `newestPlayable(dir)` (a copy registered or kept), which `pnpm yard play --game <id>` serves anyway.
+7. Rows: bind LN385 and LN386 as in "Rows" above (LN384 is A's).
+8. The Beast's commands above go in the commands file.
