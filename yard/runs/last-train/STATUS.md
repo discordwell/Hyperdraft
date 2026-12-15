@@ -5,10 +5,10 @@ Play now: the text game, `pnpm yard play --game last-train --text`; the screen c
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 13.2 of 250 agent-hours planned; 124 model runs (not planned); most: T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9, T5 2.1 of 8.9, T3 2 of 8.9
+Bill: 16.5 of 250 agent-hours planned; 124 model runs (not planned); most: T5 5.4 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9, T3 2 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 56 rows; 26 taken, 30 placed, 0 open, 0 red.
+Late notes: 56 rows; 31 taken, 25 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | running | 2 | fix |  |  | - 2026-12-14T06:54:18Z Ran the six checks that read no lab file: content.act-seams fails (gate), cou |
-| T7 | running | 1 | first |  |  |  |
+| T5 | gating | 2 | fix | 3.3 h | its gate's measures: a job makes them before its checks read them | - Report filled in. Late notes at last read: 56 rows, unchanged. |
+| T7 | running | 1 | first | 3.3 h (over 3 h) |  | - 2026-12-15T05:38:37Z Report written: run/results/T7/r1/p0/unit-5-frames.md. Late notes at last rea |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -46,7 +46,12 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 10 to the harness, 0 a stage must close, 1 with no stage named, 0 to the owner
+## Measures running
+
+- T5's gate's measures (round 2) (process 53014, since 2026-12-15T08:29:26.607Z; its log jobs/T5/r2/gate/3c354ec625cd.log)
+  no progress file yet
+
+## Open asks: 21 to the harness, 0 a stage must close, 7 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
@@ -59,6 +64,23 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T6-moving-ground (to harness, about yard/packages/shell/src/stage/backdrop.ts): The shell's backdrop is one still picture, cover-cropped, and a figure is one picture a pose. last-train's train never s
 - T6-train-stage (to harness, about yard/packages/shell/src/stage/director.ts): What the kept style asks of the fight stage, narrowing T6-train-figure (each car as its own figure works today, so no comp
 - LN382-holder (to harness, about yard/harness/ledger/rows.json): Row LN382 ("A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and 
+- T7-early-shut-words (to harness, about yard/packages/core/src/observe.ts): The board's reason the stops are shut today (core observe.ts offDutyNotText, BoardView.offDutyNot) is a fixed English sentenc
+- T7-early-hero-entry (to harness, about yard/packages/shell/gfx/input/start.spec.ts): The input spec start.spec.ts holds 'the hero comes in from the left' at light and lively motion. The shell's direct
+- T7-early-chip-text (to harness, about yard/packages/shell/gfx/input/wide-card.spec.ts): The input spec wide-card.spec.ts reads `.card-text` of every element with data-card-uid and throws (null.getBoun
+- T7-early-ahead-days (to harness, about yard/packages/core/src/observe.ts): On the lead board the chart can draw only the days whose fight the rules fix (core observe.ts `aheadView`: midpoint, harder, 
+- T7-early-intro-money (to harness, about yard/packages/shell/src/app/Intro.tsx): The run's introduction is drawn over the whole page (packages/shell/src/app/Intro.tsx, a game with no frame: inset 0 on 
+- T7-early-lead-name (to harness, about yard/packages/protocol/src/narrate.ts): The run's narration said 'New lead: lead_a1_rustlers, open until day 5.' on the step that left the engine shed on day 3 of
+- T7-early-seam-key (to harness, about yard/packages/protocol/src/narrate.ts): At an act seam the run's narration says the panel's key to the screen reader: '[scene/a1-close] The Devil Himself: ...' and
+- T7-sample-reach (to harness, about yard/packages/shell/node/stage-sample.ts): `node packages/shell/bin/stage-sample.ts --game last-train` tries only the first fight's actions (node/stage-sample.ts), a
+- T7-name-slack (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card and the facts walker disagree on when a hand card's name is cut, as beast's open ask T7-name-slack says. Me
+- T7-handoff-card-words (to harness, about yard/tools/art/handoff.ts): pnpm art:handoff reads a card's words only from art/subjects/cards.json, and lists 'Its words changed' by a key's subject alone. la
+- T7-case-plates (to harness, about art-runs/yard-last-train/style/night-line/compose/plates.py): The art tool does not put a place's horizon on a given row nor draw its roadbed and rail (T6 referee fin
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga
+- T7-early-named (to gameplay, about yard/games/last-train/mechanics/train/words.ts): The packet brackets in lemon each car a foe's intent names, and the observation does not say which they are (`turn.n
+- T7-early-highball-words (to gameplay, about yard/games/last-train/mechanics/train/words.ts): Open Her Up's Play face says 'Highball now: the whole train runs again and clears the Drag', but its highba
+- T7-early-rod-ends (to gameplay, about yard/games/last-train/mechanics/train/cards.ts): Coupling Rod's Coupled face is the owner's words, 'Swap two carriages. Activate both.' (promise 14), and its rule
+- T7-car-words (to gameplay, about yard/games/last-train/mechanics/train/words.ts): The early slice (branch last-train-early-slice, commit 8134389e3, LN387) mended a car's words where it stands in the t
+- T7-ear-tag-words (to gameplay, about yard/games/last-train/content/index.ts): The early slice (commit 8134389e3, LN387) worded Hard's junk card in the pack, which the slice's lane may not write: conte
+- T7-voice-names (to words, about docs/yard/last-train/words/VOICE.md): The voice page's examples name two words the slice's story unit changed in bible/story.ts (LN276, T2 referee findings 4 and 7): th
