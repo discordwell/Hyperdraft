@@ -92,3 +92,15 @@ stops it reset; `pnpm yard withdraw` restores from it (a row written before it e
 - The art redo loop (G1, G3 redo and amend) keeps its rounds: no build is thrown away there, and a picture still
   failing is drawn in code.
 - Tuning stages (A6, F3) keep their tuning loop for their bands: tuning is their work, not a gate's re-run.
+
+## Progress (2026-12-15)
+
+- Red first: `harness/test/ia-rounds.test.ts` at commit "test(IA): reproduce ..." failed 3 of 4 on the old runner (the
+  slice's result marked unread, the asked step back taken at once, a non-holding gate sent round its whole ladder).
+- Built: (1) reopen leaves a stage at work with `follow` owed, folded into its next round or opened after its end;
+  (2) asked / ladder / flat step backs carried unless holding or undoing nothing; (3) one fix round for every stage,
+  then carried (`st.carried`, notes by run/carry.ts `fileCarried`); (5) `yard withdraw` (run/withdraw.ts).
+- Green: ia-rounds (10), ia-withdraw (3), back.test (15) locally one file at a time; typecheck clean and
+  lanes-run/ia-follow.test.ts (3, the dry run through real lanes) on the second machine.
+- Withdraw on a scratch copy of the live only-skating folder (copied, then deleted): T3 back to r2 done, T4 r1 done,
+  T5 r3 gating with wf_ce63b729-e72, T7 r1 running with wf_5064ef57-6f1, the bound given back; run twice, nothing.
