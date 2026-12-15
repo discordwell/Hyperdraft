@@ -1826,8 +1826,8 @@ function statedLine(dir: string, game: string, id: StageId, round: number): stri
  * loaded machine, the worker lock that granted too little or too late, a test worker killed by a signal again when run
  * alone, a lane that did not install) hold the stage at its gate with the reason, and the next advance reads its end
  * again by itself, with no round spent and nothing halted (harness unit HX, gap 1: the sixth game's T3 end was read again
- * by hand five times). A process no stage started, or a failing test that is not the game's, halts the run with the one
- * command that reads the gate again once it is stopped or mended, as before.
+ * by hand five times). A process no stage started, or a failing test that is not the game's, holds the stage alone, its
+ * halt naming the one command that reads the gate again once it is stopped or mended.
  */
 function machineRefused(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: StageId, e: EndOut): boolean {
   const st = s.stages[id]!;

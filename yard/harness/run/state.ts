@@ -1255,22 +1255,22 @@ export const MEASURES_HOLD = "its gate's measures: a job makes them before its c
 /**
  * The hold of a stage whose gate's measure stopped on a chunk far past its fellows (a progress file's `stopped`,
  * lab.chunk-stuck): no check reads a measure that did not finish, and no round is opened, since the work was not at
- * fault; the run halts naming the chunk and the command that plays it alone.
+ * fault; the stage holds alone (`haltsRun`), its halt naming the chunk and the command that plays it alone.
  */
 export const STUCK_HOLD = "a stuck measure: its gate's measure stopped on a chunk far past its fellows";
 
 /**
  * The hold of a stage whose gate's measures job ended with no result on each of its starts (MEASURE_STARTS): no check
  * makes a measure in line inside `advance` (a census of 1,200 chunks ran five hours there on 2026-12-14, printing
- * nothing, seen by no `yard status`, with no clean stop), and no round is opened; the run halts naming the job's log,
- * and `--regate` starts the job again once the measure is mended.
+ * nothing, seen by no `yard status`, with no clean stop), and no round is opened; the stage holds alone, its halt naming
+ * the job's log, and `--regate` starts the job again once the measure is mended.
  */
 export const MEASURES_FAILED_HOLD = "its gate's measures failed: their job ended with no result on every start, and no check makes them in line";
 
 /**
  * The hold of a stage whose end was refused only for tests that are not the game's (stage.ts `harness.test-failing`: a
  * test of the harness or of another game, failing at the merged head): no round of the game mends them, so none is
- * opened; the run halts naming each test, and is read again once the trunk mends them.
+ * opened; the stage holds alone, its halt naming each test, and is read again once the trunk mends them.
  */
 export const TEST_HOLD = "a test that is not the game's: its end was refused for a failing test of the harness or of another game";
 
