@@ -548,3 +548,69 @@ def test_a_monster_changes_position_once_a_turn():
     assert first[0][0] is True and first[1] == ["Human changed Luster Dragon's position."]
     assert second == ((False, "Luster Dragon already changed position this turn."), [])
     assert position == "face_up_def"
+
+
+# --- Step 7: the End Phase discard is the person's choice ---------------------------------------
+
+
+def _fill_hand(g, pid, size):
+    """Grow ``pid``'s hand to ``size`` cards; returns the hand's ids, oldest first."""
+    hand = g.state.zones[f"hand_{pid}"]
+    while len(hand.objects) < size:
+        _place(g, pid, LUSTER_DRAGON, ZoneType.HAND)
+    return list(hand.objects)
+
+
+async def _until(condition, loop_task, timeout=10.0):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while not condition():
+        if loop_task.done() or loop.time() > deadline:
+            return False
+        await asyncio.sleep(0.002)
+    return True
+
+
+def test_a_person_over_the_hand_limit_chooses_the_discards():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, loop_task):
+            g = session.game
+            turn = g.turn_manager.ygo_turn_state.turn_number
+            hand = _fill_hand(g, human, 8)
+            answer = await session.handle_action(PlayerActionRequest(player_id=human,
+                                                                     action_type="YGO_END_TURN"))
+            choice = session.get_client_state(human).pending_choice
+            picked = hand[:2]
+            chose = await session.handle_choice(choice.id, human, picked) if choice else None
+            # The bot's turn (turn + 1) runs through at once; it is over when the turn count passes it.
+            bot_ran = await _until(lambda: g.turn_manager.ygo_turn_state.turn_number > turn + 1, loop_task)
+            zones = {cid: g.state.objects[cid].zone for cid in hand}
+            return answer, choice, chose, bot_ran, hand, zones
+
+    answer, choice, chose, bot_ran, hand, zones = _run(run())
+    assert answer == (True, "")
+    assert choice is not None, "no choice: the engine discarded on its own"
+    assert (choice.choice_type, choice.min_choices, choice.max_choices) == ("discard", 2, 2)
+    assert sorted(option["id"] for option in choice.options) == sorted(hand)
+    assert chose[0] is True, chose
+    assert [cid for cid in hand if zones[cid] == ZoneType.GRAVEYARD] == hand[:2]
+    assert all(zones[cid] == ZoneType.HAND for cid in hand[2:])
+    assert bot_ran
+
+
+def test_a_game_that_ends_during_the_discard_leaves_the_wait_quietly():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, loop_task):
+            g = session.game
+            hand = _fill_hand(g, human, 8)
+            await session.handle_action(PlayerActionRequest(player_id=human, action_type="YGO_END_TURN"))
+            waiting = session._pending_choice_future is not None
+            session.finish_match()
+            await asyncio.wait_for(loop_task, timeout=10)
+            return (waiting, loop_task.exception(), session._pending_choice_future, g.state.pending_choice,
+                    [cid for cid in hand if g.state.objects[cid].zone == ZoneType.GRAVEYARD])
+
+    waiting, error, future, pending, discarded = _run(run())
+    assert waiting, "no choice was open"
+    assert (error, future, pending) == (None, None, None)
+    assert len(discarded) == 2

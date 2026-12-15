@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from .types import (
-    GameState, GameObject, Event, EventStatus, EventType, ZoneType, CardType
+    GameState, GameObject, Event, EventStatus, EventType, ZoneType, CardType, PendingChoice
 )
 from .turn import TurnManager
 from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, MAX_HAND_SIZE
@@ -103,6 +103,9 @@ class YugiohTurnManager(TurnManager):
         self.ygo_ai_handler = None
         self.ai_players: set[str] = set()
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
+        # async fn(player_id, game_state) -> None: waits until the seat answers
+        # ``state.pending_choice`` (the End Phase discard). Set by the server.
+        self.human_choice_handler = None
         self.action_log_callback = None  # fn(text, event_type, player_id) — set by session for AI logging
         # The answer to a person's last move, ``(ok, reason)``, stored before the person is asked
         # again (the server's answer contract, ``modes/base.py`` ``submit_human_action``). A bot
@@ -268,7 +271,10 @@ class YugiohTurnManager(TurnManager):
 
         # === End Phase ===
         events.extend(self._enter_phase(pid, YGOPhase.END))
-        events.extend(self._run_end_phase(pid))
+        chosen = None
+        if pid not in self.ai_players and self.human_choice_handler is not None:
+            chosen = await self._ask_discards(pid)
+        events.extend(self._run_end_phase(pid, chosen))
 
         events.extend(self._emit([Event(
             type=EventType.TURN_END,
@@ -438,13 +444,55 @@ class YugiohTurnManager(TurnManager):
 
         return events
 
-    def _run_end_phase(self, player_id: str) -> list[Event]:
-        """Run End Phase: discard down to the hand limit, the last cards in hand first."""
+    async def _ask_discards(self, player_id: str) -> Optional[list[str]]:
+        """The cards a person picks to discard down to the hand limit, through one ``discard``
+        PendingChoice of exactly the excess; ``None`` when the hand is within the limit.
+
+        The options list the newest card first, so a choice answered with its first options
+        (the server's timeout answer, the recorder's) discards what a bot seat discards."""
+        hand = self.state.zones.get(f"hand_{player_id}")
+        excess = len(hand.objects) - MAX_HAND_SIZE if hand else 0
+        if excess <= 0:
+            return None
+        picked: list[str] = []
+
+        def record(choice, selected, state) -> list[Event]:
+            picked.extend(s.get("id") if isinstance(s, dict) else s for s in selected)
+            return []
+
+        choice = PendingChoice(
+            choice_type="discard",
+            player=player_id,
+            prompt=f"Discard {excess} (hand limit {MAX_HAND_SIZE})",
+            options=[{"id": oid, "label": self.state.objects[oid].name}
+                     for oid in reversed(hand.objects) if oid in self.state.objects],
+            source_id=player_id,
+            min_choices=excess,
+            max_choices=excess,
+            callback_data={"handler": record},
+        )
+        self.state.push_pending_choice(choice)
+        try:
+            await self.human_choice_handler(player_id, self.state)
+        finally:
+            if self.state.pending_choice is choice:
+                self.state.pop_pending_choice()
+        return picked
+
+    def _run_end_phase(self, player_id: str, chosen: Optional[list[str]] = None) -> list[Event]:
+        """Run End Phase: discard down to the hand limit, the ``chosen`` cards first, then the
+        newest cards in the hand (all of them when nothing is chosen, as a bot seat discards)."""
         hand_key = f"hand_{player_id}"
         hand = self.state.zones.get(hand_key)
         if not hand or len(hand.objects) <= MAX_HAND_SIZE:
             return []
-        excess = list(reversed(hand.objects[MAX_HAND_SIZE:]))
+        count = len(hand.objects) - MAX_HAND_SIZE
+        excess = [cid for cid in dict.fromkeys(chosen or []) if cid in hand.objects][:count]
+        for cid in reversed(hand.objects):
+            if len(excess) >= count:
+                break
+            if cid not in excess:
+                excess.append(cid)
         return self._emit([
             Event(
                 type=EventType.YGO_SEND_TO_GY,
