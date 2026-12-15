@@ -60,6 +60,14 @@ export class Pool {
    * are unchanged is read from the cache and only the changed ones are played. Null: the salt names the content.
    */
   fightContent: ((build: Build, fight: Fight) => string) | null = null;
+  /**
+   * What any other job rests on beside its input, in place of the salt's whole content (harness unit IB): the census
+   * and growth chunks key each arm's runs by the content that arm plays (breadth.ts `chunkContent`), so a fix round
+   * that retunes one card leaves every other arm's chunks read. Null: the salt names the content.
+   */
+  jobContent: ((kind: JobKind, input: unknown) => string) | null = null;
+  /** Told the thread-milliseconds of every job played (not read from the cache): a measure's budget (breadth.ts). */
+  onPlayed: ((kind: JobKind, ms: number) => void) | null = null;
 
   /**
    * `workers` 0 runs every job on this thread (tests). With a cache, a result already on disk is not played again; `salt`
@@ -165,6 +173,7 @@ export class Pool {
   private count(job: Job, result: unknown, ms: number): void {
     this.spent[job.kind] = (this.spent[job.kind] ?? 0) + ms / 1000;
     if (job.kind === "lab") this.fights += (result as unknown[]).length;
+    this.onPlayed?.(job.kind, ms);
   }
 
   /** Plays a job on a worker (or here, with no workers): its result and the thread-milliseconds it took. */
@@ -214,19 +223,34 @@ export class Pool {
   }
 
   run<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
+    return this.costed(kind, input).then((x) => x.result);
+  }
+
+  /** A job's key in the cache: the salt, the job, and what the job rests on beside its input (`jobContent`). */
+  private keyOf(kind: JobKind, input: unknown): string {
+    return Cache.key([this.salt, kind, input, ...(this.jobContent === null ? [] : [this.jobContent(kind, input)])]);
+  }
+
+  /** Whether a job (not a lab job) is kept in the cache, so reading it costs nothing. */
+  isCached(kind: Exclude<JobKind, "lab">, input: unknown): boolean {
+    return this.cache !== null && this.cache.has(this.keyOf(kind, input));
+  }
+
+  /** A job as `run` plays it, with the thread-milliseconds it took now: 0 and `cached` when read from the cache. */
+  costed<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<{ readonly result: JobMap[K][1]; readonly ms: number; readonly cached: boolean }> {
     this.progress?.plan(1);
-    if (this.cache === null) return this.play(kind, input);
-    if (kind === "lab") return this.lab(input as LabJob) as Promise<JobMap[K][1]>;
+    if (this.cache === null) return this.playTimed(kind, input).then((x) => ({ ...x, cached: false }));
+    if (kind === "lab") return (this.lab(input as LabJob) as Promise<JobMap[K][1]>).then((result) => ({ result, ms: 0, cached: false }));
     const cache = this.cache;
-    const key = Cache.key([this.salt, kind, input]);
+    const key = this.keyOf(kind, input);
     if (cache.has(key)) {
       this.cachedSeconds += cache.costOf(key) / 1000;
       this.progress?.fromCache();
-      return Promise.resolve(cache.get(key) as JobMap[K][1]);
+      return Promise.resolve({ result: cache.get(key) as JobMap[K][1], ms: 0, cached: true });
     }
     return this.playTimed(kind, input).then((x) => {
       cache.put(key, x.result, x.ms);
-      return x.result;
+      return { ...x, cached: false };
     });
   }
 

@@ -3,6 +3,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import type { BotSpec, GameRef } from "@yard/sim";
+import type { ArmSample, Stood } from "./breadth.ts";
 import type { ArmResult, CensusArm, PackedArm } from "./census.ts";
 import type { CensusRun } from "./census.ts";
 import { packArms, scoreOf, unpackArms, wonOf } from "./census.ts";
@@ -19,20 +20,42 @@ export const SAMPLE_BLOCKS = 3;
 export const REPLAY_ARMS = 2;
 
 /**
- * An arm as a result keeps it, with what it rests on and what it was read on (absent in a result made before). Kept
- * beside census.ts's own shapes, not in them: that file is part of the players' stamp (census.ts playerHash), and a
- * change to it would send every game's measures cold.
+ * An arm as a result keeps it, with what it rests on, what it was read on (absent in a result made before), and how far
+ * its sample went (breadth.ts, harness unit IB: its runs of the full sample, its interval, settled or not; absent in a
+ * result made before). Kept beside census.ts's own shapes, not in them, so that a change here is no change to the
+ * players' code.
  */
-export type StampedArm = ArmResult & { readonly rests?: RestsOn; readonly read?: ReadOn };
+export type StampedArm = ArmResult & { readonly rests?: RestsOn; readonly read?: ReadOn; readonly sample?: ArmSample };
+
+type Stamps = { readonly rests?: RestsOn; readonly read?: ReadOn; readonly sample?: ArmSample };
+const stampsOf = (a: Stamps): Stamps => ({ ...(a.rests === undefined ? {} : { rests: a.rests }), ...(a.read === undefined ? {} : { read: a.read }), ...(a.sample === undefined ? {} : { sample: a.sample }) });
 
 /** Arms packed as a result file keeps them (census.ts packArms), each with its stamps. */
-export function packStamped(arms: readonly StampedArm[]): (PackedArm & { readonly rests?: RestsOn; readonly read?: ReadOn })[] {
-  return packArms(arms).map((p, i) => ({ ...p, ...(arms[i]!.rests === undefined ? {} : { rests: arms[i]!.rests }), ...(arms[i]!.read === undefined ? {} : { read: arms[i]!.read }) }));
+export function packStamped(arms: readonly StampedArm[]): (PackedArm & Stamps)[] {
+  return packArms(arms).map((p, i) => ({ ...p, ...stampsOf(arms[i]!) }));
 }
 
 /** Arms read from a result file (census.ts unpackArms), each with its stamps. */
-export function unpackStamped(arms: readonly (PackedArm & { readonly rests?: RestsOn; readonly read?: ReadOn })[]): StampedArm[] {
-  return unpackArms(arms).map((a, i) => ({ ...a, ...(arms[i]!.rests === undefined ? {} : { rests: arms[i]!.rests }), ...(arms[i]!.read === undefined ? {} : { read: arms[i]!.read }) }));
+export function unpackStamped(arms: readonly (PackedArm & Stamps)[]): StampedArm[] {
+  return unpackArms(arms).map((a, i) => ({ ...a, ...stampsOf(arms[i]!) }));
+}
+
+/** The cards an arm's runs can hold: its own, and the whole pool for a drafter that takes cards. */
+export const ownCardsOf = (arm: CensusArm, pool: readonly string[]): readonly string[] => (arm.draft === "none" ? arm.added : [...arm.added, ...pool]);
+
+/**
+ * What one chunk of an arm rests on of the content (harness unit IB, item 3): what every run meets and the arm's own
+ * cards, as a reading does (standing.ts). A fix round that retunes one card leaves every chunk of every other arm in the
+ * cache; the whole content's hash, which keyed them before, sent all of them cold.
+ */
+export function armContent(parts: ContentParts): (arm: CensusArm) => string {
+  const memo = new Map<string, string>();
+  return (arm) => {
+    const k = JSON.stringify([arm.added, arm.draft === "none" ? "none" : "takes"]);
+    let v = memo.get(k);
+    if (v === undefined) memo.set(k, (v = `${parts.base}|${parts.own(ownCardsOf(arm, parts.pool))}`));
+    return v;
+  };
 }
 
 type Want = { readonly arm: CensusArm; readonly bot: BotSpec };
@@ -94,9 +117,8 @@ export class ArmStander {
     return { how: asked ? now.how : "another", own: this.legacy.own(this.ownCards(w.arm)), base: this.legacy.base, engine: r.engineHash, players: r.playerHash };
   }
 
-  /** The cards an arm's runs can hold: its own, and the whole pool for a drafter that takes cards. */
   private ownCards(arm: CensusArm): readonly string[] {
-    return arm.draft === "none" ? arm.added : [...arm.added, ...this.s.parts.pool];
+    return ownCardsOf(arm, this.s.parts.pool);
   }
 
   /** What an arm asked of `x` rests on. */
@@ -108,8 +130,12 @@ export class ArmStander {
     return { how, own, base: this.s.parts.base, engine: this.s.engine, players: this.s.players };
   }
 
-  /** The arms of one wave: each kept or played, in the order asked. */
-  async play(x: Play, wants: readonly Want[]): Promise<StampedArm[]> {
+  /**
+   * The arms of one wave, each kept from the result this one replaces or to be played (breadth.ts plays them, pass by
+   * pass): a kept arm whose stamp is the tree's may be widened, its runs being the runs a play now makes; one standing
+   * on changed shared content stays as it was read.
+   */
+  async stand(x: Play, wants: readonly Want[]): Promise<Stood[]> {
     const rests = wants.map((w) => this.restsOf(x, w));
     const was = wants.map((w, i) => this.wasRests(x, w, rests[i]!));
     let fates: Fate[] = wants.map((_, i) => (this.whyAll !== null ? { kind: "make", why: this.whyAll } : fateOf(rests[i]!, was[i])));
@@ -120,23 +146,18 @@ export class ArmStander {
     }
     const shared = wants.filter((_, i) => fates[i]!.kind === "shared");
     if (shared.length > 0 && this.s.mode === "changed" && this.sharedStands === null) await this.sampleShared(x, shared);
-    const toPlay: Want[] = [];
-    const out: (StampedArm | null)[] = wants.map((w, i) => {
+    const read: ReadOn = { on: this.s.parts.hash, at: this.s.now };
+    return wants.map((w, i): Stood => {
       const f = fates[i]!;
       const kept = this.old.get(w.arm.id);
-      if (kept !== undefined && (f.kind === "same" || (f.kind === "shared" && this.s.mode === "changed" && this.sharedStands === true))) {
+      if (kept !== undefined && kept.runs.length > 0 && (f.kind === "same" || (f.kind === "shared" && this.s.mode === "changed" && this.sharedStands === true))) {
         this.stood.push({ id: w.arm.id, on: kept.read?.on ?? this.s.was!.contentHash, at: kept.read?.at ?? "", same: f.kind === "same" });
         // A reading standing on changed shared content keeps its old stamp, so the next round weighs it again.
-        return { ...kept, rests: was[i]!, read: kept.read ?? { on: this.s.was!.contentHash, at: "" } };
+        return { kept: { ...kept, rests: was[i]!, read: kept.read ?? { on: this.s.was!.contentHash, at: "" } }, widen: f.kind === "same", rests: rests[i]!, read };
       }
       this.made.push({ id: w.arm.id, why: f.kind === "make" ? f.why : f.kind === "shared" ? (this.s.mode === "full" ? "what every run meets changed, and the measure was asked in full" : "what every run meets changed past the noise") : "kept reading not found" });
-      toPlay.push(w);
-      return null;
+      return { kept: null, widen: true, rests: rests[i]!, read };
     });
-    const played = toPlay.length === 0 ? [] : await playArms(x, toPlay);
-    const read: ReadOn = { on: this.s.parts.hash, at: this.s.now };
-    const byId = new Map(played.map((a, i) => [a.arm.id, { ...a, rests: this.restsOf(x, toPlay[i]!), read }] as const));
-    return out.map((a, i) => a ?? byId.get(wants[i]!.arm.id)!);
   }
 
   /** Plays up to REPLAY_ARMS kept arms on their first block and holds each to its kept runs; any difference makes all again. */
