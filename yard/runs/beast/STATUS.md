@@ -1,8 +1,10 @@
-# beast: waiting
+# beast: halted
 
 Play now: the text game, `pnpm yard play --game beast --text`; the screen comes with the slice (T7).
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5)
+
+HALTED: The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its checks passed and its end was refused for a failing test that is not beast's: harness.test-failing: pnpm game failed at the merged head on 3 tests that are not beast's, outside its folders and its lanes' paths: yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > the rerun completes the stage; a note appended mid-stage shows as taken in its result (harness shapes and briefs); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > a row nobody takes is open while its cycle is out, then turns advance red; placing it clears the red (harness shapes and briefs); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > the rerun completes the stage; a note appended mid-stage shows as taken in its result (harness shapes and briefs). It is mended on the trunk, not in this stage (FAIL story check tests (13.9 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL intake, stop page, restart job (44.7 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL fast tests (221.8 s): Test Files 1 failed | 456 passed (457); Tests 1 failed | 6515 passed | 2 expected fail | 24 skipped | 2 todo (6544); FAIL harness shapes and briefs (254.6 s): Test Files 1 failed | 8 passed (9); Tests 2 failed | 95 passed (97) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T5.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Still moving: T5, T7. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why "<what mended the test>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 71 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
@@ -19,8 +21,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 9 | look-fix | 4.8 h | its gate's measures: a job makes them before its checks read them | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | running | 10 | following | 4.8 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T5 | gating | 9 | look-fix | 4.9 h | a test that is not the game's: its end was refused for a failing test of the harness or of another game | - Lane tree clean at b7bf2483c; no process left running. |
+| T7 | running | 10 | following | 4.9 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -45,11 +47,6 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F6 | pending | 1 | first |  | needs F4, F5 |  |
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
-
-## Measures running
-
-- T5's gate's measures (round 9) (process 44348, since 2026-12-15T05:13:54.875Z; its log jobs/T5/r9/gate/8a51f6ef379f.log)
-  job:T5: 8 of 8 chunks done (3 from the cache); finished
 
 ## Measured gates and open tuning carried
 
