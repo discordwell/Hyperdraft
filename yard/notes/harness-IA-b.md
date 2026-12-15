@@ -276,3 +276,47 @@ Set aside:
   (`screen.text-size`, plant `screen.text-tiny`), a content band (`content.card-words`, plant
   `content.card-words-long`), a judge-style check (`words.cold-read`, the trusted readers' answers, plant
   `words.cold-read-owner-line`). Carried by the runner (A's run/state.ts): shown on the merged tree.
+
+## A playable game stays playable (LN386)
+
+Data shape (run/play-copy.ts): beside a stop's copy (`stops/<n>/copy.json`, made at a stage's end, as before) a run
+keeps `KeptCopy` records, `runs/<game>/copies/<commit12>.json`: `{ game, made: "registered" | "kept", from (the ref
+named, or what sent the game back), commit, committed (the commit's date), built, folder, bytes, imports }`, the build
+at `<git common dir>/yard/play/<game>/kept-<commit12>/`. `Playable` is either kind; `newestPlayable(runDir)` is the
+one built last.
+
+- The newest playable copy is kept until a newer one is made, and `pnpm yard play --game <id>` serves it without reading
+  the trunk's manifest, so it serves while a rework has taken the client off the trunk. It says which build and how old
+  (`the copy registered from beast-v0.5 (dc11ed96e907), of 2026-12-12, 3 days old`).
+- `playNowLine(dir, repo, game, now)` names it first on STATUS.md, with which build, how old, and whether the trunk
+  holds a client now; a copy recorded and not on this machine says how to build it again.
+- `pnpm yard play --game <id> --register <commit or tag>` builds that commit in a scratch checkout beside the game's
+  lanes (`<lanes' folder>/<game>/scratch/play/<commit12>`: never a lane, never the trunk's checkout; sparse as a
+  graphics lane, with what its client draws from and imports; installed from its lockfile), runs the commit's own
+  `yard play --copy`, keeps the copy as the newest, removes the scratch checkout (its folder, then `git worktree
+  prune`: the runner's git refuses `worktree remove --force`) and serves it. Named again, it builds nothing and is the
+  newest again.
+- `keepPlayable({ repo, game, runDir, why, now })`, which the runner and `yard back` call before a send-back that will
+  remove or rebuild the client: the newest copy when one is on this machine; else, when the trunk's head holds a
+  client, a copy of it kept (`made: "kept"`); else nothing, and it says the trunk holds no client.
+- The stop page check reads a recorded copy whatever the trunk holds (it said "no client yet: the stop plays the text
+  game" for a stop whose copy was recorded once the trunk lost its client).
+
+Reproduced first (test/stage/ia-play.test.ts, the first case): a game played on a screen at a tag, whose trunk then
+lost its client, with nothing keeping the build, says "Play now: the text game". That is the Beast's case: its v0.5
+was never a stop's copy (its slice never ended), so a stop's copy kept by today's code would not have helped; today's
+line already names a stop's copy that exists. After: the tag registered, the line names it, `yard play` serves it.
+
+### The Beast's v0.5, as commands (for the commands file)
+
+```bash
+# From the trunk's yard/, once yard-ia-b is merged there. Builds the tag beast-v0.5 (dc11ed96e) in a scratch checkout
+# beside beast's lanes (its packages installed from its lockfile, a few minutes on a loaded machine), keeps it as beast's
+# newest playable copy (runs/beast/copies/dc11ed96e907.json, committed with the run's next record) and serves it: the
+# line prints the address and `kill <pid>`.
+pnpm yard play --game beast --register beast-v0.5
+# From then on, the owner or any session: the newest playable copy (v0.5 until T7's end builds stop 1's copy).
+pnpm yard play --game beast
+# The hand-built worktree can then go: stop the server the session started from it (by its own pid), then
+git worktree remove ../../yard-beast-v05
+```
