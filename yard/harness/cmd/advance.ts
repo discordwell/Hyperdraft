@@ -59,7 +59,7 @@ import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Verdict } from "../checks/types.ts";
-import { openHarness } from "../checks/registry.ts";
+import { holdsStage, openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, logTail, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
@@ -112,7 +112,7 @@ import {
   standingOf,
   writeState,
 } from "../run/state.ts";
-import { type VerdictFile, advisoryListsOf, holdsStageOf } from "../run/verdict.ts";
+import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
@@ -120,7 +120,7 @@ import { backLine, carriedLines, carryOlderRound, fileCarried } from "../run/car
 import { keepPlayable } from "../run/keep.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
 import { asking, measuredLines, recordRead } from "../run/measured.ts";
-import { hasClient, latestCopy, newestCopyStop, readCopy } from "../run/play-copy.ts";
+import { playNowLine } from "../run/play-copy.ts";
 import { type ContractParts, contractChanges } from "../jobs/contract.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
@@ -803,19 +803,6 @@ function measuredPart(s: RunState): string[] {
 }
 
 /**
- * Whether the game can be played now, and how (LN382): the copy a stage's end last built, or the trunk's client built by
- * the play command, or the text game before the game has a client. STATUS.md says it in its first lines.
- */
-export function playNowLine(dir: string, repo: string, game: string): string {
-  const copy = latestCopy(dir);
-  const newest = newestCopyStop(dir);
-  const c = newest === null ? copy : (readCopy(dir, newest) ?? copy);
-  if (c !== null) return `Play now: \`pnpm yard play --game ${game}\` serves the copy ${c.stage}'s end built at ${c.commit.slice(0, 12)} (${c.built}); \`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands.`;
-  if (hasClient(repo, game)) return `Play now: \`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands; no stage has left a copy yet.`;
-  return `Play now: the text game, \`pnpm yard play --game ${game} --text\`; the screen comes with the slice (T7).`;
-}
-
-/**
  * A stage's row's word on what it passed with and what the runner did not send back (LN384, LN385): each step back it
  * carried, still open, and the checks it carried; and a result it still owes, while a round at work follows a change.
  */
@@ -1160,7 +1147,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   commit(merges);
   // A ready stage that cannot start in its lane launches nothing: the run waits, and the lines say on what.
   const standing = launches.length === 0 && standingOf(s) === "launches printed" ? "waiting" : standingOf(s);
-  writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o), playNowLine(dir, o.repo, o.game));
+  writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o), playNowLine(dir, o.repo, o.game, o.now));
   const owed = s.stages[LAST]!.status === "gating" ? owedRows(dir, journal) : [];
   for (const n of [1, 2, 3] as const) {
     const stop = s.stops[`${n}`];
@@ -1439,7 +1426,7 @@ async function gateOwners(o: AdvanceOptions, s: RunState, id: StageId): Promise<
   const registry = (await openHarness(o.harness)).registry;
   const holdsOf = (check: string, v?: Verdict): boolean | undefined => {
     const c = registry.checks.get(check);
-    return c === undefined ? undefined : holdsStageOf(c, v);
+    return c === undefined ? undefined : v === undefined ? c.holds.stage : holdsStage(c, v);
   };
   const measured = measuresFor(checksAt(id)).length > 0 ? { measured: { ownerOf: (check: string) => tuningOwner(id, check, checksAt, done) } } : {};
   return { ...measured, ownerOf: (check: string) => checkOwner(id, check, checksAt, done), holdsOf };

@@ -6511,9 +6511,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: T5's players, T7's lookers, A3's fixer and A6's mid-check read their stage's result against it, row by row",
-      "told": "A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it."
+      "kind": "default",
+      "path": "harness/checks/registry.ts",
+      "example": "every check states whether its failure holds a stage, read from the registry, and a holding one names the clause of LN385 it falls under (12 of 114 hold); a failure that holds opens fix rounds as before, every other gets one fix round and is carried to the stage that owns it (harness/test/ia-holds.test.ts, harness/test/ia-rounds.test.ts)"
     },
     "proposed": []
   },
@@ -6526,9 +6526,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
-      "told": "A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it."
+      "kind": "default",
+      "path": "harness/run/play-copy.ts",
+      "example": "a game's newest playable copy (a stop's, one registered from a commit or a tag, one kept before a send-back) is served by pnpm yard play and named first on STATUS.md with which build it is and how old, whatever the trunk holds (harness/test/stage/ia-play.test.ts)"
     },
     "proposed": []
   }
