@@ -20,7 +20,7 @@
  * the log beside it from 1024 px wide.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CardData, GameState, PlayerData } from '../types';
 import type { GameModule } from './types';
 import type { DeckStats } from '../types/deckbuilder';
@@ -348,7 +348,7 @@ function FloorRow({
   onClickTrader?: (card: CardData) => void;
   onClickOther?: (card: CardData) => void;
   bindFace: (card: CardData) => FaceHandlers;
-  abilityControls: (card: CardData) => React.ReactNode;
+  abilityControls: (card: CardData) => ReactNode;
   onPlayDroppedCard?: (cardId: string) => void;
 }) {
   // The hook is called on both rows (rules of hooks); only yours is a drop target.
@@ -447,7 +447,7 @@ export interface FinanceGameBoardProps {
   onPlayResponse?: (cardId: string, targetStackCardId: string) => void;
   onPassResponse?: () => void;
   /** Drawn at the end of the banner's row: the view's connection dot and settings. */
-  toolbar?: React.ReactNode;
+  toolbar?: ReactNode;
 }
 
 /** An ability waiting for its target: the next click on a fitting card (or seat) sends it. */
@@ -503,7 +503,12 @@ export function FinanceGameBoard({
     && (inTradingSession || currentPhase === 'SETTLEMENT');
 
   // ---- An ability looking for its target ----
-  const [targeting, setTargeting] = useState<Targeting | null>(null);
+  // A target is chosen only while the person decides; anything else the game asks drops it.
+  const [chosenAbility, setTargeting] = useState<Targeting | null>(null);
+  const targeting = myDecision ? chosenAbility : null;
+  useEffect(() => {
+    if (!myDecision) setTargeting(null);
+  }, [myDecision]);
   useEffect(() => {
     if (!targeting) return;
     const onKey = (e: KeyboardEvent) => {
@@ -512,7 +517,6 @@ export function FinanceGameBoard({
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [targeting]);
-  if (targeting && !myDecision) setTargeting(null);
   const targetsTraders = !!targeting && /trader/.test(targeting.kind);
   const targetable = useMemo(
     () => new Set(targetsTraders ? [...myTraders, ...oppTraders].map((c) => c.id) : []),
