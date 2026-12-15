@@ -85,9 +85,9 @@ def test_random_legal_games_play_to_the_end_and_every_listed_action_is_taken(dec
 # Refusals change nothing
 # ---------------------------------------------------------------------------
 
-def _played_to(seed, deck_a, deck_b, kind, most=4000, turn=0):
+def _reach(seed, deck_a, deck_b, kind, most=4000, turn=0):
     """A seeded game played by the first land or cast (else the first action) until a decision
-    of ``kind`` on ``turn`` or later."""
+    of ``kind`` on ``turn`` or later; None if the game reaches none."""
     game = deal(seed, deck_a, deck_b)
     PORT.start(game)
     for _ in range(most):
@@ -99,7 +99,14 @@ def _played_to(seed, deck_a, deck_b, kind, most=4000, turn=0):
         legal = PORT.legal(game, d)
         pick = next((a for a in legal if a.kind in ("land", "cast")), legal[-1] if d.kind == "attack" else legal[0])
         assert PORT.apply(game, pick).ok
-    pytest.skip(f"no {kind} decision reached")
+    return None
+
+
+def _played_to(seed, deck_a, deck_b, kind, most=4000, turn=0):
+    reached = _reach(seed, deck_a, deck_b, kind, most, turn)
+    if reached is None:
+        pytest.skip(f"no {kind} decision reached")
+    return reached
 
 
 def _digest(game):
@@ -132,8 +139,14 @@ def test_an_attacker_that_cannot_attack_is_refused_and_changes_nothing():
 
 
 def test_a_block_combat_refuses_is_refused_with_its_reason_and_changes_nothing():
+    # A seed whose game reaches no block decision is passed over, not a reason to skip: the
+    # games move whenever a served card's cast changes (MTG-20 moved seed 21's), and a skip
+    # here checked nothing.
     for seed in range(20, 60):
-        game, d = _played_to(seed, "mono_red_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck", "block")
+        reached = _reach(seed, "mono_red_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck", "block")
+        if reached is None:
+            continue
+        game, d = reached
         cm = game.combat_manager
         attackers = [a.attacker_id for a in cm.combat_state.attackers]
         blockers = cm._get_legal_blockers(d.seat)
@@ -142,7 +155,7 @@ def test_a_block_combat_refuses_is_refused_with_its_reason_and_changes_nothing()
         if refusals:
             break
     else:
-        pytest.skip("no refused block found")
+        pytest.fail("no game of seeds 20-59 reaches a block that combat refuses")
     before = _digest(game)
     blocker, attacker, reason = refusals[0]
     result = PORT.apply(game, Action(f"block:{blocker}>{attacker}", "", "block"))
