@@ -433,3 +433,4 @@
 {"at":"2026-12-15T04:32:46.024Z","key":"orphan|T7|r1","event":"stale","stage":"T7","round":1,"run":"wf_5064ef57-6f1","what":"it was running: its result will not be read; what its round left in its lane stays on its branch as round 1's, and round 2 starts from it"}
 {"at":"2026-12-15T04:32:46.024Z","key":"round|T7|r2","event":"round","stage":"T7","round":2,"role":"rerun","why":"reopened: T5 stepped back to T3"}
 {"at":"2026-12-15T04:32:46.024Z","key":"stale|reopened: T5 stepped back to T3|T4,T5,T7|2026-12-15T04:32:46.024Z","event":"stale","stages":["T4","T5","T7"],"why":"reopened: T5 stepped back to T3"}
+{"at":"2026-12-15T04:34:14.074Z","key":"started|T3|r3|p0|wf_d8e72c50-98b","event":"started","stage":"T3","round":3,"part":0,"work":"several","run":"wf_d8e72c50-98b"}

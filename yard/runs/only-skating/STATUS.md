@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: the text game, `pnpm yard play --game only-skating --text`; the screen comes with the slice (T7).
 
@@ -17,7 +17,7 @@ Lanes: gameplay held by T3, graphics held by T7, words free, harness not made ye
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | ready | 3 | step-back |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
+| T3 | running | 3 | step-back |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | pending | 2 | rerun |  | needs T3 | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | pending | 4 | rerun |  | needs T4 | - Report written: run/results/T5/r3/p0/looker-screen.md (11 findings S1..S11). Lane clean at 75273ad |
 | T7 | pending | 2 | rerun |  | needs T4 | - Report written: run/results/T7/r1/p0/verifier.md. M22 counted as a real gap (page obs vs newest le |
