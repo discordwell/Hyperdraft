@@ -43,6 +43,11 @@ pnpm yard advance --game only-skating
 # The v0.5 the owner played (the tag beast-v0.5, commit dc11ed96e) is registered as a playable copy, built in a
 # scratch checkout outside every lane (builder B's command), so `pnpm yard play --game beast` serves it now:
 pnpm yard play --game beast --register beast-v0.5
+# From then on, the owner or any session plays the newest playable copy (v0.5 until T7's end builds stop 1's copy); the
+# line prints the address and how to stop the server:
+pnpm yard play --game beast
+# The hand-built worktree of v0.5 can then go: stop the server this session started from it (by its own pid), then
+#   git worktree remove ../../yard-beast-v05
 pnpm yard advance --game beast
 
 # ---- last-train ---------------------------------------------------------------------------------------------------
