@@ -22,12 +22,13 @@ from __future__ import annotations
 
 import gc
 import os
-import pickle
 import statistics
 import time
 from contextlib import contextmanager
 from copy import deepcopy
 from typing import Callable, Iterator, NamedTuple
+
+import cloudpickle
 
 REFERENCE_CALIBRATION_MS = 4.76
 """``calibration()``'s CPU time on the reference machine, in ms: PROVISIONAL."""
@@ -49,29 +50,43 @@ class _Card:
         self.parent = parent
 
 
-def _graph(n: int = 400) -> dict:
+def _effects(i: int) -> tuple:
+    """A card's two interceptor-like closures, which a cloudpickle round trip carries by value as a fork does."""
+    name = f"c{i}"
+
+    def effect(event: dict, state: object) -> list:
+        if event.get("type") == name and state:
+            return [{"type": "life", "amount": i, "source": name}]
+        return []
+
+    def applies(event: dict, state: object) -> bool:
+        return event.get("source") == name and i % 2 == 0
+
+    return effect, applies
+
+
+def _graph(n: int = 400, closures: int = 60) -> dict:
     cards: list[_Card] = []
     for i in range(n):
         cards.append(_Card(i, cards[i // 2] if cards else None))
     return {"cards": cards, "log": [(i, f"line {i}", {"amount": i}) for i in range(n)],
-            "zones": {z: [c.id for c in cards if c.zone == z] for z in ("library", "hand", "battlefield", "graveyard")}}
+            "zones": {z: [c.id for c in cards if c.zone == z] for z in ("library", "hand", "battlefield", "graveyard")},
+            "interceptors": [_effects(i) for i in range(closures)]}
 
 
 _GRAPH = _graph()
 
 
 def calibration() -> None:
-    """The fixed workload: a deep copy and a pickle round trip of 400 small card-like objects and their lists,
-    the kind of work a fork and a deep copy of a game do. Changing it changes ``REFERENCE_CALIBRATION_MS``.
-
-    It reads the machine, not the process: the collector is paused while it runs (a collection's cost grows with
-    whatever else the process holds), and its graph has no cycle, so every copy is freed when it ends and leaves
-    the work after it nothing to collect."""
+    """The fixed workload: a cloudpickle round trip, as a fork is, of 400 small card-like objects, their lists and
+    60 pairs of closures. It reads the machine, not the process: the collector is paused while it runs (a
+    collection's cost grows with whatever else the process holds), and its graph has no cycle, so every copy is
+    freed when it ends and leaves the work after it nothing to collect. Changing it, or the pinned cloudpickle or
+    Python, changes ``REFERENCE_CALIBRATION_MS``."""
     was_enabled = gc.isenabled()
     gc.disable()
     try:
-        deepcopy(_GRAPH)
-        pickle.loads(pickle.dumps(_GRAPH, protocol=5))
+        cloudpickle.loads(cloudpickle.dumps(_GRAPH, protocol=5))
     finally:
         if was_enabled:
             gc.enable()
@@ -121,34 +136,31 @@ class Meter:
 
 
 class ForkCost(NamedTuple):
-    """A fork's best wall time and a deep copy's, taken in turn so load slows both alike; the fork's best CPU
-    time here; and its CPU time on the reference machine. All in ms."""
-    fork_ms: float
-    deep_copy_ms: float
+    """A fork's best CPU time here and a deep copy's, the fork's cost per deep copy (the median of the
+    repetitions' ratios) and the fork's CPU time on the reference machine. Times in ms."""
     fork_cpu_ms: float
+    deep_copy_cpu_ms: float
+    fork_per_deep_copy: float
     fork_reference_ms: float
 
 
 def fork_cost(game, n: int = 7) -> ForkCost:
-    """``n`` repetitions, each a calibration, a fork of ``game`` and a deep copy of it."""
+    """``n`` repetitions, each a calibration, a fork of ``game`` and a deep copy of it, in CPU time: wall time
+    would count the time the machine gives other work."""
     from src.ai.core.fork import fork
 
-    walls, copies, pairs = [], [], []
+    cals, forks, copies = [], [], []
     for _ in range(n):
-        cal = cpu_ms(calibration)
-        t, c = time.perf_counter(), time.thread_time()
-        fork(game)
-        pairs.append((cal, (time.thread_time() - c) * 1000))
-        walls.append((time.perf_counter() - t) * 1000)
-        t = time.perf_counter()
-        deepcopy(game)
-        copies.append((time.perf_counter() - t) * 1000)
-    return ForkCost(min(walls), min(copies), min(w for _, w in pairs), at_reference(pairs))
+        cals.append(cpu_ms(calibration))
+        forks.append(cpu_ms(lambda: fork(game)))
+        copies.append(cpu_ms(lambda: deepcopy(game)))
+    return ForkCost(min(forks), min(copies), statistics.median(f / c for f, c in zip(forks, copies)),
+                    at_reference(list(zip(cals, forks))))
 
 
 def assert_fork_is_cheap(cost: ForkCost) -> None:
     """No slower than a deep copy of the same game, and within PLAN §5's 15 ms of CPU on the reference machine."""
-    assert cost.fork_ms <= cost.deep_copy_ms, cost
+    assert cost.fork_per_deep_copy <= 1, cost
     assert cost.fork_reference_ms <= FORK_LIMIT_MS, cost
 
 

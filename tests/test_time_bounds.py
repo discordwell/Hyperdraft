@@ -14,7 +14,7 @@ import pytest
 
 from tests import time_bounds as T
 
-CAL, WORK = 2.0, 6.0  # ms of CPU at full speed for the calibration and for the work
+CAL, WORK = 2.0, 4.0  # ms of CPU at full speed for the calibration and for the work
 AT_REFERENCE = WORK * T.REFERENCE_CALIBRATION_MS / CAL
 
 
@@ -82,8 +82,9 @@ def test_a_fork_reading_at_either_speed_is_the_same(thread, monkeypatch):
         thread.slow = slow
         costs.append(T.fork_cost(object()))
     assert [c.fork_reference_ms for c in costs] == pytest.approx([AT_REFERENCE] * 2)
+    assert [c.fork_per_deep_copy for c in costs] == pytest.approx([1 / 1.5] * 2)
     assert [c.fork_cpu_ms for c in costs] == pytest.approx([WORK, 1.9 * WORK])
-    T.assert_fork_is_cheap(costs[0]._replace(fork_ms=1.0, deep_copy_ms=1.5))
+    T.assert_fork_is_cheap(costs[1])
 
 
 def test_the_calibration_leaves_the_collector_as_it_found_it_and_nothing_to_collect():

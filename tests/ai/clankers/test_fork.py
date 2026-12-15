@@ -105,7 +105,7 @@ def test_fork_round_trip_time_at_turns_4_8_and_12():
         worlds[turn] = statistics.median(dealt)
     load = os.getloadavg()[0]
     for turn, cost in times.items():
-        print(f"\nclankers turn {turn}: fork, deep copy, fork CPU here and on the reference machine "
-              f"{tuple(round(ms, 3) for ms in cost)} ms; fork_for_seat (fork and redeal) median {worlds[turn]:.3f} ms "
+        print(f"\nclankers turn {turn}: fork and deep copy CPU ms, fork per deep copy, fork CPU ms on the reference "
+              f"machine {tuple(round(x, 3) for x in cost)}; fork_for_seat (fork and redeal) median {worlds[turn]:.3f} ms "
               f"CPU; load average {load:.1f}")
     assert_fork_is_cheap(times[8])

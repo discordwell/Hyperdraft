@@ -227,8 +227,8 @@ def test_costs_are_recorded_at_turns_4_8_and_12(played):
         game = deal(seed, "jeskai_control_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck")
         PORT.start(game)
         play_until(game, bots_for(game, seed), at_turn(12), timing=timing)
-    lines = [f"turn {t}: fork {c.fork_ms:.2f} ms wall (deep copy {c.deep_copy_ms:.2f}), {c.fork_cpu_ms:.2f} ms CPU "
-             f"({c.fork_reference_ms:.2f} on the reference machine)" for t, c in sorted(costs.items())]
+    lines = [f"turn {t}: fork {c.fork_cpu_ms:.2f} ms CPU (deep copy {c.deep_copy_cpu_ms:.2f}), "
+             f"{c.fork_reference_ms:.2f} ms on the reference machine" for t, c in sorted(costs.items())]
     for name, times in timing.items():
         ordered = sorted(times)
         lines.append(f"{name}: p50 {statistics.median(ordered):.3f} ms, p95 {ordered[int(0.95 * (len(ordered) - 1))]:.3f} ms "
@@ -263,6 +263,6 @@ def test_a_fork_of_the_core_fixture_at_turn_8_is_cheap():
     for turn in TIMED_TURNS:
         assert play_until(game, bots_for(game, SEED), at_turn(turn)) is not None, f"the game ended before turn {turn}"
         costs[turn] = fork_cost(game)
-    print("\nMTG port fork, core fixture decks, load average %s; fork, deep copy, fork CPU here and fork CPU on the "
-          "reference machine, ms: %s" % (os.getloadavg(), {t: tuple(round(ms, 2) for ms in c) for t, c in costs.items()}))
+    print("\nMTG port fork, core fixture decks, load average %s; fork and deep copy CPU ms, fork per deep copy, fork "
+          "CPU ms on the reference machine: %s" % (os.getloadavg(), {t: tuple(round(x, 2) for x in c) for t, c in costs.items()}))
     assert_fork_is_cheap(costs[8])

@@ -607,8 +607,8 @@ def test_fork_is_independent_and_cheap():
         _play_until(copy, random.Random(turn), lambda g_, d: g_.state.turn_number >= start_turn + 2)
         assert scp_digest(g) == original
         assert scp_digest(copy) != original
-    print("\nSCP fork, deep copy, fork CPU here and fork CPU on the reference machine, ms:",
-          {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
+    print("\nSCP fork and deep copy CPU ms, fork per deep copy, fork CPU ms on the reference machine:",
+          {t: tuple(round(x, 2) for x in cost) for t, cost in times.items()})
     assert_fork_is_cheap(times[8])
 
 

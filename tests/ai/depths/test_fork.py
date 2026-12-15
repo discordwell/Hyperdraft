@@ -107,8 +107,8 @@ def test_a_fork_at_a_defence_or_a_discard_plays_on_and_leaves_the_original(kind)
 
 def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     _game, times, at_8 = played
-    print("\nDepths fork round trip, deep copy, fork CPU here and fork CPU on the reference machine, ms:",
-          {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
+    print("\nDepths fork and deep copy CPU ms, fork per deep copy, fork CPU ms on the reference machine:",
+          {t: tuple(round(x, 2) for x in cost) for t, cost in times.items()})
     assert sorted(times) == list(TIMED_TURNS)
     assert times[8].fork_reference_ms <= FORK_LIMIT_MS, times[8]
     # The deep copy timed beside it is no correct copy: its card closures hold the original's objects.

@@ -71,8 +71,8 @@ def test_stepping_a_fork_two_turns_leaves_the_original(played):
 
 def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     _g, times, _at_8, _bots = played
-    print("\nSCP fork round trip, deep copy, fork CPU here and fork CPU on the reference machine, ms:",
-          {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
+    print("\nSCP fork and deep copy CPU ms, fork per deep copy, fork CPU ms on the reference machine:",
+          {t: tuple(round(x, 2) for x in cost) for t, cost in times.items()})
     assert sorted(times) == list(TIMED_TURNS)
     assert_fork_is_cheap(times[8])
 
