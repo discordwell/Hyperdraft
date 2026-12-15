@@ -42,3 +42,31 @@ did not this morning:
 ## What the session runs at the merge
 
 `yard/notes/harness-IA.commands.sh`, block by block, from the trunk's yard/ once yard-ia-a is merged.
+
+## The live runs, read on scratch copies of their run folders (2026-12-15, the trunk at fefa12514)
+
+Each folder copied to the second machine (its lab and jobs left out), the commands file's withdraw run there with no
+lanes, and the gate read again by the runner's own `afterGate` on the stage's last verdict file and result (the
+measures standing, as the lane's next gate reads them; a scratch tool outside every checkout).
+
+- only-skating. `pnpm yard withdraw --game only-skating --from T5 --why ...` (dry, then real, then again: "Already
+  withdrawn"): T3 round 3 (running) back to round 2 (done); T4 round 2 back to round 1 (done); T5 round 4 back to round
+  3 at its gate, wf_ce63b729-e72 its own again; T7 round 2 back to round 1 running, wf_5064ef57-6f1 its own again; T3
+  round 3 set aside (its workflow wf_d8e72c50-98b is the session's to stop: already stopped). T5's gate read again:
+  the ask to go back to T3 is carried (T7 had run): a late note at A1 and the first ask on stop 1's page, with
+  `pnpm yard back --game only-skating --to T3 --note <your row>`; fights.every-fight-ends fails on a soft lock (The Pay
+  Wagon, seed 1000087), which holds, so T5 opens round 4, a fix round; players.wins-through goes to A3 and the band
+  content.counts-explained to A6 as late notes, at once. Next: T5 round 4 launches in the gameplay lane; T7 round 1's
+  workflow is awaited and read when it returns.
+- beast. No step back of the runner's to withdraw (T5 round 9 was passed by regate). T7 round 10 (wf_6e148294-f21,
+  following) is awaited. Read on its last verdict file (round 9's), its gate would pass round 10 with art.screens
+  carried, end the owner's send-back of LN170 to LN187, and make T8, stop 1's page, ready. v0.5: `pnpm yard play --game
+  beast --register beast-v0.5` (the tag's client and its own `yard play --copy` exist at dc11ed96e; not built here,
+  since the second machine holds no lanes).
+- last-train. Nothing to withdraw. T5 round 2 (a fix round) is past its first reading: read on its last verdict file,
+  players.wins-through goes to A3 and its three bands to A6, and T5 passes. T7 round 1 (wf_14c63637-552) has no verdict
+  yet: its first reading gets one look-fix round for what does not hold.
+- delve. Nothing to withdraw. A3 round 1 has no verdict yet: its first reading gets one critics-revision round for what
+  does not hold, then carries and passes.
+
+What a live game must change to use this unit: nothing in its own files. Each run takes the new rules at its next gate.
