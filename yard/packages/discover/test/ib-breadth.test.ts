@@ -40,7 +40,7 @@ class PlantPool {
   readonly cache = new Map<string, CensusChunk>();
   readonly played: string[] = [];
   stopAfter = Infinity;
-  constructor(readonly ms = 100_000) {}
+  readonly ms = 100_000;
   private key = (input: unknown): string => JSON.stringify(input);
   isCached(_kind: string, input: unknown): boolean {
     return this.cache.has(this.key(input));

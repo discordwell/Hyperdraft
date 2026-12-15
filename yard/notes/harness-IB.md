@@ -33,3 +33,18 @@ Progress log; the report is the last section once the unit ends.
 On the scaffold with a stop after k chunks, the census as it stands has played the first arms whole (base, dead, the
 first card) and no other arm at all, and the cache holds nothing for the rest; no result is written, since the bin
 writes only at the end. Started again with the salt's engine part changed, every chunk is a miss.
+
+## 2026-12-15: step 1 read, steps 2 built
+
+- Step 1 at f5006fdb2 (the code before the unit), the scaffold census stopped after four chunks: it had played
+  `strongest:base`'s four chunks and no other arm's. The theory held; no result is written before the end.
+- Step 2 (src/breadth.ts): `sampleArms` plays every arm's first pass (`measure.first-pass`, 10 runs), then widens the
+  arms whose reading straddles its line (twice the runs a pass, up to the full sample), references first, and writes the
+  result whole after every pass (bin/census.ts `write`, files moved into place whole). `MeasureBudget` keeps what a
+  measure spent beside its cache (`budget.json`) under a key of everything its chunks rest on. The judgement
+  (census-read.ts `judgeCensus`) reads the same intervals: a card is a dud only below the line in its pay, every route
+  deck that holds it and its grown deck; one not settled is `open`, listed (`CensusJudged.open`) and faulted nowhere.
+  Growth: `judgeGrowth.fails` only when every drafter is settled at or below taking none; `open` lists the rest.
+- Plants (test/ib-breadth.test.ts, a pool that plays no game): dud a dud from pass 2; strong card one chunk; card at
+  the line open at the budget's end, 20 or 40 runs, faulted nowhere; every pass's result parses and judges the same;
+  a stop after 7 chunks and a new start play 20 chunks on a budget of 20, the ledger 2,000 s, not 2,700.
