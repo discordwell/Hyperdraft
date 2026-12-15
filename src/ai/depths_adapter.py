@@ -433,13 +433,15 @@ class DepthsAIAdapter:
 
     :param difficulty: ``"easy"`` or ``"medium"``; ``"hard"`` and anything
         else play medium
-    :param rng: optional ``random.Random`` for deterministic tests
+    :param rng: the ``random.Random`` easy draws its choices from; with none,
+        ``random.Random(0)``, a fixed stream, so a seeded game replays. Medium
+        never draws on it.
     """
 
     def __init__(self, difficulty: str = "medium", rng: Optional[random.Random] = None):
         # Hard has no policy of its own until DEP-10's bot: it plays medium.
         self.difficulty = "easy" if (difficulty or "").lower() == "easy" else "medium"
-        self.rng = rng or random.Random()
+        self.rng = rng if rng is not None else random.Random(0)
         # Calls per main phase, keyed by (player_id, turn_number, phase): the
         # turn manager calls the adapter once per action, and a phase ends
         # after MAX_ACTIONS_PER_PHASE, so a cheap repeatable ability cannot
@@ -1132,8 +1134,8 @@ class DepthsAIAdapter:
 
             if not scored:
                 continue
-            scored.sort(reverse=True)
-            best_score, best_tid = scored[0]
+            # Equal scores keep board order (``legal_targets_for``'s), never id order.
+            best_score, best_tid = max(scored, key=lambda pair: pair[0])
             if best_score <= 0:
                 continue
             band = vessel.state.depth_band or DepthBand.SURFACE

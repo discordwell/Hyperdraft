@@ -38,7 +38,7 @@ from .types import (
     ZoneType,
     new_id,
 )
-from .queries import get_power, has_ability
+from .queries import get_power, has_ability, interceptor_is_live
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +148,51 @@ def detection_cost(vessel: GameObject, state: GameState) -> int:
     return cost + detection_cost_raise(state, vessel.controller)
 
 
+CANT_BE_DETECTED = "Can't be detected"
+
+
+def detection_refusal(vessel: GameObject, state: GameState) -> Optional[str]:
+    """Why ``vessel`` cannot be detected now, or None.
+
+    It cannot when a live PREVENT interceptor's filter takes the
+    ``DEPTHS_DETECT`` combat would emit for it (``depths.detect_event``, the
+    defender being the other seat). Only filters are read: no handler runs and
+    nothing is emitted, since a PREVENT handler may change state. This rests on
+    one rule that holds for every card today: a PREVENT interceptor that takes a
+    ``DEPTHS_DETECT`` prevents it. Iron Discipline is the one such card (your
+    Vessels at DEEP cannot be detected).
+    """
+    if vessel is None:
+        return None
+    defender = next((pid for pid in state.players if pid != vessel.controller), None)
+    probe = _detection_probe(vessel.id, defender, detection_cost(vessel, state))
+    for interceptor in state.interceptors.values():
+        if (interceptor.priority == InterceptorPriority.PREVENT
+                and interceptor_is_live(interceptor, state)
+                and interceptor.filter(probe, state)):
+            return CANT_BE_DETECTED
+    return None
+
+
+_DETECTION_PROBE_ID = "depths-detection-probe"
+
+
+def _detection_probe(vessel_id: str, defender: Optional[str], cost: int) -> Event:
+    """The event ``resolve_detection`` emits to detect ``vessel_id``
+    (``detect_event(vessel_id, vessel_id, defender, defender=defender,
+    cost_paid=cost)``), built with a fixed id: an ``Event`` built with no id
+    draws one from ``uuid4``, and one more draw in a seeded game moves every
+    later id. ``tests/test_depths_actions.py`` holds the two equal."""
+    return Event(
+        type=EventType.DEPTHS_DETECT,
+        payload={"object_id": vessel_id, "attacker_id": vessel_id, "until": "end_of_turn",
+                 "defender": defender, "cost_paid": cost},
+        source=vessel_id,
+        controller=defender,
+        id=_DETECTION_PROBE_ID,
+    )
+
+
 def mark_detected(
     vessel: GameObject,
     state: GameState,
@@ -208,56 +253,129 @@ def legal_targets_for(vessel: GameObject, state: GameState) -> list[str]:
     return targets
 
 
-def can_intercept(
+# Why an attack or an interception is refused, in a player's words (at most five).
+NO_SUCH_VESSEL = "No such Vessel"
+NOT_IN_PLAY = "Not in play"
+NOT_A_VESSEL = "Not a Vessel"
+NOT_YOUR_VESSEL = "Not your Vessel"
+FLAGSHIP_DOES_NOT_ATTACK = "The Flagship does not attack"
+FLAGSHIP_DOES_NOT_INTERCEPT = "The Flagship does not intercept"
+TAPPED = "Tapped"
+DEPLOYED_THIS_TURN = "Deployed this turn"
+DEFENDER_CANT_ATTACK = "Defender: can't attack"
+NO_BAND = "Has no band"
+NO_SUCH_BAND = "No such band"
+FIRES_FROM_DEEPER = "Can't fire from deeper"
+NO_SUCH_TARGET = "No such target"
+OWN_VESSEL = "Your own Vessel"
+TARGET_NOT_A_VESSEL = "Target is not a Vessel"
+TARGET_HAS_NO_BAND = "Target has no band"
+INTERCEPTS_ONCE = "Intercepts once"
+NOT_DETECTED = "Not detected"
+OUT_OF_RANGE = "Out of range"
+
+
+def attack_refusal(state: GameState, spec: AttackerSpec) -> Optional[str]:
+    """Why ``spec`` is not a legal attack now, or None.
+
+    The attacker is a Vessel in play that the attacking seat
+    (``state.active_player``; with none set, no Vessel attacks) controls, not
+    the Flagship, untapped, not deployed this turn (haste exempt), without
+    Defender, firing from its own band or a shallower one, at an opposing
+    Vessel in play at a band.
+    """
+    attacker = state.objects.get(spec.vessel_id)
+    if attacker is None:
+        return NO_SUCH_VESSEL
+    if attacker.zone != ZoneType.BATTLEFIELD:
+        return NOT_IN_PLAY
+    if not is_vessel(attacker):
+        return NOT_A_VESSEL
+    if attacker.controller != state.active_player:
+        return NOT_YOUR_VESSEL
+    if "Flagship" in attacker.characteristics.subtypes:
+        return FLAGSHIP_DOES_NOT_ATTACK
+    if attacker.state.tapped:
+        return TAPPED
+    if attacker.state.summoning_sickness and not has_ability(attacker, "haste", state):
+        return DEPLOYED_THIS_TURN
+    if has_ability(attacker, "defender", state):
+        return DEFENDER_CANT_ATTACK
+
+    # A Vessel can fire from shallower than where it sits, never from deeper.
+    own_band = _vessel_depth(attacker)
+    if own_band is None:
+        return NO_BAND
+    firing = getattr(spec.firing_depth_band, "value", None)
+    if not isinstance(firing, int):
+        return NO_SUCH_BAND
+    if firing > int(own_band.value):
+        return FIRES_FROM_DEEPER
+
+    target = state.objects.get(spec.target_id)
+    if target is None:
+        return NO_SUCH_TARGET
+    if target.controller == attacker.controller:
+        return OWN_VESSEL
+    if not is_vessel(target):
+        return TARGET_NOT_A_VESSEL
+    if _vessel_depth(target) is None:
+        return TARGET_HAS_NO_BAND
+    return None
+
+
+def intercept_refusal(
     interceptor: GameObject,
     attacker_spec: AttackerSpec,
     state: GameState,
-) -> bool:
-    """Validation predicate for an interceptor declaration.
+) -> Optional[str]:
+    """Why ``interceptor`` cannot intercept ``attacker_spec``'s attacker now, or None.
 
-    Rules:
-        * attacker must be currently detected
-        * the Flagship never intercepts
-        * a Vessel that "can intercept once" (``depths_intercept_once`` on
-          its card, Decoy Buoy's Decoy) never intercepts again
-        * interceptor must be untapped, not summoning sick (haste exempt)
-        * interceptor depth must be within max-range of the attacker's TARGET
-          depth (not firing depth — interceptors guard the target's location).
-          Range is 1 by default, 2 with the ``reach`` keyword.
+    The interceptor is a Vessel in play on the other side from the attacker,
+    not the Flagship, not one that "can intercept once" (``depths_intercept_once``
+    on its card, Decoy Buoy's Decoy) and has, untapped, not deployed this turn
+    (haste exempt). The attacker is detected. The interceptor sits within range
+    of the attacker's TARGET band (interceptors guard the target's location,
+    not the firing band): 1 band, 2 with ``reach``.
     """
-
     if interceptor is None:
-        return False
+        return NO_SUCH_VESSEL
     if interceptor.zone != ZoneType.BATTLEFIELD:
-        return False
-    if "Flagship" in interceptor.characteristics.subtypes:
-        return False
-    if getattr(interceptor.state, "depths_intercepted", False):
-        return False
-    if interceptor.state.tapped:
-        return False
-    if interceptor.state.summoning_sickness and not has_ability(
-        interceptor, "haste", state
-    ):
-        return False
-
+        return NOT_IN_PLAY
+    if not is_vessel(interceptor):
+        return NOT_A_VESSEL
     attacker = state.objects.get(attacker_spec.vessel_id)
+    if attacker is not None and interceptor.controller == attacker.controller:
+        return NOT_YOUR_VESSEL
+    if "Flagship" in interceptor.characteristics.subtypes:
+        return FLAGSHIP_DOES_NOT_INTERCEPT
+    if getattr(interceptor.state, "depths_intercepted", False):
+        return INTERCEPTS_ONCE
+    if interceptor.state.tapped:
+        return TAPPED
+    if interceptor.state.summoning_sickness and not has_ability(interceptor, "haste", state):
+        return DEPLOYED_THIS_TURN
     if attacker is None or not is_detected(attacker):
-        return False
+        return NOT_DETECTED
 
     target = state.objects.get(attacker_spec.target_id)
     target_band = _vessel_depth(target) if target else None
     interceptor_band = _vessel_depth(interceptor)
     if target_band is None or interceptor_band is None:
-        return False
+        return OUT_OF_RANGE
+    max_range = REACH_INTERCEPT_RANGE if has_ability(interceptor, "reach", state) else DEFAULT_INTERCEPT_RANGE
+    if depth_difference(target_band, interceptor_band) > max_range:
+        return OUT_OF_RANGE
+    return None
 
-    diff = depth_difference(target_band, interceptor_band)
-    max_range = (
-        REACH_INTERCEPT_RANGE
-        if has_ability(interceptor, "reach", state)
-        else DEFAULT_INTERCEPT_RANGE
-    )
-    return diff <= max_range
+
+def can_intercept(
+    interceptor: GameObject,
+    attacker_spec: AttackerSpec,
+    state: GameState,
+) -> bool:
+    """Whether ``interceptor`` may intercept ``attacker_spec`` now (``intercept_refusal``)."""
+    return intercept_refusal(interceptor, attacker_spec, state) is None
 
 
 # ---------------------------------------------------------------------------
@@ -434,9 +552,10 @@ def install_depth_damage_modifier(state: GameState) -> Interceptor:
 class DepthsCombatManager:
     """Combat manager for the Depths game.
 
-    The turn manager builds one per game and calls the steps in order each
-    ENGAGEMENT phase; ``resolve_combat`` runs them all in one call. The
-    manager is stateful WITHIN a single combat; ``reset`` clears it.
+    A game holds one, ``game.combat_manager`` (the mode adapter builds it);
+    the turn calls its steps in order each ENGAGEMENT phase, and
+    ``resolve_combat`` runs them all in one call. The manager is stateful
+    WITHIN a single combat; ``reset`` clears it.
 
     All operations route through ``state._game.emit`` (the standard pipeline)
     when a Game reference is available so card interceptors can hook combat.
@@ -517,48 +636,9 @@ class DepthsCombatManager:
         state: GameState,
         spec: AttackerSpec,
     ) -> tuple[bool, str]:
-        attacker = state.objects.get(spec.vessel_id)
-        if attacker is None:
-            return False, "no such vessel"
-        if attacker.zone != ZoneType.BATTLEFIELD:
-            return False, "vessel not on battlefield"
-        if not is_vessel(attacker):
-            return False, "not a vessel"
-        if "Flagship" in attacker.characteristics.subtypes:
-            return False, "The Flagship does not attack"
-        if attacker.state.tapped:
-            return False, "vessel is tapped"
-        if attacker.state.summoning_sickness and not has_ability(
-            attacker, "haste", state
-        ):
-            return False, "summoning sick"
-        if has_ability(attacker, "defender", state):
-            return False, "defender keyword"
-
-        # Firing depth must be ≤ vessel's actual depth (a vessel can fire from
-        # shallower than where it sits, but cannot fire from deeper than it is).
-        own_band = _vessel_depth(attacker)
-        if own_band is None:
-            return False, "no depth band"
-        try:
-            if int(spec.firing_depth_band.value) > int(own_band.value):
-                return False, "firing depth deeper than vessel depth"
-        except AttributeError:
-            return False, "invalid depth band"
-
-        # Target must exist & be legal.
-        target = state.objects.get(spec.target_id)
-        if target is None:
-            return False, "no such target"
-        if target.controller == attacker.controller:
-            return False, "cannot target own permanent"
-        if not is_vessel(target):
-            return False, "target not a vessel"
-        target_band = _vessel_depth(target)
-        if target_band is None:
-            return False, "target has no depth"
-
-        return True, "ok"
+        """``(True, "ok")`` for a legal attack, else ``(False, <attack_refusal>)``."""
+        reason = attack_refusal(state, spec)
+        return (True, "ok") if reason is None else (False, reason)
 
     # ---------------------------------------------------------- detection
     def resolve_detection(
@@ -927,5 +1007,8 @@ __all__ = [
     "detection_cost",
     "legal_targets_for",
     "can_intercept",
+    "intercept_refusal",
+    "attack_refusal",
+    "detection_refusal",
     "install_depth_damage_modifier",
 ]

@@ -223,7 +223,7 @@ def test_a_firing_band_deeper_than_the_vessel_is_refused():
 
     _human_turn(tm, human, results)
 
-    assert results[0] == (False, "Coastal Raider: firing depth deeper than vessel depth")
+    assert results[0] == (False, "Coastal Raider: Can't fire from deeper")
     assert raider.state.tapped is False
 
 
@@ -424,7 +424,7 @@ def test_an_interception_that_cannot_be_made_is_refused():
     flagship = depths.get_flagship(human, game.state)
     assert results == [
         (True, "1 detected"),
-        (False, f"{flagship.name}: cannot intercept Coastal Raider"),
+        (False, f"{flagship.name}: The Flagship does not intercept"),
         (False, "Surface Skirmisher: named twice"),
         (False, "Choose your interceptors first"),
         (True, "No interception"),
