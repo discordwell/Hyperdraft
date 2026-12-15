@@ -8,9 +8,15 @@ import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
 import { page, parties, story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const ownerWords = JSON.parse(readFileSync(new URL("../bible/owner-words.json", import.meta.url), "utf8")) as readonly { readonly text: string; readonly said: string }[];
+const screens = JSON.parse(readFileSync(new URL("../bible/screens.json", import.meta.url), "utf8")) as { readonly marks: readonly { readonly screen: string; readonly why?: string }[] };
+const docs = new URL("../../../../docs/yard/only-skating/", import.meta.url);
+const synthesis = readFileSync(new URL("story/synthesis.md", docs), "utf8");
+const searched = JSON.parse(readFileSync(new URL("research/names/searched.json", docs), "utf8")) as { readonly searched: readonly { readonly name: string; readonly taken: string }[] };
 
 const SMALL = new Set(["the", "a", "an", "of", "and", "in", "on", "to"]);
 
@@ -36,6 +42,7 @@ const strings = story.strings ?? [];
 
 describe("the story's names", () => {
   const title = wordsOf(manifest.title).filter((w) => !SMALL.has(w));
+  const names = [...story.cast.map((p) => p.name), ...Object.values(parties).map((p) => p.name)].flatMap((n) => wordsOf(n).filter((w) => !SMALL.has(w)));
 
   it("reads a title of its own from the manifest", () => {
     expect(title.length).toBeGreaterThan(0);
@@ -46,8 +53,115 @@ describe("the story's names", () => {
   });
 
   it("keys the cast and the parties by role, never by a name", () => {
-    const names = [...story.cast.map((p) => p.name), ...Object.values(parties).map((p) => p.name)].flatMap((n) => wordsOf(n).filter((w) => !SMALL.has(w)));
     expect(bibleKeys().filter((k) => wordsOf(k).some((w) => names.includes(w)))).toEqual([]);
+  });
+
+  // LN282 (the T2 referee's finding 8): a string path is a key too. The dark gods' ten carry a word of their cast name
+  // until the lane that owns the debt renames them with the lookup that reads one (ask T7-story-ids): empty this then.
+  const AWAITING_T7_STORY_IDS = ["gods/let-off", ...[1, 2, 3].flatMap((a) => ["offer", "taken", "refused"].map((k) => `gods/${k}/act-${a}`))];
+  it("gives no string path a word of the title or of a name, but the ten awaiting ask T7-story-ids", () => {
+    const offenders = strings.map((s) => s.path).filter((p) => wordsOf(p).some((w) => title.includes(w) || names.includes(w)));
+    expect([...offenders].sort()).toEqual([...AWAITING_T7_STORY_IDS].sort());
+  });
+
+  // LN282 (finding 8): the helper that put the hook's object in every scene was named for the object itself.
+  it("names no helper of the bible by a word of the title or of the hook's object", () => {
+    const src = readFileSync(new URL("../bible/story.ts", import.meta.url), "utf8");
+    const ids = [...src.matchAll(/\b(?:const|let|function|type)\s+([A-Za-z_$][\w$]*)/g)].map((m) => m[1]!);
+    const hook = story.objects.flatMap((o) => o.hook ?? []).flatMap(wordsOf);
+    expect(hook.length).toBeGreaterThan(0);
+    expect(ids.filter((id) => wordsOf(id).some((w) => title.includes(w) || hook.includes(w)))).toEqual([]);
+  });
+});
+
+// LN282 (the T2 referee's finding 3): the run's opening choice is one rule, the pack's, said the same way in the screen
+// list and in the story's telling: two things left by earlier skaters, one taken, and the gods' wrapped gift beside them.
+describe("the run's opening choice", () => {
+  const count = ["no", "one", "two", "three", "four", "five"];
+  const choice = game.content.firstChoice!;
+  const neow = screens.marks.find((m) => m.screen === "Neow (run start)")?.why ?? "";
+  const start = synthesis.indexOf("**The run's opening choice.**");
+  const told = start < 0 ? "" : synthesis.slice(start, synthesis.indexOf("\n\n", start)).replace(/\s+/g, " ");
+
+  it("is the pack's: after the first fight, two board parts of which one is taken, and one gift of the gods beside them", () => {
+    expect(choice.at).toBe("firstFight");
+    expect(choice.relics).toHaveLength(2);
+    expect(choice.cards ?? []).toEqual([]);
+    expect(DEBT_TUNING.shown.stash).toBe(1);
+  });
+
+  for (const [where, text] of [["bible/screens.json", neow], ["the story synthesis, 6.4", told]] as const)
+    it(`is said the same way in ${where}`, () => {
+      expect(text).toContain(`${count[choice.relics!.length]} things left by earlier skaters, of which she takes one`);
+      expect(text).toContain("a third wrapped in a page with DON'T written on it");
+      expect(text).toMatch(/take (it )?as well or leave/);
+      expect(text).not.toMatch(/three things|one of the three/i);
+    });
+});
+
+// LN281 with LN282 (the T2 referee's finding 4): the armoured knights stand in a picture every run sees, and a player
+// knows them by the trope's free parts, never by a cue of the other game's design.
+describe("the armoured knights", () => {
+  it("stand in the intro's first picture, which every run sees", () => {
+    const intro = story.scenes.find((s) => s.slot === "intro")!;
+    expect(intro.lines![0]!.when).toContain(parties.knights.name);
+  });
+
+  it("are known at a glance by none of the cues LN281 bars, nor are the knights who turned", () => {
+    const barred = /\b(shoulder (plates?|pads?|guards?)|backpacks?|power (units?|packs?)|skulls?|eagles?|wings?|winged|numerals?|heraldry|tabards?|badges?|grilled|grilles?|beak(ed|s)?|rifles?|great helms?)\b/i;
+    for (const id of ["knights", "turncoats"] as const) expect(parties[id].glance, id).not.toMatch(barred);
+  });
+});
+
+// LN282 (the T2 referee's finding 7) and LN358: the Cook is renamed, the new name searched against existing works, and
+// both judged in the research's list.
+describe("the Cook's name", () => {
+  const cook = story.cast.find((c) => c.id === "boss-2")!.name;
+  const taken = (name: string) => searched.searched.find((r) => r.name === name)?.taken ?? "";
+
+  it("is searched and taken, and the old one is recorded as renamed to it", () => {
+    expect(taken(cook)).toBe("as proposed");
+    expect(taken("Gristle the Cook")).toMatch(new RegExp(`^renamed ${cook}\\b`));
+  });
+
+  it("is the old one nowhere: not in the bible, nor on any foe, person, fight or intro of the pack", () => {
+    const pack = game.content;
+    const said = JSON.stringify([story, parties, page, pack.enemies, pack.people, pack.cases, pack.intro]);
+    expect(said).not.toMatch(/gristle/i);
+    expect(Object.values(pack.enemies).map((e) => e.name)).toContain(cook);
+  });
+});
+
+// LN282 (the T2 referee's findings 5 and 6): the lines read aloud and said again, each where it stood; then the two kinds
+// of fault they were, held on every line.
+describe("the lines said again at T7", () => {
+  const sceneSays = (key: string) => linesOf(story.scenes.find((s) => s.key === key)!).map((l) => l.text);
+  const SAID_AGAIN: readonly (readonly [string, string])[] = [
+    ["a3-boss", "Whatever you sold the others, sir, sell it to me."],
+    ["a2-bigger", "Still not signing it."],
+    ["a1-boss", "I've got four coins and a zine."],
+    ["a2-debt", "I'm all right as I am."],
+    ["a3-oath", "No thanks."],
+  ];
+  for (const [key, old] of SAID_AGAIN)
+    it(`${key} no longer says "${old}"`, () => {
+      expect(sceneSays(key)).not.toContain(old);
+    });
+
+  it("give the gods' offer at Act 1's Rests a stair it can point at", () => {
+    const offer = strings.find((s) => s.path === "gods/offer/act-1")!.text;
+    expect(offer).not.toMatch(/\bthose (stairs|steps)\b/);
+  });
+
+  it("count no coin in a line: the bar counts it", () => {
+    const coins = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few) (coins?|crowns?|pence)\b/i;
+    expect([...allLines.map((l) => l.text), ...strings.map((s) => s.text)].filter((t) => coins.test(t))).toEqual([]);
+  });
+
+  it("draw a picture in every way in or out with no words, never a caption", () => {
+    const pictures = story.scenes.flatMap((s) => linesOf(s).filter((l) => l.text === "").map((l) => `${s.key}: ${l.when ?? ""}`));
+    expect(pictures.length).toBeGreaterThan(0);
+    expect(pictures.filter((p) => /: (this|here|that) is\b/i.test(p))).toEqual([]);
   });
 });
 

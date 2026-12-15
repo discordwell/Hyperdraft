@@ -21,6 +21,7 @@ import { act1 } from "./act1.ts";
 import { act2 } from "./act2.ts";
 import { act3 } from "./act3.ts";
 import { STARTER, STATUS, card, part } from "./keys.ts";
+import { INTRO } from "./intro.ts";
 import { MAP, PEOPLE } from "./map.ts";
 import { RELICS } from "./parts.ts";
 
@@ -128,6 +129,8 @@ export const STATUSES: StatusTable = [
 
 const content: Content = {
   name: PACK_NAME,
+  // The run's introduction: the story's opening scene as pictured screens (content/intro.ts; T7, LN282).
+  intro: INTRO,
   economy,
   tuning,
   cards: indexById(CARDS),
