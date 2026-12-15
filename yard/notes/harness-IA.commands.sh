@@ -42,12 +42,13 @@ pnpm yard advance --game only-skating
 # not hold is carried (a screen gate to G2 or the first later stage whose gate reads it) and T7 passes; only
 # page.credits-shown or page.every-card-renders failing holds it.
 # The v0.5 the owner played (the tag beast-v0.5, commit dc11ed96e) is registered as a playable copy, built in a
-# scratch checkout outside every lane (builder B's command), so `pnpm yard play --game beast` serves it now:
-# It serves the copy once built and prints the address and `kill <pid>`, which stops that server.
+# scratch checkout outside every lane, so `pnpm yard play --game beast` serves it. First stop the server this session
+# started by hand from the worktree yard-beast-v05 (by its own pid): it may hold the play port. The line below builds
+# the copy (an install and a build, minutes), serves it, and prints the address and `kill <pid>`, which stops it.
 pnpm yard play --game beast --register beast-v0.5
 # From then on, the owner or any session plays the newest playable copy (v0.5 until T7's end builds stop 1's copy) with
 # `pnpm yard play --game beast`, once the server the line above started is stopped (both take the same port).
-# The hand-built worktree of v0.5 can then go: stop the server this session started from it (by its own pid), then
+# The hand-built worktree can then go (refused for its untracked node_modules: remove that folder, then prune):
 #   git worktree remove ../../yard-beast-v05
 pnpm yard advance --game beast
 

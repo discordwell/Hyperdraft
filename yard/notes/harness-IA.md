@@ -41,7 +41,21 @@ did not this morning:
 
 ## What the session runs at the merge
 
-`yard/notes/harness-IA.commands.sh`, block by block, from the trunk's yard/ once yard-ia-a is merged.
+`yard/notes/harness-IA.commands.sh`, block by block, from the trunk's yard/ once yard-ia-a is merged. yard-ia-a holds
+origin/yard-trunk at c2db97ab8; since then the trunk takes run records only, under yard/runs, which this branch does not
+touch, so no conflict is expected. After the merge: `pnpm typecheck` (or `tsc -p harness/tsconfig.json`) and `pnpm yard
+ledger check`. A lane branched before the merge gates with its own older harness, whose verdict files have no `holds`:
+the runner then reads the trunk's registry, so its gate is read under the new rules all the same.
+
+## Still not held
+
+- A result's ask for a step back beside a failure that holds is carried while later work has run, and the holding
+  failure opens fix rounds; the step back is taken only at the fix ladder's end. The maintainer's line reads as if the
+  holding failure alone takes it at once; this keeps the slice instead (only-skating's round 3 is that case).
+- A failure of the measuring player to win any run (players.wins-through on zero wins) does not hold: the check has
+  one fault code for few wins and none, and "a run that cannot be won at all" is read by no check.
+- The art redo loop (G1, G3) keeps its rounds (builder A set it aside: it throws no build away).
+- beast's v0.5 copy is not built yet: its command is in the commands file, for the trunk's own machine.
 
 ## The live runs, read on scratch copies of their run folders (2026-12-15, the trunk at fefa12514)
 
