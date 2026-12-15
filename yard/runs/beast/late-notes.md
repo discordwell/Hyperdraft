@@ -906,3 +906,30 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: When the run was sent back, T7's lane held a commit of an earlier round that never reached the trunk (dc11ed96e), carried as the patch run/results/T7/r10/carried.patch and listed beside it in carried.md, and T7 round 10 starts from the trunk: its first agent applies that patch or drops it, part by part, and says which and why in its decisions.
 - placed: T7
+
+## LN384
+
+- at: 2026-12-15T05:07:59.952Z
+- by: owner
+- rule: A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round.
+- quote: The problem is you keep making builds and then throwing them the fuck away because of some stupid gate.
+- mark: instruction, kept
+- placed: T3
+
+## LN385
+
+- at: 2026-12-15T05:07:59.952Z
+- by: owner
+- rule: A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it.
+- quote: Be less excessive about the gates.
+- mark: instruction, kept
+- placed: T5
+
+## LN386
+
+- at: 2026-12-15T05:07:59.952Z
+- by: owner
+- rule: A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it.
+- quote: And the beast was playable.
+- mark: instruction, kept
+- placed: T3
