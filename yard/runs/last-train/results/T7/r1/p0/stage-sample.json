@@ -269,16 +269,16 @@
      "kind": "fighter",
      "weight": "medium",
      "dark": false,
-     "height": 31,
+     "height": 35,
      "feet": {
       "x": 354,
       "y": 260
      },
      "box": {
-      "x": 339,
-      "y": 231,
-      "w": 29,
-      "h": 29
+      "x": 338,
+      "y": 228,
+      "w": 32,
+      "h": 32
      }
     },
     {
