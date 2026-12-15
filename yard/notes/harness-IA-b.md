@@ -47,3 +47,10 @@ Rows LN385 (the checks' side), LN386. Builder A: `yard/notes/harness-IA-a.md` in
 
 - (start) Read brief 5.46/5.47, HZ notes, carry.ts, measured.ts, state.ts afterGate/endCarried, verdict.ts,
   registry.ts, types.ts, play-copy.ts, cmd/play.ts, stage.ts copyInLane, advance.ts playNowLine. Interfaces answered.
+- (holding fact, commits 2ad01fce4..) Every check states `holds`; the registry refuses one that does not, or that holds
+  for a clause LN385 does not name. 64 gates held a stage before; 12 checks hold now, 6 only on named fault codes
+  (255 stage-check pairs to 44). New plants: audio.bed-not-cc0, content.census-crash, screen.whole-no-ending.
+  `content.map-made` holds nothing: core's map walk joins every stop by construction, and no rules can plant a stranded
+  stop, so a holding fact on it could not be shown by a plant. Tests green on the box: ia-holds, registry, audio-check,
+  one-head, fight-ends, stop-page, verdict, fire-census, card-words; harness typecheck clean.
+- Next: the play side (item 4 of the brief: newest playable copy, register from a ref, keep before a send-back).
