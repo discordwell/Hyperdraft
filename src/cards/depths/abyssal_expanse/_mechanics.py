@@ -1,17 +1,16 @@
 """Shared mechanics for ABYS — Abyssal Expanse.
 
-The expansion uses Depths-native mechanics that the current engine can
-simulate:
-
-* Vent: when this Vessel dives to DEEP/CRUSH, gain charges or pump it.
+* Vent: when this Vessel dives to DEEP or CRUSH, gain charges, pump it or draw.
 * Salvage: when this Vessel is sunk, gain charges, draw, or leave a Drone.
-* Formation N: attack bonuses if enough friendly Vessels share its band.
-* Scan: ETB/action effects that mark opposing Vessels detected.
-* Pressure: static bonuses while the Vessel is at DEEP/CRUSH.
+* Formation N: when this attacks with N other attacking Vessels of yours at its
+  band, pump it, draw or hit the enemy Flagship.
+* Scan: detect opposing Vessels until the end of their next turn.
+* Pressure: a static bonus while this Vessel is at DEEP or CRUSH.
 
-Some rules text talks about "choosing" the best target; the simulation uses a
-deterministic target choice (lowest hull or first legal object) because the
-Depths AI/harness does not yet expose per-card target prompts.
+Each builder returns its setup or effect with the sentence its arguments make
+(``depths_text``, phrased in ``rules_text``), and the ``abys_*`` makers render a
+card's text from them, so a card prints what its code does. A card with no
+target prompt picks its own target, as its sentence says.
 """
 
 from __future__ import annotations
@@ -37,6 +36,7 @@ from src.cards.interceptor_helpers import (
     make_death_trigger,
     make_dynamic_pt_boost,
     make_etb_trigger,
+    make_equipment_setup,
     make_keyword_grant,
     make_static_pt_boost,
 )
@@ -50,6 +50,9 @@ from src.engine import (
     ZoneType,
 )
 from src.engine.depths import charge_event, get_flagship, is_vessel, scan_event
+
+from src.cards.depths.keywords import FORMATION, PRESSURE, SALVAGE, SCAN, VENT
+from . import rules_text as say
 
 ABYS_CODE = "ABYS"
 
@@ -65,36 +68,112 @@ def compose_setups(*setups):
             out.extend(setup(obj, state) or [])
         return out
 
-    return _setup
+    return say.said(_setup, " ".join(setup.depths_text for setup in active))
 
 
-def _domain(card):
+def _abys(card, text: str | None = None):
     card.domain = ABYS_CODE
+    card.text = say.render_text(card) if text is None else text
     return card
 
 
-def abys_vessel(*args, **kwargs):
-    return _domain(_subs_vessel(*args, **kwargs))
+def equipment_setup(
+    *,
+    power: int = 0,
+    hull: int = 0,
+    keywords: Optional[Iterable[str]] = None,
+    abilities: Optional[list[dict]] = None,
+):
+    """A Crew's or Weapon's setup: its host gets +``power``/+``hull``, the
+    ``keywords`` and the ``abilities`` (``granted_ability``)."""
+    if not (power or hull or keywords or abilities):
+        return None
+    setup = make_equipment_setup(
+        power_mod=power,
+        toughness_mod=hull,
+        keywords=set(keywords) if keywords else None,
+        granted_activated_abilities=abilities,
+    )
+    names = say.keyword_names(keywords or ())
+    if power or hull:
+        sentences = [f"Equipped Vessel gets {say.join([say.stats(power, hull), *names])}."]
+    else:
+        sentences = [f"Equipped Vessel has {say.join(names)}."] if names else []
+    sentences += [f'Equipped Vessel has "{ability["text"]}"' for ability in abilities or ()]
+    return say.said(setup, " ".join(sentences))
 
 
-def abys_crew(*args, **kwargs):
-    return _domain(_subs_crew(*args, **kwargs))
+def abys_vessel(
+    name: str,
+    *,
+    power: int,
+    hull: int,
+    cost: str,
+    subtypes: Iterable[str],
+    default_depth: DepthBand = DepthBand.SURFACE,
+    keywords: Optional[Iterable[str]] = None,
+    setup_interceptors=None,
+    is_flagship: bool = False,
+    text: str | None = None,
+):
+    """An ABYS Vessel, its text rendered from its keywords and setup.
+
+    Only a Flagship (``decks.make_abys_flagship``) passes ``text``: its rules
+    are the engine's, so no setup carries their sentence.
+    """
+    if text is not None and not is_flagship:
+        raise TypeError(f"{name}: an ABYS card's text is rendered from its rules")
+    return _abys(_subs_vessel(
+        name, power=power, hull=hull, cost=cost, subtypes=subtypes, default_depth=default_depth,
+        keywords=keywords, setup_interceptors=setup_interceptors, is_flagship=is_flagship,
+    ), text)
 
 
-def abys_weapon(*args, **kwargs):
-    return _domain(_subs_weapon(*args, **kwargs))
+def abys_crew(
+    name: str,
+    *,
+    cost: str,
+    power_mod: int = 0,
+    toughness_mod: int = 0,
+    keywords_to_grant: Optional[Iterable[str]] = None,
+):
+    setup = equipment_setup(power=power_mod, hull=toughness_mod, keywords=keywords_to_grant)
+    return _abys(_subs_crew(name, cost=cost, setup_interceptors=setup))
 
 
-def abys_mine(*args, **kwargs):
-    return _domain(_subs_mine(*args, **kwargs))
+def abys_weapon(
+    name: str,
+    *,
+    cost: str,
+    power_mod: int = 0,
+    toughness_mod: int = 0,
+    keywords_to_grant: Optional[Iterable[str]] = None,
+    granted_activated_abilities: Optional[list[dict]] = None,
+):
+    setup = equipment_setup(power=power_mod, hull=toughness_mod, keywords=keywords_to_grant,
+                            abilities=granted_activated_abilities)
+    return _abys(_subs_weapon(name, cost=cost, setup_interceptors=setup,
+                              granted_activated_abilities=granted_activated_abilities))
 
 
-def abys_action(*args, **kwargs):
-    return _domain(_subs_action(*args, **kwargs))
+def abys_mine(
+    name: str,
+    *,
+    cost: str,
+    damage: int,
+    default_depth: DepthBand,
+    detect_triggering_vessel: bool = False,
+):
+    return _abys(_subs_mine(name, cost=cost, damage=damage, default_depth=default_depth,
+                            detect_triggering_vessel=detect_triggering_vessel))
 
 
-def abys_doctrine(*args, **kwargs):
-    return _domain(_subs_doctrine(*args, **kwargs))
+def abys_action(name: str, *, cost: str, cast_effect_fn):
+    return _abys(_subs_action(name, cost=cost, text="", cast_effect_fn=cast_effect_fn))
+
+
+def abys_doctrine(name: str, *, cost: str, setup_interceptors):
+    return _abys(_subs_doctrine(name, cost=cost, text="", setup_interceptors=setup_interceptors))
 
 
 def _battlefield(state: GameState) -> list[GameObject]:
@@ -213,7 +292,7 @@ def make_salvage_setup(
 
         return [make_death_trigger(obj, effect)]
 
-    return _setup
+    return say.said(_setup, f"{SALVAGE}: {say.join([say.gain(tc, sc), say.draw(draw), say.drones(int(drone))])}.")
 
 
 def make_vent_setup(
@@ -243,7 +322,7 @@ def make_vent_setup(
 
         return [_depth_change_trigger(obj, effect, _filter)]
 
-    return _setup
+    return say.said(_setup, f"{VENT}: {say.join([say.gain(tc, sc), say.pump(pump), say.draw(draw)])}.")
 
 
 def _depth_change_trigger(
@@ -290,7 +369,22 @@ def make_formation_attack_setup(
 
     The attacker is the card itself; with ``subtype``, each attacking Vessel of
     that subtype its controller controls (a Doctrine's "your Leviathans").
+    Only Formation (``same_depth_only``) counts by band, so only it is printed
+    as Formation.
     """
+    if subtype and not same_depth_only:
+        raise ValueError("a subtype's attack bonus is printed as Formation, which counts by band")
+    effects = say.join([say.pump(power, "" if same_depth_only else "it"), say.draw(draw),
+                        say.deal(flag_damage, say.ENEMY_FLAGSHIP)])
+    if same_depth_only:
+        rule = f"{FORMATION} {n}: {effects}"
+    elif n == 1:
+        rule = f"When this attacks with another of your Vessels, {effects}"
+    else:
+        rule = f"When this attacks with {n} or more other Vessels of yours, {effects}"
+    if subtype:
+        rule = f"Your {subtype}s have {rule}"
+
     def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         def watched(event: Event, st: GameState, source: GameObject) -> bool:
             if event.type != EventType.ATTACK_DECLARED:
@@ -330,7 +424,7 @@ def make_formation_attack_setup(
 
         return [make_attack_trigger(obj, effect, watched)]
 
-    return _setup
+    return say.said(_setup, say.sentence(rule))
 
 
 def make_scan_etb_setup(
@@ -354,7 +448,13 @@ def make_scan_etb_setup(
 
         return [make_etb_trigger(obj, effect)]
 
-    return _setup
+    if_any = "there was one" if count == 1 else "there were any"
+    rule = say.join([
+        f"{SCAN} {say.longest_in_play(count)}",
+        say.deal(damage_detected, "it" if count == 1 else "each"),
+        f"draw 1 if {if_any}" if draw_if_any else None,
+    ])
+    return say.said(_setup, f"When this enters, {rule}.")
 
 
 def make_pressure_setup(
@@ -377,7 +477,8 @@ def make_pressure_setup(
             out.append(make_keyword_grant(obj, [str(k) for k in keywords], affects))
         return out
 
-    return _setup
+    bonus = say.join([say.stats(power, hull), *say.keyword_names(keywords or ())])
+    return say.said(_setup, f"{PRESSURE}: {bonus}.")
 
 
 def make_same_depth_lord_setup(
@@ -405,7 +506,9 @@ def make_same_depth_lord_setup(
             out.append(make_keyword_grant(obj, [keyword], affects))
         return out
 
-    return _setup
+    whose = f"Your {subtype} Vessels" if subtype else "Your Vessels"
+    bonus = say.join([say.stats(power, hull), *say.keyword_names([keyword] if keyword else ())])
+    return say.said(_setup, f"{whose} at its band get {bonus}.")
 
 
 def make_depth_end_charge_setup(*, tc: int = 0, sc: int = 0, drones: int = 0):
@@ -420,7 +523,8 @@ def make_depth_end_charge_setup(*, tc: int = 0, sc: int = 0, drones: int = 0):
 
         return [make_depths_end_phase_trigger(obj, effect)]
 
-    return _setup
+    rule = say.join([say.gain(tc, sc), say.drones(drones)])
+    return say.said(_setup, f"At the start of your Surface phase, {rule}.")
 
 
 def make_dive_phase_scan_setup(*, count: int = 1):
@@ -434,7 +538,7 @@ def make_dive_phase_scan_setup(*, count: int = 1):
 
         return [make_depths_dive_phase_trigger(obj, effect)]
 
-    return _setup
+    return say.said(_setup, f"At the start of your Dive phase, {SCAN} {say.flagship_first(count)}.")
 
 
 def make_damage_flagship_draw_setup() -> Callable[[GameObject, GameState], list[Interceptor]]:
@@ -447,7 +551,7 @@ def make_damage_flagship_draw_setup() -> Callable[[GameObject, GameState], list[
 
         return [make_damage_trigger(obj, effect, combat_only=True)]
 
-    return _setup
+    return say.said(_setup, f"Whenever this deals combat damage to {say.ENEMY_FLAGSHIP}, draw 1.")
 
 
 def _ability_effect(
@@ -484,10 +588,34 @@ def _ability_effect(
     return effect
 
 
+def _ability_text(
+    *,
+    cost: str,
+    damage: int,
+    tc: int,
+    sc: int,
+    draw: int,
+    scan: bool,
+    self_pump: int,
+    once_per_turn: bool,
+) -> tuple[str, str]:
+    """An ability's printed text, ``"{cost}: …"``, and its description (the
+    text without its cost, as the ability's button shows it)."""
+    target = "it" if scan else say.LEAST_HULL
+    effect = say.join([
+        f"{SCAN} {say.LEAST_HULL}" if scan else None,
+        say.deal(damage, target),
+        say.draw(draw),
+        say.gain(tc, sc),
+        say.pump(self_pump),
+    ])
+    limit = " Once each turn." if once_per_turn else ""
+    return f"{cost}: {effect}.{limit}", f"{say.sentence(effect)}{limit}"
+
+
 def make_simple_activated_setup(
     *,
     cost: str,
-    description: str,
     damage: int = 0,
     tc: int = 0,
     sc: int = 0,
@@ -497,6 +625,8 @@ def make_simple_activated_setup(
     once_per_turn: bool = False,
 ):
     effect = _ability_effect(damage=damage, tc=tc, sc=sc, draw=draw, scan=scan, self_pump=self_pump)
+    text, description = _ability_text(cost=cost, damage=damage, tc=tc, sc=sc, draw=draw, scan=scan,
+                                      self_pump=self_pump, once_per_turn=once_per_turn)
 
     def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         make_activated_ability(obj, cost=cost, effect_fn=effect, description=description,
@@ -504,13 +634,12 @@ def make_simple_activated_setup(
         return []
 
     _setup.depths_grants_activated_ability = True
-    return _setup
+    return say.said(_setup, text)
 
 
 def granted_ability(
     *,
     cost: str,
-    description: str,
     damage: int = 0,
     tc: int = 0,
     sc: int = 0,
@@ -520,13 +649,16 @@ def granted_ability(
     once_per_turn: bool = False,
 ) -> dict:
     """The ability a Crew or Weapon grants its host, in the shape the attach
-    path registers (``src.engine.attach``); its effect runs with the host as
-    its source."""
+    path registers (``src.engine.attach``), with its printed ``text``; its
+    effect runs with the host as its source."""
+    text, description = _ability_text(cost=cost, damage=damage, tc=tc, sc=sc, draw=draw, scan=scan,
+                                      self_pump=self_pump, once_per_turn=once_per_turn)
     return {
         "cost": cost,
         "description": description,
         "effect_fn": _ability_effect(damage=damage, tc=tc, sc=sc, draw=draw, scan=scan, self_pump=self_pump),
         "once_per_turn": once_per_turn,
+        "text": text,
     }
 
 
@@ -535,7 +667,7 @@ def action_damage(amount: int):
         target = _lowest_hull(opposing_vessels(obj.controller, state))
         return [_damage(target.id, obj.id, amount)] if target else []
 
-    return effect
+    return say.said(effect, say.sentence(say.deal(amount, say.LEAST_HULL)))
 
 
 def action_scan_damage(amount: int = 0, count: int = 1):
@@ -547,7 +679,8 @@ def action_scan_damage(amount: int = 0, count: int = 1):
                 events.append(_damage(target.id, obj.id, amount))
         return events
 
-    return effect
+    rule = say.join([f"{SCAN} {say.flagship_first(count)}", say.deal(amount, "it" if count == 1 else "each")])
+    return say.said(effect, say.sentence(rule))
 
 
 def action_draw_charge(draw: int = 1, *, tc: int = 0, sc: int = 0):
@@ -557,14 +690,15 @@ def action_draw_charge(draw: int = 1, *, tc: int = 0, sc: int = 0):
             events.append(charge_event(obj.controller, obj.id, tc=tc, sc=sc, reason="abys_card_effect"))
         return events
 
-    return effect
+    # _draw draws at least 1.
+    return say.said(effect, say.sentence(say.join([say.draw(max(1, draw)), say.gain(tc, sc)])))
 
 
 def action_create_drones(count: int):
     def effect(obj: GameObject, state: GameState) -> list[Event]:
         return [_drone(obj.controller, obj.id) for _ in range(max(0, count))]
 
-    return effect
+    return say.said(effect, say.sentence(say.drones(count)))
 
 
 def make_pressure_count_setup(*, subtype: str, cap: int = 3):
@@ -586,7 +720,7 @@ def make_pressure_count_setup(*, subtype: str, cap: int = 3):
 
         return make_dynamic_pt_boost(obj, count, affects)
 
-    return _setup
+    return say.said(_setup, f"Your {subtype}s get +1/+0 for each of your Vessels at {say.DEEP_OR_CRUSH}, up to +{cap}.")
 
 
 __all__ = [
@@ -603,6 +737,7 @@ __all__ = [
     "action_draw_charge",
     "action_scan_damage",
     "compose_setups",
+    "equipment_setup",
     "granted_ability",
     "make_damage_flagship_draw_setup",
     "make_depth_end_charge_setup",

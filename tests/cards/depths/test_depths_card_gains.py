@@ -82,6 +82,20 @@ def _activate(index):
     return fire
 
 
+def _granted(game, me, opp, name, start):
+    """A Weapon's ability, granted to its host, activated from the host."""
+    host = put(game, me, "Coastal Raider", band=DepthBand.PERISCOPE)
+    weapon = put(game, me, name, ZoneType.HAND)
+    me.tc = me.sc = 10
+    ok, message, _ = depths.attach(game, me.id, attachment_id=weapon.id, target_id=host.id)
+    assert ok, message
+    ability = host.state.activated_abilities[0]
+    me.tc, me.sc = start
+    ok, message, _ = depths.activate_ability(game, me.id, source_id=host.id, ability_index=0)
+    assert ok, message
+    return _cost(ability.cost_text)
+
+
 def _phase(phase, *, attached=False):
     def fire(game, me, opp, name, start):
         if attached:
@@ -206,6 +220,8 @@ GAINS = {
     "Grant Extension": (CAST, (1, 1)),
     "Battery Reroute": (_activate(0), (0, 1)),
     "Winch Engine": (_activate(0), (1, 0)),
+    "Glass-Sphere Observer": (_activate(0), (1, 0)),
+    "Magma Intake": (_granted, (1, 0)),
     "Bathymetry Intern": (SURFACE, (0, 1)),
     "Mine Tender": (SURFACE, (0, 1)),
     "Minefield Manual": (SURFACE, (0, 1)),
@@ -215,6 +231,12 @@ GAINS = {
     "Salvage Code": (SURFACE, (1, 0)),
     "Convoy Charter": (SURFACE, (1, 1)),
     "Salvage Rights": (SURFACE, (1, 1)),
+    "Bluewire Mechanic": (SURFACE, (0, 1)),
+    "Kelp Data Mule": (SURFACE, (1, 0)),
+    "Lava Shelf Monitor": (SURFACE, (0, 1)),
+    "Merchant Sub Hauler": (SURFACE, (1, 0)),
+    "Molten Battery Tender": (SURFACE, (1, 0)),
+    "Specimen Skiff": (SURFACE, (0, 1)),
     "Periscope Watch": (_phase("dive", attached=True), (0, 1)),
     "Admiral of the Vents": (VENT, (1, 1)),
     "Black Smoker": (VENT, (0, 1)),
@@ -222,9 +244,26 @@ GAINS = {
     "Pressure Calf": (VENT, (0, 1)),
     "Sulfur Skiff": (VENT, (1, 0)),
     "Vent Minnow": (VENT, (0, 1)),
+    "Blackwater Eel": (VENT, (0, 1)),
+    "Fumarole Listener": (VENT, (0, 1)),
+    "Kelp-Heat Tender": (VENT, (0, 1)),
+    "Ridgeback Whale": (VENT, (1, 0)),
+    "Riftline Surveyor": (VENT, (0, 1)),
+    "Thermal Needle": (VENT, (1, 0)),
+    "Trench Heat Cart": (VENT, (1, 0)),
+    "Vent-Eater Kraken": (VENT, (1, 1)),
+    "Warm Current Scout": (VENT, (0, 1)),
     "Bonefield Tug": (SALVAGE, (1, 1)),
     "Hull Picker": (SALVAGE, (0, 1)),
     "Scrap Skimmer": (SALVAGE, (1, 0)),
+    "Chainhook Veteran": (SALVAGE, (1, 0)),
+    "Debris Field Scavenger": (SALVAGE, (1, 1)),
+    "Deep Locker Tender": (SALVAGE, (0, 2)),
+    "Grave Current Serpent": (SALVAGE, (0, 2)),
+    "Invoice Wrecker": (SALVAGE, (0, 1)),
+    "Rusted Knife Sub": (SALVAGE, (1, 0)),
+    "Titanic Bone Saw": (SALVAGE, (2, 0)),
+    "Tripline Skiff": (SALVAGE, (0, 1)),
     "Pressure Probe": (CRUSH_DIVE, (0, 1)),
     "Stalker Sub": (CRUSH_DIVE, (0, 1)),
     "Triton-Class": (_dive(DepthBand.SURFACE), (2, 0)),
