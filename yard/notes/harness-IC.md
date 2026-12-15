@@ -12,3 +12,6 @@
 - the walk fixture timed out (300 s at load ~185); the test now starts from the run as it stood (state written, T5 and T7 lanes started by `startStage`): ~25 s.
 - RED (old code, scratch worktree at the test commit): `expected [] to deeply equal [ 'T7 r1 p1 look-fix' ]` at the advance that reads T5's stuck measure. GREEN on the change.
 - found, not fixed (IB's region): a regate of a STUCK_HOLD re-reads the job's old stopped progress (stuckLines) and re-holds at once; the job is never started again. Seen in ic-alone: "regated T5: ... and the machine refused its end again; T5 holds at its gate".
+- committed: 0f73d89a8 (test, red), 154d96a7b (change), 73c2df855 (hold docs); pushed through 154d96a7b.
+- suites so far: tsc ok; harness/test ic-alone lab-stuck ia- back.test records art-disk: 9 of 10 files passed together, ia-holds timed out in its beforeAll under load and passed alone (10/10); intake config (intake + stop tests, restart and go): 18 of 19 together, bind.test timed out in its beforeAll and passed alone (13/13); machine/: 10 files, 68 passed; ledger check ok.
+- running: lanes-run (whole suite) and dryrun (whole suite), in the background.
