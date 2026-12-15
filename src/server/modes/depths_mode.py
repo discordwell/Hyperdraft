@@ -805,14 +805,16 @@ class DepthsModeAdapter(ModeAdapter):
         else:
             card = session._serialize_card(obj)
         card.depths_cost = charge_cost_fields(obj.characteristics.mana_cost)
-        # The shared serializer lists a set: in hash order, which differs between processes.
+        # The shared serializer lists each set in hash order, which differs between processes.
+        card.types = sorted(card.types)
+        card.subtypes = sorted(card.subtypes)
         card.keywords = sorted(card.keywords or [])
         return card
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """The turn phase, the combat context, each seat's charge cap for this
-        turn, the viewer's hand and the board with real costs and current
-        hulls; in ``mode_state.depths_cards`` what each card can do, and once
+        turn, the viewer's hand, the board and the graveyards with real costs
+        (and a Vessel in play with its current hull); in ``mode_state.depths_cards`` what each card can do, and once
         the game is over, in ``mode_state.depths_end`` who won and why."""
         from src.engine import depths
 
@@ -838,6 +840,8 @@ class DepthsModeAdapter(ModeAdapter):
             if not session.game.mode_adapter.excludes_from_battlefield_serialization(obj)
         ]
         hand = [self.serialize_card(session, obj) for obj in session.game.get_hand(viewer_id)] if viewer_id else []
+        graveyard = {pid: [self.serialize_card(session, obj) for obj in session.game.get_graveyard(pid)]
+                     for pid in game_state.players}
 
         mode_state: dict[str, Any] = {"depths_cards": _card_entries(session, viewer_id)}
         end = end_of_game(session)
@@ -849,5 +853,6 @@ class DepthsModeAdapter(ModeAdapter):
             "player_fields": player_fields,
             "battlefield": battlefield,
             "hand": hand,
+            "graveyard": graveyard,
             "mode_state": mode_state,
         }

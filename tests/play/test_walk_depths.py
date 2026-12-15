@@ -70,8 +70,9 @@ def _firing_band(vessel: dict, target: dict) -> str:
 @dataclasses.dataclass(frozen=True)
 class DepthsWalk:
     game_mode: str = "depths"
-    # About three times the longest walk measured: 52 of the person's actions over seeds 0 to 40 (seed 17).
-    max_actions: int = 160
+    # About three times the longest walk measured: 125 of the person's actions (seed 13) over seeds 0 to 40, all
+    # of which end.
+    max_actions: int = 380
     # A used ability is offered disabled as "Already used", the board's word for both limits; the engine
     # says "Already used this turn" for a once-a-turn ability. Every other reason is the engine's.
     exact_reasons: bool = False
@@ -257,7 +258,9 @@ WALK = DepthsWalk()
 
 # Each fleet on each seat.
 WALK_SEEDS = (0, 1, 2, 3)
-CORPUS_SEEDS = (0,)
+# The committed corpus, the shortest walk of each way the seeded walks ended over seeds 0 to 40: the bot sinks the
+# person's Flagship (40), the person sinks the bot's (35), the person draws from an empty deck (20).
+CORPUS_SEEDS = (40, 35, 20)
 
 
 def run(seed: int, game=WALK):
