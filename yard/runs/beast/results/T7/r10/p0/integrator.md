@@ -3,7 +3,7 @@
 Stage T7 (the slice) of `beast` (*Everybody Back In*), round 10, after T1 and T3 were done again. Lane: graphics
 (`yard-trunk-lanes/graphics`, branch `yard/beast/T7`), on the trunk's `51f0d2431`. Paths are from the lane's root.
 
-**In one line.** The twelve units' work is joined into one change on the cage, in 20 checkpoints. Both loops are green
+**In one line.** The twelve units' work is joined into one change on the cage, in 21 checkpoints. Both loops are green
 on one build, apart from one frame that waits on two card names (content). The gate passes 19 of its 24 gate checks.
 The five that fail wait on three asks (content, harness) and two small faults that are the fixer's. The band
 `art.screens` still fails on the figure band, as in round 9.
@@ -113,7 +113,33 @@ probe. I did not run the probe this round.
 
 ## The cold read
 
-COLD_READ_PLACEHOLDER
+`node harness/readers/stage.ts --game beast --question words` ran three times, because a run asks at most 120 lines.
+Three readers were seated: claude-opus, codex and claude-sonnet.
+
+`words.cold-read-list` (advisory) then read all 349 lines of the route on build `a4bfa791148a`. 292 were read by two
+readers or more. Its entries are the fixer's list: 57 lines not passed, and 121 that the readers would cut. Six pages
+were not photographed, because they were "drawn otherwise than its fact file says": `example-1-in`, `cells`,
+`hype-noise`, `pick-hundred`, `pick-last-one` and `fight-hand-7`. Their lines were read without a picture.
+
+The 57 not passed, by kind:
+
+- **The cage's hovers say too much, in no one's words.** These are the hovers on bars, push, a short cage, holding the
+  door, a burst and a door shut ("2 bars short. The push in your cage beats the bars by 2 ...", "Holding the door takes
+  4 health ..."), and the hovers on the picks. The words come from the module's `CountDef.says` and from the cage
+  unit's end lines.
+- **The intents' hovers.** For example, "Seek: it hits you for 9 in all. It's Counted: every hit lands harder ..." and
+  "... By then it will be Cornered ...".
+- **Words met cold before the game has said them.** These are Hype, loud, bars, Fright, Nan, cells, forfeit, classes,
+  and the card names in "Play ..." and "Pick ...".
+- **A price run into its name** in the shop and the rest page: "The Old Padlock50", "Take a card out15" and
+  "Sleep+11".
+- **The shell's choice labels.** For example, "Put on top Surprise!".
+- **Two story lines.** "Every moth's in a cage, and they're all still looking at the light." and "It's in its cell,
+  with every eye shut tight."
+- **The two five-word card names** (ask `T7-name-five`).
+
+The 121 cuts are mostly the scenes' lines, the caption halves and "You are here" marks. They also include the cover's
+"Like & shut the door", which is the owner's example (LN17, LN27) and stays.
 
 ## Asks
 
@@ -153,7 +179,7 @@ LN383. Each row is listed in the result as taken or not mine.
 
 Done:
 
-- The units' work joined in 20 checkpoints, with the screens.
+- The units' work joined in 21 checkpoints, with the screens and the cold read's answers (`yard/games/beast/readers/`).
 - Both loops are green on one build, except the content frame.
 - Eight defects mended, each with a test.
 - 19 of 24 gate checks pass.
