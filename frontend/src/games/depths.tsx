@@ -553,6 +553,11 @@ function VesselTile({
   // Not `disabled`: a disabled button takes no right-click, and every tile inspects.
   const aimedFrame = aimed ? 'border-amber-300 shadow-[0_0_0_2px_rgba(252,211,77,0.45)]' : '';
 
+  // A Flagship's number is its hull left (it never fires); a Vessel's, its power and hull left.
+  const left = Math.max(0, hull - damage);
+  const numbers = isFlagship ? `${left}/${hull}` : `${power}/${left}`;
+  const numbersName = isFlagship ? `Flagship hull ${left} of ${hull}` : `Power ${power}, hull ${left} of ${hull}`;
+
   return (
     <Tag
       type={onClick ? 'button' : undefined}
@@ -566,27 +571,25 @@ function VesselTile({
       className={`group relative w-full text-left border-2 bg-slate-950/90 px-1 py-0.5 transition shadow-[inset_0_0_18px_rgba(8,47,73,0.6)] ${baseBorder} ${flagshipFrame} ${aimedFrame} ${selectedFrame} ${litFrame} ${opacity} ${selectable ? 'hover:border-cyan-200 cursor-pointer' : ''}`}
       title={`${card.name} — ${bandOf(card)}${detected ? ' · detected' : ''}`}
     >
-      <div className="flex items-center gap-1">
+      <div className="flex items-start gap-1">
         <DepthsArt
           cardName={card.name}
           imageUrl={card.image_url}
           variant={variantForCard(card, isFlagship)}
-          className={`h-7 w-7 shrink-0 border border-cyan-900/50 ${ghosted ? 'blur-[1px] saturate-50' : ''}`}
+          className={`h-8 w-8 shrink-0 border border-cyan-900/50 ${ghosted ? 'blur-[1px] saturate-50' : ''}`}
         />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-1">
-            <div className="min-w-0 truncate text-[11px] font-bold leading-tight text-slate-100">
-              {isFlagship && <span className="mr-0.5 text-amber-300" title="Flagship">{'★'}</span>}
-              {card.name}
-            </div>
-            <span
-              className="shrink-0 rounded-sm border border-amber-500/40 bg-black/70 px-1 text-[10px] font-bold text-amber-200"
-              title={`Power ${power}, hull ${hull}${damage > 0 ? `, damage ${damage}` : ''}`}
-            >
-              {power}/{hull}
-            </span>
+          <div className="line-clamp-2 text-[11px] font-bold leading-tight text-slate-100">
+            {isFlagship && <span className="mr-0.5 text-amber-300" title="Flagship">{'★'}</span>}
+            {card.name}
           </div>
           <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-none">
+            <span
+              className="shrink-0 rounded-sm border border-amber-500/40 bg-black/70 px-1 font-bold text-amber-200"
+              title={numbersName}
+            >
+              {numbers}
+            </span>
             {hull > 0 && (
               <div className="flex-1">
                 <HullBar damage={damage} hull={hull} compact={!isFlagship} />
@@ -709,12 +712,12 @@ function DepthRow({
         <div className="grid min-h-[1.25rem] grid-cols-[1fr_auto] items-center gap-1.5">
           <div className="flex flex-wrap gap-1">
             {showOppFlagship && (
-              <div className="w-[9.5rem]">
+              <div className="w-[10.5rem]">
                 {renderVessel(oppFlagship!, false, true)}
               </div>
             )}
             {oppVessels.map((v) => (
-              <div key={v.id} className="w-[8.5rem]">
+              <div key={v.id} className="w-[9.5rem]">
                 {renderVessel(v, false, false)}
               </div>
             ))}
@@ -731,12 +734,12 @@ function DepthRow({
         <div className="grid min-h-[1.25rem] grid-cols-[1fr_auto] items-center gap-1.5">
           <div className="flex flex-wrap gap-1">
             {showMyFlagship && (
-              <div className="w-[9.5rem]">
+              <div className="w-[10.5rem]">
                 {renderVessel(myFlagship!, true, true)}
               </div>
             )}
             {myVessels.map((v) => (
-              <div key={v.id} className="w-[8.5rem]">
+              <div key={v.id} className="w-[9.5rem]">
                 {renderVessel(v, true, false)}
               </div>
             ))}
@@ -829,7 +832,7 @@ function SeatInfo({
       <ChargePill label="T" pool="Torpedo" current={player?.tc ?? 0} max={player?.tc_max} fg={tone.t[0]} bg={tone.t[1]} />
       <ChargePill label="S" pool="Sonar" current={player?.sc ?? 0} max={player?.sc_max} fg={tone.s[0]} bg={tone.s[1]} />
       <span className="flex items-center gap-1.5 text-slate-400">
-        <Count glyph="🂠" value={handSize} name={`Hand ${handSize}`} />
+        <Count glyph="✋" value={handSize} name={`Hand ${handSize}`} />
         <Count glyph="▤" value={player?.library_size ?? 0} name={`Library ${player?.library_size ?? 0}`} />
         <Count glyph="⚓" value={wreckage} name={`Wreckage ${wreckage}`} />
       </span>

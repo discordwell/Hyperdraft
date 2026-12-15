@@ -83,12 +83,14 @@ export function depthsSeatView(gameState: GameState | null, playerId: string | n
       const cost = costOf(card);
       return isMyTurn && chargeShortfall(cost, myPlayer?.tc ?? 0, myPlayer?.sc ?? 0, cost.x ? 1 : 0) === null;
     },
+    // A Vessel with Defender never attacks (the engine's `_validate_attacker`).
     canUseVessel: (card) => (
       isMyTurn
       && card.controller === playerId
       && isVessel(card)
       && !card.tapped
       && !card.summoning_sickness
+      && !(card.keywords ?? []).includes('defender')
     ),
   };
 }

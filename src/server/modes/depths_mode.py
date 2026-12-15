@@ -406,11 +406,15 @@ def _attack_line(session: "GameSession", event: Event) -> Optional[GameLogEntry]
     if attacker is None:
         return None
     target, target_id = _target(session, payload.get("target_id"))
+    target_obj = session.game.state.objects.get(target_id) if target_id else None
     firing = payload.get("firing_depth_band")
     aimed = f"{attacker.name} fired at {target or 'a target'}"
     texts = [f"{aimed}."]
     if firing is not None and firing != attacker.state.depth_band:
         texts.insert(0, f"{aimed} from {_band_word(firing)}.")
+    if target_obj is not None:
+        # The target's own name when its owner's does not fit.
+        texts.append(f"{attacker.name} fired at {_name(session, target_obj)}.")
     text = _fit(*texts, f"{attacker.name} fired.")
     return _line(session, event, text, payload.get("attacking_player") or attacker.controller, "attack",
                  (attacker.id, target_id))
@@ -474,7 +478,10 @@ def _damage_line(session: "GameSession", event: Event) -> Optional[GameLogEntry]
     source = session.game.state.objects.get(payload.get("source") or event.source or "")
     event_source = source.id if source is not None else None
     player = source.controller if source is not None else _acting_seat(session, event)
-    return _line(session, event, f"{target} took damage.", player, "damage", (event_source, target_id), amount)
+    target_obj = session.game.state.objects.get(target_id) if target_id else None
+    short = _name(session, target_obj) if target_obj is not None else target
+    text = _fit(f"{target} took damage.", f"{short} took damage.")
+    return _line(session, event, text, player, "damage", (event_source, target_id), amount)
 
 
 def _damage_remove_line(session: "GameSession", event: Event) -> Optional[GameLogEntry]:
@@ -798,6 +805,8 @@ class DepthsModeAdapter(ModeAdapter):
         else:
             card = session._serialize_card(obj)
         card.depths_cost = charge_cost_fields(obj.characteristics.mana_cost)
+        # The shared serializer lists a set: in hash order, which differs between processes.
+        card.keywords = sorted(card.keywords or [])
         return card
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:

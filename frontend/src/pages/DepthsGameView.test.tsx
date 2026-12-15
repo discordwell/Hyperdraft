@@ -249,3 +249,20 @@ describe('DepthsGameView end screen', () => {
     expect(useGameStore.getState().matchId).toBe('m2');
   });
 });
+
+describe('DepthsGameView fire', () => {
+  it('offers no target to a Vessel with Defender, which never attacks', () => {
+    // The walk met it: Listening Post was offered a target and the engine refused "defender keyword".
+    const post = card('v1', 'Listening Post', ['DEPTHS_VESSEL'], { keywords: ['defender', 'silent_running'], power: 1, toughness: 3 });
+    const raider = card('v2', 'Coastal Raider', ['DEPTHS_VESSEL'], { power: 3, toughness: 1, depth_band: 'SURFACE' });
+    const ready = state();
+    ready.battlefield = [post, raider];
+    renderView(ready);
+
+    fireEvent.click(screen.getByTitle('Listening Post — PERISCOPE'));
+    expect(screen.getByRole('status').textContent).toBe('Your turn · Maneuver');
+
+    fireEvent.click(screen.getByTitle('Coastal Raider — SURFACE'));
+    expect(screen.getByRole('status').textContent).toBe('Pick a target');
+  });
+});
