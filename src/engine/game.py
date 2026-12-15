@@ -748,6 +748,21 @@ class Game:
                 EventType.COUNTER_SPELL_UNLESS_PAY,
             }
 
+        def _stack_item_for(spell_id: str):
+            """The stack item a counter or uncounterable effect names: first the
+            item whose card is ``spell_id``; then a spell or activated ability
+            whose source is; then the item whose own id is. A triggered ability
+            has no card and is never found by its source, so a trigger whose
+            source is the named spell (a cast trigger) is not taken for it."""
+            items = list(self.stack.items)
+            for item in items:
+                if getattr(item, "card_id", None) == spell_id:
+                    return item
+            for item in items:
+                if isinstance(item, StackItem) and item.source_id == spell_id:
+                    return item
+            return next((item for item in items if item.id == spell_id), None)
+
         def _counter_spell_handler(event: Event, state: GameState) -> InterceptorResult:
             spell_id = (
                 event.payload.get("spell_id")
@@ -755,20 +770,11 @@ class Game:
                 or event.payload.get("target")
                 or event.payload.get("target_id")
             )
-            if not spell_id:
+            stack_item = _stack_item_for(spell_id) if spell_id else None
+            if stack_item is None:
                 return InterceptorResult(action=InterceptorAction.PASS)
-
-            # Best-effort: find a stack item whose card/source id matches the targeted
-            # stack-zone object id, then counter it.
-            for stack_item in list(self.stack.items):
-                if stack_item.card_id == spell_id or stack_item.source_id == spell_id:
-                    counter_events = self.stack.counter(stack_item.id, reason=event.payload.get("reason", "countered"))
-                    return InterceptorResult(
-                        action=InterceptorAction.REACT,
-                        new_events=counter_events,
-                    )
-
-            return InterceptorResult(action=InterceptorAction.PASS)
+            counter_events = self.stack.counter(stack_item.id, reason=event.payload.get("reason", "countered"))
+            return InterceptorResult(action=InterceptorAction.REACT, new_events=counter_events)
 
         self.register_interceptor(
             Interceptor(
@@ -797,11 +803,9 @@ class Game:
                 or event.payload.get("target")
                 or event.payload.get("target_id")
             )
-            if spell_id:
-                for stack_item in list(self.stack.items):
-                    if stack_item.card_id == spell_id or stack_item.source_id == spell_id:
-                        stack_item.can_be_countered = False
-                        break
+            stack_item = _stack_item_for(spell_id) if spell_id else None
+            if stack_item is not None:
+                stack_item.can_be_countered = False
             return InterceptorResult(action=InterceptorAction.PASS)
 
         self.register_interceptor(
@@ -927,41 +931,51 @@ class Game:
         await self.turn_manager.start_game()
 
     async def _resolve_mulligans(self, player_id: str) -> None:
-        """
-        Handle mulligan decisions for a player using London Mulligan rules.
+        """The London mulligan for one player, a synchronous step at a time
+        (the Magic port's driver takes the same steps, ``src/ai/mtg/port.py``).
 
-        London Mulligan:
-        1. Draw opening_hand_size cards
-        2. Decide to keep or mulligan
-        3. If mulligan: shuffle hand back, draw opening_hand_size, repeat
-        4. After keeping: put X cards on bottom (X = number of mulligans taken)
+        Deal ``opening_hand_size``; ask keep or mulligan (``get_mulligan_decision``,
+        awaited when it returns an awaitable, else ``_default_mulligan_decision``);
+        on a mulligan shuffle the hand back and deal again, at most
+        ``max_mulligans`` times. After a keep with N mulligans taken, N hand cards
+        (all of them, from a hand of fewer) go to the bottom: those
+        ``get_mulligan_bottom(player_id, N)`` names (awaited likewise; a handler
+        the session sets), else the default pick.
         """
-        mulligan_count = 0
+        import inspect
+
+        async def answer(result):
+            return await result if inspect.isawaitable(result) else result
+
+        taken = 0
         max_mulligans = max(1, getattr(self.state, "max_mulligans", 7))
-
-        while mulligan_count < max_mulligans:
-            self.draw_cards(player_id, self.state.opening_hand_size)
-
-            # Get the hand
-            hand = self.get_hand(player_id)
-
-            # Check if player wants to mulligan
-            keep = True
+        while taken < max_mulligans:
+            self._mulligan_deal(player_id)
             if self.get_mulligan_decision:
-                keep = self.get_mulligan_decision(player_id, hand, mulligan_count)
+                keep = await answer(self.get_mulligan_decision(player_id, self.get_hand(player_id), taken))
             else:
-                # Default: keep any hand with at least 2 lands and 1 spell
-                keep = self._default_mulligan_decision(hand, mulligan_count)
-
+                keep = self._default_mulligan_decision(self.get_hand(player_id), taken)
             if keep:
-                # Put X cards on bottom of library (X = mulligan count)
-                if mulligan_count > 0:
-                    self._put_cards_on_bottom(player_id, mulligan_count)
-                break
-            else:
-                # Shuffle hand back into library
-                self._shuffle_hand_into_library(player_id)
-                mulligan_count += 1
+                due = min(taken, len(self.get_hand(player_id)))
+                ask = getattr(self, "get_mulligan_bottom", None)
+                if due and ask is not None:
+                    picked = list(await answer(ask(player_id, due)))
+                    if len(picked) != due:
+                        raise ValueError(f"{due} cards go to the bottom after {taken} mulligans, not {len(picked)}")
+                    self._put_hand_cards_on_bottom(player_id, picked)
+                elif due:
+                    self._put_hand_cards_on_bottom(player_id, self._mulligan_default_bottom(player_id, due))
+                return
+            self._mulligan_take(player_id)
+            taken += 1
+
+    def _mulligan_deal(self, player_id: str) -> None:
+        """Deal a mulligan's hand: ``opening_hand_size`` cards from the library."""
+        self.draw_cards(player_id, self.state.opening_hand_size)
+
+    def _mulligan_take(self, player_id: str) -> None:
+        """Take a mulligan: the hand is shuffled back into the library."""
+        self._shuffle_hand_into_library(player_id)
 
     def _default_mulligan_decision(self, hand: list[GameObject], mulligan_count: int) -> bool:
         """Default mulligan logic: keep hands with 2-5 lands."""
@@ -998,19 +1012,17 @@ class Game:
             _get_rng(self.state).shuffle(library.objects)
 
     def _put_cards_on_bottom(self, player_id: str, count: int) -> None:
-        """
-        Let player put cards from hand on bottom of library.
+        """Put ``count`` of the player's hand cards on the bottom of their
+        library, the default pick (``_mulligan_default_bottom``)."""
+        self._put_hand_cards_on_bottom(player_id, self._mulligan_default_bottom(player_id, count))
 
-        For AI/auto: puts the worst cards (lands if too many, expensive spells otherwise).
-        """
-        hand_key = f"hand_{player_id}"
-        library_key = f"library_{player_id}"
-
-        hand = self.state.zones.get(hand_key)
-        library = self.state.zones.get(library_key)
-
+    def _mulligan_default_bottom(self, player_id: str, count: int) -> list[str]:
+        """The ``count`` hand cards a bot puts on the bottom after a mulligan:
+        lands when the hand holds more than three, else the costliest spells."""
+        hand = self.state.zones.get(f"hand_{player_id}")
+        library = self.state.zones.get(f"library_{player_id}")
         if not hand or not library or count <= 0:
-            return
+            return []
 
         hand_cards = [self.state.objects[oid] for oid in hand.objects if oid in self.state.objects]
 
@@ -1030,15 +1042,28 @@ class Game:
 
         # Sort by score, take the worst ones
         hand_cards.sort(key=card_score)
-        cards_to_bottom = hand_cards[:count]
+        return [card.id for card in hand_cards[:count]]
 
-        for card in cards_to_bottom:
-            if card.id in hand.objects:
-                hand.objects.remove(card.id)
-                # Library top is index 0 (DRAW pops 0), so bottom is the end.
-                library.objects.append(card.id)
-                card.zone = ZoneType.LIBRARY
-                card.entered_zone_at = self.state.timestamp
+    def _put_hand_cards_on_bottom(self, player_id: str, card_ids: list[str]) -> None:
+        """Move exactly ``card_ids`` from the player's hand to the bottom of
+        their library, in that order. A card not in the hand, or named twice,
+        is refused (``ValueError``) and nothing moves."""
+        if not card_ids:
+            return
+        hand = self.state.zones.get(f"hand_{player_id}")
+        library = self.state.zones.get(f"library_{player_id}")
+        if hand is None or library is None:
+            raise ValueError(f"{player_id} has no hand or library")
+        missing = [oid for oid in card_ids if oid not in hand.objects]
+        if missing or len(set(card_ids)) != len(card_ids):
+            raise ValueError(f"not cards of {player_id}'s hand, or named twice: {card_ids}")
+        for oid in card_ids:
+            card = self.state.objects[oid]
+            hand.objects.remove(oid)
+            # Library top is index 0 (DRAW pops 0), so bottom is the end.
+            library.objects.append(oid)
+            card.zone = ZoneType.LIBRARY
+            card.entered_zone_at = self.state.timestamp
 
     async def run_game(self) -> str:
         """
