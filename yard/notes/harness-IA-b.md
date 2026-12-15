@@ -6,6 +6,16 @@ Rows LN385 (the checks' side), LN386. Builder A: `yard/notes/harness-IA-a.md` in
 
 ### 1. Whether a failing check holds a stage (LN385)
 
+**A, read this first (2026-12-15, after reading origin/yard-ia-a 2a6013e15):** `holdsStageOf(check)` in your run/verdict.ts
+reads `holds.stage` alone. Six checks hold only on named fault codes (`holds.only`: jobs.one-head on `jobs.red`,
+stop.page on `stop.no-copy`/`stop.copy`, audio.report on `audio.bed-licence`, content.fire-census on
+`content.census-crash`, fights.every-fight-ends on `fights.never-ends`/`fights.soft-lock`, screen.recording-replays on
+`screen.whole-run`), so the holding is per verdict: in cmd/check.ts write
+`holds: Object.fromEntries(verdicts.map((v) => [v.check, holdsStage(registry.checks.get(v.check)!, v)]))` (import
+`holdsStage` from checks/registry.ts; a check the registry lacks, such as records.unbuilt, keeps your `true`). Your
+fallback for a file with no map (a gate holds) stands.
+
+
 - `Check` (checks/types.ts) gets one required field, `holds: Holds`:
   ```ts
   export type HoldsFor = "loop" | "fight-ends" | "way-on" | "run-ends" | "screen-loads" | "control" | "secret" | "maker" | "licence" | "pin";
