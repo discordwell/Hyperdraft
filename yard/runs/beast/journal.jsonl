@@ -1394,3 +1394,17 @@
 {"at":"2026-12-15T05:41:06.676Z","key":"sent|halt|machine|T5|r9|2026-12-15T04:15:31.256Z","event":"message","sent":"halt|machine|T5|r9|2026-12-15T04:15:31.256Z"}
 {"at":"2026-12-15T05:41:07.791Z","key":"sent|halt|machine|T5|r9|2026-12-15T04:26:03.351Z","event":"message","sent":"halt|machine|T5|r9|2026-12-15T04:26:03.351Z"}
 {"at":"2026-12-15T05:41:08.870Z","key":"sent|halt|machine|T5|r9|2026-12-15T05:15:20.839Z","event":"message","sent":"halt|machine|T5|r9|2026-12-15T05:15:20.839Z"}
+{"at":"2026-12-15T14:36:38.678Z","key":"result|T7|r10|p0","event":"result","stage":"T7","round":10,"part":0,"work":"build","result":"results/T7/r10/p0.json"}
+{"at":"2026-12-15T14:36:38.678Z","key":"hours|T7|r10|p0","event":"agent-hours","stage":"T7","round":10,"hours":5.803228333333333,"from":"the workflow's wall time"}
+{"at":"2026-12-15T14:36:38.678Z","key":"ready|T7|r10|p1","event":"ready","stage":"T7","round":10,"part":1,"work":"look-fix","role":"following"}
+{"at":"2026-12-15T14:36:38.678Z","key":"bill|T7|r10","event":"bill","stage":"T7","round":10,"hours":31.42555277777778,"plan":8.928571428571429,"then":"at twice its plan: its next round is a premise attack"}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN126","event":"note","row":"LN126","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN203","event":"note","row":"LN203","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN204","event":"note","row":"LN204","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN205","event":"note","row":"LN205","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN206","event":"note","row":"LN206","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN207","event":"note","row":"LN207","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN208","event":"note","row":"LN208","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN230","event":"note","row":"LN230","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN367","event":"note","row":"LN367","state":"taken","by":["T7 r10 p0"]}
+{"at":"2026-12-15T14:36:38.678Z","key":"note-taken|LN383","event":"note","row":"LN383","state":"taken","by":["T7 r10 p0"]}
