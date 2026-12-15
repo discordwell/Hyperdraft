@@ -1,0 +1,151 @@
+// The run page shows the act ahead (BRIEF 5.27, the owner's golden rule; LN20, LN22): the zine's page (grid.tsx) draws
+// every stop and road of the act's map with the page contract's attributes, each stop its own kind with the kind's
+// word and what it pays in its tooltip, the stops open now the ways on, a hard fight marked and its pay said, a fight
+// its party's face over its spot's shape; and it lays the whole act inside the page at every size, no stop on another
+// (B5.27-run-page; packet 5). From yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/ahead.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
+import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
+import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { game } from "../../content/index.ts";
+import client from "../index.tsx";
+import { layerOf, mapGlyphs, marksOf, zineGeometry } from "../grid.tsx";
+import type { Model } from "../shape.tsx";
+import { partyGlyph } from "../shape.tsx";
+
+type Legal = ReturnType<typeof legalActions>[number];
+
+/** Plays a new run by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
+function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal) => boolean = () => false): GameState {
+  const r = rand(n);
+  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
+  for (let i = 0; i < 3000; i++) {
+    if (want(s, observe(game, s))) return s;
+    const legal = legalActions(game, s);
+    const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
+    const out = step(game, s, pick.action, { events: false });
+    if (!out.ok) break;
+    s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
+  }
+  throw new Error("the run never came to the state asked for");
+}
+
+const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+const tagsWith = (markup: string, attrs: Readonly<Record<string, string>>): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => Object.entries(attrs).every(([k, v]) => t.includes(`${k}="${v}"`)));
+const attr = (tag: string, name: string): string | null => {
+  const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+  return m === null ? null : unescape(m[1]!);
+};
+
+/** The map's run layer as the page reads it, for a state. */
+const mapOf = (s: GameState) => layerOf({ obs: client.engine.observe(s), shown: null, legal: [] } as unknown as Model).map!;
+
+/** Walks past the gods' offer wherever it stands, so the map is the page. */
+const walkOn = (l: Legal): boolean => l.action.t === "mech" && l.action.payload === "walk";
+
+/** A page of the map with two ways on or more. */
+const ways = playTo(11, (_, o) => o.screen.view === "board" && o.legal.filter((l) => l.action.t === "travel").length >= 2, walkOn);
+/** A page of the map with a hard fight open now. */
+const hard = playTo(5, (_, o) => o.screen.view === "board" && (o.run.map?.stops ?? []).some((s) => s.kind === "hard" && (o.run.map?.next ?? []).includes(s.id)), walkOn);
+
+describe("the run page's view of the act ahead", () => {
+  it("draws every stop and road ahead, each stop its kind with the kind's word in its tooltip", () => {
+    for (const s of [ways, hard]) {
+      const map = mapOf(s);
+      const ahead = aheadOf(map);
+      for (const size of [
+        [1440, 900],
+        [1024, 768],
+      ] as const) {
+        const html = renderState(client, s, size);
+        for (const id of ahead.stops) {
+          const stop = map.stops.find((x) => x.id === id)!;
+          const tags = tagsWith(html, { "data-stop": id });
+          expect(tags, `stop ${id}`).toHaveLength(1);
+          expect(attr(tags[0]!, "data-stop-kind")).toBe(stop.kind);
+          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(map.kinds[stop.kind]!);
+        }
+        // React writes a road's ">" as "&gt;" in its attribute.
+        for (const [a, b] of ahead.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}` }), `road ${a}>${b}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("makes each stop open now the control that goes there, and leaves the rest to plan by", () => {
+    const o = observe(game, ways);
+    const html = renderState(client, ways, [1024, 768]);
+    const travel = o.legal.filter((l) => l.action.t === "travel");
+    for (const l of travel) {
+      const stop = (l.action as { readonly stop: string }).stop;
+      expect(tagsWith(html, { "data-action-key": l.key as string, "data-stop": stop, "data-stop-been": "next" })).toHaveLength(1);
+    }
+    expect(tagsWith(html, { "data-stop-been": "ahead" }).length).toBeGreaterThan(0);
+  });
+
+  it("marks a hard fight by its word and says the part it pays before it is chosen", () => {
+    const map = mapOf(hard);
+    const html = renderState(client, hard, [1024, 768]);
+    const ahead = map.stops.filter((x) => x.kind === "hard" && x.been === undefined);
+    expect(ahead.length).toBeGreaterThan(0);
+    for (const s of ahead) {
+      const tip = attr(tagsWith(html, { "data-stop": s.id })[0]!, "data-tip") ?? "";
+      expect(tip).toContain("Hard fight");
+      expect(tip).toContain("a part");
+      expect(tagsWith(html, { "data-pays-of": s.id })).toHaveLength(1);
+    }
+  });
+
+  it("draws a fight whose party the map shows as that party's face over its spot's shape", () => {
+    const map = mapOf(ways);
+    const html = renderState(client, ways, [1440, 900]);
+    let faces = 0;
+    for (const s of map.stops) {
+      const { party, spot } = marksOf(s);
+      if (party === null || s.id === map.at) continue;
+      faces++;
+      expect(html).toContain(`data-glyph="${partyGlyph(party)}"`);
+      if (spot !== null) expect(html).toContain(`data-glyph="${spot}"`);
+    }
+    expect(faces).toBeGreaterThan(0);
+  });
+
+  it("lays the whole act inside the page at every size, the boss at the far edge, no stop on another", () => {
+    for (const n of [1, 5, 11, 23]) {
+      const map = mapOf(playTo(n, (_, o) => o.screen.view === "board"));
+      // The run page at the narrow and the wide size, with and without the offer's band at its foot, and the map drawer.
+      for (const [w, h] of [
+        [992, 696],
+        [1408, 828],
+        [992, 484],
+        [1408, 616],
+        [320, 628],
+      ] as const) {
+        const geo = zineGeometry(map, w, h);
+        const boxes = map.stops.map((s) => {
+          const p = geo.at(s.id);
+          const size = geo.sizeOf(s, true);
+          return { id: s.id, x: p.x - size / 2, y: p.y - size / 2, size };
+        });
+        for (const b of boxes) {
+          expect(b.x, `${w}x${h} ${b.id}`).toBeGreaterThanOrEqual(0);
+          expect(b.x + b.size, `${w}x${h} ${b.id}`).toBeLessThanOrEqual(w);
+          expect(b.y, `${w}x${h} ${b.id}`).toBeGreaterThanOrEqual(geo.skyH);
+          expect(b.y + b.size, `${w}x${h} ${b.id}`).toBeLessThanOrEqual(h - geo.keyH);
+        }
+        for (const a of boxes) for (const b of boxes) if (a.id < b.id) expect(a.x + a.size <= b.x || b.x + b.size <= a.x || a.y + a.size <= b.y || b.y + b.size <= a.y, `${w}x${h}: ${a.id} on ${b.id}`).toBe(true);
+        const boss = map.stops.find((s) => s.kind === LAST_STOP)!;
+        const far = Math.max(...map.stops.map((s) => (geo.orient === "across" ? geo.at(s.id).x : geo.at(s.id).y)));
+        expect(geo.orient === "across" ? geo.at(boss.id).x : geo.at(boss.id).y).toBe(far);
+      }
+    }
+  });
+
+  it("names a glyph for every kind of stop the map holds", () => {
+    const glyphs = mapGlyphs();
+    for (const k of [...Object.keys(game.content.map?.kinds ?? {}), LAST_STOP]) expect(glyphs[k], k).toBeDefined();
+  });
+});
