@@ -211,7 +211,7 @@ def _refused_summon(build):
     zones = {o.id: o.zone for o in watched}
     events = g.turn_manager._execute_action(a.id, {"action_type": "normal_summon",
                                                    "card_id": monster.id, "tribute_ids": tributes})
-    return (events, g.turn_manager.last_refusal, monster.zone,
+    return (events, getattr(g.turn_manager, "last_refusal", None), monster.zone,
             {o.id: o.zone for o in watched} == zones, g.turn_manager.ygo_turn_state.normal_summon_used)
 
 
@@ -314,7 +314,7 @@ def test_a_person_activates_a_face_up_monsters_effect():
 def _activate(g, pid, kind, card, targets=()):
     events = g.turn_manager._execute_action(pid, {"action_type": kind, "card_id": card.id,
                                                   "targets": list(targets)})
-    return events, g.turn_manager.last_refusal
+    return events, getattr(g.turn_manager, "last_refusal", None)
 
 
 def test_a_trap_in_the_hand_is_not_activated():
@@ -356,7 +356,8 @@ def test_a_monster_with_no_effect_activates_nothing():
     dragon = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
     events = g.turn_manager._execute_action(a.id, {"action_type": "activate_monster_effect",
                                                    "card_id": dragon.id})
-    assert (events, g.turn_manager.last_refusal) == ([], "Luster Dragon has no effect to activate.")
+    reason = getattr(g.turn_manager, "last_refusal", None)
+    assert (events, reason) == ([], "Luster Dragon has no effect to activate.")
     assert getattr(dragon.state, "ignition_used_turn", None) is None
 
 
