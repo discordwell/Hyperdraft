@@ -117,6 +117,7 @@ import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "..
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { backLine, carriedLines, carryOlderRound, fileCarried } from "../run/carry.ts";
+import { keepPlayable } from "../run/keep.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
 import { asking, measuredLines, recordRead } from "../run/measured.ts";
 import { hasClient, latestCopy, newestCopyStop, readCopy } from "../run/play-copy.ts";
@@ -1276,22 +1277,6 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   const followed = followOwed(s, t, id);
   if (t.rows.some((r) => r.event === "step-back" && r["by"] !== "the owner")) for (const [i, l] of (await keepPlayable(o, dir, `${id} stepped back`)).entries()) t.log("listed", `kept-copy|${id}|${i}|${t.at}`, { stage: id, what: l });
   return moved || followed;
-}
-
-/**
- * Builder B's `keepPlayable` (run/play-copy.ts, LN386): a copy of the playable build as it stands, made before a
- * send-back reworks the client, when the run keeps none. Nothing when the play side does not offer it.
- */
-export async function keepPlayable(o: Pick<AdvanceOptions, "repo" | "game" | "now">, dir: string, why: string): Promise<readonly string[]> {
-  const play = (await import("../run/play-copy.ts")) as Record<string, unknown>;
-  const keep = play["keepPlayable"];
-  if (typeof keep !== "function") return [];
-  try {
-    const out = (await (keep as (a: { repo: string; game: string; runDir: string; why: string; now: string }) => Promise<{ readonly lines: readonly string[] }>)({ repo: o.repo, game: o.game, runDir: dir, why, now: o.now })).lines;
-    return out;
-  } catch (e) {
-    return [`no playable copy was kept before the send-back: ${e instanceof Error ? e.message : String(e)}`];
-  }
 }
 
 async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean> {

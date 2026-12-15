@@ -155,7 +155,7 @@ describe("the probes beside the slice, a band and a gate check failing at the fi
       ]);
       // The band is carried to the first tuning stage, as a late note, and the stage passes, listed.
       expect([t5.status, t5.round, t5.outcome]).toEqual(["done", 3, "listed"]);
-      expect(t5.measured?.carried.map((c) => [c.check, c.cls, c.to])).toEqual([["content.dud-census", "band", "A6"]]);
+      expect(t5.carried?.map((c) => [c.check, c.cls, c.to])).toEqual([["content.dud-census", "band", "A6"]]);
       const notes = readLateNotes(run.dir).filter((n) => n.placed === "A6" && n.rule.includes("content.dud-census"));
       expect(notes.length).toBe(1);
       const status = readFileSync(join(run.dir, "STATUS.md"), "utf8");

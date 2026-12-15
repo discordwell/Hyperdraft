@@ -168,7 +168,7 @@ describe("a measured gate is measured in full once (LN377, LN378)", () => {
     const notes = readLateNotes(run.dir).filter((n) => n.placed === "A6");
     expect(notes.length).toBe(1);
     expect(notes[0]!.rule).toContain("balance.growth-pays");
-    expect(t2.measured?.carried.map((c) => [c.check, c.to])).toEqual([["balance.growth-pays", "A6"]]);
+    expect(t2.carried?.map((c) => [c.check, c.to])).toEqual([["balance.growth-pays", "A6"]]);
     expect(readFileSync(join(run.dir, "STATUS.md"), "utf8")).toContain("balance.growth-pays");
     expect(fails).toEqual([]);
   });
