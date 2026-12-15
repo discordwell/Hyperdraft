@@ -5,19 +5,15 @@ Each factory returns a card hook. Hooks are called as
 ``hook(obj, state, target_id)`` from play and attack, ``hook(obj, state,
 attacker_id)`` from block, and ``hook(obj, state)`` from death, and return the
 events the engine then emits. ``obj`` is the card's own object, so
-``obj.controller`` is the player the effect works for.
+``obj.controller`` is the player the effect works for. A play hook that reads
+its target carries the card's target rule (``mc.targets``); the engine checks
+a play's target against it before the card is paid for.
 """
 
 from __future__ import annotations
 
 from src.engine import minecraft as mc
-from src.engine.pending_choice_helpers import create_choice_and_resolve
-from src.engine.types import CardType, Event, EventType, GameState
-
-
-def opponent(state: GameState, controller: str) -> str | None:
-    """The first player other than ``controller`` who has not lost."""
-    return next((pid for pid in state.players if pid != controller and not state.players[pid].has_lost), None)
+from src.engine.types import CardType, Event, EventType
 
 
 def gain(materials: dict[str, int]):
@@ -50,7 +46,7 @@ def _damage(obj, target: str, amount: int) -> Event:
 def damage_opponent(amount: int):
     """Deal ``amount`` to the opponent's avatar."""
     def effect(obj, state, target_id=None):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         return [_damage(obj, opp, amount)] if opp else []
     return effect
 
@@ -62,78 +58,33 @@ def damage_attacker(amount: int):
     return effect
 
 
-def _grid_option(state: GameState, object_id: str) -> dict:
-    target = state.objects[object_id]
-    power, toughness = target.characteristics.power, target.characteristics.toughness
-    return {
-        "id": object_id,
-        "label": target.card_def.name if target.card_def else object_id,
-        "description": f"Mob {power}/{toughness}" if power is not None and toughness is not None else "Mob",
-    }
-
-
-def _avatar_option(state: GameState, player_id: str) -> dict:
-    player = state.players[player_id]
-    return {"id": player_id, "label": f"{player.name} (Avatar)", "description": f"Avatar · {player.life} life"}
-
-
-def damage_target(amount: int, *, destroy_block: bool = False):
-    """Deal ``amount`` to a target: the opponent's frontmost grid card in a
-    column, or the opponent's avatar.
-
-    A target chosen before play (``target_id``, or the column ``play_card``
-    resolved) is hit. With no opponent card in front of any column, the
-    avatar is hit. Otherwise the controller is asked to pick among each
-    column's frontmost card and the avatar; a bot seat takes the first
-    frontmost card, columns left to right. With ``destroy_block`` (TNT Blast),
-    a Block that is hit is also destroyed.
+def damage_target(amount: int, *, destroy_block: bool = False, rule: mc.TargetRule = mc.ENEMY_TARGET):
+    """Deal ``amount`` to the target the play names. ``rule`` is what the
+    card may target ("a target" by default: an enemy mob, the front card of
+    an enemy column, or the enemy avatar); the engine checks the play's
+    target against it before the card is paid for. With no target (a replay
+    that names none) it does nothing. With ``destroy_block`` (TNT Blast), a
+    Block that is hit is also destroyed.
     """
-    def hit(obj, state, target: str) -> list[Event]:
-        events = [_damage(obj, target, amount)]
-        hit_obj = state.objects.get(target)
-        if destroy_block and hit_obj and CardType.MC_BLOCK in hit_obj.characteristics.types:
+    def effect(obj, state, target_id=None):
+        if not target_id:
+            return []
+        events = [_damage(obj, target_id, amount)]
+        hit = state.objects.get(target_id)
+        if destroy_block and hit and CardType.MC_BLOCK in hit.characteristics.types:
             events.append(Event(
                 type=EventType.OBJECT_DESTROYED,
-                payload={"object_id": target, "reason": "tnt"},
+                payload={"object_id": target_id, "reason": "tnt"},
                 source=obj.id,
             ))
         return events
-
-    def effect(obj, state, target_id=None):
-        if target_id:
-            return hit(obj, state, target_id)
-        opp = opponent(state, obj.controller)
-        if not opp:
-            return []
-        fronts = [oid for column in range(mc.GRID_SIZE) if (oid := mc.column_target(state, opp, column))]
-        if not fronts:
-            return hit(obj, state, opp)
-
-        def resolve(choice, selected, st):
-            chosen = selected[0] if selected else None
-            if isinstance(chosen, dict):
-                chosen = chosen.get("id")
-            return hit(obj, st, chosen) if chosen else []
-
-        return create_choice_and_resolve(
-            state,
-            choice_type="target",
-            player_id=obj.controller,
-            prompt=f"Deal {amount} damage to which target?",
-            options=[_grid_option(state, oid) for oid in fronts] + [_avatar_option(state, opp)],
-            source_id=obj.id,
-            min_choices=1,
-            max_choices=1,
-            handler=resolve,
-            heuristic_pick=[fronts[0]],
-        )
-    return effect
+    return mc.targets(rule)(effect)
 
 
 def aoe_enemy_grid(amount: int):
     """Deal ``amount`` to every card on the opponent's grid."""
     def effect(obj, state, target_id=None):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         return [_damage(obj, oid, amount) for row in (state.minecraft_grid.get(opp) or []) for oid in row if oid]
@@ -143,19 +94,8 @@ def aoe_enemy_grid(amount: int):
 def aoe_enemy_mobs(amount: int):
     """Deal ``amount`` to every opponent mob in the battle row."""
     def effect(obj, state, target_id=None):
-        opp = opponent(state, obj.controller)
-        battlefield = state.zones.get("battlefield")
-        if not opp or not battlefield:
-            return []
-        events: list[Event] = []
-        for oid in list(battlefield.objects):
-            o = state.objects.get(oid)
-            if not o or o.controller != opp or CardType.MC_MOB not in o.characteristics.types:
-                continue
-            if o.state.mc_grid_x is not None:
-                continue
-            events.append(_damage(obj, oid, amount))
-        return events
+        opp = mc.opponent(state, obj.controller)
+        return [_damage(obj, mob.id, amount) for mob in mc.battle_row(state, opp)] if opp else []
     return effect
 
 
@@ -172,8 +112,8 @@ def summon_token(name: str, attack: int, health: int, subtypes: set[str], count:
 
 
 def grant_keyword(keyword: str):
-    """Give the target object a Minecraft keyword for good. The grant goes on
-    that object's abilities, never on the card definition."""
+    """Give the target, one of your mobs, a Minecraft keyword for good. The
+    grant goes on that object's abilities, never on the card definition."""
     def effect(obj, state, target_id=None):
         if not target_id or target_id not in state.objects:
             return []
@@ -182,7 +122,7 @@ def grant_keyword(keyword: str):
             payload={"object_id": target_id, "keyword": keyword, "duration": "permanent"},
             source=obj.id,
         )]
-    return effect
+    return mc.targets(mc.OWN_MOB)(effect)
 
 
 def explore_free(obj, state, target_id=None):
@@ -205,14 +145,14 @@ def explore_with_avatar_action(obj, state, target_id=None):
     """Explore the controller's first upgradable biome as the avatar action
     (Scout New Biome); nothing if that action is used.
 
-    ``mc.explore_biome`` emits MC_EXPLORE_BIOME itself, and this hook returns
-    that event too, so play_card emits it a second time.
+    ``mc.explore_biome`` emits MC_EXPLORE_BIOME itself, so this hook returns
+    no events: play_card emits whatever a hook returns.
     """
     player = state.players.get(obj.controller)
     if not player or player.mc_avatar_action_used:
         return []
     for i, biome in enumerate(state.minecraft_biomes.get(obj.controller, []) or []):
         if mc.BIOME_UPGRADES.get(biome.get("name")):
-            ok, _msg, events = mc.explore_biome(state._game, obj.controller, i)
-            return events if ok else []
+            mc.explore_biome(state._game, obj.controller, i)
+            return []
     return []

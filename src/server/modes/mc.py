@@ -78,7 +78,6 @@ class MinecraftModeAdapter(ModeAdapter):
                 "card_id": request.card_id,
                 "cell": request.cell,
                 "target_id": target_id,
-                "target_column": request.target_column,
             }
         elif request.action_type == "MC_ASSIGN_WORKER":
             action_dict = {
@@ -142,7 +141,13 @@ class MinecraftModeAdapter(ModeAdapter):
         """Day phase, biomes, each seat's 3x3 grid, combat, the mulligan
         prompt, and in ``mode_state`` the numbers a player loses to: oil
         counters, what each mob hits for when it attacks, and each avatar's
-        hit and armor."""
+        hit and armor.
+
+        ``mode_state.targets`` maps each card in the viewer's hand that names
+        a target to the ids it may target now (``mc.target_choices``; an
+        avatar is its player's id). An empty list means the card cannot be
+        played now; a card absent from the map takes no target. It is ``{}``
+        with no viewer. MC-9 replaces it with the legal-action list."""
         from src.engine import minecraft as mc
         from src.engine.types import CardType
 
@@ -163,6 +168,14 @@ class MinecraftModeAdapter(ModeAdapter):
                 rows.append(cells)
             grid[pid] = rows
 
+        hand = game_state.zones.get(f"hand_{viewer_id}") if viewer_id else None
+        targets = {}
+        for oid in (hand.objects if hand else []):
+            card = game_state.objects.get(oid)
+            choices = mc.target_choices(game_state, viewer_id, card) if card else None
+            if choices is not None:
+                targets[oid] = choices
+
         battlefield = game_state.zones.get("battlefield")
         mobs = [
             obj for obj in (game_state.objects.get(oid) for oid in (battlefield.objects if battlefield else []))
@@ -182,5 +195,6 @@ class MinecraftModeAdapter(ModeAdapter):
                     pid: {"attack": mc.avatar_hit(game_state, pid), "armor": mc.avatar_armor(game_state, pid)}
                     for pid in game_state.players
                 },
+                "targets": targets,
             },
         }

@@ -205,7 +205,6 @@ class MinecraftTurnManager(TurnManager):
                 action.get("card_id"),
                 cell=action.get("cell"),
                 target_id=action.get("target_id"),
-                target_column=action.get("target_column"),
             )
         if action_type == "MC_ASSIGN_WORKER":
             return mc.mine_biome(

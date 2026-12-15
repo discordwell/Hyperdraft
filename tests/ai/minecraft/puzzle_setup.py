@@ -511,18 +511,20 @@ def _candidates(game: Any, pid: str) -> list[dict]:
     out = []
     hand = list(state.zones[f"hand_{pid}"].objects)
     permanents = [oid for oid in state.zones["battlefield"].objects]
-    avatars = ["@p1", "@p2"]
     for oid in hand:
-        types = state.objects[oid].characteristics.types
-        if types & GRID_CARD:
+        card = state.objects[oid]
+        if card.characteristics.types & GRID_CARD:
             out += [_action("play_card", oid, placement=f"cell:{row},{col}")
                     for row in range(mc.GRID_SIZE) for col in range(mc.GRID_SIZE)
                     if state.minecraft_grid[pid][row][col] is None]
-        elif CardType.MC_ACTION in types:
+            continue
+        # One play per target the card's rule lists now, or one with none.
+        choices = mc.target_choices(state, pid, card)
+        if choices is None:
             out.append(_action("play_card", oid))
-            out += [_action("play_card", oid, targets=(target,)) for target in permanents + avatars]
         else:
-            out.append(_action("play_card", oid))
+            out += [_action("play_card", oid, targets=(_seat_ref(state, t) if t in state.players else t,))
+                    for t in choices]
     mobs = [oid for oid in permanents if state.objects[oid].controller == pid
             and CardType.MC_MOB in state.objects[oid].characteristics.types]
     biomes = range(len(state.minecraft_biomes[pid]))

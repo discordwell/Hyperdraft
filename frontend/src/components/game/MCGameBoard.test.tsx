@@ -183,15 +183,21 @@ type BoardOverrides = Partial<ComponentProps<typeof MCGameBoard>> & {
   hand?: CardData[];
   mobs?: CardData[];
   biomes?: Biome[];
+  /** `mode_state.targets`: what each hand card may target now. */
+  targets?: Record<string, string[]>;
+  /** Bob's 3x3; row 2 is the front. */
+  bobGrid?: (CardData | null)[][];
 };
 
 function boardProps(overrides: BoardOverrides = {}): ComponentProps<typeof MCGameBoard> {
-  const { hand = [], mobs = [], biomes = [], ...props } = overrides;
+  const { hand = [], mobs = [], biomes = [], targets = {}, bobGrid, ...props } = overrides;
   const gameState = {
     ...baseState,
     hand,
     battlefield: mobs,
     minecraft_biomes: { alice: biomes, bob: [] },
+    minecraft_grid: { ...baseState.minecraft_grid, ...(bobGrid ? { bob: bobGrid } : {}) },
+    mode_state: { oil: {}, oil_to_lose: 5, attack: {}, avatar: {}, targets },
   } as GameState;
   return {
     gameState,
@@ -296,6 +302,120 @@ describe('MCGameBoard grid placement', () => {
     expect(onPlayCard).toHaveBeenCalledWith('c-zombie');
     // ZoneHighlight writes its pulse keyframes only while some zone is lit.
     expect(document.body.innerHTML).not.toContain('card-zone-pulse');
+  });
+});
+
+function action(id: string, name: string): CardData {
+  return makeCard({
+    id, name, types: ['MC_ACTION'], power: null, toughness: null, controller: 'alice', owner: 'alice', mc_cost: { wood: 1 },
+  } as Partial<CardData> & { id: string; name: string });
+}
+
+describe('MCGameBoard targets', () => {
+  const putrefy = action('c-putrefy', 'Putrefy');
+  const tnt = action('c-tnt', 'TNT Blast');
+  const enemyZombie = makeCard({ id: 'z-enemy', name: 'Zombie', controller: 'bob', owner: 'bob' });
+  const myZombie = makeCard({ id: 'z-mine', name: 'Zombie', controller: 'alice', owner: 'alice' });
+  const section = (heading: string) => screen.getByText(heading).closest('section') as HTMLElement;
+  const handCard = (name: string) => within(screen.getByText('Hand').parentElement as HTMLElement).getByText(name);
+
+  function play(name: string) {
+    fireEvent.click(handCard(name));
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  }
+
+  it("lights Putrefy's targets on Play and sends the one clicked", () => {
+    const onPlayCard = vi.fn();
+    renderBoard({
+      hand: [putrefy], mobs: [myZombie], opponentMobs: [enemyZombie],
+      targets: { 'c-putrefy': ['z-enemy', 'z-mine'] }, canPlayCard: () => true, onPlayCard,
+    });
+
+    play('Putrefy');
+
+    expect(onPlayCard).not.toHaveBeenCalled();
+    expect(screen.getAllByTitle('Target Zombie')).toHaveLength(2);
+    expect(screen.queryByTitle('Target Bob')).not.toBeInTheDocument();
+    expect(screen.getByText('Pick a target')).toBeInTheDocument();
+
+    fireEvent.click(within(section('Opponent Mobs')).getByTitle('Target Zombie'));
+
+    expect(onPlayCard).toHaveBeenCalledTimes(1);
+    expect(onPlayCard).toHaveBeenCalledWith('c-putrefy', undefined, 'z-enemy');
+    expect(screen.queryByTitle('Target Zombie')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pick a target')).not.toBeInTheDocument();
+  });
+
+  it('lights the front card and the avatar for a "deal N" card', () => {
+    const onPlayCard = vi.fn();
+    const bobWall = makeCard({
+      id: 'c-wall', name: 'Cobblestone Wall', types: ['MC_BLOCK'], power: null, toughness: 6,
+    } as Partial<CardData> & { id: string; name: string });
+    renderBoard({
+      hand: [tnt], bobGrid: [[null, null, null], [null, null, null], [bobWall, null, null]],
+      targets: { 'c-tnt': ['c-wall', 'bob'] }, canPlayCard: () => true, onPlayCard,
+    });
+
+    play('TNT Blast');
+
+    expect(within(section('Opponent Base')).getByTitle('Target Cobblestone Wall')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Target Bob'));
+
+    expect(onPlayCard).toHaveBeenCalledTimes(1);
+    expect(onPlayCard).toHaveBeenCalledWith('c-tnt', undefined, 'bob');
+  });
+
+  it('cannot play a card with no legal target', () => {
+    const onPlayCard = vi.fn();
+    renderBoard({ hand: [putrefy], targets: { 'c-putrefy': [] }, canPlayCard: () => true, onPlayCard });
+
+    expect(handCard('Putrefy').closest('[draggable]')).toHaveAttribute('draggable', 'false');
+    fireEvent.click(handCard('Putrefy'));
+    const playButton = screen.getByRole('button', { name: 'Play' });
+
+    expect(playButton).toBeDisabled();
+    expect(playButton).toHaveAttribute('title', 'No legal target');
+    expect(onPlayCard).not.toHaveBeenCalled();
+  });
+
+  it('backs out of the target pick on Escape, sending nothing', () => {
+    const onPlayCard = vi.fn();
+    renderBoard({
+      hand: [putrefy], opponentMobs: [enemyZombie],
+      targets: { 'c-putrefy': ['z-enemy'] }, canPlayCard: () => true, onPlayCard,
+    });
+    play('Putrefy');
+    expect(screen.getByTitle('Target Zombie')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(screen.queryByTitle('Target Zombie')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pick a target')).not.toBeInTheDocument();
+    expect(onPlayCard).not.toHaveBeenCalled();
+  });
+
+  it('starts the target pick for a targeted card dropped on a column, and sends no column for any card', () => {
+    const onPlayCard = vi.fn();
+    renderBoard({
+      hand: [putrefy, zombie], opponentMobs: [enemyZombie],
+      targets: { 'c-putrefy': ['z-enemy'] }, canPlayCard: () => true, onPlayCard,
+    });
+    const column = screen.getByLabelText('Column 2 drop zone');
+    const drop = (name: string) => {
+      const dataTransfer = fakeDataTransfer();
+      fireEvent.dragStart(handCard(name), { dataTransfer });
+      fireEvent.dragOver(column, { dataTransfer });
+      fireEvent.drop(column, { dataTransfer });
+    };
+
+    drop('Putrefy');
+    expect(onPlayCard).not.toHaveBeenCalled();
+    expect(screen.getByTitle('Target Zombie')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    drop('Zombie');
+    expect(onPlayCard).toHaveBeenCalledTimes(1);
+    expect(onPlayCard).toHaveBeenCalledWith('c-zombie');
   });
 });
 

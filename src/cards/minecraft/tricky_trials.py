@@ -22,18 +22,16 @@ Supported mechanics in this module:
   - Voyage: End/Aerial/diamond-ramp cards that reward premium resources.
 
 All mechanics are approximations that the current simulator can execute.
-A "deal N" card with no target named in the play asks its controller to pick
-one of the opponent's frontmost grid cards or the avatar (effects.damage_target);
-with nothing on the opponent's grid it hits the avatar, and a bot seat takes
-the first frontmost card. Every other effect uses the target named in the play
-(Piston Push, Wardens Warning; with none they do nothing) or picks for itself.
+A card that names a target ("deal N", Piston Push, Wardens Warning) declares
+its rule, and the engine checks the play's target against it before the card
+is paid for (mc.target_choices); the effect hits the target the play named.
+Every other effect picks for itself.
 """
 
 from __future__ import annotations
 
 from src.engine.types import CardDefinition, CardType, Event, EventType, GameState, ZoneType
 from src.engine import minecraft as mc
-from src.engine.queries import get_toughness
 from .alpha import make_mob, make_structure, make_tool, make_action, _attach, _cost
 from .effects import (
     damage_opponent,
@@ -42,7 +40,6 @@ from .effects import (
     explore_with_avatar_action,
     gain,
     heal,
-    opponent,
     summon_token,
 )
 
@@ -101,6 +98,7 @@ def _has_trial(state: GameState, controller: str) -> bool:
     )
 
 
+@mc.targets(mc.TargetRule(("front",), card_type=CardType.MC_BLOCK))
 def _destroy_block(obj, state, target_id=None):
     target = state.objects.get(target_id) if target_id else None
     if not target or CardType.MC_BLOCK not in target.characteristics.types:
@@ -123,7 +121,7 @@ def _trial_reward(materials: dict[str, int] | None = None, draw: int = 0, damage
             if damage:
                 events.extend(damage_target(damage)(obj, state, target_id))
         return events
-    return effect
+    return mc.targets(mc.ENEMY_TARGET)(effect) if damage else effect
 
 
 def _trial_scale_bonus(obj, state) -> int:
@@ -192,7 +190,7 @@ def _pulse(
         if draw:
             events.append(Event(type=EventType.DRAW, payload={"player": obj.controller, "count": draw}, source=obj.id))
         if damage:
-            opp = opponent(state, obj.controller)
+            opp = mc.opponent(state, obj.controller)
             if opp:
                 events.append(Event(
                     type=EventType.DAMAGE,
@@ -215,15 +213,15 @@ def _on_attack_if_raid(damage: int):
 
 
 def _wounded_destroy(threshold: int):
+    """Destroy a target mob, either side's, with ``threshold`` HP left or less."""
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
-        remaining = max(0, int(get_toughness(target, state) or 0) - int(target.state.damage or 0))
-        if remaining > threshold:
+        if mc.hp_left(target, state) > threshold:
             return []
         return [Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": target.id, "reason": "mct_wounded"}, source=obj.id)]
-    return effect
+    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold))(effect)
 
 
 def _two_effects(*effects):
