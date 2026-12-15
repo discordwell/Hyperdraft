@@ -820,7 +820,7 @@ export function playNowLine(dir: string, repo: string, game: string): string {
  * carried, still open, and the checks it carried; and a result it still owes, while a round at work follows a change.
  */
 export function openCell(st: RunState["stages"][string]): string {
-  const backs = (st.backs ?? []).filter((b) => b.closed === null).map((b) => `would have sent the game back to ${b.to} (${b.cause === "asked" ? "asked" : b.cause === "flat" ? "flat game" : "its ladder"}): an ask on the next stop page`);
+  const backs = (st.backs ?? []).filter((b) => b.closed === null).map((b) => `would have sent the game back to ${b.to} (${b.cause === "asked" ? "asked" : "flat game"}): an ask on the next stop page`);
   const carried = (st.carried ?? []).filter((c) => c.round === st.round || st.status === "done");
   const checks = carried.length === 0 ? [] : [`carried ${carried.map((c) => `${c.check} to ${c.to ?? "the page"}`).join(", ")}`];
   const follow = st.follow ? [`follows what changed before it once round ${st.follow.round} is read`] : [];

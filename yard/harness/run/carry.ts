@@ -109,7 +109,7 @@ export function carriedCheckRule(id: StageId, c: Pick<CarriedCheck, "check" | "c
 
 /** The words of a carried step back's late note. */
 export function carriedBackRule(game: string, c: Pick<CarriedBack, "from" | "round" | "to" | "why" | "cause" | "undoes">): string {
-  const asked = c.cause === "asked" ? `asked to send the game back to ${c.to} (${stageOf(c.to).title})` : c.cause === "flat" ? `found the game flat, and its return goes to ${c.to} (${stageOf(c.to).title})` : `ended its fix ladder, whose step back goes to ${c.to} (${stageOf(c.to).title})`;
+  const asked = c.cause === "asked" ? `asked to send the game back to ${c.to} (${stageOf(c.to).title})` : `found the game flat, and its return goes to ${c.to} (${stageOf(c.to).title})`;
   return `${c.from} round ${c.round} ${asked}: ${flat(c.why).slice(0, 400)}. The game was not sent back (LN384), since ${c.undoes.join(", ")} had run and would have gone round: it was carried here instead. Take what of it this stage can change, or say why it stands. The owner sends the game back with \`pnpm yard back --game ${game} --to ${c.to} --note <his row>\`.`;
 }
 
@@ -161,6 +161,6 @@ export function carriedLines(s: RunState): readonly string[] {
 export function backLine(game: string, b: CarriedBack): string {
   const who = `${stageOf(b.from).title} stage (${b.from})`;
   const where = `its ${stageOf(b.to).title} stage (${b.to})`;
-  const what = b.cause === "asked" ? `The ${who} asked to send the game back to ${where}` : b.cause === "flat" ? `The ${who} found the game flat and would have sent it back to ${where}` : `The ${who} failed its gate past its rounds and would have sent the game back to ${where}`;
+  const what = b.cause === "asked" ? `The ${who} asked to send the game back to ${where}` : `The ${who} found the game flat and would have sent it back to ${where}`;
   return `${what}: ${flat(b.why).slice(0, 240)}. It was carried, not taken: ${b.undoes.join(", ")} had run${b.at === null ? "" : `, and ${b.at} takes it as late note ${b.note ?? "(filed at the stage's end)"}`}. \`pnpm yard back --game ${game} --to ${b.to} --note <your row>\` sends it.`;
 }

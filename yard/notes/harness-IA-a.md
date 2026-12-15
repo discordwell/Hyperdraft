@@ -63,7 +63,7 @@ carried?: CarriedCheck[];   // CarriedCheck.cls widens to "gate" | "band" | "adv
 backs?: CarriedBack[];
 type CarriedBack = {
   readonly from: StageId; readonly round: number; readonly to: StageId; readonly why: string;
-  readonly cause: "asked" | "ladder" | "flat";          // a result asked; its fix ladder ended; the flat-game check
+  readonly cause: "asked" | "flat";                    // a result asked; the flat-game check (a ladder's end holds: taken)
   readonly undoes: readonly StageId[];                 // the stages that have run it would have sent round
   readonly at: StageId | null;                         // where its late note goes: the first stage after the next stop that owns the work
   note: string | null; readonly since: string; closed: string | null;

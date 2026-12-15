@@ -152,8 +152,9 @@ export type CarriedBack = {
   readonly round: number;
   readonly to: StageId;
   readonly why: string;
-  /** A result asked for it; its stage's fix ladder ended on it; the flat-game check found the game flat. */
-  readonly cause: "asked" | "ladder" | "flat";
+  /** A result asked for it, or the flat-game check found the game flat. (A fix ladder's end is reached only by a failure
+   * that holds the game, and its step back is taken.) */
+  readonly cause: "asked" | "flat";
   /** The stages that have run that it would have sent round. */
   readonly undoes: readonly StageId[];
   /** Where its late note is placed (`backOwner`): null when no stage is left to take it, and the page asks alone. */
@@ -920,7 +921,7 @@ export function carryBack(s: RunState, tx: Tx, b: Pick<CarriedBack, "from" | "to
   if (backs.some((x) => x.round === st.round && x.to === b.to && x.cause === b.cause)) return;
   const entry: CarriedBack = { ...b, round: st.round, at: backOwner(s, b.from, b.to), note: null, since: tx.at, closed: null };
   backs.push(entry);
-  const what = b.cause === "asked" ? `asked to step back to ${b.to}` : b.cause === "flat" ? `found the game flat, which steps back to ${b.to}` : `ended its fix ladder, which steps back to ${b.to}`;
+  const what = b.cause === "asked" ? `asked to step back to ${b.to}` : `found the game flat, which steps back to ${b.to}`;
   tx.log("carried", `carried-back|${b.from}>${b.to}|r${st.round}`, { stage: b.from, round: st.round, to: b.to, cause: b.cause, undoes: b.undoes, at: entry.at, why: b.why, what: `${b.from} ${what}; it would have sent round ${b.undoes.join(", ")}, which had run, so it is carried (a late note${entry.at === null ? "" : ` at ${entry.at}`} and an ask on the next stop page) and the game goes on` });
 }
 
