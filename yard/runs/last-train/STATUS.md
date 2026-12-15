@@ -10,7 +10,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 25.9 of 250 agent-hours planned; 124 model runs (not planned); most: T7 9.5 of 8.9, T5 5.4 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 56 rows; 54 taken, 2 placed, 0 open, 0 red.
+Late notes: 57 rows; 54 taken, 3 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -21,7 +21,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | gating | 2 | fix | 9.6 h | a stuck measure: its gate's measure stopped on a chunk far past its fellows |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
+| T5 | gating | 2 | fix | 11 h | a stuck measure: its gate's measure stopped on a chunk far past its fellows |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
 | T7 | ready | 1 | first |  |  |  | - Report finished. Late notes at last read: 56 rows, LN209 to LN387, unchanged. |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
