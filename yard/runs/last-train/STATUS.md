@@ -1,4 +1,4 @@
-# last-train: launches printed
+# last-train: waiting
 
 Play now: the text game, `pnpm yard play --game last-train --text`; the screen comes with the slice (T7).
 
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
 | T5 | gating | 2 | fix | 11.1 h | its gate's measures: a job makes them before its checks read them |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
-| T7 | ready | 1 | first |  |  |  | - Report finished. Late notes at last read: 56 rows, LN209 to LN387, unchanged. |
+| T7 | running | 1 | first | 11.1 h (over 3 h) |  |  | - Report finished. Late notes at last read: 56 rows, LN209 to LN387, unchanged. |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -49,8 +49,10 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measures running
 
 - T5's gate's measures (round 2) (process 34103, since 2026-12-15T16:18:04.152Z; its log jobs/T5/r2/gate/1b0103571953.log)
-  no progress file yet
-- sim:cause: 39 of 40 chunks done; STOPPED (lab.chunk-stuck): chunk runs 30 (runs, seeds 1001053 to 1001081) ran 97 min, past the hard bound of 96 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/player-cause.chunks/mxoh1imr-4v9a5o.json (lab/player-cause.progress.json)
+  job:T5: 0 of 8 chunks done; oldest running player-cause (player-cause, seed 0) for 14 s
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    sim:cause: 0 of 40 chunks done; oldest running runs 0 (runs, seeds 1000003 to 1000031) for 14 s
+      no stuck fence yet: 0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
 
 ## Open asks: 22 to the harness, 0 a stage must close, 10 with no stage named, 0 to the owner
 
