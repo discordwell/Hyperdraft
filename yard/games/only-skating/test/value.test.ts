@@ -17,7 +17,7 @@ import type { CardKey } from "../content/keys.ts";
 import { PART_KEYS, STARTER, part } from "../content/keys.ts";
 import { DUES_STATUS } from "../mechanics/debt/fight.ts";
 import { line } from "../mechanics/line/index.ts";
-import { A_FIGHT, FOE_HP, HOLD, KEEP, lineRelicWorth, lineValue, nextHand, timesAt } from "../mechanics/line/value.ts";
+import { A_FIGHT, FOE_HP, KINDED_FIRST, HOLD, KEEP, lineRelicWorth, lineValue, nextHand, timesAt } from "../mechanics/line/value.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { giftSizes } from "../mechanics/state.ts";
 import type { LineState } from "../mechanics/types.ts";
@@ -354,8 +354,9 @@ describe("what the parts the line reads are worth a fight", () => {
       expect(Number.isFinite(w)).toBe(true);
     }
     expect(lineRelicWorth(fixture, relicId("not_a_part"))).toBe(0);
-    // Shrine Nose's 3 on her first trick of each turn: the leaf's price of 3 foe health, each turn of a fight.
-    expect(lineRelicWorth(fixture, part("shrine_nose"))).toBeCloseTo(3 * A_FIGHT.turns * FOE_HP, 9);
+    // Shrine Nose's 3 on her first trick of each turn when it has a kind (T5 r3, LN139): the leaf's price of 3 foe
+    // health, on the turns whose first trick has one.
+    expect(lineRelicWorth(fixture, part("shrine_nose"))).toBeCloseTo(3 * A_FIGHT.turns * KINDED_FIRST * FOE_HP, 9);
   });
 
   it("the run policy weighs a part the line prices above one it does not", () => {

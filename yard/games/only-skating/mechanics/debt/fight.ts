@@ -205,7 +205,7 @@ function letGo(es: EncSim, s: DebtState, half: number): void {
   if (his !== undefined) s.standing = s.standing.filter((b) => b !== his);
   // T5 r2 (looker-first-timer 4, looker-rules 12): the let-off named no debt, and said "A 720." of a 900.
   const what = debt.gift === null ? "a debt with no gift" : `${GIFT_NAMES[debt.gift]}'s debt`;
-  emitMech(es, DEBT, DEBT_EV.letOff, debt.id, () => `A ${half * 180}. The dark gods let ${what} go: "${OWNER_LINE}"`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
+  emitMech(es, DEBT, DEBT_EV.letOff, debt.id, () => `A ${half * 180}. The dark gods let ${what} go: “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   if (his !== undefined && onBoard(es, his.uid)) defeatEnemies(es, [his.uid as EnemyUid], "fled");
 }
 

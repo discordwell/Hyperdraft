@@ -168,8 +168,11 @@ describe("a card's word to the line", () => {
   });
 
   it("the parts the line reads as a trick is played: Shrine Nose, Trench Wheels, Brass Kicktail, Organ-Pipe Trucks", () => {
-    const shrine = fresh(fixture, FX.boss, STARTER, ["ollie", "ollie"], { parts: ["shrine_nose"] });
-    expect(addsOf(fixture, playK(fixture, playK(fixture, shrine, "ollie"), "ollie"))).toEqual([9, 6]);
+    // T5 r3 (LN139): Shrine Nose lifts a first trick of a kind, and the starter's plain Ollie is none.
+    const shrine = fresh(fixture, FX.boss, [...STARTER, "kickflip"], ["kickflip", "ollie"], { parts: ["shrine_nose"] });
+    expect(addsOf(fixture, playK(fixture, playK(fixture, shrine, "kickflip"), "ollie"))).toEqual([10, 6]);
+    const plainFirst = fresh(fixture, FX.boss, [...STARTER, "kickflip"], ["kickflip", "ollie"], { parts: ["shrine_nose"] });
+    expect(addsOf(fixture, playK(fixture, playK(fixture, plainFirst, "ollie"), "kickflip"))).toEqual([6, 7]);
     const wheels = fresh(fixture, FX.boss, STARTER, ["ollie", "ollie"], { parts: ["trench_wheels"] });
     expect(addsOf(fixture, playK(fixture, playK(fixture, wheels, "ollie"), "ollie")), "not while the line has not ridden").toEqual([6, 6]);
     const ridden = edit(fixture, wheels, (es) => void ((es.enc.mech![LINE] as unknown as LineState).ridden = 1));

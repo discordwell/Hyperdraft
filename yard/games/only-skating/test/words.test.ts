@@ -175,7 +175,7 @@ describe("the parts' words", () => {
       "Your second spin trick each turn turns a half turn more.",
       "Every new line starts with 1 Hold.",
       "Every grind that gives Block gives 2 more.",
-      "Your first trick each turn adds 3 more.",
+      "Your first trick each turn adds 3 more, if it has a kind.",
       "Your first trick each turn adds 2 more if the line has ridden.",
       "Every half turn you spin gives 1 Block.",
       "A landing with all four kinds of trick in it deals a quarter more.",

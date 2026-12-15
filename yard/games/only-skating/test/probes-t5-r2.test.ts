@@ -124,8 +124,8 @@ describe("first-timer 4: the let-off names the debt it lets go, and a gift's Bai
     return flat(r.events as never).flatMap((e) => (e.e === "mech" && e.by === DEBT && e.ev === "letOff" && typeof e.told === "string" ? [e.told] : [])).join(" ");
   };
   it("first-timer 4: a 720 says which gift's debt goes, and a 900 is said a 900", () => {
-    expect(letOffSaid(4)).toMatch(/^A 720\. The dark gods let Speed's debt go: "/);
-    expect(letOffSaid(5)).toMatch(/^A 900\. The dark gods let Speed's debt go: "/);
+    expect(letOffSaid(4)).toMatch(/^A 720\. The dark gods let Speed's debt go: “/);
+    expect(letOffSaid(5)).toMatch(/^A 900\. The dark gods let Speed's debt go: “/);
   });
   it("first-timer 4: at a boss, a gift's Bailiff stands on the board as that gift's", () => {
     const s = fightOf(game, "a1_boss", Array(10).fill("brace"), { hp: 999, debt: owe(["luck"]) });

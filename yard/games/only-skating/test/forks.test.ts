@@ -269,17 +269,19 @@ describe("the selective drafter's table", () => {
 
 describe("a step's log, read", () => {
   const said = (by: string, ev: string, n: number, foe?: number): GameEvent => ({ e: "mech", by, ev, n, ...(foe === undefined ? {} : { about: { foe: foe as never } }) });
-  const hit = (delta: number, enemy?: number): GameEvent => ({ e: "hp", unit: { unit: "player" }, delta, after: 40, cause: "damage", ...(enemy === undefined ? {} : { by: { src: "enemy", enemy: enemy as never } }) });
+  const hit = (delta: number): GameEvent => ({ e: "hp", unit: { unit: "player" }, delta, after: 40, cause: "damage" });
   const block = (children: LogEntry[]): LogEntry => ({ block: "enemyTurn", label: "", children });
+  // A foe's act as core logs it: an `enemyAct` block labelled by its name, its hits' `hp` events naming no source.
+  const acts = (name: string, children: LogEntry[]): LogEntry => ({ block: "enemyAct", label: name, children });
 
   it("reads the landing, its spin and 720s, Hold, bails, the debts' words and the health the Bailiffs took", () => {
     const r = readStep(
-      [said(LINE, LINE_EV.landed, 40), said(LINE, LINE_EV.spun, 4), said(DEBT, DEBT_EV.letOff, 1), block([said(LINE, LINE_EV.held, 0), said(LINE, LINE_EV.bailed, 12), hit(-5, 7), hit(-3, 8)]), said(DEBT, DEBT_EV.bailiff, 1, 7), said(DEBT, DEBT_EV.owed, 2), said(DEBT, DEBT_EV.paid, 1)],
+      [said(LINE, LINE_EV.landed, 40), said(LINE, LINE_EV.spun, 4), said(DEBT, DEBT_EV.letOff, 1), block([said(LINE, LINE_EV.held, 0), said(LINE, LINE_EV.bailed, 12), acts("Bailiff", [hit(-5)]), acts("Trooper", [hit(-3)])]), said(DEBT, DEBT_EV.bailiff, 1, 7), said(DEBT, DEBT_EV.owed, 2), said(DEBT, DEBT_EV.paid, 1)],
       4,
     );
     expect([r.dealt, r.half, r.seven20s, r.held, r.bailed, r.letOffs, r.opened, r.paid, r.lost]).toEqual([40, 4, 1, 1, 1, 1, 1, 1, 8]);
     expect(r.bailiffs).toEqual([7]);
-    expect(r.lostTo(new Set([7]))).toBe(5);
+    expect(r.lostTo("Bailiff")).toBe(5);
     expect(readStep([said(LINE, LINE_EV.spun, 3)], 4).seven20s).toBe(0);
   });
 });

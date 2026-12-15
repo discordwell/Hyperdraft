@@ -72,7 +72,9 @@ export const FOES3: readonly Foe[] = [
     cycle: [
       move("The Floor Heaves", "earth", [hit(9), onLine("heave", 2)]),
       move("Fill It In", "earth", [hit(6), onLine("sand", 6)]),
-      move("Call an Attendant", null, [summon("deep_attendant", 1)]),
+      // T5 r3 (looker-screen S2, looker-rules finding 9, LN74): with his one Attendant standing the call brought no one
+      // and the screen said it did nothing, a boss's turn idle; he points with his cane as he calls.
+      move("Call an Attendant", "reach", [summon("deep_attendant", 1), hit(8)]),
       move("Off the Floor, Please", "reach", [hit(16)], 4),
     ],
   },

@@ -201,7 +201,8 @@ const words: Partial<Words> = {
   junkRefused: "nothing plays it",
   hardJunk: "Hard puts it in your deck, and nothing takes it out.",
   statusCounts: { [STATUS.rattled]: "none", [STATUS.slowed]: "none", [STATUS.closing]: "adds", [STRONGBOX]: "adds", [DUES]: "adds" },
-  opening: "The stash under the rail. Take one:",
+  // T5 r3 (looker-screen S6): the stash said "Take one:" over the chassis's "Take a part, or leave them:", two headings.
+  opening: "The stash under the rail.",
   // T5 r2 (looker-screen S9): a fight's closing line is Scuff's, and the log names her.
   toldBy: "hero",
   // T5 r2 (looker-screen S8): a seam's pictures are said by their lines, never by their art's key.

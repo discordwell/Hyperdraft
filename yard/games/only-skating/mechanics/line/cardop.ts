@@ -38,7 +38,10 @@ function addTrick(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const first = s.tricksThisTurn === 0;
   let adds = n;
   if (data.kind !== null && data.kind === s.spot.kind && s.spot.open) adds += t.spotBonus;
-  if (first && has(es, "shrine_nose")) adds += t.parts.shrineNose;
+  // T5 r3 (LN139, LN297; looker-rules finding 8): Shrine Nose lifted the starter's first plain trick every turn and kept
+  // no place, so the stash's pick of two was one choice in 40 runs of 40; it lifts a first trick of a kind, which the
+  // deck goes out of its way to hold.
+  if (first && data.kind !== null && has(es, "shrine_nose")) adds += t.parts.shrineNose;
   if (first && s.ridden > 0 && has(es, "trench_wheels")) adds += t.parts.trenchWheels;
   if (has(es, "cracked_deck")) adds += giftsYouHold(es) * t.parts.crackedDeck;
   if (has(es, "hook_bearings") && bailiffsOnBoard(es) > 0) adds += t.parts.hookBearings;

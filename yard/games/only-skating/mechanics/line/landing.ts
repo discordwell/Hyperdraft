@@ -147,14 +147,37 @@ export function spillOrder(es: EncSim, at: EnemyUid): EnemyUid[] {
   return i < 0 ? [at, ...uids] : [...uids.slice(i), ...uids.slice(0, i)];
 }
 
+/**
+ * The cards behind a landing, each by its share (core `MechAbout.shares`; ask T5-strength-credit, closed by harness HY-b
+ * with the game's half left here): each trick its number as it is read now, and the spin's part of the landing (its
+ * count times the multiplier less one) to the spin tricks by the half turns each wound in. A trick held by no card (what
+ * Wire Pads kept from a bail) is no card's.
+ */
+export function landingShares(es: EncSim, s: LineState, count: number, half: number): { readonly card: CardUid; readonly share: number }[] {
+  const mult = spinTimes(lineTuning(es.game), half);
+  const halfOf = (t: LineTrick): number => (es.run.deck[t.uid as CardUid] === undefined ? 0 : (cardLineOf(es.game, defOf(es.game, es.run, t.uid as CardUid))?.half ?? 0));
+  const wound = s.tricks.reduce((n, t) => n + halfOf(t), 0);
+  const byCard = new Map<CardUid, number>();
+  for (const t of s.tricks) {
+    const uid = t.uid as CardUid;
+    if (es.run.deck[uid] === undefined) continue;
+    const spin = wound > 0 ? (halfOf(t) / wound) * count * (mult - 1) : 0;
+    byCard.set(uid, (byCard.get(uid) ?? 0) + trickWorth(es, s, t) + spin);
+  }
+  return [...byCard].filter(([, n]) => n > 0).map(([card, share]) => ({ card, share }));
+}
+
 /** Lands the line on `foe`: emits `landed` then `spun`, hits and carries on, empties the line. */
 export function land(es: EncSim, s: LineState, foe: number): void {
   const at = foe as EnemyUid;
   const count = lineCount(es, s);
   const half = landingHalf(s);
   let left = rawLanding(es, s, count, half);
-  emitMech(es, LINE, LINE_EV.landed, hitOn(es, at, left), undefined, { foe: at });
-  if (half > 0) emitMech(es, LINE, LINE_EV.spun, half, undefined, { foe: at });
+  // Both events name the cards behind the landing: the measures credit the hits after an event to the cards it names.
+  const shares = landingShares(es, s, count, half);
+  const about = shares.length === 0 ? { foe: at } : { foe: at, shares };
+  emitMech(es, LINE, LINE_EV.landed, hitOn(es, at, left), undefined, about);
+  if (half > 0) emitMech(es, LINE, LINE_EV.spun, half, undefined, about);
   const held = grabber(es, s);
   // The named foe first, then the next standing on its right, then on round from the left (promise 6; T5 finding 7:
   // every seat read "the next foe" as the one after it, and the line went to the leftmost). While Grabbed she names

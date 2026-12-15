@@ -7,8 +7,8 @@
 //
 // As built (unit line-foes, 2026-12-13):
 // - Polish, a heave, the net and the fee act only on a line riding through their turn (`ride.ts` `riding`).
-// - Polish and a heave take the last `n` tricks played. A line left with none is a new empty line (`freshLine`): its
-//   spin, Ridden and closing in go with its tricks. Neither is a bail.
+// - Polish and a heave take the last `n` tricks played, and the spin no trick left wound (T5 r3). A line left with none
+//   is a new empty line (`freshLine`): its spin, Ridden and closing in go with its tricks. Neither is a bail.
 // - The net (`mark`) falls at the Huntsman's act on a riding line whose count is `n` or more: the line bails
 //   (`ride.ts` `bail`, so the debt hears a bail). It is no hit, so Hold does not save it. Its mark is his word's number,
 //   which the screen reads off the foes standing (`netMark`), and no count of the line (the T4 verifier's finding 21).
@@ -25,7 +25,7 @@
 //   is Grabbed by that foe, so an all-cover turn under his grab costs her and a landing on him spares it (integrator).
 
 import type { CardUid, EncSim, EnemyId, EnemyUid, Game, IncomingHit, MechFault, StatusDef } from "../../../../packages/core/src/index.ts";
-import { changeStacks, dealHit, emitMech, enemyDef, gainGold, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { changeStacks, dealHit, defOf, emitMech, enemyDef, gainGold, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { HitFlag, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardLineOf, foeLineOf } from "./data.ts";
@@ -258,11 +258,17 @@ export function saysToLine(game: Game, enemy: EnemyId, ev: LineFoeEv): boolean {
 
 // ---- the words, one at a time ----------------------------------------------------------------------------------------
 
-/** Polish and a heave: a riding line loses its last `k` tricks; one left with none is a new empty line. */
+/**
+ * Polish and a heave: a riding line loses its last `k` tricks, and the spin no trick left in it wound; one left with
+ * none is a new empty line. T5 r3 (looker-first-timer 5): a heave took the 540 and the Frontside 180, and the line
+ * still landed "×1.75, spin 540" with no spin trick in it; the spin goes with the tricks that wound it.
+ */
 function loseLast(es: EncSim, s: LineState, k: number): void {
   if (!riding(es, s) || k <= 0) return;
   const took = Math.min(k, s.tricks.length);
   s.tricks.splice(s.tricks.length - took, took);
+  const wound = s.tricks.reduce((n, t) => n + (es.run.deck[t.uid as CardUid] === undefined ? 0 : (cardLineOf(es.game, defOf(es.game, es.run, t.uid as CardUid))?.half ?? 0)), 0);
+  s.half = Math.min(s.half, wound);
   emitMech(es, LINE, FOE_EV.lost, took, () => `The line loses its last ${tricksWord(took)}.`);
   if (s.tricks.length === 0) freshLine(es, s);
 }
@@ -295,10 +301,14 @@ function seize(es: EncSim, s: LineState, k: number, by: EnemyUid): void {
     if (uid === undefined) return;
     toExhausted(es, uid);
     s.seized.push({ by, uid });
-    // T5 r2 (looker-screen S10): the line named a Wright whoever seized; it names the seizer.
+    // T5 r2 (looker-screen S10): the line named a Wright whoever seized; it names the seizer. T5 r3 (looker-screen
+    // S10): it names him as the screen does ("Wright 1" beside a twin) and the trick he takes, and says "he".
     const who = es.enc.enemies.find((e) => e.uid === by);
-    const name = who === undefined ? "A foe" : (who.cast ?? enemyDef(es.game.content, who.enemy).name);
-    emitMech(es, LINE, FOE_EV.seized, uid, () => `${name} seizes a trick from your discard pile until it falls.`);
+    const nameOf = (e: (typeof es.enc.enemies)[number]): string => e.cast ?? enemyDef(es.game.content, e.enemy).name;
+    const twin = who !== undefined && es.enc.enemies.some((e) => e.uid !== who.uid && nameOf(e) === nameOf(who));
+    const name = who === undefined ? "A foe" : twin ? `${nameOf(who)} ${who.uid}` : nameOf(who);
+    const card = defOf(es.game, es.run, uid).name;
+    emitMech(es, LINE, FOE_EV.seized, uid, () => `${name} seizes ${card} from your discard pile until he falls.`);
   }
 }
 

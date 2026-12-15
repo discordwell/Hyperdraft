@@ -102,7 +102,15 @@ function noneOf(es: EncSim): string {
   const s = lineOf(es);
   if (!hasLine(s)) return payloadText({ t: "none" });
   if (rideRefusal(es, s) === null) return payloadText({ t: "ride" });
-  const foe = landable(es, s)[0];
+  // T5 r3 (looker-first-timer 4): she cannot ride and must land, and the intents and Incoming are read on this end, so
+  // a landing on the first foe that felled the Provost's Man read "it will not live to act" over a landing she had not
+  // chosen. The end that does least lands on the sturdiest foe (most health and Block), so no foe is read as felled
+  // where another landing leaves him standing.
+  const sturdy = (uid: number): number => {
+    const e = enemyByUid(es, uid as EnemyUid);
+    return e === null ? -1 : e.hp + e.block;
+  };
+  const foe = [...landable(es, s)].sort((a, b) => sturdy(b) - sturdy(a))[0];
   return foe === undefined ? payloadText({ t: "none" }) : payloadText({ t: "land", foe });
 }
 

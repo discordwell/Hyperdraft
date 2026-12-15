@@ -150,7 +150,9 @@ export const FOES2: readonly Foe[] = [
   // sim `teeming`: 9 health; two hits of 2, then one more comes in and the spot is eaten.
   {
     key: "crawler", name: "Crawler", hp: 9, data: { party: "swarm" },
-    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", null, [summon("crawler", 4), onLine("eat")])],
+    // T5 r3 (looker-rules finding 9, LN74, LN180): with four Crawlers standing and the spot eaten, More Come did
+    // nothing, and every second turn the whole board took nothing; they nip as they call.
+    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4), onLine("eat")])],
   },
   // sim `owing`: 32 health; a hit of 6 that pushes a debt on her unless she landed on him, a hit of 9.
   {
@@ -186,7 +188,8 @@ export const FOES2: readonly Foe[] = [
   {
     key: "swarm_mother", name: "Gorged Crawler", hp: 30, data: { party: "swarm" },
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
-    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", null, [summon("crawler", 4), onLine("eat")])],
+    // T5 r3 (looker-rules finding 9): the Brood at four Crawlers brought no one; it lashes out as it broods.
+    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4), onLine("eat")])],
   },
   // sim `cook` (round 2's boss acts): 200 health; a grab of 8, the pot (8, 22 grabbed), the cleaver of 10 and 4 more each
   // swing, a bite of 10 that mends 12. Every act takes health (4.1, the T3 referee's T7). T5 fixer (finding 1): 120

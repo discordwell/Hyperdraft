@@ -161,6 +161,11 @@ export type WeighTerms = {
   readonly bailiff: (others: number) => number;
   /** What breath costs a fight, in health: `weigh.breath` while breath is Winded (fork breath's built arm), else none. */
   readonly breath: number;
+  /**
+   * What a debt whose Bailiff stands adds to the `n` Bailiffs still to come, each half again bigger for it as he comes
+   * in (`growthOnOthers`): the leaf counts the standing one as any foe, and not what his debt does to the rest.
+   */
+  readonly grows: (n: number) => number;
 };
 
 export function weighTerms(game: Game, run: RunState): WeighTerms {
@@ -183,7 +188,19 @@ export function weighTerms(game: Game, run: RunState): WeighTerms {
     share: (g) => w.share[g] * (g === "air" && spin.cards >= w.airSpinCards ? 2 : 1),
     bailiff: (others) => allBailiffs(stand, t.bailiff.perOwed, hit, others + 1) - allBailiffs(stand, t.bailiff.perOwed, hit, others),
     breath: t.breath === "winded" ? w.breath : 0,
+    grows: (n) => growthOnOthers(stand, t.bailiff.perOwed, hit, n),
   };
+}
+
+/**
+ * What one more debt adds to `n` other Bailiffs together, beyond his own (`allBailiffs` with it, less without it, less
+ * his own share): each of the n stands and hits at his size for n others, not n - 1 (T5 r3, looker-rules finding 3: a
+ * debt opened at a boss brings its Bailiff in at once, the leaf priced him at nothing, and played owing two, Ask Them
+ * moved the leaf by 0.0 while it made the two Bailiffs still to come half again bigger).
+ */
+export function growthOnOthers(stand: number, perOwed: number, hit: number, n: number): number {
+  if (n <= 0) return 0;
+  return n * stand * hit * ((1 + perOwed * n) ** 2 - (1 + perOwed * (n - 1)) ** 2);
 }
 
 /**
