@@ -6,7 +6,12 @@
 import type { Action, Difficulty, Game, GameState, Observation } from "@yard/core";
 import { UNKNOWN_STOP, legalAction, mapView, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { STALL_TURNS, botOptions, endAtCap, flat, hpAfterFight, makeBot, publicModel, runChoice } from "@yard/sim";
+// The sim's files by path, not its index, so a census chunk rests on the sim's files its runs load (code-stamp.ts).
+import { flat } from "../../sim/src/bot.ts";
+import { STALL_TURNS, endAtCap, hpAfterFight } from "../../sim/src/harness.ts";
+import { publicModel } from "../../sim/src/model.ts";
+import { runChoice } from "../../sim/src/run-policy.ts";
+import { botOptions, makeBot } from "../../sim/src/task.ts";
 import { loadGame } from "./game.ts";
 import { shaped } from "./shape.ts";
 import type { Build, Mask, Shape, Uses } from "./types.ts";

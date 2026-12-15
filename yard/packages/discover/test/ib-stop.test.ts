@@ -1,11 +1,12 @@
 // A census stopped part way (harness unit IB, step 1: the fault on delve's A3, 2026-12-15). Played on the scaffold with
 // the pool stopped after a few chunks, as a job's wall budget stops it: every arm has some runs, not the first few arms
-// all of theirs and the rest none.
+// all of theirs and the rest none (before the unit: the base arm's four chunks and nothing else), and the result was
+// written whole before the stop.
 
 import { describe, expect, it } from "vitest";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { Pool, knownGame, measureCensus } from "../src/index.ts";
-import type { CensusJob } from "../src/index.ts";
+import { Pool, knownGame, measureCensus, packStamped, unpackStamped } from "../src/index.ts";
+import type { CensusJob, Sampled } from "../src/index.ts";
 
 /** A pool that plays `left` census chunks and then stops, as a start stopped at its wall budget; it names what it played. */
 class StoppingPool extends Pool {
@@ -15,24 +16,33 @@ class StoppingPool extends Pool {
     super(0);
     this.left = left;
   }
-  override run<K extends Parameters<Pool["run"]>[0]>(kind: K, input: Parameters<Pool["run"]>[1]): ReturnType<Pool["run"]> {
-    if (this.left <= 0) return Promise.reject(new Error("stopped: the wall budget")) as ReturnType<Pool["run"]>;
+  override costed<K extends Parameters<Pool["costed"]>[0]>(kind: K, input: Parameters<Pool["costed"]>[1]): ReturnType<Pool["costed"]> {
+    if (this.left <= 0) return Promise.reject(new Error("stopped: the wall budget")) as ReturnType<Pool["costed"]>;
     this.left--;
     this.played.push((input as CensusJob).arm.id);
-    return super.run(kind, input as never) as ReturnType<Pool["run"]>;
+    return super.costed(kind, input as never) as ReturnType<Pool["costed"]>;
   }
 }
 
 describe("a census stopped part way", () => {
-  it("has given every arm runs before any arm more than its first chunk", async () => {
+  it("has given every arm runs before any arm more than its first chunk, and written what it read", async () => {
     const ref = { module: "test:ib-stop", export: "game" };
     knownGame(ref, scaffold);
     const pool = new StoppingPool(4);
     const players = [{ name: "strongest", what: "the greedy player", spec: { bot: "greedy" as const } }];
     const cards = ["scaffold_look", "scaffold_heavy"];
-    await measureCensus({ pool, ref, game: scaffold, difficulty: "hard", players, cards, runs: 12, seedPool: "dev", from: 0, per: 3, engine: [], payLine: 0, log: () => {} }).catch(() => null);
+    const written: string[] = [];
+    await measureCensus({ pool, ref, game: scaffold, difficulty: "hard", players, cards, runs: 12, first: 3, seedPool: "dev", from: 0, per: 3, engine: [], payLine: 0, log: () => {}, onPass: (arms) => void written.push(JSON.stringify(packStamped(arms))) }).catch(() => null);
     await pool.close();
     // Four arms (base, dead, two cards) of four chunks each: a stop after four chunks has one chunk of each.
     expect([...new Set(pool.played)].sort()).toEqual(["strongest:base", "strongest:card:scaffold_heavy", "strongest:card:scaffold_look", "strongest:dead"]);
+    // The first pass ended before the stop, and its result reads back with every arm's three runs.
+    const read = unpackStamped(JSON.parse(written[0]!)) as Sampled[];
+    expect(read.map((a) => [a.arm.id, a.runs.length])).toEqual([
+      ["strongest:base", 3],
+      ["strongest:dead", 3],
+      ["strongest:card:scaffold_look", 3],
+      ["strongest:card:scaffold_heavy", 3],
+    ]);
   });
 });

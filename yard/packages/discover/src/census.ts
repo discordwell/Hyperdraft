@@ -23,7 +23,11 @@ import { pathToFileURL } from "node:url";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { flat, hpAfterFight, makeBot, publicModel } from "@yard/sim";
+// The sim's files by path, not its index, so a census chunk rests on the sim's files its runs load (code-stamp.ts).
+import { flat } from "../../sim/src/bot.ts";
+import { hpAfterFight } from "../../sim/src/harness.ts";
+import { publicModel } from "../../sim/src/model.ts";
+import { makeBot } from "../../sim/src/task.ts";
 import { loadGame } from "./game.ts";
 import { kindOf } from "./harvest.ts";
 import type { Est } from "./stats.ts";
