@@ -305,6 +305,25 @@ def test_after_a_scry_the_seat_knows_the_cards_it_kept_on_top_in_order_until_the
     assert [g.state.objects[o].card for o in known_top(g, "p1")] == ["Apex Hulk"]
 
 
+def test_the_kept_cards_are_the_cores_whatever_targets_the_caller_sends():
+    """A caller that sends a scry's answer by id alone (as a server may) keeps what the seat saw,
+    and targets naming other library cards teach the seat nothing (CLK-B1's verifier)."""
+    def answer(targets):
+        g, _ids = scry_waiting()
+        acts = PORT.legal(g, PORT.decision(g))
+        keep = next(a for a in acts if a.label.startswith("Keep") and len(a.targets) == 3)
+        scrap_all = next(a for a in acts if a.targets == ())
+        chosen = {"keep": keep, "scrap": scrap_all}[targets[0]]
+        sent = targets[1](g, chosen)
+        assert PORT.apply(g, dataclasses.replace(chosen, targets=sent)).ok
+        return g, chosen
+
+    g, keep = answer(("keep", lambda g, a: ()))
+    assert known_top(g, "p1") == list(keep.targets)
+    g, _scrap = answer(("scrap", lambda g, a: tuple(g.state.seats["p1"].library[3:5])))
+    assert known_top(g, "p1") == [] and PORT.view(g, "p1").data["library_top"] == []
+
+
 def test_a_transient_returned_to_hand_by_garbage_collector_is_named_in_the_other_seats_view():
     pos = build(seat("ETHOS-7", hand=["Garbage Collector"], scrap_heap=["Patch", "Heuristic Loop"], compute=5),
                 seat("ETHOS-7"))

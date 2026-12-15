@@ -404,10 +404,13 @@ class ClankersPort:
         hands = {s: set(st.hand) for s, st in state.seats.items()}
         libraries = {s: set(st.library) for s, st in state.seats.items()}
         scry_seat = _scry_seat(state) if a.kind == "choose" else None
+        # The core matches by id alone, so the cards a scry keeps are read from the core's own
+        # action with that id, never from the targets the caller sent.
+        kept = next((c.targets for c in core.legal_actions(state, scry_seat) if c.id == a.id), ()) if scry_seat else ()
         step = core.apply(state, core.Action(a.id, a.label, a.kind))
         if not step.ok:
             return Result(False, step.reason)
-        _learn(game, hands, libraries, scry_seat, a.targets)
+        _learn(game, hands, libraries, scry_seat, kept)
         for e in step.events:
             if e["kind"] == "play":
                 plays = game.plays[state.order.index(e["seat"])]
