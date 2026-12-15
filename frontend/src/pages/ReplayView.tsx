@@ -323,7 +323,6 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
         isMyTurn={false}
         canPlayCard={() => false}
         canUseVessel={() => false}
-        canIntercept={() => false}
         onPlayCard={noopDepth}
         onDive={noop}
         onSurface={noop}

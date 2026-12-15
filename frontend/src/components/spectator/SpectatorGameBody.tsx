@@ -387,7 +387,6 @@ function SpectatorDepthsBoard({ gameState, playerId }: SpectatorGameBodyProps) {
       isMyTurn={false}
       canPlayCard={noopFalse}
       canUseVessel={noopFalse}
-      canIntercept={noopFalse}
       onPlayCard={noop}
       onDive={noop}
       onSurface={noop}

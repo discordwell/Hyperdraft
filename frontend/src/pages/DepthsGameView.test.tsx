@@ -5,17 +5,20 @@
  * The socket hook is mocked so the view renders from a fixture state; the
  * match API is mocked so each request can be read and answered.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
 vi.mock('../hooks/useSocket', () => ({ useSocket: () => ({ isConnected: true }) }));
 
-const api = vi.hoisted(() => ({ submitAction: vi.fn(), getState: vi.fn(), concede: vi.fn() }));
+const api = vi.hoisted(() => ({
+  submitAction: vi.fn(), getState: vi.fn(), concede: vi.fn(), create: vi.fn(), start: vi.fn(),
+}));
 vi.mock('../services/api', () => ({ matchAPI: api }));
 
 import { DepthsGameView } from './DepthsGameView';
+import { DRAFT } from '../routes';
 import { useGameStore } from '../stores/gameStore';
 import { useCardInspectorStore } from '../hooks/useCardInspector';
 
@@ -59,6 +62,7 @@ function renderView(gameState: GameState) {
     <MemoryRouter initialEntries={['/game/m1/depths']}>
       <Routes>
         <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
+        <Route path={DRAFT} element={<div>The Draft page</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -108,7 +112,7 @@ describe('DepthsGameView', () => {
 
     api.submitAction.mockResolvedValueOnce({ success: true, message: 'Turn ended' });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Surface (End)' }));
+      fireEvent.click(screen.getByRole('button', { name: 'End turn' }));
     });
     await waitFor(() => expect(screen.queryByText('Needs 2T 1S, you have 3T 0S')).toBeNull());
   });
@@ -131,5 +135,134 @@ describe('DepthsGameView', () => {
       action_type: 'DEPTHS_ACTIVATE_ABILITY', source_id: 'd1', ability_index: 1, targets: [],
     });
     expect(sent()[0]).not.toHaveProperty('ability_id');
+  });
+});
+
+describe('DepthsGameView refusals and X', () => {
+  it("shows a refused play's reason beside the hand, not as a page banner", async () => {
+    api.submitAction.mockResolvedValueOnce({ success: false, message: 'Needs 2T 1S, you have 3T 0S' });
+    renderView(state({ sc: 0 }));
+
+    // Played from the inspector: sent, and the engine's reason comes back.
+    await act(async () => {
+      fireEvent.click(screen.getByText('Coastal Raider', { selector: 'div' }));
+      useCardInspectorStore.getState().actions[0].onClick();
+    });
+
+    const note = screen.getByRole('alert');
+    expect(note.textContent).toBe('Needs 2T 1S, you have 3T 0S');
+    expect(note.closest('footer')!.querySelector('[data-card="h1"]')).toBeTruthy();
+  });
+
+  it('asks X for a card whose cost has one, and sends it', async () => {
+    api.submitAction.mockResolvedValueOnce({ success: true, message: 'Spell cast' });
+    const plan = card('h2', 'Contingency Plan', ['INSTANT'], { depths_cost: { tc: 0, sc: 0, x: 'either' } as CardData['depths_cost'] });
+    const withPlan = state({ tc: 2, sc: 1 });
+    withPlan.hand = [plan];
+    (withPlan.mode_state as { depths_cards: Record<string, unknown> }).depths_cards.h2 = { play: 'cast', target: null };
+    renderView(withPlan);
+
+    fireEvent.click(screen.getByText('Contingency Plan', { selector: 'div' }));
+    act(() => useCardInspectorStore.getState().actions[0].onClick());
+    expect(screen.getByRole('status').textContent).toBe('Choose X');
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    // The pools pay at most 3.
+    expect(screen.getByRole('button', { name: 'More' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Less' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    });
+
+    expect(sent()).toEqual([expect.objectContaining({ action_type: 'DEPTHS_PLAY_CARD', card_id: 'h2', x_value: 2 })]);
+  });
+
+  it('lets Escape put the X back without sending', () => {
+    const plan = card('h2', 'Contingency Plan', ['INSTANT'], { depths_cost: { tc: 0, sc: 0, x: 'either' } as CardData['depths_cost'] });
+    const withPlan = state();
+    withPlan.hand = [plan];
+    (withPlan.mode_state as { depths_cards: Record<string, unknown> }).depths_cards.h2 = { play: 'cast', target: null };
+    renderView(withPlan);
+
+    fireEvent.click(screen.getByText('Contingency Plan', { selector: 'div' }));
+    act(() => useCardInspectorStore.getState().actions[0].onClick());
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+    expect(sent()).toEqual([]);
+  });
+});
+
+describe('DepthsGameView end screen', () => {
+  function ended(cause: string, winner: string, loser: string, config: unknown = { mode: 'human_vs_bot', game_mode: 'depths' }) {
+    const final = state();
+    final.is_game_over = true;
+    final.winner = winner;
+    final.players.bob = player('bob', { name: 'AI Opponent', flagship_id: 'bob-flag' });
+    final.players.alice = player('alice', { name: 'Human', flagship_id: 'alice-flag' });
+    final.battlefield = [
+      card('alice-flag', 'Human Flagship', ['DEPTHS_VESSEL'], { subtypes: ['Flagship'], toughness: 25, hull: 25, damage: cause === 'flagship_sunk' ? 25 : 4 }),
+      card('bob-flag', 'AI Opponent Flagship', ['DEPTHS_VESSEL'], { subtypes: ['Flagship'], controller: 'bob', owner: 'bob', toughness: 25, hull: 25, damage: 9 }),
+    ];
+    (final.mode_state as Record<string, unknown>).depths_end = { winner, loser, cause };
+    (final as { match_config?: unknown }).match_config = config;
+    return final;
+  }
+
+  it.each([
+    ['flagship_sunk', 'bob', 'alice', 'You lose', 'AI Opponent sank your Flagship'],
+    ['empty_deck', 'alice', 'bob', 'You win', 'AI Opponent drew from an empty deck'],
+    ['fleet_wiped', 'bob', 'alice', 'You lose', 'You have no Vessels left'],
+    ['conceded', 'alice', 'bob', 'You win', 'AI Opponent conceded'],
+  ])('names the cause of a %s end', (cause, winner, loser, heading, words) => {
+    renderView(ended(cause, winner, loser));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading').textContent).toBe(heading);
+    expect(within(dialog).getByText(words)).toBeTruthy();
+    expect(within(dialog).getByText('Your hull').nextSibling?.textContent).toBe(cause === 'flagship_sunk' ? '0/25' : '21/25');
+    expect(within(dialog).getByText("AI Opponent's hull").nextSibling?.textContent).toBe('16/25');
+    expect(within(dialog).getByText('Turn').nextSibling?.textContent).toBe('5');
+    expect(within(dialog).getByRole('button', { name: 'Rematch' })).toBeTruthy();
+  });
+
+  it('offers no Rematch without the match it came from, and Escape goes back to the Draft', () => {
+    renderView(ended('flagship_sunk', 'bob', 'alice', null));
+
+    expect(screen.queryByRole('button', { name: 'Rematch' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByText('The Draft page')).toBeTruthy();
+  });
+
+  it('starts the same match again from Rematch', async () => {
+    const config = { mode: 'human_vs_bot', game_mode: 'depths', player_deck_id: 'SUBS_carrier' };
+    api.create.mockResolvedValueOnce({ match_id: 'm2', player_id: 'alice2' });
+    api.start.mockResolvedValueOnce({ status: 'started', match_id: 'm2' });
+    api.getState.mockResolvedValueOnce({ ...state(), match_id: 'm2' });
+    renderView(ended('flagship_sunk', 'bob', 'alice', config));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    });
+
+    expect(api.create).toHaveBeenCalledWith(config);
+    expect(useGameStore.getState().matchId).toBe('m2');
+  });
+});
+
+describe('DepthsGameView fire', () => {
+  it('offers no target to a Vessel with Defender, which never attacks', () => {
+    // The walk met it: Listening Post was offered a target and the engine refused "defender keyword".
+    const post = card('v1', 'Listening Post', ['DEPTHS_VESSEL'], { keywords: ['defender', 'silent_running'], power: 1, toughness: 3 });
+    const raider = card('v2', 'Coastal Raider', ['DEPTHS_VESSEL'], { power: 3, toughness: 1, depth_band: 'SURFACE' });
+    const ready = state();
+    ready.battlefield = [post, raider];
+    renderView(ready);
+
+    fireEvent.click(screen.getByTitle('Listening Post — PERISCOPE'));
+    expect(screen.getByRole('status').textContent).toBe('Your turn · Maneuver');
+
+    fireEvent.click(screen.getByTitle('Coastal Raider — SURFACE'));
+    expect(screen.getByRole('status').textContent).toBe('Pick a target');
   });
 });

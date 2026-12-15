@@ -13,7 +13,7 @@ import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
 import { chargeShortfall, costOf } from '../games/depths';
-import type { ActionType, CardData, PlayerData } from '../types';
+import type { ActionType, CardData, GameState, PlayerData } from '../types';
 
 export type DepthBand = 'SURFACE' | 'PERISCOPE' | 'MID' | 'DEEP' | 'CRUSH';
 
@@ -27,6 +27,73 @@ export const DEPTH_BANDS: readonly DepthBand[] = [
 
 const VESSEL_TYPES = new Set(['DEPTHS_VESSEL']);
 const MINE_TYPES = new Set(['DEPTHS_MINE']);
+
+const isVessel = (c: CardData) => c.types.some((t) => VESSEL_TYPES.has(t));
+const isMine = (c: CardData) => c.types.some((t) => MINE_TYPES.has(t));
+
+/** What the Depths board reads from a state for the seat `playerId`, besides the state itself. */
+export interface DepthsSeatView {
+  myPlayer: PlayerData | null;
+  opponentId: string | null;
+  opponentPlayer: PlayerData | null;
+  myFlagship: CardData | null;
+  opponentFlagship: CardData | null;
+  myVessels: CardData[];
+  opponentVessels: CardData[];
+  myMines: CardData[];
+  opponentMines: CardData[];
+  isMyTurn: boolean;
+  canPlayCard: (card: CardData) => boolean;
+  canUseVessel: (card: CardData) => boolean;
+}
+
+/**
+ * The board's props for `playerId`'s seat, read from one state: the seats, the
+ * Flagships, each side's Vessels and Mines, whose turn it is, and what can be
+ * played or fire. The hook and the corpus test both use it.
+ */
+export function depthsSeatView(gameState: GameState | null, playerId: string | null): DepthsSeatView {
+  const battlefield = gameState?.battlefield ?? [];
+  const players = gameState?.players ?? {};
+  const myPlayer = (playerId && players[playerId]) || null;
+  const opponentId = playerId ? Object.keys(players).find((id) => id !== playerId) ?? null : null;
+  const opponentPlayer = (opponentId && players[opponentId]) || null;
+  const myVessels = battlefield.filter((c) => c.controller === playerId && isVessel(c));
+  const opponentVessels = battlefield.filter((c) => c.controller !== playerId && isVessel(c));
+  const flagshipOf = (seat: PlayerData | null, vessels: CardData[]) => {
+    if (!seat) return null;
+    if (seat.flagship_id) return battlefield.find((c) => c.id === seat.flagship_id) || null;
+    // Fallback: first vessel marked as flagship.
+    return vessels.find((c) => c.is_flagship || c.subtypes.includes('Flagship')) || null;
+  };
+  const isMyTurn = !!gameState && !!playerId && gameState.active_player === playerId;
+  return {
+    myPlayer,
+    opponentId,
+    opponentPlayer,
+    myFlagship: flagshipOf(myPlayer, myVessels),
+    opponentFlagship: flagshipOf(opponentPlayer, opponentVessels),
+    myVessels,
+    opponentVessels,
+    myMines: battlefield.filter((c) => c.controller === playerId && isMine(c)),
+    opponentMines: battlefield.filter((c) => c.controller !== playerId && isMine(c)),
+    isMyTurn,
+    // A card whose cost has an X is playable when X = 1 is.
+    canPlayCard: (card) => {
+      const cost = costOf(card);
+      return isMyTurn && chargeShortfall(cost, myPlayer?.tc ?? 0, myPlayer?.sc ?? 0, cost.x ? 1 : 0) === null;
+    },
+    // A Vessel with Defender never attacks (the engine's `_validate_attacker`).
+    canUseVessel: (card) => (
+      isMyTurn
+      && card.controller === playerId
+      && isVessel(card)
+      && !card.tapped
+      && !card.summoning_sickness
+      && !(card.keywords ?? []).includes('defender')
+    ),
+  };
+}
 
 export function useDepthsGame() {
   const store = useGameStore();
@@ -51,6 +118,7 @@ export function useDepthsGame() {
       interceptors?: { attacker_id: string; interceptor_id: string }[];
       detectTargets?: string[];
       abilityIndex?: number;
+      xValue?: number;
     } = {},
   ) => {
     if (!playerId || !matchId) return;
@@ -66,6 +134,7 @@ export function useDepthsGame() {
       interceptors: opts.interceptors || [],
       detect_targets: opts.detectTargets || [],
       ability_index: opts.abilityIndex,
+      x_value: opts.xValue,
     };
     try {
       const result = await matchAPI.submitAction(matchId, request);
@@ -80,86 +149,14 @@ export function useDepthsGame() {
     }
   }, [playerId, matchId, setGameState, setError]);
 
-  const isMyTurn = useCallback(
-    () => !!gameState && !!playerId && gameState.active_player === playerId,
-    [gameState, playerId],
-  );
-
-  const myPlayer = useMemo<PlayerData | null>(() => {
-    if (!gameState || !playerId) return null;
-    return gameState.players[playerId] || null;
-  }, [gameState, playerId]);
-
-  const opponentId = useMemo(() => {
-    if (!gameState || !playerId) return null;
-    return Object.keys(gameState.players).find((id) => id !== playerId) || null;
-  }, [gameState, playerId]);
-
-  const opponentPlayer = useMemo<PlayerData | null>(() => {
-    if (!gameState || !opponentId) return null;
-    return gameState.players[opponentId] || null;
-  }, [gameState, opponentId]);
-
-  const isVessel = (c: CardData) => c.types.some((t) => VESSEL_TYPES.has(t));
-  const isMine = (c: CardData) => c.types.some((t) => MINE_TYPES.has(t));
-
-  const myVessels = useMemo(
-    () => (gameState?.battlefield || []).filter((c) => c.controller === playerId && isVessel(c)),
-    [gameState?.battlefield, playerId],
-  );
-
-  const opponentVessels = useMemo(
-    () => (gameState?.battlefield || []).filter((c) => c.controller !== playerId && isVessel(c)),
-    [gameState?.battlefield, playerId],
-  );
-
-  const myMines = useMemo(
-    () => (gameState?.battlefield || []).filter((c) => c.controller === playerId && isMine(c)),
-    [gameState?.battlefield, playerId],
-  );
-
-  const opponentMines = useMemo(
-    () => (gameState?.battlefield || []).filter((c) => c.controller !== playerId && isMine(c)),
-    [gameState?.battlefield, playerId],
-  );
-
-  const myFlagship = useMemo<CardData | null>(() => {
-    if (!myPlayer) return null;
-    const fid = myPlayer.flagship_id;
-    if (fid) {
-      return (gameState?.battlefield || []).find((c) => c.id === fid) || null;
-    }
-    // Fallback: first vessel marked as flagship.
-    return myVessels.find((c) => c.is_flagship || c.subtypes.includes('Flagship')) || null;
-  }, [gameState?.battlefield, myPlayer, myVessels]);
-
-  const opponentFlagship = useMemo<CardData | null>(() => {
-    if (!opponentPlayer) return null;
-    const fid = opponentPlayer.flagship_id;
-    if (fid) {
-      return (gameState?.battlefield || []).find((c) => c.id === fid) || null;
-    }
-    return opponentVessels.find((c) => c.is_flagship || c.subtypes.includes('Flagship')) || null;
-  }, [gameState?.battlefield, opponentPlayer, opponentVessels]);
-
-  const canPlayCard = useCallback((card: CardData) => (
-    isMyTurn() && chargeShortfall(costOf(card), myPlayer?.tc ?? 0, myPlayer?.sc ?? 0) === null
-  ), [isMyTurn, myPlayer]);
-
-  const canUseVessel = useCallback((card: CardData) => (
-    isMyTurn()
-    && card.controller === playerId
-    && isVessel(card)
-    && !card.tapped
-    && !card.summoning_sickness
-  ), [isMyTurn, playerId]);
+  const seat = useMemo(() => depthsSeatView(gameState, playerId), [gameState, playerId]);
 
   // Action callbacks ---------------------------------------------------------
 
   // The server plays the card by its type; `targets` name an Action's targets
   // or the Vessel a Crew or Weapon goes on.
-  const playCard = useCallback((cardId: string, depthBand?: DepthBand, targets?: string[][]) => {
-    sendDepthsAction('DEPTHS_PLAY_CARD', { cardId, depthBand, targets });
+  const playCard = useCallback((cardId: string, depthBand?: DepthBand, targets?: string[][], xValue?: number) => {
+    sendDepthsAction('DEPTHS_PLAY_CARD', { cardId, depthBand, targets, xValue });
   }, [sendDepthsAction]);
 
   const dive = useCallback((vesselId: string) => {
@@ -204,18 +201,7 @@ export function useDepthsGame() {
     matchId,
     playerId,
     isConnected,
-    myPlayer,
-    opponentId,
-    opponentPlayer,
-    myFlagship,
-    opponentFlagship,
-    myVessels,
-    opponentVessels,
-    myMines,
-    opponentMines,
-    isMyTurn,
-    canPlayCard,
-    canUseVessel,
+    ...seat,
     playCard,
     dive,
     surface,
