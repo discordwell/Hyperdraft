@@ -14,3 +14,12 @@
 - clipping: measured in browser (scratch measure.ts): "Surprise!" upgraded at 96 px, step 1 (15 px): scrollWidth 74 vs
   clientWidth 73 (Card.tsx fit allows +1), walker sidesPast 1.44 > 1 -> cut. Shell's/harness's: ask T7-name-slack.
 - 13 breaks: tests added (cage, fight, run-pages, dress); my mutate.py kills all 13 + 4 of mine (scratch mutants/).
+- Asks filed: T7-name-slack (harness: Card fit vs walker on name cut), T7-choice-words (harness: protocol "put on top X").
+- Cold read: prices apart from names (views.tsx Price unseen ", for "; Sleep +11), shortLine shorter; test in run-pages.
+- Client suite: 273/274, sweep-sample timed out under load 55-79; alone it passes. Next: pnpm gfx (gfx-1.log).
+- Late notes re-read: 118 rows now (LN384, LN385, LN386 new: owner, placed T3/T5/T3: keep builds, gates hold only for
+  unplayable, keep the last playable build served). None placed at T7; read as how to weigh open items (no build thrown
+  away; findings left get this one fix round and are carried with their asks).
+- gfx-1 running (waits on the machine's browser slot behind other games' loops).
+- gfx-1 (build of this tree): typechecks, shell tests, client suite (226 s) pass; frames 1 of 120 fail, fight-hand-7
+  at 1440 (the two five-word names, T7-name-five), as the integrator's; facts 26/26 plants. Next: look at the fallen.
