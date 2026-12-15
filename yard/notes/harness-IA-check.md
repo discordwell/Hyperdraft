@@ -112,11 +112,12 @@ runner's own `afterGate` on each stage's last verdict file (a scratch tool outsi
 - harness/test/lanes-run: the 13 files that read the runner at 102a25c41: 9 of 13, the 4 others ran past 300 s (and
   back.test.ts's later tests fell with its first). Alone, one worker: ia-follow 3 of 3 (35 s), hz-rounds green (29 s);
   back.test.ts red on defect 3 and hzck-rounds on the rule's new round, both green at 79e37b459 (49 s, 31 s). The six
-  other files: see below.
+  other files at 79e37b459: 6 of 6.
 - harness/intake/test: 17 of 19 files; stop/test/story.test.ts reads an art run's pictures (LFS pointers on the box),
   the base's; bind.test.ts red beside the other worker and green alone.
 - harness/brief/test: 8 of 8 files (1 skipped).
-- harness/test/stage: ia-play.test.ts (B's) and ia-check-play.test.ts (mine) 2 of 2 files.
+- harness/test/stage whole at 79e37b459: 10 of 10 files (B's ia-play.test.ts and my ia-check-play.test.ts among them;
+  the bench's load-scaled budgets passed too, the machine quiet by then).
 - On this Mac, one file each: ia-check.test.ts and ia-rounds.test.ts (18 of 18), the red runs of defects 1 and 2.
 - Not run: the pixel-reading art checks (no pictures on the box; this unit changes none), `pnpm game` and the trace
   gate (no file under packages, games, loops, tools or runs differs from the trunk: B's trace gate at d40488a80, 101
