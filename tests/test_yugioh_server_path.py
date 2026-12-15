@@ -11,8 +11,12 @@ import asyncio
 import contextlib
 
 from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
-from src.cards.yugioh.ygo_optimized import SANGAN, ZABORG_THE_THUNDER_MONARCH
-from src.cards.yugioh.ygo_starter import LUSTER_DRAGON, MIRROR_FORCE
+from src.cards.yugioh.ygo_optimized import (
+    JUST_DESSERTS, SANGAN, TRIBE_INFECTING_VIRUS, ZABORG_THE_THUNDER_MONARCH,
+)
+from src.cards.yugioh.ygo_starter import (
+    DARK_HOLE, LUSTER_DRAGON, MIRROR_FORCE, MYSTICAL_SPACE_TYPHOON, SWORDS_OF_REVEALING_LIGHT,
+)
 from src.engine.types import ZoneType
 from src.engine.yugioh_types import YGOPhase
 from src.server.models import PlayerActionRequest
@@ -239,3 +243,131 @@ def test_one_monster_named_twice_is_not_two_tributes():
     events, reason, zone, unmoved, used = _refused_summon(build)
     assert (events, reason) == ([], "Tribute 2 different monsters.")
     assert zone == ZoneType.HAND and unmoved and not used
+
+
+# --- Step 4: activation from the field, by kind ---------------------------------------------------
+
+
+def _set_card(g, pid, card_def, turns_set=1):
+    """A Spell or Trap ``pid`` set face-down, ``turns_set`` turns ago."""
+    card = _place(g, pid, card_def, ZoneType.SPELL_TRAP_ZONE)
+    card.state.face_down = True
+    card.state.turns_set = turns_set
+    return card
+
+
+def test_a_person_activates_a_trap_set_on_an_earlier_turn():
+    async def run():
+        async with _persons_turn() as (session, human, bot, _loop):
+            g = session.game
+            _place(g, bot, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+            theirs = len([o for o in g.state.zones[f"monster_zone_{bot}"].objects if o])
+            desserts = _set_card(g, human, JUST_DESSERTS)
+            lp = g.state.players[bot].lp
+            answer, lines = await _send(session, human, action_type="YGO_ACTIVATE", card_id=desserts.id)
+            return answer, lines, lp - g.state.players[bot].lp, theirs, desserts.zone
+
+    answer, lines, lost, theirs, zone = _run(run())
+    assert answer == (True, "")
+    assert lost == 500 * theirs and theirs >= 1
+    assert zone == ZoneType.GRAVEYARD
+    assert lines == ["Human activated Just Desserts!"]
+
+
+def test_a_person_activates_a_quick_play_spell_set_on_an_earlier_turn():
+    async def run():
+        async with _persons_turn() as (session, human, bot, _loop):
+            g = session.game
+            typhoon = _set_card(g, human, MYSTICAL_SPACE_TYPHOON)
+            target = _set_card(g, bot, MIRROR_FORCE)
+            answer, lines = await _send(session, human, action_type="YGO_ACTIVATE",
+                                        card_id=typhoon.id, targets=[[target.id]])
+            return answer, lines, target.zone, typhoon.zone
+
+    answer, lines, target_zone, typhoon_zone = _run(run())
+    assert answer == (True, "")
+    assert target_zone == typhoon_zone == ZoneType.GRAVEYARD
+    assert lines == ["Human activated Mystical Space Typhoon!"]
+
+
+def test_a_person_activates_a_face_up_monsters_effect():
+    async def run():
+        async with _persons_turn() as (session, human, bot, _loop):
+            g = session.game
+            virus = _place(g, human, TRIBE_INFECTING_VIRUS, ZoneType.MONSTER_ZONE)
+            # Two Dragons, so Dragon is the Type the bot's face-up monsters hold most.
+            dragons = [_place(g, bot, LUSTER_DRAGON, ZoneType.MONSTER_ZONE) for _ in range(2)]
+            first_in_hand = g.state.zones[f"hand_{human}"].objects[0]
+            answer, lines = await _send(session, human, action_type="YGO_ACTIVATE", card_id=virus.id)
+            return answer, lines, {d.zone for d in dragons}, g.state.objects[first_in_hand].zone
+
+    answer, lines, dragon_zones, discarded_zone = _run(run())
+    assert answer == (True, "")
+    assert dragon_zones == {ZoneType.GRAVEYARD}  # the declared Type, Dragon
+    assert discarded_zone == ZoneType.GRAVEYARD  # the cost
+    assert lines == ["Human activated Tribe-Infecting Virus's effect!"]
+
+
+def _activate(g, pid, kind, card, targets=()):
+    events = g.turn_manager._execute_action(pid, {"action_type": kind, "card_id": card.id,
+                                                  "targets": list(targets)})
+    return events, g.turn_manager.last_refusal
+
+
+def test_a_trap_in_the_hand_is_not_activated():
+    g, a, b = _game()
+    mirror = _place(g, a.id, MIRROR_FORCE, ZoneType.HAND)
+    theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    assert _activate(g, a.id, "activate_spell", mirror) == (
+        [], "Set a Trap first; it activates from your next turn.")
+    assert _activate(g, a.id, "activate_trap", mirror) == (
+        [], "Set a Trap first; it activates from your next turn.")
+    assert mirror.zone == ZoneType.HAND and theirs.zone == ZoneType.MONSTER_ZONE
+
+
+def test_a_monster_in_the_hand_is_not_activated_as_a_spell():
+    g, a, _b = _game()
+    dragon = _place(g, a.id, LUSTER_DRAGON, ZoneType.HAND)
+    assert _activate(g, a.id, "activate_spell", dragon) == ([], "That card can't be activated.")
+    assert dragon.zone == ZoneType.HAND
+
+
+def test_a_quick_play_spell_set_this_turn_waits():
+    g, a, b = _game()
+    typhoon = _set_card(g, a.id, MYSTICAL_SPACE_TYPHOON, turns_set=0)
+    target = _set_card(g, b.id, MIRROR_FORCE)
+    assert _activate(g, a.id, "activate_spell", typhoon, [target.id]) == (
+        [], "A Quick-Play Spell set this turn can't be activated yet.")
+    assert target.zone == typhoon.zone == ZoneType.SPELL_TRAP_ZONE
+
+
+def test_a_face_up_continuous_spell_is_already_active():
+    g, a, _b = _game()
+    swords = _place(g, a.id, SWORDS_OF_REVEALING_LIGHT, ZoneType.SPELL_TRAP_ZONE)
+    assert _activate(g, a.id, "activate_spell", swords) == (
+        [], "Swords of Revealing Light is already active.")
+
+
+def test_a_monster_with_no_effect_activates_nothing():
+    g, a, _b = _game()
+    dragon = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    events = g.turn_manager._execute_action(a.id, {"action_type": "activate_monster_effect",
+                                                   "card_id": dragon.id})
+    assert (events, g.turn_manager.last_refusal) == ([], "Luster Dragon has no effect to activate.")
+    assert getattr(dragon.state, "ignition_used_turn", None) is None
+
+
+def test_a_normal_spell_from_the_hand_still_resolves():
+    g, a, b = _game()
+    hole = _place(g, a.id, DARK_HOLE, ZoneType.HAND)
+    theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    events, _ = _activate(g, a.id, "activate_spell", hole)
+    assert events and hole.zone == theirs.zone == ZoneType.GRAVEYARD
+
+
+def test_a_trap_set_on_an_earlier_turn_still_activates_by_the_bot_path():
+    g, a, b = _game()
+    _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    desserts = _set_card(g, a.id, JUST_DESSERTS)
+    events, _ = _activate(g, a.id, "activate_trap", desserts)
+    assert events and b.lp == 7500 and desserts.zone == ZoneType.GRAVEYARD

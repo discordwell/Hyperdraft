@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.engine.types import CardType
 from src.engine.yugioh_types import YGOPhase
 from src.server.models import GameLogEntry
 
@@ -130,10 +131,17 @@ class YugiohModeAdapter(ModeAdapter):
         elif request.action_type == "YGO_CHANGE_POSITION":
             action_dict = {"action_type": "change_position", "card_id": request.card_id}
         elif request.action_type == "YGO_ACTIVATE":
+            # By the card's kind; the engine checks where the card is. An id the game does not
+            # hold goes as a Spell, which the engine refuses.
+            card = session.game.state.objects.get(request.card_id) if request.card_id else None
+            types = card.characteristics.types if card else set()
+            kind = ("activate_trap" if CardType.YGO_TRAP in types
+                    else "activate_monster_effect" if CardType.YGO_MONSTER in types
+                    else "activate_spell")
             action_dict = {
-                "action_type": "activate_spell",
+                "action_type": kind,
                 "card_id": request.card_id,
-                "targets": [target_id] if target_id else [],
+                "targets": list(request.targets[0]) if request.targets else [],
             }
         elif request.action_type == "YGO_SET_SPELL_TRAP":
             action_dict = {"action_type": "set_spell_trap", "card_id": request.card_id}
@@ -201,7 +209,8 @@ class YugiohModeAdapter(ModeAdapter):
                           card_ids=[request.card_id])]
         if action == "YGO_ACTIVATE":
             card_name = card_obj.name if card_obj else "a card"
-            return [_line(session, f"{player_name} activated {card_name}!", "activate", pid,
+            whose = "'s effect" if action_dict["action_type"] == "activate_monster_effect" else ""
+            return [_line(session, f"{player_name} activated {card_name}{whose}!", "activate", pid,
                           card_ids=[request.card_id])]
         if action == "YGO_CHANGE_POSITION":
             card_name = card_obj.name if card_obj else "a monster"
