@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import asyncio
 import random
-import time
 
 from src.ai.core.fork import fork
 from src.ai.hearthstone_adapter import HearthstoneAIAdapter
@@ -26,8 +25,10 @@ from src.engine.hearthstone_targets import spec_of
 from src.engine.types import CardType
 
 from tests.ai.hearthstone import puzzle_setup
+from tests.time_bounds import Meter
 
 HALF_TURNS = 14
+LIMIT_S = 30  # HS-7's brief, on the reference machine
 TAKE = {"HS_PLAY_CARD", "HS_HERO_POWER", "HS_ATTACK"}
 GAMES = (("vanilla", "Mage", "Warrior", 31), ("vanilla", "Druid", "Rogue", 32),
          ("riftclash", "Pyromancer", "Cryomancer", 33), ("frierenrift", "Frieren", "Macht", 34))
@@ -99,43 +100,46 @@ class _RecordingBot(HearthstoneAIAdapter):
         return await super().take_turn(player_id, game_state, game)
 
 
-async def _play(variant: str, first: str, second: str, seed: int) -> None:
-    heroes, powers, decks, install = puzzle_setup._variant(variant)
-    random.seed(seed)
-    game = Game(mode="hearthstone")
-    game.state.rng_seed = seed
-    p1, p2 = game.add_player("P1", life=30), game.add_player("P2", life=30)
-    for player, name in ((p1, first), (p2, second)):
-        game.setup_hearthstone_player(player, heroes[name], powers[name])
-        for card in decks[name]:
-            game.add_card_to_library(player.id, card)
-        game.shuffle_library(player.id)
-    if install is not None:
-        install(game)
-    game.turn_manager.hearthstone_ai_handler = _RecordingBot()
-    game.turn_manager.ai_players = {p1.id, p2.id}
-    game.get_mulligan_decision = lambda pid, hand, count: True
-    await game.start_game()
+async def _play(variant: str, first: str, second: str, seed: int, meter: Meter) -> None:
+    with meter.part():
+        heroes, powers, decks, install = puzzle_setup._variant(variant)
+        random.seed(seed)
+        game = Game(mode="hearthstone")
+        game.state.rng_seed = seed
+        p1, p2 = game.add_player("P1", life=30), game.add_player("P2", life=30)
+        for player, name in ((p1, first), (p2, second)):
+            game.setup_hearthstone_player(player, heroes[name], powers[name])
+            for card in decks[name]:
+                game.add_card_to_library(player.id, card)
+            game.shuffle_library(player.id)
+        if install is not None:
+            install(game)
+        game.turn_manager.hearthstone_ai_handler = _RecordingBot()
+        game.turn_manager.ai_players = {p1.id, p2.id}
+        game.get_mulligan_decision = lambda pid, hand, count: True
+        await game.start_game()
     for _ in range(HALF_TURNS):
         if game.is_game_over():
             break
-        await game.turn_manager.run_turn()
+        with meter.part():
+            await game.turn_manager.run_turn()
 
 
 def test_the_legal_list_lists_exactly_the_moves_the_rule_takes():
-    started = time.perf_counter()
-    counts = Counts()
+    meter, counts = Meter(), Counts()
     for position in puzzle_setup.load_positions():
-        built = puzzle_setup.build(position)
-        _check(built.game, built.seat, counts)
+        with meter.part():
+            built = puzzle_setup.build(position)
+            _check(built.game, built.seat, counts)
     for variant, first, second, seed in GAMES:
         _POINTS.clear()
-        asyncio.run(_play(variant, first, second, seed))
+        asyncio.run(_play(variant, first, second, seed, meter))
         for game, player_id in list(_POINTS):
-            _check(game, player_id, counts)
+            with meter.part():
+                _check(game, player_id, counts)
     _POINTS.clear()
-    elapsed = time.perf_counter() - started
     print(f"\n{counts.points} decision points, {counts.listed} actions listed, "
-          f"{counts.combinations} combinations checked, {elapsed:.1f}s")
+          f"{counts.combinations} combinations checked, {meter.cpu_ms / 1000:.1f} s of CPU here, "
+          f"{meter.reference_ms / 1000:.1f} s on the reference machine")
     assert counts.points >= 15 + 4 * 6
-    assert elapsed < 30
+    assert meter.reference_ms < LIMIT_S * 1000, (meter.cpu_ms, meter.reference_ms)

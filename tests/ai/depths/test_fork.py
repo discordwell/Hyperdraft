@@ -1,8 +1,9 @@
 """The core's fork on Depths (PLAN §1.3): coherent, independent of the original at every kind of
 decision, cut from a live server session, one game per seed, and cheap enough: at turn 8, at most
-15 ms of CPU time (PLAN §5). A deep copy of the same game is timed beside it and recorded, but is
-no bound here: it is about a fifth cheaper because it shares the card closures a fork rebuilds, so
-every one of them still points into the original (``closure_census``).
+15 ms of CPU time on the reference machine (PLAN §5, read through ``tests.time_bounds``). A deep copy
+of the same game is timed beside it and recorded, but is no bound here: it is about a fifth cheaper
+because it shares the card closures a fork rebuilds, so every one of them still points into the
+original (``closure_census``).
 
 Item 71 (PLAN §4.12): a seeded game played again after other games in the same interpreter, with
 the game's id stream reset as the event-log test resets it, plays the same game."""
@@ -21,7 +22,7 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.engine import depths_actions as A
 from tests.ai.core.test_fork import reachable
 from tests.test_depths_actions import PAIRINGS, new_game
-from tests.test_scp_actions import FORK_LIMIT_MS, fork_cost
+from tests.time_bounds import FORK_LIMIT_MS, fork_cost
 
 TIMED_TURNS = (4, 8, 12)
 
@@ -49,7 +50,8 @@ def play_to(game, turn: int, rng: random.Random) -> None:
 @pytest.fixture(scope="module")
 def played():
     """A seeded random-legal game, with the fork's round trip, a deep copy of the same game and the
-    fork's CPU time measured at turns 4, 8 and 12, and a fork kept at turn 8."""
+    fork's CPU time, here and on the reference machine, measured at turns 4, 8 and 12, and a fork kept
+    at turn 8."""
     game, rng = new_game(8, "SUBS_wolfpack", "SUBS_carrier"), random.Random(40)
     times, at_8 = {}, None
     for turn in TIMED_TURNS:
@@ -105,10 +107,10 @@ def test_a_fork_at_a_defence_or_a_discard_plays_on_and_leaves_the_original(kind)
 
 def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     _game, times, at_8 = played
-    print("\nDepths fork round trip, deep copy and fork CPU, ms (best of 7):",
+    print("\nDepths fork round trip, deep copy, fork CPU here and fork CPU on the reference machine, ms:",
           {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
     assert sorted(times) == list(TIMED_TURNS)
-    assert times[8].fork_cpu_ms <= FORK_LIMIT_MS, times[8]
+    assert times[8].fork_reference_ms <= FORK_LIMIT_MS, times[8]
     # The deep copy timed beside it is no correct copy: its card closures hold the original's objects.
     to_original, to_copy = closure_census(deepcopy(at_8), at_8)
     assert to_original > 0 and to_copy == 0

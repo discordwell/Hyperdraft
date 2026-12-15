@@ -1,6 +1,6 @@
 """The core's fork on SCP (PLAN §1.3): coherent, independent of the original, cut from a live server
 session, and cheap enough (at turn 8, no slower than a deep copy of the same game timed beside it, and at
-most 15 ms of CPU time, PLAN §5; a 15 ms wall-clock bound failed on a loaded machine)."""
+most 15 ms of CPU time on the reference machine, PLAN §5, read through ``tests.time_bounds``)."""
 from __future__ import annotations
 
 import asyncio
@@ -14,7 +14,8 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.ai.scp.port import PORT
 from src.engine import scp_actions as A
 from tests.ai.core.test_fork import reachable
-from tests.test_scp_actions import assert_fork_is_cheap, fork_cost, new_game
+from tests.test_scp_actions import new_game
+from tests.time_bounds import assert_fork_is_cheap, fork_cost
 
 TIMED_TURNS = (4, 8, 12)
 
@@ -33,7 +34,7 @@ def play_to(g, turn: int, bots) -> None:
 @pytest.fixture(scope="module")
 def played():
     """A seeded game played by random-legal bots, with the fork's round trip, a deep copy of the same
-    game and the fork's CPU time measured at turns 4, 8 and 12."""
+    game and the fork's CPU time, here and on the reference machine, measured at turns 4, 8 and 12."""
     g, _fid, _iid = new_game("SCP_sentry_aggro", "SCP_discordwell_gambit", seed=8, rng_seed=8, rng=False)
     A.start(g)
     bots = {pid: RandomLegal(pid, random.Random(40 + k)) for k, pid in enumerate(g.state.players)}
@@ -70,7 +71,7 @@ def test_stepping_a_fork_two_turns_leaves_the_original(played):
 
 def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     _g, times, _at_8, _bots = played
-    print("\nSCP fork round trip, deep copy and fork CPU, ms (best of 7):",
+    print("\nSCP fork round trip, deep copy, fork CPU here and fork CPU on the reference machine, ms:",
           {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
     assert sorted(times) == list(TIMED_TURNS)
     assert_fork_is_cheap(times[8])

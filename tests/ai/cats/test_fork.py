@@ -22,6 +22,7 @@ from src.ai.cats.port import PORT, CatsGame
 from src.ai.core.fork import fork, fork_for_seat, state_digest
 from src.engine import cats_core as C
 from tests.ai.cats.seeded import game
+from tests.time_bounds import assert_fork_is_cheap, fork_cost
 
 MUTABLE = (list, dict, set, bytearray, CatsGame)
 
@@ -90,23 +91,24 @@ def test_the_pickle_names_only_the_core_the_cats_bot_package_and_the_standard_li
 
 
 def test_fork_round_trip_time_at_rounds_2_4_and_8():
-    times = {}
+    """At round 8, ``assert_fork_is_cheap`` (PLAN §1.3 and §5): no slower than a deep copy of the same game,
+    and at most 15 ms of CPU on the reference machine. ``fork_for_seat`` (a fork and a redeal) is recorded."""
+    times, worlds = {}, {}
     for target in (2, 4, 8):
         g, rng = game(13), random.Random(13)
         while g.state.round < target or g.state.phase != C.POUNCE:
             d = PORT.decision(g)
             assert PORT.apply(g, rng.choice([a for a in PORT.legal(g, d) if a.disabled_reason is None])).ok
-        samples, worlds = [], []
+        times[target] = fork_cost(g)
+        dealt = []
         for k in range(30):
             start = time.perf_counter()
-            fork(g)
-            samples.append((time.perf_counter() - start) * 1000)
-            start = time.perf_counter()
             fork_for_seat(g, "p1", PORT, random.Random(k))
-            worlds.append((time.perf_counter() - start) * 1000)
-        times[target] = (statistics.median(samples), max(samples), statistics.median(worlds))
+            dealt.append((time.perf_counter() - start) * 1000)
+        worlds[target] = statistics.median(dealt)
     load = os.getloadavg()[0]
-    for target, (p50, worst, world) in times.items():
-        print(f"\ncats round {target}: fork p50 {p50:.3f} ms, max {worst:.3f} ms; fork_for_seat (fork and redeal) "
-              f"p50 {world:.3f} ms; 30 each, load average {load:.1f}")
-    assert times[8][0] < 15  # PLAN §1.3's limit at turn 8
+    for target, cost in times.items():
+        print(f"\ncats round {target}: fork, deep copy, fork CPU here and on the reference machine "
+              f"{tuple(round(ms, 3) for ms in cost)} ms; fork_for_seat (fork and redeal) p50 {worlds[target]:.3f} ms "
+              f"of 30; load average {load:.1f}")
+    assert_fork_is_cheap(times[8])

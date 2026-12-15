@@ -12,9 +12,11 @@ On seeded random-legal games played through ``PORT``:
 5. replay: one seeded game in two processes under ``PYTHONHASHSEED`` 1 and 2 has the same digest
    at every decision;
 6. costs at turns 4, 8 and 12 (printed with ``-s``): a fork's round trip and ``apply`` and
-   ``legal`` at p50 and p95 on a served pairing; and the gate, at most 15 ms of CPU time for a fork
-   at turn 8 (PLAN §1.3), on the core's MTG fixture decks (``tests/ai/core/conftest.py``: Mono-Red
-   Aggro against Dimir Control, the game the brief writer measured), played through the port.
+   ``legal`` at p50 and p95 on a served pairing; and the gate, ``assert_fork_is_cheap`` at turn 8
+   (PLAN §1.3 and §5: no slower than a deep copy of the same game, and at most 15 ms of CPU time on
+   the reference machine, read through ``tests.time_bounds``), on the core's MTG fixture decks
+   (``tests/ai/core/conftest.py``: Mono-Red Aggro against Dimir Control, the game the brief writer
+   measured), played through the port.
    A served pairing's fork is recorded, not gated: it holds more interceptor closures (259 KB
    pickled at turn 8 against the fixture's 149 KB), and its CPU time rose from 9.7 ms on a Mac
    at load 14 to 20 ms on a Linux box running several suites (MTG-9's report).
@@ -39,12 +41,12 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.ai.mtg.port import PORT
 from src.ai.mtg.registry import deal
 from tests.ai.core.test_fork import reachable
+from tests.time_bounds import assert_fork_is_cheap, fork_cost
 
 REPO = Path(__file__).resolve().parents[3]
 DECKS = ("mono_red_netdeck", "golgari_midrange_netdeck")
 SEED = 8
 TIMED_TURNS = (4, 8, 12)
-FORK_LIMIT_MS = 15.0
 
 
 def digest(game) -> str:
@@ -76,16 +78,6 @@ def play_until(game, bots, stop, trace=None, timing=None):
 
 def at_turn(turn):
     return lambda g, d: g.state.turn_number >= turn and d.kind == "main"
-
-
-def fork_cost(game, n=7):
-    walls, cpus = [], []
-    for _ in range(n):
-        t, c = time.perf_counter(), time.thread_time()
-        fork(game)
-        cpus.append((time.thread_time() - c) * 1000)
-        walls.append((time.perf_counter() - t) * 1000)
-    return {"wall_ms": min(walls), "cpu_ms": min(cpus), "wall_p50_ms": statistics.median(walls)}
 
 
 @pytest.fixture(scope="module")
@@ -235,8 +227,8 @@ def test_costs_are_recorded_at_turns_4_8_and_12(played):
         game = deal(seed, "jeskai_control_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck")
         PORT.start(game)
         play_until(game, bots_for(game, seed), at_turn(12), timing=timing)
-    lines = [f"turn {t}: fork {c['wall_ms']:.2f} ms wall (median {c['wall_p50_ms']:.2f}), {c['cpu_ms']:.2f} ms CPU"
-             for t, c in sorted(costs.items())]
+    lines = [f"turn {t}: fork {c.fork_ms:.2f} ms wall (deep copy {c.deep_copy_ms:.2f}), {c.fork_cpu_ms:.2f} ms CPU "
+             f"({c.fork_reference_ms:.2f} on the reference machine)" for t, c in sorted(costs.items())]
     for name, times in timing.items():
         ordered = sorted(times)
         lines.append(f"{name}: p50 {statistics.median(ordered):.3f} ms, p95 {ordered[int(0.95 * (len(ordered) - 1))]:.3f} ms "
@@ -264,13 +256,13 @@ def _fixture_game(seed):
     return game
 
 
-def test_a_fork_of_the_core_fixture_at_turn_8_costs_at_most_15_ms_of_cpu():
+def test_a_fork_of_the_core_fixture_at_turn_8_is_cheap():
     game = _fixture_game(SEED)
     PORT.start(game)
     costs = {}
     for turn in TIMED_TURNS:
         assert play_until(game, bots_for(game, SEED), at_turn(turn)) is not None, f"the game ended before turn {turn}"
         costs[turn] = fork_cost(game)
-    print("\nMTG port fork, core fixture decks, load average %s: %s" % (
-        os.getloadavg(), {t: round(c["cpu_ms"], 2) for t, c in costs.items()}))
-    assert costs[8]["cpu_ms"] <= FORK_LIMIT_MS, costs[8]
+    print("\nMTG port fork, core fixture decks, load average %s; fork, deep copy, fork CPU here and fork CPU on the "
+          "reference machine, ms: %s" % (os.getloadavg(), {t: tuple(round(ms, 2) for ms in c) for t, c in costs.items()}))
+    assert_fork_is_cheap(costs[8])

@@ -22,6 +22,7 @@ from src.ai.clankers.port import PORT, ClankersGame
 from src.ai.core.fork import fork, fork_for_seat, state_digest
 from src.engine import clankers_core as core
 from tests.ai.clankers.seeded import at_main, game, no_attacks, until
+from tests.time_bounds import assert_fork_is_cheap, fork_cost
 
 MUTABLE = (list, dict, set, bytearray, random.Random, ClankersGame, core.State, core.Seat, core.Obj)
 
@@ -88,23 +89,23 @@ def test_the_pickle_names_only_the_core_the_clankers_bot_package_and_the_standar
 
 
 def test_fork_round_trip_time_at_turns_4_8_and_12():
-    """CPU time, best of 7, as the wave-4 closing's SCP fork tests take it; PLAN §1.3's limit is 15 ms at turn 8."""
-    best, worlds = {}, {}
+    """At turn 8, ``assert_fork_is_cheap`` (PLAN §1.3 and §5): no slower than a deep copy of the same game,
+    and at most 15 ms of CPU on the reference machine. ``fork_for_seat`` (a fork and a redeal) is recorded."""
+    times, worlds = {}, {}
     rng = random.Random(5)
     g = game(5)
     for turn in (4, 8, 12):
         until(g, rng, at_main(turn), no_attacks(rng))
-        samples, dealt = [], []
+        times[turn] = fork_cost(g)
+        dealt = []
         for k in range(7):
-            start = time.process_time()
-            fork(g)
-            samples.append((time.process_time() - start) * 1000)
             start = time.process_time()
             fork_for_seat(g, "p1", PORT, random.Random(k))
             dealt.append((time.process_time() - start) * 1000)
-        best[turn], worlds[turn] = min(samples), statistics.median(dealt)
+        worlds[turn] = statistics.median(dealt)
     load = os.getloadavg()[0]
-    for turn in best:
-        print(f"\nclankers turn {turn}: fork best of 7 {best[turn]:.3f} ms CPU; fork_for_seat (fork and redeal) "
-              f"median {worlds[turn]:.3f} ms CPU; load average {load:.1f}")
-    assert best[8] < 15
+    for turn, cost in times.items():
+        print(f"\nclankers turn {turn}: fork, deep copy, fork CPU here and on the reference machine "
+              f"{tuple(round(ms, 3) for ms in cost)} ms; fork_for_seat (fork and redeal) median {worlds[turn]:.3f} ms "
+              f"CPU; load average {load:.1f}")
+    assert_fork_is_cheap(times[8])

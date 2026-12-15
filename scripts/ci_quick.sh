@@ -85,7 +85,7 @@ is_shared() {
         src/server/services/game_registry.py|src/server/services/deck_storage.py|\
         src/server/routes/match.py|src/server/routes/deckbuilder.py|\
         requirements-server.txt|pytest.ini|tests/conftest.py|tests/server/snapshot_recorder.py|\
-        scripts/ci_quick.sh)
+        tests/time_bounds.py|scripts/ci_quick.sh)
             return 0
             ;;
     esac

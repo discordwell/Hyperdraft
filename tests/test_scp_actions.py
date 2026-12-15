@@ -16,9 +16,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from copy import deepcopy
 from pathlib import Path
-from typing import NamedTuple
 
 from src.ai.core.fork import fork, game_ids, redeal_pools, state_digest
 from src.ai.scp.port import PORT
@@ -31,6 +29,7 @@ from src.engine import scp_actions as A
 from src.engine.game import Game
 from src.engine.scp_actions import SCPAction
 from src.engine.types import CardType, EventType, ZoneType
+from tests.time_bounds import assert_fork_is_cheap, fork_cost
 
 ROOT = Path(__file__).resolve().parents[1]
 PAIRINGS = [(f, i) for f in D.SCP_FOUNDATION_DECKS for i in D.SCP_INSURGENCY_DECKS]
@@ -589,42 +588,9 @@ def _play_until(g, rng, done):
         assert ok, reason
 
 
-FORK_LIMIT_MS = 15
-"""PLAN §5: a game whose fork takes over 15 ms at turn 8 gets its own fork before its bot."""
-
-
-class ForkCost(NamedTuple):
-    """The best of n timings, in ms."""
-    fork_ms: float
-    deep_copy_ms: float
-    fork_cpu_ms: float
-
-
-def fork_cost(g, n: int = 7) -> ForkCost:
-    """The best of ``n`` timings of a fork of ``g`` and of a deep copy of the same
-    game, taken in turn so load on the machine slows both alike, and the fork's CPU
-    time in this thread, which the time the machine gives other work leaves out."""
-    forks, copies, cpu = [], [], []
-    for _ in range(n):
-        t, c = time.perf_counter(), time.thread_time()
-        fork(g)
-        cpu.append((time.thread_time() - c) * 1000)
-        forks.append((time.perf_counter() - t) * 1000)
-        t = time.perf_counter()
-        deepcopy(g)
-        copies.append((time.perf_counter() - t) * 1000)
-    return ForkCost(min(forks), min(copies), min(cpu))
-
-
-def assert_fork_is_cheap(cost: ForkCost) -> None:
-    """No slower than a deep copy of the same game, and within PLAN §5's 15 ms in CPU time."""
-    assert cost.fork_ms <= cost.deep_copy_ms, cost
-    assert cost.fork_cpu_ms <= FORK_LIMIT_MS, cost
-
-
 def test_fork_is_independent_and_cheap():
-    """Cheap at turn 8: no slower than a deep copy of the same game timed beside it,
-    and at most 15 ms of CPU time (PLAN §5). A wall-clock bound failed on a loaded machine."""
+    """Cheap at turn 8: no slower than a deep copy of the same game timed beside it, and at most
+    15 ms of CPU time on the reference machine (PLAN §5, read through ``tests.time_bounds``)."""
     g, _fid, _iid = new_game("SCP_sentry_aggro", "SCP_discordwell_gambit", seed=8, rng_seed=8, rng=False)
     A.start(g)
     rng = random.Random(8)
@@ -641,7 +607,7 @@ def test_fork_is_independent_and_cheap():
         _play_until(copy, random.Random(turn), lambda g_, d: g_.state.turn_number >= start_turn + 2)
         assert scp_digest(g) == original
         assert scp_digest(copy) != original
-    print("\nSCP fork, deep copy and fork CPU, ms (best of 7):",
+    print("\nSCP fork, deep copy, fork CPU here and fork CPU on the reference machine, ms:",
           {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()})
     assert_fork_is_cheap(times[8])
 
