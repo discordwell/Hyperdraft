@@ -1,593 +1,705 @@
-# Only Skating · T3 round 1 · draft-codex
+# Only Skating · the line
 
-## What is scarce
+## 1. What is scarce
 
-**Safe touchdowns are scarce.** Energy buys tricks, but a turn has room for one touchdown and only the work banked there comes with it.
+**Cover is scarce:** the energy and hand that could put another trick in the line are the same ones that could keep Scuff on her board through the pursuers' turn.
 
-**Turn in one sentence.** Play tricks that immediately steer the board and leave force at particular contacts, then touch down where you reached to deliver its force, or roll out and give up the line.
+**The turn:** Play tricks into one moving line, then land it on a foe for a known result or ride it through the shown attacks and the next patch of uncertain ground.
 
-## The turn and the fight
+This is the line from T3 rounds 1 and 2. It keeps the three acts, the fifteen parties, Scuff's board and run, and hot-rose's underfoot plates, intent stamps and debt cracks. It uses the story's spots as ground Scuff can work with. The finish choice belongs to T6. The reference game makes present damage compete with present defense. Here present defense can buy another hand's worth of tricks **in this line**. The skating research's strongest lesson is that the bail is the part to tune. The line's length is a choice as long as the player has both something to save and a way to save it. [Research §§1–3, 6–9](../research/research.md) · [Story §§3–7, 12](../story/synthesis.md) · [Hot-rose §4](../style/packet-hot-rose.md)
 
-Scuff skates every fight. Three contacts, **Flat, Rail, Lip**, form a loop. Forward goes Flat to Rail to Lip to Flat. Back reverses it. Rail can be a ledge or a trench wall. Lip can be the far side of a gap. She starts at Flat. A solid mark shows where she starts, a dashed one where her line would touch down. Content gives each contact an ordered list of foes within reach. A landing hits its first standing foe, with the nearest standing foe as fallback. The preview names that foe. Instant aimed effects still use normal targeting.
+## 2. Change list
 
-Draw five and get 3 Energy. Add one to the draw for each four permanent cards beyond ten, within the chassis hand limit. Start with no old Block. Each trick is one card. Its immediate steering and Block happen on play. Stationary tricks stay at the projected contact. A forward or backward arrow moves one contact and puts the card's printed bank at the destination. Earlier banks stay put. A move can set up a return or strand a big bank. The six kinds are ollies, flips, grinds, manuals, wallrides and spins. Kickturn is the steering member of the manual family. Brake and look cards support these. A repeated ordinary Ollie banks its full value. Distinct contacts for Tracks and the right surface for Wax are separate requirements.
-
-| End turn choice | Resolution |
-|---|---|
-| **Land** | Put down at the dashed mark. Strike with that contact's bank plus two per half turn, then clear every bank and ingredient. Keep this contact for next turn. An empty Land is legal and deals zero. |
-| **Roll Out** | Take the apron to Flat and make the nearest foe give ground for 6 raw HP. Clear the whole line. This is always legal. |
-| **Coast** | Take the same apron without pressing the foe. Clear the line. It yields the fight's pressure if you choose to hold back. |
-
-Land can bail on a public rope, net or bad cue. The forecast shows where and how. Steer to an open contact, take the apron or knowingly take the fall. Going past 720 bails during the offending card. A bail costs 3 Skin and wipes all banks, spin, Wax, Tracks and unlanded spot marks. It keeps immediate Block, the remaining hand and Energy. Scuff regains her feet at the marked contact. She can build another line after a mid-turn bail. A bail never ends a turn early. Foes act after the line resolves. Their public condition can threaten the touch before they act, with no hidden edit during a card animation.
-
-The trick string is the route to the touchdown. The big gains come from arranging specialist ingredients, putting a payoff at a particular contact and getting back to it. There is no global multiplier or separate special meter. Land 180 for two extra strike, 360 for four, 540 for six. Those angles can also feed Coping Drop. The line ends with the turn. What carries is her starting contact, the state of the place and foe, and the ordinary health and deck state.
-
-A session is a fight at a marked spot, with a main job and sometimes a local trick. Defeat the standing foes by HP to clear it. No score, escape meter, outlast victory, session clock or free retry. The apron is a fighting move. All fights can be beaten normally for their room rewards. The player can skip every optional trick. There is no pay for lingering or for fighting every enemy of a case over the session's clear reward. Optional tricks pay once because the trick was done. The reference makes defense a choice by showing intent, and places stops and services in view so choices can be planned. Keep those reasons. Give the energy turn a distinct job in the contest for ground. [Reference reading](../../delve/research/deckbuilders.md) · [Only Skating research, findings 1–4](../research/research.md)
-
-## The owner's example, as given and as moved
-
-> 2026-12-13 LN264 — A landed 720 lets a debt go, and the gods say "yeah, consequences are for other people.", as given.
-
-Four half turns in one open line are two full turns. Show both revolutions, then four wheels ringing down at the chosen contact. The 720 counts only on a clean touchdown at exactly four steps. Rolling out with four loses it. When Scuff owes, waive the oldest live debt. The gods speak the exact line once, at speaking volume, through the story's gods/let-off. A debt-free 720 still adds its eight spin damage. Keep the run fact everWaived and the count for cracks on Velvet's board. A trick never buys credit toward a future debt.
-
-**Changes on evidence**
-
-1. The 720, the line and one-debt waiver stayed as given. The first probe had one 720 run of 12 offered runs and zero waivers. It depended on drawing three specific spin cards while the debt was live only until that first fight cleared. Add Fakie 360, which starts only from Rail, so two compatible cards can make four half turns. Call the debt on a bail or foe damage to Skin, so a clean skater can carry the crack to another session. The revision gets one waiver in Act 3.
-2. The first Street rule often paid at two Tracks and topped out at 12 in the assay. Wall Transfer moved to zero Energy with all three Tracks as its price. The intermediate full-price version landed zero times. Wallride now touches both ends of its move. The final run lands seven Street spikes with partners and zero with filler. Assembly is still thin.
-
-The desired shape is an occasional 720 by Act 2 and repeatable release for an arranged Air deck by Act 3, where the fight gives it ground. The limited sample and the lone release are in the readings below. This seat changed no figure in the owner's example.
-
-## The dark gods' power and its debts
-
-Velvet sells at the opening stash and at every Rest, regardless of heal or upgrade. His wrapped gift sits beside the plain choice. One offer per visit, with a clear refusal. Display the gift, the exact Skin bill and the condition that calls it before acceptance. Price at 9 Skin in Act 1, 11 in Act 2, 13 in Act 3.
-
-| Wrapped gift | Delivered at the next fight's opening draw |
-|---|---|
-| Speed | 2 extra Energy for that turn. |
-| Air | Draw 3 extra cards. |
-| Grip | 14 Block. |
-| Nerve | Mend up to 12 Skin. |
-| Luck | See and order the next 7 cards before drawing. |
-
-Unopened gifts travel in the bag. Open them before the first draw to give the power, then mark their debts live. Each debt is one violet-edged crack on the wood, on the plate and in the run bar's shared count. An expanded view itemizes kind, Skin and condition. A bail or a foe attack that reaches Skin, including strain, calls the live debts. First resolve any 720 of that turn. A turn that bails and then lands a fresh 720 can waive one before the bail's call. The crack flashes and shows what the Bailiffs take at the next turn's start. If the fight ended, they come at the next fight's start. A bill is direct Skin loss with no Block, may kill, and touches none of the line, angle, bank, cards or footing. It makes Scuff weaker. There is no date printed on a debt and no escalation of the world's base stats.
-
-The Owing and Oathless have a separately marked once-per-fight Nerve offer in the End turn options. It gives the mend on a nonlethal end before the foe acts, and adds a live debt with the same tariff and collection rule. A 720 on that end occurs before taking this new gift. It is always possible to decline. The simulation includes their enemy pressure and leaves the in-fight purchase to the pack.
-
-At the last pool, if the room would clear with debts still live, the lord catches the coping instead of falling. The final hit's forecast shows this. Process the last landing's waiver first. The remaining debts are called and the lord at the coping has a final 18 HP. The bill lands at the next player turn's start before he can fall. This is a single interruption and a specific liability can cause it. A deck that owes nothing or lands the release can fell him in its first turn. The gift at the final Rest has an actual chance to pay off before collection. Every debt has landed or been waived by the final fall.
-
-Speed and Air can open a turn that the deck could never draw and afford on its own. Grip can stop the hit that would call the bill. Nerve bought at low health can save more Skin immediately than it costs later. It buys very little almost full. Board parts raise the benefits and soften the cost (§Growth). The yard's third game's dare pays for a bet met. This purchase is granted first and names no bet. The yard's first game's Drunk affects the draw. The gods take the printed piece of Skin, and a physical landing can waive one claim regardless of the gift's kind. [Story §§6.5, 12](../story/synthesis.md) · [Research finding 4](../research/research.md)
-
-## The parties in a fight and the bosses
-
-One intent-bearing foe per case in the prototype. Other people can stand in the spot as bystanders. The bill is performed by a Bailiff in every case and has its own entry and exit beat, even where the normal enemy is someone else. Every surviving foe in this table has a base hit before its particular threat.
-
-| Act and case | Party, want and own turn | Answer in the forecast |
+| Owner's example | First played as given | Evidence and decision |
 |---|---|---|
-| 1 · Boots on the Stair | **Levy** want the bag as back pay. Bayonet and take up to 3 coin if Scuff puts down at Flat. | Land Rail or Lip to keep the bag. Block the bayonet anywhere. |
-| 1 · Wrights at the Bottom | **Wrights** want her unblessed wheels. Hit, with 2 more and a truck hold if she landed Rail. The hold refuses steering cards next draw. | Stay off Rail, play stationary with a hold, or take the apron. |
-| 1 · The Morning Bell | **Sisters of the Stair** want her back up on her knees. Hit and add 6 when the landing is downhill from where she started. | The arrow compares start and finish. Land level or climb. |
-| 1 · Wanted | **Provosts** want a public example. Pistol hit, plus 5 if there was a bail this turn. | Plan the touch or settle for less. A fall opens a clear penalty. |
-| 1 · The Nave | **Attendants** want her off the lord's ground and her marks polished out. Broom strike, then rope off the contact she took and move her to Flat. | The threatened closure is marked. Build another bank or take the apron. |
-| 1 · The Provost, hard | The officer puts troops on the bridge to watch. A heavier pistol and the same penalty for a fall. | Over-rotation risks both three Skin and the extra pistol hit. |
-| 1 · The Walking Cathedral, hard | The Wrights make the cathedral walk. Greater reach and a Rail wheel hold. | Use the organ-pipe Lip and the approach rail before landing away from the brass hands. |
-| 1 · The Unbending, hard | **Unbending** want her stopped under orders. Hammer. Their stance shaves 8 off banked strike from the faced contact. Turn to her touchdown after the swing. | Flank the facing mark or roll beneath the hammer. |
-| 1 · The Pay Wagon, boss | **Colonel Grimshaw** wants a full strongbox. Fire the cannon. Under the barrel he takes up to 3 coin and hits for 4 more. Each coin in the box raises the cannon by one, starting with this shot. Advance the barrel one contact when he acts. | The barrel and sack show the trade. The cannon threatens even with an empty purse. |
-| 2 · Scouts | **Greedyguts** want a meal. The jab at ground level is a bite. If it reaches Skin, the brute mends at most 3 and clamps her steering on the next draw. | Block the bite, land at Lip for the regular shove, or roll free. |
-| 2 · The Teeming | **Teeming** want her and the ground she's standing on. Hit and chew the marked contact. Add 2 for finishing on undermined ground. Two eaten contacts can stay gone. When all give way an abraded strip of Flat becomes available again. | See the next bite in the ground and back another bank. The swarm eats the line's support, with no bite heal. |
-| 2 · The Licensed | **Licensed** want her purse under a licence. Slash, then steal one coin per point of the base hit past Block, up to 5. | Full Block keeps the coin wherever she lands. |
-| 2 · The Floating Man | **Owing** want her to buy and be one of them. Hit and add 4 if she landed with no spin. Offer Nerve in view. | Meet him with even a 180, or Block, or take the gift. |
-| 2 · The Huntsman, hard | **Huntsman** wants the fastest thing remaining. The net at the last touchdown catches a landing carrying 360 or more. He still hits. | Take the spin to another contact or send a small line beneath the net. |
-| 2 · The Teeming, Grown, hard | The swarm chews farther into the road and hits harder. Same floor rule as the first swarm. | The scraped strip and apron hold. |
-| 2 · The Cook, boss | He wants dinner in the pot. Nibs hangs over it and the cleaver is lit by the gift. Swing every turn. If low and the base swing passes Block, clamp wheels, mend at most 3 and add one to the pot. Each pot adds one to future swings. | The Lip avoids the clamp. Block the base swing to deny a low bite. The clear lets Nibs down. |
-| 3 · Attendants | The Attendant clears the plinth. Broom hit, fit a stopper or stretch a rope at the landing, move Scuff to Flat. | The stopper and rope show exactly what is taken. |
-| 3 · The Play | **Mummers** want the Fool to fall on cue. The bell names a contact. A Land there with a bank at only that contact bails. Hit and add 4 for the fall. Advance the cue when they act. | Bank at two contacts, land elsewhere, or roll round the stage. |
-| 3 · The Forewarned | **Forewarned** want her turned back from a seen end. Their mask shows a contact that takes 7 extra now. Advance the vision when they act. | Leave the marked ground or make the shown Block play. |
-| 3 · The Bailiffs | **Bailiffs** want what she owes. Hook away up to 3 Block and hit. Add 3 while any debt stays live. The normal enemy does not duplicate the invoice. | See the hook before choosing. A 720 can change the hit. |
-| 3 · A Long Way for a Bag | The **Levy** still wants the bag. Longer reach. Same Flat theft. | Spend movement to keep coin or trade it for the good bank. |
-| 3 · The Oathless, hard | **Oathless** want her signed up as they are. Offer Nerve and strike. The vow adds one force when he acts, two once he's seen her carry a bargain. | Beat him before more vows or decline the extra risk. |
-| 3 · Lord Alabaster, boss | The lord wants Scuff off the Deep End. The bought floor wakes. Each turn hit, tip the marked contact shut, add 5 if she lands on it, push her off it and advance the tip. Low landings add one force to future hits. Sand is coming in around the parts of the pool. | Ride the coping or take the apron. The strike and closure are marked. Sand has no gauge. The reserve bill is in the clear preview. |
+| LN263–LN264 | 720 from four half turns, ×4, one debt let off, the owner's line once | Keep the number, jump and waiver. The route arms show Quick and Held can win without the 720. The freed-gift control still wins the whole sample. §20 |
+| LN318 | The unasked arm gives one gift at the stash and each Rest with a bill still owed | Keep the offer a choice, with any number allowed. Judgement declines in every act and the unasked arm wins fewer runs. §20 |
 
-Two parties and one boss actually change the floor. The Attendants close one site, the Teeming take up to two away and the lord tips around the bowl. The Wrights and Greedyguts act on footing. The Mummers and Huntsman are especially aimed at a rote line. They look at the committed touchdown, so steering, splitting banks or carrying fewer degrees answers the cue. The player gets the rest of their own plays. Fifteen parties have their own silhouette and want. All three bosses threaten from their first action and every surviving action thereafter. There is no first-turn kill floor except the specific end-of-run unpaid bill condition. [Story §§5.3, 12](../story/synthesis.md)
-
-## No safe place to wait
-
-The safest slow line is Manual, brake cards and Coast on the apron. Every point of a foe's attack stopped by Block adds one **Wear**. An attack that meets at least one point of Block deals an additional floor(Wear / 12) Skin past it, using Wear before this hit. No extra Wear from the invoice or the strain itself. Wear stays until a fight ends. The player can give up Block to avoid strain and take the attack itself. Incoming shows the extra Skin for the chosen defense. Holding a defensible position gets worse with the actual force stopped, independently of turn number. No payoff comes from waiting, and cans are finite. The waiter averaged 29.19 Skin lost against 7.29 for the searching finisher.
-
-## No soft lock
-
-The **Roll Out** preview is always on the sticker. The apron is outside the three contacts. Roll Out aims at a standing foe with 6 raw HP loss, past armor and Block. It works with an empty hand, zero Energy, a hold, a missing floor, a caught landing or an empty purse.
-
-| Repeated reset | Answer |
+| Kept rule | This draft |
 |---|---|
-| Wheels seized every turn | Use the apron to deny the Wrights' Rail hold. Brutes can be denied with Block or Lip. A grab never consumes a permanent card. |
-| Roped off or surface eaten over and over | The apron cannot close. Recover at Flat, and steer off it before landing if the Flat contact stays closed. |
-| Repeated bail or facing the same guard | Raw damage works. The next hand is normal and no steering card is needed to reach the apron. |
-| A bite heals every turn | Mend is capped at 3 per authored target per enemy action. Cases with supporting foes must keep the total repeatable healing of that target below 6 and permit the mender to be reached by the apron. |
-| Coin gone | Zero coin never removes legal actions, services or the road. |
-| Final debt holds the closing room | A single reserve body. The bill lands on the next start and this phase cannot recur. |
-| The optional trick cannot be reached | Clear the room by HP. The optional pay never gates passage. |
+| The turn, four half turns for 720, targeted landing with overflow, delayed Bailiffs | Kept. Closing in still adds 2 per Ridden on each hit while the line is live. A successful ride also adds 6 to the line's landing before spin. |
+| Promises 3, 8, 9, 30 | Keep shown attacks. Put a fresh footing check **after** those attacks and make it legible before committing. A fall scrapes a quarter of raw tricks off the first foe. §3 |
+| Forewarned's hidden cycle | Show the whole intent. They scout her footing and spin. |
+| Hold protects from an uncovered hit | Also catches a slip. Show spent pips beside live pips. Hang On, Lockdown and Layback read catches. |
+| Breath bills a card on next draw | Remove Breath and Winded. A bill brings a visible Bailiff with a health toll on arrival. A bail survives a fight transition as a bill due. |
+| Whole-fight gifts | Once per fight per distinct gift, including when freed. Nerve lifts a Block play, Speed and Air read a surviving ride, Grip catches one slip, Luck lifts the opening hand. |
+| Every reader sees an unordered collection | Readers still score at landing. Roll Away reads ordered flip-to-grind joins; moving the reader to the end supplies no join. |
+| Long, Quick, Held, spin and Bargain routes | Build Quick, Held and Spin as distinct routes. Bargain is an overlay. Its reader asks for different gifts held. |
+| Little defence against a whole fight spent waiting or losing every trick | Crowding costs health on a stalled exchange. Push stays within reach even when the line is broken, stripped, or barred. |
+| Bell-Metal Bearings | The second spin trick this turn gains one half turn. The first stays as printed. |
 
-Roll Out makes irreversible progress against every authored HP pool. Death can arrive before Scuff makes enough of that progress. Neither a sanctuary nor an unwinnable living loop follows. Even the worst repeatable mending loses at least 3 HP to each round of the emergency play.
+## 3. The unknown at the turn's end
 
-## The counts
+The attacks, target and order are visible. The unknown is whether Scuff's wheels catch on the next bit of ground **after the last foe acts**. It is a new independent six-sided draw on every ride that still has a line, a living Scuff and a foe standing at that point. Land skips the check. Swapping focus, passing the mouse over a button and replaying a preview leave the draw alone.
 
-**Place the line** is one core, with Bank and two specialist ingredients. **Turn in the air** is the other. No speed meter, balance bar, score total or turn count on the fight.
+| What hits the ground | Slip faces |
+|---|---|
+| The last surviving trick is a Manual or matches the open spot | 1 of 6 |
+| Any other last trick, including a match on a closed spot | 3 of 6 |
+| Sand still under the wheels | One more slip face in either case |
 
-| Readout | What raises or spends it | What a player says and decides |
+Judge the tail and surface **after** the visible effects. The preview applies the visible Polish, rope, net and similar threats before deciding which figure applies. If the ride certainly breaks earlier, tell where, before offering any ground odds. A slip spends a Hold first, then a live Grip gift if available. A Manual can also use Marble Bearings once per fight ahead of the pips. Otherwise she bails. An uncovered hit or a named cue can check Hold before the surface; Grip only works on ground. Hold never pays the life taken by the hit. The end reads, for example, “Ride on. Take 3. One Hold left at the ground. A slip uses it, 3 in 6.” Or “Ride on. No damage from the attacks. Slip and bail, 3 in 6. Scrape for 5. A Bailiff comes next turn.”
+
+Land now to take a foe out before they act. Ride to carry the whole line, add 6 landing damage per Ridden and buy another draw before cashing. Sometimes a flip and grind make a bigger landing than a clean Manual would, or a second spin makes 720 possible next time. The visible choice is whether to end on the right trick, commit a grab or cover card earlier, accept the rougher odds or take the known landing. On a bail Scuff still scrapes the first standing foe for a quarter of her current raw trick values, rounded down, minimum 1, through its Block. She loses the rest, including spin, readers, catches and Ridden. She has already ended her turn. Foes still standing complete their moves in order. A queued Bailiff survives the case if the scrape killed the last foe.
+
+| Promise | What it now means |
+|---|---|
+| 3 | A shown landing is exact, including spill and paid spot. Ride shows exact deterministic effects and names each footing branch. |
+| 8 | Ridden adds 2 to each hit while the line is live. Show the hit that starts each conditional branch and the plain hit once the line is gone. |
+| 9 | A hit past Block, a named endangerment or a slip can cause a bail, on a ride only. The board scrapes the first foe instead of paying the landing. |
+| 30 | A hit grows only through the shown Ridden or an intent's listed source. Foe intent never hides. The footing odds are shown and its outcome is sealed. |
+
+The roll is a property of the spot under the wheels. A strong player can predict when the net cuts the line and which hit spends a pip. That knowledge still leaves an unknown after the last visible move. The revealed control in §20 isolates the value of knowing the roll. The no-roll control isolates adding ground to a fight with all hits shown.
+
+## 4. The turn and the fight
+
+Start with 82 skin, five Ollies, four Braces and a Boneless. Each turn clear Block, collect any due bill, return tricks held by fallen foes, draw five and set 3 Energy. A deck draws one extra card per six cards above ten. Then apply after-draw Energy grants. The hand is discarded on ending and the discard is shuffled when needed. A card being played stays out of any intervening shuffle. One Energy plays an Ollie (+8), Brace (8 Block) or Boneless (+5 and 4 Block). A fix adds 3 to a trick's raw line number and 2 to any Block the card already supplies. Other costs appear on the card. A card in a reward must beat the next hand slot and its opportunity cost in Energy, coverage or an arranged join. A plain starter trick still carries useful distance into any build.
+
+A trick is a card. The printed kinds are flip, grind, grab, spin and Manual. An Ollie or Boneless is plain; plain is untyped. The card may also cover a hit, give Hold, or wind spin. Stairs and gaps favour flips, ledges and rails grinds, flat floors grabs, ramps and bowls spin. A match adds 2 to the trick as it enters on an open spot. A Manual gives a clean finish on rough or closed ground. Repeated tricks keep their printed value. Repeating a grind cannot make the join that takes a flip immediately into a grind. Any intervening trick including a plain one breaks the join. Skills are outside the line and leave its order alone.
+
+At end of turn, choose a living target to land on, or Ride on. Grabbed restricts landing to the grabber and rules out a ride. A Whistle can bar riding through the next exchange. The default is Land on the first legal foe. With an empty line, End turn simply passes. A landing deals
+
+`max(1, floor((raw tricks + readers + 6 × Ridden) × spin multiplier) − Sand)`.
+
+Start at the named foe and spill excess left to right through each foe's Block. A Bailiff sent away by a 720 departs before foe actions. A surviving line retains tricks, catches and live pips. After the footing check it unwinds one half turn unless Air pays. Each half turn is worth a quarter of the landing below 720. Four half turns pay ×4; each step beyond adds half a multiplier. Each step does visible work before the feat. There is no special meter to fill. One half turn changes the next landing; a grab commits cover to the route instead of cashing it in as Block. Movement is the line going down a stair, along a rail or round the coping. Choosing a new target at the landing steers where it ends. There is no grid or separate move cost. Taking a Manual or losing the spot changes the route and its footing within the line.
+
+**A session** is one fight at one named spot. Draw, chain, land and clear the room. There is no countdown, score quota, timer, repeat for profit, or mid-fight restart. She can skate every enemy on her road and pass the same way. Rewards depend on the case and its optional trick. A no-longer-live line is discarded when the room closes. Health survives into the next fight. Falling to zero ends the run.
+
+### Pricing a line before it lands
+
+Expand the exact visible foe order for each end. In a ride leaf with a ground check, price both resulting states weighted by the displayed slip faces. A caught slip may leave the same line intact with a smaller reserve and one more catch; a bail writes the scrape to foe HP and the pending bill to the risk leaf. Read the open line at its **post-attack, post-footing, post-unwind** value. Discount the expected next landing by one draw's uncertainty and constrain it by the surviving foes' HP and Block. Estimate the next draw from the unseen draw/discard multiset, using the deck's mix of typed tricks, spin and cover. Subtract the damage that the next hand would have landed on its own. Price only this increment in the chassis's HP unit. In the fixture the retained value is discounted to 0.68 and the next hand is represented by 12 raw trick value and a possible single half turn from the deck's spin density. Count present damage, present Block and new debt costs once each, at the leaf where they resolve. A springy line is worth holding into a good hand; a guaranteed kill still resolves before a live foe can charge Scuff. Tests plant two equal hands where one end sees a bail for sure and the other sees a 1-in-6 slip. The forecast must distinguish them without a live draw. [Contract, leaf value](../../harness/X4-contract.md)
+
+## 5. The owner's examples
+
+`2026-12-13 LN263 and LN264: a landed 720 lets a debt go, and the gods say "yeah, consequences are for other people.", as given.`
+
+Two 360s or a 540 and a 180 make four half turns. A line with 22 raw plus 3 reader damage at 720 lands for 100 before foe Block. A landing at 720 or more lets **one** debt go, oldest first, whether its collector is standing, was hit by the landing or is still coming. Clear that crack and keep its gift. The gods say their line once per waiver, at speaking volume. The image holds both full turns, then lets the wheels catch and the landing hit. The ending reads a run fact `letOffAny`; keep the waiver tally as well for the cracks on Velvet's board. Aim for the first 720 in a committed Spin route by the second act, with repeats in a finished deck. A Quick line can build several joins and a Held line can earn damage by catches in the same slot instead of spinning. The sim gives each a run arm.
+
+`2026-12-13 LN318: the gods give one gift unasked at the stash and each Rest, and Scuff is left with its later bill, as given.`
+
+The unasked arm gives the first gift in the dealt offer with the same collector and the same 720 escape. She deals with it by playing out the bill, defeating the collector or letting it off. That arm wins fewer runs. Refusals in each act show there is a live decision, so the offer is the game rule. The dated examples stand before changes in §2. [BRIEF §§5.39, 5.42](../../BRIEF.md)
+
+## 6. The dark gods' power and its debts
+
+At the first home one wrapped power stands beside two board parts. At each Rest deal two different gifts from the five. She may take both, one or walk on, independently of the Rest service. An offer states the power and who will come for it. Once a hub closes it cannot be used again. Inside a fight the Owing or Oathless may put a free offer card in her next hand, once a fight per party. Let it go to discard to decline it; it leaves the fight instead of shuffling. Ask Them and Borrowed Air also say the power and the bill when played. The power is active when taken, ready for the first matching event. Its use resets at each new fight. Buying a duplicate makes a second debt; it grants no second use in one fight. The hub warns her.
+
+| Gift | What she gets once per fight | What changes whether it is worth taking |
 |---|---|---|
-| **Bank at Flat / Rail / Lip**, core | A deposit at each playable contact. Land pays one bank, wipes the rest. Bail, Coast and Roll Out wipe all. | “The rail had 17. I had to come back to it.” Choose where prior work is worth saving. The same decision is offered across three sites. |
-| **Wax**, line ingredient | Specialist grinds on Rail leave Wax. Long Grind consumes it into Bank. Landing or losing the line wipes the rest. | “One more Wax would make the grind pay.” Choose same-contact investment. |
-| **Tracks**, line ingredient | One stamp per visited contact from specialist tricks. Wallride stamps its two ends. Wall Transfer spends a complete set. A resolved or lost line clears it. | “I still had to touch the lip.” Lay out a circuit. Marks sit on the contacts, without a duplicate total. |
-| **Degrees**, core | Spins add 180 or 360. A Land spends them for strike and at 720 can waive a debt. Some cards read or spend a smaller angle. A fifth half turn bails. Every resolution clears it. | “The 360 hit harder and the 720 let me off.” Choose more revolutions, movement or defense. |
-| **Spot marks** | Eligible contact moves stamp a particular spot trick. The clean qualifying landing latches and pays it. Unlanded marks clear with the line. | “I had one bell left.” Decide whether to pursue the one-time place goal. |
-| **Energy, hand and piles** | Draw and Energy reset normally, gifts and specials add to them, cards cost and exhaust normally. Scry moves cards between known positions, no turn countdown. | “I could afford the trip back or keep the Block.” Pile sizes tell when a search or removal matters. |
-| **Skin, foe HP and Block** | Hits spend Block then health; cards and Grip make Block and starts clear it. Mends raise health bounded by max. Zero Skin loses, clearing every enemy wins. | “I could afford one swing.” Block is present defense, HP is staying power across fights. |
-| **Wear** | Only foe force actually blocked adds Wear. It persists through this fight and raises the Skin lost on the next attack partly blocked. | “Blocking more kept me on the board, but it strained it.” Decide when to stop trading turns for defense. |
-| **Coin, can and part slots** | Earn or spend coin, thieves also take it. Gain part and can slots from rewards or services, consume cans on use and keep fitted parts. | “Can I lose the coin to keep the line?” These are run carry and emergency aid. |
-| **Debts** | Each purchase is one crack. A 720 removes one, or a called bill removes it for Skin. | “I paid for Grip, and I could keep its claim open if I stayed clean.” Buy and arrange a release. One count repeated on the run bar. |
-| **Strongbox / pot / oath or floor force** | Coin adds to the box, bites heat the pot, oaths add force, low landings wake the floor. The next hits read the stored numbers. Each stays with its actor. | “Stop paying him with my coin.” Choose whether to risk the enemy's particular growth trigger. The number is in the foe's intent. |
-| **Status stacks** | Crowned adds one per stack to its bearer's attack. Off Balance raises incoming attack damage by half while present. Shaken reduces outgoing attack damage by one third while present. Crowned lasts the fight. Off Balance and Shaken lose one at bearer-side end with chassis timing. | “Crowned improves my hit. Off Balance says who to land into. Shaken gives me room to set up.” Specific cards apply and read them below. |
+| Speed | +1 Energy after the next draw following her first surviving ride | More playable follow-ups and safer exits make the extra play count. |
+| Air | Keep the first half turn a live ride would unwind | Reaching 720 or keeping a spin reader alive pays for it. |
+| Grip | Catch a ground slip after Hold runs out | A long contested line is worth saving; a one-hand deck seldom needs it. |
+| Nerve | +3 Block on her first Block card | It needs a Block play and does nothing to the health toll or empty ground. |
+| Luck | Draw two extra on the opening draw | A large deck has more to find; an Energy-starved opener may waste both. |
 
-Closures, held trucks, cannon facing, net, bell, ticked goal and called versus live are named states or ground marks. Incoming is the result of the forecast, not another resource. Rarity stars describe the card in hand, not how to draft it. Board parts, can inventory and a zine/page label live in the top strip.
+While active, the five sell better openings, better exits or a better second hand. They can pay in the very next session. The price is her skin and another foe, not a clawback of line state. One crack per unsettled promise. A bail marks the oldest unbilled crack **Coming next start**. At every boss entrance all unbilled cracks come due at that start. A debt opened in a boss fight is due at the next start. If a fight clears while a bill is due, carry a bail's bill to the first turn of the next fight. At a boss hold the room for a collection start before closing it.
 
-**Pool budget.** One pool of 80 card types including four starter types. Allocate 20 strict Line and 8 strict Spin with four shared, and 32 wide Line and 14 wide Spin with seven shared. That is 24 strict and 39 wide unique types. Each core gets at least four own parts available across the run that make or pay it. These counts exceed the per-core and combined floors of the reference share's §8. Wide Line includes ordinary local Bank and steering that bears a real contact price. Wide Spin includes air-contact support that changes spin access, landing or loss. Generic healing and drawing are excluded. Basic Ollie and Grind make Bank without making any Wax, Tracks or spin. [Reference mechanic share §§2, 3, 6, 8](../../research/reference-mechanic-share.md)
+At collection, risk turns off that gift and brings one collector for its crack. Her skin takes (3 + act + 2 × other owed), straight through Block, less 3 with Bailiff's Receipt, minimum zero. The collector has (16 + 5 × act + 8 × other owed) HP and hits for (5 + act + 2 × other owed). Snapshot the stacking cost at the start of each arrival batch. Existing duplicates of the gift that still have independent claims may keep a single use standing. Beating the collector removes his crack and takes away that claim to the gift. Letting him off with a 720 ends the lien and leaves a permanent once-per-fight part of the bargain. Velvet never fights. The final boss cannot close with outstanding bills; unpaid ones have either arrived and been fought, or have been let off. An early 720 grants the power at the same size as a late one.
 
-Sample Line coverage: Ollie, Grind, Ride Back, Low Ollie and Shove-it bank to a place. Wax Grind, Feeble Grind and Rail Mount make single Wax at Rail. Double Grind splits deposits across two approaches. Rail Slide makes a Wax after an earlier ground bail. Wallride, Kickflip and Bank Ride stamp Tracks, with Wallride touching both ends. Long Grind multiplies Wax and Wall Transfer cashes Tracks. Brake Slide actually spends Block to buy a bank. Opposite Wallride spends a Track to move part of a bank. Shrine washers make Wax. Nave trucks allow Wax elsewhere. Plaza bearings ease circling for Tracks. A trench axle carries a small bank across the move and subtracts it from the origin.
+The threat shows in the violet plate and on the run bar before she chooses a ride. A crack is an outstanding claim; a highlighted crack identifies an arrival and its exact cost. The risk module reads `bailed` and `spun`, owns the bill, and affects health, Block, Energy, draw and enemy presence through the chassis. It neither edits a trick nor demands a spin or count as payment. The third yard game's dare lists a bet and a forfeit. Here the power arrives first and the player can ride into the collector or shed an old claim on a feat of her own making. The first yard game's Drunk schedules drawbacks to her plays. Here the bill is a body in the room and an arrival toll. The fifth yard game's load costs draw through cinders; this bill spends health and creates a target.
 
-Sample Spin coverage: Switch 180, Half Turn, Late 360, Fakie 360 and 180 Transfer add both single and double steps through different approaches. Catch the Board grants 180 after a bail when played afterwards. Coping Drop reads and multiplies the angle into Bank before Land. Low 180 can spend an existing step on Block, leaving it unavailable for the 720. Crater truck adds a half turn on the first full aerial circuit. Flyover axle frees one 360 approach. Coping bearings pay a clean 360 with a card next draw. Broken ramp washers reverse one 180 steer per fight. All still bail at a fifth half turn. These sample names give the pool places for once, split, repeated, contact-conditional, after-bail and conversion effects.
+**The offer policy.** The plain, hard and boss tiers all use the actual room for an act. Predict turns as starting foe HP divided by (18 + 1.35 ×) found cards (+) parts, with 1.5 turns as a lower bound. Read expected incoming from the average listed hit totals for its foes. Predict health cost as those turns times expected incoming above 8 Block, plus 5 per act at a boss. Price a bill as the shown toll plus the fitted number of turns its HP will keep it in the room times (3 + act + other owed); discount for credible spin in the deck. Compare this to a gift-specific benefit per plain fight to the boss. Nerve reads the incoming and Block supply, Luck reads deck size and draw, Grip and Speed read likely rides, Air reads actual half-turn supply. Discount duplicate benefits to zero and charge the added stack to the next candidate. The searching arm also pairs a seeded next-case rollout with and without the gift. See `roughCase` and `weigh` for the exact rule and scales. Reprice every gift after each take. The measuring player declines a gift ahead of a fight that would bill it before it could work. The offer still appears at the boss Rest. The take-everything arm deliberately ignores that judgement. [BRIEF §5.42](../../BRIEF.md)
 
-## The engine size
+## 7. The parties in a fight and the bosses
 
-Middling defining module and client overall, dominated by the floor, choice preview and intent overlays. Large content and art work. Sizes use the research's scale per affected surface. [Engine costs §3](../research/engine-costs.md)
+The bosses use the fixture faces below, and the other foes use the move rules as a starting sheet for T4. Effects that touch a riding line read the displayed outcome after earlier moves. Every targeted landing can remove the threat of a foe it fells. Landing on a collector, bail trigger or group anchor is a choice in its own right.
 
-| Kind | Size and implementation |
-|---|---|
-| K1 | Module S, client S, core none. Local Bank via cardOp and one End turn payout. Reuse Energy, hand, tiers, pile, aim, HP and hit. |
-| K2 | Module S, client S for readable reset. Card op handles over-rotation and turnEnd checks public ground. Use the foe's mech intent with an attack source for Wear, then print its actual incoming hit and strain on the existing intent preview. |
-| K3 | Module S, client S, core none. Declared count in half turns, event and tuning with the dated comment. |
-| K4 | Module M for the risk lifecycle via hub, run state, turnStart, beforeBlock, cleared and carried. Offer placement ask below. |
-| K5 | Module S, client S. Hear a public Land event and use an idempotent waiver. Story fact to ending. |
-| K6 | Content/art L. Use cases and role tags. Fifteen identities share attack, status, local ground and payoff verbs. |
-| K7 | Module S, core none. Bounded negative gainGold. Permanent cards, parts and cans stay in the run. |
-| K8 | Module S for a grab. Core none. Existing mend for bite. Swallowing adds no state or animation. |
-| K9 | Module M and client M. Own ground state and world overlay. Observe, aimable where a card calls for it, hitWords and forecast. |
-| K10 | Core none. Pursuit as K9 and enemy attacks. No rival meter or flee victory. |
-| K11 | Content S with core S for the goal and junction path. Existing map, cases and rooms. Clock barred under L75. |
-| K12 | Measure at A2. Reuse actual card-play search and enumerate each end seed. Wide comparison with large hands and Look. Dedup real contact/bank/angle/pile state, not merely the set of played cards. |
-
-**T4 asks.** T4-contact-goal for a named latch-once optional step from a module event and immediate card/coin/health/tip reward. T4-map-junction-and-offer for a scene-only through junction and a single risk offer in the opening scene and in each Rest before leaving. It may split into map placement and service wiring. T2-party-mark, T2-tip and T2-ending-by-fact supply existing asks for map identity, hard lead and ending selection. T4-keep-scry-pick is a small ask only if the existing scry window cannot preserve a selected top card across a second look. T4 should test the window first. No ask is filed in this draft.
-
-## The example fight
-
-*Boots on the Stair*. One trooper, 29 HP, 7 hit, purse theft at Flat. Scuff has 64 Skin, 12 coin, no parts or gifts. Brackets give Energy, projected contact, Flat/Rail/Lip banks, Wax, Tracks, degrees and Block.
-
-**Turn 1.** Draw Manual, Grind, Ollie, Kickturn, Ollie, with her feet at Flat.
-
-~~~
-Manual → [2; Flat; 0/0/0; 0; ∅; 0°; 10]
-Grind  → [1; Rail; 0/8/0; 0; ∅; 0°; 10]
-Ollie  → [0; Rail; 0/16/0; 0; ∅; 0°; 10]
-Land   → 16 at Rail. Foe 13 HP. Clear the line.
-~~~
-
-The trooper thrusts for 7. Block catches 7, Wear rises to 7, and Scuff has 64 Skin. The sack stays empty. Discard Kickturn and the spare Ollie.
-
-**Turn 2.** Clear Block. Draw Ollie, Grind, Kickturn, Manual, Manual, with her feet at Rail.
-
-~~~
-Ollie    → [2; Rail; 0/8/0; 0; ∅; 0°; 0]
-Grind    → [1; Lip; 0/8/8; 0; ∅; 0°; 0]
-Kickturn → [0; Rail; 0/13/8; 0; ∅; 0°; 5]
-Land     → 13 at Rail. Foe 0 HP. Eight at Lip wash away.
-~~~
-
-The trooper is down before his second intent. Scuff leaves with 64 Skin and the plain reward. Turning back made the kill. Ending at Lip would have left him standing.
-
-In a later deck the same Rail start can produce Switch 180 to Flat, Late 360 to Rail and Half Turn there, growing 180, 540, 720. Clean Land clears the oldest live crack even if the left-behind bank is larger. The same string from a different start can finish on a net.
-
-## Growth systems, archetypes and routes
-
-Three compounding systems are **draft and tier**, **board fittings**, and **access through hand growth and stacked looks**. Better tricks give a fitting more arranged damage to multiply. A fitting can let that work pay on more ground, which raises the value of holding the specialist hand. Access puts the specialist next to the right maker, and upgrades leave more Skin for a turn spent assembling it. A fourth system is the gifts. Energy and air pay for a missing move, grip absorbs a swing while preparing, and a 720 made reliable by the other systems can remove their run cost.
-
-| Archetype | Scaler and partners | Cost and decision after it comes online |
+| Party and want | Own moves | Answer at the turn's end |
 |---|---|---|
-| **Rail** | Long Grind converts Wax into 4 × w × (w+1) banked strike at Rail, spending the Wax. Wax Grind, Feeble Grind and Rail Mount are the measured partners. At two it makes 24 extra. Shrine washers seed Wax on the first Rail line. Nave trucks let the whole Wax package work off Rail. | Fitting and draw slots went to one ground. Taking a third setup card can cost all present Block. Choose whether to stay invested or get off that Rail, even after drafting a second copy. |
-| **Air** | Coping Drop banks 3 × s² at Lip with s arranged half turns. Late 360, Fakie 360 and Switch 180 are the assay partners. Half Turn is a fourth ingredient. At 540 the surcharge is 27. At 720 it can be 48. Fakie 360 begins from Rail and travels backward. | Choose angle, route to Lip, and whether to put a 720 into a bill instead of a safer low landing. A fifth half turn loses everything. The net and closed Lip are real constraints in a strong deck. |
-| **Street** | Wall Transfer banks 3 × (2^t − 1) at the projected contact, only when the three Tracks are there, then spends the marks. Wallride and Kickflip go forward, Bank Ride back, all making marks. A full circuit makes 21. | It costs a hand slot even at zero Energy and gives nothing behind ordinary starter cards. The player must cover three contacts and might have to abandon a larger bank along the circuit. Its low natural hit frequency is the clearest remaining balance gap. |
+| Levy · back pay from her bag | Bayonets and rifle butts hit with strength in numbers. One loot hit also takes the HP it got past Block in coin. | Split off a trooper before the rank swings, or cover the hit and keep the bag. Coins fund the next fight's prep. |
+| Provosts · make an example | A Whistle tests the line on a ride and bars the next ride. A pistol raises the cost of bailing in front of it. The Provost can call a trooper with a hit. | Land at the whistle, or spend a catch and plan a compulsory landing next turn. |
+| Sisters of the Stair · send her up on her knees | Penance hits more for tricks newly added to a line she still rides. Door shields cover her intended target before the bell comes down. | Land a many-trick hand before Penance, or leave a shielded target for later. |
+| Wrights · confiscate unblessed wheels | Each seizes one played trick from discard on its first seize, unless Scuff lands on him. His fall returns it. Wrights mend each other. The Walking Cathedral follows with blasts and glass. | Land on the seizer rather than leave the best trick in reach; concentrate to beat mending or Push. |
+| Unbending · make her stand still | Plate Wall builds Block, the hammer checks a line ridden twice, and a turning knight still gives chase. | Roll past the plate and land before the long line meets the hammer. |
+| Attendants · clear and polish the exhibits | Polish removes the last trick from a live line, stops at one trick, and can loosen a pip when a grind is still at the tail. The Rope bars grinds and claims the spot until the keeper falls or Scuff frees the rope. | Land before Polish to keep the shaped tail, or end on a Manual when the ground is closed. Aim at the keeper when the next hand needs a rail. |
+| Greedyguts · eat her | Grab bars a ride and restricts landing to the grabber. Landing there releases her. A Bite that draws blood mends the biter; bibs protect them. | Land on the grabber or cover the bite. Defeat the grabber to open the rest of the room. |
+| Teeming · eat the ground and her with it | A chewing turn attacks, closes the spot for this fight, shortens a riding line and brings a crawler up to its room cap. At the cap the attack still hits. | Land before the spawn eats the exit, or accept the ground loss and finish on a Manual. |
+| Owing · make her take the deal | Pass It On hits and offers Air to a skater who rides past it. Lash Out hits on the other move. | Land to pass the offer by, or ride and decide whether to play the offered card. |
+| Licensed · take the bag under licence | Their fee takes up to 8 coin from a rider through Block. If she cannot cover it with coin, the stop tests Hold. The next move shoots. | Land through the checkpoint; cover the shot later. Unlike the Levy, Block saves skin at the fee and the licence still takes coin. |
+| Huntsman · fastest thing for his belt | Net takes a riding line with raw value 25 or more through Hold, followed by a small hit. Trophy Knife attacks by itself. | Bank a long line before Net or send a smaller one under it. |
+| Mummers · cue her fall | Cue checks Hold even through Block unless the tail is a Manual. They bow behind Block and follow with a slapstick hit. | Finish on a Manual to miss the cue, spend Hold, or land and break the scene. |
+| Oathless · get her to sign | Offer the Pen hits and leaves a Sign Here for Nerve unless she lands on that knight. Heavy swings follow the offer. | Deny his offer with the landing target, or use the next hand to evaluate the bargain. |
+| Forewarned · turn her back at a known exit | The shown Foreseen attack unwinds one extra half turn on an open ride. On the other move they punish a rough tail with a Hold check. | Land before the unwinding to keep a 720, or give them a clean tail to read. |
+| Bailiffs · collect her debt | Hooks check an entirely bare ride and strip a live pip off a covered one. A standing debt collector keeps his gift suspended. The story's early Bailiffs have hooks with no claim attached. | Land before the hook, spend pips only if the carry is worth it, or finish a 720 and lift a claim. |
 
-The Rail, Air and Street surcharge fittings are shrine pads, trench bearings and ditch trucks. Each adds half the actual surcharge, rounded down, whenever it pays. Those gains keep the big upside. The battle still asks the player to get the maker, reader and contact together and accept the steep cost in Energy, discarded banks and missing defense. A half-prepared turn yields less even with a strong fitting. The payoff lives in the deck. Fit and upgrade rewards multiply it from outside. There is no passive multiplier for cards merely played before a finisher.
+- **The Pay Wagon, 120 HP.** Warning shot 4 with 16 Block, cannon 10, strongbox steals up to 10 coin with a hit of 5, a trooper call with a hit of 4, then cannon. The cannon gains 2 at each shot, plus half the coin the strongbox has loaded. Shot, current load and resulting cannon damage are shown. Coin theft raises danger this fight even if she had enough to spend at the shop otherwise.
+- **The Cook, 200 HP.** Grab for the pot hits 8. Into the Pot hits 8 with 14 more while grabbed. His cleaver hits 10 and grows by 4 on each swing. Taste hits 10 and mends him up to 12 if he took blood. Nibs stays over the pot until the Cook falls; he is a scene figure, never an attack target.
+- **Lord Alabaster, 240 HP.** The pool heaves for 9 and takes the last two riding tricks, leaving at least one. Sand hits for 6, adds 6 to the next landing's loss and worsens footing until cleared. Calling one Attendant hits 8 even while one stands. “Off the floor, please” hits for 16 and gains 4 each time he makes that move. Sand comes from the carts when he acts, with no timer. Landing or Wash Out clears it. The floor of the Deep End is the skating ground he is throwing her off.
 
-**Constraint parts.** Nave trucks free Wax from Rail. Flyover axle frees a single Fakie 360 approach per fight. Plaza bearings grant an extra steer once from Wallride. Turn the previously weak line into one that can take a different foe down, but a part still costs a reward choice. The bell tower bearings improve a gift by +1 Energy, +1 draw, +4 Block, +3 heal or +1 card ordered, and take 3 off its bill. Trench wire griptape adds one to the first speed or grip gift of an act and takes 2 Skin off the first bill, minimum one. The probe includes the bearings effect only. All parts are one copy per named kind.
+The Attendants, the Huntsman, the Mummers and the Forewarned attack what carries **between** hands. Net, cue and polish never erase a trick as it is being played. The Unbending and the bosses keep a known repeat-the-hand routine from autopiloting by changing the live end problem. A very strong hand can finish any of them before their first move. [Story §§5.3, 7, 12](../story/synthesis.md)
 
-**Statuses and variety.** Crowned uses hitBonus, Off Balance uses takesMore, Shaken uses dealsLess. Clean Ollie applies Crowned, Deep Carve reads it for Block. Slide By applies Off Balance, Snap Grind reads it for bank. Quiet Manual applies Shaken to the foe, Low Carve reads that Shaken for a defensive steer. Hard Press pays per distinct listed status on the landing target. One fitting can lean on one status, and Hard Press makes the second species worth more than more of the same. Land's narrow attack goes through status math once. Roll Out is raw loss. Brake Slide spends the Block which it turns into damage, so defense cannot pay double for free. All these samples have tier words generated with their counts.
+## 8. No safe place to wait
 
-**Use a look twice.** Look Up and Look Down each cost a hand slot and exhaust for the session. Block 4, order a three-card window, keep one on top and send two under. A second look preserves the first chosen card and works the next three beneath it. Drawing the two picks can put both ends of a circuit in the same hand, something a second look at the same three cards would never do. Cards say which window they change. Leave the Wallride/cheap reverse trick, the bigger hand plus double look, and Grip keeping a debt live unstated as synergies.
+The slow line is Brace, Hold, a Manual at the end and repeated rides while the foe shields or calls. A rider attracts 2 more per Ridden on every live hit. A player who instead camps on Block and lets the foes run out of empty moves can still be caught. Whenever a complete foe phase ends with both sides having lost zero HP to the exchange, they Crowd her. Increase the visible Crowd by one and take that much HP through Block. The next such exchange carries the larger bill. A scrape blocked for zero still counts as a stall. A real Push, landing or taken hit avoids that exchange's charge. Existing Crowd stays for the fight. Every boss already has a hit or call on every move, and standing calls also hit. Nothing pays for stretching the fight. The fixture forces slow play as a policy, not a rule. §20 gives its time and life beside finishing play.
 
-**Growth versus slots.** Starter Ollie banks 8 and Manual blocks 10. Low Ollie banks 12, Foot Brake blocks 14, and Ride Back brings both steering and a bank. A pick must improve a normal slot or enable an otherwise unreachable turn often enough to beat that slot. The larger hand and scry pay some of the dilution cost. Shop removal lets a narrow deck trim instead. The founder's trick slots become deck slots, and stat points become Rest upgrades and found board parts. A line cannot be infinite. Energy is finite, and a played card stays out of that turn's shuffle. Extra Energy from a gift may assemble a very large turn, which still cashes or bails at one contact.
+## 9. No soft lock
 
-## Hidden intent
+Every draw offers **Push**, a one-Energy plain action in its own control slot. Once this turn, kick off a foe for 4 permanent HP, bypassing Block and lowering that foe's fight maximum by the same amount. Its portrait lights up under the button. Push respects the grabber first while grabbed. It supplies no trick, spin, Hold, part trigger or reward. It cannot be seized, closed off, upgraded, redrawn or taken home. This is emergency room clearing through HP. There is still one way to win.
 
-Everything an enemy will do is shown. The Forewarned's vision names the contact. The Mummers' bell marks the place for the fall while there is time to switch. The net and closures are drawn on the feature. The draw is the usual hidden deck information, with the scry window shown where a card opens it.
-
-## The copy checks
-
-The order below follows research §7. Its row ids identify setting-specific entries without using their faction or character names as game terms.
-
-### References and distance from each work
-
-These work titles and ids cite the research. None is a candidate game term.
-
-| Work or research row | Boundary in play |
+| Possible repetition | What breaks it from the first fight |
 |---|---|
-| Far-future setting, grimdark-1 | Story-owned parties, places, drawings and wants. Setting roles come from shared tropes. |
-| Rival gods, chaos-44 | Anonymous sellers, one claim at a time. A release ends a claim and has no allegiance reward. |
-| Green brutes, xenos-13 | Greedyguts bite for dinner. Bibs and pots give their silhouette. |
-| Metal dead, xenos-29 | Silver museum attendants use brooms, rope and brass stoppers from the dome. |
-| Ancient collector, xenos-22 | Lord Alabaster lifts entire occupied grounds on chains to keep them unworn. He pushes a skater off a real floor. |
-| Sky-gang, masked leapers and speed cult, xenos-40/44/10 | Speed and jumps come from wheel contact on real ground. |
-| Blood Bowl | A fall wipes her line, and she keeps any remaining plays. |
-| Grimdark Future | Plain original party names and singular local threats follow the story's belongs check. |
-| Astartes | The finish is the pending choice in the visual lane. Original figures, spots and motion supply the gameplay silhouettes. |
-| Games Workshop's 1980s look | The comic and photocopy roots are wider sources. Places, control marks and outfit designs belong to the story. |
-| 2000 AD | The 1980s ink and straight-faced authority serve a new city's stakes. |
-| Chopper | The conscripts want her bag. The board rides actual concrete, rails and stairs. |
-| Founder's skating series, founder-21 | Recognizable tricks, landing, bail and sessions, with a card route and HP goal at each spot. |
-| Grab Your Deck | One card is already a trick. Pursuers contest physical landing contacts where work is banked. No trick fusing, balance pips or stickers. The inherited zine is a route map drawn by earlier skaters. |
-| Skate Summer | Ground hazards and immediate card steering determine touchdown. No balance track or left/right placement of cards. |
-| Balatro | Local banks settle at one physical contact. The foes take ground and the spin adds strike. No chips-times-mult score. |
-| Fights in Tight Spaces | Movement routes where a bank pays and leaves other banks in place. No count of hits and no End Combo card. |
-| Neon White | A paid play moves the board. The hand has no discard-for-movement action. |
-| The Silent and the Watcher | Makers, payoffs and relics make a deep pool. Our arranged counts are Wax, physical contacts and air. |
-| Rollerdrome | Tricks feed a local bank. Scuff carries no gun. |
-| Jet Set Radio | Original pursuers demand objects or acts. There is no tag objective. |
-| Bomb Rush Cyberfunk | Pursuit comes from immediate wants rather than a rising reputation gate. |
-| Skate Story | The pool is the run's purpose. Each dark gift is optional and can be waived. |
-| OlliOlli World | A bail loses the line. Gods sell power on terms in a war. |
-| Hades | Power first and a claim on a later event. |
-| The Binding of Isaac: Rebirth | A bill takes Skin and can be waived by a 720. No permanent containers as currency. |
-| Dead Cells | The feat is landing two full turns, with no kill count and no instant death on any hit. |
-| Ghost Rider | Scuff buys a boost, can decline it, and the bill can be waived on wheels. |
-| Elric of Melniboné | Claim and gift have visible terms and no allegiance meter. |
-| Monster Train | A bill takes the skater's Skin and unlocks no enemy tier. |
-| Helldivers 2 | Sacks, knees, closed concrete and wheels give imperial parties distinct local actions. |
-| Starship Troopers | The threats are in the room, without a propaganda frame or citizenship goal. |
-| Warcraft brutes, xenos-62 | Cooking and catching a skater define this group's story and art. |
-| The Terminator | Silver mechanical bone is a broad cue; these keepers broom and rope the ground. |
-| Marvel's ancient keeper, xenos-73 | The collection is skateable ground; the ancient keeps it by expelling visitors. |
-| Alien and StarCraft swarm, xenos-69/71 | Pale crawling ground-eaters take the route's concrete, with their own drawn form. |
-| Mad Max 2 and Fury Road | The Pay Wagon is a parked strongbox and cannon at a city gate. |
-| Darkest Dungeon's Hag and Zelda's Like Like | The bite mends and grips wheels. The skater stays on the board and can use the apron. |
-| Pac-Man | Different pursuers ask for different route choices. No pellet reverses the hunt. |
-| Untitled Goose Game | The keeper shoves her off a claimed concrete feature which his gift can physically tip. |
-| Dead Space | Skin and status sit on paper plates, with original artwork. |
-| MÖRK BORG Heresy Supreme | A grim paper map with the packet's rose and violet ink jobs. |
-| Lorelei and the Laser Eyes | Spot ink shows the skater's control on the picked page. |
-| Slay the Spire | Intent, Energy, draw and map services. The target of a card here can be a contact which holds work until Scuff lands. |
-| Her Mark | No second role as symbols spent out of hand. A turn chooses a physical landing, and a debt can remain live across fights. |
-| The King Below | Cards act on play. A single bank pays at the touchdown, with no laid row to fire. |
-| Everybody Back In | Energy pays ordinary cards, a skater fights by damage, and the gift arrives before the test the player could earn as a release. |
-| Mothlight | Cards played and leftover Energy are irrelevant to the scaler counts. Ground and angle govern the result. |
-| Last Train | Nothing installs or fires along an automatic lineup. The player steers toward one touchdown this turn. |
+| Wright seizes the last live trick; rope denies a grind deck; sand zeroes a small landing | Plain Push stays lit. Felling the holder returns the seized trick or frees the marked spot; Sand is spent on the next landing. |
+| Mend or Block restores any damage the deck can deal today | Push lowers the ceiling below what Mend could restore. The Block duty and the direct answer both show on the target. |
+| A grab or an exclusive target keeps Scuff from the foe she needs | Land on the grabber, or Push him until he falls. Show the restriction on Ride and every blocked target. |
+| Polish, net, a spending hook or a succession of uncovered hits undoes the ride | Grounded landing is immediate on her own turn; a known fall is reason to cash early. Push survives even if her hand consists of foiled tricks. |
+| A summon replaces what she clears | The producer occupies a slot and can be targeted. Push never loses progress on that producer; the finite support caps and targeted landing finish the remainder. |
+| Cleared room has a bill coming, or the skater is stuck blocking | Next start of a held boss room collects the finite told list. Push the collector and pay, or land the feat. Crowding takes away an endless clean wait. |
 
-[Research §7 and the belongs list](../research/research.md)
+The broad recurrence probe calls lack of a new foe HP low for three turns a warning unless permanent damage was made. It searches both ordinary play and a guard-first waiter. A separate plant removes all deck tricks, applies seize-like denial, heavy armour, a rope, a grab and sand together, and checks that every fight resolves. That plant ends in defeats. It demonstrates termination under combined deprivation; it supplies no promise that a player's ruined deck survives. §20.
 
-## The built things and what is made
+## 10. The counts and the pool
 
-The contacts are named features on one spot plate. Use the packet's rose Energy wheel and sticker, inked intent stamps, Block shield, status chips and violet-edged debt crack. Solid and dashed line shapes distinguish real and projected footing without hue. Figures keep their flat foot line. The selected finish and the referee's ground-lightness fix can both use these positions. A foe's stance or closure is drawn on its own feature.
+All displayed numbers earn a decision. Put the line and its spin below Scuff, with one combined row of full and spent Hold pips. Put conditional end prices next to the two buttons. Avoid a new dial for every reader. Flip-to-grind joins and kind matches are highlighted in the trick string when a reader needs them. Bail history is a single scuffed mark, only numbered in diagnostics. Numbers that sit solely in a card's expanded calculation are listed below so `counts` can judge them, even though they take no separate room on screen.
 
-| Ground | What stands and where the foes stand |
+| Count or mark | What raises and spends it; the decision | What Scuff would say |
+|---|---|---|
+| **Line · core** | Tricks, spot matches and paid readers add to it. Land cashes it; a fall scrapes and clears it; Bail Out discards it for 8 Block. Decide where to end. | “Everything I'm doing is in the air until I land it.” |
+| **Spin · core** | Spin cards buy half turns. Riding unwinds one; landing spends the whole stack, with a jump and a waiver at four. Decide whether to wind further. | “Every half turn helps, and two full turns change the landing.” |
+| **Ridden · line** | A choice to ride raises it and foes' hits. A later landing gets 6 more raw per ride. A bail or landing clears it. Decide whether another hand buys enough to offset the chase. | “Hold the line for another hand and they come in harder.” |
+| **Hold · line** | Grab, Slate Grip Tape and certain card effects make a live pip. An uncovered hit, a named threat or a slip spends a pip; the line's end clears the pips. Decide how much air to leave between Block and the fall. | “A grab can save my line even when I get hit.” |
+| **Catches · line** | Turn a held pip over when it catches a fall, including footing. A Grip catch adds a spent pip. Hang On, Lockdown and Layback cash these at landing; the line clears them. Decide what danger to let through for payoff. | “Hang On pays when I caught myself, so sometimes I let the hit through.” |
+| **Debts · core** | A gift cracks the board. The start-of-turn bill highlights its crack in the room. A beaten collector or 720 removes it. Decide whether that power will earn its price. | “One crack, one collector unless I land the big spin.” |
+| **Footing · derived** | The last surviving trick and actual ground after the price preview show slip odds. Commit Ride to take that draw or Land to leave it. | “A Manual gives me a better chance to keep the line.” |
+| **Crowd · support** | A fully stalled exchange adds one and takes that much health. A real hit or a Push gets past that exchange's toll. A new fight clears it. Decide when to make measurable progress. | “If nobody gets anywhere they crowd me for more.” |
+| **Bailed · line mark** | Set on the first true bail. Everybody Falls reads it; a new fight clears it. Voluntary Bail Out never makes it. Decide what recovery card is worth taking into a rough fight. | “Everybody Falls hits harder after I've actually fallen.” |
+| **Sand, spot and passage · support** | Sand adds up from the boss's intent and subtracts from the next landing. Wash Out or landing clears it. Roped bars grinds; Strip Rope or the keeper's fall clears the rope. Eaten ground stays closed this fight. Grabbed ends on landing on the grabber or his fall; Whistled expires after the affected exchange. Choose the approach, tail or target that clears the condition. | “When they take the rail away, I change tricks or take the keeper out.” |
+| **Health · chassis** | Player and foe HP go down on hits or Push. Rests, cans, or named enemy mends lift eligible HP. Zero settles a body. Decide how much skin the line can cost. | “Block comes back; skin has to last to the next Rest.” |
+| **Block · chassis** | Braces and other guards add to it, foe Wall adds to its own. Each hit spends it and a new owner turn clears what's left. Decide which hits to cover. | “What's left of a hit after Block comes out of my skin.” |
+| **Energy, hand and piles · chassis** | Draw refills the hand, plays spend Energy, Scouting changes the draw/discard offer. Ordinary cards cycle; signs and Push leave. Decide what can fit before committing. | “I've only got so many plays before I have to land or ride.” |
+| **Coin · run bar** | Fights and spot tips pay it; the Levy, the Licensed and Wheels spend it. Decide what price an unguarded hit or licence fee will cost the deck. | “My bag is healing, parts and better tricks when I get to Wheels.” |
+| **Cans, deck and board parts · run bar** | Found or bought, spent on use where applicable, laid out in their normal collection views. Cans have a capacity of two. Decide which tool travels past the next encounter. | “What's on my board came from the road here.” |
+| **Local counts on a target or landing** | Intent displays multi-hit, ranks standing, loaded coin and the cannon, cleaver and shove increments. Reader text displays exact joins, grinds, spin, kinds and distinct gifts counted. The ground's optional progress shows in the line. Decide how to order or aim this hand. | “I can see what the next hit or landing is counting.” |
+
+The three core counts are the line family, spin and debts. Ridden is pursuit plus the carry reward; Hold is cover still available; a catch is a reserve deliberately spent. They each answer a different question. Keep both live and spent states in one pip row. No Breath or Winded. The simulation counts actual uses and fight incidence in §20. The rarest uses remain thin, especially catches that reach a reader and a Ridden landing. Keep the labels and application evidence for the pool, with no claim that the explanatory band passed.
+
+| Main piece | Makers and ordinary prices | Pays, converts and changes its constraints |
+|---|---|---|
+| Line | Plain Ollie spends Energy and an entire slot. Kickflip, Boardslide, and Manual make one ordered path; Stalefish makes a grip that persists; Melon and Tail Grab spread protection through the deck. Slate Grip Tape makes one pip on the first committed ride. | Roll Away +15 per flip-to-grind join. Pop Out +5 per grind. Hang On, Lockdown and Layback +17 per catch. Mixtape +3 per kind. Fastplant +4 per Ridden. Everybody Falls +12 once after any bail. Wire Pads turn a bail into 6 Block at the next draw. Marble Bearings catch the first eligible Manual slip. Shrine Nose adds 2 to the first trick of each typed kind in a line. Organ Pipe Trucks fund one extra play after the first live ride. |
+| Spin | Frontside 180 makes one step and covers 3. A 360 makes two; a 540 makes three for 2 Energy. Borrowed Air and the rare two-step tricks have real slot and Energy costs. | Late Flip adds 4 per half turn before the normal multiplier. Wind Up can put a future step behind a spin card. A 720 converts a deep spin investment into a waiver. Bell-Metal Bearings raise the second spin trick of the hand, Hook Bearings do the same while Air stands; if both match, the second trick still adds one from the bearings. Keep the four-step threshold. |
+| Debt | Stash and Rest offers; Ask Them opens Speed; Borrowed Air opens Air; Sign Here takes the displayed gift. A play uses a draw slot or Energy where printed, and always opens a bill. | Owe It adds 5 per distinct gift standing. Cracked Deck adds 3 raw per different gift; Receipt reduces the toll. Hook Bearings increase Air's route upside; Cracked Deck plus Receipt is the build that both increases reward and softens cost. Collected gifts switch off before they can protect against their collection. |
+
+Cards apply or read the following buff/debuff set. Brace, Nosegrind and Lockdown apply Block; Nosegrind keeps its cover while adding to the line. That attack and cover both count under LN141 when it is weighed against a plain grind or a plain Block card. Grabs and Slate apply Hold; Hang On, Lockdown and Layback read catches. Spin cards apply spin; Late Flip reads it. A keeper applies Roped, Strip Rope reads and releases it; Lord Alabaster applies Sand, Wash Out reads and clears it; a brute applies Grabbed, and a directed landing or Push works on the grabber. Crowd is applied by stalled exchanges; Speed Check gets 3 additional Block in a crowd. Board parts and run gifts have named chips. Card text collapses inactive conditions.
+
+The A3 sizing sheet starts at 108 card definitions, including the three starters and 48 common, 36 uncommon and 21 rare finds, and 28 board parts. The A3 pool uses a draft bag per rarity, with distinct faces in a prompt and no reshuffle before the bag has been seen. Most stops show three faces, with an occasional fourth on a hard win. Mix rarity seats with the act and tier, so a given reader can be missed without losing its whole route. The 61-reward-face fixture is deliberately smaller, with one shaped seat per reward, so neither its repeated appearance nor its win ceiling is evidence on pool variety. The first A3 enlargement gives the thin readers several partners and then stops where `content.pool-seen-census` sees surplus variety. Draft at least the following incidence. Strict counts cards that make or pay directly; wide includes cards leaning on the count. Deduplicate overlap.
+
+| Mechanic | Strict / wide of 108 | Parts | Section 8 floor applied |
+|---|---:|---:|---|
+| Line | 50 / 70 | 14 | ceil(108 × 6.7%) = 8 strict and ceil(108 × 12%) = 13 wide, three parts and one direct |
+| Spin | 18 / 29 | 6 | 8 / 13 and three parts, one direct |
+| Debt | 10 / 15 | 5 | 8 / 13 and three parts, one direct |
+| Union, planned | 64 / 86 | at least 18 distinct | ceil(108 × 14.7%) = 16 strict, ceil(108 × 24%) = 26 wide |
+
+These are pool assignments, not a census of unbuilt cards. Aim the different parts at alternate constraints and split the deck's value over several fed routes. [Reference shares §§2, 3, 6, 8](../../research/reference-mechanic-share.md)
+
+## 11. Engine size
+
+Keep the T4 defining and risk roles, shape of the card and enemy ops, per-foe marks, card attribution, convoy of boss collectors, hub, same 44 case keys and nine-row map. Change the two forecasts, end payload default, accumulation and ordering of joins, Hold, start-of-turn bill, party words, gift sizes, drafted parts and encounter values. Add one phase evaluation and an end control state to the modules and client. Sizes use the research's S, M and L.
+
+| Work | Cost here |
 |---|---|
-| Holy Ground | Slate stairs give lower steps, iron handrail, and top rim. Ledges and bells mark the other sites. Wrights stand by a brass shrine of hung wheels or at the rail. Sisters above or below the stair. The walking cathedral stands on legs with an organ-pipe quarter. Attendants take the black marble floor and polish behind her. The iron Pay Wagon sits across the gate. |
-| No Man's Land | Mud, wire, wrecked tank scrap and concrete trench walls, crater rims and the flyover's broken end. The Owing is in the air, Teeming underfoot, and the Cook beside the pots and spits at the Lip with Nibs hung above. |
-| The Deep End | Pale concrete plinths, rope, brass labels and stoppers, a ditch, stair set, pool coping and the waking pool floor. Silver Attendants at the exhibit or behind her polishing. The lord is on the floor then at the coping. Chains lift the grounds. Sand moves in the scene and has no timing rule. |
+| K1 trick line | Core none. Module S to use existing card ops and score ordered joins, client S to print their links. |
+| K2 bail | Known-hit part stays module S. Post-foe surface check and scrape are module M and client S; shared core support below is M. |
+| K3 spin | Module S, built count and multiplier retained. |
+| K4 debt | Module M; carry the arrival pledge across fights and replace breath with an arrival cost. Use `hooks.afterDraw` for Speed. |
+| K5 waiver | Module S. Existing end events, attribution and departure; ending fact is run state. |
+| K6 parties | Content and art L for fifteen, shared engine none. Existing stable IDs, figures and marks carry them. |
+| K7 loot | Module S over `gainGold`. Fight-only seizure uses existing pile support. |
+| K8 eating | Module S for a grab and bite; no swallow staging. |
+| K9 ground | Module M, client M at the research scale. One changed surface and a short tail of tricks to show. |
+| K10 pursuit | Module S counters in intents; no gap, metre or second victory condition. |
+| K11 session | Map content only. Optional spot payouts module S with existing ops; tip support below. |
+| K12 pilot | Search/forecast M. Score a pair of chance leaves per affected ride. Keep one deterministic simulation for Land, share the known prefix, and merge branches that truly coincide. |
 
-Scuff's board is wood bearing parts named for their findings, like shrine washers, nave trucks, flyover axle and ditch trucks. It has one crack for each live claim. Velvet's old board is wood too, with wheels hovering, and the crack transfer from a waiver plays in his ending. The inherited zine is paper and old inks with her own pen route and ticks. LN281 goes on the intro wall picture, with the Unbending's slim sloping plate, bell helms and bell hammers from the packet. LN283's A4 repairs can preserve the board's continuity and the unique pool drop. The fight reads their footing at the start of the session, without another cutscene or drop of its own.
+Core asks T4 would file as one small set of concrete calls:
 
-**Optional trick rules.** Stamp only the named feature with the matching kind of card. If the spot says from one end to the other, take that order. Clean Land in the declared place pays once and immediately, before foe play and even on a lethal touchdown. Clear incomplete marks on bail or line end. Cards awarded are permanent, playable from the next session. A small coin pay is 3 and healing is 5 in the draft. A tip lights a hard lead at the next fork and lapses on taking another road.
+- **T3-surface-phase**. A defining phase hook after the last enemy action and before the next turn's Block reset, including zero-attack phases. Run the same phase in cloned forecasts over explicit outcomes and seeded weights. Provide an encounter-local resolution draw keyed to this enemy phase on live steps. Expose both outcomes in the end preview without reading a pending live result. A rule-3 test previews both ends repeatedly and reproduces the same subsequent ride.
+- **T3-due-room**. A cleared boss room may defer the close until a told risk turn-start arrival. Core's existing cleared notification runs now, but no collector hits or takes skin in that closed part of the player turn. Test a last-blow after signing with a queue still due.
+- **T3-push**. An innate action in the action list with its own readiness, and a chassis helper to lower current and fight maximum HP together, settling normally. Existing direct health loss can pay the toll. It must run without mutating the line. Test a mending foe with every normal trick seized.
+- **T3-spot-pays**. Reuse the core can slot and normal card reward. Support an immediate optional reward choice within a fight, and the map tip's eligible hard case at the next row. Heal and coin already have chassis verbs. No other map member or Energy member is needed. The fixture approximates immediate card and tip payouts in its run loop; those two calls have no prototype UI verification.
 
-| Spot | Contact work and immediate pay |
+The hot-rose intent stamp can show hit and rider risk in its present space. Place footing on the two end choices; show the fallen board, catch and two spin revolutions as poses. T7 needs distinct surface slip, scrape-through, Hold catch and Push-off poses with stable IDs. Beating a collector and seeing a fade or walk-off can reuse departure beats. The prototype measures text and leaves stage art to the selected finish. [Engine cost rows K1–K12](../research/engine-costs.md) · [Hot-rose §4](../style/packet-hot-rose.md)
+
+## 12. Example fight · The Closed Bridge
+
+**Start.** Scuff has 82 HP, no debt and no parts. The Unbending Sentry stands at 40 HP. The gap favours a flip. His first intent says Plate Wall, Block 12 and hit 3. A ride while the line is live makes that hit 5.
+
+**First draw.** Ollie, Ollie, Boneless, Brace, Brace. Ollie puts the line at 8; Brace gives 8 Block outside it; Boneless puts the line at 13 and Block at 12. The string is `Ollie [8, spin 0, Hold 0] → Boneless [13, 0, 0]`. Both are plain. Land would take him from 40 to 27 before the wall goes up. Ride has exactly enough Block and a rough 3-in-6 footing check. Scuff chooses Ride for the next hand.
+
+He hits 5 into her 12 Block and raises his own 12. The wheels catch the bad edge. With no Hold the line bails. Raw 13 scrapes for 3 and leaves him 9 Block. Scuff loses the open 13 and the Ridden increment. Nobody took damage before the crowd check, so Crowd 1 takes 1 HP. Scuff starts the next turn at 81 HP. The Sentry's next intent is Hammer for 12.
+
+**Second draw.** Kickflip, Boardslide, Roll Away, Ollie, Brace. Kickflip over the gap puts the line at 15, spin 0 and Hold 0. Boardslide puts it at 28 and makes one join. Roll Away puts the raw line at 36 and the landing at 51. The string is `Kickflip [15, 0, 0] → Boardslide [28, 0, 0, one join] → Roll Away [51 to land, 0, 0]`. Ride shows he would hit for 14 before a ground check and bail the line for certain, so no ground draw would be used. Land on the Sentry shows 51 through 9 Block for 42. She lands. He falls before Hammer, and the session closes at 81 HP with the usual reward.
+
+## 13. Growth systems, archetypes and routes
+
+| System | How the player earns it | What it multiplies |
+|---|---|---|
+| Deck, including the starter | Pick one of the cards shown, or spend coin with Wheels. Grow toward a partner or remove a weak draw. | Better orders let a part's extra play make the second join, catch or half turn. In a good deck, a fix gets drawn into the right hand more often. |
+| Fixes | At Rest choose a fix or health. Fix one card a tier up; a part mostly paid in upside comes behind a hard fight or as one of two. | A fixed trick's extra raw value is worth the full spin multiplier; a fixed guard can cover precisely the next line, so the combo can take another card. |
+| Board parts | Pick one of two at a stash. A hard fight and the bosses give a better choice of parts. | Slate or Marble frees the grab's Energy; trucks fund an extra shaped trick. Receipt improves the expected cost of a gift, and Cracked Deck makes each gift's wider route earn more per landing. |
+| Gifts | Take and owe, or walk on. A very cheap gift, if added later, would be one of a couple or behind a hard fight. | Luck finds the fixed face with its partner. Speed fits that pair beside cover. Air lets both the spin reader and the gift share a bigger landing. A rare 720 keeps the gift at its same size for future fights. |
+
+The archetypes each take a different path up. Their numerical rises sit at the end of a whole line. A player chooses the line's shape before that point. A string that stays open forever would require repeated live checks, rising hits, recurring draw and active replies to foe actions. No run should count on it; the numbers never force a cap.
+
+- **Quick.** Roll Away adds 15 for every flip followed immediately by a grind in the actual landed string. A mix of Kickflip, Heelflip, Boardslide and Nosegrind buys the joins; Manual can secure a ride but separates neighbours. Two joins across a ride pay +30 before spin. It costs at least four shaped card slots, an Energy-heavy stretch of line, and a turn without banking it. Late in the run the reel is whether to preserve the pairing across a rough end or take a smaller landing before a rope. Pop Out can carry a grind-heavy variant, but putting it into random bodies without enough grinds is poor prep.
+- **Held.** Hang On adds 17 per catch on that line. Add grabs, arrange the exposed hits and the last trick, and deliberately spend the pips. Surplus Block can prevent the payoff, and insufficient Block can kill her. Two caught events add 34 and still charge their normal health cost. Stalefish adds 7 and Hold at play, then 6 once when it first comes through a ride. Lockdown and Layback let the route cash catches even without its first reader. Slate Tape, Wire Pads and Marble Bearings loosen different constraints. Against heavy hooks and stacked multi-hit intents a late Held deck still chooses between sacrificing a pip now, trusting the ground, and landing before the break.
+- **Spin.** Late Flip reads 4 per half turn, before the line's own multiplier. 180, 360 and 540 make the spin; the starter and its upgrades make none. Four steps make the reader's +16 itself worth +64 on the landing. Taking two rare spin cards has a cost: they must show together or ride through unwinding; the 540 uses two Energy. Bell-Metal Bearings help the second spin card, never the first alone. At boss scale decide where to deliver the burst, whether to bill a gift first, and whether to land a valuable 540 instead of risking the 720. Bargain can overlay this or any other route; no gift grows by waiting.
+
+Mixtape and Shrine Nose pay for variety, in tension with a part devoted to one kind. Stacking Scout in a turn is better than treating the second copy as a spare: first Scout orders the top three and draws one; a second draws up to three more. Shape the earlier draw for your immediate pair, then bring forward auxiliary cover and the second spin. This helps a large deck without upgrading two starter tricks into a scaler's feed. A fix is the founder's stat improvement given to a particular trick. Picks, removals and hand shaping stand in for the trick-slot editor. The printed repeat value is stable; the combos come from more deliberate variety. Late Flip in a Quick deck depends on the deck actually finding spin. Roll Away and Pop Out can share the same grind, but Hold can keep their adjacency alive. Air plus a spin already in the line can make a newly drawn 540 enough. Those relationships have no named combo text. The player learns them from seeing the figures change. [BRIEF §§5.10, 5.24, 5.38, 5.40](../../BRIEF.md)
+
+## 14. Hidden intent
+
+Every foe action is visible, including the Forewarned's exact move and every condition that reads the line after an earlier foe's move. The one uncertainty at the end is the ground. The player sees the conditional odds, cost and answers in §3. Tile priority is made public in player order, so a Manual and a late flip can choose different footing on the same hand. Later draws are normal shuffled deck uncertainty. There is no hidden extra enemy move and no skill that does nothing but expose a pre-rolled result. [BRIEF §5.23](../../BRIEF.md)
+
+## 15. Copy checks
+
+Each row answers the research comparison and gives the game's own verb or image.
+
+### References checked against the game
+
+| Work, or its research row | Where Only Skating stands |
 |---|---|
-| The Holy Stair | Ollie from high Lip past the Rail step and land Flat in the line. Card. |
-| The Wrights' Shrine | Grind two marked ends of the rail in order and land at its exit. Coin. |
-| Wanted | Hit both wall poster markers with wallrides, then land. Card. |
-| The Bell Tower | Touch high bell, rail bell and low bell downhill. Tip to the Unbending. |
-| The Walking Cathedral | Touch all three pipe marks and land out of the mouth. Card. |
-| The Nave | One unbroken push across the marble, Flat through Rail to Lip, and land. Heal. |
-| The Long Trench | Touch both walls and the exit, then land at the far end. Card. |
-| The Crater | Carve all three rim contacts and land at rim. Card. |
-| The Floating Man | Reach Lip with at least 360 and land there. Hand him a can in the scene and get a drink back. Heal. |
-| The Field Kitchen | Deposit a bank under each marked pot and land clean. Tip to the Huntsman, with a flagged row-8 lead needed for an immediate next-row appearance. |
-| The Flyover | Ollie from the broken end to the far lip and land. Coin. |
-| The Plaza | Grind all three marked ledges and land. Card. |
-| The Ditch | Touch the first bank then wall, and land at the far end. Heal. |
-| The Stairs of Old | Clear both high stair markers with an ollie or flip, land low. Card. |
+| Grim far-future war game, grimdark-1 | Levy, Scuff and the dome use the story's own art, words, figures and world. |
+| Its dark pantheon, chaos-44 | Velvet's five gifts, the board's cracks and a trick that waives a bill supply this bargain. |
+| Its green brutes, xenos-13 | The Greedyguts hunt for dinner, in scrap and bibs. Coin is ordinary loot. |
+| Its metal dead, xenos-29 | Silver Attendants guard and polish exhibits under velvet rope. |
+| Its collector, xenos-22 | Lord Alabaster lifts skating grounds intact and wants people off his collection. Everyone can still skate, fight and leave. |
+| Board gangs, masked acrobats and speed cult, xenos-40, xenos-44, xenos-10 | Scuff's street board, manual and kick turns are skating. Speed is a deal sold here. |
+| Blood Bowl | Once the skater has ended her own turn the remaining enemies still act after a bail. |
+| Grimdark Future | Party names and the shape of the chase are this story's. |
+| Astartes | The pending finish can lend weight and light to hot-rose's original designs. |
+| The 1980s miniature publisher look, style-35 | The zine descends from original punk and gothic ink; its compositions and marks are hand-made for this story. |
+| 2000 AD | It shares a setting where petty authority is dangerous. Acts draw their own faces, helmets and places. |
+| Chopper | The conscripts want Scuff's bag. She rides a board with wheels and hunts for a pool. |
+| Tony Hawk's Pro Skater | Open tricks, cash-in, bail and a chosen spot become an untimed fight against acting opponents. |
+| Grab Your Deck | Common named trick cards link by order and are carried past foes. A shown surface check and expendable catches decide the carry. |
+| Skate Summer | Ground is one contested spot drawn as the stage, with an ordered line and a chosen foe at cash-in. |
+| Balatro | Spins wound by cards here improve a commanded, targetable strike through live armour. Pursuers can break it between hands. |
+| Fights in Tight Spaces | Tricks do their work at the end, with no grid move draining a count of landed strikes. |
+| Neon White | This deck pays Energy for skating tricks; the encounter ends by clearing its pursuers. |
+| The Silent and the Watcher | Joins, earned catches and half turns drive a chain; every card in the hand need not feed it. |
+| Rollerdrome | Landing itself hits pursuers at the spot. |
+| Jet Set Radio | Scuff is chasing a pool among parties with different wants. |
+| Bomb Rush Cyberfunk | Ridden buys a bigger next landing and exposes a living line to pursuits. The zine maps a single skater's road. |
+| Skate Story | A teenage street skater makes it to the oldest pool. Taking dark power is a choice at a stop. |
+| OlliOlli World | The gods sell power and come for the price. The city's stairs and keepers are Scuff's. |
+| Hades | Scuff takes power at a Rest and collection follows a later start. |
+| The Binding of Isaac: Rebirth | Skin is lost at a future collector, and landing a 720 releases one obligation. |
+| Dead Cells | One landing's spin is the waiver, with all living foes still using their normal HP rules. |
+| Ghost Rider | Velvet sells footing and speed, and his customers owe the bodies who collect. |
+| Elric of Melniboné | The story's cracks carry debt on a wooden board. |
+| Monster Train | A bail or a boss starts collection per outstanding crack. Every run heads for the Deep End. |
+| Helldivers 2 | The Levy and their empty sacks use this empire's draft and back-pay joke. |
+| Starship Troopers | The zine and stand-off with Sergeant Tolley tell the war in Scuff's own terms. |
+| Warcraft brutes | Dinner and the Cook's pot give the Greedyguts their chase. |
+| The Terminator | Attendants are keepers of grounds under painted noon. |
+| Marvel's Collector | The objects worth stealing are full pieces of skating ground on chains. |
+| Alien | Teeming eat concrete and spoil the exit path. |
+| StarCraft's Zerg | Chewed skating ground and a few concrete-eating bodies supply the swarm. |
+| Mad Max 2 and Fury Road | The foreground chase is on Scuff's street board; the Pay Wagon is a fighting pay chest. |
+| Darkest Dungeon's Hag | The Cook's grab and cue to land on him is a skating problem. |
+| Zelda's Like Like | Her target and ability to ride are at stake in a grab; equipment stays on her board. |
+| Pac-Man | Four arranged half turns can remove a standing bill by landing. |
+| Untitled Goose Game | Ropes, polish and a heaving pool oppose a skater who wants to skate the exhibits. |
+| Dead Space | Skin, Block, and violet cracks sit on the paper plate underneath her. |
+| MÖRK BORG Heresy Supreme | Hot-rose uses its own taped paper, rose wheels and key ink. |
+| Lorelei and the Laser Eyes | Rose is a spot colour on paper, following the selected packet. |
+| Slay the Spire | Scuff invests in a targeted landing beyond an intervening foe phase and a true footing check. |
+| Mothlight | Typed joins, half turns and catches survive a deliberate carry and score only on a landing. |
+| Everybody Back In | Energy and the line drive a fight, with a power given first and a bill dismissed by a landed feat. |
+| The King Below | The route is stored as a single open line. Its tricks supply one landing; there is no Work that fires them in order. |
+| Her Mark | She plays the hand into the line as she goes. The hand remaining has no end-of-turn spend. |
+| The Last Train Out of Hell | Nothing installed fires for her next turn. A live line waits for her landing or the ground while she arranges the next hand. |
 
-## The run layer and the zine's page
+[Research §7 and belongs list](../research/research.md#7-copy-checks) · [Earlier games, research comparison](../research/what-binds.md#4-the-yards-spent-stories-and-turns)
 
-Keep the story's three acts and apply LN294's visible coin count to every run screen. *Holy Ground* ends at the Pay Wagon. *No Man's Land* ends at the Cook's pot. *The Deep End* ends against Lord Alabaster on his pool floor. Every road begins outside its first session, sees the opening, crosses the midpoint and the late scene and has a last Rest. The zine shows the solid way taken, dotted ways still open and closed routes crossed out. Mark the actual spot shape and party on each fight, as soon as the path can be chosen. Earlier pages keep the route and successful trick ticks.
+## 16. The built things and what is made
 
-| Stop | Play and reward |
+Holy Ground has stair treads and handrails, ledges, bells, organ pipes, the black-marble floor, hanging wheels, the walking shrine and the Pay Wagon. A foe watches her line from above, on the rail ahead, on the bridge or across the nave. No Man's Land has concrete trenches, mud, wire, crater rims, the wrecked tank and broken flyover with pots and spits as obstructions. A brute can cut off the inside of a trench while the Teeming chew from underneath. Lord Alabaster has lifted the ditch, stair set, pool coping and every exhibit onto plinths with brass labels, velvet ropes and silver keepers. The pool floor heaves and the sand spills from tipped carts. On every stage the cause is something a player can see at her feet.
+
+The board is wood. Bell-Metal Bearings come from the bell metal; Slate Grip Tape from the old stair; Organ Pipe Trucks from the pipes; Wire Pads from the front's wire; Marble Bearings from a kept floor. The bag shows Wheels's cans. The dark light in the same cracks links her board, the wagon's armour, the cleaver, the cracked knight and the floor. On Velvet's board the ending transfers the marks as the story says. The paper, ink and pen lines of the zine keep the map and each drawn route.
+
+Each optional trick pays once per encounter **on the first landing** that completes the written path; display its progress on the trick string. A bail loses its provisional marks. A reward choice pauses the next draw when there is a card to take. Never stack a second reward by waiting. The action and simulation triggers for all fourteen story goals are:
+
+| Spot | What the landed line must show | Pay |
+|---|---|---|
+| The Holy Stair | Two flips in the same line | A card |
+| The Wrights' Shrine | A full trip along the rail, one grind | 5 coin |
+| Wanted | One Ridden on the wall past the posters | A card |
+| The Bell Tower | Two half turns through the bell ramp | Tip to the Unbending next row |
+| The Walking Cathedral | Three kinds to play the pipes at different heights | A card |
+| The Nave | One grab low across the whole floor | 4 skin |
+| The Long Trench | One Ridden along the trench | A card |
+| The Crater | Two half turns round the rim | A card |
+| The Floating Man | Two half turns' height to pass the can | 4 skin |
+| The Field Kitchen | Three kinds, upsetting pots at different heights | Tip to a hard fight next row |
+| The Flyover | A flip over the gap | 5 coin |
+| The Plaza | Three grinds in one line | A card |
+| The Ditch | One Ridden from end to end | 4 skin |
+| The Stairs of Old | Two flips in the same line | A card |
+
+The simulation counts these tests on landing and applies coin/healing and card reward during close. It counts tip triggers without playing the altered map branch. In the game the tip proposes a harder reachable stop and never rewrites an edge already chosen. [Story §§7, 12](../story/synthesis.md)
+
+## 17. The zine's page and run layer
+
+**MapRules.** Each act has nine rows of stops mapped to story rows `[1, 2, 3, 4, 5, 7, 8, 9, 11]` and the last boss at story row 12. Width 2 to 4 where a row branches. First row is one named fight from the act's firsts, with three possible firsts in Holy Ground and two in each later act. Home is a conversation at row 1.5. Every road crosses the scenes at 6 and 10. Row 11 is Rest. Display each name, party and surface in `CaseDef.marks`; a follow-up is dealt as that branch is reached and its prerequisite has closed. No case twice on a road. Start services on story row 2, follow-up rows from 3, hard fights from 5. A hard room's own prerequisite row still applies. One to three hard rooms on a page, reachable from at least two roads. No repeat of hard, Stash, Rest or Shop consecutively. Fight and follow-up are the same sign on the page. A single way on can arise after a choice. [Story §§6.1–6.7](../story/synthesis.md) · [BRIEF §5.46](../../BRIEF.md)
+
+A plain fight pays a three-card offer and 14 coin. A hard fight pays four faces, 27 coin, a choice of parts and a can if it fits. The boss pays 32 coin and parts where its act continues. A Stash is one of two parts. The first one, at home, also has the single wrapped gift independent of the part. Rest is a choice of 27 skin back or one fix, with an independent god offer. Wheels sells cards, parts and cans and removes a card for coin. Stock a 9-skin can, an 8-Block can and a can that draws two. Two can slots, one held can may be drunk at any point on Scuff's own turn, once per slot, and an empty slot earns nothing. The fixture plays the healing can alone, before a fight below 42 HP; it does not simulate a bespoke shop panel. Her skin, deck, board, cans, coin and unpaid cracks travel. She carries health between fights and takes the story's seam recovery after the first two bosses. A first-act debt can therefore outlive several plain stops and change what she brings to the boss.
+
+What she can lose is her skin, money to the conscripts and Licensed, use of a borrowed power, and temporarily her footing, an exit or a seized trick. A4's front home must carry the board's acquired parts and cracks through the beat with the board. The last act meets the pool before the boss; reserve the drop used for the final skate to the intended scene, and leave the order of drawing that beat to A4. Pay Wagon first, the Cook second, Lord Alabaster last. The extra Bailiff can come wherever a bill lands.
+
+## 18. The contract and what the plan reads
+
+### Gate part 1 · the contract fits
+
+| Member | Defining `line` |
 |---|---|
-| **Fight** | A chosen session, with local goal where the story names one. On clear, one choice among three cards or pass, and ordinary coin. |
-| **Hard fight** | A stronger follower, officer or spot. Higher coin and a board part over the plain reward. |
-| **Stash** | A board part from an earlier skater. Take or leave it. The opening stash is its own scene with two plain finds, choose one, plus the independent wrapped gift. |
-| **Rest** | Restore 19 Skin or upgrade one card, raising its bank and/or Block by 2 on the relevant face. One service, plus a separate chance at the gods. No home service. |
-| **Shop** | Wheels sells tricks, parts and cans for coin, and removes a trick for coin. A plain healing can mends 12 when used. |
-| **Boss** | The named fight. Pay the boss reward with a part, then the scene and the act seam. After acts 1 and 2 recover to at least nine tenths of max. |
+| `id`, `role`, `secondWay` | `line`, defining, false. Foe HP/room clear settles fights. |
+| `writes` | `line`; chassis enemy HP and maximum, Block, statuses, player HP through Crowd, hand and piles through Push, Scout and temporary seize, coin, energy through trucks, plus optional reward entries. No writes to `debt`. |
+| State | JSON line entries (card and tier, kind, raw add, half turns, reader, rode flag); half turns, Ridden, live/turned Hold pips, marks, Sand, Crowded, spot goal progress, highest progress, indexes of seize owners, bail stamp, before/after foe summary. Persist parts through chassis relics. |
+| `init`, `draw`, starts | Initialise spot and its goal from the case. Draw reads deck size. Give the innate Push action via `afterDraw` and pay part Energy there. Release seized tricks only when their holder has fallen. |
+| `cardOp`, `canPlay`, `aimable` | Parse `mech.line` and regular target data; enforce a rope and a grabbed target; always show Push and its available target. |
+| `endTurn` | Payloads `land:<uid>`, `ride`, `pass`. `menu`, `problem`, `name` and `read` use live IDs. Default first legal land or pass. `cards` is always empty. `search.seeds` is the current menu, no `grow`. Ordinary turn search orders actual cards. `forecast` remains absent because it lists card fires and this payload fires none. End preview combines `endTurnPlan(...).mech` and the phase forecast. |
+| `hooks.turnEnd` | Land sums line and reader values, attacks and spills, updates progress, plays the goal payout once, emits `landed` with (n=damage) and `spun` with (n=half turns). Per-card contributions in `about.shares` keep base and spin attributable. Ride increments Ridden, sets ride state and gives Slate's first-ride pip. |
+| `beforeBlock`, `enemyOp`, new phase hook | Known threats go through Hold, Block and HP. Risk toll is read through the chassis outside this ride phase. The end of the foe phase resolves the ground, stamps `bailed` or `held`, and unwinds. Carry readouts survive to the next turn's module calls. |
+| `hitWords`, `intentHidden`, `value`, `progress` | State each conditional threat. `intentHidden` always false. Price retained probability-weighted carry, §4. Progress is the largest share of starting case HP actually cleared so far, including permanent cuts, clamped to one. |
+| `observe`, `narrate`, `tell`, `rules`, `tuning`, `check` | Words and counts from §10, book the exact known price before branch odds, a landed or bailed account after it. Named tuning values hold the faces and the step at 720. Validate typed tricks, thresholds, case spot, supported foe ops and links; validate finds have payers and readers have makers. |
 
-Row 0 is the opening, row 1 the first fight, row 1.5 home, rows 2–5 pool stops, row 6 the midpoint, rows 7–9 pool stops, row 10 the late scene, row 11 all Rest, and row 12 the boss. Row 13 closes the act or finishes the game. The story lists three first fights for Act 1 and two for Act 3. Deal three starts in Act 1 and two each in Acts 2 and 3 from their first pools. Branch width is 2–4. Midpoint, late scene and boss are single junctions. Rest row can fan across the road and connect every route to the boss. A rest or shop spends one stop that could have been a fight. The plain haul and boss encounter suffice to advance a run that fights every possible session.
-
-In MapRules terms use rows 11, width [2,4] and one boss. Offset the story row by one for spacing and caseRows. first is each act's opening fight kind, beforeLast Rest only, through at offsets 5 and 9, with row scenes mounted at 0, after 1, at 6, 10, 12 and 13. Use from offsets 2 for optional Rest and Shop and 3 for hard fights except authored act cases with explicit earliest rows. notTwice bars adjacent hard, stash, shop and rest on a path. A junction consumes no reward or choice, and just plays its spine scene. If Rest could be issued immediately before the last forced Rest, deal the prior optional service off that road. Preserve all six entered follow-ups by closed-case flags and use story caseRows as their earliest rows. Mark the alternative row-8 tip as eligible only when The Field Kitchen is cleared and its stunt was completed. Revealing conditional fight faces, running a junction without treating it as a reward room and carrying the tip need the asks in §Engine size. The fixture map's through, follows and earliest-row fields are the model for the rest. [MapRules](../../../../yard/packages/core/src/content.ts) · [Worked map](../../../../yard/games/stub-map/content/plan.ts) · [Story §§6, 7 and 12](../story/synthesis.md)
-
-Scuff carries Skin, tricks and upgrades, coin, parts, cans and debts. Thieves can take only coin. Actors can take footing for a line. Bills take Skin, and zero Skin ends the run. A can is spent only if used. At the last clear, the ending's branch sees everWaived. Finish selection and any story line edits sit with their stages. The opening stash choice uses the story synthesis reading, resolving the referee's difference for this mechanic.
-
-## The contract
-
-The three parts of the T3 gate are the module contract here, the multiplying growth systems in §Growth, and the separated risk state and later-start bill here and in §The dark gods' power. The stage checks the document. T4 writes the plan and modules that mechanic.contract can actually probe.
-
-### Defining module · line
-
-| Member | Statement |
+| Member | Risk `debt` |
 |---|---|
-| id, role, secondWay | line, defining, false. Land and Roll Out use ordinary HP victory. There is no alternative terminal objective, no atZero override and no forced last-wave loop. |
-| State, init, run | Plain JSON encounter state. Starting and projected contact, three banks, Wax, halfTurns, Tracks bitset, spot bitset and paid latch, bails this turn, Wear, closures, foe aim and hold states by uid, boss force and reserve readouts, and monotone progress. The map and chassis own rewards and coin. No persistent defining run state is needed. init starts after the shuffle and leaves the same cards and order unless a rule explicitly makes a starting-order choice. |
-| writes | line, enemy HP, player HP, Block, statuses, gold, draws/scry, and optional step/reward flags through chassis verbs. No mutation of the risk data. |
-| tuning / rules / check | Store move topology, endpoint fallback, force, damage and Wear tables as named tuning. Half-turn degrees and 720 carry the dated LN264 note. Validate card MechOp by action and count, closure and aim ids by case, tiers and starting contact, all shown wordings, legal empty-hand Roll Out and optional target IDs. Disallow a case whose repeatable heal erases emergency progress. |
-| cardOp, canPlay, enemyOp | Card operations steer, deposit, make/spend Wax, rotate, stamp, read and cut a window. canPlay reports hold, Rail-only Fakie start, or the missing Track condition. enemyOp does a public bite, seize, closure, polisher's shove, turn, scatter, stealing and boss state update. Status and mend use chassis operations. |
-| hooks and beforeBlock | turnStart clears residual turn work and starts from last settled shoes/feet. Enemy operations own their floor state so it survives. turnEnd resolves the end payload and publishes touchdown, completed spot goal, landed720, bail and offer acceptance in order. Run each foe attack through a line enemyOp that calls dealHit. Sample Block before and after it. Add the absorbed difference to Wear and apply strain as a separate raw loss, using the Wear from before this hit. The clamped beforeBlock return cannot add damage. Do not use it to carry strain. This follows the computed-hit order for multiple foes and ignores the bill's direct HP path. |
-| End payload | land, roll, coast. A nonlethal one may suffix +nerve where the case and risk menu accept it. none = coast. menu and search.seeds enumerate all valid choices. problem validates the mode and the public in-fight offer id, not the player's tactic. name/read mirror the shown labels. cards is empty because all cards played on their own actions. No grow needed for the fixed payloads. endTurnPlan plus observe show what resolves. forecast returns no card fires. |
-| Public events and clear | Emit landed720 with a per-landing serial and the angle before applying the strike that might end the room, after validating that Scuff survived any bail. The risk handler can receive it in cleared.say then in turnEnd. The goals event follows a clean qualifying touchdown before settle. about names the contact index, card and target where meaningful. A line resolves once even if a hit switches waves. |
-| draw / aimable / intentHidden | Draw formula above, plus normal card effects. Body targets are shared chassis targets except cards that explicitly need a foe reachable from a visible contact. All intents visible. |
-| progress | Highest fraction of the first authored health budget knocked off at any point, using health credited through the chassis, capped at 1. Mend, reposition, bail and a reserve body never lower it. It is a probe value, not a second path to win or a visible score. |
-| value | In HP units, compare the legal projected Land to Roll Out on this prefix. Value actual hit at the chassis enemy-HP weight and subtract loss or previewed bail at Skin value. While a continuation can reach another bank, add the reachable part of its discounted marginal hit and the value of an ingredient a legal reader in this hand can still turn into a deposit. Price an ingredient at zero if unspendable this turn. Where the core leaf has already resolved damage, use only residual state such as the next starting contact's value, prevented double counts, plus the expected draw change from Look. A closed or won leaf carries zero open work. In A2 probe cards that set up or steer first at narrow and wide beams, and read any bias toward always leaving a valuable contact unused. |
-| observe / narrate / tell / hitWords | Project spot, banks, viewable statuses and all preview clauses. Show Wear from the actual hit, closure and reaction in public words and update parts on events. Tell rules as clauses, with the bill conveyed by its own module. Optional step and story fact read the same public event. No duplicated strength or timer. |
-| cardText / scales | Every face prints steering, amount, price, target and exact reader words. Long Grind reads Wax, Coping Drop half turns, Wall Transfer distinct Tracks. Low 180 reads half turns spent, Opposite Wallride Tracks and bank actually moved, Brake Slide Block spent. Hard Press reads distinct target statuses, Deep Carve Crowned, Snap Grind Off Balance and Low Carve Shaken. Makers, plain plays and flat-cost starters declare an empty list. Plan.scalesSaid binds those label phrases at each tier. |
+| `id`, `role`, `secondWay` | `debt`, risk, false. |
+| `writes` | `debt`, chassis player HP, energy, draw and enemy presence. Nerve and Grip are read as permission for the defining module's own reaction; there is no risk write for line, spin, Ridden, Hold or their limits. |
+| `run.init`, `run.close`, `carried`; fight `init` | Own JSON of ordered debt records (gift, serial, arrival, collector ID), freed gift flags, the ending fact and tally, pending arrival stamp, open hub, the once-per-fight uses and seen public events. The run bar shows unsettled cracks. Copy the uncollected bill on close and preserve the arrival pledge when a scrape clears a room. |
+| `hub.menu`, `hub.apply`, `hub.leave`, `hub.worth` | Draw one at home or two at Rest once per visit. Unique subset payload listing ordered gift IDs, including empty Walk on, so a hub act can end the menu in one action. Recheck offers and score that subset against leave, including more than one pick's bill. `unasked`, `one`, `all` and `never` are probe modes; default is choice with judgement. |
+| `turnStart`, `draw`, `afterDraw` | Read the latest public bail stamp once and snapshot due records, apply the toll then place the collector, set his status and disable his claim to the gift. Read Luck in `draw`; pay Speed in existing `afterDraw`. |
+| `turnEnd(heard)`, `cardOp`, `enemyOp`, `coming`, `cleared` | Hear `spun` on an actual landing and waive the oldest one if at four or more. Core departure removes the collector with the corresponding ID. Cards and foe offers can open an unpaid debt or grant an offer into the next hand; actual charges always occur later. `coming` names visible arrivals; `cleared` holds a boss room for a due start if its handlers have not arrived. |
+| Public gift reads | Expose ready flags and already-used promises. Line may read Air, Grip and Nerve and apply its own unwind, catch or Block event. Debt records these spends by hearing the public events at the next relevant boundary. A turn-scoped idempotent event stamp prevents a second spend on one line or on one phase with logging disabled. |
+| `value`, `cardWorth`, `relicWorth`, `observe`, `narrate`, `tell`, `rules`, `tuning`, `check` | Value queued bills in HP including marginal stack cost, §6; active collectors' bodies already count at the chassis leaf. Card and part worth read delivered effect and opportunity cost with the deck. Tell cracks, effects, dues and the voice line. Validate costs, eligibility and payment members. |
 
-Winning by HP is recorded through dealHit or loseHp with the attack's source, never by directly writing enemy HP. Paying the apron fallback always has a visible HP event. The prototype estimates prefixes with the standalone beam. At T4 use the chassis search order and priced legal end modes, and check the wide search's missed pairs. An ordinary immediate card turn does not use endTurn.search.grow to lay a row. The branch exists among real plays; the three payloads are all seeded.
+### Gate parts 2 and 3 · growth and the write boundary
 
-### Risk module · bargains
+§13 names four different growth systems with their multiplicative partners, choices and prices. L62 is a module write boundary. The billing API changes health, energy, draw or enemy presence through the chassis. Neither a lien that lands nor a reward that gets released edits any defining state. At T4 put a planted, nonzero line, spin and Hold under each risk hook, including the boss arrival and a copied forecast. Assert equal line JSON across the risk hook, including with logging off. Test the early-settle case where a hit after a scrape would otherwise lose a pending arrival.
 
-| Member | Statement |
+### The plan
+
+Keep `mechanics: { defining: "line", risk: "debt" }`, the archetype tags `quick-line`, `held-line`, `seven-twenty`, the four growth entries and the hub sites in §6. Declare `debt` as the risk resource, chips for ready/caught Hold, Sand, Roped, Grabbed, Whistled, Crowded, gifts and arrival dues, and all counted state with the words and actions in §10. The only statuses that stack on the fighting line are the pips and Sand. Case-local flags and card-local calculations use typed observations; give boss-specific disclosures `standsIn`. A reader can calculate a named count without taking another permanent slot in the plate.
+
+`scales` names what is read; `scalesSaid` uses this same wording on both tiers. Return an empty list for every module card without a read.
+
+| Card | Reads |
 |---|---|
-| id, role, secondWay | bargains, risk, false. |
-| State | Run JSON has offer ids used or left, a FIFO of kind, act, tariff and wrapped/live/called/paid/waived state, everWaived and waivedTotal. Encounter JSON has a working copy, pending gift effects, last waiver event serial, queued bill ids and whether the final reserve is owed. Close folds the working copy into the run before case rewards. Count only outstanding cracks. Do not show a bill paid in this encounter from the stale run snapshot. |
-| writes | bargains, player HP, Block, Energy, draw order/bonus, arrivals, and story ending fact via the risk record. This list contains no member of line. Risk never edits line by damage side effect. Its own bill uses loseHp with a collection source, never an attack or bail effect. |
-| hub, cardOp, enemyOp | Hub offers take or decline with tariff and gives, keyed by the opening visit or particular Rest. Mark each key used so it is offered once and cannot loop. No shop action or end-day charge. In-fight buyer action validates the matching nonlethal +nerve event. No cardOp required for the simulation gifts. An enemy may name a public offer through enemyOp, which owns its own words and checks. |
-| hooks | turnStart, first discharge called bills using loseHp and the Bailiff's event. Then open wrapped gifts and mark them live for this fight. Energy, draw bonus and Block ride chassis state. draw adds the pending Air bonus only for the opening draw. Luck orders visible cards before that draw. beforeBlock records Skin just before a foe attack in risk's own state, with no change to the hit. A risk enemyOp immediately after the defining module's hit and strain reads whether Skin fell, and calls live claims. It never samples or marks the bill's direct HP path. turnEnd hears the defining event, waives one debt idempotently, then calls for the turn's bail if any and handles an in-fight offer. All charges wait for a later start. |
-| final clear | cleared.most is 1. Use heard to process any landed720 first. If a live or newly called bill prevents the true final clear, add the lord's coping body once and mark remaining live bills called. The added foe is just in. Standard removal follows after the bill and the resumed fight. A debt-free clear adds nothing. A call already processed in this turn cannot be processed again. |
-| observe / narrate / value | Display the crack, gift if unopened, call reason, itemized bill and current next-loss forecast. Count skin loss only once if the chassis leaf already simulated it. In an open leaf a called bill is the concrete remaining Skin liability; a live one is the expected liability weighted by the public future risk and feasible release, plus any unused gift value. Price persistent terms by runWorth only. Neither hook nor estimate changes defining state. |
-| progress / endTurn / scales / check | No objective or payload of its own. Its in-fight offer validates the suffix in line's payload by read-only state. No scaling card in this module, so scales returns an empty list. Validate known gifts, one finite bill per unique id, one waiver per landed event, one reserve, and risk writes. |
+| Roll Away | “for each flip-to-grind join in this line” |
+| Pop Out | “for each grind in this line” |
+| Hang On, Lockdown, Layback | “for each catch in this line” |
+| Late Flip | “for each half turn in this line” |
+| Mixtape | “for each kind of trick in this line” |
+| Fastplant | “for each time this line has ridden” |
+| Everybody Falls | “if you have bailed this fight” |
+| Owe It | “for each different gift you hold” |
+| Speed Check | “if they have crowded you” |
 
-Hold the invariants in the T4 probe. Take each gift, refuse it, carry a call across a kill, collect on a later turn, rebuild a 720 after bailing, waive on a lethal Land, and clear the final boss with and without the reserve. Snapshot line's plain JSON around every risk member, including hub and cleared. The declared writes and actual state comparison both hold L62. Tests for rule timing should see a new bill after a gift was delivered even when the first room was cleared without a normal enemy hit. [Contract and order of play](../../harness/X4-contract.md)
+Binding promises for `plan.ts` in order:
 
-### What plan.ts would hold
+1. Played tricks store their work in the line; at the end landing or the bail's scrape resolves the damage.
+2. Land chooses a legal foe; Ride carries the line under threats; pass needs an empty line.
+3. Land is exact; every attack is shown; rides list conditional footing outcomes and costs.
+4. Readers calculate at landing using the actual stored order where their words say so.
+5. A reader cannot feed its own scaler; starters and their fixes supply none of the route's inputs.
+6. Landing spills left to right through Block from the chosen foe.
+7. A live ride unwinds one half turn, with the named Air exception.
+8. Ridden raises attacks into a live line and adds 6 to a landing.
+9. Bails can happen only on a ride. Scrape a quarter of raw trick values and lose the open line.
+10. Hold takes the risk of falling and keeps the attack's health price.
+11. Every half turn improves the landing, and four land at ×4. More half turns still add value.
+12. At 720 or beyond release one oldest bill and say the owner's line once.
+13. Every power is received first; each owed claim has a named bill and can be left at the offer.
+14. The due bill hits only at a later turn's start, including carried bills and bosses.
+15. The collector suspends and takes his claim. A 720 instead frees the gift.
+16. Every other outstanding crack makes a collector and its toll larger.
+17. Resolve every bill by the last boss's close.
+18. The risk module writes none of the defining module's state.
+19. The starter has no kind, no spin and no Hold.
+20. Rewards are the case reward plus at most the spot's one payment; waiting earns nothing.
+21. No countdown or announced-turn rule.
+22. Push stays available under any foe restriction and guarantees permanent HP progress when used.
+23. The recorded progress high never falls.
+24. A strong opening can win before the first enemy phase.
+25. The gods' hub stands at first home and Rest; named in-fight offers can be left.
+26. Matching the spot adds 2 while open. Its optional trick pays once at landing.
+27. Scout twice sees more than one Scout.
+28. A fully stalled exchange strengthens and pays Crowd.
+29. A hub can take a subset or leave, and a measuring player reprices after each take.
+30. Foes show each hit and the cause of any increase. The surface result is the only sealed outcome at the end.
 
-- Defining line and risk bargains, both secondWay false. Three core growth systems from §Growth plus gifts, with resource Skin debt and its hub placements. Archetype tags rail, air, street. Status table Crowned, Off Balance and Shaken, and binary ground marks in the defining view. Case and part tags say which contact, stance or maker they affect. Registry count declarations include Bank, Wax, distinct Tracks, half turns, Wear, Skin bill, and spotted goal's count, with each screen's losing/spending behavior from §Counts.
-- Promises. A trick deposits at the place printed, only a clean landing pays, and the foreseen penalty matches the result. The apron is always legal and always advances HP. Repeated complete defense costs more. A single 720 removes one debt and speaks once. No terminal debt survives. A giant turn needs nonstarter makers, with no killing first-turn immunity for a strong legal line. A route online still must reach its ground and manage the stated response.
-- Forks for T5. Compare 720 frequency with and without a Rail-only second 360 on fixed offers; call-on-bail-or-hit against call-on-clear with matched deck; compare Street partner hit rates across local hand shaping, preserving full-circuit cost; compare the Rail mixed-filler spikes against proper partners; compare core narrow versus wide search. Observe growth.pays, fights.safe-wait, fights.every-fight-ends, strength.far-stronger, bold.routes, bold.spike-proved, bold.one-route, content.core-share, content.counts-explained and content.count-twice. Harness limits stay in targets.ts. This document reports seat data, not verdicts from those checks.
+Forks for the plan are probes of this one proposed rule. `footing` compares hidden, fully revealed and removed, with ride share and contact/catch counts read first. `gift-value` compares weighed, all, never, one, unasked and dead-after-release, with the bill cost and cruise as well as wins. The historical larger faces also have a flat-threshold and dead-freed control. `reader-partners` and `safe-wait` are the matched controls in §20, not optional rule switches.
 
-## The research's T3 questions
+## 19. The research's T3 questions
 
 ### References to the research questions
 
-The left column preserves the source question ids verbatim.
-
-| ID | Answer and location |
+| Question | Answer in this draft |
 |---|---|
-| Q-skate-2 | A card is one trick. Six kinds in §Turn. |
-| Q-skate-3 | Risk the open banks and all angle for 3 Skin. §Turn. |
-| Q-skate-4 | Four half turns are two full turns, §Owner's example. |
-| Q-skate-9 | Degrees are the visible air measure. Small landings add hits. No separate meter, §Turn. |
-| Q-founder-3 | Immediate trick move, deposit, single local touch and additive strike. §Turn. |
-| Q-founder-6 | No special bar. Partial spin pays and Coping Drop reads it, §Turn and §Growth. |
-| Q-genre-1 | An over-rotation or visibly unsafe Land bails. §Turn. |
-| Q-genre-7 | Line clears at end, contact carries. §Turn. |
-| Q-genre-8 | The mark is an exact landed 720. Crossing it in the air is a bail. §Owner's example. |
-| Q-genre-10 | Ground-local damage and named route conversion, with no chips-times-mult score. §Copy checks. |
-| Q-genre-11 | Moves leave banks in place and cashing takes the one contact. §Turn and §Copy checks. |
-| Q-genre-13 | Play steers on one three-contact loop. Stranding a bank is movement's cost. §Turn. |
-| Q-grimdark-10 | A mid-turn bail leaves the hand and Energy. §Turn. |
-| Q-house-1 | Local force, arranged Wax, distinct Tracks and half turns. §Counts. |
-| Q-house-2 | Land cashes. HP value prices reachable bank and readable ingredients before touchdown. §Contract. |
-| Q-house-3 | Over-rotation mid-turn and marked bad contact at Land. §Turn. |
-| Q-house-10 | One-sentence touchdown turn at the head. §Scarce and §Copy checks. |
-| Q-founder-2 | Trick slots are deck slots, stat points are upgrades and found fittings. §Growth. |
-| Q-genre-2 | A pick beats a basic in raw work or provides a reachable route worth its slot. §Growth. |
-| Q-genre-3 | Ordinary repetition pays its raw bank. Some routes require distinct contacts or different setup. §Turn. |
-| Q-genre-4 | Local line and spin strict and wide shares on 80 kinds. §Counts. |
-| Q-genre-5 | Payoff in deck, fitting outside. §Growth. |
-| Q-genre-14 | No infinite line, including when manipulating the same deck twice. §Growth. |
-| Q-skate-7 | Fight through by HP, one-session goals, no score alternative. §Turn. |
-| Q-genre-6 | A public enemy cue changes a landing or next start. §Parties and §Hidden intent. |
-| Q-xenos-1 | Bite hits, mends and can hold steering. §Parties. |
-| Q-xenos-2 | Actual collection of skate grounds. Rope, tip and movement. §Parties and §Built things. |
-| Q-xenos-7 | Brutes bite the skater, swarm eats where she would put down. §Parties. |
-| Q-xenos-10 | Fifteen want-to-threat lines and matched neutral read. §Parties and §Simulation. |
-| Q-house-6 | Every fight's base hit and particular take. §Parties. |
-| Q-house-8 | The apron is always reachable and victory still requires defeating foes by HP. §Turn. |
-| Q-chaos-2 | First a gift, then an injury/bail call, then later-start collection, visible all the way. §Dark gods. |
-| Q-chaos-3 | Exact two-revolution landing and measured frequency. §Example and §Simulation. |
-| Q-chaos-4 | Oldest one per distinct successful 720 event. §Dark gods. |
-| Q-chaos-9 | Stash and every Rest hub offer, plus the two inside-fight sellers. §Dark gods. |
-| Q-chaos-10 | Bill takes Skin on Scuff. §Dark gods and §Contract. |
-| Q-house-4 | Risk module owns FIFO, Skin tariff and ending fact. §Contract. |
-| Q-house-5 | Power first and release later, with no prize escrow or declared bet. §Dark gods. |
-| Q-house-11 | Separate Skin price rather than weakened draws or a bet. §Dark gods. |
-| Q-skate-6 | Sessions at local spots, each with a stopping goal. §Turn and §Run layer. |
-| Q-skate-8 | The stolen ground is where she presently lands. §Built things. |
-| Q-genre-9 | Physical banks and contested touchdown, no fused tricks or balance meter. §Copy checks. |
-| Q-grimdark-3 | Levy bags take Flat coin, Licensed takes coin after a cut. §Parties. |
-| Q-founder-4 | One encounter and an optional local goal replace the timed session. No free retry. §Turn. |
-| Q-chaos-1 | Speed, Air, Grip, Nerve and Luck in wrapped form. §Dark gods. |
-| Q-house-12 | Goals, no clock. §Turn and §No safe place to wait. |
+| Q-skate-2 | §4. Trick cards are plain or one of five kinds. Plain serves the starter, not the kind counts. |
+| Q-skate-3 | §3. A bail scrapes and clears the live line. |
+| Q-skate-4 | §§4–5. Four printed half turns across actual spin tricks make 720. |
+| Q-skate-9 | §§3–4. Ordinary line damage pays as it grows; spin steps need no second special meter. |
+| Q-founder-3 | §§3–4. Stored order and actual rotations make a landing into a living room. |
+| Q-founder-6 | §4. Half turns matter below four and go beyond four; no separate special meter. |
+| Q-genre-1 | §3. Choose what health and open work to risk for another hand. |
+| Q-genre-7 | §4. An unbroken ride survives the turn and unwinds. |
+| Q-genre-8 | §5. Four steps are the payoff threshold even if the next hand overspins. |
+| Q-genre-10 | §15. Spend the spinning string on a live foe, after turns of pursuit. |
+| Q-genre-11 | §15. Targets are chosen at landing, and ordinary movement is the string itself. |
+| Q-genre-13 | §4. Skating movement is along the spot in the ordered tricks; no separate move price. |
+| Q-grimdark-10 | §3. Scuff has already ended the turn when a bail resolves; enemies still move. |
+| Q-house-1 | §§4, 10, 13. Actual joins, catches, half turns, earned carry and kinds. |
+| Q-house-2 | §§3–4, 18. Cash at landing; forecast both footing branches and price only the retained increment. |
+| Q-house-3 | §3. A committed ride takes visible threats, then a ground test. |
+| Q-house-10 | §§1, 15. Play into one live line, choose the end, ride between hands at risk. |
+| Q-founder-2 | §§13, 17. Card picks and fixes replace slots and stats. |
+| Q-genre-2 | §4. Beat the draw and the Energy already needed for shape and cover. |
+| Q-genre-3 | §§4, 13. Repeats keep their face; the adjacent join and variety pay for different tricks. |
+| Q-genre-4 | §10. Three core mechanics with allocated card and part incidence. |
+| Q-genre-5 | §13. Arranged in the deck; parts lift selected constraints. |
+| Q-genre-14 | §13. Endless carry needs continued successful play under growing danger. |
+| Q-skate-7 | §4. A landing clears pursuers, ending the session. |
+| Q-genre-6 | §§3, 7, 14. Each pursuer shows when and how it takes a line apart. |
+| Q-xenos-1 | §7. A bite mends the eater, a grab constrains her ends. |
+| Q-xenos-2 | §§7, 16. Taken pieces of skating ground are ropes, exhibits and the pool. |
+| Q-xenos-7 | §7. The brutes eat her skin; the swarm eats the spot and takes its exit. |
+| Q-xenos-10 | §§7, 20. Fifteen different rules, with weak end differences left visible in the evidence. |
+| Q-house-6 | §7. Every party's intent names what it wants and how it takes it. |
+| Q-house-8 | §§4, 9. Room clear by HP, no escape meter. |
+| Q-chaos-2 | §6. A crack carries the tell; a bail or boss marks arrival on a later start. |
+| Q-chaos-3 | §§5, 20. Build to four steps; the Spin arm shows when. |
+| Q-chaos-4 | §5. One landing releases the oldest one. |
+| Q-chaos-9 | §§6, 17. Stash and Rests sell; opponents can put an offer in the next hand. |
+| Q-chaos-10 | §6. An arrival costs skin and adds a body in the world. |
+| Q-house-4 | §§6, 18. Own risk state and pay in skin and a collected gift. |
+| Q-house-5 | §6. Power already delivered; no bet to declare or reward to win. |
+| Q-house-11 | §§6, 15. The first game's drawback and the third game's forfeit differ from a body and toll. |
+| Q-skate-6 | §§4, 17. Each stop is a session with its own spot and optional path. |
+| Q-genre-9 | §15. Literal tricks, living pursuers and end-of-line footing. |
+| Q-house-12 | §§4, 8. Goals and end conditions, no clock. |
+| Q-skate-8 | §§7, 16. Exhibit ground includes a rideable pool coping. |
+| Q-grimdark-3 | §7. Coin and a stronger cannon loaded with the haul. |
+| Q-founder-4 | §4. A session comes to a close with its fight; no timed retry. |
+| Q-chaos-1 | §6. Five powers, each with a later debt and a use stated on its offer. |
 
-## The simulation
+## 20. The simulation
 
-One standalone Python file and its stdout in **work/sim/** in the seat scratch folder. Same fixed seeds 311 through 322 for each profile and each arm. Random samples legal plays and sometimes settles early. Greedy sees one actual play's best end mode and stops when a single step no longer helps. Search keeps eight prefixes per depth, explores real play orders and compares resolved ends by foe HP, own Skin, next position and public carry. It tentatively values otherwise stranded banks and spendable ingredients while the prefix can grow. No rarities are in the draft code. The choice probe counts a second evaluated legal end within four seat-value points of the chosen end, with different damage, incoming or touchdown mode. The seat's spike indicators are large hit (at least 30 damage) and large scaler surcharge (at least 20). These are descriptors of this prototype, independent of harness targets.
+The self-contained source and its printed output are `rail.js` and `readings.txt` in `work/sim/` in this seat's scratch folder. The folder is the one named by `pnpm yard stage scratch T3 --game only-skating --round r3 --part p0 --seat draft-codex`. Run `node rail.js` from that folder. It imports nothing, runs on one thread, and prints the full comparison. The two labelled trial logs in the same folder are superseded. The first had a bad scene-row import that collapsed routes to first fights and bosses. I corrected the story-row parser and verified the first printed road. The second let Nerve refresh every turn; the final build spends it once per fight. Neither trial supplies the numbers below.
 
-### Player check first
+### Population and player check, before reading outcomes
 
-Population here is the searching fixture player and both paired run arms together. Report printed means, with the diminishing late-turn sample sizes.
+**Every comparison** uses the 44 cases from the three act files and their keys: 18 / 14 / 12 by act. There are 16 whole runs per pool per arm. Case grids deal every case once on each of those seeds (704 fights per pool per arm). The pool starts are dev 1000003 and confirm 2000003, step 7, 16 seeds each. All seeds and 44 keys are printed. The same seeded road and independent map, deck, reward and ground draws apply across each comparison. Roads deal an eligible first, seven pool/service stops, a final Rest and the boss, using real story rows, tiers, prerequisites and spot marks. The simulation samples one route through the map's stops, rather than generating the complete graph. It drafts reward, stash and shop growth, uses the fix or heal, carries HP, debts and free claims through cases and recovers at act seams. A labelled 65-turn censor detects nontermination; it is absent from the game.
 
-| Turn | Samples | Mean Energy unspent | Affordable plain play left | Mean cards played |
-|---:|---:|---:|---:|---:|
-| 1 | 810 | 0.00 | 0.2% | 3.22 |
-| 2 | 799 | 0.01 | 0.0% | 3.16 |
-| 3 | 537 | 0.02 | 0.4% | 3.12 |
-| 4 | 198 | 0.00 | 0.0% | 3.00 |
-| 5 | 93 | 0.01 | 1.1% | 3.00 |
-| 6 | 44 | 0.00 | 0.0% | 3.02 |
-| 7 | 16 | 0.00 | 0.0% | 3.00 |
-| 8 | 9 | 0.00 | 0.0% | 3.00 |
-| 9 | 5 | 0.00 | 0.0% | 3.00 |
-| 10 | 1 | 0.00 | 0.0% | 3.00 |
+The random player makes legal random plays, then chooses a legal end. The greedy player ranks one available play at a time by line, live cover and one-step score, and uses the same priced ends at its leaf. The searching player keeps a beam of three orders per depth through the turn, evaluating both options where legal and averaging the actual ground branches. Scout causes it to replan from what it now sees. Its risk rollout sees an independent next-case sample and weighs future bills. The policy values cards by coverage, typed partners and what the deck has room to draw; rarity does not enter that score. On the same Roll Away, Melon and Brace offer, the starter scores 8, 12.16 and −0.24 and takes Melon. A deck with Quick's partners scores 25.8, 12.16 and −0.24 and takes Roll Away. With these decks the choice reverses because the join is available.
 
-Plain includes starters and ordinary damage, Block or steering cards. A plain play is affordable only if it is also legal against the current hold. Search kept playing after the opening turns, so no turn-3 stall needed repair. It took 488 of 534 drafting opportunities in the paired runs. A Rail drafter took Low Ollie at 6 over Long Grind at 0.5 at Boots on the Stair, took Feeble Grind for 10.22 over Look Down at 1.18 at Wanted, and then took Long Grind at 8.4 over Foot Brake at 3.52 at the cathedral after finding the Wax. Print the first eight offered triples and their actual picks. The score weighs output per price, matched role and partners held, novelty and duplicate cost. The one favorable encounter reward in a hard pack is an explicit drafted offer bias. It is separate from card choice. Look uses stated deck fit to select which in-window card to reserve.
+The player check is measured across the drafted searching runs. In each cell **n / mean Energy unused / turn ends with an affordable plain left / mean played cards**. The innate Push is excluded from the last count but counted in Energy. The underlying output also gives mean Energy spent. There is no turn-three stop.
 
-### Population, head-to-head and three-way heights
-
-Use all 23 named cases in §Parties. One fight of each party across the cases, the six hard cases and the three bosses, with recurring parties on the authored spots. Controlled fights start with 64 Skin, ten starters and the same act-specific route additions for each player, rotating Rail, Air, Street by seed. The starter has three Ollies, two Grinds, two Kickturns and three Manuals. Act 1 adds one maker, Act 2 two makers and the scaler, Act 3 three makers, the scaler, a Look and Ride Back. All fixture arms get the same draw per case and seed. The searching player's full simulation output also lists each foe's cases here by name.
-
-| Pilot, same 276 fights each | Wins | Mean net Skin lost | Mean turns | Largest hit | Fights with a hit at least 30 |
-|---|---:|---:|---:|---:|---:|
-| Random | 213 | 33.03 | 5.99 | 25 | 0 |
-| Greedy | 272 | 9.69 | 4.33 | 39 | 3 |
-| Search | 276 | 7.29 | 3.50 | 40 | 14 |
-| Slow | 241 | 29.19 | 8.13 | 40 | 9 |
-
-Search gets four more wins. The win margin is modest and compressed by the starting health of isolated fights. It takes fewer turns, saves 2.40 Skin per fight against greedy and capitalizes on more spikes. 76.8% of its 967 fixture turns met the seat's local choice test. The two run arms met it on 82.1% and 82.2% of turns. Choice % is evaluated by the beam only. The other pilots' choice field in stdout is an unevaluated zero.
-
-Each scaler arm has 276 further fights, with the same cases and seeds, a starter and the named reader. Alone adds that reader only. Partners adds its three named helpers. Filler instead adds three unique random reward types per seed, sampled without the reader. Measure the mean per-fight largest surcharge from an action that actually hit from that same contact, and its max in parentheses. Count a prepared hit only once per fight for the last column.
-
-| Route | Alone | Partners | Filler | Hits of at least 20 surcharge in partners / filler |
-|---|---:|---:|---:|---:|
-| Rail · Long Grind | 0 (0) | 4.46 (24) | 2.49 (24) | 29 / 22 |
-| Air · Coping Drop | 0 (0) | 2.84 (27) | 0 (0) | 7 / 0 |
-| Street · Wall Transfer | 0 (0) | 0.53 (21) | 0 (0) | 7 / 0 |
-
-Rail filler reaches the same high watermark and a substantial fraction of planned fits. Suitable Wax cards can turn up in a three-card sample and one of them can work alone on Rail. This is a leak in separation for the pool stage to read, not proof every random deck can start it. Street has a strong ceiling for its small draw but its partner arm only resolves the full line seven times. That is poor access for an archetype. The shell and tuning still need the harness's stressed route and filler measures.
-
-### LN315 readings
-
-**1 · Landed trick and waiver.** Twelve offered runs and twelve paired runs refusing all gifts. In the offered arm, three of 12 landed a 720. By act, 0/12, 2/12 and 1/12 runs, with 0, 3 and 1 events respectively. One Act 3 720 waived one Grip debt, in seed 318. In the refusing arm, two 720 events in two Act 2 runs, no claim to waive. Reporting both prevents the act read from silently counting only successful releases.
-
-**2 · Who buys and what it wins.** All 12 offered runs took at least one gift, 44 buys from 57 offers. All 12 pairs won both ways and both arms won all three bosses. Each arm played 267 fights and there were no asymmetric run wins. With gifts the arm played 2.89 turns per fight and lost 3.60 net Skin per fight. Refusing gave 2.90 and 2.75 respectively. The offered arm had 39 fights with a hit of at least 30 versus 37, and its largest hit was 60 versus 56. The action spike is real in this sample. A win-rate benefit is unmeasured and net Skin cost was higher.
-
-**3 · Power value and debt cost.** Totals from that same offered arm. Quantities in different units are reported independently. Grip shows capacity granted, not all Block actually used. The Nerve column is actual healing.
-
-| Gift | Given | Total power | Billed | Actual Skin lost |
-|---|---:|---|---:|---:|
-| Speed | 12 | 35 Energy | 12 | 91 |
-| Air | 6 | 23 cards drawn in the gift | 6 | 42 |
-| Grip | 16 | 284 Block | 15 | 119 |
-| Nerve | 7 | 53 Skin restored | 7 | 60 |
-| Luck | 3 | 24 cards ordered | 3 | 26 |
-| **Total** | **44** | One waiver | **43** | **338** |
-
-**4 · Once online.** Online means a reader and at least two of the named maker copies are held. Count the two paired arms together after that point. The three rows all won every fight they reached in this sample. Air and Street still average more than three turns and use their payoff less often than they have it in the deck. Rail one-turn clears are a warning on ordinary fights, but most fights still require defensive or ground choices. A win-saturated sample cannot settle the cruise question. No basic card, even at its raised tier, contributes Wax, degrees or Tracks. A thin pressure control that passes cards and forgoes fittings and upgrades defeats 12, 12 and 10 bosses by act across these same seeds. That does not isolate draft growth or show a second-act boss advantage.
-
-| Route | Online fights | Mean turns | Mean net Skin loss | One-turn clears | Reader paid its surcharge on a hit |
-|---|---:|---:|---:|---:|---:|
-| Rail | 108 | 2.50 | 2.70 | 10 | 85 |
-| Air | 78 | 3.35 | 4.73 | 0 | 24 |
-| Street | 146 | 3.12 | 3.87 | 0 | 12 |
-
-**5 · Party play.** The modal finish alone is similar across the roster. Also replay the same turn opening, hand, foe HP, coin and base hit on a neutral foe with the special pressure, closure and hold removed. Count a change of ordered plays or end mode. All fifteen parties changed at least one decision across their included cases, but only four changed at least one third of the turns observed. Across the fifteen parties only three modal touchdowns appear, with a Rail/Lip tie for the Mummers and the Oathless. The useful distinction is in choices inside a turn, concentrated in the Teeming, Owing, Mummers and Forewarned. Wrights and Attendants are close behind. The lightest tells need stronger counterparts before the roster can be claimed to feel fully different.
-
-| Party | Modal end and change count vs neutral | The pressure the play answers |
+| Fight turn | Dev | Confirm |
 |---|---|---|
-| Levy | Rail, 6/61 | Move off low purse reach. |
-| Wrights | Lip, 21/68 | Keep steering out of their wheel hold. |
-| Sisters | Rail, 1/25 | Avoid the downhill surcharge. |
-| Provosts | Rail, 1/66 | Avoid the already uncommon bail. Wanted on its own changes 0/27. |
-| Attendants | Rail, 19/64 | Re-route after removal of a previous contact. |
-| Unbending | Flat, 9/39 | Shoot around the standing guard. |
-| Greedyguts | Rail, 7/34 | Block or escape the bite even though the most common land is still low. |
-| Teeming | Flat, 43/89 | Reallocate as concrete disappears. |
-| Licensed | Rail, 2/35 | Block the amount that would let the slash take coin. |
-| Owing | Lip, 19/38 | Produce a spin when cheap or buy the defense. |
-| Huntsman | Lip, 2/49 | Move the high touchdown away from the net. |
-| Mummers | Rail, 15/38, with a tie for Lip | Split the bank or switch to the other way off the stage. |
-| Forewarned | Rail, 20/38 | Deliberately miss a marked attack sector. |
-| Bailiffs | Lip, 10/37 | Defend against the hook through Block. |
-| Oathless | Rail, 4/46, with a tie for Lip | Shorten the fight against the growing vow. |
+| 1 | 336 / 0 / 0 / 2.87 | 336 / 0 / 0 / 2.82 |
+| 2 | 255 / 0.004 / 1 / 2.82 | 250 / 0.008 / 2 / 2.85 |
+| 3 | 87 / 0.069 / 4 / 2.87 | 94 / 0.021 / 2 / 2.91 |
+| 4 | 27 / 0 / 0 / 3.04 | 25 / 0.12 / 2 / 3.00 |
+| 5 | 6 / 0.17 / 1 / 2.67 | 5 / 0 / 0 / 3.20 |
+| 6 | 4 / 0.25 / 1 / 2.75 | 2 / 0 / 0 / 3.00 |
+| 7 | 2 / 0.50 / 1 / 3.00 | No visits |
 
-Boss additions versus neutral — Wagon 24/66 with Rail modal, Cook 18/79 with Lip modal, Alabaster 72/95 with Lip modal. The per-case distributions are in stdout. Neutral retains the same nominal base hit but removes conditional attack magnitude changes together with ground changes. The comparison demonstrates responsiveness to the implemented threats. It cannot prove all the underlying play patterns differ from one another for a human. The weakest observed cases are still weak evidence for LN273.
+### Player margin, choices and spikes
 
-### Run construction and pressure probes
+| Policy | Whole run wins, dev / confirm out of 16 each | Mixed-deck case wins, dev / confirm out of 704 each |
+|---|---|---|
+| Random | 0 / 0 | 624 / 613 |
+| Greedy | 16 / 16 | 699 / 695 |
+| Searching | 16 / 16 | 704 / 704 |
 
-Each seed draws the opening case, a route, a sampled road through the three fixed spines, and same-slot offer triples from independent streams. The map simulation uses the 23 named cases to fill eligible ordinary slots, including repeats, and chooses between services or harder fights. It carries Skin between rooms, shops for a can where drawn, chooses heal or upgrade at Rest, gains parts at stashes and hard fights, and applies seam recovery. One preassigned route rotates by seed, drafts for fit, and never drafts by rarity. Both arms see the same route and offer pools; buy decisions account for current Skin and stacked cost, so paid losses can change the later service decision. Average final deck size is 30.33. Some of the stage's artwork, authored follow-up variation, optional spot rewards, all of the extra status readers, final screen and in-fight offers are abstracted or absent. The pact uses the same implemented bill, flare logic and waiver across all sampled fights. Fitting effects in the lab stand for the named +half surcharges, nave trucks and bell tower bearings. The location and deck accounting are complete enough for a three-act paired reading, not a test of the final MapRules or UI.
+Search does **not** beat greedy by a clear win margin. Both hit the run ceiling. In the case grids search is slightly faster (3.03 / 3.02 turns versus 3.14 / 3.13) and slightly cheaper (10.51 / 10.48 skin versus 10.52 / 11.04). Full-run win saturation is one of this draft's worst findings. The prototype's 82 starting health, heals, route offers and ability to assemble 720 with plentiful cards all contribute; it has no difficulty certification.
 
-**Safest slow line.** On each of the same 276 standalone fixtures, the waiter uses Coast and searches defense while it can, up to five held turns or until Skin is at most twice the foe's base hit, then plays the fast policy. The limit is a probe decision, not a fight rule. It wins 241/276, loses 29.19 net Skin and takes 8.13 turns, against 276/276, 7.29 and 3.50. Actual extra costs arise through more enemy actions and more force stopped. The apron remains legal throughout.
+The beam found a legal order within 10 leaf points of indifference at 463/717 dev ends and 415/712 confirm ends. The final chosen order had both ends within that span on 34 and 33 ends. This is a narrow-score diagnostic, not a harness threshold. There were 184 and 184 landings of 65 or more before Block, 16/16 runs in each pool with one. Alternate reader height and actual different effects appear below. All four notable result types (wins, choice, payoff and scaler height) are printed by the file.
 
-**Soft-lock search.** Look for two consecutive turns of the same reset. The main search recorded 22 eaten-ground episodes, 6 repeated footing holds and 1 repeating bite heal. It never repeatedly bailed or emptied the purse in those fixtures. The random pilot recorded 21 repeated bails and 15 empty-purse episodes, with 38 holds, 24 eaten-ground and 19 bite-heal episodes. Zero stalls in each arm. Plant bad states on all 276 matched openings, including an empty bag, an opening hold for grapplers and all ground closed where applicable. This gave 48 purse-empty, 24 eaten-ground, 5 repeat-hold and 3 repeat-heal episodes. All 276 ended, 273 in wins and 3 in losses. No fight ran to the 60-turn sim watchdog. The raw-damage fallback gives the construction argument in §No soft lock; the finite tests cover only the included states.
+### This round's reading
 
-**Run it again.** Find the seat scratch folder with the stage scratch command from the brief, then run the following in the seat's environment. The source imports only the Python standard library and runs serially. The first and second printed trials are retained beside the final output.
+Ride is the share of all resolved end actions; bails per run within an act divide by runs that reach that act. All 16 reach each act for the three search arms below. The shown arm removes the footing draw while retaining this draft's displayed attacks and known bail paths. The revealed arm keeps the new rule and gives the searching player the actual draw when comparing ends. This separates adding a footing check from hiding its outcome.
 
-~~~sh
-PYTHONDONTWRITEBYTECODE=1 python3 "$YARD_SEAT_SCRATCH/sim/skate.py"
-~~~
+| Rules | Act 1 dev / confirm | Act 2 dev / confirm | Act 3 dev / confirm | All dev / confirm |
+|---|---|---|---|---|
+| **Hidden footing** | 15.4% / 17.4%; 1.94 / 2.38 bails | 7.5% / 9.9%; 0.63 / 1.00 | 10.7% / 9.6%; 0.75 / 0.69 | 11.6% / 12.9%; **3.31 / 4.06** |
+| Shown attacks, no footing check | 11.9% / 16.3%; 1.44 / 2.00 | 1.8% / 2.7%; 0.06 / 0.38 | 4.0% / 4.9%; 0.13 / 0.31 | 6.4% / 8.9%; **1.63 / 2.69** |
+| Same footing, result revealed | 12.7% / 16.6%; 1.63 / 2.31 | 4.0% / 4.5%; 0.38 / 0.63 | 6.0% / 5.5%; 0.44 / 0.44 | 8.0% / 9.8%; **2.44 / 3.38** |
 
-## Every proper name checked
+The hidden ground accounts directly for 13 / 11 bails. The uncovered hits account for 36 / 50. The rest are named special moves. This is a modest lift to ride share and a material change in bails. The old numbers in the T5 looker are from different built rules and a different player. They do not supply the paired control. Intentional scrapes can still be the better end in the shown arm; the partial damage and optional triggers on a known fall change that baseline by design.
 
-Check output is recorded below. The inherited cast, spot, act and party names are the only story proper names. Board parts use their source places, and card samples use ordinary skating or support words. The Cook is addressed only as the Cook. The reference-only list above uses row ids where a theme name would otherwise appear.
+| Use | Default runs dev / confirm, mean uses per run and how many runs saw it | With the recovery tools deliberately dealt, dev / confirm uses per 704 fights |
+|---|---|---|
+| Line landed | 39.56 / 38.75; 16 / 16 | Printed under payoff cases |
+| Spin landed | 24.44 / 23.50; 16 / 16 | Printed under payoff cases |
+| Ridden raised a hit | 4.94 / 5.50; 15 / 16 | 361 / 267 |
+| Ridden paid a landing | 0.69 / 0.69; 9 / 8 | Printed under payoff cases |
+| Hold made | 8.25 / 7.88; 16 / 15 | Printed under payoff cases |
+| Catch spent | 2.25 / 1.88; 12 / 11 | 265 / 224 |
+| Stalefish survived and paid | 0 / 0; 0 / 0 | 34 / 40 |
+| Slate Grip Tape | 2.44 / 1.81; 13 / 10 | 266 / 214 |
+| Everybody Falls paid on landing | 0 / 0; 0 / 0 | 3 / 3 |
+| Wire Pads | 1.38 / 2.19; 10 / 15 | 221 / 158 |
+| Marble Bearings | 0 / 0; 0 / 0 | 2 / 1 |
+| Organ Pipe Trucks | 0.88 / 0.88; 8 / 7 | Printed under payoff cases |
+| Speed | 0.13 / 0.38; 2 / 4 | 43 / 13 |
+| Air | 0.25 / 0.25; 3 / 3 | 15 / 20 |
+| Grip | 0 / 0; 0 / 0 | 0 / 4 |
+| Bail's Bailiff | 0.63 / 1.06; 7 / 14 | Run-only; control gifts are already freed |
 
-~~~text
-belongs.py exit 0
-~~~
+The Held route gets Stalefish to pay 0.25 / 0.44 times a run with picks weighted toward it. Ordinary route winners favour quick releases and spin. This leaves Everybody Falls and Grip as real duds in the default sample, and Stalefish and Marble Bearings as thin. The separate payoff grid gives every case the same recovery deck (Stalefish, Manual, two Everybody Falls, 360, Frontside 180 and Hang On with the plain cards) and the four ride parts, with one freed gift dealt. It shows they can trigger even when fully supplied, and how rarely some do. It creates no new population of cases or seeds.
 
-The required check printed no matches. The work titles and verbatim research ids in the References subsections are citations, which the checker excludes by design. Proposed proper names and rules prose were scanned.
+On the mixed-deck grid, hits raised by Ridden explained it in 188 / 195 of 704 fights. A landing used it in 41 / 36. Seen together those remain thin. Line landed in 704 / 704 fights, spin in 364 / 355, Hold made in 377 / 358, a caught pip in 104 / 104. The less frequent support marks in the whole runs had Crowd 0.50 / 0.50 uses per run (6 / 6 runs), coin taken 2.00 / 2.06 (15 / 14), Grabbed 0.88 / 0.94 (11 / 9), Roped 0.75 / 0.63 (10 / 7), Sand 0.31 / 0.25 (4 / 4) and Whistled and closed ground 0 / 0. On the mixed grid, the Teeming close the spot in 6 / 5 fights; Whistle lands in 2 / 3. Optional counts pay on 2.06 / 1.56 landings a run (16 / 14 runs). The output prints the chassis use counts (Energy, received HP hits and Block) and sites them by fight as well.
+
+### Offer arms and LN315
+
+| Shape or policy | Dev / confirm wins, 16 each | Dev / confirm skin after the final boss, where all 16 win |
+|---|---:|---:|
+| **Weigh each offer, any subset** | **16 / 16** | 74.88 / 72.75 |
+| Refuse every gift, including in fights | 16 / 16 | 67.00 / 72.00 |
+| Take everything shown | 6 / 6 | — |
+| One or none, weighed | 16 / 16 | 74.25 / 73.94 |
+| Given one unasked | 14 / 13 | — |
+| Weighed; freed gift goes dead | 16 / 16 | 65.31 / 69.56 |
+
+**LN349, the larger historical gifts with the flat 720.** Read the round-one faces on this draft's roads and footing. Speed gives +1 Energy every turn, Nerve 5 Block every turn, Luck one card every draw, Air keeps every half turn that would unwind, and Grip gives every new line one pip. The collector uses round one's 150% size and 50% per other debt, while keeping this draft's later start and toll. The chooser prices the larger body before acceptance. Judged wins 16 / 16, all wins 3 / 2, never wins 16 / 16 and the freed-large-gift-dead control wins 15 / 16. Judged collectors after bails arrive 9 / 12 times. In the four early-waiver runs per pool their later plain fights cost 1.15 / 0.90 HP in Act 2 and 0.90 / 1.10 in Act 3. With the freed gift dead those pairs are 3.00 / 2.10 and 3.44 / 4.40. Nerve's share climbs to 17 of 32 and 15 of 38. This supports keeping the smaller default rather than enlarging all five together.
+
+The judged player refuses 31/48, 16/32, 17/32 offers by act on dev, and 30/48, 16/32, 16/32 on confirm. Once a gift is taken it counts as an acceptance even if the other offered gift is left. Two gifts were accepted together at 2 dev and 6 confirm offers, from 50 / 56 gifts across 48 / 50 nonempty offers. The zero win separation between judging and never is open. Take-all loses 10 more runs on each pool and bills 108 / 104 collectors. Judging keeps the choice that won more than unasked and avoids the take-all trap.
+
+1. **The trick.** First 720 by act: dev 8, 7, 0; confirm 8, 8, 0. First actual waiver: dev 4, 11, 0; confirm 3, 11, 2. That is 15/16 and 16/16 runs with a waiver. The first number's missed run still wins. Quick wins 16 / 16 each pool, and Held 14 / 14, all without a 720.
+2. **Power chosen.** All 16 on each pool take power at least once, although they regularly leave individual offers. So use the paired never arm, as there is no self-selected never cohort. Both arms win all their runs. The judged arm has +7.88 / +0.75 post-boss skin. This supplies an upside reading and no win-rate advantage.
+3. **The bill against the power.** 17 / 22 arrivals cost 58 / 74 HP in tolls plus 36 / 51 HP from their own hooks, about 5.53 / 5.68 per arrival. Of those arrivals 10 / 17 come from bails. The powers give +2 / +6 Energy, keep 4 / 4 half turns from unwinding, save 0 / 0 footing slips, grant 267 / 243 Block through Nerve and draw 204 / 170 cards through Luck, including freed uses. Those are delivered units, not committed HP savings; the paired dead-after-release arm costs 9.56 / 3.19 more final skin without changing wins. Nerve was 13 of 50 / 15 of 56 offers taken by gift, down from over half. Luck did the most work in draws. Each pool's whole-run output records which other gifts were taken, whether they paid, and the separate damage exposure during all turns a collector was standing.
+4. **Cruise and starter.** In dev a first-act waiver precedes mean loss 3.00, 0.90, 1.25 in 20 plain fights per act; the other runs' plain loss is 5.33, 1.88, 2.63 in 60 per act. Confirm is 3.73, 2.07, 1.20 in 15 per act against 5.52, 2.32, 1.83 in 65. Killing the freed gift moves the dev cohort to 3.25, 2.65, 3.05 and confirm to 3.73, 2.93, 3.40. The freed gift is part of the early cruise, and the supply of all-purpose 720s is another concern. For late route fights where the instrumented reader actually adds damage, Act 3 Quick costs 233 HP across 15 cases / 358 across 16; Held 30 across 2 / 57 across 3; Spin 128 across 31 / 131 across 21. These are route-fired cases, including bosses, not all later cases. The line's own strong route is too close to a cruise in the general run and Held is too rare to certify. All three tested readers score zero alone in the starter plus that reader.
+5. **The parties.** Match each real state to a neutral with the same foes, HP, core Block/mend/summon pattern and shown base hits. Remove the party's special tests and score both ends at the same real hand. Same 704 mixed-deck case fights per pool, with act-appropriate additions and parts. The table gives the most frequent real end, the number of changed end types, and changed actions including target or playing order. The goal is changes of play and of ending, not a changed damage result by itself.
+
+| Party | Most common end dev / confirm | End type changed dev / confirm | Any action changed dev / confirm |
+|---|---|---|---|
+| Levy | Land 285/357 · 298/352 | 0/357 · 0/352 | 24 · 21 |
+| Provosts | Land 73/75 · 70/73 | 0/75 · 0/73 | 0 · 1 |
+| Sisters | Land 95/106 · 93/121 | 0/106 · 0/121 | 0 · 0 |
+| Wrights | Land 144/148 · 144/150 | 0/148 · 0/150 | 0 · 0 |
+| Unbending | Land 69/88 · 64/87 | 0/88 · 0/87 | 0 · 0 |
+| Attendants | Land 458/508 · 457/527 | 2/508 · 1/527 | 18 · 12 |
+| Greedyguts | Land 260/292 · 247/265 | 0/292 · 1/265 | 4 · 2 |
+| Teeming | Land 66/66 · 64/64 | 0/66 · 0/64 | 0 · 0 |
+| Owing | Land 71/88 · 71/81 | 0/88 · 0/81 | 0 · 0 |
+| Licensed | Land 56/69 · 62/71 | 0/69 · 0/71 | 1 · 2 |
+| Huntsman | Land 61/63 · 60/63 | 0/63 · 1/63 | 1 · 2 |
+| Mummers | Land 75/92 · 73/94 | 0/92 · 0/94 | 6 · 3 |
+| Oathless | Land 74/79 · 72/74 | 0/79 · 0/74 | 0 · 0 |
+| Forewarned | Land 47/50 · 51/53 | 0/50 · 0/53 | 0 · 0 |
+| Bailiffs | Land 47/49 · 48/54 | 0/49 · 0/54 | 2 · 5 |
+
+Eight parties change the order or target at least once, three change an end type. The neutral also preserves base armour, calls and healing, so it tests the extra line condition, not the whole feel of the encounter. The finding is still poor. Most parties require a carry to touch the line, and the searching player largely lands in one hand. Flag this instead of giving them hidden acts. T4 should first check the hands where the line-only intent did nothing in both arms, then make the weak wants change a **land target or the last trick of a planned ride**. Foe-HP changes alone would not prove that different rule. This draft keeps the rules above and leaves that tuning open.
+
+### The three readings of each scaler
+
+Each height is added raw damage at the landing per landed copy, before the line's own multiplier. Print the mean and peak. Same 704 fights each reading and each pool. Alone is one reader in the starter, with is the same reader plus the named partners, random is one reader plus the same number of unrelated random draws. Whole-run arms draft toward their route from the normal starter. The card specific score weighs partner families, and Quick and Held downweight unrelated spin. They can find any of the ordinary growth.
+
+| Route | Alone dev / confirm | Partners dev / confirm | Random dev / confirm | Runs won dev / confirm, out of 16 each |
+|---|---:|---:|---:|---:|
+| Quick · Roll Away | 0 / 0 | 5.46 / 5.31, peak 15 | 0.82 / 0.76, peak 15 | 16 / 16, all without 720 |
+| Held · Hang On | 0 / 0 | 2.61 / 2.09, peak 34 | 0.11 / 0.23, peak 17 | 14 / 14, all without 720 |
+| Spin · Late Flip | 0 / 0 | 6.96 / 7.74, peak 16 | 1.78 / 2.11, peak 12 | 16 / 16 |
+
+A random Quick deck can reach the first join. The planted Quick partners still fail to get a second join within this population. Its named scaler pays more often than random and reaches no higher peak. Held reaches two catches with partners and only one among the filler, but both acts show how rarely a matching drawn reader scores. Route wins put to rest the claim that the 720 is mandatory in this fixture; they do not prove those run wins are all attributable to firing the scalers. Body damage and growth supply other wins. Read both findings.
+
+### Waiting and soft locks
+
+Each arm is the 44 by 16 case grid in each pool. The fast arm chooses a finish whenever the beam prices one. The slow one prioritises guard and deliberately holds a riding line up to five carries before starting over. That is a probe policy choice. Search finishing wins 704 / 704, loses about 10.51 / 10.48 skin and takes 3.03 / 3.02 turns a fight. Slow wins 633 / 627, loses 60.20 / 61.22 skin and takes 13.68 / 13.72 turns. The toll for stalling and the pressure on the carried line make it costlier. A win of a specific waiting fight still pays the same reward.
+
+Search finishing reached zero three-exchange recurrences in either pool. Slow reached 213 / 201 recurrence fights, all ended, and greedy reached 0 / 2, both ended. Random reached 12 / 9, all ended. The denial plant ended 704 / 704 in each pool and won none, taking 7.61 turns on average. There were no censored fights in those grids. Push has a guaranteed permanent answer in the rules; the plant measures that such fights reach a result even in a disastrous position. The T5 census's Pay Wagon with repeated Trooper replacement and zero starter wins remains a built-game finding. A throwaway grid is no engine verification. [T5 checks by name, `fights.every-fight-ends`, `players.wins-through`, `content.counts-explained`, `content.pool-seen-census`](../../../../yard/harness/targets.ts)
+
+### What this population omits
+
+The simulator fixes one route rather than drawing the whole branching graph. It prices the next hand approximately, values Scout without peeking and reruns after its real draw. It plays case-room replacements, spot tests, the staged gifts, all three bosses and the timing of debts. Options such as the full can stock, immediate card reward panel, tip branch and hot-rose observations are text specifications. The final pool plans listed in §10 are allocations, not the limited prototype's pool census. None of these readings uses built T4 code, and no target's stabilised number was copied into the fixture.
+
+## 21. Every proper name checked
+
+The allowed names on the stage are Scuff, Wheels, Velvet, Nibs, Sergeant Tolley, Colonel Grimshaw, the Cook, Lord Alabaster, Holy Ground, No Man's Land and the Deep End. Party and spot names are the story's. Trick names use ordinary skating vocabulary; the board parts follow the board parts and place materials. Copy comparisons above name their references for the reader. Names check, from the working root:
+
+```
+PYTHONDONTWRITEBYTECODE=1 python3 yard/tools/research/belongs.py check --dir docs/yard/only-skating/research docs/yard/only-skating/mechanic/draft-codex.md
+```
+
+It exited 0 with no output. The references sections contain the named comparison works and the research question IDs; those sections are excluded by the check. The first pass flagged the names in ordinary prose and in the comparison tables. The prose now uses the roles and the comparisons are labelled as references.
 
 ## Decided in your seat
 
-| Chose | Alternative, evidence and how to overrule |
-|---|---|
-| Three contacts with local banks | A global chain would make defending a bank almost the same as assembling one. The local version changed orders against the neutral foe and paid real costs for losing a stance. Overrule by rerunning the same positional probe with pooled banks. |
-| A single touchdown, always-open apron, and no other win rule | A carried chain increases waiting risk and a distance race could be undone repeatedly. The apron and Wear satisfy the repeated-state tests even with no card play. Change the fallback only if the replacement proves progress through healing, empty hands and eaten ground. |
-| Conditional billing on bail or injury, then later start | The first clear-based reading produced no waivers. The revised window produced a release and retained an ending fail-safe. Compare the same offers across both rules before changing the trigger again. |
-| Fixed two plain stash finds plus independent wrapped gift | The story's alternate screen listed the gift as part of the exclusive choice. The synthesis supports an independent yes/no. The T7 wording fix can hold this reading or choose the other openly and retest the purchase choice. |
-| Rail-gated Fakie 360 | Three guaranteed spin cards cost a complete draw and yielded one 720 run in the first arm. Two cards can now do it with a specified approach. An alternate card mix can replace that approach if the measured result preserves rare first landings and prepared repeatability. |
-| Full Street circuit with one two-contact maker | The two-contact payout in the first build was small, while the intermediate three-card setup did not come together. The two-end move gives it an identifiable pair. Overrule with another reach maker that preserves genuine full-circuit setup and test filler again. |
-| Visible intents, three dynamic floor opponents | Hidden cues would need a separate guaranteed read action, and beyond three authored changing surfaces the K9 overlay multiplies art and client work. Re-read if the dynamic floor prototype is cheaper or the low-response foes need stronger distinct pressure. |
-| Reward-biased hard drafts and growing draw | A fully blind small pool exaggerates thin-deck starvation. This probe shows a prepared bonus while preserving misses. The final pack should compare plain offer generation and the same starter size, splitting fittings and Rest from draft growth. |
-| Scene-only crossing rows and all-Rest row 11 | A reward room at a story junction would add a decision where the spine only needs a scene. Overrule by putting the same scene at the row boundary of a valid through stop and checking every road still passes it and sees the final Rest. |
-| No clock and no finish dependency | L75 and the pending T1-session-clock and T6-finish-pick govern those lanes. A clock would need the owner's answer. All three candidate finishes can carry the same contact stamps. |
-| A single reserve body on the last boss only | Collecting at the victory screen would violate later-start billing. The reserve lets a bought gift be delivered and answerable before settlement. If a chassis hook can cleanly hold the final blow through collection with identical timing and forecast, use that instead of the reserve body. |
+| Choice | Alternative | Evidence | How to overrule |
+|---|---|---|---|
+| Put the draw at the wheels after their last act | Hide an enemy's next move or roll each hit in a range | T5 could solve a hidden cycle. The paired reveal preserves these attacks and lowers ride share and bails. The shown arm changes less sharply when no surface is used. | Read the shown, revealed and odds arms on the same cases, including players who handle visible conditionals. |
+| Leave a one-quarter scrape and add 6 per carry | Lose the entire line or grant a free ride | A rider faces a genuine loss but a scrape and a bought draw can both matter. Removing the draw still gives intentional bails, reported separately. | Change scrape and carry separately and measure accidental versus chosen bails and land-first pressure. |
+| Give a Manual a better chance and let Hold catch either thing | Put another reserve gauge on the fight | Existing pips answer both. The last trick is visible and changes the check without building a second meter. Grip, Marble and Ridden still read thin. | Test one reshaped use for a weak reader at a time against the printed payoff grid. |
+| Retain the 720 whole | Raise the early waiver bar | Both measured non-spin routes win. The early winner cohort still has cheap late fights and the dead-gift control costs skin. | Read an explicitly smaller freed gift against the same pre-waiver decks; keep the owner's 720 for the waiver. |
+| Keep many optional gifts and a toll in skin | Continue Winded or make the gift unasked | Refusals are frequent and outside bosses bills actually arrive after bails. Unasked wins less and all loses most often. | Reprice a single weak gift and rerun the paired take arms and receipt/collector cost. |
+| Make the emergency attack public and innate | Give every deck a card that a Wright could seize or a cycle could bury | Stackable healing, temporary theft and summons all have a permanent HP answer; the planted denial ends every time. | If a chassis verb can reduce a producer's permanent footing without a generated action, prove the same rescue cases before replacing Push. |
+| Use 16 seed starts per pool and all 44 cases | Put the draft on shared harness workers | A standalone single-thread fixture can carry each control to completion and exposes the win ceiling and weak party data. | Repeat the same populations at T4 with real route choices and stronger difficulty separation, leaving outcomes visible. |
 
 ## Done
 
-The defined turn, fifteen party threats and 23 cases, story-shaped run and risk module, worked fight, growth routes, plan statements and same-seed simulation are written. No game implementation or harness change. The late notes were read at opening and before completion.
-
-| Row | Taken or not mine |
+| Row | How this draft takes it |
 |---|---|
-| LN257 | Not mine. T0 started the sixth game. |
-| LN258 | Taken. Every fight is a grim-future skate session. |
-| LN259 | Taken. Levy want the bag for pay, and take coin. |
-| LN260 | Taken. Greedyguts bite, grab and mend. |
-| LN261 | Taken. The lord and Attendants take actual ground and marks. |
-| LN262 | Taken. Optional power first, priced Skin later. |
-| LN263 | Taken. A clean big landing waives a debt. |
-| LN264 | Taken. Exact quoted line and exact 720 first, one debt and ending fact. |
-| LN265 | Not mine. Owner's verdict does not set a mechanic rule. |
-| LN266 | Taken. Original story parts, no setting-specific derivatives. |
-| LN267 | Not mine. The style finish remains for its lane. |
-| LN268 | Taken. The game holdings contain no rights notice. |
-| LN269 | Taken. Fifteen roles legible in wants and silhouettes. |
-| LN270 | Taken. Lord Alabaster and his skate grounds. |
-| LN271 | Not mine. Style candidate and owner's finish choice. |
-| LN272 | Not mine. The rejected style-copy request concerns visuals; content uses the story's own designs. |
-| LN273 | Taken. Fifteen distinct threats, tested for different decisions. |
-| LN274 | Taken. Exact roles under the game's names. |
-| LN281 | Taken for the layout. The Unbending are visible on the intro wall and use the packet's own silhouette. The picture belongs to art. |
-| LN282 | Taken for the stash reading and Cook placeholder. T7 owns the source line, name and identifier fixes. |
-| LN283 | Not mine. A4 fixes the broken board at home and duplicate pool entry. This uses continuous board state and the given boss floor. |
-| LN314 | Not mine. T7 waits for the owner's finish and dark-ground correction before painting. |
-| LN315 | Taken. Player check first and same-seed five readings, with limitations above. |
+| LN257 | Not mine. T0 gave the game its place in the yard. |
+| LN258 | Taken. The rule the player repeats is a skating line in a grim future. |
+| LN259 | Taken. The Levy's coin is pay; the Pay Wagon turns it into a threat. |
+| LN260 | Taken. The Greedyguts grab and bite to eat her. |
+| LN261 | Taken. The exhibits and pool are Lord Alabaster's ground. |
+| LN262 | Taken. Power now, bill at a later start unless waived. |
+| LN263 | Taken. A landed 720 releases one debt. |
+| LN264 | Taken. Four half turns and the exact lower-case line, dated in §5. |
+| LN265 | Not mine. The owner's position stays in BRIEF. |
+| LN266 | Taken. The game uses its own names, designs, art, words and look. |
+| LN267 | Not mine. T6 owns the cinematic finish choice. |
+| LN268 | Not mine. The story has no copyright notice for its characters. |
+| LN269 | Taken. Recognisable tropes use the story's own figures and wants. |
+| LN270 | Taken. Lord Alabaster and his ground keep their own name and design. |
+| LN271 | Not mine. T6 owns the zine era's finish candidate. |
+| LN272 | Not mine. The chosen art precedes the mechanic and carries its original picture language. |
+| LN273 | Taken. Fifteen named fighting parties; §7 takes each want into a move. |
+| LN274 | Taken. §15 checks roles and shared genre verbs against the source works. |
+| LN281 | Not mine. The Unbending stay in the cases and appear on the story's picture spine at T6. |
+| LN282 | Taken where it reaches mechanics. The home stash is two parts and one independent wrapped gift; name the Cook as directed. T7 owns the rest. |
+| LN283 | Not mine. A4 owns the seam and board scenes; parts and cracks survive the board beat. |
+| LN314 | Not mine. Finish and T7 screen work stay with those stages. |
+| LN315 | Taken. Five readings after the player check on both seed pools and all cases. |
+| LN316 | Taken. Played actor and neutral tables, two-gift offers, Owe It, spot checks, collector and early cruise controls; cans and uncapped shown growth have rules. |
+| LN317 | Taken. An offer accepts any subset. |
+| LN318 | Taken as a dated unasked experimental arm, dropped on the measured choice. |
+| LN319 | Taken. The power tested is sometimes refused. Upside alone comes through route choices or harder fights. |
+| LN320 | Taken. One, multiple and unasked arms, with prices and later fights on the same roads. |
+| LN321 | Taken. The judged offer stays leaveable. |
+| LN322 | Taken. Refusals by act and explicit cost rule. |
+| LN323 | Taken. The search prices each deal against a no-gift next-case control and future health. |
+| LN326 | Taken. `hub.leave` and `hub.worth` support refusal instead of a forced first item. |
+| LN324 | Taken. Take-all wins 6 of 16 versus 16 in either other main arm, in both pools. |
+| LN325 | Taken. Mostly-upside things have a choice or a hard fight. |
+| LN327 | Taken. Each of the four growth systems names where its upside is earned. |
+| LN329 | Not mine. The stage is beat-driven with fallback; §11 names the additional poses. |
+| LN331 | Not mine. T7 owns the real scene and pose JSON; this draft preserves figure IDs and the pose order. |
+| LN343 | Not mine. No renderer, scene layout or beat JSON changed. |
+| LN344 | Taken. Speed and part Energy go through `hooks.afterDraw`. |
+| LN345 | Taken. Price by act and room tier, plus a paired one-fight rollout. |
+| LN346 | Taken. Bearings give the second spin trick its turn; the prototype plays that rule. |
+| LN347 | Taken. Quick and Held win without a 720 here; 720 keeps its jump. |
+| LN348 | Taken in part. Take-all loses clearly; judging still ties refuse-all in wins. |
+| LN349 | Taken. On the larger round-one faces with a fixed 720 and enlarged collectors, judge/all/never and dead-freed arms are in §20. |
+| LN350 | Taken. Ride and bail measured for each act with exact attack and revealed-footing controls. |
+| LN351 | Taken in part. Nerve no longer dominates the offers; Grip and several ride gifts are thin. |
+| LN352 | Taken in part. Every party has its own stated rule and a matched row; most fail to change the measured end. |
+| LN353 | Taken. Remove Breath; spend or read caught pips through three cards without a new gauge. |
+| LN358 | Not mine beyond the requested names check. T7 uses the later tooling as directed. |
+| LN361 | Taken. Party and spot are map marks; coin theft changes the cannon. |
+| LN369 | Not mine. The renderer and 2D fallback are T7's work. |
+| LN372 | Not mine. Preserve the plain slice and name the new beats for the visual handoff. |
+| LN373 | Taken. The chooser refuses between 50% and 65% of offers by act in the two samples and every run takes at least one gift. |
 
 ## Open
 
-1. **The power needs a win-sensitive sample.** Both paired arms win 12/12, the offered arm pays higher net Skin and only one release lands. The event contract and four-step feat are ready to build. The tariff, delivery and repeatability need a pack with enough pressure to expose the bargain's downside and comeback.
-2. **Street needs more practical access and Rail needs clearer separation.** Street's full team landed just 7 spikes in 276 fights after the Wallride fix. Rail reaches its partner ceiling among fillers. Test narrower Wax recipes and more varied Street access without paying for starter or last-card play. The final pool has a budget and examples, rather than eighty implemented cards.
-3. **Several party rules barely change the pilot.** Wanted changes none of its sampled opening decisions against the neutral control. Sisters, Licensed, Huntsman and Oathless can ask harder tactical questions without adding more ground modes. Some hard cases need another threat beyond higher HP and the same identity.
-4. **The core and client still need their A2/T4 proofs.** Verify risk's lethal waiver handoff, overlapping bills, map visit offers, scry across two windows and the always-legal apron. There are no actual module or core changes in this draft. Resolve existing map, tip and ending asks and the new T4 asks when the pack makes them concrete.
-5. **The map probe samples the story.** Fixed cases, repeated drills, services and paired offers preserve the cross-act reading but do not implement every entered follow-up, named spot payoff, status or in-fight offer. T2's Act 2 tip row needs a reachable authored hard lead. T7 still needs the finish and measured dark-ground repair before painting.
+1. **Player margin and cruise.** The starter drafter and Spin win all the small run sample. Searching also ties greedy. Landings in the late acts are frequent and cheap, with and without a freed gift. Test the fully dealt map and tighter resource curves before certifying an act balance. Quick and Held wins still need ablation to attribute them to the reader.
+2. **The party ends remain too alike.** Only three of fifteen party groups changed a land/ride/pass choice at all on the matched state, each rarely. The pressure tests have different visible answers on paper. Several never enter the beam's serious candidates.
+3. **Ride finish usage is still thin.** The hidden check increases bails and rides without making Ridden's positive landing frequent. Slate and Wire show use. Everybody Falls, Marble, Stalefish and Grip seldom pay in the ordinary sample. The payoff grids make that weakness visible even with favourable inventory.
+4. **Weighed versus no power.** Take-all loses, unasked loses more than judging, and Nerve's share is lower. Judgement adds skin on these seeds and has no edge in wins. The larger round-one arm also ties never under judgement, and raises Nerve's share. The penalty and benefit separation still needs a reading at real difficulty.
+5. **Implementation and population parity.** The new phase forecast, deferred boss start, always-available Push and immediate spot and map tip have contracts only. The prototype has no full shop, branching map, in-fight can stock, art or pool-census verification. The Pay Wagon and seized-trick shape need a real-engine planted play.
