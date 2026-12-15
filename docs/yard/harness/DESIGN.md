@@ -1044,7 +1044,8 @@ only when they undo nothing: no stage after the target has run besides the
 asking stage and the stages it needs (`undoneBy`). Otherwise the step back is
 carried: a late note at the first stage after the game's next stop that owns
 that kind of work (a change to the mechanic: the first Act 1 stage that
-changes rules), an ask on the next stop page with the one command that sends
+changes rules, or after the last of those the first later stage in the
+target's lane), an ask on the next stop page with the one command that sends
 the game back, and the stage's row on STATUS.md names it as open
 (`run/carry.ts`). The stage's gate is read as if it had not asked. The
 owner's send-back over it closes it. A step back the runner took can be taken
@@ -1067,8 +1068,10 @@ that do not hold, with no premise attack and no fresh drafts; at that round's
 gate everything still failing that does not hold is carried, a late note at
 the first later stage whose gate reads the check (a measured gate's bands and
 advisories to its tuning stage, below), named on the stage's row and the stop
-page as open, and the stage passes. Only a failure that holds opens a second
-fix round, and only such a failure reaches fresh drafts, a premise attack or a
+page as open, and the stage passes; while a failure that holds keeps it in
+rounds, what does not hold is carried at that gate all the same, once, and
+the rounds are the holding failure's alone. Only a failure that holds opens a
+second fix round, and only such a failure reaches fresh drafts, a premise attack or a
 step back. The session's judgment of a gate with no check names gate words, no
 holding check, so it is read the same way. A tuning stage keeps its tuning
 loop for its bands, and carries such a gate at its end.
@@ -1237,6 +1240,9 @@ type Check = {
   rows: readonly RowId[];        // the ledger rows it holds
   level: "data" | "engine" | "lab" | "reference" | "reader";
   cls: "gate" | "band" | "advisory";   // advisory: a census, a list and nothing else
+  holds:                         // whether its failure holds a stage (LN385), and under which clause of it
+    | { stage: true; for: "loop" | "fight-ends" | "way-on" | "run-ends" | "screen-loads" | "control" | "secret" | "maker" | "licence" | "pin"; why: string; only?: readonly string[] }
+    | { stage: false; why: string };   // only: the fault codes that hold, for a check that reads more than one thing
   stages: readonly StageId[];
   on?: { player: Rung; difficulty: "hard" | "regular"; acts: readonly [number, number] };
   target?: TargetId;             // its band, in targets.ts; never a literal here
