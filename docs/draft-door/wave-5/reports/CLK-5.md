@@ -1,6 +1,6 @@
 # CLK-5 report: MIRTH as data on the Clankers core, so the swarm deck plays as printed
 
-Branch `hd-w5/CLK-5`, base `876b2401914e0e6478f44cd9dac55ba9a194e253`. That commit adds only wave 5's briefs to `ce560a848`, so its code is the brief's base. Brief: `docs/draft-door/wave-5/CLK-5.md`. `$S` below is the unit's scratch folder, `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w5/CLK-5`. Every scratch script named here is in it, with its output beside it.
+Branch `hd-w5/CLK-5`, base `876b2401914e0e6478f44cd9dac55ba9a194e253`. That commit adds only wave 5's briefs to `ce560a848`, so its code is the brief's base. Brief: `docs/draft-door/wave-5/CLK-5.md`. `$S` below is the unit's scratch folder, `<scratch>/hd/w5/CLK-5`. Every scratch script named here is in it, with its output beside it.
 
 ## What a caller sees now
 
