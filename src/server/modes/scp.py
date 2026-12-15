@@ -147,6 +147,19 @@ def _legal(game, viewer_id: Optional[str]) -> list[dict]:
              "request": to_request(a)} for a in A.legal_actions(game, viewer_id)]
 
 
+def _run_view(state) -> Optional[dict]:
+    """The run in progress, or None: its target as a request writes it, the id of the layer it is at
+    (None past the last), and the stop it waits at. The target and the layer's slot are public; the
+    layer's identity reaches a viewer only as the board's own redaction gives it."""
+    runner = scp._runner_of_run(state)
+    if runner is None:
+        return None
+    run = state.scp_state[runner]["run"]
+    layers, at = run["layers"], run["at"]
+    return {"target": [str(part) for part in run["target"]],
+            "layer": layers[at] if at < len(layers) else None, "pending": run["pending"]}
+
+
 # ─── Decisions the server answers ──────────────────────────────────────────
 def _answer(game, bot: "SCPAIAdapter", d: SCPDecision) -> SCPAction:
     """The action ``bot`` takes at a decision that is not a ``main`` one."""
@@ -535,6 +548,10 @@ class SCPModeAdapter(ModeAdapter):
         'heat' stays public). Hands reveal only the viewer's own cards; the opponent exposes a
         count. The Insurgency rig is public (breakers install face-up); Foundation assets install
         face-down, so they're redacted to the opponent.
+
+        The generic ``battlefield`` and ``graveyard`` lists go out empty: the generic battlefield
+        names face-down cards, no SCP client file reads either, and together they were most of a
+        late state's bytes. ``get_client_state`` lays these fields over its own.
         """
         fid = scp.foundation_id(game_state)
         iid = scp.insurgency_id(game_state)
@@ -544,6 +561,8 @@ class SCPModeAdapter(ModeAdapter):
         eff_viewer = viewer_id or fid
         board = scp.public_board(game_state, eff_viewer)
         active = getattr(game_state, "active_player", None)
+        zone = game_state.zones.get("battlefield")
+        battlefield = list(zone.objects) if zone else []
 
         def _card_dto(obj_id: str, reveal: bool) -> dict:
             obj = game_state.objects.get(obj_id)
@@ -574,18 +593,43 @@ class SCPModeAdapter(ModeAdapter):
                            boost=int(getattr(cd, "scp_boost", 1) or 1))
             return dto
 
+        def _layer_detail(layer: dict) -> None:
+            # A layer this viewer may see (its own, or rezzed) carries what its face shows; a hidden
+            # one keeps only id, name, rezzed and hidden.
+            if layer["hidden"]:
+                return
+            obj = game_state.objects[layer["id"]]
+            cd = obj.card_def
+            layer.update(ltype=getattr(cd, "scp_ltype", None), strength=scp._effective_strength(game_state, obj),
+                         rez=int(getattr(cd, "scp_rez", 0) or 0), text=cd.text or "")
+
         def _seat(pid):
             if pid is None:
                 return None
             rec = dict(board["players"].get(pid, {}))  # faction, credits, ap, counters, cells (redacted)
-            # A cell anomaly this viewer may see carries its threshold, so the board can show
+            # A cell anomaly this viewer may see carries its threshold and Value, so the board can show
             # heat 2/4 and offer Contain only at threshold. One hidden from it gets no key: fog holds.
             for cell in rec.get("cells", []):
                 anomaly = cell.get("anomaly")
                 if anomaly and not anomaly["hidden"]:
                     cd = game_state.objects[anomaly["id"]].card_def
-                    anomaly["threshold"] = int(getattr(cd, "scp_threshold", 0) or 0)
+                    anomaly.update(threshold=int(getattr(cd, "scp_threshold", 0) or 0),
+                                   value=int(getattr(cd, "scp_value", 0) or 0),
+                                   trap=bool(getattr(cd, "scp_trap", False)), text=cd.text or "")
+                for layer in cell["layers"]:
+                    _layer_detail(layer)
+            for stack in rec.get("centrals", {}).values():
+                for layer in stack:
+                    _layer_detail(layer)
             r = scp.ensure_scp_state(game_state, pid)
+            rec["hand_limit"] = scp.hand_limit(game_state, pid)
+            # The score area: the anomalies this seat contained, face-up since `contain`, with Value.
+            rec["contained"] = [
+                {"id": oid, "name": obj.name, "value": int(getattr(obj.card_def, "scp_value", 0) or 0)}
+                for oid in battlefield
+                if (obj := game_state.objects.get(oid)) is not None and obj.owner == pid
+                and getattr(obj.state, "scp_status", None) == "contained"
+            ]
             is_me = (pid == eff_viewer)
             hand = scp.hand_ids(game_state, pid)
             rec["hand"] = [_card_dto(h, reveal=True) for h in hand] if is_me else None
@@ -621,9 +665,10 @@ class SCPModeAdapter(ModeAdapter):
                 # collapse; mirrors the engine's check_scp_win so the client shows the real reason.
                 reason = "foundation_collapse"
 
-        return {"scp": {
+        return {"battlefield": [], "graveyard": {}, "scp": {
             "foundation_id": fid, "insurgency_id": iid,
             "legal": _legal(session.game, viewer_id),
+            "run": _run_view(game_state),
             "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
             "active_player": active,
             "your_turn": bool(viewer_id is not None and viewer_id == active),
