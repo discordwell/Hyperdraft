@@ -28,6 +28,7 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { renderIntro } from "@yard/protocol";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -223,6 +224,9 @@ function cmdNew(a: Args, p: Played): void {
   const game = gameOf(p, meta);
   out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
   out("");
+  // The run opens on the pack's introduction, as the text game's and the shell's do, so a seat never meets the story cold.
+  const intro = renderIntro(game.content.intro);
+  if (intro !== null) out(`${intro}\n`);
   printScreen(game, a.dir, state, 0, false, p.forecast !== null);
 }
 

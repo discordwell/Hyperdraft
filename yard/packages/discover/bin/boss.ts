@@ -1,4 +1,5 @@
 // pnpm discover:boss --game <id>|<module>#<export> [--regular] [--runs N] [--shuffles N] [--workers N] [--out FILE] [--summary FILE]
+//                    [--cache DIR] [--no-cache] [--progress FILE]
 //
 // What each boss and elite does on its turns (ledger LN74; src/boss.ts): the boards the strongest player's whole runs
 // met each boss and elite on (confirm seeds) and those people's recorded runs met, each played again on a few shuffles
@@ -15,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import type { Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import type { Overrides } from "@yard/sim";
-import { Pool, gameRefOf, loadGame, measureOn } from "../src/index.ts";
+import { DiskCache, Pool, contentParts, gameRefOf, loadGame, measureOn, wholeMaking, wholeWasOf } from "../src/index.ts";
 import { progressPath } from "@yard/sim";
 import type { BossMeasured } from "../src/boss.ts";
 import { BOSS_READING, harvestBoss, judgeBoss, measureBoss, renderBoss } from "../src/boss.ts";
@@ -56,14 +57,25 @@ const recorded = isId ? await (async () => {
 })() : { boards: [], people: [] };
 // The player's whole runs, on this thread under one slot of the worker lock, before the pool takes its slots.
 const harvested = await withSlots(1, () => harvestBoss({ ref, spec: strongest!.spec, difficulty, overrides, runs }), { what: "boss harvest" });
-const pool = new Pool(workers, null, "", { file: progressPath(flag("--progress"), out), tool: "discover:boss", game: isId ? gameArg : ref.export });
+// Its boards' reads are kept in the cache folder (default beside FILE), so a measure stopped, or brought back from
+// another machine, plays only what it lacks; the harvest above is played again whole.
+const gameDir = isId ? join(YARD, "games", gameArg) : null;
+const cache = argv.includes("--no-cache") ? null : new DiskCache(flag("--cache") ?? join(dirname(out), "boss-cache"));
+const pool = new Pool(workers, cache, `boss|${contentHash(game.content)}|${engineHash(YARD, gameDir)}|${playerHash(YARD, gameDir)}`, { file: progressPath(flag("--progress"), out), tool: "discover:boss", game: isId ? gameArg : ref.export });
+const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
+const was = wholeWasOf(out, "discover:boss", gameName);
 const read = await measureOn(pool, measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, pool, recorded: recorded.boards, people: recorded.people, harvested }));
 await pool.close();
 console.log(`boss: ${read.fights} fights read`);
+// Changed only (harness unit HZ-b; src/standing.ts): the boards it reads are where whole runs that draft from every card
+// met each boss, so it is kept whole only while nothing changed (its chunks read from the cache), else made again whole.
+const parts = contentParts(game);
+const making = wholeMaking("boss", "fight", read.cases.map((c) => c.case), argv.includes("--full") ? "full" : "changed", was, { parts, engine: engineHash(YARD, gameDir), players: playerHash(YARD, gameDir) });
+for (const l of making.lines) console.log(l);
 const result: BossMeasured = {
   tool: "discover:boss",
   reading: BOSS_READING,
-  game: isId ? gameArg : `${ref.module}#${ref.export}`,
+  game: gameName,
   contentHash: contentHash(game.content),
   engineHash: engineHash(YARD, isId ? join(YARD, "games", gameArg) : null),
   playerHash: playerHash(YARD, isId ? join(YARD, "games", gameArg) : null),
@@ -76,11 +88,11 @@ const result: BossMeasured = {
   spent: { fights: read.fights, threadHours: Math.round(((performance.now() - t0) / 3_600_000) * workers * 1000) / 1000 },
 };
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(result)}\n`);
+writeFileSync(out, `${JSON.stringify({ ...result, print: parts.print, making, at: new Date().toISOString() })}\n`);
 const line = bossLine();
 const reads = judgeBoss(result, line);
 writeFileSync(out.replace(/\.json$/, ".md"), renderBoss(result, reads, line));
 const summary = flag("--summary");
-if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:boss", file: out, idle: reads.filter((r) => r.fails).map((r) => r.case), unread: result.unread })}\n`);
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:boss", file: out, idle: reads.filter((r) => r.fails).map((r) => r.case), unread: result.unread, making })}\n`);
 console.log(`boss: wrote ${out} and its .md; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 process.exit(0);

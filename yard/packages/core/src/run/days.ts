@@ -246,7 +246,11 @@ export function boardActions(game: Game, state: GameState): Action[] {
   const out: Action[] = choosing !== null ? choosing.map((what): Action => ({ t: "offDuty", what })) : onMap(game) ? travelActions(game, state) : dayActions(game, state);
   // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's, on every board day, a forced one
   // included (T5 r1 finding F2: the forge was listed and refused on the day a lead had to be followed): none ends the day.
-  for (const h of hubOffers(game, run)) out.push(h.action);
+  // An act the game gives (`HubOffer.forced`) is taken before anything else: while one is listed it is all the board offers.
+  const hubs = hubOffers(game, run);
+  const given = hubs.filter((h) => h.offer.forced === true);
+  if (given.length > 0) return given.map((h) => h.action);
+  for (const h of hubs) out.push(h.action);
   return out;
 }
 
@@ -282,7 +286,7 @@ export function boardAction(sim: Sim, action: Action): void {
       return followLead(sim, action.lead, action.route);
     case "offDuty":
       if (action.what === "rest") return rest(sim);
-      if (action.what === "study") return openStudy(sim);
+      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null);
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);

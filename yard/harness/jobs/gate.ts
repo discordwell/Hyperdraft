@@ -6,22 +6,22 @@
 // reads its measure as the tree's own and makes nothing. The chunks are T5's job's own (T5.job.ts), so a gate and T5's
 // job write the same files where the checks read them.
 //
-//   node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> -- <check id>...
+//   node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <check id>...
 // prints the job spec (harness/cmd/job.ts JobSpec, plain JSON) for the measures those checks read, or `null` when they
 // read none. Run in the lane's yard/, so the game's own manifest and ladder name the measuring player.
 
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { LIMITS } from "../targets.ts";
-import { causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
+import { type ToolChunk, causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
 import { measuringRung } from "./ladder.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "census" | "growth" | "boss" | "fight-ends";
+export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "census" | "pool-seen" | "growth" | "boss" | "fight-ends";
 
 /** The order the measures run in: the player's reading first, then the census before the growth measure that reads it
  * (ask T5-growth-table: the growth table read the census of the old content at a gate). */
-export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "census", "growth", "boss", "fight-ends"];
+export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "census", "pool-seen", "growth", "boss", "fight-ends"];
 
 /**
  * The measures each gate check reads, and makes in line when they are not the tree's: read from the checks' own calls
@@ -35,6 +35,12 @@ export const GATE_MEASURES: Readonly<Record<string, readonly MeasureId[]>> = {
   "balance.growth-pays": ["player-cause", "census", "growth"],
   "content.boss-threatens": ["player-cause", "boss"],
   "fights.every-fight-ends": ["fight-ends"],
+  "balance.pool-seen": ["pool-seen"],
+  "content.pool-seen-census": ["pool-seen"],
+  "balance.no-cruise": ["player-cause", "census"],
+  // Builder B's offer arms of the census (HY, LN323 and LN324): the census's player taking every offer and leaving each.
+  "content.players-weigh-an-offer-census": ["census"],
+  "balance.taking-everything-loses": ["census"],
 };
 
 /** The measures a gate of these checks reads, in the order they run. */
@@ -43,10 +49,14 @@ export function measuresFor(checks: readonly string[]): readonly MeasureId[] {
   return MEASURE_ORDER.filter((m) => wanted.has(m));
 }
 
-type Chunk = { readonly id: string; readonly cmd: readonly string[] };
+type Chunk = ToolChunk;
 
-/** The job spec that makes `measures` for `game` where its gate reads them (`runs`), or null when there are none. */
-export function gateJobSpec(game: string, runs: string, stage: string, measures: readonly MeasureId[]): Record<string, unknown> | null {
+/**
+ * The job spec that makes `measures` for `game` where its gate reads them (`runs`), or null when there are none.
+ * `full`: the stage's first full measure (LN377), so every measure is asked `--full`; without it each measure keeps the
+ * readings whose content is unchanged and makes the rest (LN378, the measures' default).
+ */
+export function gateJobSpec(game: string, runs: string, stage: string, measures: readonly MeasureId[], full = false): Record<string, unknown> | null {
   if (measures.length === 0) return null;
   const m = readManifest(game);
   const flags = measuringRung(m)?.flags ?? null;
@@ -57,18 +67,19 @@ export function gateJobSpec(game: string, runs: string, stage: string, measures:
     "strength-tiers": () => tiersChunk(game, runs),
     "player-cause": () => (flags === null ? null : causeChunk(game, runs, flags)),
     census: () => lab.get("census") ?? null,
+    "pool-seen": () => lab.get("pool-seen") ?? null,
     growth: () => lab.get("growth") ?? null,
     boss: () => lab.get("boss") ?? null,
     "fight-ends": () => (flags === null ? null : endsChunk(game, runs, flags, yard)),
   };
   const chunks = measures.flatMap((x) => {
     const c = made[x]();
-    return c === null ? [] : [c];
+    return c === null ? [] : [full && c.full === true ? { ...c, cmd: [...c.cmd, "--full"] } : c];
   });
   if (chunks.length === 0) return null;
   const workers = Math.max(1, Math.floor(LIMITS["slots.sim-workers"].value / 2));
   return {
-    what: `${stage}'s gate's measures: ${chunks.map((c) => c.id).join(", ")}`,
+    what: `${stage}'s gate's measures${full ? ", in full" : ", changed only"}: ${chunks.map((c) => c.id).join(", ")}`,
     fixed: chunks.length,
     of: "the measures the gate's checks read",
     arms: 1,
@@ -106,13 +117,14 @@ async function main(argv: readonly string[]): Promise<number> {
   const stage = at("--stage");
   const dash = argv.indexOf("--");
   if (game === undefined || runs === undefined || stage === undefined || dash < 0) {
-    console.error("usage: node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> -- <check id>...");
+    console.error("usage: node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <check id>...");
     return 2;
   }
-  const spec = gateJobSpec(game, runs, stage, measuresFor(argv.slice(dash + 1)));
+  // `--full` (before the `--`): the stage's first full measure (advance.ts `measuresFirst`, run/measured.ts asking).
+  const before = argv.slice(0, dash);
+  const spec = gateJobSpec(game, runs, stage, measuresFor(argv.slice(dash + 1)), before.includes("--full"));
   // `--stamp` (before the `--`): the spec with the name of what its measures rest on, for the job's key (advance.ts
   // `measuresFirst`). A game that does not load gives the spec alone, and the job is keyed by the lane's head.
-  const before = argv.slice(0, dash);
   if (spec !== null && before.includes("--stamp")) {
     try {
       console.log(JSON.stringify({ stamp: await measuresStamp(game, resolve(import.meta.dirname, "..", ".."), (spec["chunks"] as readonly Chunk[]).map((c) => c.cmd)), spec }));

@@ -13,14 +13,15 @@
 // - **Its pay drawn**: the way's words hold one of the words of what the harder way pays beyond a plain one
 //   (packages/sim/src/fight-pay.ts `payWords`: its spendable gold, a named thing it gives, the game's word for a power
 //   where it gives a take). A harder way that pays nothing more has nothing to draw, and fails.
-// - **One way is one choice** (docs/yard/harness/WORDS.md rule 8): a shell page that offers a single way on and nothing
-//   else legal is a page with one choice. The first game's own client lists nothing legal on its pages, so it is not read
-//   for this.
+// - **One way is one choice** (docs/yard/harness/WORDS.md rule 8; B5.21, narrowed by LN379 on 2026-12-14): a shell
+//   page that draws a single way on and nothing else legal as if it were a choice is a page with one choice. A day or a
+//   stretch of a map with one way on is fine ("One way on is fine. Look at the Slay the Spire maps"): a map's one stop
+//   ahead, drawn on the map the page declares, is the map's lock-in, not one choice. The first game's own client lists
+//   nothing legal on its pages, so it is not read for this.
 //
 // What the content and the core decide is held before T7 (ask delve T7-pay-order), and a fault here names that check
-// where the content is the cause: a harder fight that pays nothing more (`fights.harder-pays`, from T5), a day of the
-// run's own board with one way (`content.board-ways`, from T4), a harder fight the board never offers beside a plain one
-// (the same).
+// where the content is the cause: a harder fight that pays nothing more (`fights.harder-pays`, from T5), a harder fight
+// the board never offers beside a plain one (`content.board-ways`, from T4).
 //
 // A harder way is read on a page that offers it beside a plain one. A game whose content has a harder fight and whose
 // recorded pages never offer one that way has not shown it: that fails too.
@@ -41,6 +42,8 @@ import { screenOf } from "./screen.ts";
 import type { Pay } from "../../../packages/sim/src/fight-pay.ts";
 
 const ROW = "B5.24-harder-shown";
+/** The page with one choice (B5.21, narrowed by LN379). */
+const ONE_WAY_ROW = "B5.21-one-way-board";
 
 /**
  * A way on drawn on a page: its control, its lead (null to walk on, or for a stop of a map), the map's stop it goes to
@@ -158,9 +161,10 @@ function marked(game: Game, words: Set<string>, drawn: readonly Drawn[]): boolea
 
 const check: Check = {
   id: "screen.harder-way",
-  rows: [ROW],
+  rows: [ROW, ONE_WAY_ROW, "LN379"],
   level: "data",
   cls: "gate",
+  holds: { stage: false, why: "the harder way unmarked; the run goes on" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.harder-way-unmarked"],
   reads: ["facts"],
@@ -179,9 +183,6 @@ const check: Check = {
       return t?.kind === "case" ? pays.find((x) => x.case === t.case) : undefined;
     };
     const hasHarder = pays.some((p) => p.tier === "elite");
-    // A lead board that shows a day with one way is the content's while it leaves the rule that goes straight on unstated
-    // (core content.ts `oneWay`); a run on a map goes on by its own rule.
-    const oneWayIsContent = game.content.map === undefined && game.content.oneWay !== "on";
     const faults: Fault[] = [];
     let choicePages = 0;
     let harderShown = 0;
@@ -193,14 +194,17 @@ const check: Check = {
       // A shell page lists what is legal on it; the first game's own client does not, and its case file shows one lead's
       // follow beside the map's pins, so only a shell page is read for one way.
       const legal = "legal" in page.facts && Array.isArray(page.facts.legal) ? page.facts.legal.length : null;
-      if (ways.length === 1 && legal !== null && legal <= 1)
+      // One way on is fine (LN379): a map's one stop ahead is drawn on its map; a single way drawn alone as a choice is not.
+      if (ways.length === 1 && legal !== null && legal <= 1 && ways[0]!.stop === undefined)
         faults.push(
           pageFault(
             "screen.one-way",
             page,
-            `the page offers one way on (${ways[0]!.control.aria ?? ways[0]!.control.text}) and nothing else: a page with one choice${oneWayIsContent ? ", which the run's own board offers (the content's: content.board-ways, held at T4 and T5)" : ""}`,
-            ROW,
-            oneWayIsContent ? 'the content\'s: state oneWay: "on" (core content.ts) so the run goes straight on to the fight, as content.board-ways asks, or keep another way open that day' : "go straight on with no page, or offer another way",
+            `the page offers one way on (${ways[0]!.control.aria ?? ways[0]!.control.text}) and nothing else, drawn as if it were a choice: a page with one choice`,
+            ONE_WAY_ROW,
+            game.content.map === undefined && game.content.oneWay !== "on"
+              ? 'go straight on with no page: a lead board states oneWay: "on" (core content.ts), so the run goes on to the day\'s one fight'
+              : "go straight on with no page: one way on needs no choice",
           ),
         );
       const plain = ways.filter((w) => !w.harder);

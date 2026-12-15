@@ -11,9 +11,20 @@ import { contentHash } from "../../../packages/core/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import { madeRuns } from "../players/job-result.ts";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
+import { HARNESS_UNREAD, inlineMeasureBarred } from "../../run/verdict.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
-export type LabTool = "census" | "growth" | "boss";
+/**
+ * A measure a check found missing or stale inside `advance`, which makes none in line (harness unit HY, gap 1a: a census
+ * made there ran five hours on 2026-12-14, printing nothing, with no clean way to stop it). The gate's measures job made
+ * the gate's measures before its checks ran; one still missing is the job's, so the check reads nothing and holds its
+ * stage with no round (run/verdict.ts HARNESS_UNREAD). A check run by hand still makes what it lacks.
+ */
+export function notMadeInLine(what: string, path: string): Fault {
+  return { code: HARNESS_UNREAD, path, message: `nothing examined: the harness cannot read ${what}: its gate's measures job did not make it for this tree, and advance makes no measure in line`, row: null, fix: null };
+}
+
+export type LabTool = "census" | "growth" | "boss" | "pool-seen" | "cruise";
 
 /** What every such result carries for its stamp. */
 export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };
@@ -73,11 +84,11 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
   let r: T;
   try {
     r = JSON.parse(readFileSync(file, "utf8")) as T;
-    // The census and the growth measure keep each arm's runs packed as rows of numbers.
+    // The census and the growth measure keep each arm's runs packed as rows of numbers, each with its stamps.
     const arms = (r as { readonly arms?: unknown }).arms;
     if (Array.isArray(arms)) {
-      const { unpackArms } = await import("../../../packages/discover/src/census.ts");
-      r = { ...r, arms: unpackArms(arms) };
+      const { unpackStamped } = await import("../../../packages/discover/src/arm-standing.ts");
+      r = { ...r, arms: unpackStamped(arms) };
     }
   } catch (e) {
     fault(`content.no-${tool}`, `the ${tool} result does not parse: ${e instanceof Error ? e.message : String(e)}`, `run it again: ${cmd}`);
@@ -113,6 +124,7 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
 export async function readOrMake<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread?: (r: T) => readonly string[], stale?: (r: T) => string | null): Promise<LabRead<T>> {
   let r = await readLab<T>(game, ctx, tool, row, unread, stale);
   if (ctx.plant === null && r.result === null) {
+    if (inlineMeasureBarred()) return { ...r, faults: [...r.faults, notMadeInLine(`the ${tool} measure`, r.shown)] };
     makeLab(ctx, tool);
     r = await readLab<T>(game, ctx, tool, row, unread, stale);
   }
@@ -133,7 +145,19 @@ export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
 /** Where the reading of whether a measure's player is the cause (the sim's `PlayerCause`, builder A's) is kept. */
 export const playerCausePath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "player-cause.json");
 
-export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly reasons: readonly string[]; readonly arm: string; readonly shown: string; /** Read on other content than the game's. */ readonly stale?: true };
+export type Trust = {
+  readonly verdict: "trusted" | "player" | "blind";
+  readonly reasons: readonly string[];
+  readonly arm: string;
+  readonly shown: string;
+  /** Read on other content than the game's. */
+  readonly stale?: true;
+  /** Missing or stale inside `advance`, which makes no measure in line: the check reading it holds (trustFaults). */
+  readonly notMade?: true;
+};
+
+/** The fault a check adds for a player's reading it could not make inside `advance`, or none. */
+export const trustFaults = (t: Trust | null): Fault[] => (t?.notMade === true ? [notMadeInLine("the reading of whether the measuring player is the cause", t.shown)] : []);
 
 /**
  * Makes the reading of whether the census's strongest player is the cause, where the checks read it (`pnpm sim:cause`
@@ -205,6 +229,12 @@ export const causeArgv = (gameId: string, flags: readonly string[], workers: str
 export async function readOrMakeTrust(ctx: Ctx, game: Game, make: (ctx: Ctx) => Promise<void> = makePlayerCause): Promise<Trust | null> {
   const t = await playerTrust(ctx, game);
   if (ctx.plant !== null || (t !== null && t.stale !== true)) return t;
+  if (inlineMeasureBarred()) {
+    const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+    // A game whose ladder has no strongest rung has no such reading to make, in line or by a job.
+    if ((await censusPlayerFlags(readManifest(ctx.gameId))) === null) return t;
+    return { verdict: "blind", reasons: [...(t?.reasons ?? []), "its gate's measures job did not make it for this tree"], arm: t?.arm ?? "", shown: join("runs", ctx.gameId, "lab", "player-cause.json"), stale: true, notMade: true };
+  }
   await make(ctx);
   return playerTrust(ctx, game);
 }

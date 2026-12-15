@@ -185,8 +185,18 @@ export function wantedFromContent(game: Game, plan: PosePlan = { painted: DEFAUL
     ...Object.keys(c.cards).filter(own).sort().map((id) => w("card", id, [`card.${id}`])),
     ...Object.keys(c.cards).filter(own).sort().flatMap((id) => piecesOf(id).map((p): Wanted => ({ ...w("piece", id, [p]), pose: p }))),
     ...Object.keys(c.relics).filter(own).sort().map((id) => w("relic", id, [`relic.${id}`])),
-    ...Object.keys(c.cases).filter(own).sort().map((id) => w("place", `bg/case/${id}`, [`bg.case.${id}`])),
+    ...placesOf(c.cases, own).map((key) => w("place", key, [key.replaceAll("/", ".")])),
   ];
+}
+
+/**
+ * The places a game's cases stand on, each once: a case's plate (`place.plate`, the key the client draws it by), several
+ * cases sharing one. Read as `bg/case/<case id>` before, a game whose cases stand on an act's or a district's plate was
+ * asked for a picture of each case that nothing draws, and never for the plate it does draw.
+ */
+function placesOf(cases: Game["content"]["cases"], own: (id: string) => boolean): readonly string[] {
+  const plate = (id: string, k: unknown): string => (k as { readonly place?: { readonly plate?: string } }).place?.plate ?? `bg/case/${id}`;
+  return [...new Set(Object.entries(cases).filter(([id]) => own(id)).map(([id, k]) => plate(id, k)))].sort();
 }
 
 /**

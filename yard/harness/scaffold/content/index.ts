@@ -118,9 +118,27 @@ const content: Content = {
   acts: [{ act: 1, name: "Scaffold", coldOpens: [caseId(id("first"))], boss: { variants: [], fallback: caseId(id("last")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [leadId(id("second")), leadId(id("third"))], street: [leadId(id("street"))] }],
   starterDeck: ["strike", "strike", "strike", "strike", "strike", "guard", "guard", "guard", "guard", "guard"].map((k) => cardId(id(k))),
   hardJunk: cardId(id("junk")),
-  // A day with one way on and nothing else goes straight on to its fight, as a boss's day does: a page with one
-  // choice is no choice (core content.ts `oneWay`; `content.board-ways`, row B5.21-one-way-board).
+  // A day with one way on and nothing else goes straight on to its fight, as a boss's day does: one way on is fine
+  // (LN379), and a page that draws it as a choice is a page with one choice (core content.ts `oneWay`;
+  // `screen.harder-way`, row B5.21-one-way-board).
   oneWay: "on",
+  // The run's introduction (L109, the owner 2026-12-06: "The game needs an intro"), in the pack, so the shell draws it
+  // over a new run's first page (client/intro.ts reads it here) and the text game prints it before its first screen
+  // (packages/protocol/bin/play.ts). Its screens, each a picture's key and the lines under it, and what a newcomer
+  // should say after reading them: who they are and what they are doing. The template's stand in for a game's: a
+  // game's story stage writes its own here from its story's opening, and the intro gate (`screen.intro-read`) refuses
+  // these words on any client but the template itself. A screen's picture is a final of the art run, `panel.<id>` drawn
+  // as `panel/<id>`; until it is painted the client's art table draws its stand-in. A game may give one page of words
+  // instead (`lines`).
+  intro: {
+    screens: [
+      { picture: "panel/intro_dark", lines: ["You are the hero, sent down into the dark."] },
+      { picture: "panel/intro_grid", lines: ["Dig down through the grid, row by row."] },
+      { picture: "panel/intro_bottom", lines: ["Fight what you find, and win the last fight at the bottom.", { by: "Scaffold Dummy", text: "Nobody gets past me." }] },
+    ],
+    who: "the hero",
+    doing: "digging down through the grid to win the last fight at the bottom",
+  },
 };
 
 // The game's statuses and words (BUILD.md X3), beside the content as the rules are. The scaffold states the engine's

@@ -17,8 +17,15 @@
 // did not show. The runs are the plain player's and the first-time player's, on the same seeds (counts-read.ts). A module that keeps fight state and declares no
 // count is read as unexamined: its counts must be declared for this check to read them.
 //
+// A count that stands only in a few cases' fights (a boss's own: core CountDef.standsIn) and that no run met is listed
+// apart, never failed as raised by nothing or showing nothing.
+//
 // What it cannot see: a count the module shows and does not declare; whether a person reads the sentence as the engine
-// does (a reader's seat); a move that shows only past the next turn's start.
+// does (a reader's seat); a move that shows only past the next turn's start. The ruling on that last (ask last-train
+// T4-counts-reading): a count is taken away on every step it stands, so a move that lands on a later step (the next
+// model a count sizes, built in the foes' turn) shows on that step when it is one the runs take; a count whose every
+// move lands where no step of the runs reaches shows nothing and fails, and its module makes the move land on a step a
+// run takes (size the model as the count rises) or the count leaves the screen.
 
 import type { CountMove } from "../../../packages/core/src/index.ts";
 import type { CountSeen } from "../../../packages/sim/src/index.ts";
@@ -72,6 +79,7 @@ const check: Check = {
   gameRows: true,
   level: "engine",
   cls: "band",
+  holds: { stage: false, why: "a count unexplained; the game plays" },
   target: "counts.explained",
   stages: ["T5", "A2", "A3", "A4", "A6", "F1"],
   plants: ["content.count-idle"],
@@ -85,6 +93,13 @@ const check: Check = {
     const entries: { path: string }[] = [];
     const undeclared = [game.rules.mechanics.defining, game.rules.mechanics.risk].filter((m) => m !== undefined && m.init !== undefined && (m.counts ?? []).length === 0).map((m) => m!.id);
     for (const c of counts.counts) {
+      // A boss's own count no run reached (core CountDef.standsIn) is listed apart: the runs never met its fight.
+      if (c.stood === 0 && c.standsIn !== undefined && c.standsIn.length > 0) {
+        const where = c.standsIn.map((k) => game.content.cases[k as never]?.name ?? k).join(", ");
+        entries.push({ path: `mechanic ${c.key}` });
+        lines.push(`${said(c)}: stands only in ${where}'s fight, which none of the ${counts.runs} runs reached: not read here (its stage reads it in that fight)`);
+        continue;
+      }
       const deck = c.with === undefined ? "" : ` (read on runs whose deck holds ${c.with.join(", ")})`;
       const fault = (code: string, message: string, fix: string) => void faults.push({ code, path: `mechanic ${c.key}`, message: `${said(c)}${deck}: ${message}`, row: ROW, fix });
       if (c.raised.card + c.raised.turn === 0) {

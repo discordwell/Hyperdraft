@@ -47,31 +47,103 @@
   "every": 1
  },
  "turns": {
-  "read": 702,
-  "beaten": 1,
-  "share": 0.0014245014245014246,
-  "meanGain": 2,
-  "chance": 3131,
+  "read": 3285,
+  "beaten": 57,
+  "share": 0.017351598173515982,
+  "meanGain": 76.83,
+  "chance": 414,
   "worst": [
    {
-    "seed": 1000647,
+    "seed": 1000696,
+    "fight": 7,
+    "turn": 1,
+    "gain": 1005.21,
+    "made": "Crowd Barrier, then Found You!, then Duck, then End turn",
+    "wider": "Turn It Up, then Found You!, then Crowd Barrier, then Jump Scare, then Duck, then End turn"
+   },
+   {
+    "seed": 1000416,
+    "fight": 5,
+    "turn": 1,
+    "gain": 996.1,
+    "made": "Duck, then Selfie, then Put Up Bars, then Surprise!, then End turn",
+    "wider": "Selfie, then Put Up Bars, then Surprise!, then Jump Scare, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000059,
     "fight": 4,
     "turn": 1,
-    "gain": 2,
-    "made": "Duck, then The Unboxing, then Put Up Bars, then Surprise!, then Surprise!, then End turn: hold the door",
-    "wider": "The Unboxing, then Put Up Bars, then Surprise!, then Surprise!, then Duck, then End turn"
+    "gain": 994.8,
+    "made": "Duck, then Duck, then End turn",
+    "wider": "Put Up Bars, then Jump Scare, then Duck, then Surprise!, then Duck, then End turn"
+   },
+   {
+    "seed": 1000304,
+    "fight": 5,
+    "turn": 2,
+    "gain": 153.1,
+    "made": "Hello, Everybody!, then Surprise!, then A Prize Nobody Asked For, then Put Up Bars, then Surprise!, then End turn",
+    "wider": "A Prize Nobody Asked For, then Surprise!, then Hello, Everybody!, then Surprise!, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000262,
+    "fight": 4,
+    "turn": 1,
+    "gain": 153,
+    "made": "Found You!, then Surprise!, then Duck, then End turn: hold the door",
+    "wider": "Found You!, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001319,
+    "fight": 4,
+    "turn": 1,
+    "gain": 153,
+    "made": "Found You!, then Surprise!, then Duck, then End turn: hold the door",
+    "wider": "Hello, Everybody!, then Surprise!, then Turn It Up, then Found You!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001368,
+    "fight": 3,
+    "turn": 1,
+    "gain": 152.4,
+    "made": "Surprise!, then Jump Scare, then Duck, then End turn: hold the door",
+    "wider": "Surprise!, then Jump Scare, then Jump Scare, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000843,
+    "fight": 6,
+    "turn": 1,
+    "gain": 151.3,
+    "made": "Jump Scare, then Jump Scare, then Duck, then End turn: hold the door",
+    "wider": "Jump Scare, then Surprise!, then Jump Scare, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001221,
+    "fight": 3,
+    "turn": 1,
+    "gain": 150.6,
+    "made": "Surprise!, then Surprise!, then Surprise!, then Hello, Everybody!, then Duck, then End turn: hold the door",
+    "wider": "Surprise!, then Surprise!, then Surprise!, then Hello, Everybody!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000122,
+    "fight": 5,
+    "turn": 2,
+    "gain": 148.6,
+    "made": "Creepy Mask, then Surprise!, then Everybody Back In, then Surprise!, then Duck, then End turn",
+    "wider": "Everybody Back In, then Surprise!, then Surprise!, then Creepy Mask, then Duck, then End turn: hold the door"
    }
   ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.725,
-  "wider": 0.71,
-  "diff": -0.015,
-  "lo": -0.0318885855419582,
-  "hi": 0.0018885855419582022,
-  "gained": 0,
+  "base": 0.575,
+  "wider": 0.57,
+  "diff": -0.005,
+  "lo": -0.026957469167946144,
+  "hi": 0.016957469167946142,
+  "gained": 2,
   "lost": 3,
   "stalled": {
    "base": 0,
@@ -80,10 +152,27 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "468775aebf4087b8",
+ "contentHash": "3a04fda60f285b64",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:cause: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
  "code": {
-  "engineHash": "f8ea11d32894d3d4",
-  "playerHash": "db1de08cd8486143",
+  "engineHash": "bb65e7cfdb8d698c",
+  "playerHash": "193a3df37ed52d01",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }

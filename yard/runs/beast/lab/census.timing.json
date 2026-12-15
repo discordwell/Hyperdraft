@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:census",
+ "game": "beast",
+ "at": "2026-12-15T04:11:22.760Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 3240.702,
+ "chunks": {
+  "total": 2480,
+  "played": 1278,
+  "partial": 0,
+  "cached": 1202
+ },
+ "threadSeconds": 8495.279738207006,
+ "perChunk": {
+  "mean": 6.647323738816123,
+  "q1": 3.386387343749986,
+  "median": 6.3157909370000125,
+  "q3": 8.64159535400005,
+  "max": 26.06099783300003
+ }
+}

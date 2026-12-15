@@ -11,12 +11,12 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Beat, DefeatLook, FigureId, HitLook, StageFigure, StageScene, Swing, Weight } from "../game.ts";
+import type { Beat, DefeatLook, EnterLook, FigureId, HitLook, StageFigure, StageScene, Swing, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
-import type { IdleSeed } from "./rig.ts";
-import { STAND_IN_LEAN, hash01, idleSeed, shakeAt } from "./rig.ts";
+import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
+import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt } from "./rig.ts";
 import { ACT_LEAD, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 
@@ -216,7 +216,11 @@ export type Rig = {
   /** The poses it has a picture of (ArtTable.figure): any other is its stand-in, leaning as the pose would (rig.ts). */
   pictured: ReadonlySet<string>;
   /** How it takes a hit and how it goes down (StageTable.looks). */
-  looks: { readonly hit: HitLook; readonly defeat: DefeatLook };
+  looks: { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
+  /** The figure it stands on and moves with (StageFigure.rides), or null. */
+  rides: FigureId | null;
+  /** Each pose drawn off the ground, its height above the feet as a share of the idle height (StageFigure.lifts). */
+  lifts: Readonly<Record<string, number>>;
   /** +1 faces right, -1 faces left: the way toward the other side. */
   side: 1 | -1;
   /** How it breathes, winds up, reaches and takes a blow. */
@@ -324,7 +328,7 @@ export type Fx =
 export type DirectorEnv = {
   /** The poses an art key has, its idle first (StageTable.poses). */
   readonly poses: (art: string) => readonly string[];
-  readonly looks: (art: string) => { readonly hit: HitLook; readonly defeat: DefeatLook };
+  readonly looks: (art: string) => { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
   /**
    * Whether the art table has a picture of `art` in `pose` (ArtTable.figure); without one the stand-in leans as the
    * pose would.
@@ -356,6 +360,8 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     poses: ["idle"],
     pictured: new Set(),
     looks: { hit: "flash", defeat: "ink" },
+    rides: null,
+    lifts: {},
     side,
     weight: "medium",
     seed: idleSeed(who, 0, "medium"),
@@ -496,7 +502,8 @@ export class Director {
     const live = new Set<FigureId>();
     for (const f of scene.figures) {
       live.add(f.id);
-      if (f.kind === "fighter") this.put(f, t);
+      if (f.rides !== undefined) this.ride(f, t);
+      else if (f.kind === "fighter") this.put(f, t);
       else this.putExtra(f, t);
     }
     for (const [who, r] of this.rigs) {
@@ -545,6 +552,7 @@ export class Director {
     const changed = r.art !== f.art;
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
+    r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
     r.weight = f.weight;
@@ -622,6 +630,44 @@ export class Director {
     if (Math.abs(r.feetY - y) > 0.5 && !this.reduced && !this.snapped && this.swapAt(t) === null && r.leaveAt === null) r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, Math.max(beat.slide, walkMs(Math.abs(r.feetY - y), this.width)), 0, ease.inOut);
     r.height = f.height;
     r.feetY = y;
+  }
+
+  /**
+   * A figure that rides on another (StageFigure.rides): it stands where the scene puts it on its carrier, at once, and
+   * every move of the carrier carries it (`sampleOf`), so it never walks in or across on its own.
+   */
+  private ride(f: StageFigure, t: number): void {
+    let r = this.rigs.get(f.id);
+    const fresh = r === undefined;
+    if (r === undefined) {
+      r = newRig(f.id, f.faces === "right" ? 1 : -1, f.kind);
+      this.rigs.set(f.id, r);
+      r.pool.place(f.id === this.light ? 1 : POOL_REST);
+      r.rim.place(f.dark ? 1 : 0);
+      r.value.place(valueOf(f.kind));
+    }
+    this.name(r, f);
+    r.kind = f.kind;
+    r.rides = f.rides ?? null;
+    if (!fresh) this.rimTo(r, f.dark, t);
+    r.slot.place(f.feet.x);
+    r.height = f.height;
+    r.feetY = f.feet.y;
+  }
+
+  /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */
+  sampleOf(r: Rig, t: number, o: SampleOpts): Sample {
+    const carry = this.carry(r, t, o, 0);
+    return sample(r, t, carry === undefined ? o : { ...o, carry });
+  }
+
+  /** How far a rider's carrier stands from its place at `t`, its own carrier's carry included (a few deep at most). */
+  private carry(r: Rig, t: number, o: SampleOpts, depth: number): { readonly dx: number; readonly dy: number } | undefined {
+    const c = r.rides === null || depth > 3 ? undefined : this.rigs.get(r.rides);
+    if (c === undefined) return undefined;
+    const carry = this.carry(c, t, o, depth + 1);
+    const s = sample(c, t, carry === undefined ? o : { ...o, carry });
+    return { dx: s.x - c.slot.final(), dy: s.y - c.feetY };
   }
 
   /**
@@ -724,6 +770,14 @@ export class Director {
     }
     const start = from === "left" ? -r.height * 0.6 : this.width + r.height * 0.6;
     const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    if (r.looks.enters === "slides") {
+      // On from the edge with no step, slowing as it comes to its place (a car coupled on).
+      r.slot.place(start);
+      r.slot.to(t, ms, x, ease.out);
+      r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
+      r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+      return;
+    }
     const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
     const gait = strides(steps);
     r.slot.place(start);
@@ -788,7 +842,7 @@ export class Director {
         this.defeat(b.who, b.how, t);
         return;
       case "pose":
-        this.showPose(b.who, b.pose, t, dur);
+        this.showPose(b.who, b.pose, t, dur, b.as);
         return;
       case "cut":
         this.cutAt(t);
@@ -1519,9 +1573,11 @@ export class Director {
   }
 
   /** A figure shows a pose (playing a card): a small lift into it, carried on slowly, then back to rest after it. */
-  showPose(who: FigureId, pose: string, t: number, dur: number): void {
+  showPose(who: FigureId, named: string, t: number, dur: number, as?: string): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
+    // A play's pose names its card (game.ts Beat "pose"): a figure with no pose by that name shows `as`.
+    const pose = as !== undefined && !r.poses.includes(named) ? as : named;
     r.pose.cut(t, pose);
     const back = t + Math.max(dur, SETTLE_MS);
     if (this.reduced) {
@@ -1629,6 +1685,16 @@ export class Director {
       r.leaveAt = t + beat.walk;
       return;
     }
+    if (r.looks.defeat === "slides") {
+      // Left behind: off the stage's right edge in the pose it was in, as a train runs on past it. A killing blow's
+      // knock lands first and holds where it took it, so the slide never stutters back.
+      const k = r.took;
+      const t0 = k !== null && Math.abs(k.t - t) < 1 && !k.blocked ? t + k.hs + KILL_GAP : t;
+      r.knock.set(t0, r.knock.at(t0));
+      r.slot.to(t0, beat.walk, this.width + r.height * 0.6, ease.in);
+      r.leaveAt = t0 + beat.walk;
+      return;
+    }
     // A fall in the moment its blow landed: the blow is a killing blow, and the fall waits for its pause.
     const took = r.took;
     let t0 = t;
@@ -1710,6 +1776,7 @@ export class Director {
     if (r === undefined || r.leaveAt !== null) return 0;
     if (this.reduced) return beat.reducedHold;
     if (how === "flee") return beat.walk;
+    if (r.looks.defeat === "slides") return (kill === null ? 0 : kill + KILL_GAP) + beat.walk;
     // A figure that stays down holds the cut only until it lies still.
     if (r.looks.defeat === "stays") return (kill === null ? 0 : kill + KILL_GAP) + staysMs(this.has(r, "defeat"), r.weight === "boss");
     return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss").gone;

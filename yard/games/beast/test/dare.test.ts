@@ -12,7 +12,7 @@ import contractCheck, { contractFaults } from "../../../harness/checks/mechanic/
 import { plan } from "../bible/plan.ts";
 import { cardDefOf } from "../mechanics/cage/cards.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import { DARE_COUNTS, GOLD_WORTH, NEAR_OFF, betText, dare, dareNarrate, dareOf, dareTell, dareValue, owedText } from "../mechanics/dare/index.ts";
+import { DARE_COUNTS, GOLD_WORTH, betText, dare, dareNarrate, dareOf, dareTell, dareValue, owedText } from "../mechanics/dare/index.ts";
 import { judge, judgeAll } from "../mechanics/dare/judge.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { DareRun, OpenDare, TurnMark } from "../mechanics/types.ts";
@@ -579,11 +579,13 @@ describe("the dare's worth at the leaf", () => {
     expect(value(play(taken, HUNDRED).state, 3)).toBe(-T.forfeit);
   });
 
-  it("an open dare costs its forfeit, half of it off when the cage already holds as many as its bet; a forfeit booked costs it whole", () => {
+  // LN354 (T5 r7): the leaf is read after the turn's end with the cage empty, so a cage that holds as many as the bet
+  // forgives nothing of the forfeit; it forgave half before, a term no leaf read.
+  it("an open dare costs its forfeit whole, whatever a cage the turn's end has not judged holds; a forfeit booked costs it whole", () => {
     const taken = play(withHand(fight("five"), [LAST_TO_LEAVE]), LAST_TO_LEAVE).state;
     expect(value(taken)).toBe(-T.forfeit);
-    expect(value(herd(taken, 1))).toBeCloseTo(-T.forfeit * (1 - NEAR_OFF / 2), 9);
-    expect(value(herd(taken, 2))).toBeCloseTo(-T.forfeit * (1 - NEAR_OFF), 9);
+    expect(value(herd(taken, 1))).toBe(-T.forfeit);
+    expect(value(herd(taken, 2))).toBe(-T.forfeit);
     expect(value(edit(taken, (es) => void dareOf(es.enc.mech![DARE]!).due.push(9)))).toBe(-T.forfeit - 9);
   });
 
@@ -613,7 +615,9 @@ describe("the dare's count: the open dares (LN229, LN232)", () => {
     expect(dare.counts).toBe(DARE_COUNTS);
     expect(DARE_COUNTS.map((c) => [c.id, c.on, c.mechanic])).toEqual([["dares", "fight", undefined]]);
     expect(count.says).toMatch(/money/i);
-    expect(count.claims).toEqual({ raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-start" }] });
+    // Judged as the turn ends, where the engine reads its cost (T5 r5: it claimed the next turn's start, and play showed
+    // it at the turn's end).
+    expect(count.claims).toEqual({ raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "pays", when: "turn-end" }, { move: "costs", when: "turn-end" }] });
   });
 
   it("a dare card raises it, and the door that judges a dare lowers it at the turn's end", () => {
@@ -651,7 +655,9 @@ describe("the dare's view, its words and its run line", () => {
 
   it("a forfeit booked is told until it lands, and the Stunt Mat is told only while a dare is open or a forfeit due", () => {
     const words = wordsOf(fixture);
-    expect(dareNarrate({ open: [], due: [7], mat: false } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn."]);
+    expect(dareNarrate({ open: [], due: [7], mat: null } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn."]);
+    // T5 r9, looker-first-timer F5: spent, the Stunt Mat says so while a forfeit can land.
+    expect(dareNarrate({ open: [], due: [7], mat: false } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn.", "The Stunt Mat is spent: it took this fight's first forfeit."]);
     expect(dareNarrate({ open: [], due: [], mat: true } satisfies DareView as unknown as Json, words)).toEqual([]);
   });
 
@@ -663,7 +669,7 @@ describe("the dare's view, its words and its run line", () => {
       "Dare lost: a forfeit of 7 health lands at the start of next turn.",
       "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
       "The forfeit lands.",
-      "The Stunt Mat takes the forfeit of 7 health.",
+      "The Stunt Mat takes the forfeit of 7 health, and is spent for this fight.",
     ]);
     expect(dareTell({ by: CAGE, ev: "shut", n: 2 })).toBeNull();
     const twice = turn(herd(withHand(fight("last", { relics: [DOUBLE] }), [LAST_TO_LEAVE]), 2), [LAST_TO_LEAVE], "press");

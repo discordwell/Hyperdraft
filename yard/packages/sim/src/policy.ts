@@ -354,10 +354,13 @@ export function firedByModule(def: CardDef): boolean {
   return def.base.effect.every((op) => op.op === "mech" && data[op.id] !== undefined);
 }
 
-/** What the game's modules say a card is worth at its tier (Mechanic.cardWorth), in the policy's `misc`; 0 where none says. */
+/**
+ * What the game's modules say one play of a card is worth (Mechanic.cardWorth), in the policy's `misc`; 0 for Junk and
+ * where none says.
+ */
 export function moduleCardWorth(game: Game, def: CardDef, upgraded: boolean): number {
-  const tier = upgraded ? 1 : 0;
-  return modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def, tier) ?? 0), 0);
+  if (def.type === "junk") return 0;
+  return modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def.id, upgraded) ?? 0), 0);
 }
 
 /** The feature that values a card its module fires (`firedByModule`). */
@@ -375,10 +378,11 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
   if (def === undefined) return { junk: 1 };
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
-  if (firedByModule(def)) {
-    x[moduleCardKey(def.id)] = 1;
-    add(x, "misc", moduleCardWorth(game, def, upgraded));
-  }
+  if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
+  // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind; last-train
+  // T5 r1 finding 1), weighed as a relic's worth is.
+  const worth = moduleCardWorth(game, def, upgraded);
+  if (worth !== 0) add(x, "misc", worth);
   return x;
 }
 
@@ -620,6 +624,26 @@ function passedCost(game: Game, act: number, kind: string, rates: PlayRates): nu
  * at the HP the route has there, with what earlier stops of the route already added. Nothing when nothing is added, so
  * a map whose stops set no flag a boss reads is planned as before.
  */
+/**
+ * What a fight stop carries into the run (core Mechanic.carry; ask delve A1-route-carry), priced as walking past a stop
+ * is (`passingFeatures`), the other way: the act's last fight costs `carry` less, so its risk of death falls.
+ */
+function carryFeatures(hp: number, before: number, carry: number, rates: PlayRates): Features {
+  if (carry <= 0) return {};
+  const q = rates.loss?.["boss"];
+  const loss = q === undefined || q.length === 0 ? [0] : q;
+  const death = (added: number): number => loss.filter((x) => x + added >= hp).length / loss.length;
+  return { eliteCost: -carry / 10, eliteDeath: death(before - carry) - death(before) };
+}
+
+/** What winning a fight of a stop's kind carries into the run, by the game's modules (core Mechanic.carry); 0 for any other stop. */
+function carryOf(game: Game, kind: string): number {
+  const d = game.content.map?.kinds[kind]?.does;
+  if (d?.does !== "fight") return 0;
+  const { defining, risk } = game.rules.mechanics;
+  return [defining, risk].reduce((t, m) => t + (m?.carry?.(game, d.tier === "elite" ? "elite" : "normal") ?? 0), 0);
+}
+
 function passingFeatures(hp: number, before: number, extra: number, rates: PlayRates): Features {
   if (extra <= 0) return {};
   const q = rates.loss?.["boss"];
@@ -665,12 +689,15 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     if (known !== undefined) return known;
     const s = byId.get(id)!;
     const here = stopFeatures(game, b, s.kind, s.row, map.rows, hp, p);
+    // What a fight here carries makes the last fight cost less from here on (core Mechanic.carry).
+    const carry = s.been === undefined ? carryOf(game, s.kind) : 0;
     let on: { readonly x: Features; readonly v: number } | null = null;
     for (const n of onFrom.get(id) ?? []) {
-      const c = via(n, here.hp, added, walkedPast(n));
+      const c = via(n, here.hp, added - carry, walkedPast(n));
       if (on === null || c.v > on.v) on = c;
     }
     const x = { ...here.x };
+    scaled(carryFeatures(here.hp, added, carry, p.rates), 1, x);
     if (on !== null) scaled(on.x, ROUTE_AHEAD, x);
     const out = { x, v: dot(p.weights, x) };
     memo.set(key, out);

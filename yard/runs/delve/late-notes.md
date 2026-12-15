@@ -1505,3 +1505,31 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Measured for rows LN333 to LN335 (yard/notes/pool-seen/status.md): the lane's 96-card pool shows a given common, uncommon and rare in 42, 33 and 43 percent of runs, under the reference game's 92, 62 and 50, so the pool needs no more cards for width and its commons may even be too unsure to build on; what a run still shows every time is the opening's three named cards (Drive Home, Raise the Fold, Temper) and the Bench's (Cairn, Drystone Wall, Hone), in 96 to 100 percent of runs, so the opening and the Bench draw from a longer list; and the boss relics are 10 where 11 is the least at which one cannot be counted on (row LN340). This adds to the round's work; every other finding of the round is still the round's.
 - placed: A3
+
+## LN365
+
+- at: 2026-12-14T02:22:33.831Z
+- by: maintainer
+- rule: The join of Codex's block world line is on the trunk (266f88ae5, yard/notes/combo.md): before this round's work, merge the trunk into the lane and settle its 9 conflicted files (combo.md, Open, first item), teach migrateSave every released content hash (the guard from 175b1d3f4), and keep block world without story pages and with the money bar (LN306).
+- placed: A3
+
+## LN366
+
+- at: 2026-12-14T02:22:34.630Z
+- by: maintainer
+- rule: After a buy or a removal that leaves the trader (the one-way fence, ask G2-fence-one-way), the page the run comes to names nothing: draw the card bought or taken out (the client keeps it in Local.removed) on the page it arrives at; found by the join's play, combo.md Open.
+- placed: G2
+
+## LN370
+
+- at: 2026-12-14T02:22:42.721Z
+- by: maintainer
+- rule: Block world has no story pages since the join (Codex's 6664a59af, kept by LN306): intro, row scenes, act-seam and ending cutscenes are out, so screen.intro-read, screen.intro-pictured, content.act-seams and screen.scene-shown do not describe this game until a row says whether that holds; do not put the pages back to pass them.
+- placed: G4
+
+## LN376
+
+- at: 2026-12-14T11:11:51.868Z
+- by: maintainer
+- rule: The lane now holds the trunk (merge cbe23ad53): typecheck is red in packages/shell/test/bench and games/stub-frame/client because packages/sim/src/coverage.ts imports node:fs, so move censusT2 into a Node-only sim module and keep the census's reach; the trunk's stand-in keepsakes fixture is retired once the pool's 47 hold its frames; the pool's 14 new course events get a sound each; the glossary's lit line says foes in the dark get past Guard.
+- placed: A3

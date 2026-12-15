@@ -5,7 +5,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type JobSpec, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
+import { type JobSpec, OVER_SLOTS_MARGIN, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
 import { headJob } from "../../jobs/head.ts";
 import { unsigned } from "../../checks/jobs/one-head.check.ts";
 import { simOutOf } from "../../jobs/ladder.ts";
@@ -36,7 +36,7 @@ fs.appendFileSync(log, chunk + " " + process.pid + "\\n");
 const holders = fs.readdirSync(process.env.YARD_LOCK_DIR).filter((f) => f.endsWith(".json")).length;
 setTimeout(() => {
   const seeds = []; for (let i = Number(from); i < Number(to); i++) seeds.push({ seed: i, won: i % 3 === 0 });
-  fs.writeFileSync(out, JSON.stringify({ chunk, seeds, holders, covered: Boolean(process.env.YARD_LOCK_COVER), workers: Number(process.env.YARD_JOB_WORKERS) }));
+  fs.writeFileSync(out, JSON.stringify({ chunk, seeds, holders, covered: Boolean(process.env.YARD_LOCK_COVER), kind: process.env.YARD_LOCK_KIND, workers: Number(process.env.YARD_JOB_WORKERS) }));
 }, Number(ms));`,
   );
 });
@@ -92,6 +92,7 @@ describe("a job", () => {
     // Under the lock: a holder was in the folder while the chunk ran, and the chunk was covered by its lease.
     expect(c1.result.holders).toBeGreaterThanOrEqual(1);
     expect(c1.result.covered).toBe(true);
+    expect(c1.result.kind).toBe("measure");
     expect(c1.result.workers).toBe(1);
     const res = JSON.parse(readFileSync(out, "utf8"));
     expect(res.job.complete).toBe(true);
@@ -100,6 +101,19 @@ describe("a job", () => {
     expect(JSON.stringify(res)).not.toContain(s.root); // no absolute path in a file git tracks
     expect(parseResult(res)).toMatchObject({ halt: null, stopped: [] });
     expect(readdirSync(lock).filter((f) => f.endsWith(".json"))).toEqual([]); // every slot given back
+  });
+
+  // Harness unit HX, gap 1: a measuring job held its chunk's slots for the whole chunk and covered the tool, so the
+  // tool's pools never gave a thread back to a stage's end that waited; a tool chunk now takes its own slots.
+  it("runs a chunk whose tool takes its own slots uncovered, holding none itself, its claims a measure's", async () => {
+    const log = join(s.dir("tool"), "ran.log");
+    const out = join(s.root, "tool", "runs", "toy", "results", "T5", "r1", "p0.json");
+    const base = spec(log, 50, 1);
+    const r = await runJob({ stage: "T5", game: "toy", round: 1, out, spec: { ...base, workers: 2, chunks: base.chunks.map((c) => ({ ...c, slots: "tool" as const })) }, chunks: chunksFor(out), cwd: s.root, print: () => {} });
+    expect(r.code).toBe(0);
+    const c1 = JSON.parse(readFileSync(join(chunksFor(out), "c1.json"), "utf8"));
+    expect(c1.result).toMatchObject({ covered: false, kind: "measure", holders: 0, workers: 2 });
+    expect(() => parseSpec({ ...base, chunks: [{ id: "a", slots: "all" }] }, "s")).toThrow(/'slots' is "tool"/);
   });
 
   // HC check (2026-12-08): a chunk whose result lacks a field the fold reads failed silently into a result with no runs.
@@ -226,6 +240,25 @@ describe("a job", () => {
     const halt = parseResult(JSON.parse(readFileSync(out, "utf8"))).halt;
     expect(halt?.reason).toBe("over-slots");
     expect(halt?.message).toMatch(/held 11\.0 cores against 8 slots/);
+  });
+
+  // Two games' gate jobs, 2026-12-14: every slot of the lock held by a busy worker read 8.1 cores against 8 slots, and
+  // each job halted itself after 20 minutes of the work the lock had granted.
+  it("does not halt for a full lock's own load, a little over its slots, and halts a whole core past the margin", async () => {
+    const dir = s.dir("slots-full");
+    const log = join(dir, "ran.log");
+    const out = join(dir, "results", "A5", "r1", "p0.json");
+    const full = await runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 900, 2), chunks: chunksFor(out), cwd: dir, print: () => {}, overSlots: { windowMs: 300, sampleMs: 100, slots: 8, sample: () => 8.1 } });
+    expect(full.code).toBe(0);
+    expect(parseResult(JSON.parse(readFileSync(out, "utf8"))).halt).toBeNull();
+    const dir2 = s.dir("slots-past");
+    const log2 = join(dir2, "ran.log");
+    const out2 = join(dir2, "results", "A5", "r1", "p0.json");
+    const past = await runJob({ stage: "A5", game: "toy", round: 1, out: out2, spec: spec(log2, 20_000, 2), chunks: chunksFor(out2), cwd: dir2, print: () => {}, overSlots: { windowMs: 300, sampleMs: 100, slots: 8, sample: () => 8 + OVER_SLOTS_MARGIN + 0.1 } });
+    expect(past.code).toBe(1);
+    const pid = Number(readFileSync(log2, "utf8").trim().split(" ")[1]);
+    await until(() => !alive(pid), 5000, "the chunk to be stopped");
+    expect(parseResult(JSON.parse(readFileSync(out2, "utf8"))).halt?.reason).toBe("over-slots");
   });
 
   it("refuses a second start while the first runs", async () => {

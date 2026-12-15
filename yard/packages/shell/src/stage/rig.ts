@@ -191,6 +191,8 @@ export type SampleOpts = {
   readonly idles?: boolean;
   /** Light unless named; off is `reduced`. */
   readonly level?: MotionLevel;
+  /** How far the figure it rides on has moved from its place (director.ts `sampleOf`), added to its own. */
+  readonly carry?: { readonly dx: number; readonly dy: number };
 };
 
 /** The idle at the page's clock `now`: the breath, the sway and, at lively, the fidgets. */
@@ -247,9 +249,11 @@ function poseLean(r: Rig, t: number, pose: string): number {
 /** The rig at stage time `t`. Reduced motion (off) keeps the cuts (pose, ink, stone) and drops every move. */
 export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
+  // A pose drawn off the ground stands its height above the feet (StageFigure.lifts); the ground, and the shadow on it, stay.
+  const raised = (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -284,9 +288,9 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
           ? { pose: left, left: (1 - since / RETURN_MS) ** 3, fall: false }
           : null;
   return {
-    x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift,
-    y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale,
-    ground: r.feetY + r.dy.at(t),
+    x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift + (o.carry?.dx ?? 0),
+    y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
+    ground: r.feetY + r.dy.at(t) + (o.carry?.dy ?? 0),
     rotation: r.side * r.spin.at(t),
     skew: lean + (idle?.sway ?? 0),
     sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * (idle?.grow ?? 1),

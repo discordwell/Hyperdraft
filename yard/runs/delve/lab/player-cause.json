@@ -1,11 +1,12 @@
 {
  "tool": "player-cause",
  "game": "delve",
- "arm": "game=delve p4 probes=true policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=delve p4 probes=true,distinct=true policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
-   "probes": true
+   "probes": true,
+   "distinct": true
   },
   "policy": "games/delve/players/run-policy.json",
   "lookahead": {
@@ -23,6 +24,7 @@
   "bot": "p4",
   "t2": {
    "probes": true,
+   "distinct": true,
    "beam": 50,
    "maxNodes": 600
   },
@@ -45,115 +47,117 @@
   "every": 1
  },
  "turns": {
-  "read": 10792,
-  "beaten": 113,
-  "share": 0.010470719051149,
-  "meanGain": 42.01,
+  "read": 12225,
+  "beaten": 484,
+  "share": 0.039591002044989776,
+  "meanGain": 27.53,
   "chance": 0,
   "worst": [
    {
     "seed": 1000010,
-    "fight": 11,
-    "turn": 4,
-    "gain": 1068.56,
-    "made": "Work: Mattock on 1, Read the Grain on 3, Drystone Wall on 4, Brace on 6",
-    "wider": "Work: Read the Grain on 1, Chisel on 2, Drystone Wall on 3, Brace on 4, Brace on 6"
-   },
-   {
-    "seed": 1000101,
-    "fight": 5,
-    "turn": 2,
-    "gain": 244.92,
-    "made": "Work: Swing Through on 1, Drystone Wall on 2, Swing Through on 4, Brace on 5",
-    "wider": "Work: Swing Through on 1, Swing Through on 2, Mattock on 4"
-   },
-   {
-    "seed": 1001130,
-    "fight": 4,
-    "turn": 3,
-    "gain": 211.66,
-    "made": "Work: Read the Grain on 1",
-    "wider": "Work: Chisel on 2, Mattock on 4"
-   },
-   {
-    "seed": 1001291,
-    "fight": 9,
-    "turn": 2,
-    "gain": 201.6,
-    "made": "Work: Mattock on 1, Chisel on 3",
-    "wider": "Work: Chisel on 1, Swing Through on 4, Mattock on 5"
-   },
-   {
-    "seed": 1000493,
-    "fight": 11,
-    "turn": 2,
-    "gain": 161.28,
-    "made": "Work: Struck Lode on 2, Mattock on 3, Mattock on 5",
-    "wider": "Work: Chisel on 2, Struck Lode on 3, Swing Through on 4, Mattock on 5"
-   },
-   {
-    "seed": 1000549,
-    "fight": 11,
-    "turn": 2,
-    "gain": 161.28,
-    "made": "Work: Mattock on 2, Struck Lode on 4, Sledge on 5",
-    "wider": "Work: Cairn on 2, Sledge on 3, Struck Lode on 6, Mattock on 7"
-   },
-   {
-    "seed": 1001144,
-    "fight": 9,
-    "turn": 2,
-    "gain": 156.8,
-    "made": "Work: Swing Through on 1, Mattock on 3, Chisel on 5, Chisel on 6",
-    "wider": "Work: Chisel on 1, Chisel on 3, Swing Through on 4, Mattock on 5"
-   },
-   {
-    "seed": 1000213,
-    "fight": 12,
-    "turn": 3,
-    "gain": 153.6,
-    "made": "Work: Chisel on 2, Chisel on 3, Sledge on 4",
-    "wider": "Work: Chisel on 2, Chisel on 3, Swing Through on 4, Mattock on 5"
-   },
-   {
-    "seed": 1000542,
     "fight": 13,
-    "turn": 2,
-    "gain": 153.6,
-    "made": "Work: Struck Lode on 1, Mattock on 3, Chisel on 5",
-    "wider": "Work: Chisel on 1, Struck Lode on 3, Swing Through on 4, Mattock on 5"
+    "turn": 4,
+    "gain": 304.98,
+    "made": "Work: Brace on 1, Draw the Edge on 4, Mattock on 5, Pick on 7, Chisel on 8",
+    "wider": "Work: Tinker's Kit on 1, Draw the Edge on 4, Mattock on 5, Lampstone on 7, Standing Stone on 8"
    },
    {
-    "seed": 1000115,
-    "fight": 9,
+    "seed": 1000934,
+    "fight": 12,
+    "turn": 1,
+    "gain": 284.45,
+    "made": "Work: Drystone Wall on 1, Temper on 2, Mattock on 3, Pick on 5, Set Aside on 6",
+    "wider": "Work: Temper on 1, Mattock on 2, Pick on 4, Raise the Fold on 5, Drystone Wall on 6"
+   },
+   {
+    "seed": 1001228,
+    "fight": 12,
+    "turn": 4,
+    "gain": 277.88,
+    "made": "Work: Drive Home on 4, Dowsing on 5, Adze on 7",
+    "wider": "Work: Dowsing on 4, Chisel on 5, Plug Drill on 7"
+   },
+   {
+    "seed": 1000262,
+    "fight": 12,
+    "turn": 1,
+    "gain": 252.63,
+    "made": "Work: Chisel on 1, Mattock on 2, Pick on 4, Pick on 5, Drystone Wall on 6",
+    "wider": "Work: Chisel on 1, Mattock on 2, Pick on 4, Raise the Fold on 5, Drystone Wall on 6"
+   },
+   {
+    "seed": 1001235,
+    "fight": 11,
     "turn": 2,
-    "gain": 148.55,
-    "made": "Work: Mattock on 2, Swing Through on 4, Struck Lode on 5, Chisel on 6",
-    "wider": "Work: Chisel on 2, Struck Lode on 3, Swing Through on 5, Mattock on 6"
+    "gain": 249.3,
+    "made": "Work: Cairn on 2, Temper on 4, Wedge on 5, Plug Drill on 6",
+    "wider": "Work: Temper on 2, Chisel on 4, Pick on 5, Plug Drill on 6"
+   },
+   {
+    "seed": 1000997,
+    "fight": 11,
+    "turn": 2,
+    "gain": 223.82,
+    "made": "Work: Counting Stones on 3, Behind the Wall on 4",
+    "wider": "Work: Draw the Edge on 3, Brittle Ground on 4, Pick on 5, Struck Lode on 6"
+   },
+   {
+    "seed": 1000416,
+    "fight": 12,
+    "turn": 2,
+    "gain": 219.34,
+    "made": "Work: Keld's Commission on 3, Tinker's Kit on 4, Shim on 5, Chisel on 6, Lampstone on 7",
+    "wider": "Work: Ore Cart on 3, Keld's Commission on 4, Chisel on 5, Mattock on 6"
+   },
+   {
+    "seed": 1000010,
+    "fight": 8,
+    "turn": 4,
+    "gain": 198.22,
+    "made": "Work: Tinker's Kit on 1, Mattock on 3, Standing Stone on 6, Landslide on 7",
+    "wider": "Work: Tinker's Kit on 1, Pick on 3, Standing Stone on 4, Shim on 6, Landslide on 7"
+   },
+   {
+    "seed": 1000010,
+    "fight": 9,
+    "turn": 4,
+    "gain": 195.12,
+    "made": "Work: Chisel on 1, Mattock on 4, Pick on 6, Pick on 8",
+    "wider": "Work: Tinker's Kit on 1, Chisel on 4, Mattock on 5, Pick on 7, Standing Stone on 8"
+   },
+   {
+    "seed": 1001011,
+    "fight": 10,
+    "turn": 1,
+    "gain": 190.39,
+    "made": "Work: Pen Them In on 2, Mattock on 3, Chisel on 5, Pay Dirt on 6",
+    "wider": "Work: Raise the Fold on 2, Drystone Wall on 3, Pen Them In on 4, Mattock on 5"
    }
   ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.18,
-  "wider": 0.19,
-  "diff": 0.01,
-  "lo": -0.02103700498424351,
-  "hi": 0.041037004984243515,
-  "gained": 6,
-  "lost": 4,
+  "base": 0.615,
+  "wider": 0.585,
+  "diff": -0.03,
+  "lo": -0.08364983058321845,
+  "hi": 0.023649830583218463,
+  "gained": 12,
+  "lost": 18,
   "stalled": {
-   "base": 7,
-   "wider": 6
+   "base": 0,
+   "wider": 1
   }
  },
- "verdict": "trusted",
- "reasons": [],
- "contentHash": "791f722418d71e91",
+ "verdict": "player",
+ "reasons": [
+  "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 484 of 12225 turns (4.0%, over the line of 2.0%), by 27.53 HP on average"
+ ],
+ "contentHash": "d6dd3448e131bf4a",
  "code": {
-  "engineHash": "8ffa960796872984",
-  "playerHash": "d44ecd3c7d878a03",
-  "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
+  "engineHash": "ad810ff823ab4c1a",
+  "playerHash": "566e1b7c1a20586a",
+  "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }

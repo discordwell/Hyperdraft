@@ -110,7 +110,7 @@ describe("the whole graph with no stops", () => {
     expect(starts.map((r) => r["run"])).toEqual([failed["run"], expect.stringMatching(/^wf_W1-r1-p0-/)]);
     expect(starts[1]!["run"]).not.toBe(failed["run"]);
     // No second round was opened for it: the same round carried on.
-    expect(ofKind(j(), "round").some((r) => r.stage === "W1" && r.round === 2 && r["role"] !== "rerun")).toBe(false);
+    expect(ofKind(j(), "round").some((r) => r.stage === "W1" && r.round === 2 && !["rerun", "following"].includes(String(r["role"])))).toBe(false);
     expect(ran[NO_STOPS.name]!.run.outs.some((o) => o.revive.some((r) => r.stage === "W1" && /revive-workflow-agents skill; never start it fresh/.test(r.line)))).toBe(true);
   });
 });
@@ -122,7 +122,8 @@ describe("every row of the ceilings table (2.5)", () => {
     const c = ceilings(NO_STOPS.name);
     const row = (loop: string, stage: string) => c.find((r) => r["loop"] === loop && r.stage === stage);
     expect(row("fix", "A1")).toMatchObject({ mode: "no stops", then: expect.stringMatching(/^A premise attack, then one step back/) });
-    expect(row("look-fix", "T7")).toMatchObject({ then: expect.stringMatching(/^Open defects go to the page, worst first/) });
+    // One look round (LN385), then the page.
+    expect(row("look-fix", "T7")).toMatchObject({ then: expect.stringMatching(/open defects go to the page, worst first/) });
     expect(row("art-redo", "G3")).toMatchObject({ then: expect.stringMatching(/^Amend the packet/) });
     expect(row("getting-good", "F2")).toMatchObject({ mode: "no stops", then: expect.stringMatching(/progress rule/) });
     expect(row("tuning", "A6")).toMatchObject({ mode: "no stops", why: "the progress rule: a third flat round ends the loop" });
@@ -132,9 +133,10 @@ describe("every row of the ceilings table (2.5)", () => {
     expect(ofKind(j, "round").filter((r) => r.stage === "G3" && r["role"] === "redo").map((r) => r.round)).toEqual([2, 3, 4]);
     expect(ofKind(j, "round").find((r) => r.stage === "G3" && r["role"] === "redo")!["why"]).toMatch(/at most 15% of a batch of 40/);
     expect(ofKind(j, "listed").find((r) => r.stage === "G3")!["pictures"]).toEqual(["card.a: drawn in code", "relic.c: drawn in code", "enemy.d: no picture (fails coverage)"]);
-    // A defect that blocks play at the look rounds' ceiling is a gate: G4's fix ladder takes it, and the page never lists it.
-    expect(row("look-fix", "G4")).toMatchObject({ round: 4, then: expect.stringMatching(/A defect that blocks play is a gate\.$/) });
-    expect(ofKind(j, "round").find((r) => r.stage === "G4" && r.round === 5)).toMatchObject({ role: "look-fix", why: "a defect blocks play past the look rounds, so the gate fails: a fight neither side can finish" });
+    // A defect that blocks play past the one look round (LN385) holds the stage: G4's fix ladder takes it, and the page
+    // never lists it.
+    expect(row("look-fix", "G4")).toMatchObject({ round: 2, then: expect.stringMatching(/A defect that blocks play is a gate\.$/) });
+    expect(ofKind(j, "round").find((r) => r.stage === "G4" && r.round === 3)).toMatchObject({ role: "look-fix", why: "a defect blocks play past the look rounds, so the gate fails: a fight neither side can finish" });
     expect(ofKind(j, "listed").filter((r) => r.stage === "G4" && r["defects"] !== undefined)).toEqual([]);
     expect(ran[NO_STOPS.name]!.run.state().stages["G4"]).toMatchObject({ status: "done", outcome: "passed" });
   });
@@ -449,36 +451,22 @@ describe("what fails a gate besides its checks", () => {
     }
   });
 
-  // The same regression, its ladder: the rung that starts fresh drafts (T3's third, `new-drafts`) is reached only when the
-  // gate failed on its own words twice running. A round whose failure was recorded before judgments named the gate's
-  // words (here written as an older advance wrote it) is not one: the round after it revises the work instead.
-  it("fresh drafts follow only two failures of the gate's own words in a row", async () => {
+  // The same regression, under LN385 (2026-12-15): the session's judgment names gate words, never a check whose failure
+  // holds the game, so a judged fail opens one fix round and a second is carried: no fresh drafts, no premise attack.
+  it("a judged fail opens one fix round; a second is carried and the stage passes, with no fresh drafts", async () => {
     const run = new DryRun({ ...CLEAN, name: "the ladder keeps a round" }, ["T3"]);
     const fails: string[] = [];
     const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T3" && j.round === round);
-    const roleAt = (round: number) => {
-      const st = run.state().stages["T3"]!;
-      expect(st.round).toBe(round);
-      return st.role;
-    };
     try {
       await drive(run, check(fails), (o) => judgeOf(o, 1));
       await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit", unmet: [1] }] });
-      expect(roleAt(2)).toBe("revise");
+      expect([run.state().stages["T3"]!.round, run.state().stages["T3"]!.role]).toEqual([2, "revise"]);
       await drive(run, check(fails), (o) => judgeOf(o, 2));
-      // Round 2 judged as an advance before this change judged it: a fail that names none of the gate's words.
-      writeFileSync(join(run.dir, "judged", "T3.r2.json"), `${JSON.stringify({ stage: "T3", verdict: "fail", why: "a card is weak in play", at: run.now() }, null, 2)}\n`);
-      await run.advance();
-      expect(roleAt(3)).toBe("revise");
-      await drive(run, check(fails), (o) => judgeOf(o, 3));
       await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract still does not fit", unmet: [1] }] });
-      // Round 3 failed on the gate's words, round 2 not: the third rung waits, and round 4 revises.
-      expect(roleAt(4)).toBe("revise");
-      expect(ofKind(run.journal(), "listed").some((r) => r.key === "kept|T3|r3")).toBe(true);
-      await drive(run, check(fails), (o) => judgeOf(o, 4));
-      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract still does not fit", unmet: [1, 2] }] });
-      // Twice running now: past the ladder's ceiling, the premise attack follows as before.
-      expect(roleAt(5)).toBe("premise");
+      const st = run.state().stages["T3"]!;
+      expect([st.round, st.status, st.outcome]).toEqual([2, "done", "listed"]);
+      expect(st.carried).toEqual([expect.objectContaining({ check: "session.judged", cls: "gate", round: 2 })]);
+      expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T3").map((r) => r["role"])).toEqual(["revise"]);
       expect(fails).toEqual([]);
     } finally {
       run.remove();
@@ -515,48 +503,14 @@ describe("what fails a gate besides its checks", () => {
     }
   });
 
-  it("two failures in a row that name none of the gate's words keep the round: no fresh drafts", async () => {
-    const run = new DryRun({ ...CLEAN, name: "two tuning fails" }, ["T3"]);
+  // Fresh drafts are reached only by a failure that holds the game, on the gate's own words twice running.
+  it("fresh drafts start once a gate that holds the game failed twice running", async () => {
+    const run = new DryRun({ ...CLEAN, name: "the ladder's fresh drafts", verdicts: { "dry.t3": { "1": { state: "fail" }, "2": { state: "fail" }, "3": { state: "fail" } } } });
     const fails: string[] = [];
-    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T3" && j.round === round);
-    const roleAt = (round: number) => {
-      const st = run.state().stages["T3"]!;
-      expect(st.round).toBe(round);
-      return st.role;
-    };
     try {
-      await drive(run, check(fails), (o) => judgeOf(o, 1));
-      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit", unmet: [1] }] });
-      expect(roleAt(2)).toBe("revise");
-      for (const round of [2, 3]) {
-        await drive(run, check(fails), (o) => judgeOf(o, round));
-        // A fail on a finding of tuning, as an advance wrote it before a fail had to name the gate's words.
-        writeFileSync(join(run.dir, "judged", `T3.r${round}.json`), `${JSON.stringify({ stage: "T3", verdict: "fail", why: "a card is weak in play", at: run.now() }, null, 2)}\n`);
-        await run.advance();
-      }
-      expect(roleAt(4)).toBe("revise");
-      expect(ofKind(run.journal(), "listed").some((r) => r.key === "kept|T3|r3")).toBe(true);
-      expect(fails).toEqual([]);
-    } finally {
-      run.remove();
-    }
-  }, 600_000);
-
-  it("fresh drafts start once the gate failed on its own words twice running", async () => {
-    const run = new DryRun({ ...CLEAN, name: "the ladder's fresh drafts" }, ["T3"]);
-    const fails: string[] = [];
-    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T3" && j.round === round);
-    try {
-      await drive(run, check(fails), (o) => judgeOf(o, 1));
-      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit", unmet: [1] }] });
-      await drive(run, check(fails), (o) => judgeOf(o, 2));
-      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract still does not fit", unmet: [1] }] });
-      const st = run.state().stages["T3"]!;
-      expect([st.round, st.role]).toEqual([3, "revise"]);
-      await drive(run, check(fails), (o) => judgeOf(o, 3));
-      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit a third time", unmet: [1] }] });
-      const third = run.state().stages["T3"]!;
-      expect([third.round, third.role]).toEqual([4, "new-drafts"]);
+      await drive(run, check(fails), () => run.state().stages["T3"]!.round >= 4 || run.state().halt !== null);
+      const roles = ofKind(run.journal(), "round").filter((r) => r.stage === "T3").map((r) => r["role"]);
+      expect(roles).toEqual(["revise", "revise", "new-drafts"]);
       expect(fails).toEqual([]);
     } finally {
       run.remove();

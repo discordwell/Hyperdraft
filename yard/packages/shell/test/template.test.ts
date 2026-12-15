@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import type { GameClient, GameShape } from "../src/game.ts";
 import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
+import { HERO } from "../../../harness/scaffold/client/table.tsx";
 import { INERT_MS, Store } from "../src/app/store.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { render, tagsWith } from "./helpers.ts";
@@ -57,7 +58,7 @@ describe("the client template", () => {
         // Every number the fight shows is the engine's (facts.truth) once nothing plays.
         const truth = template.facts.truth(snap.obs!);
         for (const m of markup.matchAll(/data-value-of="([^"]+)"[^>]*>(\d+)/g)) expect(Number(m[2]), m[1]).toBe(truth[m[1]!]);
-        expect(tagsWith(markup, { "data-plate-of": "hero" })).toHaveLength(1);
+        expect(tagsWith(markup, { "data-plate-of": HERO, "data-plate-owner": "hero" })).toHaveLength(1);
         expect(tagsWith(markup, { "data-zone": "hand" })).toHaveLength(1);
         expect(markup).toContain("data-intent-of=");
         // A control's words are a player's: no card number or arrow (the HG cold read: "play Scaffold Strike #2 ->
@@ -185,9 +186,9 @@ describe("the client template", () => {
         const snap = store.getSnapshot();
         if (game.views.route(snap.model, snap.shell).view === "fight") {
           fightFrames++;
-          const now = new Set((game.views.stage(snap.model, box)?.figures ?? []).map((f) => f.id).filter((id) => id !== "hero"));
+          const now = new Set((game.views.stage(snap.model, box)?.figures ?? []).map((f) => f.id).filter((id) => id !== HERO));
           const markup = render(store as never);
-          const plated = new Set(tagsWith(markup, {}).flatMap((tag) => /data-plate-of="([^"]+)"/.exec(tag)?.[1] ?? []).filter((id) => id !== "hero"));
+          const plated = new Set(tagsWith(markup, {}).flatMap((tag) => /data-plate-of="([^"]+)"/.exec(tag)?.[1] ?? []).filter((id) => id !== HERO));
           const cards = tagsWith(markup, { "data-card-zone": "hand" }).length;
           for (const id of enemies) expect(now.has(id), `${game.id}: ${id} stood on the stage, then went, at ${t} ms`).toBe(true);
           for (const id of plated) expect(now.has(id), `${game.id}: ${id}'s plate with no figure at ${t} ms`).toBe(true);

@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:strength",
+ "game": "beast",
+ "at": "2026-12-15T02:15:59.521Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 187.961,
+ "chunks": {
+  "total": 2225,
+  "played": 2225,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 422.7297120279994,
+ "perChunk": {
+  "mean": 0.18999088181033683,
+  "q1": 0.09081400700000813,
+  "median": 0.13433088400000998,
+  "q3": 0.16914706600000137,
+  "max": 4.304122776000003
+ }
+}

@@ -112,3 +112,12 @@ describe("a fight won only by clearing its room", () => {
     expect(stage({}, { standing: 3 })).toEqual(["Clear the room and the fight is won.", "The last of them are in: cage the 3 standing to win the fight."]);
   });
 });
+
+describe("the used-up pile (ask beast T5-used-up-pile)", () => {
+  it("is named by the game's word for a card used up, and Exhausted where the game states none", () => {
+    const pile = (t: string) => t.split("\n").find((l) => l.startsWith("Draw pile:"))!;
+    const plain = { ...fight(), words: { ...fight().words!, exhaust: undefined } } as never;
+    expect(pile(renderObservation(plain))).toMatch(/ Exhausted: \d+\./);
+    expect(pile(renderObservation(fight({ exhaust: "Used up" })))).toMatch(/ Used up: \d+\./);
+  });
+});

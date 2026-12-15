@@ -95,9 +95,10 @@ export const PLAN: MapRules = {
     // The Unknown rooms: a question mark until he reaches one. Its id is not the core's `unknown`, the kind a hidden stop
     // shows as (UNKNOWN_STOP), so a stop he has stood on is never read as one still hidden.
     odd: { does: { does: "fight", tier: "normal", cases: casesOf("odd") }, word: "Unknown", weight: 5, hidden: true, dealt: "entered" },
-    // A store room: a trophy, taken or left, and no fight.
-    stores: { does: { does: "prize", relics: 1 }, word: "Stores", weight: 2 },
-    // The bunk room: he sleeps, or Ruth reads a card its page, one or the other (story 6.4). The board waits on the
+    // A store room: a choice of two trophies, one taken or both left, and no fight. T5 r8, looker-first-timer F6: one
+    // trophy at no cost was a choice no player leaves (LN319); two ask which fits the deck.
+    stores: { does: { does: "prize", relics: 2 }, word: "Stores", weight: 2 },
+    // The bunk room: he sleeps, or Ruth reads three cards their pages, one or the other (story 6.4; T5 r9: three pages). The board waits on the
     // choice before the next row (core `StopDoes` either).
     // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in
     // place of two kinds under one word".
@@ -117,8 +118,10 @@ export const PLAN: MapRules = {
   rows: 11,
   width: [3, 4],
   spacing: {
-    through: { 0: "open", 5: "middle", 9: "post" },
-    // The Rest row under the stair: bunk rooms only, each reached from the last guard post.
+    // The Rest row under the stair is one bunk room every route runs through, after the last guard post: story 6.1's
+    // table names it among the places "where every route meets". T5 r5 triage F5: as a row of three or four Rest rooms,
+    // each only the way on to the boss and each reached from the one guard post, it was a chooser with one choice.
+    through: { 0: "open", 5: "middle", 9: "post", 10: "rest" },
     beforeLast: ["rest"],
     // 2026-12-10, beast LN33, the owner: "settle the hard rooms from row 7 (spacing.from, counted from 0 at row 1: 6)".
     // No Rest, Shop or Stores room on the bible's rows 2 and 3: he has no deck yet, and nothing is hurt.

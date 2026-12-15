@@ -2366,6 +2366,98 @@ game has a screen yet and that tuning stands before the slice.
   maintainer's reading.
 - Tuning comes first, and that is accepted.
 
+### 5.45 Last Train's art starts now (2026-12-14)
+
+> Okay I want to be able to go to sleep. Are you able to hand-start the
+> handoff of Art to Codex on Last Train?
+
+Row LN374. Asked at night with the game still in tuning, after 5.44 had
+set the handoff at the slice's gates.
+
+- **Last Train**: its art is handed to Codex now, by hand, ahead of the
+  slice stage. Codex paints from the kept style and the content as they
+  stand, the steadiest things first (the cast, the train, the places, the
+  title and logos, then foes, then cards and fittings). The slice stage
+  makes no picture of its own and reads the pictures by the content's keys.
+- What the art needs to start is `yard/notes/last-train-art-handoff.md`
+  and its data file. That the order above is the right one while tuning
+  moves the cards is the maintainer's reading.
+
+### 5.46 Gates and measures do not hold a playable game back (2026-12-14)
+
+> Okay a couple things. This is a gate that you don't need to run
+> repeatedly. This is not the kind of gate that you run through and then
+> it's like, "Okay one thing failed so you run through the gate again."
+> One way on is fine. Look at the Slay the Spire maps. Often you make a
+> choice and that locks you in for a little bit. Cruise, yeah. No one card
+> should be run-winning by itself but you definitely can't have cards that
+> are more powerful. Yeah I think that the rules and art are at least
+> somewhat distinct. Generally you want the rules, you want the mechanics
+> before the art. If you are changing a core mechanic, like in the Beast,
+> you would have to change the art. But if you're fine-tuning cards and
+> creating more cards, then you just need art and animations for those
+> cards. You don't need to change the art overall. Can you measure the
+> changed content only when you've done a fix round? I feel like for this
+> the thing is, I want to have production results that aren't being held
+> back by endless rounds of gating and measuring. Sometimes you do need to
+> do this to produce a quality game but I do like the premise of getting
+> to a playable game quickly and then continuing to iterate on and run fix
+> rounds on that.
+
+Rows LN377 to LN382. Said after the session explained the probes stage's
+gate: Last Train's screen was waiting most of a day on that gate's
+measures, and the Beast's probes stage was in its eighth round of fix and
+measure.
+
+- **A measured gate is measured in full once** (LN377). A check that fails
+  opens a fix round; the round's end does not send the whole gate through
+  its measures again. What is still open is carried to the tuning stages.
+- **After a fix round only the changed content is measured** (LN378).
+- **One way on is fine** on a map or board (LN379): a choice may lock the
+  player in for a while. This narrows `B5.21-one-way-board` to a page that
+  draws a single option as if it were a choice.
+- **No single card wins a run by itself; a far stronger card is allowed**
+  (LN380). He said "can't have cards that are more powerful"; the
+  maintainer reads "can", since the sentence turns on "but" and it agrees
+  with 5.x on bold cards, and said the reading back to him. It narrows
+  LN70: strength alone is not a fault.
+- **The screen and the art wait on the mechanic, not on the tuning**
+  (LN381). A tuned or new card needs only its own picture and animation; a
+  changed core mechanic reopens the art.
+- **Playable first, then iterate** (LN382): fix rounds run on the playable
+  game, and rounds of gating and measuring are spent where a quality game
+  needs them.
+
+How the stage graph and the gates change for this is the maintainer's
+design (harness unit HZ).
+
+### 5.47 A gate throws no build away, and a playable game stays playable (2026-12-15)
+
+> Okay just ugh. The problem is you keep making builds and then throwing
+> them the fuck away because of some stupid gate. Be less excessive about
+> the gates.
+
+> And the beast was playable.
+
+Rows LN384 to LN386. Said after the session reported that the skating
+game's probes gate had sent the game back to its mechanic stage, which
+marked the screen build in progress as not to be read, and that the Beast
+was text only while its screen was built again. He had played the Beast
+on a screen as v0.5.
+
+- **No build is thrown away for a gate** (LN384). A build in progress or
+  finished is read and kept; what changed before it is mended on it in a
+  later round.
+- **A gate holds a stage only for what leaves the game unplayable**
+  (LN385). Every other finding gets at most one fix round and is then
+  carried as a note to the stage that owns it.
+- **A playable game stays playable** (LN386). Its last playable build is
+  kept, served and named as how to play it until a newer playable build
+  replaces it.
+
+How the runner changes for this is the maintainer's design (harness unit
+IA).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

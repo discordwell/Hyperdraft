@@ -1,0 +1,3896 @@
+{
+ "tool": "fight-ends",
+ "game": "only-skating",
+ "arm": "game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "player": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "distinct": true
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "wider": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "distinct": true,
+   "beam": 50,
+   "maxNodes": 600
+  },
+  "policy": "prior",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "width": 5,
+ "fights": 3611,
+ "fence": {
+  "from": "ordinary",
+  "fights": 2483,
+  "q1": 2,
+  "median": 3,
+  "q3": 3,
+  "far": 6,
+  "cap": 100
+ },
+ "long": [
+  {
+   "seed": 1000591,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000591) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000745,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000745) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000500,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 166
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 166
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 3
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000500) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns: spin the player raised each turn (to 3) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000269,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 12,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 166
+   },
+   "wider": {
+    "turns": 12,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 166
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000269) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 12 turns, and a player 5 times as wide was won in 12 turns"
+  },
+  {
+   "seed": 1000822,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 12,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 12,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000822) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 12 turns, and a player 5 times as wide was won in 12 turns"
+  },
+  {
+   "seed": 1000262,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000262) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000276,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 166
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 166
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 1
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000276) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns: spin the player raised each turn (to 1) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000318,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 5,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 5,
+    "foeHpLost": 146
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 1
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000318) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns: spin the player raised each turn (to 1) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000430,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000430) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000479,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 36,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 36,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000493,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 3,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 3,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000493) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000556,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 206
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 206
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000556) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000563,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 6,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 6,
+    "foeHpLost": 146
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000563) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns: spin the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000752,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000752) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000801,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 166
+   },
+   "wider": {
+    "turns": 11,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 166
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000801) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+  },
+  {
+   "seed": 1000402,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000402) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 10 turns, and a player 5 times as wide was won in 10 turns"
+  },
+  {
+   "seed": 1000731,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 166
+   },
+   "wider": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 166
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 3
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000731) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 10 turns, and a player 5 times as wide was won in 10 turns: spin the player raised each turn (to 3) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000738,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 166
+   },
+   "wider": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 166
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000738) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 10 turns, and a player 5 times as wide was won in 10 turns"
+  },
+  {
+   "seed": 1000878,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 146
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000878) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 10 turns, and a player 5 times as wide was won in 10 turns"
+  },
+  {
+   "seed": 1000899,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 146
+   },
+   "wider": {
+    "turns": 10,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 146
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000899) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 10 turns, and a player 5 times as wide was won in 10 turns: spin the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000017,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000017) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000038,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 133
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 1
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000038) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns: spin the player raised each turn (to 1) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000045,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 27,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 27,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000045) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000059,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000059) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000101,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000101) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000136,
+   "fight": 7,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000136) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000143,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000143) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000185,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000185) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000255,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 183
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 183
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000255) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns: spin the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000367,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000367) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000465,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000465) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000479,
+   "fight": 2,
+   "case": "a1_orders",
+   "name": "The Unbending",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 60
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 60
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Unbending (act 1, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000521,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000521) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000717,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000717) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000724,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 133
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000724) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns: spin the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000871,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000871) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000906,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000906) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000941,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 5,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 5,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000941) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000955,
+   "fight": 3,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000955) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000976,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000976) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1000990,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000990) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001025,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 5,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 5,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001025) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001088,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001088) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001102,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001102) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001172,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001172) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001179,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001179) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001235,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001235) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001333,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 35,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001333) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001361,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001361) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns"
+  },
+  {
+   "seed": 1001389,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 9,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 133
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "spin",
+     "times": 2,
+     "high": 3
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001389) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 9 turns, and a player 5 times as wide was won in 9 turns: spin the player raised each turn (to 3) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000010,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000010) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000066,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 143
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 143
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000066) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000087,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 183
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 183
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000087) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000094,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 10,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 10,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000094) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000108,
+   "fight": 3,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000108) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000157,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 27,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 27,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000157) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000192,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000192) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000199,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 6,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 6,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000199) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000262,
+   "fight": 9,
+   "case": "a2_hunt",
+   "name": "The Huntsman",
+   "tier": "elite",
+   "act": 2,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 120
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 120
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Huntsman (act 2, seed 1000262) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000290,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000290) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000374,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 4,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 4,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000374) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000416,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000416) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000423,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 143
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 143
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000423) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000472,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 25,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 25,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000472) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000535,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000535) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000549,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000549) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000577,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 24,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 24,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000577) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000710,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000710) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000759,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000759) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000773,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000773) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000794,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000794) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000829,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000829) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000857,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000857) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000892,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000892) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000962,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 41,
+    "foeHpLost": 193
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 41,
+    "foeHpLost": 193
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000962) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001018,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001018) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001060,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001060) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001074,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 143
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 143
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001074) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001081,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 4,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 4,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001081) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001137,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001137) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001158,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001158) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001186,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001186) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001214,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001214) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001221,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001221) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001340,
+   "fight": 7,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 14,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 14,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001340) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001347,
+   "fight": 3,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001347) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001354,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 36,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 36,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001354) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000038,
+   "fight": 5,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000038) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000115,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000115) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000143,
+   "fight": 1,
+   "case": "a1_orders",
+   "name": "The Unbending",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 8,
+    "foeHpLost": 60
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 8,
+    "foeHpLost": 60
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Unbending (act 1, seed 1000143) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000220,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000220) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000346,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 9,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 9,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000346) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000367,
+   "fight": 9,
+   "case": "a2_hunt",
+   "name": "The Huntsman",
+   "tier": "elite",
+   "act": 2,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 24,
+    "foeHpLost": 120
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 24,
+    "foeHpLost": 120
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Huntsman (act 2, seed 1000367) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000395,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 3,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 3,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000395) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000430,
+   "fight": 1,
+   "case": "a1_orders",
+   "name": "The Unbending",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 60
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 60
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Unbending (act 1, seed 1000430) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000430,
+   "fight": 9,
+   "case": "a2_hunt",
+   "name": "The Huntsman",
+   "tier": "elite",
+   "act": 2,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 120
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 120
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Huntsman (act 2, seed 1000430) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000458,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 19,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000458) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000500,
+   "fight": 3,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 8,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 8,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000500) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000507,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000507) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000514,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000514) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000619,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 14,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 14,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000619) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000661,
+   "fight": 2,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 15,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 15,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000661) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000668,
+   "fight": 2,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000668) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000675,
+   "fight": 14,
+   "case": "a2_boss",
+   "name": "Gristle the Cook",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 10,
+    "foeHpLost": 126
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 10,
+    "foeHpLost": 126
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "Gristle the Cook (act 2, seed 1000675) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000682,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000682) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000717,
+   "fight": 2,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 11,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 11,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000717) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000731,
+   "fight": 2,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 10,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 10,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000731) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000738,
+   "fight": 17,
+   "case": "a3_boss",
+   "name": "Lord Alabaster",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 39,
+    "foeHpLost": 127
+   },
+   "wider": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 39,
+    "foeHpLost": 127
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "Lord Alabaster (act 3, seed 1000738) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns"
+  },
+  {
+   "seed": 1000766,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 2,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 2,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000766) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000773,
+   "fight": 0,
+   "case": "a1_first_bell",
+   "name": "The Morning Bell",
+   "tier": "normal",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 9,
+    "foeHpLost": 48
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 9,
+    "foeHpLost": 48
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Morning Bell (act 1, seed 1000773) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000801,
+   "fight": 4,
+   "case": "a1_orders",
+   "name": "The Unbending",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 6,
+    "foeHpLost": 60
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 6,
+    "foeHpLost": 60
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Unbending (act 1, seed 1000801) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000864,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000864) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000906,
+   "fight": 1,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000906) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000913,
+   "fight": 7,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 133
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 133
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1000913) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000997,
+   "fight": 3,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 9,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 9,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1000997) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1001200,
+   "fight": 4,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 60,
+    "foeHpLost": 110
+   },
+   "wider": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 60,
+    "foeHpLost": 110
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001200) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns"
+  },
+  {
+   "seed": 1001207,
+   "fight": 2,
+   "case": "a1_walker",
+   "name": "The Walking Cathedral",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Walking Cathedral (act 1, seed 1001207) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1001298,
+   "fight": 7,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001298) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1001319,
+   "fight": 5,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001319) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1001396,
+   "fight": 6,
+   "case": "a1_boss",
+   "name": "The Pay Wagon",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 26,
+    "foeHpLost": 153
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Pay Wagon (act 1, seed 1001396) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  }
+ ],
+ "verdict": "slow",
+ "reasons": [
+  "The Pay Wagon (act 1, seed 1000591) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns",
+  "The Pay Wagon (act 1, seed 1000745) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns",
+  "The Pay Wagon (act 1, seed 1000500) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns: spin the player raised each turn (to 3) was back where it started by the next, 2 times",
+  "The Pay Wagon (act 1, seed 1000269) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 12 turns, and a player 5 times as wide was won in 12 turns",
+  "The Pay Wagon (act 1, seed 1000822) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 12 turns, and a player 5 times as wide was won in 12 turns",
+  "The Pay Wagon (act 1, seed 1000262) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns",
+  "The Pay Wagon (act 1, seed 1000276) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns: spin the player raised each turn (to 1) was back where it started by the next, 2 times",
+  "The Pay Wagon (act 1, seed 1000318) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns: spin the player raised each turn (to 1) was back where it started by the next, 2 times",
+  "The Pay Wagon (act 1, seed 1000430) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns",
+  "The Pay Wagon (act 1, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 6: the strongest player was won in 11 turns, and a player 5 times as wide was won in 11 turns"
+ ],
+ "recorded": {
+  "runs": [],
+  "long": []
+ },
+ "first": {
+  "runs": 30,
+  "fights": 179,
+  "traps": [
+   {
+    "run": "the first-time player's run, seed 1000003",
+    "seed": 1000003,
+    "fight": 7,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 15,
+     "end": "lost",
+     "hpLost": 41,
+     "foeHpLost": 140
+    },
+    "wider": {
+     "turns": 15,
+     "end": "lost",
+     "hpLost": 41,
+     "foeHpLost": 140
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 41/70, coin 125, debts: 1, deck 11, parts: Shrine Nose\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Lockdown #12 (1): Gain 11 Block.\n  Ollie #2 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Brace #8 (1): Gain 5 Block.\nDraw pile: 3 (3 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Lockdown #12\n  2. play Ollie #2\n  3. play Brace #9\n  4. play Brace #8\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000003, its fight 8: from its turn 2 (the hero at 41 of the 41 health he began it with) the strongest player lost in 15 turns, and a player 5 times as wide lost in 15 turns; from the fight's start the strongest player lost in 15 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000010",
+    "seed": 1000010,
+    "fight": 14,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 4,
+     "end": "lost",
+     "hpLost": 37,
+     "foeHpLost": 21
+    },
+    "wider": {
+     "turns": 4,
+     "end": "lost",
+     "hpLost": 37,
+     "foeHpLost": 21
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 37/70, coin 54, debts: 3, deck 13, parts: Shrine Nose, Slate Grip Tape\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff) 2: health 40/40, Block 0, Dues +6; intends Hook 12\n  Debt's Bailiff (Bailiff) 3: health 40/40, Block 0, Dues +6; just in, does not act this turn; next turn: intends Hook 12\nClear the room and 1 Bailiff comes in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 22, 22 after Block\nThe line: empty, with 1 Hold for the next.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 3 debts: 3 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: a Bailiff (40 health, hits 12) still to come, one a turn.\nWinded: you draw one card fewer this turn.\nHand:\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Ollie #2 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\nDraw pile: 5 (5 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Ollie #5\n  2. play Ollie #3\n  3. play Ollie #2\n  4. play Brace #7\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000010, its fight 15: from its turn 2 (the hero at 37 of the 37 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000017",
+    "seed": 1000017,
+    "fight": 20,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 62,
+     "foeHpLost": 6
+    },
+    "wider": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 62,
+     "foeHpLost": 6
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 62/70, coin 169, debts: 8, deck 13, parts: Shrine Nose, Hook Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 104/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 90/90, Block 0, Dues +21; intends Hook 27\n  Debt's Bailiff (Bailiff): health 90/90, Block 0, Dues +21; just in, does not act this turn; next turn: intends Hook 27\nClear the room and 6 Bailiffs come in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 37, 37 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 8 debts: Nerve and 7 with no gift.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: 6 Bailiffs still to come, one a turn.\nWinded: you draw one card fewer this turn.\nAsk Them opens a debt: its Bailiff (100 health, hits 30) comes in at once.\nHand:\n  Ask Them #12 (0): You owe one more debt. Gain 2 energy. Draw 2 cards.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #9 (1): Gain 5 Block.\nDraw pile: 5 (5 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Ask Them #12\n  2. play Boneless #10\n  3. play Brace #9\n  4. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000017, its fight 21: from its turn 2 (the hero at 62 of the 62 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000024",
+    "seed": 1000024,
+    "fight": 25,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 18,
+     "foeHpLost": 132
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 18,
+     "foeHpLost": 132
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 54/70, coin 49, deck 12, parts: Shrine Nose, Bailiff's Receipt\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 106/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Ollie #4 (1): +6 to the line.\n  Brace+ #8 (1): Gain 8 Block.\n  Ollie #5 (1): +6 to the line.\n  Nosegrind #12 (2): +6 to the line. A grind. Gain 8 Block.\n  Brace+ #7 (1): Gain 8 Block.\nDraw pile: 2 (2 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #4\n  2. play Brace+ #8\n  3. play Ollie #5\n  4. play Nosegrind #12\n  5. play Brace+ #7\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000024, its fight 26: from its turn 2 (the hero at 54 of the 54 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000031",
+    "seed": 1000031,
+    "fight": 29,
+    "case": "a1_walker",
+    "name": "The Walking Cathedral",
+    "tier": "elite",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 13,
+     "end": "won",
+     "hpLost": 25,
+     "foeHpLost": 66
+    },
+    "wider": {
+     "turns": 13,
+     "end": "won",
+     "hpLost": 25,
+     "foeHpLost": 66
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 5 (hard). Health 43/70, coin 63, deck 10, parts: Shrine Nose\nThe Walking Cathedral, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Walking Cathedral: health 66/72, Block 0, Swelling Organ (Each hit of its Organ Blast is 1 more each time it plays); intends Organ Blast 3x3\nLand on the 1 standing to win the fight.\nIncoming: 9, 9 after Block\nThe line: empty.\n  The spot: a rail. Grinds add 2 more.\n  Seized: Ollie, held by The Walking Cathedral until he falls.\nHand:\n  Ollie #4 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\nDraw pile: 0 (0 unseen). Discard: 4. Exhausted: 1.\nActions:\n  1. play Ollie #4\n  2. play Boneless #10\n  3. play Ollie #5\n  4. play Brace #7\n  5. play Ollie #3\n  6. End turn",
+    "says": "The Walking Cathedral in the first-time player's run, seed 1000031, its fight 30: from its turn 2 (the hero at 43 of the 43 health he began it with) the strongest player won in 13 turns, and a player 5 times as wide won in 13 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000038",
+    "seed": 1000038,
+    "fight": 37,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 12,
+     "end": "lost",
+     "hpLost": 27,
+     "foeHpLost": 82
+    },
+    "wider": {
+     "turns": 12,
+     "end": "lost",
+     "hpLost": 27,
+     "foeHpLost": 82
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 27/70, coin 107, deck 10, parts: Shrine Nose\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Brace #9 (1): Gain 5 Block.\n  Brace #8 (1): Gain 5 Block.\n  Ollie #5 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #9\n  2. play Brace #8\n  3. play Ollie #5\n  4. play Brace #7\n  5. play Ollie #4\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000038, its fight 38: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player lost in 12 turns, and a player 5 times as wide lost in 12 turns; from the fight's start the strongest player lost in 12 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000045",
+    "seed": 1000045,
+    "fight": 42,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 19,
+     "end": "won",
+     "hpLost": 20,
+     "foeHpLost": 173
+    },
+    "wider": {
+     "turns": 19,
+     "end": "won",
+     "hpLost": 20,
+     "foeHpLost": 173
+    },
+    "fault": "none",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "closing on the The Pay Wagon",
+      "low": 0,
+      "high": 2,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 45/70, coin 3, debts: 1, deck 11, parts: Shrine Nose, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Brace+ #7 (1): Gain 8 Block.\n  Ollie #2 (1): +6 to the line.\n  Ollie #5 (1): +6 to the line.\n  Ollie #4 (1): +6 to the line.\nDraw pile: 3 (3 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Brace+ #7\n  2. play Ollie #2\n  3. play Ollie #5\n  4. play Ollie #4\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000045, its fight 43: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player won in 19 turns, and a player 5 times as wide won in 19 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000052",
+    "seed": 1000052,
+    "fight": 48,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 11,
+     "end": "lost",
+     "hpLost": 50,
+     "foeHpLost": 82
+    },
+    "wider": {
+     "turns": 11,
+     "end": "lost",
+     "hpLost": 50,
+     "foeHpLost": 82
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 50/70, coin 93, debts: 1, deck 10, parts: Shrine Nose, Brass Kicktail\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Brace+ #7 (1): Gain 8 Block.\n  Brace+ #6 (1): Gain 8 Block.\n  Ollie #5 (1): +6 to the line.\n  Ollie #4 (1): +6 to the line.\nDraw pile: 2 (2 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Brace+ #7\n  2. play Brace+ #6\n  3. play Ollie #5\n  4. play Ollie #4\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000052, its fight 49: from its turn 2 (the hero at 50 of the 50 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000059",
+    "seed": 1000059,
+    "fight": 54,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 54,
+     "foeHpLost": 0
+    },
+    "wider": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 54,
+     "foeHpLost": 0
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 54/70, coin 74, debts: 7, deck 11, parts: Shrine Nose, Marble Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 104/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff) 2: health 70/70, Block 0, Dues +15; intends Hook 21\n  Debt's Bailiff (Bailiff) 3: health 80/80, Block 0, Dues +18; intends Hook 24\n  Debt's Bailiff (Bailiff) 4: health 80/80, Block 0, Dues +18; just in, does not act this turn; next turn: intends Hook 24\nClear the room and 4 Bailiffs come in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 55, 55 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 7 debts: 7 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: 4 Bailiffs still to come, one a turn.\nWinded: you draw one card fewer this turn.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Brace+ #6 (1): Gain 8 Block.\n  Ollie #5 (1): +6 to the line.\nDraw pile: 1 (1 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Brace #9\n  3. play Brace+ #6\n  4. play Ollie #5\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000059, its fight 55: from its turn 2 (the hero at 54 of the 54 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000066",
+    "seed": 1000066,
+    "fight": 66,
+    "case": "a2_boss",
+    "name": "Gristle the Cook",
+    "tier": "boss",
+    "act": 2,
+    "turn": 2,
+    "player": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 46,
+     "foeHpLost": 6
+    },
+    "wider": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 46,
+     "foeHpLost": 6
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 2, day 10 (hard). Health 46/70, coin 56, debts: 14, deck 11, parts: Shrine Nose, Hook Bearings, Bailiff's Receipt\nGristle the Cook, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Gristle the Cook: health 104/120, Block 0, Glowing Cleaver (His cleaver hits 4 more each time he swings it); intends Into the Pot: 8 damage and hits 14 more if it has you grabbed\n  Debt's Bailiff (Bailiff) 2: health 105/105, Block 0, Dues +57; intends Hook 63\n  Debt's Bailiff (Bailiff) 3: health 113/113, Block 0, Dues +62; intends Hook 68\n  Debt's Bailiff (Bailiff) 4: health 113/113, Block 0, Dues +62; just in, does not act this turn; next turn: intends Hook 68\nClear the room and 11 Bailiffs come in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 153, 153 after Block\nThe line: empty.\n  The spot: a bowl. Spin tricks add 2 more.\n  Grabbed by Gristle the Cook: you cannot ride, and you land only on him.\nYou owe the gods 14 debts: 14 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: 11 Bailiffs still to come, one a turn.\nWinded: you draw one card fewer this turn.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #9 (1): Gain 5 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #5 (1): +6 to the line.\nDraw pile: 1 (1 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Brace #9\n  3. play Ollie #5\n  4. End turn",
+    "says": "Gristle the Cook in the first-time player's run, seed 1000066, its fight 67: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000073",
+    "seed": 1000073,
+    "fight": 71,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 20,
+     "foeHpLost": 140
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 20,
+     "foeHpLost": 140
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 62/70, coin 24, deck 13, parts: Shrine Nose, Trench Wheels, Marble Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nAsk Them opens a debt: its Bailiff (20 health, hits 6) comes in at once.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #4 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Ask Them #14 (0): You owe one more debt. Gain 2 energy. Draw 2 cards.\n  Boardslide #13 (1): +3 to the line. A grind. Gain 6 Block.\nDraw pile: 3 (3 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #4\n  3. play Ollie #3\n  4. play Ask Them #14\n  5. play Boardslide #13\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000073, its fight 72: from its turn 2 (the hero at 62 of the 62 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000080",
+    "seed": 1000080,
+    "fight": 78,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 52,
+     "foeHpLost": 0
+    },
+    "wider": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 52,
+     "foeHpLost": 0
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 52/70, coin 129, debts: 7, deck 13, parts: Shrine Nose, Organ-Pipe Trucks\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff) 2: health 70/70, Block 0, Dues +15; intends Hook 21\n  Debt's Bailiff (Bailiff) 3: health 80/80, Block 0, Dues +18; intends Hook 24\n  Debt's Bailiff (Bailiff) 4: health 80/80, Block 0, Dues +18; just in, does not act this turn; next turn: intends Hook 24\nClear the room and 4 Bailiffs come in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 55, 55 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 7 debts: 7 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: 4 Bailiffs still to come, one a turn.\nWinded: you draw one card fewer this turn.\nHand:\n  Ollie #3 (1): +6 to the line.\n  Boardslide #12 (1): +3 to the line. A grind. Gain 6 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\n  Brace #8 (1): Gain 5 Block.\nDraw pile: 3 (3 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Ollie #3\n  2. play Boardslide #12\n  3. play Brace #8\n  4. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000080, its fight 79: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000087",
+    "seed": 1000087,
+    "fight": 84,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 20,
+     "end": "lost",
+     "hpLost": 46,
+     "foeHpLost": 158
+    },
+    "wider": {
+     "turns": 20,
+     "end": "lost",
+     "hpLost": 46,
+     "foeHpLost": 158
+    },
+    "fault": "soft-lock",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "the Trooper's health",
+      "low": 9,
+      "high": 13,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 46/70, coin 6, debts: 1, deck 9, parts: Shrine Nose, Trench Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 120/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 8 Block.\nDraw pile: 1 (1 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #5\n  3. play Ollie #3\n  4. play Brace+ #6\n  5. End turn",
+    "says": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000087, its fight 85: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player lost in 20 turns, and a player 5 times as wide lost in 20 turns; from the fight's start the strongest player lost in 20 turns. No play wins it from there"
+   },
+   {
+    "run": "the first-time player's run, seed 1000094",
+    "seed": 1000094,
+    "fight": 89,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 43,
+     "foeHpLost": 14
+    },
+    "wider": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 43,
+     "foeHpLost": 14
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 43/70, coin 31, debts: 4, deck 12, parts: Shrine Nose, Trench Wheels, Cracked Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff) 2: health 40/40, Block 0, Dues +6; intends Hook 12\n  Debt's Bailiff (Bailiff) 3: health 50/50, Block 0, Dues +9; intends Hook 15\n  Debt's Bailiff (Bailiff) 4: health 50/50, Block 0, Dues +9; just in, does not act this turn; next turn: intends Hook 15\nClear the room and 1 Bailiff comes in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 37, 37 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 4 debts: 4 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: a Bailiff (50 health, hits 15) still to come, one a turn.\nWinded: you draw one card fewer this turn.\nHand:\n  Brace+ #6 (1): Gain 8 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #4 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\nDraw pile: 2 (2 unseen). Discard: 6. Exhausted: 0.\nActions:\n  1. play Brace+ #6\n  2. play Boneless #10\n  3. play Ollie #4\n  4. play Ollie #3\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000094, its fight 90: from its turn 2 (the hero at 43 of the 43 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000101",
+    "seed": 1000101,
+    "fight": 95,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 16,
+     "foeHpLost": 158
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 16,
+     "foeHpLost": 158
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 58/70, coin 61, debts: 1, deck 12, parts: Shrine Nose, Hook Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 112/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Ollie #5 (1): +6 to the line.\n  Brace+ #6 (1): Gain 8 Block.\n  Lockdown #13 (1): Gain 11 Block.\n  Brace #9 (1): Gain 5 Block.\nDraw pile: 4 (4 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Ollie #5\n  2. play Brace+ #6\n  3. play Lockdown #13\n  4. play Brace #9\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000101, its fight 96: from its turn 2 (the hero at 58 of the 58 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000108",
+    "seed": 1000108,
+    "fight": 97,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 17,
+     "end": "lost",
+     "hpLost": 55,
+     "foeHpLost": 162
+    },
+    "wider": {
+     "turns": 17,
+     "end": "lost",
+     "hpLost": 55,
+     "foeHpLost": 162
+    },
+    "fault": "soft-lock",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "closing on the The Pay Wagon",
+      "low": 0,
+      "high": 2,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 55/70, coin 39, debts: 1, deck 10, parts: Shrine Nose, Organ-Pipe Trucks, Slate Grip Tape\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 108/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty, with 1 Hold for the next.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Brace #9 (1): Gain 5 Block.\n  Brace+ #7 (1): Gain 8 Block.\n  Brace+ #8 (1): Gain 8 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\nDraw pile: 2 (2 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Brace #9\n  2. play Brace+ #7\n  3. play Brace+ #8\n  4. play Boneless #10\n  5. End turn",
+    "says": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000108, its fight 98: from its turn 2 (the hero at 55 of the 55 health he began it with) the strongest player lost in 17 turns, and a player 5 times as wide lost in 17 turns; from the fight's start the strongest player lost in 17 turns. No play wins it from there"
+   },
+   {
+    "run": "the first-time player's run, seed 1000115",
+    "seed": 1000115,
+    "fight": 103,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 41,
+     "foeHpLost": 16
+    },
+    "wider": {
+     "turns": 3,
+     "end": "lost",
+     "hpLost": 41,
+     "foeHpLost": 16
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 41/70, coin 99, debts: 4, deck 12, parts: Shrine Nose\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 120/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff) 2: health 50/50, Block 0, Dues +9; intends Hook 15\n  Debt's Bailiff (Bailiff) 3: health 50/50, Block 0, Dues +9; just in, does not act this turn; next turn: intends Hook 15\nClear the room and 2 Bailiffs come in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 25, 25 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 4 debts: 4 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: 2 Bailiffs still to come, one a turn.\nWinded: you draw one card fewer this turn.\nAsk Them opens a debt: its Bailiff (60 health, hits 18) comes in at once.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Ollie #4 (1): +6 to the line.\n  Ask Them #12 (0): You owe one more debt. Gain 2 energy. Draw 2 cards.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\nDraw pile: 4 (4 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Ollie #4\n  3. play Ask Them #12\n  4. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000115, its fight 104: from its turn 2 (the hero at 41 of the 41 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000122",
+    "seed": 1000122,
+    "fight": 110,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 29,
+     "foeHpLost": 136
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 29,
+     "foeHpLost": 136
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 48/70, coin 116, deck 11, parts: Shrine Nose, Bell-Metal Bearings\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 8 Block.\n  Ollie #5 (1): +6 to the line.\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Ollie #3\n  3. play Brace+ #6\n  4. play Ollie #5\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000122, its fight 111: from its turn 2 (the hero at 48 of the 48 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000129",
+    "seed": 1000129,
+    "fight": 116,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 17,
+     "end": "lost",
+     "hpLost": 31,
+     "foeHpLost": 120
+    },
+    "wider": {
+     "turns": 17,
+     "end": "lost",
+     "hpLost": 31,
+     "foeHpLost": 120
+    },
+    "fault": "soft-lock",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "the Trooper's health",
+      "low": 7,
+      "high": 13,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 31/70, coin 98, deck 12, parts: Shrine Nose, Wire Pads\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Brace #9 (1): Gain 5 Block.\n  Ollie #5 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #2 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\nDraw pile: 2 (2 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #9\n  2. play Ollie #5\n  3. play Boneless #10\n  4. play Ollie #2\n  5. End turn",
+    "says": "The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000129, its fight 117: from its turn 2 (the hero at 31 of the 31 health he began it with) the strongest player lost in 17 turns, and a player 5 times as wide lost in 17 turns; from the fight's start the strongest player lost in 17 turns. No play wins it from there"
+   },
+   {
+    "run": "the first-time player's run, seed 1000136",
+    "seed": 1000136,
+    "fight": 122,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 13,
+     "foeHpLost": 136
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 13,
+     "foeHpLost": 136
+    },
+    "fault": "none",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "closing on the The Pay Wagon",
+      "low": 0,
+      "high": 2,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 53/70, coin 99, deck 11, parts: Shrine Nose, Wire Pads\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Brace #7 (1): Gain 5 Block.\n  Brace #9 (1): Gain 5 Block.\n  Boardslide #12 (1): +3 to the line. A grind. Gain 6 Block.\n  Brace #8 (1): Gain 5 Block.\n  Ollie #2 (1): +6 to the line.\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #7\n  2. play Brace #9\n  3. play Boardslide #12\n  4. play Brace #8\n  5. play Ollie #2\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000136, its fight 123: from its turn 2 (the hero at 53 of the 53 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000143",
+    "seed": 1000143,
+    "fight": 127,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 9,
+     "foeHpLost": 170
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 9,
+     "foeHpLost": 170
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 51/70, coin 99, deck 12, parts: Shrine Nose, Organ-Pipe Trucks, Brass Kicktail, Bailiff's Receipt\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Brace #8 (1): Gain 5 Block.\n  Ollie #4 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Ollie #2 (1): +6 to the line.\n  Boardslide #12 (1): +3 to the line. A grind. Gain 6 Block.\nDraw pile: 2 (2 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #8\n  2. play Ollie #4\n  3. play Brace #9\n  4. play Ollie #2\n  5. play Boardslide #12\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000143, its fight 128: from its turn 2 (the hero at 51 of the 51 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000150",
+    "seed": 1000150,
+    "fight": 133,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 16,
+     "end": "lost",
+     "hpLost": 36,
+     "foeHpLost": 194
+    },
+    "wider": {
+     "turns": 16,
+     "end": "lost",
+     "hpLost": 36,
+     "foeHpLost": 194
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 36/70, coin 102, debts: 1, deck 12, parts: Shrine Nose, Marble Bearings, Slate Grip Tape\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty, with 1 Hold for the next.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: a debt with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nWinded: you draw one card fewer this turn.\nAsk Them opens a debt: its Bailiff (30 health, hits 9) comes in at once.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ask Them #13 (0): You owe one more debt. Gain 2 energy. Draw 2 cards.\n  Brace #8 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\nDraw pile: 4 (4 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ask Them #13\n  3. play Brace #8\n  4. play Ollie #3\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000150, its fight 134: from its turn 2 (the hero at 36 of the 36 health he began it with) the strongest player lost in 16 turns, and a player 5 times as wide lost in 16 turns; from the fight's start the strongest player lost in 16 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000157",
+    "seed": 1000157,
+    "fight": 138,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 12,
+     "foeHpLost": 130
+    },
+    "wider": {
+     "turns": 11,
+     "end": "won",
+     "hpLost": 12,
+     "foeHpLost": 130
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 39/70, coin 71, deck 11, parts: Shrine Nose, Brass Kicktail, Trench Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 104/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Boardslide #12 (1): +3 to the line. A grind. Gain 6 Block.\n  Brace #7 (1): Gain 5 Block.\n  Brace #8 (1): Gain 5 Block.\n  Ollie #3 (1): +6 to the line.\n  Ollie #5 (1): +6 to the line.\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Boardslide #12\n  2. play Brace #7\n  3. play Brace #8\n  4. play Ollie #3\n  5. play Ollie #5\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000157, its fight 139: from its turn 2 (the hero at 39 of the 39 health he began it with) the strongest player won in 11 turns, and a player 5 times as wide won in 11 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000164",
+    "seed": 1000164,
+    "fight": 144,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 17,
+     "end": "won",
+     "hpLost": 24,
+     "foeHpLost": 169
+    },
+    "wider": {
+     "turns": 17,
+     "end": "won",
+     "hpLost": 24,
+     "foeHpLost": 169
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 62/70, coin 94, debts: 1, deck 11, parts: Shrine Nose\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Nosegrind #12 (2): +6 to the line. A grind. Gain 8 Block.\n  Ollie #5 (1): +6 to the line.\n  Brace+ #8 (1): Gain 8 Block.\n  Ollie #3 (1): +6 to the line.\nDraw pile: 3 (3 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Nosegrind #12\n  2. play Ollie #5\n  3. play Brace+ #8\n  4. play Ollie #3\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000164, its fight 145: from its turn 2 (the hero at 62 of the 62 health he began it with) the strongest player won in 17 turns, and a player 5 times as wide won in 17 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000171",
+    "seed": 1000171,
+    "fight": 147,
+    "case": "a1_bells",
+    "name": "The Bell Tower",
+    "tier": "normal",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 5,
+     "end": "won",
+     "hpLost": 8,
+     "foeHpLost": 48
+    },
+    "wider": {
+     "turns": 5,
+     "end": "won",
+     "hpLost": 8,
+     "foeHpLost": 48
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 4 (hard). Health 10/70, coin 26, deck 10, parts: Shrine Nose\nThe Bell Tower, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  Trooper 1: health 7/13, Block 0, The Levy (Its hits are 1 more for each other Trooper standing); intends Rifle Butt 8\n  Trooper 2: health 13/13, Block 0, The Levy (Its hits are 1 more for each other Trooper standing); intends Rifle Butt 8\n  Sergeant: health 28/28, Block 0, The Levy (Its hits are 1 more for each Trooper standing); intends Fall In: gains 8 Block\nLand on the 3 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a ramp. Spin tricks add 2 more.\nHand:\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Ollie #4 (1): +6 to the line.\n  Brace #7 (1): Gain 5 Block.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #5\n  2. play Ollie #3\n  3. play Ollie #4\n  4. play Brace #7\n  5. End turn",
+    "says": "The Bell Tower in the first-time player's run, seed 1000171, its fight 148: from its turn 2 (the hero at 10 of the 20 health he began it with) the strongest player won in 5 turns, and a player 5 times as wide won in 5 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000178",
+    "seed": 1000178,
+    "fight": 154,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 36,
+     "foeHpLost": 0
+    },
+    "wider": {
+     "turns": 2,
+     "end": "lost",
+     "hpLost": 36,
+     "foeHpLost": 0
+    },
+    "fault": "lost",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 36/70, coin 99, debts: 22, deck 13, parts: Shrine Nose, Patchwork Deck\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 102/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Debt's Bailiff (Bailiff) 2: health 210/210, Block 0, Dues +57; intends Hook 63\n  Debt's Bailiff (Bailiff) 3: health 220/220, Block 0, Dues +60; intends Hook 66\n  Debt's Bailiff (Bailiff) 4: health 230/230, Block 0, Dues +63; intends Hook 69\n  Debt's Bailiff (Bailiff) 5: health 230/230, Block 0, Dues +63; just in, does not act this turn; next turn: intends Hook 69\nClear the room and 18 Bailiffs come in.\nNote: Dues: each of its hits deals 1 more for each Dues, sized by what you owe.\nIncoming: 208, 208 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 22 debts: 22 with no gift.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nA Bailiff stands for a debt: while he does, you are Winded.\nEvery debt comes in at this boss: 18 Bailiffs still to come, one a turn.\nWinded: you draw one card fewer this turn.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Brace #9 (1): Gain 5 Block.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Brace #7 (1): Gain 5 Block.\nDraw pile: 1 (1 unseen). Discard: 8. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Brace #9\n  3. play Boneless #10\n  4. play Brace #7\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000178, its fight 155: from its turn 2 (the hero at 36 of the 36 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position"
+   },
+   {
+    "run": "the first-time player's run, seed 1000185",
+    "seed": 1000185,
+    "fight": 159,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 17,
+     "end": "won",
+     "hpLost": 42,
+     "foeHpLost": 153
+    },
+    "wider": {
+     "turns": 17,
+     "end": "won",
+     "hpLost": 42,
+     "foeHpLost": 153
+    },
+    "fault": "none",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "closing on the The Pay Wagon",
+      "low": 0,
+      "high": 2,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 53/70, coin 72, deck 11, parts: Shrine Nose, Wire Pads\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Ollie #2 (1): +6 to the line.\n  Brace #8 (1): Gain 5 Block.\n  Lockdown #12 (1): Gain 11 Block.\n  Ollie #4 (1): +6 to the line.\n  Pebble #11: Hard puts it in your deck, and nothing takes it out. A stone under your wheels. It does nothing, and it takes a place in your hand. [cannot play: nothing plays it]\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Ollie #2\n  2. play Brace #8\n  3. play Lockdown #12\n  4. play Ollie #4\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000185, its fight 160: from its turn 2 (the hero at 53 of the 53 health he began it with) the strongest player won in 17 turns, and a player 5 times as wide won in 17 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000192",
+    "seed": 1000192,
+    "fight": 166,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 33,
+     "foeHpLost": 140
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 33,
+     "foeHpLost": 140
+    },
+    "fault": "none",
+    "why": [],
+    "board": "Act 1, day 10 (hard). Health 49/70, coin 91, deck 11, parts: Shrine Nose\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 114/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Brace #7 (1): Gain 5 Block.\n  Brace #9 (1): Gain 5 Block.\n  Ollie #2 (1): +6 to the line.\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\nDraw pile: 1 (1 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #7\n  2. play Brace #9\n  3. play Ollie #2\n  4. play Boneless #10\n  5. play Ollie #5\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000192, its fight 167: from its turn 2 (the hero at 49 of the 49 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000199",
+    "seed": 1000199,
+    "fight": 172,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 17,
+     "end": "won",
+     "hpLost": 25,
+     "foeHpLost": 164
+    },
+    "wider": {
+     "turns": 17,
+     "end": "won",
+     "hpLost": 25,
+     "foeHpLost": 164
+    },
+    "fault": "none",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "the Trooper's health",
+      "low": 9,
+      "high": 13,
+      "times": 2
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 41/70, coin 68, debts: 1, deck 13, parts: Shrine Nose, Organ-Pipe Trucks, Trench Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 105/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Lockdown #12 (1): Gain 11 Block.\n  Brace+ #6 (1): Gain 8 Block.\n  Ollie #2 (1): +6 to the line.\n  Lockdown #13 (1): Gain 11 Block.\nDraw pile: 5 (5 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Lockdown #12\n  2. play Brace+ #6\n  3. play Ollie #2\n  4. play Lockdown #13\n  5. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000199, its fight 173: from its turn 2 (the hero at 41 of the 41 health he began it with) the strongest player won in 17 turns, and a player 5 times as wide won in 17 turns"
+   },
+   {
+    "run": "the first-time player's run, seed 1000206",
+    "seed": 1000206,
+    "fight": 178,
+    "case": "a1_boss",
+    "name": "The Pay Wagon",
+    "tier": "boss",
+    "act": 1,
+    "turn": 2,
+    "player": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 16,
+     "foeHpLost": 136
+    },
+    "wider": {
+     "turns": 14,
+     "end": "won",
+     "hpLost": 16,
+     "foeHpLost": 136
+    },
+    "fault": "none",
+    "why": [
+     {
+      "why": "count-resets",
+      "count": "closing on the The Pay Wagon",
+      "low": 0,
+      "high": 2,
+      "times": 3
+     }
+    ],
+    "board": "Act 1, day 10 (hard). Health 30/70, coin 111, deck 13, parts: Shrine Nose, Bailiff's Receipt\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 110/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\nLand on the 1 standing to win the fight.\nIncoming: 10, 10 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nHand:\n  Lockdown #14 (1): Gain 11 Block.\n  Brace+ #6 (1): Gain 8 Block.\n  Ollie #2 (1): +6 to the line.\n  Nosegrind #12 (2): +6 to the line. A grind. Gain 8 Block.\n  Ollie #5 (1): +6 to the line.\nDraw pile: 3 (3 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Lockdown #14\n  2. play Brace+ #6\n  3. play Ollie #2\n  4. play Nosegrind #12\n  5. play Ollie #5\n  6. End turn",
+    "says": "The Pay Wagon in the first-time player's run, seed 1000206, its fight 179: from its turn 2 (the hero at 30 of the 30 health he began it with) the strongest player won in 14 turns, and a player 5 times as wide won in 14 turns"
+   }
+  ]
+ },
+ "contentHash": "e310276a8a9ab3a3",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:ends: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
+ "code": {
+  "engineHash": "88660d97ca1bf9b2",
+  "playerHash": "93eb88bbed7ce9f6",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+ }
+}

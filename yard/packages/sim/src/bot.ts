@@ -337,10 +337,14 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   if (beat !== null) throw new InvariantError(beat);
   let forecastChecked = false;
   if (shown !== null && shown.view === "encounter" && !shown.intentsHidden && !shown.enemies.some((e) => e.intentHidden === true)) {
-    // The screen's Incoming is the turn ended with no spend; a spend that changes what fills (the optional first, a Floor)
-    // can change who stands (Act 3's Guests from Below leave when any step fills), so a spend is held to its own plan.
+    // The screen's Incoming is the turn ended on the module's `none`; a spend that changes what fills (the optional first,
+    // a Floor) can change who stands (Act 3's Guests from Below leave when any step fills), and a payload that commits no
+    // card can still change the foes' turn (only-skating's landing, whose `none` is a ride: ask T4-incoming-payload), so
+    // every other payload is held to its own plan.
     const a = chosen.action;
-    const plan = a.t === "endTurn" && payloadsOf(game).cards(a.payload).length > 0 ? endTurnPlan(game, state, a.payload) : null;
+    const payloads = payloadsOf(game);
+    const own = a.t === "endTurn" && (payloads.cards(a.payload).length > 0 || a.payload !== payloads.none(encSim({ game, state, log: createLog(false) })));
+    const plan = own ? endTurnPlan(game, state, a.payload) : null;
     const expected = plan === null ? shown.incoming.total : plan.unknown.length > 0 ? null : plan.total;
     const held = expected === null ? null : forecastHeld(expected, result.events, next);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);

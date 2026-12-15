@@ -43,6 +43,7 @@ const check: Check = {
   rows: ["B5.14-rarity-boss"],
   level: "data",
   cls: "advisory",
+  holds: { stage: false, why: "a census" },
   stages: ["A3", "A4", "F3"],
   plants: ["content.pity-off"],
   async run(game, ctx): Promise<Verdict> {

@@ -13,6 +13,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "licence", why: "a share-alike entry not settled usable" },
   stages: ["F6"],
   plants: ["research.unsettled-entry", "research.unknown-entry"],
   run: (_game, ctx) => listVerdict("entries", check, ctx, true),

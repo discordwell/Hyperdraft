@@ -214,7 +214,9 @@ describe("the narration's lines", () => {
   const ev = (e: string, n: number, flatcar?: number): MechEvent => (flatcar === undefined ? { by: TRAIN, ev: e, n } : { by: TRAIN, ev: e, n, about: { block: flatcar - 1 } });
 
   it("every event the train words has a whole sentence; another event is the chassis's plain line", () => {
-    for (const e of Object.keys(TRAIN_TELLS)) {
+    // `firing` (a car starting to fire, T5 r2) is the one quiet mark: told as "", it says no line (protocol narrate.ts).
+    for (const told of [trainTell(ev("firing", 2, 3), CHASSIS_WORDS), trainTell(ev("firing", 1), CHASSIS_WORDS)]) expect(told).toBe("");
+    for (const e of Object.keys(TRAIN_TELLS).filter((k) => k !== "firing")) {
       for (const told of [trainTell(ev(e, 2, 3), CHASSIS_WORDS), trainTell(ev(e, 1), CHASSIS_WORDS)]) {
         expect([e, told]).toEqual([e, expect.stringMatching(/^[A-Z0-9].*\.$/)]);
         expect(told).not.toMatch(/undefined|NaN|null/);

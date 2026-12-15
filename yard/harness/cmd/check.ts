@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { Check, Ctx, Game, Plan, Verdict } from "../checks/types.ts";
 import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
-import { openHarness } from "../checks/registry.ts";
+import { holdsStage, openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { readRecords, recordAtGate } from "../run/records.ts";
 import { verdictsHome } from "../run/scratch.ts";
@@ -150,6 +150,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     machine,
     plan,
     classes: { ...Object.fromEntries(selected.map((c) => [c.id, c.cls])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: "gate" as const }) },
+    // A client that does not build holds its stage: it is the build (LN385).
+    holds: { ...Object.fromEntries(selected.map((c, i) => [c.id, holdsStage(c, verdicts[i]!)])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: true }) },
     verdicts,
     refused: registry.refused,
     blocking,

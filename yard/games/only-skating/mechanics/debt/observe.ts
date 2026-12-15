@@ -1,0 +1,176 @@
+// What a player sees of the debt (unit debt-fight; 3, 11.2, 13.6): the cracks (each debt, its gift and whether its
+// Bailiff stands, is told or queued), Winded, the gifts that work; the text game's lines; its events' words (the
+// owner's line said once at a let-off, `gods/let-off` in the bible, to the letter: "yeah, consequences are for other
+// people."); the count `debts` with its sentence and claims; its rules.
+
+import type { CountDef, EncSim, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import { story } from "../../bible/story.ts";
+import { LINE_TUNING } from "../line/tuning.ts";
+import { giftWorks } from "../state.ts";
+import type { DebtState, DebtTuning, Gift, LineTuning } from "../types.ts";
+import { DEBT, DEBT_EV, GIFTS } from "../types.ts";
+import { GIFT_NAMES, bailiffSize, openDebt, refreshDues } from "./fight.ts";
+import { DEBT_TUNING } from "./tuning.ts";
+
+/**
+ * 2026-12-13, LN263 and LN264: the owner's line, read from the story's strings (`gods/let-off`), built first exactly as
+ * given, to the letter and in his lower case. The gods say it once at each let-off, and no other line of the debt does.
+ */
+export const OWNER_LINE: string = (() => {
+  const line = story.strings?.find((x) => x.path === "gods/let-off")?.text;
+  if (line === undefined) throw new Error("debt: the story's strings hold no gods/let-off, the owner's line (LN264)");
+  return line;
+})();
+
+// ---- the view ------------------------------------------------------------------------------------------------------------
+
+/** Where a debt's Bailiff is: on the board, told (he comes at the next turn's start), queued at a boss (one a turn), or not yet sent for. */
+export type BailiffAt = "standing" | "told" | "queued" | null;
+
+/** `observe`'s view: each crack, oldest first, the gifts hers for good, those that work now, Winded, what is coming and its size. */
+export type DebtView = {
+  readonly owed: readonly { readonly id: number; readonly gift: Gift | null; readonly bailiff: BailiffAt; readonly foe: number | null }[];
+  readonly free: readonly Gift[];
+  readonly working: readonly Gift[];
+  readonly winded: boolean;
+  readonly boss: boolean;
+  /** Bailiffs told or queued that have not come in, and the next one's size as he would come in now. */
+  readonly coming: number;
+  readonly next: { readonly hp: number; readonly hit: number } | null;
+  readonly letOffNow: number;
+};
+
+export function debtObserve(es: EncSim, s: DebtState): Json {
+  const at = (id: number): BailiffAt => (s.standing.some((b) => b.debt === id) ? "standing" : s.told.includes(id) ? "told" : s.queued.includes(id) ? "queued" : null);
+  const coming = s.told.length + s.queued.length;
+  const view: DebtView = {
+    owed: s.owed.map((d) => ({ id: d.id, gift: d.gift, bailiff: at(d.id), foe: s.standing.find((b) => b.debt === d.id)?.uid ?? null })),
+    free: [...s.free],
+    working: GIFTS.filter((g) => giftWorks(es, g)),
+    winded: s.winded,
+    boss: s.boss,
+    coming,
+    next: coming === 0 ? null : bailiffSize(es.game, es.run, s.owed.length - 1),
+    letOffNow: s.letOffNow,
+  };
+  return view as unknown as Json;
+}
+
+const giftOrBare = (g: Gift | null): string => (g === null ? "a debt with no gift" : GIFT_NAMES[g]);
+const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+export function debtNarrate(view: Json, _words: Words): readonly string[] {
+  const v = view as unknown as DebtView;
+  const lines: string[] = [];
+  if (v.owed.length > 0) {
+    lines.push(`You owe the gods ${v.owed.length === 1 ? "1 debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => giftOrBare(d.gift)))}.`);
+    for (const d of v.owed) {
+      if (d.bailiff !== "standing") continue;
+      lines.push(d.gift === null ? "A Bailiff stands for a debt: while he does, you are Winded." : `${GIFT_NAMES[d.gift]}'s Bailiff stands: ${GIFT_NAMES[d.gift]} does not work while he does, and you are Winded.`);
+    }
+    const size = v.next === null ? "" : ` (${v.next.hp} health, hits ${v.next.hit})`;
+    const told = v.owed.filter((d) => d.bailiff === "told").length;
+    const queued = v.owed.filter((d) => d.bailiff === "queued").length;
+    if (told > 0) lines.push(`You fell while you owe: ${told === 1 ? `a Bailiff${size} comes in` : `${told} Bailiffs come in, one`} at your next turn's start.`);
+    if (queued > 0) lines.push(v.boss ? `Every debt comes in at this boss: ${queued === 1 ? `a Bailiff${size}` : `${queued} Bailiffs`} still to come, one a turn, and all at once if the room is cleared.` : `A Bailiff${size} comes in at your next turn's start.`);
+    if (!v.winded) lines.push("While you owe, a turn of theirs that takes your health leaves you Winded: one card fewer.");
+  }
+  if (v.winded) lines.push("Winded: you draw one card fewer this turn.");
+  if (v.free.length > 0) lines.push(`Yours for good: ${list(v.free.map((g) => GIFT_NAMES[g]))}.`);
+  return lines;
+}
+
+// ---- its events' words -------------------------------------------------------------------------------------------------------
+
+const TELLS: Readonly<Record<string, (n: number) => string>> = {
+  [DEBT_EV.owed]: (n) => `You owe the gods one more debt: ${n} now.`,
+  [DEBT_EV.told]: () => "You fell while you owe. A Bailiff is coming for it.",
+  [DEBT_EV.bailiff]: () => "A Bailiff comes in for what you owe.",
+  // LN264: the owner's line, once, at a let-off, to the letter.
+  [DEBT_EV.letOff]: () => `A 720. The dark gods let a debt go: "${OWNER_LINE}"`,
+  [DEBT_EV.paid]: () => "The Bailiff is beaten. The debt is paid, and he takes its gift with him.",
+  [DEBT_EV.winded]: () => "Winded: one card fewer this turn.",
+};
+
+export function debtTell(ev: MechEvent, _words: Words): string | null {
+  if (ev.by !== DEBT) return null;
+  return TELLS[ev.ev]?.(ev.n) ?? null;
+}
+
+// ---- the count the screen keeps (13.6) -----------------------------------------------------------------------------------
+
+export function debtCounts(): readonly CountDef<DebtState>[] {
+  return [
+    {
+      id: "debts",
+      name: "cracks",
+      on: "fight",
+      read: (_es, s) => s.owed.length,
+      // As a card or a rule would: a debt opened is a bare one; a debt taken away is the newest, and no Bailiff is sent
+      // for it any more (one standing stays on the board, collecting nothing).
+      set: (es, s, n) => {
+        const want = Math.max(0, Math.round(n));
+        while (s.owed.length < want) openDebt(es, s, null, "card");
+        while (s.owed.length > want) {
+          const gone = s.owed.pop()!;
+          s.told = s.told.filter((x) => x !== gone.id);
+          s.queued = s.queued.filter((x) => x !== gone.id);
+        }
+        s.owedAtEnd = s.owedAtEnd && s.owed.length > 0;
+        refreshDues(es, s);
+      },
+      says: "Every crack is a Bailiff at the boss. Until then, getting hit while I owe costs me a card.",
+      claims: {
+        raisedBy: ["card", "turn"],
+        loweredBy: ["turn"],
+        // 13.6's two, and the foes' turn where a party's hits grow with her debts (4.1: the Bailiffs, the Oathless).
+        does: [
+          { move: "costs", when: "turn-start" },
+          { move: "hand", when: "turn-start" },
+          { move: "costs", when: "foes" },
+        ],
+      },
+      mechanic: "debts",
+    },
+  ];
+}
+
+// ---- its rules ---------------------------------------------------------------------------------------------------------------
+
+const acts = (xs: readonly number[]): string => `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`;
+
+export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_TUNING): readonly MechRule[] {
+  const seven20 = line.seven20;
+  const half = t.bailiff.perOwed === 0.5 ? "half again" : `${t.bailiff.perOwed * 100}% more`;
+  const sized = (xs: readonly number[]): number[] => xs.map((x) => Math.round((x * t.bailiff.scale) / 100));
+  return [
+    {
+      id: "debt.gift",
+      text:
+        t.offer === "unasked"
+          ? "At Act 1's stash and at every Rest the dark gods give you a gift, asked or not. A gift works from the moment it is given, and each one is a debt: a crack in your board. Nothing is taken at the gift."
+          : "At Act 1's stash and at every Rest the dark gods offer gifts. A gift works from the moment it is taken, and each one is a debt: a crack in your board. Nothing is taken at the gift, and you can always walk on.",
+    },
+    {
+      id: "debt.breath",
+      text:
+        t.breath === "winded"
+          ? "While you owe, a turn of theirs that takes your health leaves you Winded on your next turn: one card fewer. Winded is one status, and it never takes a second card."
+          : "While you owe, the Bailiff of your oldest debt comes in at every hard fight.",
+    },
+    { id: "debt.bail", text: "A bail while you owe brings the Bailiff of your oldest debt not yet collected. He comes in at your next turn's start." },
+    {
+      id: "debt.boss",
+      text: "At an act's boss every debt you owe comes in, one Bailiff a turn from the first turn, and all still to come at once when the room would be cleared. A debt opened in a boss fight brings its Bailiff in at once. No boss is beaten while a Bailiff is owed.",
+    },
+    {
+      id: "debt.bailiff",
+      text: `A Bailiff has ${acts(sized(t.bailiff.hp))} health and hits for ${acts(sized(t.bailiff.hit))} in Acts 1, 2 and 3, both ${half} for each other debt you owe as he comes in. While he stands, his gift does not work and you are Winded. Beaten, he takes his gift with him and the debt is paid.`,
+    },
+    {
+      id: "debt.720",
+      text: `A landing of ${seven20 * 180} or more while you owe lets your oldest debt go${t.letoffWhen === "standing" ? " if its Bailiff stands" : ""}. Its Bailiff walks off if he stands or fell to that landing, and its gift is yours for good; if he has not come yet, he never does. One 720, one debt.${t.bar === "rise" ? " Each debt let go raises the next one's bar by a half turn." : ""}`,
+    },
+    { id: "debt.gifts", text: `The gifts: ${GIFTS.map((g) => GIFT_NAMES[g]).join(", ")}. Each is off while its Bailiff stands.` },
+  ];
+}

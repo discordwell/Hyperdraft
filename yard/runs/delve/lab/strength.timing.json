@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:strength",
+ "game": "delve",
+ "at": "2026-12-15T02:48:13.861Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 810.151,
+ "chunks": {
+  "total": 2880,
+  "played": 2880,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 1831.7744389449967,
+ "perChunk": {
+  "mean": 0.6360327913003461,
+  "q1": 0.2804168650000502,
+  "median": 0.482644354500022,
+  "q3": 0.7672007084999859,
+  "max": 30.552832832999993
+ }
+}

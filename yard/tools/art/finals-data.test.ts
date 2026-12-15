@@ -8,7 +8,7 @@
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/). Needs python3 with Pillow and scipy.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -46,7 +46,7 @@ const ART: GameArt = {
   cast: {
     eel: { name: "Salt Eel", kind: "an eel of salt", look: "white and cyan", height: 0.5, anchor: "body" },
     stone: { name: "Risen Stone", kind: "a stone that walks", look: "slate", height: 1.3 },
-    wren: { name: "Wren", kind: "the digger, a girl", look: "a lamp on her brow", hero: true, poses: { idle: "standing ready, facing screen-right", attack: "swinging her pick, facing screen-right" } },
+    wren: { name: "Wren", kind: "the digger, a girl", look: "a lamp on her brow", hero: true, poses: { idle: "standing ready, facing screen-right", attack: "swinging her pick, facing screen-right" }, lifts: { attack: 0.05, fly: 0.2 } },
   },
   people: { smith: { who: "the smith, a man", look: "a leather apron", figure: { pose: "standing by his anvil, three-quarter view facing screen-left", height: 0.95 } } },
   places: { "bg/fell/ground": { act: 1, scene: "a slate floor", raining: false }, "bg/salt/ground": { act: 1, scene: "a salt floor under dripping brine", raining: true } },
@@ -131,6 +131,13 @@ describe("pnpm art:finals on a game whose table is its content and data", () => 
     expect(manifest.characters["eel"]!.poses).toEqual(["idle", "attack", "hit"]);
   });
 
+  // Ask only-skating T6-pose-lift: a pose painted in the air stood on the floor, for every pose's lowest row stands on
+  // the baseline. Its lift in stage units goes to the manifest, for a pose that has a final, and the stage raises it.
+  it("gives each pose painted off the ground its lift in the manifest", () => {
+    expect(manifest.characters["wren"]!.lifts).toEqual({ attack: 0.05 });
+    expect(manifest.characters["eel"]!.lifts).toBeUndefined();
+  });
+
   it("stands the bystander on its own canvas at its share, facing as its pose's words say; centres the bust and the relic on squares", () => {
     const p = manifest.people["smith"]!;
     expect(p.height).toBeCloseTo(0.95 * DETECTIVE_HEIGHT, 4);
@@ -156,6 +163,26 @@ describe("pnpm art:finals on a game whose table is its content and data", () => 
     const r = makeFinals({ table, style: "thin", from: thin, out: join(root, "art", "final", "thin"), j: 1 });
     expect(r.missing.map((m) => m.key)).toContain("char/eel/attack");
     expect(r.missing.map((m) => m.key)).toContain("bg/salt/ground");
+  });
+
+  // Regression (HY-c): another model painted 139 of the fourth game's pictures and delivered them as finals, with no raw
+  // image (BRIEF 5.45, LN375); the next `pnpm art:finals` removed every one, as it removed a final whose raw a looker
+  // had set aside. Now only the second goes: a final with no raw and none set aside is another hand's, kept and listed.
+  it("keeps a final delivered with no raw image, and removes one whose raw was set aside", () => {
+    const from = join(root, "art", "raw", "handed");
+    const to = join(root, "art", "final", "handed");
+    const rejected = join(root, "art", "rejected", "handed");
+    for (const d of [from, to, rejected]) mkdirSync(d, { recursive: true });
+    writeFileSync(join(from, "char.eel.idle.png"), readFileSync(join(raw, "char.eel.idle.png")));
+    writeFileSync(join(to, "card.pick.webp"), "painted elsewhere");
+    writeFileSync(join(to, "char.stone.idle.webp"), "painted elsewhere");
+    writeFileSync(join(to, "char.eel.attack.webp"), "made from a raw since set aside");
+    writeFileSync(join(rejected, "char.eel.attack.a1.png"), "");
+    const r = makeFinals({ table, style: "handed", from, out: to, j: 1 });
+    expect(r.removed).toEqual(["char.eel.attack.webp"]);
+    expect(r.kept).toEqual(["card.pick.webp", "char.stone.idle.webp"]);
+    expect(readFileSync(join(to, "card.pick.webp"), "utf8")).toBe("painted elsewhere");
+    expect(existsSync(join(to, "char.eel.attack.webp"))).toBe(false);
   });
 });
 

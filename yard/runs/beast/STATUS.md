@@ -1,69 +1,73 @@
 # beast: waiting
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Play now: the text game, `pnpm yard play --game beast --text`; the screen comes with the slice (T7).
+
+Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 68.2 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 13 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 76.8 of 250 agent-hours planned; 97 model runs (not planned); most: T7 31.4 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 114 rows; 100 taken, 14 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
+Late notes: 121 rows; 110 taken, 11 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 
-| Stage | Status | Round | Role | Age | Waits on | Last notes line |
-|---|---|---|---|---|---|---|
-| T0 | done, passed | 1 | first |  |  |  |
-| T1 | done, passed | 3 | again |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
-| T2 | done, passed | 5 | following |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
-| T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
-| T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
-| T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 7 | look-fix | 5.9 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r7/p0/looker-screen.md. Late notes re-read before finishing: 113 ro |
-| T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
-| T8 | pending | 1 | first |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |
-| A2 | pending | 1 | first |  | needs A1 |  |
-| A3 | pending | 1 | first |  | needs A2 |  |
-| A4 | pending | 1 | first |  | needs A3 |  |
-| A5 | pending | 1 | first |  | needs A4 |  |
-| A6 | pending | 1 | first |  | needs A5, A4 |  |
-| A7 | pending | 1 | first |  | needs A6 |  |
-| G1 | pending | 1 | first |  | needs T8 |  |
-| G2 | pending | 1 | first |  | needs G1, A1 |  |
-| G3 | pending | 1 | first |  | needs G1, A4 |  |
-| G4 | pending | 1 | first |  | needs G2, G3 |  |
-| G5 | pending | 1 | first |  | needs A1 |  |
-| W1 | pending | 1 | first |  | needs A4 |  |
-| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
-| J2 | pending | 1 | first |  | needs J1 |  |
-| F1 | pending | 1 | first |  | needs J2 |  |
-| F2 | pending | 1 | first |  | needs F1 |  |
-| F3 | pending | 1 | first |  | needs F2 |  |
-| F4 | pending | 1 | first |  | needs F3 |  |
-| F5 | pending | 1 | first |  | needs F3 |  |
-| F6 | pending | 1 | first |  | needs F4, F5 |  |
-| F7 | pending | 1 | first |  | needs F6 |  |
-| F8 | pending | 1 | first |  | needs F7 |  |
+| Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
+|---|---|---|---|---|---|---|---|
+| T0 | done, passed | 1 | first |  |  |  |  |
+| T1 | done, passed | 3 | again |  |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
+| T2 | done, passed | 5 | following |  |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
+| T6 | done, passed | 3 | following |  |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
+| T3 | done, passed | 5 | revise |  |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
+| T4 | done, passed | 2 | following |  |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
+| T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
+| T7 | running | 10 | following | 14.2 h (over 3 h) |  |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T8 | pending | 1 | first |  | needs T7 |  |  |
+| A1 | pending | 1 | first |  | needs T8 |  |  |
+| A2 | pending | 1 | first |  | needs A1 |  |  |
+| A3 | pending | 1 | first |  | needs A2 |  |  |
+| A4 | pending | 1 | first |  | needs A3 |  |  |
+| A5 | pending | 1 | first |  | needs A4 |  |  |
+| A6 | pending | 1 | first |  | needs A5, A4 |  |  |
+| A7 | pending | 1 | first |  | needs A6 |  |  |
+| G1 | pending | 1 | first |  | needs T8 |  |  |
+| G2 | pending | 1 | first |  | needs G1, A1 |  |  |
+| G3 | pending | 1 | first |  | needs G1, A4 |  |  |
+| G4 | pending | 1 | first |  | needs G2, G3 |  |  |
+| G5 | pending | 1 | first |  | needs A1 |  |  |
+| W1 | pending | 1 | first |  | needs A4 |  |  |
+| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |  |
+| J2 | pending | 1 | first |  | needs J1 |  |  |
+| F1 | pending | 1 | first |  | needs J2 |  |  |
+| F2 | pending | 1 | first |  | needs F1 |  |  |
+| F3 | pending | 1 | first |  | needs F2 |  |  |
+| F4 | pending | 1 | first |  | needs F3 |  |  |
+| F5 | pending | 1 | first |  | needs F3 |  |  |
+| F6 | pending | 1 | first |  | needs F4, F5 |  |  |
+| F7 | pending | 1 | first |  | needs F6 |  |  |
+| F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
+## Measured gates
 
-- T5's gate's measures (round 7) (process 34930, since 2026-12-14T05:39:33.860Z; its log jobs/T5/r7/gate/41e691f9ec3d.log)
-  no progress file yet
-- discover:census: 202 of 2040 chunks done; oldest running census 202 (strongest:card:beast_hold_still, seeds 1000143 to 1000206) for 26 s (lab/census.progress.json)
-    a chunk is stuck past 41 s (the fence over 202 finished chunks, Q3 14 s), and stopped past 5 min
+- T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
 
-## Open asks: 28 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
+## Carried, open: what a stage passed with, and the step backs the runner did not take
+
+- T5 carried fights.safe-wait (band, round 9) to A6 as late note LN388: 20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the w
+- T5 carried content.pool-seen-census (advisory, round 9) to F3 as late note LN389: # What a run shows of its pool: beast 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops an
+- T5 carried players.growth-use (advisory, round 9) to A6 as late note LN390: untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's f
+
+## Open asks: 38 to the harness, 12 a stage must close, 7 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
+- T7-hook-site (to owner, about yard/games/beast/game.json): The manifest's hook (yard/games/beast/game.json hook), which the shelf shows and the cover draws under the title, says 'You're SCP-9538, the 
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T4-map-act-leads (to harness, about yard/packages/core/src/content.ts): core ActDef requires a midpoint, an elite and a street lead, which a run on a map (content.map) reads none of. beast's probe pac
-- T4-cage-words (to harness, about yard/packages/protocol/src/text.ts): The text game says a thing the coming press will cage 'will not live to act' (protocol text.ts nothing('falls'); forecast.ts rule 
 - T5-card-now (to harness, about yard/packages/core/src/text/render.ts): A card whose number reads a count never shows that number in the hand: The Unboxing reads 'frighten it 3 for each Hype' with Hype
 - T5-offer-gloss (to harness, about yard/packages/protocol/src/text.ts): A card offered as a reward names a count no screen has shown yet: Raise the Stakes 'Double the pot.', You Haven't Heard the Prize
 - LN152-holder (to harness, about yard/harness/ledger/rows.json): Row LN152 ("A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again f
 - LN153-holder (to harness, about yard/harness/ledger/rows.json): Row LN153 ("The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on
-- T7-rest-seen (to harness, about yard/packages/core/src/run/days.ts): A Rest happens off screen: core's map goes straight on from a stop with one way on (core run/days.ts startDay, WORDS.md rule 8), so
 - T7-pen-source (to harness, about yard/packages/core/src/state.ts): The pen's own Fright has no source to name: the scarecrow lowers a thing's nerve through core loseHp with no EffectSource (core state
 - T7-step-clump (to harness, about yard/packages/shell/src/stage/director.ts): At lively motion, things that hit in turn walk out to strike at one spot by the hero and overlap there: in beast's boiler r
 - LN170-holder (to harness, about yard/harness/ledger/rows.json): Row LN170 ("The third game's mechanics, as its preview builds play, feel janky to the owner.") waits on band check balance.beast-mechani
@@ -75,19 +79,30 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T3-refill-line (to harness, about yard/harness/targets.ts): routes.line was set on controls read with every enemy's health times routes.stress (targets.ts routes.line, its fail and pass rows). For a g
 - T4-nan-order (to harness, about yard/packages/core/src/run/rewards.ts): Core offers the run's first choice at 'firstFight' among the first fight's own rewards (packages/core/src/run/rewards.ts closeCa
 - T4-incoming-hold (to harness, about yard/packages/protocol/src/text.ts): While the end-turn control offers a second payload, the fight's forecast reads the default payload alone: on beast's pack with 
-- T5-text-intro (to harness, about yard/packages/players/bin/session.ts): The text game never plays a game's introduction: beast's intro and call (bible/story.ts a1-intro, a1-call: the Beast's cell and 
 - T5-target-slot (to harness, about yard/packages/protocol/src/names.ts): A target is named two ways in one fight's text (beast T5 r5, player-model-d run3 line 36 and run1): the action list names it by 
-- T5-end-turn-full-hand (to harness, about yard/packages/sim/src/turn-search.ts): The measuring player (sim:cause, --bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --prob
 - T5-kept-page (to harness, about yard/packages/shell): The shop's page names the cards whose last copy Nan never takes, with the game's why (beast promise 14, 'her page says why'; T5 r5 finding F11). C
-- T5-fence-from-cache (to harness): The stuck-chunk fence is drawn over finished chunks that came from the cache in 0 s. Seen at the third game's T5 gate job (round 6, 2026-12-13): 'a chunk is stuck pas
-- T5-run-blind (to harness, about yard/packages/sim/src/policy.ts): The run policy gives no feature to a mech operation (packages/sim/src/policy.ts effectFeatures has no case for it), and firedByModule 
 - T5-boss-map-pay (to harness, about yard/packages/protocol/src/text.ts): The map's 'Ahead:' line says 'Boss, a card' on the last act's boss, whose door ends the run with 'The run is won.' and no reward
-- T5-used-up-pile (to harness, about yard/packages/protocol/src/text.ts): The text game's pile line prints a fixed 'Exhausted: 1' (beast T5 r7, looker-first-timer, run 2 [26]) where the game's cards say
-- T5-shop-remove-ends (to harness, about yard/packages/core/src/run/fence.ts): Taking a card out at the shop ends the shop visit with no warning: no buy after it, and no line says so (beast T5 r7, looke
-- T5-wait-boss-tier (to harness, about yard/harness/checks/fights/safe-wait.check.ts): fights.safe-wait leaves beast's boss tier unread: its plain player (greedy G1, the expert's draft) won 1 boss fight
+- T5-wait-boss-read (to harness, about yard/harness/checks/fights/safe-wait.check.ts): fights.safe-wait still leaves beast's boss tier unread after HX-b's answer to T5-wait-boss-tier: fought from each a
+- T5-trophy-strength (to harness, about yard/harness/checks/bold/far-stronger.check.ts): No check reads a trophy's strength against the others (LN70: 'any one ability that is much more powerful than the
+- T5-typed-end-name (to harness, about yard/packages/protocol/src/names.ts): A turn's end typed in the module's words is echoed and logged by its key, not its name (beast T5 r8, looker-screen S6): with 
+- T5-shop-text-ends (to harness, about yard/packages/protocol/src/text.ts): In the text game a buy or a removal at the shop can end the visit with no warning (beast T5 r8, looker-screen S8): the action 
+- T5-twin-numbers (to harness, about yard/packages/protocol/src/names.ts): Twins are numbered by uid, so a fight shows 'Hall Moth 2' and 'Hall Moth 3' and never a Hall Moth 1 (beast T5 r8, looker-screen
+- T5-chassis-words (to harness, about yard/packages/protocol/src/text.ts): Words the chassis prints (beast T5 r8, looker-screen S10): (1) a name that ends in '!' takes a full stop after it, 'Night Guard
+- T5-hard-route (to harness, about yard/packages/core/src/run/map.ts): On some maps every route meets a Hard fight (beast T5 r8, looker-first-timer F2): on the first 300 dev seeds on Hard, 18 maps (6%) 
+- T5-held-door-search (to harness, about yard/packages/sim/src/turn-search.ts): The forks' reference player (sim makeBot t2 with probes and distinct, the boss searched four turns ahead; beast players/fo
+- T5-offers-chassis (to harness, about yard/harness/checks/balance/taking-everything-loses.check.ts): balance.taking-everything-loses and content.players-weigh-an-offer-census (LN323, LN324) read only a
+- T5-first-hand-seen (to harness, about yard/packages/discover/src/census.ts): The dud census reads 'No module reordered the draw pile before a first hand' for beast (run/lab/census.md, content c83523d0
+- T7-still-body (to harness, about yard/packages/shell/src/game.ts): beast lays the Site's dead staff on a room's floor (LN203 to LN208) as stage figures of kind bystander (games/beast/client/fallen.tsx
+- T7-handoff-place-words (to harness, about yard/tools/art/handoff.ts): The art handoff gives a place its words from the art tables' `places` only when the tables plan that place as a picture: tools/art
+- T5-text-title (to harness, about yard/packages/protocol/bin/play.ts): The person's text game (pnpm yard play --game beast --text, packages/protocol/bin/play.ts) opens on the pack's internal name: 'HYP
+- T5-hand-header (to harness, about yard/packages/protocol/src/text.ts): The text game's hand header carries one card's refusal: 'Hand (it needs a target, and none can be aimed at now):', where 'it' nam
+- T7-moment-installed (to harness, about yard/harness/checks/screen/installed-card-seen.check.ts): screen.installed-card-seen reads a frame held at a step's moment (tag moment:<key>) against FactsTable.
+- T7-onoff-starstruck (to harness, about yard/harness/checks/screen/glyphs.check.ts): screen.glyphs fails beast's Starstruck chip as 'shows no count' (5 faults, the marks frame, T7 r10): the game's word
+- T7-name-slack (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card and the facts walker disagree on when a card's name is cut. Card's fit steps a name down only while name.sc
+- T7-choice-words (to harness, about yard/packages/protocol/src/names.ts): A hand card's control during a choice from the hand is named by protocol's chooseCard name, verb before the card: 'put on top S
+- T7-standin-wide (to harness, about yard/packages/shell/src/stage/fallback.tsx): The 2D stage's markup fallback (packages/shell/src/stage/fallback.tsx Figure, the stage a frozen page and a first frame 
 
 A stage must close (each blocks that stage's end):
-- T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
 - T5-gus-early (to gameplay, for A4, about yard/games/beast/bible/story.ts): 'Gus is back in his locker' shows in the Lockers' win line before Gus is met (beast T5 r3, first-timer A[67], C[52]; r2 L15; 
 - T5-barricade-close (to gameplay, for A4, about yard/games/beast/bible/story.ts): The Barricade's close contradicts the three-head cell the fight makes (beast T5 r2 L15, carried in r3; LN41). The story
@@ -97,8 +112,6 @@ A stage must close (each blocks that stage's end):
 - T7-ruth-cold (to gameplay, for A1, about yard/games/beast/bible/story.ts): Ruth's scene opens on people the player has not been told the names of: 'Ruth! You came back.' and 'She shut the shelter with
 - T7-act1-wall (to gameplay, for A2, about yard/games/beast/content/fights.ts): Tuning data for A2 (LN44), read on the slice's build: Act 1 on Regular is flat until a wall. The first-timer's four fights
 - T7-cell-nine-line (to gameplay, for A1, about yard/games/beast/bible/story.ts): The class of T7-room-lines: Cell Nine's row scene says 'The Counting Man. Do not hide from it.', but the fight dealt the
-- T3-cage-screen (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): The fight's screen for beast's new mechanic, the cage (docs/yard/beast/mechanic/synthesis.md sections 2.4 to 2.6, 2.9
-- T3-noise-count (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): Adds to T3-cage-screen (beast's mechanic, T3 round 5; docs/yard/beast/mechanic/synthesis.md sections 2.2, 2.9 and 13.
 - T5-block-job (to gameplay, for A4, about yard/games/beast/mechanics/cage/words.ts): The run line's block ('9 cells, the biggest of four things') has no job a player can find: no card, trophy or screen
 - T5-second-route (to gameplay, for A3, about yard/games/beast/mechanics/cage/cards.ts): Synthesis 25, open item 2: 'A3 owes a second route' if the Volume does not clear Act 2 on the trusted player. It 
 - T5-larger-deck (to gameplay, for A2, about yard/games/beast/content/index.ts): LN77 as built (beast T5 r7, looker-rules finding 4; lab/lift.json, the trusted census): 24 of the 49 offered cards lower 
@@ -107,8 +120,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
 - T7-room-lines (to gameplay, about yard/games/beast/content/fights.ts): Two rooms' lines name what the room does not deal, the class of T7-tenant-moth: 8A's line 'Something in the gym is doing push-ups
 - T7-won-speaker (to gameplay, about yard/games/beast/bible/story.ts): The won ending's speaker, 'The Thing from the Bottom', is not named anywhere before the ending, so a player meets a name cold at th
-- T2-credit-3125 (to graphics, about yard/games/beast/bible/story.ts): The game now takes one real entry of the SCP Wiki, its last boss (LN196, LN198): SCP-3125, "The Escapee", by qntm, page scp-3125, C
 - T2-credit-wiki (to words, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there: SCP-312
 - T6-smudge-shape (to gameplay, about docs/yard/beast/story/synthesis.md): The story's synthesis gives SCP-3125 'five blunt arms' at the gate and says 'the look is ours' and 'five is the number's own' (
-- T4-cage-marks (to graphics, about yard/games/beast/mechanics/cage/words.ts): The cage keeps two marks on a thing that are not core statuses, because core's four status behaviours hold none that only m
-- T5-chalk-shown (to graphics, about yard/games/beast/client): The Stick of Chalk now readies its Fright for his next card when a door shuts on two or more (beast T5 r6: at the door, a door at the turn'
+- T7-intro-lines (to gameplay, about yard/games/beast/content/intro.ts): The pack's intro (content/intro.ts on the gameplay lane, not yet on the trunk) gives its first screen three lines and its third f
+- T7-name-five (to gameplay, about yard/games/beast/mechanics/cage/cards.ts): Two card names are five words: 'Never Seen Anything Like It' and 'A Prize Nobody Asked For' (mechanics/cage/cards.ts). A han

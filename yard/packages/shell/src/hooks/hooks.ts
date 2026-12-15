@@ -5,7 +5,7 @@
 
 import type { GameShape, TestClock } from "../game.ts";
 import { introFacts } from "../game.ts";
-import type { AudioProbe, GamePageFacts, Rect, ShellHooks } from "../page.ts";
+import type { AudioProbe, GamePageFacts, Rect, ShellHooks, StageCueRecord } from "../page.ts";
 import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
@@ -36,6 +36,13 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   window.addEventListener("error", (e) => consoleErrors.push(String(e.message)));
   window.addEventListener("unhandledrejection", (e) => consoleErrors.push(String(e.reason)));
   let since: ErrorMark = { console: 0, store: 0, replay: 0, art: 0, glyph: 0 };
+  // The cues delivered since the last save was loaded, as the stage is given them (ShellHooks.cues).
+  let cues: StageCueRecord[] = [];
+  store.replayer.subscribe((d) => {
+    // A whole game played through the hooks keeps the newest of them, not every cue of the run.
+    if (cues.length >= 4000) cues = cues.slice(-2000);
+    cues.push({ beats: d.beats, at: d.at, dur: d.dur, snap: d.snap, replay: d.replay });
+  });
   const send = sendOf(store);
   const game = store.game;
 
@@ -98,6 +105,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     ready: () => ready.then(untilIdle),
     frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
+      cues = [];
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
       if (store.getSnapshot().shell.settings.motion !== openedMotion) store.setSettings({ motion: openedMotion });
       if (store.getSnapshot().shell.settings.labels !== openedLabels) store.setSettings({ labels: openedLabels });
@@ -197,6 +205,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       freeze: () => clock.freeze(),
       advance: async (ms) => {
         clock.advance(ms);
+        store.lapse();
         await frame();
       },
       release: () => clock.release(),
@@ -216,7 +225,17 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       ...artErrors.slice(since.art),
       ...glyphErrors.slice(since.glyph),
     ],
+    press: async (key) => {
+      if (!clock.frozen()) return { ok: false, reason: "the page's clock is not held (open it with &frozen=1)" };
+      await untilIdle();
+      clock.advance(HISTORY_MS);
+      await frame();
+      store.holding = true;
+      const refused = store.press(key);
+      return refused === null ? { ok: true } : { ok: false, reason: refused };
+    },
     stage: () => store.stageApi?.probe() ?? null,
+    cues: () => cues,
     audio: () => audio?.probe() ?? null,
     game: game.hooks?.({ send, model: () => (store.getSnapshot().shell.screen === "game" ? store.getSnapshot().model : null), obs: () => store.obs() }) ?? {},
   };

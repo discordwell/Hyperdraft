@@ -5,7 +5,7 @@ import { closeSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, re
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { threadId } from "node:worker_threads";
-import type { Claim } from "./shares.ts";
+import { type Claim, kindOf } from "./shares.ts";
 
 /** A holder whose file is not touched for this long is dead, whatever its process id says (a reused id, a zombie). */
 export const STALE_MS = 10 * 60_000;
@@ -56,7 +56,7 @@ function parse(text: string, id: string): Holder | null {
   const held = int("held");
   const since = int("since");
   if (pid === null || pid === 0 || thread === null || want === null || min === null || held === null || since === null) return null;
-  return { id, pid, thread, want, min, held, since, what: typeof o["what"] === "string" ? o["what"] : "" };
+  return { id, pid, thread, want, min, held, since, what: typeof o["what"] === "string" ? o["what"] : "", kind: kindOf(o["kind"]) };
 }
 
 /**
@@ -113,7 +113,7 @@ export function readHolders(dir: string, mine: ReadonlySet<string>, now = Date.n
 
 /** Writes a holder's file whole (a temporary file, then a rename), so a reader sees the old file or the new one. */
 export function writeHolder(dir: string, h: Holder): void {
-  const body = JSON.stringify({ pid: h.pid, thread: h.thread, want: h.want, min: h.min, held: h.held, since: h.since, what: h.what });
+  const body = JSON.stringify({ pid: h.pid, thread: h.thread, want: h.want, min: h.min, held: h.held, since: h.since, what: h.what, kind: h.kind ?? "other" });
   const tmp = join(dir, `.tmp-${h.id}`);
   try {
     writeFileSync(tmp, body);

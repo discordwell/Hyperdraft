@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:pool-seen",
+ "game": "beast",
+ "at": "2026-12-15T04:11:37.544Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 14.241,
+ "chunks": {
+  "total": 30,
+  "played": 30,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 39.071473121999986,
+ "perChunk": {
+  "mean": 1.3023824373999995,
+  "q1": 1.2110201562499996,
+  "median": 1.2553830835,
+  "q3": 1.346376572999999,
+  "max": 1.655682041
+ }
+}
