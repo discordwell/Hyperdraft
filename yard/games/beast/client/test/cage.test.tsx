@@ -1,0 +1,385 @@
+// The cage's parts (cage.tsx) drawn from real fights of beast's pack, each turn read through the client's own
+// `turnOf`: the plate on the cage, the line under each thing, the ends of the turn, the counts a card brings and the
+// dares. Every number they draw is the view's or the turn's, by its field; a short cage reads short; the held door
+// stands only while the pack offers it; the pick mark only on the thing the held card takes; every chip and control
+// anchors a tooltip in a person's words, each count's in the module's own sentence; no ink is red or orange; and what
+// an end says it shuts in or lets out is what its step does. From yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/cage.test.tsx
+
+import type { ReactElement } from "react";
+import { createElement, Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Action, GameState } from "../../../../packages/core/src/index.ts";
+import { observe, step } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { GameShape, Send } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { fightId } from "../../content/keys.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import type { CageState } from "../../mechanics/types.ts";
+import { CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, endClaims, statusesShown, thingPick } from "../cage.tsx";
+import { glyphs } from "../glyphs.tsx";
+import type { CageTurn, Shape } from "../shape.tsx";
+import { CONTROL, VALUE, WHERE, thingFigure } from "../shape.tsx";
+import { gloss } from "../skin.tsx";
+import { turnOf } from "../turn.tsx";
+
+// ---- fights of the pack -------------------------------------------------------------------------------------------------
+
+type Deck = readonly (readonly [KindKey, number])[];
+
+const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () => ({ card: kindId(k), upgraded: false })));
+
+/** A fight of the moths' room (three Hall Moths) with this deck, on a run seed. */
+function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths"): GameState {
+  return encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: [], flags: [], hp: game.content.economy.maxHp }, runSeed);
+}
+
+/** The first run seed whose first hand holds at least these cards. */
+function fightWithHand(d: Deck, want: Partial<Record<KindKey, number>>): GameState {
+  for (let s = 1; s < 500; s++) {
+    const state = fight(d, s);
+    const o = observe(game, state);
+    if (o.screen.view !== "encounter") continue;
+    const hand = o.screen.hand.map((h) => h.card as string);
+    if (Object.entries(want).every(([k, n]) => hand.filter((c) => c === (kindId(k as KindKey) as string)).length >= n!)) return state;
+  }
+  throw new Error(`no seed deals ${JSON.stringify(want)}`);
+}
+
+/** Plays the first card of this kind in hand, aimed at `target` (a thing's uid) where it is aimed. */
+function play(state: GameState, k: KindKey, target: number | null = null): GameState {
+  const o = observe(game, state);
+  if (o.screen.view !== "encounter") throw new Error("not in a fight");
+  const uid = o.screen.hand.find((h) => (h.card as string) === (kindId(k) as string))?.uid;
+  const l = o.legal.find((x) => x.action.t === "play" && x.action.card === uid && (target === null || x.action.target === target));
+  if (l === undefined) throw new Error(`no play of ${k}${target === null ? "" : ` at ${target}`}`);
+  return stepped(state, l.action);
+}
+
+function stepped(state: GameState, a: Action): GameState {
+  const r = step(game, state, a);
+  if (!r.ok) throw new Error(`refused: ${JSON.stringify(a)}`);
+  return r.state;
+}
+
+const turn = (state: GameState): CageTurn => {
+  const t = turnOf(game, state);
+  if (t === null) throw new Error("no turn waits on the player");
+  return t;
+};
+
+const enemies = (state: GameState) => {
+  const o = observe(game, state);
+  return o.screen.view === "encounter" ? o.screen.enemies : [];
+};
+
+const cageOf = (state: GameState): CageState => (state.screen.screen === "encounter" ? (state.screen.enc.mech?.[CAGE] as unknown as CageState) : (null as never));
+
+const SURPRISES: Deck = [["surprise", 10]];
+
+/** A moth frightened past its nerve into the cage, the bars at none: the cage short, both ends offered. */
+function shortCage(): GameState {
+  const s0 = fight(SURPRISES);
+  const moth = enemies(s0)[0]!.uid;
+  return play(play(s0, "surprise", moth), "surprise", moth);
+}
+
+// ---- drawing --------------------------------------------------------------------------------------------------------------
+
+function store(labels = false) {
+  const s = new Store({ randomSeed: () => 1, strict: true, game: { ...tiny, glyphs }, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  s.setSettings({ speed: "instant", labels });
+  return s;
+}
+
+const render = (el: ReactElement, labels = false): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store(labels) as unknown as Store<GameShape> }, el));
+
+const BOX = { x: 0, y: 0, w: 220, h: 60 };
+const ENDS_BOX = { x: 0, y: 0, w: 236, h: 170 };
+const send: Send<Shape> = () => undefined;
+
+/** Every part of the cage a fight page draws for this state, with `card` held (its content id) where given. */
+function parts(state: GameState, opts: { readonly card?: string | null; readonly labels?: boolean; readonly owed?: readonly number[] } = {}): { readonly markup: string; readonly t: CageTurn } {
+  const t = turn(state);
+  const es = enemies(state);
+  const card = opts.card ?? null;
+  const el = createElement(
+    Fragment,
+    null,
+    createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
+    ...t.cage.things.map((x) => createElement(ThingLine, { key: x.uid, thing: x, enemy: es.find((e) => e.uid === x.uid) ?? null, box: BOX, preview: null, pick: thingPick(t.cage, card, x.uid) })),
+    createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+    createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null }),
+    createElement(DareChips, { dare: t.dare, owed: opts.owed ?? [], box: BOX }),
+  );
+  return { markup: render(el, opts.labels), t };
+}
+
+// ---- reading the markup ---------------------------------------------------------------------------------------------------
+
+type Attrs = Readonly<Record<string, string>>;
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+const unescape = (s: string): string => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/** Every element's attributes, and every run of text with the attributes of the elements it stands in, innermost last. */
+function walk(markup: string): { readonly elements: readonly Attrs[]; readonly texts: readonly { readonly text: string; readonly path: readonly Attrs[] }[] } {
+  const elements: Attrs[] = [];
+  const texts: { text: string; path: Attrs[] }[] = [];
+  const stack: { name: string; attrs: Attrs }[] = [];
+  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
+    if (m[5] !== undefined) {
+      texts.push({ text: unescape(m[5]), path: stack.map((s) => s.attrs) });
+      continue;
+    }
+    const name = m[2]!;
+    if (m[1] === "/") {
+      const i = stack.map((s) => s.name).lastIndexOf(name);
+      if (i >= 0) stack.length = i;
+      continue;
+    }
+    const attrs: Attrs = Object.fromEntries([...m[3]!.matchAll(/([^\s=]+)(?:="([^"]*)")?/g)].map((a) => [a[1]!, unescape(a[2] ?? "")]));
+    elements.push(attrs);
+    if (m[4] !== "/" && !VOID.has(name.toLowerCase())) stack.push({ name, attrs });
+  }
+  return { elements, texts };
+}
+
+/** The numbers drawn in text: each with the field of the innermost element that names one, or what else holds it. */
+function numbersIn(markup: string): { readonly n: number; readonly field: string | null; readonly path: readonly Attrs[] }[] {
+  return walk(markup).texts.flatMap((t) => {
+    const m = t.text.match(/\d+/);
+    if (m === null) return [];
+    const field = [...t.path].reverse().find((a) => a["data-value-of"] !== undefined)?.["data-value-of"] ?? null;
+    return [{ n: Number(m[0]), field, path: t.path }];
+  });
+}
+
+/** What the turn holds for each field the parts may draw, as the facts' `truth` gives it. */
+function truthOf(t: CageTurn): Readonly<Record<string, number>> {
+  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
+  if (t.cage.hype !== null) out[VALUE.hype] = t.cage.hype;
+  if (t.cage.noise !== null) out[VALUE.noise] = t.cage.noise;
+  for (const x of t.cage.things) {
+    const f = thingFigure(x.uid);
+    Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
+  }
+  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length });
+  const press = t.ends.find((o) => o.payload === "press");
+  if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
+  t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
+  return out;
+}
+
+/** The parts drawn from each fight the tests read. */
+function scenes(): readonly { readonly name: string; readonly state: GameState; readonly card?: string }[] {
+  const first = fight([["surprise", 4], ["put_up_bars", 3], ["duck", 2], ["hello", 1]]);
+  const short = shortCage();
+  const burst = stepped(short, { t: "endTurn", payload: "press" } as Action);
+  const show = fightWithHand([["hype_man", 3], ["air_horn", 3], ["last_to_leave", 4]], { hype_man: 1, last_to_leave: 1 });
+  const shown = play(play(show, "hype_man"), "last_to_leave");
+  const picks = fightWithHand([["surprise", 5], ["last_one", 5]], { surprise: 1, last_one: 1 });
+  const picked = play(picks, "surprise", enemies(picks)[1]!.uid);
+  const marked0 = fightWithHand([["selfie", 5], ["creepy_mask", 5]], { selfie: 1, creepy_mask: 1 });
+  const [m1, m2] = enemies(marked0);
+  const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
+  return [
+    { name: "the first turn", state: first },
+    { name: "a short cage", state: short },
+    { name: "after a burst", state: burst },
+    { name: "Hype, the big noise and a dare", state: shown },
+    { name: "Last One In held", state: picked, card: kindId("last_one") as string },
+    { name: "Starstruck and Spooked", state: marked },
+  ];
+}
+
+// ---- the tests ---------------------------------------------------------------------------------------------------------------
+
+describe("the cage's parts on a fight", () => {
+  const all = scenes();
+
+  it("draw every number under the field it shows, each the view's or the turn's", () => {
+    for (const s of all) {
+      const { markup, t } = parts(s.state, s.card === undefined ? {} : { card: s.card });
+      const truth = truthOf(t);
+      const numbers = numbersIn(markup);
+      expect(numbers.length, s.name).toBeGreaterThan(0);
+      for (const x of numbers) {
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a forfeit and the held door's
+        // hits are not fields of the turn's truth.
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        if (aside) continue;
+        expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
+        expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
+        expect(x.n, `${s.name}: ${x.field}`).toBe(truth[x.field!]);
+      }
+    }
+  });
+
+  it("mark a short cage short, in the hazard ink, and nothing short while the bars hold", () => {
+    const short = parts(shortCage());
+    expect(short.t.cage.door.short).toBeGreaterThan(0);
+    expect(short.markup).toMatch(new RegExp(`data-short="${short.t.cage.door.short}"`));
+    expect(short.markup).toMatch(new RegExp(`data-tone="warn"[^>]*><svg[^>]*data-glyph="short"`));
+    expect(numbersIn(short.markup).find((x) => x.field === VALUE.short)?.n).toBe(short.t.cage.door.short);
+    const first = parts(fight(SURPRISES));
+    expect(first.t.cage.door.short).toBe(0);
+    expect(first.markup).not.toMatch(/data-short=|data-glyph="short"/);
+  });
+
+  it("draw the held door only while the pack offers it, each end named by its offer", () => {
+    const first = parts(fight(SURPRISES));
+    expect(first.t.ends.map((o) => o.payload)).toEqual(["press"]);
+    expect(first.markup.match(/data-control="[^"]*"/g)).toEqual([`data-control="${CONTROL.endTurn}"`]);
+    const short = parts(shortCage());
+    expect(short.t.ends.map((o) => o.payload)).toEqual(["press", "hold"]);
+    const controls = walk(short.markup).elements.filter((a) => a["data-control"] !== undefined);
+    expect(controls.map((a) => a["data-control"])).toEqual([CONTROL.endTurn, CONTROL.holdDoor]);
+    for (const [i, o] of short.t.ends.entries()) expect(controls[i]!["data-tip"]).toBe(o.name);
+    expect(short.t.ends[1]!.name).toMatch(/hold the door \(take \d+\)/);
+    // The play disc keeps its plain words beside its drawing (LN24; the shell's dress spec reads exactly these).
+    expect(short.markup).toContain(`>${END_TURN_WORDS}<`);
+  });
+
+  it("draw the pick mark on the thing the held card takes, and on no other thing or card", () => {
+    const s = all.find((x) => x.name === "Last One In held")!;
+    const t = turn(s.state);
+    const picked = t.cage.picks.runNow;
+    expect(picked).not.toBeNull();
+    const marks = (card: string | null) => [...parts(s.state, { card }).markup.matchAll(/data-pick-of="([^"]*)"/g)].map((m) => m[1]);
+    expect(marks(s.card!)).toEqual([thingFigure(picked!)]);
+    expect(marks(kindId("surprise") as string)).toEqual([]);
+    expect(marks(null)).toEqual([]);
+    // With no loose thing at half its nerve, Last One In takes none, and no thing is marked.
+    const none = fightWithHand([["surprise", 5], ["last_one", 5]], { last_one: 1 });
+    expect(turn(none).cage.picks.runNow).toBeNull();
+    expect([...parts(none, { card: s.card! }).markup.matchAll(/data-pick-of=/g)]).toEqual([]);
+  });
+
+  it("draw a status and a mark of the cage as chips under their thing, each with its hover (T4-cage-marks)", () => {
+    const s = all.find((x) => x.name === "Starstruck and Spooked")!;
+    const { markup, t } = parts(s.state);
+    const [m1, m2] = t.cage.things;
+    expect(m2!.marks.map((m) => m.id)).toContain("spooked");
+    const els = walk(markup).elements;
+    const star = els.find((a) => a["data-status"] === "starstruck");
+    expect(star?.["data-status-of"]).toBe(thingFigure(m1!.uid));
+    expect(star?.["data-tip-line"]).toMatch(/softer/);
+    const spooked = els.find((a) => a["data-mark"] === "spooked");
+    expect(spooked?.["data-mark-of"]).toBe(thingFigure(m2!.uid));
+    expect(spooked?.["data-tip-line"]).toBe(m2!.marks.find((m) => m.id === "spooked")!.tip);
+  });
+
+  it("draw every status a thing holds under it, with the count its facts give (screen.truth on the line)", () => {
+    for (const s of all) {
+      const { markup, t } = parts(s.state);
+      const chips = walk(markup).texts;
+      const els = walk(markup).elements;
+      for (const e of enemies(s.state)) {
+        const f = thingFigure(e.uid);
+        const held = statusesShown(e.statuses as unknown as Record<string, number>, t.cage.things.find((x) => x.uid === e.uid) ?? null);
+        for (const [id, n] of Object.entries(held)) {
+          expect(els.some((a) => a["data-status-of"] === f && a["data-status"] === id), `${s.name}: ${id} ${n} of ${f} is not drawn`).toBe(true);
+          const shown = chips.filter((x) => x.path.some((a) => a["data-status-of"] === f && a["data-status"] === id) && /\d/.test(x.text)).map((x) => Number(x.text.match(/\d+/)![0]));
+          if (shown.length > 0) expect(shown[0], `${s.name}: ${id} of ${f}`).toBe(n);
+        }
+      }
+    }
+  });
+
+  it("draw Cornered under a thing that got out, with the times it got out, as the status the state holds", () => {
+    const s = all.find((x) => x.name === "after a burst")!;
+    const { markup, t } = parts(s.state);
+    const out = t.cage.things.filter((x) => x.out > 0);
+    expect(out.length).toBeGreaterThan(0);
+    for (const x of out) {
+      const f = thingFigure(x.uid);
+      expect(markup).toMatch(new RegExp(`data-status-of="${f}" data-status="cornered"`));
+      expect(numbersIn(markup).find((n) => n.field === VALUE.out(f))?.n).toBe(x.out);
+    }
+  });
+
+  it("anchor a tooltip on every chip, count and control, in words a person says and none of the Site's trade words", () => {
+    for (const labels of [false, true])
+      for (const s of all) {
+        const { markup } = parts(s.state, { labels, ...(s.card === undefined ? {} : { card: s.card }) });
+        const els = walk(markup).elements;
+        const anchored = (a: Attrs) => a["data-tip"] !== undefined && a["data-tip"] !== "" && a["data-tip-line"] !== undefined && a["data-tip-line"] !== "";
+        // Every element that shows a number, a status, a mark or a control is, or stands in, a tooltip's anchor.
+        const texts = walk(markup).texts;
+        for (const x of texts) if (/\d/.test(x.text) && !x.path.some((a) => a["data-preview"] !== undefined)) expect(x.path.some(anchored), `${s.name}: "${x.text}" stands in no tooltip`).toBe(true);
+        for (const a of els) if (a["data-control"] !== undefined || a["data-status"] !== undefined || a["data-mark"] !== undefined || a["data-pick"] !== undefined) expect(anchored(a), JSON.stringify(a)).toBe(true);
+        const words = els.flatMap((a) => [a["data-tip"] ?? "", a["data-tip-line"] ?? "", a["aria-label"] ?? ""]).join(" ") + texts.map((x) => x.text).join(" ");
+        // The voice page's trade words stay out of the game's own words (WORDS.md rule 9; docs/yard/beast/words/VOICE.md).
+        expect(words, s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
+        // A count's sentence is said to the player, never in the module's first person.
+        expect(words, s.name).not.toMatch(/\b(my|I|me)\b/);
+      }
+  });
+
+  it("say each count's hover in the module's own sentence (LN172, LN174)", () => {
+    for (const id of CAGE_COUNT_IDS) {
+      expect(COUNT_SAYS[id], id).toBeTruthy();
+      expect(COUNT_SAYS[id], id).not.toMatch(/\b(my|I|me)\b/);
+    }
+    const { markup, t } = parts(shortCage());
+    const lines = walk(markup).elements.map((a) => a["data-tip-line"] ?? "");
+    for (const id of ["bars", "push", "fright", "panic"] as const) expect(lines.some((l) => l.includes(COUNT_SAYS[id]!)), id).toBe(true);
+    expect(t.cage.things.some((x) => x.panic > 0)).toBe(true);
+  });
+
+  it("put no red or orange ink on any part", () => {
+    const vars = skinVars(gloss);
+    const inks = new Set<string>();
+    for (const s of all) {
+      const { markup } = parts(s.state, s.card === undefined ? {} : { card: s.card });
+      for (const m of markup.matchAll(/#[0-9a-fA-F]{6}\b/g)) inks.add(m[0].toUpperCase());
+      for (const m of markup.matchAll(/var\((--[a-z0-9-]+)/g)) {
+        const v = vars[m[1]!];
+        expect(v, `the skin defines no ${m[1]}`).toBeDefined();
+        if (/^#[0-9a-fA-F]{6}$/.test(v!)) inks.add(v!.toUpperCase());
+      }
+    }
+    expect(inks.size).toBeGreaterThan(3);
+    for (const ink of inks) expect(redOrOrange(ink), ink).toBe(false);
+  });
+
+  it("claim that each thing an end shuts in or lets out leaves the cage, and its step bears it out", () => {
+    const short = shortCage();
+    const t = turn(short);
+    for (const o of t.ends) {
+      const claims = endClaims(o);
+      expect(claims.length, o.payload).toBe(t.cage.things.filter((x) => x.inCage).length);
+      const after = cageOf(stepped(short, { t: "endTurn", payload: o.payload } as Action));
+      for (const uid of [...o.caught, ...o.out]) {
+        expect(claims, `${o.payload}: ${uid}`).toContainEqual({ what: "leaves", of: WHERE.thing(uid), n: null, on: [o.key] });
+        expect(after.inCage.includes(uid), `${o.payload}: thing ${uid} is still in the cage`).toBe(false);
+      }
+      const { markup } = parts(short);
+      for (const c of claims) expect(markup).toContain(`data-says-of="${c.of}"`);
+    }
+  });
+});
+
+/** Whether an ink reads as red or orange: a hue from crimson round to amber, strong enough to be seen as one. */
+function redOrOrange(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return false;
+  const d = max - min;
+  const sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const hue = max === r ? (60 * ((g - b) / d) + 360) % 360 : max === g ? 60 * ((b - r) / d) + 120 : 60 * ((r - g) / d) + 240;
+  return sat > 0.35 && l > 0.15 && l < 0.92 && (hue >= 340 || hue < 45);
+}
+
