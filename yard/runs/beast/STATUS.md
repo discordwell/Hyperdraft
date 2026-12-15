@@ -21,8 +21,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 9 | look-fix | 3.9 h | the harness: its gates examined nothing, for what the game declares and the harness cannot read | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | running | 10 | following | 3.9 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T5 | gating | 9 | look-fix | 4 h | the harness: its gates examined nothing, for what the game declares and the harness cannot read | - Lane tree clean at b7bf2483c; no process left running. |
+| T7 | running | 10 | following | 4 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |

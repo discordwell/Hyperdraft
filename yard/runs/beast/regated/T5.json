@@ -10,5 +10,11 @@
     "why": "the counts reading reads money and plays a reader after its makers, and the measuring player keeps one line of each outcome (asks T5-count-money, T5-noise-order, T5-search-order; harness HW)",
     "at": "2026-12-13T22:15:19.677Z",
     "trunk": "f596a9822e5bb46d269959be2915f6e827018fb1"
+  },
+  {
+    "round": 9,
+    "why": "the gate's measures job now gives the reading of fights that cannot end the runs people and lookers played (harness/jobs/ends-chunk.ts)",
+    "at": "2026-12-15T04:26:03.351Z",
+    "trunk": "f13d7d90776558943135493bf3e2c4f5782b0484"
   }
 ]
