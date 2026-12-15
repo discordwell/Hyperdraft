@@ -169,7 +169,8 @@ stops it reset; `pnpm yard withdraw` restores from it (a row written before it e
   test/dryrun/registry.ts give their checks a `holds` fact (B's shape); B's registry test of a check with none can pass
   `holds: null` to toy's `checkFiles`.
 - Rows: LN384 bound in ledger/rows.json (default, harness/run/state.ts). LN385 and LN386 are B's to bind (B's notes).
-  intake/carry.json still lists LN384 to LN386 (harmless for a default-held row; HZ removed its own): drop them there.
+  LN384's line is gone from intake/carry.json, as HZ's binding did (intake/test/apply.test.ts holds it); drop LN385's
+  and LN386's there when B's binding lands.
 - DESIGN 3.1 (the check record's `holds`) is B's to write.
 - Claims and what holds each: a stage at work keeps its round and follows: test/ia-rounds.test.ts ("a stage caught
   running", "the round caught at work"), test/back.test.ts (two LN384 cases), test/lanes-run/ia-follow.test.ts (the
