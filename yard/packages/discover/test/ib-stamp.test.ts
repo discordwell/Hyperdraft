@@ -27,8 +27,8 @@ describe("what a census chunk rests on of the code", () => {
   const rel = files.map((f) => relative(YARD, f));
 
   it("reads the files a census run loads and the tables its players read, and no other", () => {
-    for (const f of ["packages/discover/src/census.ts", "packages/discover/src/harvest.ts", "packages/sim/src/task.ts", "packages/core/src/observe.ts", "packages/core/src/run/fence.ts", "packages/mechanics/src/index.ts", "harness/scaffold/content/index.ts", "packages/sim/policy/run-policy.json", "packages/sim/policy/prior.json"]) expect(rel).toContain(f);
-    for (const f of ["packages/sim/src/fight-ends-read.ts", "packages/sim/src/soft-lock.ts", "packages/sim/src/progress.ts", "packages/discover/src/boss.ts", "packages/discover/src/census-read.ts"]) expect(rel).not.toContain(f);
+    for (const f of ["packages/discover/src/census.ts", "packages/discover/src/harvest.ts", "packages/sim/src/task.ts", "packages/core/src/observe.ts", "packages/core/src/run/fence.ts", "packages/mechanics/src/index.ts", "packages/sim/policy/run-policy.json", "packages/sim/policy/prior.json"]) expect(rel).toContain(f);
+    for (const f of ["packages/sim/src/fight-ends-read.ts", "packages/sim/src/soft-lock.ts", "packages/sim/src/progress.ts", "packages/discover/src/boss.ts", "packages/discover/src/census-read.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
   });
 
   it("is left by a doc comment or a type changed alone, and moved by code a run loads", () => {
@@ -37,6 +37,11 @@ describe("what a census chunk rests on of the code", () => {
     expect(censusCodeStamp(YARD, code, editing("packages/core/src/content.ts", (t) => `${t}\nexport type IbProbe = {\n  readonly said?: string;\n};\n`))).toBe(was);
     expect(censusCodeStamp(YARD, code, editing("packages/core/src/run/fence.ts", (t) => t.replace(/=== "attack"/, '=== "skill"')))).not.toBe(was);
     expect(censusCodeStamp(YARD, code, editing("packages/sim/policy/prior.json", (t) => t.replace(/\d/, "9")))).not.toBe(was);
+  });
+
+  it("leaves the pack's content to the arm's own key: a card retuned is no change to the code", () => {
+    const was = censusCodeStamp(YARD, code);
+    expect(censusCodeStamp(YARD, code, editing("harness/scaffold/content/index.ts", (t) => t.replace(/amount: (\d+)/, (_m, n: string) => `amount: ${Number(n) + 1}`)))).toBe(was);
   });
 
   it("reads the files a player's spec names, and not the rest of their folder", () => {

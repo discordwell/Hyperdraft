@@ -257,17 +257,25 @@ export function filesNamed(yardRoot: string, x: unknown, out: Set<string> = new 
 
 /**
  * What a census or growth chunk rests on of the code: the files the census's own run loads (census.ts and what it
- * imports), the game's pack and what it imports, the file that states the game's census parts, the files the players'
- * specs name (a fitted run policy, a lift table) and the sim's run policy tables, which the players read by name; each
- * as a run reads it. Not the game's whole players folder: delve's holds its forks and measuring tools, which import the
- * harness and every sim file, and which no census run loads. `read` stands in for the disk in a test.
+ * imports), what the game's pack imports of the code (its mechanics, core's, the shared modules'), the file that states
+ * the game's census parts, the files the players' specs name (a fitted run policy, a lift table) and the sim's run
+ * policy tables, which the players read by name; each as a run reads it. Not the game's whole players folder: delve's
+ * holds its forks and measuring tools, which import the harness and every sim file, and which no census run loads. Not
+ * the pack's content: each chunk is keyed by the content its arm plays. `read` stands in for the disk in a test.
  */
 export type CensusCode = { readonly pack: string; readonly parts: string | null; readonly specs: readonly unknown[] };
 
 export function censusCodeFiles(yardRoot: string, x: CensusCode, read?: (path: string) => string): string[] {
-  const roots = [join(yardRoot, "packages/discover/src/census.ts"), x.pack, ...(x.parts === null ? [] : [x.parts]), ...filesNamed(yardRoot, x.specs), join(yardRoot, "packages/sim/policy")];
+  const named = filesNamed(yardRoot, x.specs);
+  if (x.parts !== null) named.add(resolve(x.parts));
+  const roots = [join(yardRoot, "packages/discover/src/census.ts"), x.pack, ...named, join(yardRoot, "packages/sim/policy")];
+  // The pack's own folder is content, which every chunk is keyed by already, arm by arm (arm-standing.ts armContent):
+  // its files stand here only as its mechanics, as in the engine's hash (strength.ts engineHash), and as the files the
+  // players name. Kept here, a card retuned in a fix round would send every arm's chunks cold.
+  const packRoot = dirname(dirname(resolve(x.pack)));
+  const code = (f: string): boolean => !f.startsWith(`${packRoot}/`) || f.startsWith(`${packRoot}/mechanics/`) || named.has(f);
   // The sim's progress and timing files are loaded and never read by a run (census.ts PLAY_SILENT).
-  return loadedFiles(yardRoot, roots, read).filter((f) => !PLAY_SILENT.includes(relative(yardRoot, f)));
+  return loadedFiles(yardRoot, roots, read).filter((f) => code(f) && !PLAY_SILENT.includes(relative(yardRoot, f)));
 }
 
 export function censusCodeStamp(yardRoot: string, x: CensusCode, read?: (path: string) => string): string {
