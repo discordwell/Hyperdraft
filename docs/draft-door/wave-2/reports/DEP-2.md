@@ -38,7 +38,7 @@ Branch `hd-w2/DEP-2`, base `8ced7db7964ceaa91b3ebd8fab49cd0511576ecd`. Brief: `d
 
 ## Proofs
 
-`<scratch>` is `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w2/DEP-2`. Vitest ran with `--config <scratch>/vite/vitest.config.ts`, which merges `frontend/vitest.config.ts` with `cacheDir: <scratch>/vite/cache`; `hd-bots/frontend/node_modules/.vite/vitest/results.json` kept its Dec 13 00:19 time.
+`<scratch>` is `<scratch>/hd/w2/DEP-2`. Vitest ran with `--config <scratch>/vite/vitest.config.ts`, which merges `frontend/vitest.config.ts` with `cacheDir: <scratch>/vite/cache`; `hd-bots/frontend/node_modules/.vite/vitest/results.json` kept its Dec 13 00:19 time.
 
 1. **The rule tests fail at the base and pass at the head.** Base run: with everything committed, `git diff 8ced7db79..HEAD -- src/engine/depths.py src/engine/depths_combat.py frontend/src/games/depths.tsx frontend/src/data/rulesSheets/depths.md | git apply -R`, then `PYTHONPATH=. python3 -m pytest -p no:cacheprovider -q tests/test_depths_rules.py`, then `git checkout --` the four files (`git status --short` empty afterwards). Output in `<scratch>/rules_base.txt`:
    ```

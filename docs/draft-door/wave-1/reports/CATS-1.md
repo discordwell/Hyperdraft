@@ -45,7 +45,7 @@ At the base: pytest's `pythonpath = .` puts the worktree first on the path, so t
 test file was copied to a scratch folder and run against the base code.
 
 ```
-cd <scratch>/basecheck && PYTHONPATH=/Users/discordwell/.paradev/worktrees/HYPERDRAFT/hd-bots python3 -m pytest -p no:cacheprovider -q test_cats_softlock.py
+cd <scratch>/basecheck && PYTHONPATH=<worktrees>/hd-bots python3 -m pytest -p no:cacheprovider -q test_cats_softlock.py
 E  AssertionError: 146 of 200 games stuck; at round: {6: 99, 7: 41, 8: 4, 9: 2}; first: [{'seed': 0, ... 'waiting': "waiting on the human's card, hands [0, 1]"}, ...
 E  AssertionError: {'cards_claimed': 10, 'finished': False, 'rounds_played': 5, 'seed': 7, ...}
 E  AssertionError: assert 0 == 5

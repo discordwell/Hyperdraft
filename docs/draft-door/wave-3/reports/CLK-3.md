@@ -1,6 +1,6 @@
 # CLK-3 report: the Clankers core, with the vanilla cards and FORGE as data
 
-Branch `hd-w3/CLK-3`, base `7851c1f6f986837a3fc74d52d7ca87354c597205`. Brief: `docs/draft-door/wave-3/CLK-3.md`. `$S` below is the unit's scratch folder, `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w3/CLK-3`; every probe script named here is in it, with its output beside it (`<name>.out`).
+Branch `hd-w3/CLK-3`, base `7851c1f6f986837a3fc74d52d7ca87354c597205`. Brief: `docs/draft-door/wave-3/CLK-3.md`. `$S` below is the unit's scratch folder, `<scratch>/hd/w3/CLK-3`; every probe script named here is in it, with its output beside it (`<name>.out`).
 
 ## What a caller sees now
 

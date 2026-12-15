@@ -661,10 +661,10 @@ changes, what it deletes, how it is proved, and what it depends on.
 
 ## Probes run (scratch, not committed)
 
-- `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/pokemon/census.py`:
+- `<scratch>/hd/pokemon/census.py`:
   imports the card pools and counts text with no code behind it.
-- `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/pokemon/probe_games.py`:
+- `<scratch>/hd/pokemon/probe_games.py`:
   2 headless hard-vs-hard Fire-vs-Water games; times bot turns, legal actions
   and deepcopy.
-- `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/pokemon/probe_rules.py`:
+- `<scratch>/hd/pokemon/probe_rules.py`:
   a 0-Energy attack, a Paralyzed attack and a bogus retreat on the human path.

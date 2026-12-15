@@ -2,7 +2,7 @@
 
 Played on 2026-12-12 against the local site (client http://127.0.0.1:5273, server :8130), with real clicks, drags and right-clicks in headless Chromium driven by Playwright.
 
-Screenshots are in `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/clankers-play/shots/`. Names below are files in that folder. The drivers are the `.js` files one folder up.
+Screenshots are in `<scratch>/hd/clankers-play/shots/`. Names below are files in that folder. The drivers are the `.js` files one folder up.
 
 | Game | Settings | Viewport | Result |
 |---|---|---|---|

@@ -11,7 +11,7 @@ against the local copy (client 127.0.0.1:5273, server 127.0.0.1:8130, branch
 - A third match was opened only to count words, test right-click and concede.
 
 Screenshots are in
-`/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/pokemon/shots/`
+`<scratch>/hd/pokemon/shots/`
 (184 files). `g0-*` is game 1, `g1-*` is game 2 and `g2-*` is the third match.
 The console showed no page errors in any game, only React Router
 future-flag warnings.

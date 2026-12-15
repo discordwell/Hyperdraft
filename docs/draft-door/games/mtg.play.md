@@ -15,7 +15,7 @@ against the local copy (client 127.0.0.1:5273, server 127.0.0.1:8130, branch
 - A fourth match (`cc190fe1`) was opened only to count words, try
   right-click, the ⌥P overlay and Graveyard, then conceded.
 
-Screenshots: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/mtg/shots/`
+Screenshots: `<scratch>/hd/mtg/shots/`
 (234 files). A name below such as `17-iceberg-confirm` is the file
 `17-iceberg-confirm-1440.png`; files ending `-1024` are 1024×768. Steps 06–42
 are game 1, 44–47 game 2, 48–60 game 3, 62–64 the fourth match.

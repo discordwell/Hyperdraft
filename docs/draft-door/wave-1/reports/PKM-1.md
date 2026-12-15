@@ -45,7 +45,7 @@ No Python file changed.
 
 ## Proofs
 
-Scratch root `S=/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w1/PKM-1`.
+Scratch root `S=<scratch>/hd/w1/PKM-1`.
 
 **1. The new tests pass at the head.** `cd frontend && npx vitest run src/components/game/PKMEndOverlay.test.tsx src/pages/PKMGameView.test.tsx src/hooks/usePokemonGame.test.ts src/data/rulesSheets/pokemon.test.ts`
 ```
@@ -110,7 +110,7 @@ Screenshots: `$S/live/shots/{head,base}-{1-end-box,2-second-match}.png`. The bas
 
 **7. Whole suite.** No Python file changed; I ran it anyway, at `227dd1678`, with the coordinator's runner:
 ```
-python3 …/hd/base/run_suite.py /Users/discordwell/.paradev/worktrees/HYPERDRAFT/hd-w1/PKM-1 $S after
+python3 …/hd/base/run_suite.py <worktrees>/hd-w1/PKM-1 $S after
   → 253 failed, 12141 passed, 24 skipped, 53 warnings in 281.04s; direct files 26
 python3 …/hd/base/suite_diff.py …/hd/base/base.xml $S/after.xml --deleted --direct …/hd/base/base_direct.txt $S/after_direct.txt
   → 12418 base ids, 12418 after, 0 differences   (exit 0)

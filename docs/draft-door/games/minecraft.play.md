@@ -2,7 +2,7 @@
 
 Played on 2026-12-12 against the local site (client http://127.0.0.1:5273, server :8130). I used real clicks, drags, selects and right-clicks in headless Chromium driven by Playwright. Driver: `step.js` in the scratch folder. It opens one browser per step and closes it at the end of the step. `st.py` reads the game state the page had just received, so I could check what happened behind the screen. It never sends an action.
 
-Screenshots are in `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/minecraft-play/shots/`. The names below are files in that folder.
+Screenshots are in `<scratch>/hd/minecraft-play/shots/`. The names below are files in that folder.
 
 | Game | Settings | Viewport | Result |
 |---|---|---|---|

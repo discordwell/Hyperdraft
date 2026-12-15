@@ -65,12 +65,12 @@ The brief says basic's Fiery War Axe "has empty text". Both copies had empty tex
 
 ```
 cd hd-bots && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m pytest -p no:cacheprovider -c pytest.ini --rootdir=. -q -s <scratch>/basecheck/test_which_src.py <scratch>/basecheck/test_hearthstone_one_definition.py
-SRC USED: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/hd-bots/src/cards/hearthstone/basic.py
+SRC USED: <worktrees>/hd-bots/src/cards/hearthstone/basic.py
 E       AssertionError: card names with more than one definition: {'Wisp': [['basic.BASIC_CARDS', 'basic.WISP', 'decks.BASIC_CARDS'], ['classic.CLASSIC_CARDS', ...]], ... 12 names
 1 failed, 2 passed
 
 cd hd-w1/HS-1 && PYTHONPATH=. python3 -m pytest -p no:cacheprovider -q -s <scratch>/basecheck/test_which_src.py tests/test_hearthstone_one_definition.py
-SRC USED: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/hd-w1/HS-1/src/cards/hearthstone/basic.py
+SRC USED: <worktrees>/hd-w1/HS-1/src/cards/hearthstone/basic.py
 3 passed
 ```
 

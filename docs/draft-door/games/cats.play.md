@@ -22,7 +22,7 @@ label and the model field defaults to `claude-opus-4-7`
 for the match (`src/server/routes/match.py:796-821`), and this run may not start
 long-lived processes.
 
-Screenshots: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/cats-play/shots/`
+Screenshots: `<scratch>/hd/cats-play/shots/`
 (97 files). Prefixes: `f-` front door and Draft page, `g1-` to `g3-` the three
 games, `t-` the word count, `u-` Ultra, `w-` Watch bot. Two files come from a
 drag attempt that did nothing, so ignore them: `g1-07-drag-tufts-400ms` and

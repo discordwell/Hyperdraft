@@ -4,7 +4,7 @@ Read from worktree `hd-bots` (cut from origin/main today). Code read in full: `s
 `src/ai/finance_adapter.py`, `src/server/modes/finance.py` and the finance block of `src/server/session.py`,
 `frontend/src/games/finance*`, `frontend/src/hooks/useFinanceGame.ts`, `frontend/src/pages/FinanceGameView.tsx`,
 the deck files, all of `finm/cards.py`, and the FINA card files by search. Probes are in
-`/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/finance/`
+`<scratch>/hd/finance/`
 (`probe_game.py`, `probe_cards.py`, `probe_human_wait.py`, `cards.json`). In total they played 8 headless
 AI-vs-AI games plus 3 human-seat games, all through the real `FinanceTurnManager`, using less than 10 s of CPU.
 

@@ -1,6 +1,6 @@
 # CLK-4 report: ETHOS as data on the Clankers core, so the draw engine works
 
-Branch `hd-w4/CLK-4`, base `360f486bf9d7b959676b83b138be66c6ae843623`. Brief: `docs/draft-door/wave-4/CLK-4.md`. `$S` below is the unit's scratch folder, `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w4/CLK-4`. Every scratch script named here is in it, with its output beside it.
+Branch `hd-w4/CLK-4`, base `360f486bf9d7b959676b83b138be66c6ae843623`. Brief: `docs/draft-door/wave-4/CLK-4.md`. `$S` below is the unit's scratch folder, `<scratch>/hd/w4/CLK-4`. Every scratch script named here is in it, with its output beside it.
 
 ## What a caller sees now
 

@@ -46,6 +46,7 @@ RULES: tuple[tuple[str, str], ...] = (
     ("test_tool_paths.py", "shared"),
     ("test_suite_census.py", "shared"),
     ("test_time_bounds.py", "shared"),
+    ("test_doc_paths.py", "shared"),
     ("test_zone_gating.py", "shared"),
     ("test_mode_adapter_dead_llm.py", "shared"),
     ("test_non_mtg_mode_health.py", "shared"),

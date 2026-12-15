@@ -38,7 +38,7 @@ Branch `hd-w1/CORE-1`, base `7fdc571e67599f7c97b07503807635ac48429d84`. Code hea
 
 ## Proofs
 
-All at the code head. `S` is `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd`.
+All at the code head. `S` is `<scratch>/hd`.
 
 | Proof | Test (in `tests/ai/core/`) |
 |---|---|

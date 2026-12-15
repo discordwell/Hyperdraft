@@ -14,7 +14,7 @@ the page's own requests, saved by the driver. The machine's load average was 17�
 I did not press Ultra. Choosing it for SCP starts an external agent process
 (`src/server/routes/match.py:796-805`), and this run may not start long-lived processes.
 
-Screenshots: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/scp-play/shots/`
+Screenshots: `<scratch>/hd/scp-play/shots/`
 (84 files). Prefixes: `f-` front door and Draft page, `g1-` to `g3-` the three games
 (`g2-` at 1024×768), `t-` the word count, `w-` Watch, `x-` the card viewer and `/scp`.
 The page's own action responses are in `…/hd/scp-play/net/`. The game pages logged

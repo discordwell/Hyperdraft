@@ -9,7 +9,7 @@ I played in headless Chromium (Playwright) with real clicks, drags and right-cli
 | 3 (`b071889d`) | Defaults. I opened it to count words, read the rules sheet and press "← Lab". | 1440×900 | Conceded on turn 1. |
 | — (`4ef12b50`) | A Magic match I opened by mistake when my rack click at 1024 wide missed Depths. | 1024×768 | Not played. |
 
-**Screenshots:** `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/depths-play/shots/` (127 files).
+**Screenshots:** `<scratch>/hd/depths-play/shots/` (127 files).
 - `f-` is the front door and the Draft page.
 - `g1-` to `g3-` are the three games. `-L-`, `-M-` and `-N-` are turn-by-turn runs: `a` is the start of my turn and `b` is after my plays.
 - `t-` is the word counts.

@@ -36,7 +36,7 @@ The hook's mock fixture (`makeMockState`, `getMockState`, `mockStateRef`, the mo
 
 ## Proofs
 
-Scratch folder: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w1/CLK-1/` (written as `$S` below).
+Scratch folder: `<scratch>/hd/w1/CLK-1/` (written as `$S` below).
 
 1. **The touched tests pass at the head.** These are the vitest tests on `projectClankersState`, and on `ClankersBoardInner` reached through `ClankersGame`, the game store and `useClankersGame`. Only the socket is stubbed and only the action endpoint is mocked.
    `cd frontend && npx vitest run src/hooks/useClankersGame.test.ts src/games/clankers.test.tsx`

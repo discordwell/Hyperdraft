@@ -2,7 +2,7 @@
 
 Read from the code at `hd-bots` (cut from origin/main, 2026-12-12). Every
 "probe" below is a headless script in the scratch folder
-`/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/depths/`
+`<scratch>/hd/depths/`
 (`probe_rules.py`, `probe_game.py`, `probe_human.py`, `probe_demon.py`); each
 ran in under a second of CPU.
 

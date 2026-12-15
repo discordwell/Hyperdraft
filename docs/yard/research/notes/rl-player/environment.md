@@ -546,7 +546,7 @@ sections 1 to 10].
 ## Appendix: how the numbers were made
 
 Scripts in the session scratchpad (not in the repository):
-`/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/rl-env/measure.ts`
+`<scratch>/rl-env/measure.ts`
 and `analyze.ts`. They import the packages of
 `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard` by path and
 change nothing there.

@@ -17,7 +17,7 @@ The decks were picked with Playwright's `selectOption`, because keyboard
 input does not open the native `<select>` in headless Chromium. Everything
 else was a pointer or key event.
 
-Screenshots: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/yugioh/shots/`
+Screenshots: `<scratch>/hd/yugioh/shots/`
 (207 files). `a*` and `g1-*` are game 1, `g2-*` is game 2, `g3-*` and `g4-*`
 are the extra matches. The machine's load average was 76 during play.
 

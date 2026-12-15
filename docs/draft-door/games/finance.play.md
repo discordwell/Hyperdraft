@@ -11,7 +11,7 @@ I played in headless Chromium (Playwright), using real clicks, drags and right-c
 
 Turn numbers count both players' turns, as the screen shows them. My turns were the odd ones.
 
-Screenshots: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/finance-play/shots/` (109 files). The prefixes are:
+Screenshots: `<scratch>/hd/finance-play/shots/` (109 files). The prefixes are:
 - `f-`: front door and Draft page;
 - `g1-` to `g3-`: the three games;
 - `t-`: word counts;

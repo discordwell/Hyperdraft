@@ -1,6 +1,6 @@
 # CLK-2 report: Clankers dead code and honest server answers
 
-Branch `hd-w2/CLK-2`, base `8ced7db7964ceaa91b3ebd8fab49cd0511576ecd`. Brief: `docs/draft-door/wave-2/CLK-2.md`. `$S` below is the unit's scratch folder, `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/w2/CLK-2`; each probe script named here is in `$S/probes/`.
+Branch `hd-w2/CLK-2`, base `8ced7db7964ceaa91b3ebd8fab49cd0511576ecd`. Brief: `docs/draft-door/wave-2/CLK-2.md`. `$S` below is the unit's scratch folder, `<scratch>/hd/w2/CLK-2`; each probe script named here is in `$S/probes/`.
 
 ## What a player or a caller sees now
 

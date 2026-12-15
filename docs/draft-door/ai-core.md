@@ -4,7 +4,7 @@ Seat: reader of the shared bot code. Base: `hd-bots` at `c86569bdf` (cut from or
 
 Method, in one line: read `src/ai` (all but the per-game adapters, which were read only for their public surface, randomness and how they act on the game), the server's bot wiring, the bot-running scripts under `scripts/play`, and the bot tests; one probe (below) timed a decision and a state copy.
 
-The probe: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hd/ai-core/probe_copy.py`. It plays one seeded MTG game (MONO_RED_AGGRO against DIMIR_CONTROL, hard Midrange `AIEngine` on both seats) for 8 turns on the loaded shared machine. Results:
+The probe: `<scratch>/hd/ai-core/probe_copy.py`. It plays one seeded MTG game (MONO_RED_AGGRO against DIMIR_CONTROL, hard Midrange `AIEngine` on both seats) for 8 turns on the loaded shared machine. Results:
 
 | Measured | Value |
 |---|---|

@@ -428,7 +428,7 @@ The integration's intake ("Breaks for others") stands as filed, except what this
 - CATS-7's criterion 3a and FIN-7's fork bound, with the numbers and choices above.
 - The rule for `assert_fork_is_cheap`'s first clause (no slower than a deep copy): DEP-8 merged asserting only the 15 ms CPU clause, while FIN-7 fails both clauses.
 - PLAN §4.7's HS-13 row (three test files; 68 now import the adapter).
-- At the base already: about 20 committed files under `docs/draft-door/` (the `*.play.md` notes, `games/*.md`, `ai-core.md`, `dead-code.md`) hold this machine's scratch path with the user name, in a public repository (`git grep -l /private/tmp/ HEAD -- docs`).
+- At the base already: about 20 committed files under `docs/draft-door/` (the `*.play.md` notes, `games/*.md`, `ai-core.md`, `dead-code.md`) hold this machine's scratch path with the user name, in a public repository (`git grep -l` of the scratch folder's prefix over `docs`). Fixed in the landing (`LANDING.md`, "The docs").
 - The `units.json` record handed to this seat was cut off in the middle of DEP-9's record. It is written as given, so it is not valid JSON and lacks YGO-5, MTG-10, CLK-B1, DEP-6b and MC-5. This closing read those units' findings from their verifiers' reports.
 - The integration's "Coordinator and plan" list stands (the fork pickler's cost, the planner's strategy fusion, SCP's bar for the Insurgency against legacy hard, the kit items, the server's shared-file items).
 
