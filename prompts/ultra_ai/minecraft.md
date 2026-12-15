@@ -58,7 +58,7 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 | `action_type`              | Required fields                                       | Notes |
 |----------------------------|-------------------------------------------------------|-------|
-| `MC_PLAY_CARD`             | `card_id`; `cell:{x,y}` for a structure or block; optional `target_id` | Pay materials. A structure or block takes an empty cell of your 3×3; a mob, tool or action takes no cell. |
+| `MC_PLAY_CARD`             | `card_id`; `cell:{x,y}` for a structure or block; `targets:[["<id>"]]` for a card that takes a target | Pay materials. A structure or block takes an empty cell of your 3×3; a mob, tool or action takes no cell. `mode_state.targets[card_id]` lists the ids the card may target now (an avatar is its player id): an empty list means it cannot be played, and a card absent from the map takes no target. A wrong or missing target refuses the play with its reason. |
 | `MC_ASSIGN_WORKER`         | `source_id` (worker), `biome_index`                   | Send a worker to mine a biome slot. |
 | `MC_AVATAR_ACTION`         | `action_kind`: `mine` or `explore` with `biome_index`; `attack` with `target_column` (0-2), no `target_id` | Once per turn. An attack hits the frontmost card in that column of the opponent's 3×3, or their avatar if the column is empty. |
 | `MC_EXPLORE_BIOME`         | `biome_index`                                         | Spends the avatar action and costs no material; upgrades a biome slot one level, up to level 3. |

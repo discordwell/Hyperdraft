@@ -22,6 +22,10 @@ A Worker is a mob that can mine a biome. Mining taps it, and it cannot mine the 
 
 Structures and blocks go in the empty cells of your 3×3. The bottom row is the front. Damage stays on a card from turn to turn, and a card is destroyed when its damage reaches its second number.
 
+## Targets
+
+A card that names a target asks for it before you play it, and the board lights what it may pick. "A target" means an enemy mob, the front card of an enemy column, or the enemy avatar. An action with no legal target cannot be played; a mob with none is played without one.
+
 ## Combat
 
 A mob can attack from your next turn on, or at once with Haste. You may send several mobs in one attack, each at a column, and they deal damage in the order you picked them. A mob hits the front card in its column, or the avatar if the column is empty. Aerial passes over blocks and Climb passes over Walls. The defender blocks each attacker with one untapped mob that has not blocked this turn, but only Aerial or Reach mobs can block Aerial. A blocker takes damage up to its remaining HP and the rest goes on to the column. A blocker hits back with its full power, bonuses included, unless the attacker has Ranged. After an unblocked Siege mob hits, a block at the front of that column is destroyed.
