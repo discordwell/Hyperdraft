@@ -77,8 +77,9 @@ const check: Check = {
     const budget = LIMITS["stop.first-screen-words"].value;
     if (words > budget) faults.push({ code: "stop.first-screen-words", path: page, message: `the first screen holds ${words} words, over the ${budget} its screen holds`, row: ROW, fix: "leave lines to the folds below it (harness/stop/page.ts fitFirst); never cut a sentence short" });
     let copyLine = "no client yet: the stop plays the text game";
-    if (hasClient(join(ctx.root, ".."), ctx.gameId)) {
-      const copy = readCopy(runDir, n!);
+    // A recorded copy is read whatever the trunk holds: a rework may have taken the client off it (LN386).
+    const copy = readCopy(runDir, n!);
+    if (copy !== null || hasClient(join(ctx.root, ".."), ctx.gameId)) {
       const remake = `\`pnpm yard stage copy ${copy?.stage ?? copyStageOf(n!)} --game ${ctx.gameId}\` builds it again in its lane`;
       if (copy === null) faults.push({ code: "stop.no-copy", path: join(runDir, "stops", `${n}`, "copy.json"), message: `no play copy is recorded for stop ${n}`, row: ROW, fix: remake });
       else {

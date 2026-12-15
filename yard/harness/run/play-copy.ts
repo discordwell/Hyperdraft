@@ -16,10 +16,11 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import { dirname, join, relative } from "node:path";
 import { STAGES, type Lane, type StageId } from "../graph.ts";
 import type { StopNo } from "./state.ts";
-import { duBytes, bytesText } from "./disk.ts";
+import { duBytes, bytesText, makeSparseLane } from "./disk.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import * as L from "./lanes.ts";
 import { runTracked } from "./reap.ts";
+import { gameScratch } from "./scratch.ts";
 
 /** A stop's play copy, as its record says it. */
 export type PlayCopy = {
@@ -85,6 +86,215 @@ export function latestCopy(runDir: string): PlayCopy | null {
     if (c !== null) return c;
   }
   return null;
+}
+
+// ---- the newest playable copy (LN386) -------------------------------------------------------------------------------
+//
+// A game that has been playable on a screen stays playable while it is reworked (BRIEF 5.47, the owner: "And the beast
+// was playable."). The third game was played as v0.5 on 2026-12-12, sent back to its research and mechanic stages, and
+// from then the trunk held no client for it and STATUS.md said "the text game": the build he played was never a stop's
+// copy, and nothing kept it. Beside the stops' copies a run keeps two more kinds, each built outside every lane:
+//
+// - registered: a commit or a tag named by `pnpm yard play --game <id> --register <ref>` (the Beast's v0.5);
+// - kept: the trunk's client as it stood, made before a send-back that will remove or rebuild it, when the run keeps no
+//   copy (`keepPlayable`, which the runner and `yard back` call).
+//
+// Their records are `runs/<game>/copies/<commit>.json`, small and tracked; their builds `<git common dir>/yard/play/
+// <game>/kept-<commit>/`. The newest of every kind, by when it was built, is the game's newest playable copy: `yard play`
+// serves it, and STATUS.md's first line names it, whatever the trunk holds now.
+
+/** A copy kept beside the stops' copies: registered from a commit or a tag, or kept before a send-back. */
+export type KeptCopy = {
+  readonly game: string;
+  readonly made: "registered" | "kept";
+  /** registered: the ref the command named (a tag, a branch or a commit); kept: what sent the game back. */
+  readonly from: string;
+  readonly commit: string;
+  /** The commit's own date: how old the game in the copy is. */
+  readonly committed: string;
+  readonly built: string;
+  /** Its folder, from the repository's shared git folder's `yard/`. */
+  readonly folder: string;
+  readonly bytes: number;
+  readonly imports: readonly string[];
+};
+
+/** A playable copy of any kind: a stop's, made at a stage's end, or a kept one. */
+export type Playable = (PlayCopy & { readonly made: "stage-end" }) | KeptCopy;
+
+const short = (commit: string): string => commit.slice(0, 12);
+export const keptRecordPath = (runDir: string, commit: string): string => join(runDir, "copies", `${short(commit)}.json`);
+export const keptFolderName = (game: string, commit: string): string => `play/${game}/kept-${short(commit)}`;
+
+/** Every kept copy a run records. A record that does not parse is skipped. */
+export function keptCopies(runDir: string): readonly KeptCopy[] {
+  const dir = join(runDir, "copies");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .flatMap((f) => {
+      try {
+        const x = JSON.parse(readFileSync(join(dir, f), "utf8")) as KeptCopy;
+        return typeof x.commit === "string" && typeof x.folder === "string" && (x.made === "registered" || x.made === "kept") ? [x] : [];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/** The game's newest playable copy: the one of every kind built last, or null when the run keeps none. */
+export function newestPlayable(runDir: string): Playable | null {
+  const stops = ([1, 2, 3] as const).flatMap((n): Playable[] => {
+    const c = readCopy(runDir, n);
+    return c === null ? [] : [{ ...c, made: "stage-end" }];
+  });
+  const all: Playable[] = [...stops, ...keptCopies(runDir)];
+  return all.length === 0 ? null : all.reduce((a, b) => (Date.parse(b.built) > Date.parse(a.built) ? b : a));
+}
+
+/** Which build a copy is, in a few words. */
+export function copyName(c: Playable): string {
+  switch (c.made) {
+    case "stage-end":
+      return `the copy ${c.stage}'s end built at ${short(c.commit)}`;
+    case "registered":
+      return `the copy registered from ${c.from} (${short(c.commit)})`;
+    case "kept":
+      return `the copy kept before ${c.from} (${short(c.commit)})`;
+  }
+}
+
+/** How old a copy's game is: its commit's date for a kept copy, its build's for a stop's (built as its stage merged). */
+export function copyAge(c: Playable, now: string): string {
+  const at = c.made === "stage-end" ? c.built : c.committed;
+  const minutes = Math.max(0, Math.round((Date.parse(now) - Date.parse(at)) / 60_000));
+  const old = minutes < 120 ? `${minutes} minute${minutes === 1 ? "" : "s"}` : minutes < 48 * 60 ? `${Math.round(minutes / 60)} hours` : `${Math.round(minutes / 1440)} days`;
+  return `of ${at.slice(0, 10)}, ${old} old`;
+}
+
+/** Whether a copy's build is on this machine; null when `repo` is no git checkout to ask. */
+export function copyHere(repo: string, c: Pick<Playable, "folder">): boolean | null {
+  try {
+    return existsSync(join(L.yardDir(repo), c.folder, "index.html"));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the game can be played now, and how (LN382, LN386): the newest playable copy first, whatever the trunk holds,
+ * with which build it is and how old; else the trunk's client built by the play command; else the text game. STATUS.md
+ * opens with it.
+ */
+export function playNowLine(dir: string, repo: string, game: string, now: string): string {
+  const c = newestPlayable(dir);
+  const client = hasClient(repo, game);
+  if (c !== null) {
+    const here = copyHere(repo, c) === false ? `; it is recorded and not on this machine, so \`pnpm yard play --game ${game} --register ${short(c.commit)}\` builds it again` : "";
+    const trunk = client ? `\`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands` : "the trunk holds no client now";
+    return `Play now: \`pnpm yard play --game ${game}\` serves ${copyName(c)}, ${copyAge(c, now)}${here}; ${trunk}.`;
+  }
+  if (client) return `Play now: \`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands; no stage has left a copy yet.`;
+  return `Play now: the text game, \`pnpm yard play --game ${game} --text\`; the screen comes with the slice (T7).`;
+}
+
+/** Whether a commit's manifest names a client for the game. */
+export function clientAt(repo: string, commit: string, game: string): boolean {
+  const r = L.gitTry(repo, ["show", `${commit}:yard/games/${game}/game.json`]);
+  if (r.code !== 0) return false;
+  try {
+    const client = (JSON.parse(r.out) as { readonly client?: unknown }).client;
+    return typeof client === "string" && client !== "";
+  } catch {
+    return false;
+  }
+}
+
+export type KeepCopy = {
+  readonly repo: string;
+  readonly game: string;
+  /** A commit, a tag or a branch of the repository. */
+  readonly ref: string;
+  /** The run folder the record goes in (`runs/<game>`). */
+  readonly runDir: string;
+  readonly made: KeptCopy["made"];
+  /** kept: what sends the game back; registered: the ref, by default. */
+  readonly from?: string;
+  readonly now: string;
+  readonly limitMs?: number;
+};
+
+/**
+ * Builds a commit's client into a kept copy and records it: in a scratch checkout of that commit beside the game's
+ * lanes and never a lane (`<lanes' folder>/<game>/scratch/play/<commit>`, run/scratch.ts), sparse as a graphics lane
+ * with what its client draws from and imports, its packages installed, its own `yard play --copy` run (or the lanes'
+ * config's `play`), and the checkout removed. A copy of that commit already built is the answer, built again only when
+ * its folder is gone, and named the newest again. The record names no folder of this machine.
+ */
+export async function keepCopy(k: KeepCopy): Promise<{ readonly copy: KeptCopy | null; readonly lines: readonly string[] }> {
+  const said = L.gitTry(k.repo, ["rev-parse", "--verify", "--quiet", `${k.ref}^{commit}`]);
+  if (said.code !== 0) return { copy: null, lines: [`no copy of ${k.game} is made: ${k.ref} is no commit or tag of this repository`] };
+  const commit = said.out.trim();
+  const from = k.from ?? k.ref;
+  const had = keptCopies(k.runDir).find((c) => c.commit === commit) ?? null;
+  if (had !== null && copyHere(k.repo, had) === true) {
+    // Named again, it is the newest copy again, with no build.
+    const again: KeptCopy = { ...had, made: k.made, from, built: k.now };
+    L.writeJson(keptRecordPath(k.runDir, commit), again);
+    return { copy: again, lines: [`${copyName(again)} is built already (${again.folder}), and is the newest copy again; \`pnpm yard play --game ${k.game}\` serves it`] };
+  }
+  if (!clientAt(k.repo, commit, k.game)) return { copy: null, lines: [`no copy of ${k.game} is made: at ${short(commit)} (${k.ref}) the game has no client`] };
+  const c = L.readConfig(k.repo);
+  // game-lanes.ts reads what a client imports from this module: loaded here, not at the top, so neither loads first.
+  const { holdCones, conesOf } = await import("./game-lanes.ts");
+  const wt = join(gameScratch(k.repo, k.game), "play", short(commit));
+  const drop = (): void => {
+    L.gitTry(k.repo, ["worktree", "remove", "--force", wt]);
+    rmSync(wt, { recursive: true, force: true });
+    L.gitTry(k.repo, ["worktree", "prune"]);
+  };
+  drop();
+  mkdirSync(dirname(wt), { recursive: true });
+  try {
+    const fit = makeSparseLane(k.repo, wt, commit, { cones: conesOf(k.game, "graphics") });
+    if (!fit.ok) return { copy: null, lines: [`no copy of ${k.game} at ${short(commit)} is made: ${fit.lines.join("; ")}`] };
+    const widen = holdCones(wt, k.game, "graphics");
+    if (widen !== null) return { copy: null, lines: [`no copy of ${k.game} at ${short(commit)} is made: ${widen.message}`] };
+    const installed = L.installIfStale(c, wt, `the scratch checkout of ${short(commit)}`);
+    if (installed.fault !== null) return { copy: null, lines: [`no copy of ${k.game} at ${short(commit)} is made: ${installed.fault.message}`] };
+    const out = join(L.yardDir(k.repo), keptFolderName(k.game, commit));
+    const fresh = `${out}.new`;
+    rmSync(fresh, { recursive: true, force: true });
+    const [cmd, ...args] = copyCommand(c);
+    const limitMs = k.limitMs ?? 30 * 60_000;
+    const r = await runTracked(join(dirname(wt), "started"), "play", cmd!, [...args, "--game", k.game, "--out", fresh], join(wt, "yard"), limitMs);
+    if (r.code !== 0 || !existsSync(join(fresh, "index.html"))) {
+      rmSync(fresh, { recursive: true, force: true });
+      const why = r.code !== 0 ? `${r.hung ? `past ${Math.round(limitMs / 60_000)} min` : `exit ${r.code}`}: ${(r.err || r.out).trim().split("\n").slice(-3).join(" ").slice(0, 300)}` : "the build left no index.html";
+      return { copy: null, lines: [`no copy of ${k.game} at ${short(commit)} is made: its build failed (${why})`] };
+    }
+    rmSync(out, { recursive: true, force: true });
+    renameSync(fresh, out);
+    const committed = new Date(L.git(k.repo, ["show", "-s", "--format=%cI", commit]).trim()).toISOString();
+    const copy: KeptCopy = { game: k.game, made: k.made, from, commit, committed, built: k.now, folder: keptFolderName(k.game, commit), bytes: duBytes(out), imports: clientImports(wt, k.game).outside };
+    L.writeJson(keptRecordPath(k.runDir, commit), copy);
+    return { copy, lines: [`${copyName(copy)} is built (${bytesText(copy.bytes)}, ${copy.folder}), outside every lane; \`pnpm yard play --game ${k.game}\` serves it`] };
+  } finally {
+    drop();
+  }
+}
+
+/**
+ * Before a send-back that will remove or rebuild the game's client (the owner's `yard back`, or a step back the runner
+ * takes): the newest playable copy when the run keeps one on this machine, with no build; else, when the trunk's head
+ * holds a client, a copy of it built and kept; else none, and the line says the game has never had a screen there.
+ */
+export async function keepPlayable(a: { readonly repo: string; readonly game: string; readonly runDir: string; readonly why: string; readonly now: string }): Promise<{ readonly copy: Playable | null; readonly lines: readonly string[] }> {
+  const newest = newestPlayable(a.runDir);
+  if (newest !== null && copyHere(a.repo, newest) === true) return { copy: newest, lines: [`${a.game}'s newest playable copy stays as it is: ${copyName(newest)}; \`pnpm yard play --game ${a.game}\` serves it`] };
+  const trunk = L.sha(a.repo, L.readConfig(a.repo).trunk);
+  if (trunk === null || !clientAt(a.repo, trunk, a.game)) return { copy: null, lines: [`no playable copy of ${a.game} is kept: the trunk holds no client for it`] };
+  return keepCopy({ repo: a.repo, game: a.game, ref: trunk, runDir: a.runDir, made: "kept", from: a.why, now: a.now });
 }
 
 // ---- what a client imports ------------------------------------------------------------------------------------------
