@@ -163,8 +163,9 @@ stops it reset; `pnpm yard withdraw` restores from it (a row written before it e
 ## For the checker
 
 - Merge with B: replace cmd/advance.ts `playNowLine` with B's (`playNowLine(dir, repo, game, now)`, writeStatus has
-  `now`); test/hz-play-now.test.ts imports it from run/play-copy.ts. run/verdict.ts `holdsStageOf` is the stand-in for
-  B's `holdsStage(check, verdict)`: same reading (stage, only); either may stay, one should go. test/toy.ts and
+  `now`); test/hz-play-now.test.ts imports it from run/play-copy.ts. run/verdict.ts `holdsStageOf(check, verdict)` is the stand-in
+  for B's `holdsStage(check, verdict)` and reads `holds.only` per verdict too (B's note 1 predates that); keep one:
+  cmd/check.ts and cmd/advance.ts `gateOwners` call it. test/toy.ts and
   test/dryrun/registry.ts give their checks a `holds` fact (B's shape); B's registry test of a check with none can pass
   `holds: null` to toy's `checkFiles`.
 - Rows: LN384 bound in ledger/rows.json (default, harness/run/state.ts). LN385 and LN386 are B's to bind (B's notes).
