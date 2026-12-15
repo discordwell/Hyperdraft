@@ -222,6 +222,9 @@ describe('the claim', () => {
       ['territory', '+2'],
       ['nap', '+4'],
     ]);
+    fireEvent.mouseEnter(offered[1].parentElement!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Claim points');
+    fireEvent.mouseLeave(offered[1].parentElement!);
     const snack = container.querySelector('[data-pile="snack"][data-seat="me"]')!;
     const disabled = within(snack as HTMLElement).getByRole('button');
     expect(disabled).toBeDisabled();

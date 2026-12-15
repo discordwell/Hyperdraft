@@ -472,7 +472,7 @@ function typeTerm(card: CatsCard): string {
 function Tip({ term, children, className = '' }: { term: string; children: ReactNode; className?: string }) {
   return (
     <span onClick={(e) => e.stopPropagation()} className={className}>
-      <KeywordTip game="cats" term={term} meaning={GLOSSARY[term] ?? ''} className="no-underline">
+      <KeywordTip game="cats" term={term} meaning={GLOSSARY[term] ?? ''}>
         {children}
       </KeywordTip>
     </span>
@@ -738,7 +738,7 @@ function ClaimControl({
 }) {
   if (claim.reason !== null || claim.points === null) {
     return (
-      <DisabledReason reason={claim.reason}>
+      <DisabledReason reason={claim.reason} className="w-full">
         <button
           type="button"
           disabled
@@ -752,18 +752,44 @@ function ClaimControl({
     );
   }
   return (
-    <button
-      type="button"
-      data-primary-action=""
-      data-claim={pile}
-      disabled={actions.pending}
-      onClick={() => actions.claim(pile)}
-      aria-label={`Claim into ${PILE_WORD[pile]}, ${signed(claim.points)}`}
-      className="w-full rounded px-2 py-1 text-sm font-bold text-white shadow hover:brightness-110 disabled:opacity-50"
-      style={{ background: COZY.butterscotch }}
+    <HoverTip text={`Claim points: ${GLOSSARY['Claim points']}`}>
+      <button
+        type="button"
+        data-primary-action=""
+        data-claim={pile}
+        disabled={actions.pending}
+        onClick={() => actions.claim(pile)}
+        aria-label={`Claim into ${PILE_WORD[pile]}, ${signed(claim.points)}`}
+        className="w-full rounded px-2 py-1 text-sm font-bold text-white shadow hover:brightness-110 disabled:opacity-50"
+        style={{ background: COZY.butterscotch }}
+      >
+        {signed(claim.points)}
+      </button>
+    </HoverTip>
+  );
+}
+
+/** A control's name on hover or focus, mounted only while shown: for a button, which cannot hold a link. */
+function HoverTip({ text, children }: { text: string; children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span
+      className="relative flex"
+      onMouseEnter={() => setShown(true)}
+      onMouseLeave={() => setShown(false)}
+      onFocus={() => setShown(true)}
+      onBlur={() => setShown(false)}
     >
-      {signed(claim.points)}
-    </button>
+      {children}
+      {shown && (
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-[80] mb-1 w-max max-w-[14rem] -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg"
+        >
+          {text}
+        </span>
+      )}
+    </span>
   );
 }
 

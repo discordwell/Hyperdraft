@@ -166,7 +166,7 @@ describe('the frames', () => {
     const { container } = draw(s.view);
     const theirs = [last.pounce, last.counter].find((p) => p?.seat === 'opponent')!;
     const them = container.querySelector<HTMLElement>('[data-held="opponent"]')!;
-    expect(them.closest('[class]')!.parentElement!.querySelector('[data-slot-label="opponent"]')).toHaveTextContent('Them');
+    expect(them.parentElement!.querySelector('[data-slot-label="opponent"]')).toHaveTextContent('Them');
     expect(within(them).getByText(theirs.card.name)).toBeInTheDocument();
     expect(them.querySelector('[data-glow]')).not.toBeNull();
     expect(container.querySelector('[data-trick-rule]')!.textContent).toContain(last.set_by!);
