@@ -602,17 +602,89 @@ RENDERED = [
     (core.Effect(core.PRICE, core.SCRAP_COST, 3), "As you play this, pay 3 scrap."),
     (core.Effect(core.STATIC, core.OWN_BONUSES), "While this is solo, it is a 1/1 plus its own bonuses."),
 ]
+_SYNC_CHASSIS = core.Condition(kind=core.CHASSIS, keyword=core.SYNCHRONIZE)
+# CLK-5: each row is named, since several share a when and a do with an earlier row, and a repeated id would
+# rename the earlier rows' ids.
+RENDERED_MIRTH = {
+    "attached_to_this-a-part": (core.Effect(core.ATTACHED_TO_THIS, core.GAIN_SCRAP, 1),
+                                "Whenever a part is attached to this, gain 1 scrap."),
+    "attached_to_this-power_and_integrity": (
+        core.Effect(core.ATTACHED_TO_THIS, core.POWER_AND_INTEGRITY, 1, applies=core.SELF,
+                    duration=core.UNTIL_END_OF_TURN),
+        "Whenever a part is attached to this, this gets +1/+1 until end of turn."),
+    "part_attached-gain_scrap": (core.Effect(core.PART_ATTACHED, core.GAIN_SCRAP, 1),
+                                 "Whenever a part is attached to one of your chassis, gain 1 scrap."),
+    "host_unblocked-gain_scrap": (core.Effect(core.HOST_UNBLOCKED, core.GAIN_SCRAP, 1),
+                                  "Whenever its host attacks and isn't blocked, gain 1 scrap."),
+    "play_chassis-add_counter-it": (
+        core.Effect(core.PLAY_CHASSIS, core.ADD_COUNTER, 1, applies=core.ENTERED, counter=core.COUNTER_INTEGRITY,
+                    condition=core.Condition(kind=core.CHASSIS, first_each_turn=True)),
+        "Whenever you play your first chassis each turn, put a +1 integrity counter on it."),
+    "play_chassis-draw": (core.Effect(core.PLAY_CHASSIS, core.DRAW, 1), "Whenever you play a chassis, draw a card."),
+    "enters-attach_part-may": (core.Effect(core.ENTERS, core.ATTACH_PART, may=True),
+                               "When this enters your floor, you may attach a solo part of yours to a chassis of "
+                               "yours with room for it."),
+    "enters-attach_part-if-you-can": (
+        core.Effect(core.ENTERS, core.ATTACH_PART, condition=core.Condition(kind=core.WEAPON)),
+        "When this enters your floor, attach a solo weapon of yours to a chassis of yours with room for it, "
+        "if you can."),
+    "this_attached-attach_part-another": (
+        core.Effect(core.THIS_ATTACHED, core.ATTACH_PART, may=True, condition=core.Condition(other=True)),
+        "Whenever this is attached to a chassis, you may attach another solo part of yours to a chassis of yours "
+        "with room for it."),
+    "enters-draw-if-another": (
+        core.Effect(core.ENTERS, core.DRAW, 1, check=core.Check(core.IF_CONTROL, core.CHASSIS, n=1, other=True)),
+        "When this enters your floor, if you control another chassis, draw a card."),
+    "this_attached-draw-if-3": (
+        core.Effect(core.THIS_ATTACHED, core.DRAW, 1, check=core.Check(core.IF_CONTROL, core.CHASSIS, n=3)),
+        "Whenever this is attached to a chassis, if you control 3 or more chassis, draw a card."),
+    "static-power-yours-window": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.YOURS, condition=_SYNC_CHASSIS,
+                    check=core.SYNCHRONIZE_WINDOW),
+        "While you control 2 or 3 chassis with Synchronize, your chassis with Synchronize have +1 power."),
+    "static-integrity-yours-other-window": (
+        core.Effect(core.STATIC, core.INTEGRITY, 1, applies=core.YOURS, check=core.SYNCHRONIZE_WINDOW,
+                    condition=core.Condition(kind=core.CHASSIS, keyword=core.SYNCHRONIZE, other=True)),
+        "While you control 2 or 3 chassis with Synchronize, your other chassis with Synchronize have +1 integrity."),
+    "static-power-yours-if-3": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.YOURS, condition=core.Condition(kind=core.CHASSIS),
+                    check=core.Check(core.IF_CONTROL, core.CHASSIS, n=3)),
+        "While you control 3 or more chassis, your chassis have +1 power."),
+    "static-power-host-has": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.HOST,
+                    check=core.Check(core.IF_HOST_HAS, keyword=core.SYNCHRONIZE)),
+        "While its host has Synchronize, its host has +1 power."),
+    "static-integrity-if-2-to-4": (
+        core.Effect(core.STATIC, core.INTEGRITY, 1, applies=core.SELF,
+                    check=core.Check(core.IF_CONTROL, core.CHASSIS, n=2, most=4, other=True)),
+        "While you control 2 to 4 other chassis, this has +1 integrity."),
+    "chassis_enters-power-it": (
+        core.Effect(core.CHASSIS_ENTERS, core.POWER, 1, applies=core.ENTERED, duration=core.UNTIL_END_OF_TURN,
+                    condition=core.Condition(kind=core.CHASSIS, max_printed_cost=2)),
+        "Whenever a chassis with printed cost 2 or less enters your floor, it gets +1 power until end of turn."),
+    "resolves-power-yours": (
+        core.Effect(core.RESOLVES, core.POWER, 1, applies=core.YOURS, duration=core.UNTIL_END_OF_TURN,
+                    condition=core.Condition(kind=core.CHASSIS)),
+        "Your chassis get +1 power until end of turn."),
+    "resolves-power_and_integrity-yours": (
+        core.Effect(core.RESOLVES, core.POWER_AND_INTEGRITY, 1, applies=core.YOURS, duration=core.UNTIL_END_OF_TURN,
+                    condition=_SYNC_CHASSIS),
+        "Your chassis with Synchronize get +1/+1 until end of turn."),
+    "resolves-return_to_hand-floor": (
+        core.Effect(core.RESOLVES, core.RETURN_TO_HAND, targets=(_T,)), "Return a target chassis of yours to your hand."),
+}
+ALL_RENDERED = RENDERED + list(RENDERED_MIRTH.values())
 
 
-@pytest.mark.parametrize("effect, text", RENDERED,  # "-if" keeps CLK-3's ids as they were
-                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED])
+@pytest.mark.parametrize("effect, text", ALL_RENDERED,  # "-if" keeps CLK-3's ids as they were
+                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED] + list(RENDERED_MIRTH))
 def test_an_effect_renders_as_its_rules_text(effect, text):
     assert core.effect_text(effect) == text
 
 
 def test_every_verb_and_trigger_has_a_rendering_check():
-    assert {e.do for e, _ in RENDERED} == set(core.DOS)
-    assert {e.when for e, _ in RENDERED} == set(core.WHENS)
+    assert {e.do for e, _ in ALL_RENDERED} == set(core.DOS)
+    assert {e.when for e, _ in ALL_RENDERED} == set(core.WHENS)
 
 
 @pytest.mark.parametrize("keyword, text, reminder", [
@@ -624,6 +696,8 @@ def test_every_verb_and_trigger_has_a_rendering_check():
     (core.Keyword(core.RETICULATE), "Reticulate.",
      "At the end of your turn, if you played no transients this turn, draw a card."),
     (core.Keyword(core.SELF_MOBILE), "Self-Mobile.", "While this is solo, it is a 1/1 plus its own bonuses."),
+    (core.Keyword(core.SYNCHRONIZE), "Synchronize.",
+     "While you control 2 or 3 chassis with Synchronize, this has +1 power."),
 ])
 def test_a_keyword_renders_as_its_name_and_its_reminder_from_its_effects(keyword, text, reminder):
     card = core.Card("Test Part", core.WEAPON, "test", keywords=(keyword,))
@@ -654,7 +728,7 @@ def ported_payload() -> SimpleNamespace:
 
 def test_every_ported_card_has_a_behavior_test_for_its_text_and_every_sentence_is_covered():
     payload = ported_payload()
-    assert len(payload.cards) == 82
+    assert len(payload.cards) == 120
     registrations = collect(CARD_TESTS)
     assert {r.key.name for r in registrations} == {c.key.name for c in payload.cards}
     assert census_faults(payload, registrations) == []
@@ -854,9 +928,9 @@ def fired_cards(events) -> list[str]:
 
 def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter | None = None,
                 times: list | None = None, policy=None, cores=("FORGE-Δ", "FORGE-Δ"),
-                tally=None) -> tuple[core.State, int]:
+                tally=None, watch=None) -> tuple[core.State, int]:
     """One game, both seats taking a uniformly random enabled action from random.Random(seed). `tally`, if given,
-    is called with each accepted action's events."""
+    is called with each accepted action's events, and `watch` with the state after it."""
     s = core.new_game(seed, [("a", cores[0], deck_a), ("b", cores[1], deck_b)])
     rng = random.Random(seed)
     n = 0
@@ -879,6 +953,8 @@ def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter
             fired.update(fired_cards(result.events))
         if tally is not None:
             tally(result.events)
+        if watch is not None:
+            watch(s)
         if check:
             assert invariant_faults(s) == [], f"seed {seed} after {action.id}: {invariant_faults(s)}"
         n += 1
@@ -968,6 +1044,92 @@ def test_ethos_fuzz_30_random_games_hold_the_invariants():
     assert sum(found.drawn[name] for name in DRAW_CARDS) > 0
 
 
+# ── MIRTH on the core (CLK-5 step 4): the fuzz, the fire and window census ───
+
+MIRTH_MODULE = "src.cards.clankers.CLAN.data.mirth"
+
+
+def mirth_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_mirth")
+
+
+def mirth_every_card_deck() -> tuple[str, ...]:
+    """Each of the 37 MIRTH cards on the core that is not a Core (the 36 of mirth.py and Sparkbot), once; 16 chassis
+    to carry the parts and fill Synchronize's window and pass it, and 7 parts and transients to feed the attach and
+    Synchronize cards."""
+    every = [c.name for m, c in ported_cards() if m == MIRTH_MODULE and c.kind != core.CORE] + ["Sparkbot"]
+    carry = ["Linked Crawler"] * 3 + ["Joyful Walker"] * 3 + ["Magenta Buzzer"] * 2 + ["Crowd Marcher"] * 2 + [
+        "Hum-Swarm Alpha", "Workshop Prototype", "Workshop Prototype", "Workshop Prototype", "Bulwark Frame",
+        "Bulwark Frame"]
+    feed = ["Joybuzzer"] * 2 + ["Wired Toolkit"] * 2 + ["Stinger Pack", "Joybomb", "Swarm Surge"]
+    assert (len(every), len(carry), len(feed)) == (37, 16, 7)
+    return tuple(every + carry + feed)
+
+
+MIRTH_PAIRS = (("mirth mirror", mirth_deck, mirth_deck, ("MIRTHBOT-1", "MIRTHBOT-1")),
+               ("mirth v forge", mirth_deck, forge_deck, ("MIRTHBOT-1", "FORGE-Δ")),
+               ("mirth v ethos", mirth_deck, ethos_deck, ("MIRTHBOT-1", "ETHOS-7")),
+               ("mirth every card", mirth_every_card_deck, mirth_every_card_deck, ("Affection.exe", "MIRTHBOT-1")))
+# MIRTH cards with an effect that random play may never fire, with the reason (none: every one fires).
+MIRTH_NEVER_FIRES: dict[str, str] = {}
+
+
+def synchronize_chassis(s: core.State, seat_id: str) -> int:
+    return sum(1 for o in s.seats[seat_id].floor if core.card_named(s.objects[o].card).kind == core.CHASSIS
+               and core.has_keyword(core.card_named(s.objects[o].card), core.SYNCHRONIZE))
+
+
+def mirth_fuzz(games: int, times: list | None = None) -> SimpleNamespace:
+    """`games` random games of each MIRTH deck pair, every check on; what fired, the choices asked by verb, the
+    attaches made by effects, and how often a seat stood with Synchronize chassis in and past the window (once per
+    seat per apply)."""
+    out = SimpleNamespace(fired=Counter(), choices=Counter(), attached=Counter(), window=Counter(), turns={},
+                          actions={}, draws={})
+
+    def tally(events):
+        for e in events:
+            if e["kind"] == "choice":
+                out.choices[e["do"]] += 1
+            elif e["kind"] == "effect" and e["do"] == core.ATTACH_PART:
+                out.attached[e["card"]] += 1
+
+    def watch(s):
+        for seat_id in s.order:
+            n = synchronize_chassis(s, seat_id)
+            if n:
+                out.window["on" if core.SYNCHRONIZE_MIN <= n <= core.SYNCHRONIZE_MAX else
+                           "off, 4 or more" if n > core.SYNCHRONIZE_MAX else "off, 1"] += 1
+
+    for label, deck_a, deck_b, cores in MIRTH_PAIRS:
+        a, b = deck_a(), deck_b()
+        out.turns[label], out.actions[label], out.draws[label] = [], [], 0
+        for seed in range(games):
+            s, n = play_random(seed, a, b, fired=out.fired, cores=cores, tally=tally, watch=watch, times=times)
+            out.turns[label].append(s.turn)
+            out.actions[label].append(n)
+            out.draws[label] += core.outcome(s).winner is None
+    return out
+
+
+@pytest.mark.slow
+def test_mirth_fuzz_800_random_games_hold_the_invariants_every_effect_fires_and_the_window_shuts_at_4():
+    found = mirth_fuzz(200)
+    assert [len(v) for v in found.turns.values()] == [200, 200, 200, 200]
+    mirth = [c for m, c in ported_cards() if m == MIRTH_MODULE]
+    assert {c.name for c in mirth if core.all_effects(c) and found.fired[c.name] == 0} == set(MIRTH_NEVER_FIRES)
+    assert set(found.attached) == {"Tinkerling", "Quickforge Drudge", "Curiosity Routine"}
+    assert found.choices[core.ATTACH_PART] > 0 and found.window["off, 4 or more"] > 0
+    print("choices asked by verb:", dict(found.choices))
+    print("attaches made by effects:", dict(found.attached))
+    print("seat-applies by Synchronize count:", dict(found.window))
+
+
+def test_mirth_fuzz_40_random_games_hold_the_invariants():
+    found = mirth_fuzz(10)
+    assert [len(v) for v in found.turns.values()] == [10, 10, 10, 10]
+    assert found.fired["MIRTHBOT-1"] > 0 and found.window["on"] > 0
+
+
 def _mutables(root) -> set[int]:
     """The ids of every list, dict, set, Random and mutable record reachable from `root`."""
     found: set[int] = set()
@@ -1023,8 +1185,9 @@ def test_clone_is_a_full_independent_copy_and_fast():
 _REPLAY = """
 import hashlib, json, random, sys
 from src.engine import clankers_core as core
-from tests.test_clankers_core import ethos_deck, forge_deck
-deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7")}[sys.argv[1]]
+from tests.test_clankers_core import ethos_deck, forge_deck, mirth_deck
+deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7"),
+                   "mirth": (mirth_deck, "MIRTHBOT-1")}[sys.argv[1]]
 s = core.new_game(11, [("a", core_name, deck()), ("b", core_name, deck())])
 rng = random.Random(11)
 log = []
@@ -1059,6 +1222,11 @@ def test_one_seed_plays_the_same_ethos_game_under_any_hash_seed():
     assert runs[0] == runs[1] and runs[0]["actions"] > 0
 
 
+def test_one_seed_plays_the_same_mirth_game_under_any_hash_seed():
+    runs = replays("mirth")
+    assert runs[0] == runs[1] and runs[0]["actions"] > 0
+
+
 def test_a_game_never_calls_the_global_random(monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError("the global random was called")
@@ -1069,6 +1237,8 @@ def test_a_game_never_calls_the_global_random(monkeypatch):
     s, n = play_random(3, forge_deck(), forge_deck(), check=False)
     assert core.outcome(s) is not None and n > 0
     s, n = play_random(3, ethos_deck(), ethos_deck(), check=False, cores=("ETHOS-7", "ETHOS-7"))
+    assert core.outcome(s) is not None and n > 0
+    s, n = play_random(3, mirth_deck(), mirth_deck(), check=False, cores=("MIRTHBOT-1", "MIRTHBOT-1"))
     assert core.outcome(s) is not None and n > 0
 
 
@@ -1103,6 +1273,25 @@ def test_clone_of_an_ethos_game_is_a_full_independent_copy_and_fast():
         step_without_attacking(s, rng)
     timings["choice"] = clone_checks(s, random.Random(99))
     print("ethos clone median seconds:", timings, "at turn", s.turn, "choice of", s.choice["source"])
+    assert timings[8] < 0.015
+
+
+def test_clone_of_a_mirth_game_is_a_full_independent_copy_and_fast():
+    """CLAN_mirth asks no choice, so the waiting attach choice comes from the MIRTH every-card mirror."""
+    rng = random.Random(5)
+    s = core.new_game(5, [("a", "MIRTHBOT-1", mirth_deck()), ("b", "MIRTHBOT-1", mirth_deck())])
+    timings = {}
+    for turn in (4, 8, 12):
+        while not (s.turn == turn and core.pending(s).kind == "main"):
+            step_without_attacking(s, rng)
+        timings[turn] = clone_checks(s, random.Random(turn))
+    rng = random.Random(7)
+    s = core.new_game(7, [("a", "Affection.exe", mirth_every_card_deck()), ("b", "MIRTHBOT-1", mirth_every_card_deck())])
+    while not (core.pending(s).kind == "choice" and core.card_named(s.objects[s.choice["source"]].card).name in (
+            "Tinkerling", "Quickforge Drudge", "Curiosity Routine")):
+        step_without_attacking(s, rng)
+    timings["attach choice"] = clone_checks(s, random.Random(99))
+    print("mirth clone median seconds:", timings, "at turn", s.turn, "choice of", s.objects[s.choice["source"]].card)
     assert timings[8] < 0.015
 
 
