@@ -988,7 +988,7 @@ function owe(s: RunState, tx: Tx, id: StageId, why: string): void {
 export function followOwed(s: RunState, tx: Tx, id: StageId): boolean {
   const st = s.stages[id]!;
   if (st.follow == null || st.status !== "done") return false;
-  goRound(s, tx, id, backRole(s, id) ?? "following", `follows what changed before it while round ${st.follow.round} worked`);
+  goRound(s, tx, id, backRole(s, id) ?? "following", st.follow.why.join("; "));
   return true;
 }
 
