@@ -24,8 +24,8 @@ fallback for a file with no map (a gate holds) stands.
     | { readonly stage: false; readonly why: string };
   ```
   A holding check names which clause of LN385 it is (`for`), so nothing holds on a looser reason. `only`: the fault
-  codes whose failure holds, for a check that reads a holding thing beside others (`content.map-made` holds only on a
-  stop off every way to the last fight; `content.fire-census` only on a run that crashed or never ended). The registry
+  codes whose failure holds, for a check that reads a holding thing beside others (`stop.page` holds only on a play
+  copy that does not serve; `content.fire-census` only on a run that crashed or never ended). The registry
   refuses a check without `holds` (registry test: a check that states no holding fact is refused).
 - B exports from `checks/registry.ts`: `holdsStage(check: Check, verdict: Verdict): boolean`, whether this verdict, a
   failure, holds its stage (false for a pass). A's `cmd/check.ts` writes `holds: Record<CheckId, boolean>` into the
