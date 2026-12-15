@@ -18,6 +18,7 @@ import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts"
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
 import { FINAL_NAMES, HERO_ART, LIFTS, PLATE_PX, VEILED, art, darkKey, look, stage } from "../art.tsx";
+import { BAIL_POSE, LAND_POSE } from "../beats.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { ART, GLYPHS, PARTY_FACES, SEVEN_TWENTY, cardSlug } from "../shape.tsx";
 import { PALETTE, skins, zine } from "../skin.tsx";
@@ -207,7 +208,8 @@ describe("the figures", () => {
     const played = Object.entries(game.content.cards as Readonly<Record<string, { readonly type: string }>>)
       .filter(([, c]) => c.type !== "junk")
       .map(([id]) => cardSlug(id));
-    for (const pose of [...played, SEVEN_TWENTY, "pop"]) expect(plan.code, pose).toContain(pose);
+    // The beats' own poses too (the integrator, 2026-12-14: `land` and `bail` were named on her and planned nowhere, LN329).
+    for (const pose of [...played, SEVEN_TWENTY, "pop", LAND_POSE, BAIL_POSE]) expect(plan.code, pose).toContain(pose);
     for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
   });
 
