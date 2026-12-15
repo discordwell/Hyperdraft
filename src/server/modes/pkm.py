@@ -210,8 +210,7 @@ class PokemonModeAdapter(ModeAdapter):
         elif request.action_type == "PKM_END_TURN":
             action_dict = {"action_type": "PKM_END_TURN"}
 
-        log = self._move_log(session, request, action_dict)
-        return await self.submit_human_action(session, request, action_dict, log)
+        return await self.submit_human_action(session, request, action_dict)
 
     # --- Game log -----------------------------------------------------------
 
@@ -231,55 +230,6 @@ class PokemonModeAdapter(ModeAdapter):
         entry = log_entry(session, line.text, line.event_type, line.player, icon=line.icon, card_ids=line.card_ids)
         entry.turn = turn_at(log, index)[0]
         return entry
-
-    def _move_log(
-        self,
-        session: "GameSession",
-        request: "PlayerActionRequest",
-        action_dict: dict,
-    ) -> list[GameLogEntry]:
-        """The lines of the four moves whose events the engine does not yet
-        put into the event log (a Basic or an evolution from the hand, an
-        Energy attached, a retreat), read from the board before the move."""
-        objects = session.game.state.objects
-        player_name = session.player_names.get(request.player_id, "Player")
-        action = request.action_type
-        pid = request.player_id
-        target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-
-        if action == "PKM_PLAY_CARD":
-            card_obj = objects.get(request.card_id or "")
-            card_name = card_obj.name if card_obj else "?"
-            card_ids = [request.card_id]
-            sub = action_dict.get("action_type", "")
-            if sub == "PKM_PLAY_BASIC":
-                return [log_entry(session, f"{player_name} played {card_name} to bench.", "play_basic", pid,
-                                  icon="play", card_ids=card_ids)]
-            if sub == "PKM_EVOLVE":
-                return [log_entry(session, f"{player_name} evolved into {card_name}.", "evolution", pid,
-                                  icon="play", card_ids=card_ids)]
-            if sub == "PKM_ATTACH_ENERGY":
-                return [log_entry(session, f"{player_name} attached {card_name}.", "energy", pid,
-                                  icon="play", card_ids=card_ids + [target_id])]
-            return []
-        if action == "PKM_ATTACH_ENERGY":
-            card_obj = objects.get(request.card_id or "")
-            target_obj = objects.get(target_id or "") if target_id else None
-            card_name = card_obj.name if card_obj else "Energy"
-            target_name = target_obj.name if target_obj else "?"
-            return [log_entry(session, f"{player_name} attached {card_name} to {target_name}.", "energy", pid,
-                              icon="play", card_ids=[request.card_id, target_id])]
-        if action == "PKM_RETREAT":
-            target_obj = objects.get(target_id or "") if target_id else None
-            target_name = target_obj.name if target_obj else "?"
-            return [log_entry(session, f"{player_name} retreated, promoting {target_name}.", "retreat", pid,
-                              card_ids=[target_id])]
-        if action == "PKM_EVOLVE":
-            card_obj = objects.get(request.card_id or "")
-            card_name = card_obj.name if card_obj else "?"
-            return [log_entry(session, f"{player_name} evolved into {card_name}!", "evolution", pid,
-                              icon="play", card_ids=[request.card_id])]
-        return []
 
     # --- Serialization ----------------------------------------------------
 
