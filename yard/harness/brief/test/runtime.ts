@@ -60,8 +60,9 @@ export class StubClaude {
     return `wf_stub-${String(this.runs + 1).padStart(3, "0")}`;
   }
 
-  async run(scriptPath: string, args: unknown, answer: Answer, opts: { turns?: (call: Call) => number } = {}): Promise<Ran> {
-    const runId = `wf_stub-${String(++this.runs).padStart(3, "0")}`;
+  /** `runId`: a run launched earlier under an id of its own (a workflow held out, then let return): it takes no new id. */
+  async run(scriptPath: string, args: unknown, answer: Answer, opts: { turns?: (call: Call) => number; runId?: string } = {}): Promise<Ran> {
+    const runId = opts.runId ?? `wf_stub-${String(++this.runs).padStart(3, "0")}`;
     const dir = this.runDir(runId);
     mkdirSync(dir, { recursive: true });
     const journal = (row: Record<string, unknown>) => appendFileSync(join(dir, "journal.jsonl"), `${JSON.stringify(row)}\n`);
