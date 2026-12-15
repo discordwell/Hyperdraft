@@ -124,6 +124,8 @@ export const zine: Skin = {
   game: {
     // Every ink by its name (`--game-rose`, `--game-key-deep`), for a page that draws with the packet's inks.
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [kebab(k), v])),
+    // The gods' ink, by its role (offer.tsx `GODS_INK`): ultraviolet is theirs alone, as rose is Scuff's.
+    gods: PALETTE.uv,
     // The client template's run layer reads these (grid.tsx): the page, its rows, the open stop.
     wall: PALETTE.pencil,
     floor: PALETTE.key,

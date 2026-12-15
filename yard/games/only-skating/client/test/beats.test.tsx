@@ -227,6 +227,22 @@ describe("a ride and their turn", () => {
     expect(attacks).toEqual([{ beat: "attack", who: wagon, at: [FIG.hero], hits: 1, swing: "shot", weight: "boss" }]);
   });
 
+  // The integrator, 2026-12-14: the beats weighed a foe by its role alone while the scene weighed it by role and size,
+  // so a Sentry stood as a big heavy figure and swung as a man.
+  it("swings a big foe as heavy as its figure stands: the Unbending Sentry's hammer is a heavy blow", () => {
+    const s0 = fightOf(game, fight("a1-bridge"), STARTER, { seed: SEED });
+    const sentry = FIG.foe(foeUid(s0, "knight"));
+    let s = s0;
+    const swings: Extract<Beat, { readonly beat: "attack" }>[] = [];
+    for (let i = 0; i < 3 && swings.length === 0; i++) {
+      const t = take(s, "endTurn:");
+      swings.push(...beatsOf(t.laid, "attack").filter((a) => a.who === sentry && a.hits > 0));
+      s = t.state;
+    }
+    expect(swings.length).toBeGreaterThan(0);
+    for (const a of swings) expect(a.weight).toBe("heavy");
+  });
+
   it("stamps a Hold spent on the blow it keeps the line through (section 9, turn 6)", () => {
     const t6 = section9End(6);
     const blow = t6.laid.find((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;

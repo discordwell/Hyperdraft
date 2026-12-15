@@ -61,7 +61,10 @@ export function readHub(key: string): { readonly t: "take"; readonly gift: Gift 
 
 // ---- what a player may see --------------------------------------------------------------------------------------------
 
-/** What a foe loses to a landing (the step's own `hp` events in the end of the turn), in board order: the foe landed on, then each it carries on to. */
+/**
+ * What a foe is down when her next turn starts (the step's own `hp` events up to then: the landing, and a mend in their
+ * turn), in the order the step first hits it: the foe landed on, then each it carries on to.
+ */
 export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean };
 
 /**
@@ -79,12 +82,12 @@ export type End = {
   /** A landing: what it deals before any foe's Block (the line's `landed` event), and its half turns (`spun`, 0 for none). */
   readonly deals: number | null;
   readonly half: number;
-  /** A landing: each foe's health it takes. Empty for a ride or an empty end. */
+  /** A landing: what each foe it reaches is down by her next turn (a mend in their turn counted). Empty for a ride or an empty end. */
   readonly took: readonly Took[];
   /** A landing of 720 or more while she owes: the debt it lets go (its gift, null for a bare one); null otherwise. */
   readonly letsGo: { readonly gift: Gift | null } | null;
   /**
-   * Their turn after this end: the health it takes off her (the step's `hp` events on her), the coin a loot takes, and
+   * Their turn after this end: the health she is down by her next turn (the step's `hp` events on her), the coin a loot takes, and
    * what a riding line meets (a bail at whose hit, a Hold spent, Marble Bearings' save). Null when an intent their turn
    * holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
    */
@@ -332,7 +335,7 @@ export const composeTag = (name: Composed): string => `compose:${name}`;
 // engine.tsx    `engine: Engine<Shape>`; re-exports `Shape`, `Model`, `Local`, `Msg` from here for the template's files
 // turn.tsx      `turnOf: TurnOf`, `owedOf: OwedOf`
 // slice.tsx     `slice: Slice<Shape>`, `cancel`
-// table.tsx     `sceneOf: SceneOf`, `layoutOf: LayoutOf` and the fight's plates and intents
+// table.tsx     `sceneOf: SceneOf`, `layoutOf: LayoutOf`, `intentOf` (the intent chips facts.tsx holds) and the fight's plates
 // line.tsx      `Line` (the line under her feet), `LandMark` (a foe's landing), `Sticker` (the kicktail: Ride on / End turn)
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header

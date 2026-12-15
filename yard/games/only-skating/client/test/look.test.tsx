@@ -10,7 +10,7 @@
 // - A fight on Act 1 or 2 stands on the dark ground (LN314), at the plate's own size so a resize never stretches it,
 //   and the skin's words read against what they stand on (`screen.contrast-floor`).
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "../../../../harness/targets.ts";
@@ -284,6 +284,20 @@ describe("the inks", () => {
     expect(() => skinVars(zine)).not.toThrow();
     expect(skinVars(zine)["--game-rose"]).toBe(PALETTE.rose);
     expect(skins.pick(null, null)).toBe(zine);
+  });
+
+  // The integrator, 2026-12-14: the offer read `--game-gods`, which the skin never wrote, so every gift drew in the
+  // focus ink (rose, Scuff's) and not the gods' ultraviolet. A token a page reads and the skin lacks falls back silently.
+  it("writes every game token a page of the client reads, the gods' ink ultraviolet", () => {
+    const dir = join(import.meta.dirname, "..");
+    const vars = skinVars(zine);
+    const read = new Set<string>();
+    for (const f of readdirSync(dir).filter((n) => /\.tsx?$/.test(n))) {
+      for (const m of readFileSync(join(dir, f), "utf8").matchAll(/var\((--game-[a-z0-9-]+)/g)) read.add(m[1]!);
+    }
+    expect(read.size).toBeGreaterThan(0);
+    for (const name of read) expect(vars[name], `${name} is read and never written`).toBeDefined();
+    expect(vars["--game-gods"]).toBe(PALETTE.uv);
   });
 
   it("sets the skin's words on what they stand on above the contrast floor", () => {

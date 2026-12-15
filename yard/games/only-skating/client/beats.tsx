@@ -33,6 +33,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
+import { weightOf as sceneWeight } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -77,9 +78,11 @@ export const BAIL_POSE = "bail";
 /** Scuff moves small: a quick wind-up, a short pause at contact, a scurry where she steps out (stage/weight.ts). */
 const HERO_WEIGHT: Weight = "small";
 
-/** A foe's weight by its role: a boss moves as a boss, an elite heavy, the rest as a man. */
-const ROLE_WEIGHT: Readonly<Record<string, Weight>> = { boss: "boss", elite: "heavy" };
-const foeWeight = (enemy: string): Weight => ROLE_WEIGHT[game.content.enemies[enemy as keyof typeof game.content.enemies]?.role ?? ""] ?? "medium";
+/**
+ * A foe's weight is the scene's (table.tsx `weightOf`: a boss a boss's, a hard fight's or a big one heavy, a swarm
+ * small), so the beat's timing and the figure's look are one rule (the integrator, 2026-12-14, on the motion unit's ask).
+ */
+const foeWeight = (enemy: string): Weight => sceneWeight(enemy);
 
 /**
  * How a foe's act is made, by how its hits are done (core `HowDone`): a gun or a jet of flame is a shot from where it
