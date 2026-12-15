@@ -9,6 +9,7 @@ const check: Check = {
   rows: ["L59"],
   level: "data",
   cls: "advisory",
+  holds: { stage: false, why: "a census" },
   stages: ["G3", "F1"],
   plants: ["art.always-raining"],
   run: (game, ctx) => runParts("art.weather", ["weather"], {}, game, ctx),
