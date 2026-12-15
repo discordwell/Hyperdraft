@@ -1,0 +1,476 @@
+// Beast's client engine on the cage (engine.tsx, turn.tsx, slice.tsx; the T7 architect's unit "engine", round 10,
+// 2026-12-15): what the shell, the readers of runs and the sim's players lean on. Both ends of the turn are the pack's
+// own keys; each end's offer is what its press does, on a shut, on a short cage held and on a short cage burst; a card's
+// preview is the cage after the play; the owner's soft lock (LN152, LN155, LN156) on the cage; a new run opens on a cold
+// open; a run's keys replay to the same state, each step's fold ending on its view; his block's days and the heads in
+// his cells; the fallen on a fight's floor; and the rest page.
+
+import { describe, expect, it } from "vitest";
+import type { EnemyUid, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, caseId, cloneState, legalActions } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, Difficulty, Log, LogEntry, Namespace } from "../../../../packages/shell/src/game.ts";
+import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
+import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
+import { enginePlayer } from "../../../../loops/player.ts";
+import { fallenIn } from "../../art/fallen.ts";
+import { game } from "../../content/index.ts";
+import { CORNERED, PREFIX, thingId } from "../../content/keys.ts";
+import type { ThingKey } from "../../content/keys.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { CAGE, DARE } from "../../mechanics/types.ts";
+import type { CageRun, CageState } from "../../mechanics/types.ts";
+import { engine } from "../engine.tsx";
+import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
+import { slice } from "../slice.tsx";
+
+// ---- helpers -------------------------------------------------------------------------------------------------------------
+
+const encOf = (s: GameState) => {
+  if (s.screen.screen !== "encounter") throw new Error(`not in a fight: ${s.screen.screen}`);
+  return s.screen.enc;
+};
+const cageOf = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as CageState;
+
+/** A fight of the pack (a case by its key) on a seed and a difficulty, its first hand made of `hand` (an example's opening position). */
+function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seed = 4, difficulty: Difficulty = "regular"): BeastState {
+  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, seed));
+  const p = encOf(s).piles;
+  const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
+  p.hand = [];
+  for (const k of hand) {
+    const uid = unseen.find((u) => s.run.deck[u]!.card === kindId(k));
+    if (uid === undefined) throw new Error(`no ${k} left in the deck`);
+    unseen.splice(unseen.indexOf(uid), 1);
+    p.hand.push({ uid, paired: false });
+  }
+  p.unseen = unseen;
+  return s;
+}
+
+const thing = (s: BeastState, k: ThingKey, n = 0): number => encOf(s).enemies.filter((e) => e.enemy === thingId(k))[n]!.uid as number;
+const card = (s: BeastState, k: KindKey, n = 0): number => encOf(s).piles.hand.map((h) => h.uid as number).filter((u) => s.run.deck[u as never]!.card === kindId(k))[n]!;
+const playKey = (s: BeastState, k: KindKey, at: number | null = null): ActionKey => (at === null ? `play:${card(s, k)}` : `play:${card(s, k)}:e${at}`) as ActionKey;
+
+type Act = { readonly key: ActionKey; readonly from: BeastState; readonly state: BeastState; readonly before: BeastObs; readonly after: BeastObs; readonly log: Log<BeastEvent>; readonly shown: Log<BeastEvent> };
+
+function act(s: BeastState, key: ActionKey): Act {
+  const before = engine.observe(s);
+  if (!engine.legal(before).some((l) => l.key === key)) throw new Error(`${key} is not offered: ${engine.legal(before).map((l) => l.key).join(" ")}`);
+  const r = engine.step(s, key);
+  if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
+  const after = engine.observe(r.state);
+  return { key, from: s, state: r.state, before, after, log: r.log, shown: engine.shown(r.log, before, after) };
+}
+
+const events = (log: Log<BeastEvent>): GameEvent[] => log.flatMap((x: LogEntry<BeastEvent>): GameEvent[] => ("children" in x ? events(x.children) : [x as GameEvent]));
+const mechOf = (log: Log<BeastEvent>, by: string, ev: string) => events(log).flatMap((e) => (e.e === "mech" && e.by === by && e.ev === ev ? [e] : []));
+
+/** What a press did, in an offer's terms, read from its log and the states either side of it. */
+function didOf(a: Act) {
+  const evs = events(a.log);
+  const inBefore = cageOf(a.from).inCage;
+  const after = a.state.screen.screen === "encounter" ? a.state : null;
+  const out = after === null ? [] : inBefore.filter((u) => encOf(after).enemies.some((e) => e.uid === (u as EnemyUid)) && !cageOf(after).inCage.includes(u));
+  const dare = (ev: string): number[] => mechOf(a.log, DARE, ev).map((e) => (e as { n: number }).n);
+  return {
+    does: mechOf(a.log, CAGE, "shut").length > 0 ? "shut" : mechOf(a.log, CAGE, "burst").length > 0 ? "burst" : "none",
+    takes: mechOf(a.log, CAGE, "held").reduce((n, e) => n + (e as { n: number }).n, 0),
+    caught: evs.flatMap((e) => (e.e === "defeated" && e.caged === true ? [e.enemy as number] : [])).sort(),
+    out: [...out].sort(),
+    clears: evs.some((e) => e.e === "encounterEnded" && e.result === "victory"),
+    dare: { won: dare("won"), lost: dare("lost"), owed: dare("owed") },
+    lost: a.from.run.hp - a.state.run.hp,
+  };
+}
+
+/** Each end the pack offers, pressed: what its offer said beside what the press did. */
+function expectEndsKept(s: BeastState): readonly EndOffer[] {
+  const ends = engine.observe(s).turn!.ends;
+  for (const end of ends) {
+    const did = didOf(act(s, end.key));
+    expect({ key: end.key, does: did.does, takes: did.takes, caught: did.caught, out: did.out, clears: did.clears, dare: did.dare }).toEqual({
+      key: end.key,
+      does: end.does,
+      takes: end.takes,
+      caught: [...end.caught].sort(),
+      out: [...end.out].sort(),
+      clears: end.clears,
+      dare: end.dare,
+    });
+    // Health: the held door's price, the hits past his Block, and a lost dare's forfeit at the next turn's start.
+    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.takes + end.hits.afterBlock + end.dare.lost.reduce((a, n) => a + n, 0)]);
+  }
+  return ends;
+}
+
+/** Two office chairs frightened into the cage and twelve bars up against their twelve push, a night guard loose: the door shuts on two. */
+function twoChairs(): BeastState {
+  const s0 = fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"]);
+  let s = act(s0, playKey(s0, "surprise", thing(s0, "chair", 0))).state;
+  s = act(s, playKey(s, "surprise", thing(s, "chair", 1))).state;
+  s = act(s, playKey(s, "hello")).state;
+  s = act(s, playKey(s, "put_up_bars")).state;
+  return act(s, playKey(s, "put_up_bars")).state;
+}
+
+/**
+ * The owner's fight (LN155, LN156): The Tenant, a Hall Moth alone, on Hard, run seed 3919102971. The opening the owner
+ * played on the pen, on the cage: two Surprise! take the moth four past its nerve, so it runs in pushing 8, and Put Up
+ * Bars stands 6 bars against it. The cage is 2 short. Two Ducks stay in hand.
+ */
+const TENANT_SEED = 3919102971;
+function tenantShort(): BeastState {
+  const s0 = fightOf("tenant", STARTER, ["surprise", "surprise", "put_up_bars", "duck", "duck"], TENANT_SEED, "hard");
+  const moth = thing(s0, "moth");
+  let s = act(s0, playKey(s0, "surprise", moth)).state;
+  s = act(s, playKey(s, "surprise", moth)).state;
+  return act(s, playKey(s, "put_up_bars")).state;
+}
+
+// ---- both ends of the turn are the pack's own keys -----------------------------------------------------------------------
+
+describe("the ends of the turn", () => {
+  // Regression (unit-1-engine, T7 r10, 2026-12-15): the template's `legal` kept only an end of the turn with payload "",
+  // which the cage never offers, so a fight drawn from the template had no end of the turn at all.
+  it("are the pack's own: press always in a fight's turn, hold beside it only while the cage is short", () => {
+    const ends = (s: BeastState) => engine.legal(engine.observe(s)).filter((l) => l.action.t === "endTurn").map((l) => l.key);
+    expect(ends(fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"]))).toEqual(["endTurn:press"]);
+    expect(ends(twoChairs())).toEqual(["endTurn:press"]);
+    expect(ends(tenantShort())).toEqual(["endTurn:press", "endTurn:hold"]);
+  });
+
+  it("are named by the pack, each by what it does", () => {
+    const short = engine.observe(tenantShort());
+    expect(engine.name(short, "endTurn:press" as ActionKey)).toBe("End turn: the cage bursts (1 gets out)");
+    expect(engine.name(short, "endTurn:hold" as ActionKey)).toBe("End turn: hold the door (take 4)");
+    expect(short.turn!.ends.map((e) => e.name)).toEqual(["End turn: the cage bursts (1 gets out)", "End turn: hold the door (take 4)"]);
+    expect(engine.name(engine.observe(twoChairs()), "endTurn:press" as ActionKey)).toBe("End turn: shut the door on two");
+  });
+});
+
+// ---- each end's offer is what its press does -------------------------------------------------------------------------------
+
+describe("each end's offer is what its press does", () => {
+  it("on a shut: the door shuts on both chairs, and the guard is left", () => {
+    const s = twoChairs();
+    const chairs = [thing(s, "chair", 0), thing(s, "chair", 1)];
+    const [press] = expectEndsKept(s);
+    expect(press).toMatchObject({ payload: "press", does: "shut", takes: 0, caught: chairs, out: [], clears: false });
+    // The five cards played this turn stay out, face up, in the order played, until the turn ends (2.2).
+    const t = engine.observe(s).turn!;
+    expect(t.played).toEqual(encOf(s).turnState.out!.map((u) => u as number));
+    expect(t.played.length).toBe(5);
+    expect(engine.observe(act(s, press!.key).state).turn!.played).toEqual([]);
+  });
+
+  it("on a short cage held: he pays the bars short in health and the door shuts on the moth, which clears the room", () => {
+    const s = tenantShort();
+    const moth = thing(s, "moth");
+    const ends = expectEndsKept(s);
+    expect(ends.find((e) => e.payload === "hold")).toMatchObject({ key: "endTurn:hold", does: "shut", takes: 4, caught: [moth], out: [], clears: true, hits: { total: 0, afterBlock: 0 } });
+  });
+
+  it("on a short cage burst: the moth gets out, and its hit comes after", () => {
+    const s = tenantShort();
+    const moth = thing(s, "moth");
+    const ends = expectEndsKept(s);
+    const press = ends.find((e) => e.payload === "press")!;
+    expect(press).toMatchObject({ key: "endTurn:press", does: "burst", takes: 0, caught: [], out: [moth], clears: false });
+    expect(press.hits.total).toBeGreaterThan(0);
+  });
+
+  it("on a dare: the door that meets it pays, as the offer says", () => {
+    const s0 = fightOf("chairs", [...STARTER, "last_to_leave"], ["last_to_leave", "surprise", "surprise", "hello", "put_up_bars"]);
+    let s = act(s0, playKey(s0, "last_to_leave")).state;
+    s = act(s, playKey(s, "surprise", thing(s, "chair", 0))).state;
+    s = act(s, playKey(s, "surprise", thing(s, "chair", 1))).state;
+    s = act(s, playKey(s, "hello")).state;
+    s = act(s, playKey(s, "put_up_bars")).state;
+    const [press] = expectEndsKept(s);
+    expect(press!.does).toBe("shut");
+    expect(press!.dare.won.length).toBe(1);
+  });
+});
+
+// ---- a card's preview -----------------------------------------------------------------------------------------------------
+
+/** What the cage and his Block are after a play, in a preview's terms, read from the step. */
+function afterPlay(a: Act) {
+  if (a.after.screen.view !== "encounter") throw new Error("the play ended the fight");
+  const view = a.after.screen.mech![CAGE] as unknown as CageView;
+  return {
+    bars: view.bars,
+    push: view.push,
+    door: view.door,
+    block: a.after.screen.block,
+    hype: view.hype,
+    noise: view.noise,
+    runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
+    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage }])),
+  };
+}
+
+/** Every play offered at `s`: its preview is the cage and his Block after it is played. */
+function expectPreviewsKept(s: BeastState): void {
+  const o = engine.observe(s);
+  const plays = engine.legal(o).filter((l) => l.action.t === "play");
+  expect(Object.keys(o.turn!.previews).sort()).toEqual(plays.map((l) => l.key as string).sort());
+  for (const l of plays) expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, afterPlay(act(s, l.key))]);
+}
+
+describe("a card's preview", () => {
+  it("is the cage and his Block after the play, for every play along the worked example's first turn (synthesis 11)", () => {
+    const deck: KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
+    const s0 = fightOf("boss", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
+    const [m1, m2] = [thing(s0, "moth", 0), thing(s0, "moth", 1)];
+    expectPreviewsKept(s0);
+    let s = act(s0, playKey(s0, "surprise", m1)).state;
+    s = act(s, playKey(s, "turn_it_up")).state;
+    s = act(s, playKey(s, "put_up_bars")).state;
+    expectPreviewsKept(s);
+    // The second Surprise! on the other moth: its noise takes both to their nerve, and the preview says both run in.
+    const both = engine.observe(s).turn!.previews[playKey(s, "surprise", m2)]!;
+    expect([...both.runsIn].sort()).toEqual([m1, m2].sort());
+    s = act(s, playKey(s, "surprise", m2)).state;
+    expectPreviewsKept(s);
+  });
+});
+
+describe("a choice from the hand (Read Me the Rules' topdeck)", () => {
+  it("leaves no turn while it waits, and a draw card's preview shows nothing of what it would draw", () => {
+    const s0 = fightOf("chairs", [...STARTER, "read_rules"], ["read_rules", "surprise", "duck", "put_up_bars", "hello"]);
+    const o0 = engine.observe(s0);
+    const before = o0.turn!.previews[playKey(s0, "read_rules")]!;
+    expect(before).toMatchObject({ bars: 0, push: 0, block: 0, runsIn: [] });
+    const a = act(s0, playKey(s0, "read_rules"));
+    expect(a.after.screen.view === "encounter" && a.after.screen.pending?.choice).toBe("topdeck");
+    expect(a.after.turn).toBeNull();
+    expect(engine.legal(a.after).some((l) => l.action.t === "endTurn")).toBe(false);
+    const back = engine.legal(a.after).find((l) => l.action.t === "chooseCard")!;
+    expect(act(a.state, back.key).after.turn).not.toBeNull();
+  });
+});
+
+// ---- the owner's soft lock, on the cage (LN152, LN153, LN155, LN156) ------------------------------------------------------------
+
+describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3919102971)", () => {
+  it("offers a moth frightened past its nerve both ends, each with its price, and Duck's calm before either", () => {
+    const s = tenantShort();
+    const o = engine.observe(s);
+    const moth = thing(s, "moth");
+    const line = o.turn!.cage.things.find((x) => x.uid === moth)!;
+    expect(line).toMatchObject({ nerve: 8, fright: 12, panic: 4, push: 8, inCage: true });
+    expect(o.turn!.cage.door).toEqual({ heads: 1, short: 2, press: "burst", hold: 4 });
+    expect(o.turn!.ends.map((e) => [e.key, e.does, e.takes])).toEqual([
+      ["endTurn:press", "burst", 0],
+      ["endTurn:hold", "shut", 4],
+    ]);
+    // LN153: the means every deck holds from the first fight, drawn before it is played: Duck calms the moth back to its
+    // nerve, and the 6 bars then hold its push of 4.
+    const duck = o.turn!.previews[playKey(s, "duck")]!;
+    expect(duck.things[String(moth)]).toEqual({ fright: 8, panic: 0, push: 4, inCage: true });
+    expect(duck.door).toMatchObject({ short: 0, press: "shut" });
+  });
+
+  it("after the burst leaves the moth loose at half its nerve, Cornered once, never bursting again from Fright already landed, and the fight plays on to its end", () => {
+    const burst = act(tenantShort(), "endTurn:press" as ActionKey);
+    const moth = thing(burst.from, "moth");
+    const t = burst.after.turn!;
+    expect(t.cage.things.find((x) => x.uid === moth)).toMatchObject({ fright: 4, panic: 0, inCage: false, out: 1 });
+    expect(t.cage.bars).toBe(0);
+    expect((encOf(burst.state).enemies.find((e) => e.uid === (moth as EnemyUid))!.statuses as unknown as Record<string, number>)[CORNERED]).toBeGreaterThan(0);
+    // LN156 (1): the next turn starts with nothing in the cage, so its press shuts nothing and bursts nothing.
+    expect(t.ends.map((e) => [e.key, e.does])).toEqual([["endTurn:press", "none"]]);
+    // Played on by the sim's player through this engine: the fight ends, in his favour.
+    const player = enginePlayer(engine, game, makeBot(game, { bot: "t2" }));
+    let s = burst.state;
+    let ended: "victory" | "loss" | null = null;
+    for (let i = 0; i < 300 && ended === null; i++) {
+      for (const key of player.next(s)) {
+        const a = act(s, key);
+        s = a.state;
+        const end = events(a.log).find((e) => e.e === "encounterEnded");
+        if (end !== undefined && end.e === "encounterEnded") ended = end.result;
+        if (ended !== null) break;
+      }
+    }
+    expect(ended).toBe("victory");
+  });
+});
+
+// ---- a save ------------------------------------------------------------------------------------------------------------------
+
+describe("a save", () => {
+  // The state is the pack's own (schema SCHEMA). Round 1's engine (the pen, beast-v0.5) wrapped it with its door under
+  // SCHEMA * 100 + 1: such a save is the pen's game and is refused, not migrated; the pinned shelf build still plays it.
+  it("of this build loads, and one of round 1's pen is refused", () => {
+    const state = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const ns = "beast" as unknown as Namespace;
+    const want = { game: ns, schema: engine.schema, contentHash: engine.contentHash };
+    const envelope = (schema: number, st: unknown) => JSON.stringify({ v: ENVELOPE_VERSION, game: ns, schema, contentHash: engine.contentHash(null), variant: null, state: st, profile: engine.profiles.fresh, kept: null, rec: null, undo: null });
+    expect(engine.schema).toBe(SCHEMA);
+    expect(openEnvelope(envelope(SCHEMA, state), want).kind).toBe("ok");
+    expect(openEnvelope(envelope(SCHEMA * 100 + 1, { inner: state, door: "hold" }), want).kind).toBe("stale");
+    expect(engine.migrateSave).toBeUndefined();
+  });
+});
+
+// ---- a new run, and a run's keys ---------------------------------------------------------------------------------------------
+
+describe("a new run", () => {
+  it("opens on each difficulty on a cold open fight whose turn offers plays and the press, plain End turn over an empty cage", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const o = engine.observe(engine.newRun({ seed: 7, difficulty, variant: null }, engine.profiles.fresh));
+      expect(o.turn?.ends.map((e) => [e.key, e.does, e.name])).toEqual([["endTurn:press", "none", "End turn"]]);
+      const keys = engine.legal(o).map((l) => l.key);
+      expect(keys.filter((k) => k.startsWith("play:")).length).toBeGreaterThan(0);
+      expect(engine.name(o, "endTurn:press" as ActionKey)).toBe("End turn");
+      expect(o.block).toEqual([]);
+      expect(o.inCells).toBe(0);
+    }
+  });
+});
+
+/** A run played by the sim's player through this engine from a new run, holding the door the first time the pack offers it, until `enough` holds or it ends. */
+type Run = { readonly start: BeastState; readonly keys: readonly ActionKey[]; readonly steps: readonly Act[]; readonly done: boolean };
+function playRun(seed: number, difficulty: Difficulty, enough: (keys: readonly ActionKey[], s: BeastState) => boolean, cap = 800): Run {
+  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2" }));
+  const start = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh);
+  let s = start;
+  const keys: ActionKey[] = [];
+  const steps: Act[] = [];
+  while (steps.length < cap) {
+    const offered = engine.legal(engine.observe(s)).map((l) => l.key);
+    const held = keys.includes("endTurn:hold" as ActionKey);
+    const next = !held && offered.includes("endTurn:hold" as ActionKey) ? ["endTurn:hold" as ActionKey] : player.next(s);
+    for (const key of next) {
+      const a = act(s, key);
+      keys.push(key);
+      steps.push(a);
+      s = a.state;
+      if (enough(keys, s)) return { start, keys, steps, done: true };
+      if (engine.ended(a.log) !== null) return { start, keys, steps, done: false };
+    }
+  }
+  return { start, keys, steps, done: false };
+}
+
+describe("a run's keys", () => {
+  it("replay to the same state: plays, both ends, a stop of the Site's plan and a reward, each step's fold ending on its view", () => {
+    const has = (keys: readonly ActionKey[], s: BeastState) =>
+      keys.some((k) => k.startsWith("play:")) &&
+      keys.includes("endTurn:press" as ActionKey) &&
+      keys.includes("endTurn:hold" as ActionKey) &&
+      keys.some((k) => k.startsWith("travel")) &&
+      keys.some((k) => /^(takeCard|skipCard|takeRelic|leaveRelic)/.test(k)) &&
+      s.screen.screen !== "over";
+    let run: Run | null = null;
+    for (const seed of [2, 3, 5, 7, 11, 13, 17, 19]) {
+      const r = playRun(seed, "regular", has);
+      if (r.done) {
+        run = r;
+        break;
+      }
+    }
+    if (run === null) throw new Error("no seed's run had plays, both ends, a stop and a reward");
+    const fresh = engine.newRun({ seed: run.start.run.seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    expect(fresh).toEqual(run.start);
+    const again = run.keys.reduce((s, k) => {
+      const r = engine.step(s, k);
+      if (!r.ok) throw new Error(`${k} was refused on replay: ${r.reason}`);
+      return r.state;
+    }, fresh);
+    expect(again).toEqual(run.steps.at(-1)!.state);
+    for (const a of run.steps) {
+      const folded = events(a.shown).reduce((v, e) => engine.fold(v, e), engine.present(a.from));
+      expect([a.key, engine.differ(folded, engine.present(a.state))]).toEqual([a.key, null]);
+    }
+    // On the reward page after a won fight: the fight just won, and his cells counted once.
+    const reward = run.steps.find((a) => a.after.screen.view === "reward" && a.from.screen.screen === "encounter")!;
+    expect(reward.after.wonLast).toBe(reward.state.run.lastEncounter!.case);
+    const cells = (reward.state.run.mech![CAGE] as unknown as CageRun).cells;
+    expect(reward.after.inCells).toBe(cells.reduce((n, c) => n + c.heads, 0));
+    expect(reward.after.inCells).toBeGreaterThan(0);
+    expect(reward.after.turn).toBeNull();
+  });
+});
+
+// ---- his block, his cells and the fallen -------------------------------------------------------------------------------------
+
+/** A new run stood on a stop of the plan's row `row` (core's, from 0), its block holding `cells`. */
+function onRow(row: number, cells: CageRun["cells"]): BeastState {
+  const s = cloneState(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh));
+  const map = s.run.map!;
+  map.at = map.stops.find((x) => x.row === row)!.id;
+  s.run.mech = { ...(s.run.mech ?? {}), [CAGE]: { cells } as unknown as never };
+  return s;
+}
+
+describe("his block", () => {
+  it("chalks a day on each cell for each row climbed since it was shut, a hundred more for A Hundred Days, and counts its heads", () => {
+    const cells: CageRun["cells"] = [
+      { heads: 2, kinds: [thingId("moth"), thingId("moth")], classes: ["safe", "safe"], row: 1, hundred: false },
+      { heads: 1, kinds: [thingId("eyes")], classes: ["keter"], row: 3, hundred: true },
+    ];
+    const o = engine.observe(onRow(4, cells));
+    // Core's row 4 is the plan's fifth: four rows climbed from the first cell's, two from the second's.
+    expect(o.block.map((c) => [c.heads, c.days, c.hundred])).toEqual([
+      [2, 4, false],
+      [1, 102, true],
+    ]);
+    expect(o.inCells).toBe(3);
+  });
+
+  it("counts this fight's caught in his cells while the fight runs", () => {
+    const s = act(twoChairs(), "endTurn:press" as ActionKey).state;
+    const o = engine.observe(s);
+    expect(o.turn!.cage.caged).toBe(2);
+    expect(o.inCells).toBe(2);
+  });
+});
+
+describe("the fallen", () => {
+  it("are the game's data for this room in a fight, by the plan's row as the cage chalks it, and none off one", () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
+      const map = s.run.map!;
+      // The cold open is the plan's first row: core's row 0, the bible's (and the cage's) row 1.
+      const row = map.stops.find((x) => x.id === map.at)!.row + 1;
+      expect(row).toBe(1);
+      const fallen = engine.observe(s).fallen;
+      expect(fallen).toEqual(fallenIn(s.run.seed as number, s.run.act, row, encOf(s).caseId as string));
+      seen += fallen.length;
+      const board = cloneState(s);
+      board.screen = { screen: "board" };
+      expect(engine.observe(board).fallen).toEqual([]);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
+// ---- the slice ---------------------------------------------------------------------------------------------------------------------
+
+describe("the slice", () => {
+  it("opens the rest page with what the Rest room's sleep healed, and a step clears it, the pick and the scenes", () => {
+    const s0 = cloneState(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    const map = s0.run.map!;
+    const rest = map.stops.find((x) => x.kind === "rest" && x.row > 0)!;
+    map.at = map.stops.find((x) => x.row === rest.row - 1 && x.to.includes(rest.id))!.id;
+    // Stood on the row before, its stop's act done: the day is the next row's (core's day is its row plus one).
+    s0.screen = { screen: "board" };
+    s0.run.day = rest.row + 1;
+    s0.run.hp = 40;
+    const travel = legalActions(game, s0).find((l) => l.action.t === "travel" && l.action.stop === rest.id);
+    if (travel === undefined) throw new Error(`no way to the Rest room: ${legalActions(game, s0).map((l) => l.key).join(" ")}`);
+    const there = act(s0, travel.key as string as ActionKey);
+    const sleep = engine.legal(there.after).find((l) => l.action.t === "offDuty" && l.action.what === "rest")!;
+    const a = act(there.state, sleep.key);
+    expect(a.after.run.hp).toBeGreaterThan(40);
+    const local = slice.onStep!({ key: a.key, action: sleep.action, before: a.before, after: a.after, shown: a.shown, lines: [], ended: null }, slice.init());
+    expect(local.rest).toEqual({ heal: a.after.run.hp - 40 });
+    const on = slice.onStep!({ key: "endTurn:press" as ActionKey, action: { t: "endTurn", payload: "press" }, before: a.after, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
+    expect(on).toEqual({ aim: null, rest: null, scene: 0 });
+  });
+});
