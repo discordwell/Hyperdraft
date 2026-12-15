@@ -185,3 +185,20 @@ Run on the box from this branch with the lane's games/delve and sim turn-search.
   the strongest player's first pass (100 chunks with its references), then the grown decks of the cards that read
   below the line and the dealt-first arms, then widening; the expert's cards come only after. On the box at 2 workers
   the same budget buys about 49 chunks.
+
+## Finish (on the box, 2026-12-15, at 5441d9d36 after the trunk's merge; the box loaded 5 to 16 by other seats)
+
+- `pnpm typecheck`: 45 projects clean.
+- `pnpm yard ledger check`: ok. The two bindings for the session (LN378 rebound, LN385 bound) tried there with `yard
+  note --bind`: each "rebound in the ledger", the check ok after them; put back.
+- The discover and sim suites in one call ran out of their hour: 11 sim files ran, 8 tests failed on their time (365 s
+  to 1,833 s each: run-policy, harness-books, runlog-read), every one in a file this unit does not touch (no sim, core
+  or mechanics file differs from the base); the discover files never got their turn. Run again alone, below.
+- `pnpm game --game four-dollars --workers 2`: stopped at its hour. Every typecheck and the ledger check ok, the wiki
+  check ok; failed: the story check, art, art check, audio report, play-server and screen check tests (pictures are LFS
+  pointers on the box, and its load), the brief tests and the intake tests (run with the two trial bindings still in the
+  box's checkout: the put back had named the files wrong; run again below). The fast tests and the harness tests did not
+  report before the hour.
+- The trace gate (`YARD_TRACE_WORKERS=2`, soak-trace): both files stopped at their timeouts (2,400 s and 600 s), not at
+  a difference. Nothing the trace gate loads changed (sim, core, mechanics, content-noir, protocol, games/four-dollars
+  are as the base), so the first game's trace and text digest cannot move.
