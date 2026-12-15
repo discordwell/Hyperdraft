@@ -1,6 +1,8 @@
 """The legacy Cats bot: three tiers that play on the pure core (src/engine/cats_core.py).
 
-- Easy plays a random card and claims a random pile that is not full.
+- Easy plays a random card and claims a random pile that is not full. Its
+  random draws come from the state's own numbers (its seed, its random-step
+  counter, the round, the phase and the seat), so a seeded game replays.
 - Medium plays its highest Value (its lowest when the Pounce is Scrappy) and
   claims in the order Snack, Nap, Territory, Attention.
 - Hard looks one trick ahead against each card of the opponent's real hand (it
@@ -111,12 +113,17 @@ class CatsAIAdapter:
 
     # ─── Easy tier ───────────────────────────────────────────────
 
+    def _easy_random(self, state: C.CatsState) -> random.Random:
+        """This decision's generator, from the state's own numbers: one seat has one decision per phase a round."""
+        phase = (C.POUNCE, C.COUNTER, C.CLAIM).index(state.phase)
+        return random.Random((((state.seed << 32 | state.rng) * 16 + state.round) * 4 + phase) * 2 + self.seat)
+
     def _easy_choose_card(self, state: C.CatsState, card_ids: list[str]) -> str:
-        return random.choice(card_ids)
+        return self._easy_random(state).choice(card_ids)
 
     def _easy_choose_pile(self, state: C.CatsState, won_cards, available_piles: list[str]) -> str:
         non_full = [p for p in available_piles if not self._is_pile_full(state, p)]
-        return random.choice(non_full or available_piles)
+        return self._easy_random(state).choice(non_full or available_piles)
 
     # ─── Medium tier ─────────────────────────────────────────────
 

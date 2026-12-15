@@ -75,8 +75,8 @@ def new_game(decks, seed: int) -> CatsGame:
 
 
 def printed(state: C.CatsState) -> tuple[bool, bool]:
-    """Whether each seat's cards use their printed Value under Sneaky, read by the core's own rule (`_printed`)."""
-    return C._printed(state, 0), C._printed(state, 1)
+    """Whether each seat's cards use their printed Value under Sneaky, by seat: the core's `sneaky_printed`."""
+    return C.sneaky_printed(state, 0), C.sneaky_printed(state, 1)
 
 
 def play_action(state: C.CatsState, cid: str) -> Action:
@@ -179,7 +179,7 @@ class CatsPort:
         return {SEATS[i]: [c.name for c in s.deck] for i, s in enumerate(game.state.seats)}
 
     def redeal(self, fork: CatsGame, seat: str, rng: random.Random) -> None:
-        fork.state = _dealt(fork.state, SEAT_INDEX[seat], rng)
+        fork.state = redealt(fork.state, SEAT_INDEX[seat], rng)
 
     def facts(self, game: CatsGame) -> dict[str, Any]:
         return C.to_json(game.state)
@@ -244,6 +244,11 @@ def deck_index(deck: tuple, seat: int) -> tuple[dict[str, int], dict[str, C.Card
     value = (rank, dict(zip(ids, deck)), names)
     _index[(id(deck), seat)] = (deck, value)
     return value
+
+
+def redealt(state: C.CatsState, seat: int, rng: random.Random) -> C.CatsState:
+    """`redeal`'s deal of one state: everything hidden from `seat` dealt again from `rng` alone."""
+    return _dealt(state, seat, rng)
 
 
 def canonical(state: C.CatsState, seat: int) -> C.CatsState:

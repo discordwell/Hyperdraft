@@ -35,10 +35,14 @@ The rules as this core runs them
    when none has room. A forced claim goes to Snack while Snack holds fewer
    cards than its cap (so Snack at 4 takes both cards and stands at 6), else to
    Attention.
-7. End of round: first the round-end effects, then every empty hand refills to
-   5 from its library. A seat with no card at all loses the next trick, no card
-   moves, and that round ends too. A draw from an empty library first shuffles
-   the seat's discard into it; with both empty it draws nothing.
+7. A hand refills as soon as a trick empties it: as the trick is decided,
+   before any of its effects, each hand that holds no card draws 5 from its
+   library. Every later draw of the round (a card's win, loss or entry draw, a
+   round-end draw) adds to the new hand. At the round's end, after the round-end
+   effects, a hand that is still empty draws 5 again. A seat with no card at all
+   loses the next trick, no card moves, and that round ends too. A draw from an
+   empty library first shuffles the seat's discard into it; with both empty it
+   draws nothing.
 8. After round 9 the higher total wins; on equal totals, more Attention wins;
    else the game is a draw.
 9. Every random step (the deal, a reshuffle) draws from `random.Random` seeded
@@ -640,7 +644,7 @@ def check(state: CatsState, action: Action) -> str | None:
         return "The game is over."
     seat, phase = turn
     if action.seat != seat:
-        return f"It is not your turn: seat {seat} is to {_TURN_WORDS[phase]}."
+        return f"It is not your turn: the other player is to {_TURN_WORDS[phase]}."
     if action.kind == PLAY:
         if phase == CLAIM:
             return "Claim a pile for the trick you won first."
@@ -955,7 +959,9 @@ def _decide_mood(mood: CounterRule, ps: CardSpec, cs: CardSpec, p: int, c: int, 
     return mood.test, cs.name, (pv, cv), tie, winner, False
 
 
-def _printed(state, seat: int) -> bool:
+def sneaky_printed(state: CatsState, seat: int) -> bool:
+    """Whether the seat's cards use their printed Value under Sneaky: a `SneakyPrinted` effect counts for it
+    (its Commander's, a pile card's or an attached Trinket's). `decide_trick` reads it as `printed`."""
     return any(type(e) is SneakyPrinted for e, _, _ in _active(state, seat))
 
 
@@ -964,11 +970,12 @@ def _resolve(w: _Work) -> None:
     pc, cc = w.trick.pounce, w.trick.counter
     ps = w.spec(pc)
     # `printed` is read only under Sneaky, which only a Sneaky Pounce sets; skip `_active` otherwise.
-    printed = (_printed(w, 0), _printed(w, 1)) if ps.category == "Sneaky" else (False, False)
+    printed = (sneaky_printed(w, 0), sneaky_printed(w, 1)) if ps.category == "Sneaky" else (False, False)
     call = decide_trick(ps, w.spec(cc), lead=lead, piles=(pile_cards(w, 0), pile_cards(w, 1)),
                         hands=(len(w.seats[0].hand), len(w.seats[1].hand)), printed=printed)
     rule, _, _, _, winner, forfeit = call
     w.events.append(TrickResolved(w.round, (1 - lead, pc), (lead, cc), *call))
+    _refill(w)
     if winner is None:
         _end_round(w)
         return
@@ -1022,13 +1029,21 @@ def _draw(w: _Work, seat: int, n: int, cause: str, card: str | None) -> None:
         w.events.append(Drew(seat, drawn, cause, card))
 
 
-def _end_round(w: _Work) -> None:
-    """Rule 7: round-end effects, refill each empty hand, then the next round or the end."""
-    for seat in (0, 1):
-        _fire_standing(w, seat, ROUND_END)
+def _refill(w: _Work) -> None:
+    """Rule 7: each hand that holds no card draws 5."""
     for seat in (0, 1):
         if not w.seats[seat].hand:
             _draw(w, seat, HAND_SIZE, "refill", None)
+
+
+def _end_round(w: _Work) -> None:
+    """Rule 7: round-end effects, a refill of each hand still empty, then the next round or the end.
+
+    A hand the trick emptied refilled as the trick was decided (`_resolve`), so a draw here adds to it.
+    """
+    for seat in (0, 1):
+        _fire_standing(w, seat, ROUND_END)
+    _refill(w)
     w.events.append(RoundEnded(w.round))
     w.round += 1
     w.trick = Trick()

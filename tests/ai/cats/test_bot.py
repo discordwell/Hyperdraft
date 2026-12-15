@@ -47,8 +47,8 @@ def test_the_same_seed_gives_the_same_choices():
 
 
 def test_an_unknown_difficulty_is_refused():
-    with pytest.raises(ValueError, match="hard"):
-        Bot("p1", "hard", bot_rng(0))
+    with pytest.raises(ValueError, match="ultra"):
+        Bot("p1", "ultra", bot_rng(0))
 
 
 def states_by_kind(per_kind: int) -> dict[str, list[CatsGame]]:
