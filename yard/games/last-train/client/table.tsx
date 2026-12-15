@@ -124,6 +124,17 @@ export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage">): Re
   return { x: l.stage.x, y: l.bar.h, w: l.stage.w, h: l.bandTop - l.bar.h };
 }
 
+/** The stage's aim (`data-aim="stage"`): a box of the stage at its left over the band, its middle on no flatcar's drop. */
+export const STAGE_AIM = { w: 96, h: 48 } as const;
+
+/**
+ * Where a drag aims to play a card with no target (the gesture table's `to`): the stage at its left, over the band. The
+ * whole stage takes such a card, a foe's place included, but its middle often holds a flatcar, where a drop lays it.
+ */
+export function stageAim(l: Pick<TrainLayout, "bandTop" | "stage">): Rect {
+  return { x: l.stage.x, y: l.bandTop - STAGE_AIM.h, w: STAGE_AIM.w, h: STAGE_AIM.h };
+}
+
 /**
  * Where a card is dropped on a foe, never over a flatcar's drop or another foe's, so every drop's middle lies in its
  * own box alone and a drag to it lands there: a foe aboard takes its car's column, from its intent down to the car's
@@ -338,12 +349,15 @@ export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: Acti
   return { endTurn: ends.find((e) => !e.hb)?.key ?? null, highball: ends.find((e) => e.hb)?.key ?? null };
 }
 
-/** What a drop of a hand card means: the play at that foe, the play with no target on the stage, the lay on that flatcar; null for none. */
+/**
+ * What a drop of a hand card means: the lay on that flatcar, the play at that foe, and a play with no target wherever
+ * on the stage it is dropped, a foe's place included (as the client template's); null for none.
+ */
 export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): ActionKey | null {
   if (target === null) return null;
   const flat = /^flatcar:([1-9][0-9]*)$/.exec(target);
   if (flat !== null) return layOf(legal, card, Number(flat[1]));
-  return playsOf(legal, card).find((p) => (p.target === null ? target === DROP.stage : DROP.foe(p.target) === target))?.key ?? null;
+  return playsOf(legal, card).find((p) => (p.target === null ? true : DROP.foe(p.target) === target))?.key ?? null;
 }
 
 /** A car's spot by flatcar. */

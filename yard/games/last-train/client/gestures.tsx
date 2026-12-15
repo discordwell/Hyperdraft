@@ -4,8 +4,8 @@
 //
 // | Action                                   | Control the page draws                                    | Gesture                       |
 // |------------------------------------------|-----------------------------------------------------------|-------------------------------|
-// | play a card with one way to play it      | the hand card, an action button with the play's key       | click it                      |
-// | play a card at one of several foes       | the hand card; each foe's drop box and plate              | drag it onto the foe          |
+// | play a card with no target               | the hand card; the stage (its aim at the open ground)     | drag it up onto the stage     |
+// | play a card at a foe                     | the hand card; each foe's drop box and plate              | drag it onto the foe          |
 // |                                          | or, once it is picked up, each foe's figure and plate     | click the card, then the foe  |
 // | lay a card on a flatcar (`lay:<uid>@<n>`)| the hand card; each flatcar's drop box over its car       | drag it onto the flatcar      |
 // | take a marked card back (`lift:<uid>`)   | the marked card drawn on its flatcar, an action button    | click it                      |
@@ -13,6 +13,8 @@
 // | HIGHBALL (`endTurn:<the marked lays>:hb`)| the highball button beside END TURN, its cost on it       | click it                      |
 // | a card chosen, DONE, every page's action | a button with the action's key                            | click it                      |
 //
+// No press or touch alone plays a card (the shell's hand and drag specs, the owner's deliberate drops): a hand card
+// with one play is an action button Enter presses once it is focused, and a mouse plays it by a drop.
 // Escape lets go of a picked card (slice.tsx `cancel`); E ends the turn (fight.tsx `fightKeys`).
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
@@ -25,10 +27,7 @@ export const gestures: Gestures<Shape> = (l, obs) => {
   if (a.t === "inner") {
     const x = a.action;
     if (x.t === "endTurn") return { kind: "click", at: SEL.control(x.payload.endsWith(":hb") ? CONTROL.highball : CONTROL.endTurn) };
-    if (x.t === "play" && x.target !== null) {
-      const ways = obs.legal.filter((y) => y.action.t === "inner" && y.action.action.t === "play" && y.action.action.card === x.card).length;
-      if (ways > 1) return { kind: "drag", from: SEL.handCard(x.card), to: SEL.drop(DROP.foe(x.target)) };
-    }
+    if (x.t === "play") return { kind: "drag", from: SEL.handCard(x.card), to: x.target === null ? SEL.stageAim : SEL.drop(DROP.foe(x.target)) };
   }
   return { kind: "click", at: SEL.action(l.key) };
 };

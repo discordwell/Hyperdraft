@@ -311,6 +311,8 @@ export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-
 export const SEL = {
   handCard: (uid: number): string => `[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"]`,
   drop: (name: string): string => `[data-drop="${name}"]`,
+  /** The stage's aim: where a drag plays a card with no target (table.tsx `stageAim`). */
+  stageAim: '[data-aim="stage"]',
   action: (key: string): string => `[data-action-key="${key}"]`,
   control: (name: string): string => `[data-control="${name}"]`,
 } as const;

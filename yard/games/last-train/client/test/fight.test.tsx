@@ -33,7 +33,7 @@ import { gestures } from "../gestures.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
-import { ART, CONTROL, DROP, FIG, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
+import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 import { dropKey, dropsOf, endsOf, layoutOfModel, laysOf, playsOf } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
@@ -351,6 +351,23 @@ describe("a hand card's drop", () => {
       const h = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : [])[0]!;
       expect(dropKey(o.legal, h.uid as unknown as number, DROP.flatcar(99))).toBeNull();
       expect(dropKey(o.legal, h.uid as unknown as number, null)).toBeNull();
+    }
+  });
+
+  // T7 r1 integrator: a hand card with one play was an action button a press played, so a double click on a card held
+  // to drag played it and the next (pnpm gfx:input drag.spec, revision +2) and a second touch played it (hand.spec). No
+  // press or touch alone plays a card: every play is a drop, onto its foe or up onto the stage, whose aim is clear.
+  it("plays every card by a drop: onto its foe, or onto the stage's aim, which takes a card with no target", () => {
+    for (const s of Object.values(FIGHTS)) {
+      const o = look(s);
+      const plays = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "play");
+      expect(plays.length).toBeGreaterThan(0);
+      for (const l of plays) {
+        const p = (l.action as { action: { card: number; target: number | null } }).action;
+        expect(gestures(l, o)).toEqual({ kind: "drag", from: `[data-zone="hand"] [data-card-uid="${p.card}"]`, to: p.target === null ? SEL.stageAim : `[data-drop="e${p.target}"]` });
+        // A card with no target is played wherever on the stage it lands, a foe's place included.
+        if (p.target === null) for (const f of o.legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "play" && x.action.action.target !== null ? [x.action.action.target as unknown as number] : []))) expect(dropKey(o.legal, p.card, DROP.foe(f))).toBe(l.key);
+      }
     }
   });
 

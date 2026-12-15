@@ -39,7 +39,7 @@ import { NUMBER, SLOT } from "./layout.tsx";
 import type { Lost, Shape } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
-import { dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, heroPlate, laysOf, layoutOfModel, playsOf, presentedHand } from "./table.tsx";
+import { dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, heroPlate, laysOf, layoutOfModel, playsOf, presentedHand, stageAim } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -83,24 +83,30 @@ const DIAL = { r: 24, from: 210, to: -30 } as const;
 /**
  * The energy as the boiler's pressure gauge (packet section 5, L61): a dial whose needle stands at the energy left of a
  * full boiler, and the count beside it. Blank until the fight's first turn has folded in.
+ *
+ * The needle is drawn once, pointing right, in a layer of its own that a CSS rotation turns (T7 r1 integrator): when
+ * the needle's line was drawn again at each energy, the browser painted the dial's edges a few pixels differently on a
+ * replay than on the first play (pnpm gfx:input stage-contract.spec, "the stage's picture at frame 0 differs"), with the
+ * page's markup the same; the dial now is never painted again, and a turned layer draws the same every time.
  */
 function Gauge(props: { readonly n: number | null; readonly full: number }) {
   const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "The boiler's pressure: what you have left this turn to play cards and lay them on flatcars." });
   const share = props.n === null ? 0 : Math.max(0, Math.min(1, props.n / Math.max(1, props.full)));
   const deg = DIAL.from + (DIAL.to - DIAL.from) * share;
-  const rad = (deg * Math.PI) / 180;
   const c = 28;
-  const tipX = c + Math.cos(rad) * (DIAL.r - 6);
-  const tipY = c - Math.sin(rad) * (DIAL.r - 6);
   const arc = (d: number) => `${c + Math.cos((d * Math.PI) / 180) * DIAL.r} ${c - Math.sin((d * Math.PI) / 180) * DIAL.r}`;
   return (
     <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
-      <svg width={56} height={44} viewBox="0 0 56 44" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
-        <circle cx={c} cy={c} r={DIAL.r + 3} style={{ fill: "var(--game-gauge)", stroke: "var(--game-gauge-rim)", strokeWidth: 3 }} />
-        <path d={`M ${arc(DIAL.from)} A ${DIAL.r} ${DIAL.r} 0 1 1 ${arc(DIAL.to)}`} style={{ fill: "none", stroke: "var(--game-needle)", strokeWidth: 2, opacity: 0.45 }} />
-        <line x1={c} y1={c} x2={tipX} y2={tipY} style={{ stroke: "var(--game-needle)", strokeWidth: 3, strokeLinecap: "round" }} />
-        <circle cx={c} cy={c} r={3.5} style={{ fill: "var(--game-needle)" }} />
-      </svg>
+      <span style={{ position: "relative", flex: "none", width: 56, height: 44 }}>
+        <svg width={56} height={44} viewBox="0 0 56 44" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <circle cx={c} cy={c} r={DIAL.r + 3} style={{ fill: "var(--game-gauge)", stroke: "var(--game-gauge-rim)", strokeWidth: 3 }} />
+          <path d={`M ${arc(DIAL.from)} A ${DIAL.r} ${DIAL.r} 0 1 1 ${arc(DIAL.to)}`} style={{ fill: "none", stroke: "var(--game-needle)", strokeWidth: 2, opacity: 0.45 }} />
+        </svg>
+        <svg data-needle="" width={56} height={56} viewBox="0 0 56 56" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${c}px ${c}px`, transform: `rotate(${-deg}deg)`, willChange: "transform" }}>
+          <line x1={c} y1={c} x2={c + DIAL.r - 6} y2={c} style={{ stroke: "var(--game-needle)", strokeWidth: 3, strokeLinecap: "round" }} />
+          <circle cx={c} cy={c} r={3.5} style={{ fill: "var(--game-needle)" }} />
+        </svg>
+      </span>
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.energy}>{props.n}</span>}
     </span>
   );
@@ -160,24 +166,24 @@ export function playsHighball(card: string, tier: number): boolean {
 }
 
 /**
- * What a hand card with one play says when pointed at: a press plays it (at its foe), and a drag onto a free flatcar
- * lays it. A highball from the hand says how many cars it runs now. Regressions (early slice, verifier r1): finding 2,
+ * What a hand card with one play says when pointed at: a drag up onto the stage (or onto its foe) plays it, and a drag
+ * onto a free flatcar lays it. A highball from the hand says how many cars it runs now. Regressions (early slice, verifier r1): finding 2,
  * the tooltip said only "Play Headbutt on Yard Bull" and nothing on the screen said how a card is laid; finding 3, Open
  * Her Up played with two cards laid that turn ran no car (they couple at the whistle, after it), and nothing said so.
  */
 export function playLine(p: { readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number }): string {
-  const play = `Press it to play it${p.target === null ? "" : ` at ${p.target}`}.`;
+  const play = p.target === null ? "Drag it up to play it." : `Drag it onto ${p.target} to play it.`;
   const lay = p.lays > 0 ? " Or drag it onto a free flatcar: it couples on when you end the turn and fires by itself every turn." : "";
   const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now`;
   const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
   return `${play}${lay}${highball}`;
 }
 
-/** A hand card with one play: a press plays it, its tooltip says that and how it is laid. */
+/** A hand card with one play: a drop plays it and Enter once focused, never a press (`keyboardOnly`); its tooltip says how it is played and laid. */
 function PlayButton(props: { readonly name: string; readonly line: string; readonly actionKey: ActionKey; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const tip = useTip({ title: props.name, line: props.line });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} style={props.style} attrs={props.attrs}>
+    <ActionButton keyboardOnly actionKey={props.actionKey} tip={tip} style={props.style} attrs={props.attrs}>
       {props.children}
     </ActionButton>
   );
@@ -416,8 +422,7 @@ export function Fight(props: Props) {
   const act = (key: ActionKey) => send({ kind: "act", key });
   const pick = (uid: number) => {
     const plays = playsOf(m.legal, uid);
-    if (plays.length === 1 && laysOf(m.legal, uid).length === 0) act(plays[0]!.key);
-    else if (plays.length + laysOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (plays.length + laysOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLElement>) => {
     startDrag({
@@ -475,6 +480,7 @@ export function Fight(props: Props) {
       {drops.map((d) => (
         <div key={d.name} data-drop={d.name} aria-hidden="true" style={{ ...at(d.rect), pointerEvents: "none" }} />
       ))}
+      <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       <Plate plate={heroPlate(o.inner, enc, v, hp)} name="Daisy" rect={l.hero.plate} />
       {l.foes.map((f) => {
         const e = foes.get(f.uid);
@@ -566,7 +572,7 @@ export function Fight(props: Props) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (!r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });

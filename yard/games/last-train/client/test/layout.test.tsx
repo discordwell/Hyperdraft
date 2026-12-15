@@ -23,7 +23,7 @@ import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
-import { dropsOf } from "../table.tsx";
+import { dropsOf, stageAim } from "../table.tsx";
 
 const boxes = SIZE_GRID.map(([w, h]) => {
   const b = boxFor({ w, h });
@@ -134,6 +134,11 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
     const lands = dropUnder(drops, at.x, at.y);
     if (lands !== d.name) out.push(`a drag to ${d.name === DROP.stage ? "the open ground" : "the middle"} of drop ${d.name} lands on ${lands}`);
   }
+  // T7 r1 integrator: a card with no target is played by a drag to the stage's aim (the gesture table's `to`); its
+  // middle lands on the stage or a foe's place, which both play it, never on a flatcar, where a drop lays it.
+  const aim = stageAim(l);
+  const aimLands = dropUnder(drops, aim.x + aim.w / 2, aim.y + aim.h / 2);
+  if (aimLands === null || aimLands.startsWith("flatcar:")) out.push(`a drag to the stage's aim lands on ${aimLands}`);
   const rail = Math.round(0.39 * H);
   if (l.rail !== rail) out.push(`the rail is at ${l.rail}, not ${rail}`);
   for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.feet.y - rail) > EPS || Math.abs(v.box.y + v.box.h - rail) > EPS) out.push(`${v.id}'s wheels are off the rail`);

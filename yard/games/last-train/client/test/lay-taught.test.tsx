@@ -41,9 +41,11 @@ const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(
 describe("the first fight teaches how a card is laid", () => {
   const m = drawn("fight");
 
-  it("says on each hand card that a press plays it and a drag onto a free flatcar lays it", () => {
+  it("says on each hand card that a drag plays it and a drag onto a free flatcar lays it", () => {
     const tips = [...m.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-action-key/g)].map((x) => unescape(x[2]!));
-    const hand = tips.filter((t) => t.startsWith("Press it to play it"));
+    // T7 r1 integrator: no press plays a card (the shell's hand and drag specs), so no tooltip says a press does.
+    expect(tips.filter((t) => /\bpress it to play\b/i.test(t))).toEqual([]);
+    const hand = tips.filter((t) => /^Drag it (up|onto .+) to play it\./.test(t));
     expect(hand.length).toBeGreaterThan(0);
     for (const t of hand) expect(t).toContain("drag it onto a free flatcar");
   });
@@ -70,7 +72,7 @@ describe("a highball played from the hand", () => {
   it("says how many cars it runs now, and that cards laid this turn couple after it", () => {
     expect(playLine({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
     expect(playLine({ target: null, lays: 0, highball: true, coupled: 2 })).toContain("Its highball runs the 2 cars coupled now.");
-    expect(playLine({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Press it to play it at Yard Bull. Or drag it onto a free flatcar: it couples on when you end the turn and fires by itself every turn.");
+    expect(playLine({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull to play it. Or drag it onto a free flatcar: it couples on when you end the turn and fires by itself every turn.");
   });
 });
 
