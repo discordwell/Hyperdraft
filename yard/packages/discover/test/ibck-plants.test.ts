@@ -48,12 +48,16 @@ class Plants {
   readonly cache = new Map<string, CensusChunk>();
   readonly played: string[] = [];
   stopAfter = Infinity;
-  constructor(
-    readonly noise: number,
-    readonly effects: Readonly<Record<string, number>>,
-    readonly ms = 60_000,
-    readonly contentOf: (job: CensusJob) => string = () => "",
-  ) {}
+  readonly noise: number;
+  readonly effects: Readonly<Record<string, number>>;
+  readonly ms: number;
+  readonly contentOf: (job: CensusJob) => string;
+  constructor(noise: number, effects: Readonly<Record<string, number>>, ms = 60_000, contentOf: (job: CensusJob) => string = () => "") {
+    this.noise = noise;
+    this.effects = effects;
+    this.ms = ms;
+    this.contentOf = contentOf;
+  }
   private key = (input: unknown): string => JSON.stringify([input, this.contentOf(input as CensusJob)]);
   isCached(_kind: string, input: unknown): boolean {
     return this.cache.has(this.key(input));
