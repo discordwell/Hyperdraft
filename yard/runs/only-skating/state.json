@@ -240,7 +240,7 @@
       "follow": null
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 4,
       "part": 0,
       "role": "fix",
@@ -248,9 +248,9 @@
       "work": [
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-15T14:33:23.477Z",
+      "run": "wf_46585d74-9a8",
+      "started": "2026-12-15T14:36:17.779Z",
+      "progress": "2026-12-15T14:36:17.779Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
