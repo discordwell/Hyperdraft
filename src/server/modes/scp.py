@@ -3,14 +3,17 @@
 The server drives SCP through its rules API, ``src.engine.scp_actions``: ``decision`` names the
 seat that decides and the kind of decision, ``legal_actions`` lists what that seat may do, and
 ``apply`` takes one choice or refuses it with a reason. A person's request becomes one action
-(``to_action``) applied in ``handle_action``. Every other decision is asked of the seat that owns
-it (``_answer_pending``): the Foundation's rez during a run, the runner's break, the breaker a
-firing sentry trashes and the end-of-turn discard. Each seat has its own bot (``seat_bots``); a
-person's seat has a stand-in at the session's difficulty that answers for it until the client asks
-the person (SCP-5, SCP-8).
+(``to_action``) applied in ``handle_action``.
+
+Who answers a decision. A bot's seat answers each of its own through its bot (``seat_bots``). A person
+answers each of theirs by request, from the offers in their ``scp.legal``: their main actions, the rez
+of a layer a run meets, the breaker a firing sentry trashes, and each end-of-turn discard. The one
+exception is a person's break during their own run, which a stand-in bot answers with "break" until
+SCP-8 asks it (``_answer_until_a_person_decides``).
 
 End Turn answers at once. The bot's turn then runs as a task kept on the session (``bot_turn``),
-one action at a time, and every seat is sent the state after each action.
+one action at a time, and every seat is sent the state after each action. When the bot's run reaches
+a person's decision, the task waits for the person's request (``waits_on_person``).
 
 Faction by seat: ``player_ids[0]`` is the Foundation (moves first), ``player_ids[1]`` the
 Insurgency. Decks and identities come from the SCP deck registry. Fog of war is enforced by the
@@ -20,6 +23,7 @@ per-viewer serializer (``client_fields``).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from typing import TYPE_CHECKING, Any, Optional, Union
 
@@ -45,11 +49,17 @@ MAX_TURNS = 200
 # Where a person is sent the states, the server waits this long before each bot action, so the bot's
 # turn shows one action at a time and End Turn's own answer reaches the client before the first push.
 BOT_ACTION_PAUSE_S = 0.4
+# A bot turn waiting on a person rechecks the match this often, so a match that ends during a prompt
+# ends the task. A bound on a leaked task, not an order: nothing waits on this clock.
+PERSON_RECHECK_S = 1.0
 
 _SIMPLE_REQUESTS = {"SCP_GAIN": "gain", "SCP_DRAW": "draw", "SCP_END_TURN": "end_turn"}
 _REQUEST_TYPES = {"gain": "SCP_GAIN", "draw": "SCP_DRAW", "end_turn": "SCP_END_TURN", "play": "SCP_PLAY",
                   "advance": "SCP_ADVANCE", "contain": "SCP_CONTAIN", "activate": "SCP_ACTIVATE",
                   "infiltrate": "SCP_INFILTRATE"}
+_ACTION_KINDS = frozenset(kind for kinds in A.ACTION_KINDS.values() for kind in kinds)
+# The kinds whose id carries no card (``SCPAction.id``): the rest name a card after the kind.
+_CARDLESS = ("gain", "draw", "end_turn", "infiltrate")
 
 
 # ─── Seats ─────────────────────────────────────────────────────────────────
@@ -61,6 +71,17 @@ def seat_bots(session: "GameSession") -> dict[str, "SCPAIAdapter"]:
 def bot_turn(session: "GameSession") -> Optional[asyncio.Task]:
     """The task of the bot turn the server started last, or None before the first."""
     return getattr(session, "_scp_bot_turn", None)
+
+
+def _person_decides(session: "GameSession", d: Optional[SCPDecision]) -> bool:
+    """True when ``d`` waits for a person's request: any decision of a person's seat but a break."""
+    return d is not None and d.seat in session.human_players and d.kind != scp.BREAK
+
+
+def waits_on_person(session: "GameSession") -> bool:
+    """True while the bot's turn waits at a person's decision, so the person decides now."""
+    return getattr(session, "_scp_person_answered", None) is not None and \
+        _person_decides(session, A.decision(session.game))
 
 
 def _difficulty(session: "GameSession", pid: str) -> str:
@@ -85,22 +106,19 @@ def _place(parts) -> Optional[tuple]:
     return place
 
 
-def _default_place(state, seat: str, card_id: str) -> Optional[tuple]:
-    """Where a played card goes when the request names no place."""
-    obj = state.objects.get(card_id)
-    kind = getattr(obj.card_def, "scp_kind", None) if obj is not None else None
-    if kind == CardType.SCP_ANOMALY:
-        return ("new",)  # the request field's documented meaning (models.py, cell_id)
-    if kind == CardType.SCP_LAYER:
-        # 2026-12-13 stopgap (SCP-4): the client sends no placement until SCP-5, so a layer with no
-        # place guards the newest cell, or a new one when there is none, as before. SCP-5 deletes it.
-        cells = scp.ensure_scp_state(state, seat)["cells"]
-        return ("cell", cells[-1]["id"]) if cells else ("new",)
-    return None
+def _from_id(seat: str, action_id: str) -> Union[SCPAction, str]:
+    """The action an offered id names, as ``SCPAction.id`` writes it: the kind, the card and the place
+    joined by ``:``, a place's parts by ``/`` (``rez:<layer>``, ``play:<card>:cell/2``, ``infiltrate:central/hq``)."""
+    kind, *rest = action_id.split(":")
+    if kind not in _ACTION_KINDS:
+        return "Unknown action"
+    card = rest.pop(0) if rest and kind not in _CARDLESS else None
+    return SCPAction(seat, kind, card, _place(rest[0].split("/")) if rest else None)
 
 
 def to_action(state, request: "PlayerActionRequest") -> Union[SCPAction, str]:
-    """The action a request names, or why it names none."""
+    """The action a request names, or why it names none. ``scp_actions.apply`` refuses one that is
+    not offered at the pending decision, with its own reason."""
     seat, atype = request.player_id, getattr(request.action_type, "value", request.action_type)
     if atype in _SIMPLE_REQUESTS:
         return SCPAction(seat, _SIMPLE_REQUESTS[atype])
@@ -108,6 +126,8 @@ def to_action(state, request: "PlayerActionRequest") -> Union[SCPAction, str]:
         card = request.anomaly_id or request.card_id
         return SCPAction(seat, atype[len("SCP_"):].lower(), card) if card else "Choose an anomaly"
     if atype == "SCP_ACTIVATE":
+        if request.ability_id:
+            return _from_id(seat, request.ability_id)
         return SCPAction(seat, "activate", request.card_id) if request.card_id else "Choose a card"
     if atype == "SCP_INFILTRATE":
         place = _place(request.scp_target)
@@ -118,14 +138,23 @@ def to_action(state, request: "PlayerActionRequest") -> Union[SCPAction, str]:
         place = _place(request.scp_target)
         if place is None and request.cell_id is not None:
             place = ("cell", request.cell_id)
-        if place is None:
-            place = _default_place(state, seat, request.card_id)
+        card = state.objects.get(request.card_id)
+        if place is None and card is not None and getattr(card.card_def, "scp_kind", None) == CardType.SCP_ANOMALY:
+            place = ("new",)  # the request field's documented meaning (models.py, cell_id)
         return SCPAction(seat, "play", request.card_id, place)
     return "Unknown action"
 
 
 def to_request(action: SCPAction) -> dict:
-    """The request fields that send an offered ``main`` action; ``to_action`` reads them back."""
+    """The request that sends an offered action; ``to_action`` reads it back.
+
+    A ``main`` action has its own request type and fields. Every other answer (a rez or its decline,
+    a break, the breaker a firing sentry trashes, a discard) goes as ``SCP_ACTIVATE`` with the offered
+    action's id in ``ability_id``. ``ActionType`` has no SCP member for an answer, and the client never
+    builds one: it sends each offer's request as the server wrote it. So a request type of its own
+    would change nothing a person sees (PLAN §4.13)."""
+    if action.kind not in A.ACTION_KINDS[A.MAIN]:
+        return {"action_type": "SCP_ACTIVATE", "ability_id": action.id}
     fields: dict[str, Any] = {"action_type": _REQUEST_TYPES[action.kind]}
     if action.kind in ("advance", "contain"):
         fields["anomaly_id"] = action.card
@@ -138,19 +167,35 @@ def to_request(action: SCPAction) -> dict:
 
 def _legal(game, viewer_id: Optional[str]) -> list[dict]:
     """What the viewer may do, when it decides: each offered action with its label, its reason when
-    it is disabled, and the request that sends it. Empty for anyone else and for a spectator. The
-    server answers every decision that is not a ``main`` one itself, so a viewer only ever sees these."""
+    it is disabled, and the request that sends it. Empty for anyone else, for a spectator, and at a
+    break, which the server answers itself (a person's with the stand-in's "break" until SCP-8)."""
     d = A.decision(game)
-    if viewer_id is None or d is None or d.seat != viewer_id or d.kind != A.MAIN:
+    if viewer_id is None or d is None or d.seat != viewer_id or d.kind == scp.BREAK:
         return []
     return [{"id": a.id, "kind": a.kind, "label": a.label, "disabled_reason": a.disabled_reason,
              "request": to_request(a)} for a in A.legal_actions(game, viewer_id)]
 
 
+def _run_view(state) -> Optional[dict]:
+    """The run in progress, or None: its target as a request writes it, the id of the layer it is at
+    (None past the last), and the stop it waits at. The target and the layer's slot are public; the
+    layer's identity reaches a viewer only as the board's own redaction gives it."""
+    runner = scp._runner_of_run(state)
+    if runner is None:
+        return None
+    run = state.scp_state[runner]["run"]
+    layers, at = run["layers"], run["at"]
+    return {"target": [str(part) for part in run["target"]],
+            "layer": layers[at] if at < len(layers) else None, "pending": run["pending"]}
+
+
 # ─── Decisions the server answers ──────────────────────────────────────────
-def _answer(game, bot: "SCPAIAdapter", d: SCPDecision) -> SCPAction:
-    """The action ``bot`` takes at a decision that is not a ``main`` one."""
+def _answer(session: "GameSession", d: SCPDecision) -> SCPAction:
+    """What the server answers at ``d``, a decision that is not a ``main`` one and that no person
+    answers: the bot's own choice for a bot's seat, the stand-in's "break" for a person's."""
+    game = session.game
     state = game.state
+    bot = seat_bots(session)[d.seat]
     if d.kind == A.DISCARD:
         return SCPAction(d.seat, "discard", bot.discard(game, d.seat))
     _seat, _kind, layer_id = scp.run_decision(state)
@@ -159,25 +204,72 @@ def _answer(game, bot: "SCPAIAdapter", d: SCPDecision) -> SCPAction:
         rez = bot.rez_policy(game, runner)(scp.ensure_scp_state(state, d.seat), state.objects[layer_id])
         return SCPAction(d.seat, "rez" if rez else "decline", layer_id)
     if d.kind == scp.BREAK:
-        # Only a person's run stops here; it breaks whenever it can, as the engine always has. SCP-8 asks.
-        return SCPAction(d.seat, "break", layer_id)
+        # A person's run breaks whenever it can, as the engine always has, until SCP-8 asks.
+        breaks = d.seat in session.human_players or _bot_breaks(game, bot, runner, state.objects[layer_id])
+        return SCPAction(d.seat, "break" if breaks else "decline", layer_id)
     return SCPAction(d.seat, "neutralize", bot.neutralize(game, runner))
 
 
-def _answer_pending(session: "GameSession") -> None:
-    """Answer every pending decision that is not a ``main`` one, each asked of the seat it names."""
+def _bot_breaks(game, bot: "SCPAIAdapter", runner: str, layer) -> bool:
+    """A bot runner's break at a stop of its run that the server answers (the run came into the
+    server's hands at a person's rez, ``_PersonDecides``): the break policy the legacy Insurgency
+    hands ``scp.infiltrate`` itself, greedy on easy. It goes with that stopgap."""
+    from src.ai.scp_adapter import insurgency_break_policy
+
+    if bot.difficulty == "easy":
+        return True
+    _can, cost = scp._can_break(game.state, runner, layer)
+    return bool(insurgency_break_policy(game)(scp.ensure_scp_state(game.state, runner), layer, True, cost))
+
+
+def _answer_until_a_person_decides(session: "GameSession") -> None:
+    """Answer each pending decision that is not a ``main`` one, until a person decides: every bot's,
+    and a person's break. It stops at a ``main`` decision and at any other decision of a person's."""
     game = session.game
-    bots = seat_bots(session)
-    while (d := A.decision(game)) is not None and d.kind != A.MAIN:
-        ok, reason, _events = A.apply(game, _answer(game, bots[d.seat], d))
+    while (d := A.decision(game)) is not None and d.kind != A.MAIN and not _person_decides(session, d):
+        ok, reason, _events = A.apply(game, _answer(session, d))
         if not ok:
             raise RuntimeError(f"SCP {d.kind} answer refused: {reason}")
 
 
 # ─── The bot's turn ────────────────────────────────────────────────────────
+# 2026-12-14 stopgap (SCP-5): the legacy Insurgency plays each run whole inside its `act`, through
+# `scp.infiltrate`, which asks the rez policy it is handed at each rez stop. When the Foundation is a
+# person's seat, that policy raises `_PersonDecides` instead of answering: `infiltrate` has started
+# the run and left it at that stop, and the server takes the run from there, asking the person at
+# each of their stops. SCP-8 deletes this when it seats SCP-7's bot, which answers through the port.
+class _PersonDecides(Exception):
+    """The bot Insurgency's run has reached a rez stop of a person's Foundation."""
+
+
+def _persons_rez(_foundation_record, _layer) -> bool:
+    raise _PersonDecides
+
+
 def _start_bot_turn(session: "GameSession") -> None:
     """Start the active seat's bot turn as a task kept on the session."""
     session._scp_bot_turn = asyncio.ensure_future(_play_bot_turn(session, session.game.state.active_player))
+
+
+def _bot_turn_running(session: "GameSession") -> bool:
+    task = bot_turn(session)
+    return task is not None and not task.done()
+
+
+async def _wait_for_person(session: "GameSession") -> None:
+    """Wait while the decision is a person's and the match goes on. ``handle_action`` sets the event
+    kept on the session after each request it takes; ``PERSON_RECHECK_S`` bounds the wait so a match
+    that ends during the prompt ends the task."""
+    answered = session._scp_person_answered = asyncio.Event()
+    try:
+        while True:
+            answered.clear()
+            if session.is_finished or not _person_decides(session, A.decision(session.game)):
+                return
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(answered.wait(), PERSON_RECHECK_S)
+    finally:
+        session._scp_person_answered = None
 
 
 async def _pause(session: "GameSession") -> None:
@@ -213,9 +305,18 @@ async def _bot_actions(session: "GameSession", seat: str) -> None:
         await _pause(session)
         if session.is_finished or A.decision(game) != SCPDecision(seat, A.MAIN):
             return
-        rez_policy = bots[foundation].rez_policy(game, seat) if seat != foundation else None
+        rez_policy = None
+        if seat != foundation:
+            rez_policy = _persons_rez if foundation in session.human_players else bots[foundation].rez_policy(game, seat)
         before = _purse(game.state, seat)
-        acted, events = bots[seat].act(game, seat, rez_policy=rez_policy)
+        try:
+            acted, events = bots[seat].act(game, seat, rez_policy=rez_policy)
+        except _PersonDecides:
+            # The run waits at the person's rez: they see the prompt, and their requests carry the
+            # run on; the next action comes once no person's decision is pending.
+            await broadcast_state(session)
+            await _wait_for_person(session)
+            continue
         if not acted:
             return
         _log_gain_or_draw(session, seat, before, events)
@@ -223,14 +324,14 @@ async def _bot_actions(session: "GameSession", seat: str) -> None:
 
 
 def _end_turn(session: "GameSession", seat: str) -> None:
-    """End ``seat``'s turn, every pending decision answered by the seat it names."""
+    """End a bot seat's turn, every pending decision answered by the seat it names."""
     game = session.game
-    _answer_pending(session)
+    _answer_until_a_person_decides(session)
     if A.decision(game) == SCPDecision(seat, A.MAIN):
         ok, reason, _events = A.apply(game, SCPAction(seat, "end_turn"))
         if not ok:
             raise RuntimeError(f"SCP end of turn refused: {reason}")
-        _answer_pending(session)
+        _answer_until_a_person_decides(session)
 
 
 # ─── The log ───────────────────────────────────────────────────────────────
@@ -442,8 +543,8 @@ class SCPModeAdapter(ModeAdapter):
         game.state.game_mode = "scp"
 
         # One bot per seat at that seat's difficulty. A person's seat gets a stand-in that answers
-        # only that seat's rez and discard (SCP-5 asks the person). run_turn (/bot-game) plays the
-        # seats marked as AI through the same adapters.
+        # only that seat's break during its own run (SCP-8 asks the person). run_turn (/bot-game) plays
+        # the seats marked as AI through the same adapters.
         tm = game.turn_manager
         tm.set_ai_handler(DispatchSCPAIAdapter({pid: SCPAIAdapter(_difficulty(session, pid)) for pid in pids}))
         for pid in pids:
@@ -485,10 +586,12 @@ class SCPModeAdapter(ModeAdapter):
     ) -> tuple[bool, str]:
         game = session.game
         pid = request.player_id
-        if pid != game.state.active_player:
-            return False, "Not your turn to act"
         if game.is_game_over():
             return False, "Game is over"
+        d = A.decision(game)
+        # The deciding seat, not the active one: a person answers a rez during the bot's turn.
+        if d is None or d.seat != pid or not _person_decides(session, d):
+            return False, "Not your turn to act"
         action = to_action(game.state, request)
         if isinstance(action, str):
             return False, action
@@ -498,16 +601,18 @@ class SCPModeAdapter(ModeAdapter):
             return False, reason
         if action.kind in ("gain", "draw"):
             _log_gain_or_draw(session, pid, before, events)
-        _answer_pending(session)
+        _answer_until_a_person_decides(session)
         if game.is_game_over():
             session.finish_match()
         session._record_frame(action=request.model_dump())
         await broadcast_state(session)
-        if action.kind != "end_turn":
-            return True, "Action accepted"
-        if not game.is_game_over() and game.state.active_player not in session.human_players:
-            _start_bot_turn(session)
-        return True, "Turn ended"
+        answered = getattr(session, "_scp_person_answered", None)
+        if answered is not None:
+            answered.set()  # the bot's turn waits on this person: it goes on
+        elif not game.is_game_over() and (d := A.decision(game)) is not None and d.kind == A.MAIN \
+                and d.seat not in session.human_players and not _bot_turn_running(session):
+            _start_bot_turn(session)  # after End Turn, or after the last discard it asked for
+        return True, ("Turn ended" if action.kind == "end_turn" else "Action accepted")
 
     # ─── Game log ───────────────────────────────────────────────────────
     def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
@@ -535,6 +640,10 @@ class SCPModeAdapter(ModeAdapter):
         'heat' stays public). Hands reveal only the viewer's own cards; the opponent exposes a
         count. The Insurgency rig is public (breakers install face-up); Foundation assets install
         face-down, so they're redacted to the opponent.
+
+        The generic ``battlefield`` and ``graveyard`` lists go out empty: the generic battlefield
+        names face-down cards, no SCP client file reads either, and together they were most of a
+        late state's bytes. ``get_client_state`` lays these fields over its own.
         """
         fid = scp.foundation_id(game_state)
         iid = scp.insurgency_id(game_state)
@@ -544,6 +653,8 @@ class SCPModeAdapter(ModeAdapter):
         eff_viewer = viewer_id or fid
         board = scp.public_board(game_state, eff_viewer)
         active = getattr(game_state, "active_player", None)
+        zone = game_state.zones.get("battlefield")
+        battlefield = list(zone.objects) if zone else []
 
         def _card_dto(obj_id: str, reveal: bool) -> dict:
             obj = game_state.objects.get(obj_id)
@@ -574,18 +685,43 @@ class SCPModeAdapter(ModeAdapter):
                            boost=int(getattr(cd, "scp_boost", 1) or 1))
             return dto
 
+        def _layer_detail(layer: dict) -> None:
+            # A layer this viewer may see (its own, or rezzed) carries what its face shows; a hidden
+            # one keeps only id, name, rezzed and hidden.
+            if layer["hidden"]:
+                return
+            obj = game_state.objects[layer["id"]]
+            cd = obj.card_def
+            layer.update(ltype=getattr(cd, "scp_ltype", None), strength=scp._effective_strength(game_state, obj),
+                         rez=int(getattr(cd, "scp_rez", 0) or 0), text=cd.text or "")
+
         def _seat(pid):
             if pid is None:
                 return None
             rec = dict(board["players"].get(pid, {}))  # faction, credits, ap, counters, cells (redacted)
-            # A cell anomaly this viewer may see carries its threshold, so the board can show
+            # A cell anomaly this viewer may see carries its threshold and Value, so the board can show
             # heat 2/4 and offer Contain only at threshold. One hidden from it gets no key: fog holds.
             for cell in rec.get("cells", []):
                 anomaly = cell.get("anomaly")
                 if anomaly and not anomaly["hidden"]:
                     cd = game_state.objects[anomaly["id"]].card_def
-                    anomaly["threshold"] = int(getattr(cd, "scp_threshold", 0) or 0)
+                    anomaly.update(threshold=int(getattr(cd, "scp_threshold", 0) or 0),
+                                   value=int(getattr(cd, "scp_value", 0) or 0),
+                                   trap=bool(getattr(cd, "scp_trap", False)), text=cd.text or "")
+                for layer in cell["layers"]:
+                    _layer_detail(layer)
+            for stack in rec.get("centrals", {}).values():
+                for layer in stack:
+                    _layer_detail(layer)
             r = scp.ensure_scp_state(game_state, pid)
+            rec["hand_limit"] = scp.hand_limit(game_state, pid)
+            # The score area: the anomalies this seat contained, face-up since `contain`, with Value.
+            rec["contained"] = [
+                {"id": oid, "name": obj.name, "value": int(getattr(obj.card_def, "scp_value", 0) or 0)}
+                for oid in battlefield
+                if (obj := game_state.objects.get(oid)) is not None and obj.owner == pid
+                and getattr(obj.state, "scp_status", None) == "contained"
+            ]
             is_me = (pid == eff_viewer)
             hand = scp.hand_ids(game_state, pid)
             rec["hand"] = [_card_dto(h, reveal=True) for h in hand] if is_me else None
@@ -621,9 +757,10 @@ class SCPModeAdapter(ModeAdapter):
                 # collapse; mirrors the engine's check_scp_win so the client shows the real reason.
                 reason = "foundation_collapse"
 
-        return {"scp": {
+        return {"battlefield": [], "graveyard": {}, "scp": {
             "foundation_id": fid, "insurgency_id": iid,
             "legal": _legal(session.game, viewer_id),
+            "run": _run_view(game_state),
             "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
             "active_player": active,
             "your_turn": bool(viewer_id is not None and viewer_id == active),
