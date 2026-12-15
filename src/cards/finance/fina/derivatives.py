@@ -299,7 +299,7 @@ def _theta_decay_trader_setup(obj: GameObject, state: GameState) -> list[Interce
     def pre_market_effect(event: Event, state: GameState) -> InterceptorResult:
         current = state.objects.get(obj.id)
         if current and current.state.counters.get("leverage", 0) > 0:
-            current.state.counters["leverage"] -= 1
+            # The COUNTER_REMOVED handler lowers the count.
             remove_event = Event(
                 type=EventType.COUNTER_REMOVED,
                 payload={
@@ -753,13 +753,7 @@ def _basis_trade_analyst_setup(obj: GameObject, state: GameState) -> list[Interc
         if not target_id:
             return []
 
-        # Move 1 counter
-        current.state.counters["leverage"] = max(0, current.state.counters["leverage"] - 1)
-        target_obj = state.objects.get(target_id)
-        if target_obj:
-            target_obj.state.counters["leverage"] = (
-                target_obj.state.counters.get("leverage", 0) + 1
-            )
+        # Move 1 counter: the counter handlers change both counts.
         return [
             Event(
                 type=EventType.COUNTER_REMOVED,
@@ -1007,11 +1001,6 @@ def _leveraged_buyout_resolve(event: Event, state: GameState) -> list[Event]:
             source=event.source,
             controller=controller,
         ))
-
-    # Fallback: set counters directly
-    target_obj.state.counters["leverage"] = (
-        target_obj.state.counters.get("leverage", 0) + toughness
-    )
 
     return events
 
@@ -1262,41 +1251,59 @@ def _black_scholes_model_setup(obj: GameObject, state: GameState) -> list[Interc
         )
 
     def pre_market_effect(event: Event, state: GameState) -> InterceptorResult:
+        # "you may pay 1 Liquidity": its controller picks a leveraged Trader
+        # or "None". A bot pays for the first one on the battlefield.
         player = state.players.get(obj.controller)
         if not player or player.mana_crystals_available < 1:
             return InterceptorResult(action=InterceptorAction.PASS)
-
-        # Find a Trader with Leverage counters
         battlefield = state.zones.get("battlefield")
-        if not battlefield:
+        leveraged = [
+            oid for oid in (battlefield.objects if battlefield else ())
+            if (t := state.objects.get(oid)) is not None
+            and t.controller == obj.controller
+            and CardType.FIN_TRADER in t.characteristics.types
+            and t.state.counters.get("leverage", 0) > 0
+        ]
+        if not leveraged:
             return InterceptorResult(action=InterceptorAction.PASS)
 
-        for oid in list(battlefield.objects):
-            target = state.objects.get(oid)
-            if not target or target.controller != obj.controller:
-                continue
-            if CardType.FIN_TRADER not in target.characteristics.types:
-                continue
-            if target.state.counters.get("leverage", 0) > 0:
-                # Pay 1 Liquidity and remove 1 counter
-                player.mana_crystals_available -= 1
-                target.state.counters["leverage"] -= 1
-                remove_event = Event(
-                    type=EventType.COUNTER_REMOVED,
-                    payload={
-                        "object_id": oid,
-                        "counter_type": "leverage",
-                        "amount": 1,
-                        "reason": "black_scholes",
-                    },
-                    source=obj.id,
-                    controller=obj.controller,
-                )
-                return InterceptorResult(
-                    action=InterceptorAction.REACT, new_events=[remove_event]
-                )
+        def answer(choice, selected, st):
+            pick = selected[0] if selected else None
+            pick = pick.get("id") if isinstance(pick, dict) else pick
+            paying = st.players.get(obj.controller)
+            target = st.objects.get(pick) if pick in leveraged else None
+            if (paying is None or paying.mana_crystals_available < 1 or target is None
+                    or target.state.counters.get("leverage", 0) <= 0):
+                return []
+            # Pay 1 Liquidity; the COUNTER_REMOVED handler lowers the count.
+            paying.mana_crystals_available -= 1
+            return [Event(
+                type=EventType.COUNTER_REMOVED,
+                payload={
+                    "object_id": pick,
+                    "counter_type": "leverage",
+                    "amount": 1,
+                    "reason": "black_scholes",
+                },
+                source=obj.id,
+                controller=obj.controller,
+            )]
 
-        return InterceptorResult(action=InterceptorAction.PASS)
+        from src.engine.pending_choice_helpers import create_choice_and_resolve
+        events = create_choice_and_resolve(
+            state,
+            choice_type="modal",
+            player_id=obj.controller,
+            prompt="The Black-Scholes Model: pay 1 Liquidity to remove 1 Leverage counter",
+            options=[{"id": oid, "label": state.objects[oid].name} for oid in leveraged]
+            + [{"id": "none", "label": "None"}],
+            source_id=obj.id,
+            handler=answer,
+            heuristic_pick=leveraged[0],
+        )
+        if not events:
+            return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
 
     pre_market_interceptor = Interceptor(
         id=new_id(),
@@ -1370,7 +1377,7 @@ IMPLIED_VOLATILITY_SURFACE = make_asset(
 def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def add_leverage(src_obj: GameObject, st: GameState, targets: list) -> list[Event]:
         events: list[Event] = []
-        target_id = targets[0].object_id if targets else None
+        target_id = targets[0] if targets else None
         if not target_id:
             return []
         target = st.objects.get(target_id)
@@ -1386,13 +1393,11 @@ def _greeks_dashboard_setup(obj: GameObject, state: GameState) -> list[Intercept
             source=src_obj.id,
             controller=src_obj.controller,
         ))
-        # Fallback: direct update
-        target.state.counters["leverage"] = target.state.counters.get("leverage", 0) + 1
         return events
 
     make_activated_ability(
         obj,
-        cost="{2}, Tap",
+        cost="{2}, {T}",
         effect_fn=add_leverage,
         description="Add 1 Leverage counter to target Trader you control.",
         targets_required=1,
@@ -1577,7 +1582,7 @@ def _theta_decay_collar_setup(obj: GameObject, state: GameState) -> list[Interce
         host_id = obj.state.attached_to
         host = state.objects.get(host_id) if host_id else None
         if host and host.state.counters.get("leverage", 0) > 0:
-            host.state.counters["leverage"] -= 1
+            # The COUNTER_REMOVED handler lowers the count.
             remove_event = Event(
                 type=EventType.COUNTER_REMOVED,
                 payload={

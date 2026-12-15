@@ -6,9 +6,9 @@
 ``_call_ai``), hard returned ``{}``, and easy "blocked" attacker ids made of
 the player id's characters. No AI defender ever blocked an attacker.
 
-Each test drives ``_run_combat`` through the real turn manager, combat
-manager and pipeline: a 3/3 attacker swings into an AI defender holding a
-1/6 wall.
+Each test plays the attacker's turn through ``run_turn`` with the real turn
+manager, combat manager and pipeline: a person declares a 3/3 attacker in
+the Trading Session and swings into an AI defender holding a 1/6 wall.
 """
 
 from __future__ import annotations
@@ -73,9 +73,14 @@ def test_ai_defender_blocks_with_its_wall(difficulty: str) -> None:
     wall = _on_battlefield(game, defender.id, _trader("Wall", 1, 6))
     capital_before = game.state.players[defender.id].life
 
-    # A human attacker declares through the action loop; _run_combat reads it.
-    tm.fin_turn_state.attackers_declared = [attacker.id]
-    events = asyncio.run(tm._run_combat(attacker_player.id))
+    # A person declares in the Trading Session's main step, then ends it and the turn.
+    moves = [{"action_type": "FIN_DECLARE_ATTACKERS", "attackers": [attacker.id]}]
+
+    async def person(player_id, state):
+        return moves.pop(0) if moves else {"action_type": "FIN_END_TURN"}
+
+    tm.human_action_handler = person
+    events = asyncio.run(tm.run_turn(attacker_player.id))
 
     blocks = [
         (e.payload["attacker_id"], e.payload["blocker_id"])

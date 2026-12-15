@@ -1810,7 +1810,7 @@ def _high_speed_network_setup(obj: GameObject, state: GameState) -> list[Interce
 
     make_activated_ability(
         obj,
-        cost="{2}, tap",
+        cost="{2}, {T}",
         effect_fn=effect_fn,
         description="Give target Trader Alpha Strike until Market Close.",
         targets_required=1,
@@ -1852,11 +1852,11 @@ def _order_matching_engine_setup(obj: GameObject, state: GameState) -> list[Inte
 
     make_activated_ability(
         obj,
-        cost="tap",
+        cost="{T}",
         effect_fn=effect_fn,
         description="Target Trader you control gets +2/+0 until Market Close.",
         targets_required=1,
-        target_kind="trader",
+        target_kind="fin_trader",
     )
     return []
 

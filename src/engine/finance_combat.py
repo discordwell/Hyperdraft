@@ -196,7 +196,7 @@ class FinanceCombatManager:
         legal = set(self.get_legal_attackers(player_id))
 
         # First pass: mark all valid attackers as tapped/attacking. This makes
-        # _count_attacking_traders() consistent across every trigger that fires
+        # rules.count_attacking_traders consistent across every trigger that fires
         # below — every per-attacker ATTACK_DECLARED handler sees the same
         # final attacker set, regardless of declaration order.
         valid_attackers: list[str] = []

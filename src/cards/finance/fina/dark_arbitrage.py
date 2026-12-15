@@ -237,21 +237,54 @@ OFF_EXCHANGE_OPERATIVE = make_trader(
 
 # Dark Flow Aggregator {3} 3/2
 # When this enters, place a Dark Pool Order from your hand into the Dark Pool zone (bypassing cost).
-def _stage_first_dark_pool_order_in_hand(obj: GameObject, state: GameState) -> list[Event]:
-    """Stage the first Dark Pool Order in ``obj``'s controller's hand, at no
-    cost. Its "you may" is not asked of a person (FIN-7's legal actions can
-    offer it); the card it pushes out of the slot goes to its owner's graveyard."""
+def _stage_dark_pool_order_from_hand(obj: GameObject, state: GameState, *, optional: bool) -> list[Event]:
+    """Stage a Dark Pool Order from ``obj``'s controller's hand, at no cost.
+
+    Its controller chooses which, one option per Dark Pool Order name in
+    hand (the first card of each), and with ``optional`` ("you may") also
+    "None". With no Dark Pool Order in hand nothing is asked; with one name
+    and no "None", that card is staged without asking. A bot stages the
+    first one in hand. The card it pushes out of the slot goes to its
+    owner's graveyard (``stage_dark_pool_order``)."""
     hand = state.zones.get(f"hand_{obj.controller}")
+    by_name: dict[str, str] = {}
     for oid in list(hand.objects) if hand else []:
         candidate = state.objects.get(oid)
         if candidate is not None and getattr(candidate.card_def, "_dark_pool", False):
-            return stage_dark_pool_order(state, oid)
-    return []
+            by_name.setdefault(candidate.name, oid)
+    if not by_name:
+        return []
+    first = next(iter(by_name.values()))
+    if len(by_name) == 1 and not optional:
+        return stage_dark_pool_order(state, first)
+
+    def answer(choice, selected, st):
+        pick = selected[0] if selected else None
+        pick = pick.get("id") if isinstance(pick, dict) else pick
+        card = st.objects.get(pick) if pick in by_name.values() else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return stage_dark_pool_order(st, pick)
+
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    options = [{"id": oid, "label": name} for name, oid in by_name.items()]
+    if optional:
+        options.append({"id": "none", "label": "None"})
+    return create_choice_and_resolve(
+        state,
+        choice_type="modal",
+        player_id=obj.controller,
+        prompt=f"{obj.name}: stage a Dark Pool Order from your hand at no cost",
+        options=options,
+        source_id=obj.id,
+        handler=answer,
+        heuristic_pick=first,
+    )
 
 
 def _dark_flow_aggregator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        return _stage_first_dark_pool_order_in_hand(obj, state)
+        return _stage_dark_pool_order_from_hand(obj, state, optional=False)
     return [make_etb_trigger(obj, etb_fn)]
 
 DARK_FLOW_AGGREGATOR = make_trader(
@@ -311,7 +344,7 @@ PRINCIPAL_CROSSINGS_DESK = make_trader(
 # When this enters, you may play a Dark Pool Order from your hand at no cost.
 def _dark_pool_architect_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        return _stage_first_dark_pool_order_in_hand(obj, state)
+        return _stage_dark_pool_order_from_hand(obj, state, optional=True)
     return [
         _add_leverage_etb(obj, 2),
         _make_leverage_power_query(obj),

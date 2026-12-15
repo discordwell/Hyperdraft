@@ -31,7 +31,9 @@ from src.engine.types import (
     ZoneType,
     new_id,
 )
-from src.cards.interceptor_helpers import make_etb_trigger
+from src.cards.interceptor_helpers import make_activated_ability, make_etb_trigger
+from src.engine.turn_state import _get_rng
+from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.cards.finance.fina.rules import arbitrage, gain_liquidity_this_turn
 from src.cards.finance.fina.factories import (
     make_asset,
@@ -794,14 +796,42 @@ def _information_ratio_enforcer_resolve(event: Event, state: GameState) -> list[
     target_item = fin_stack.find(target_id)
     if target_item is None:
         return []
-    # "unless its controller pays {2}". V1 heuristic: controller pays
-    # if they have ≥{2} Liquidity. V2 could ask via a sub-priority window.
-    target_player = state.players.get(target_item.controller)
-    if target_player and target_player.mana_crystals_available >= 2:
-        target_player.mana_crystals_available -= 2
-        return []
+    # "unless its controller pays {2}": a controller with 2 Liquidity
+    # chooses. The answer comes before the target resolves (it sits under
+    # this card on the stack); until it is paid the target is countered. A
+    # bot pays, as it always has.
     fin_stack.mark_countered(target_id)
-    return []
+    payer = target_item.controller
+    player = state.players.get(payer)
+    if player is None or player.mana_crystals_available < 2:
+        return []
+
+    def answer(choice, selected, st):
+        item = st.fin_stack.find(target_id)
+        paying = st.players.get(payer)
+        if (_picked(selected) == "pay" and item is not None and paying is not None
+                and paying.mana_crystals_available >= 2):
+            paying.mana_crystals_available -= 2
+            item.countered = False
+        return []
+
+    target = state.objects.get(target_id)
+    return create_choice_and_resolve(
+        state,
+        choice_type="modal",
+        player_id=payer,
+        prompt=f"Pay 2 Liquidity, or {target.name if target else 'your card'} is countered",
+        options=[{"id": "pay", "label": "Pay 2"}, {"id": "decline", "label": "Don't pay"}],
+        source_id=event.source or event.payload.get("source_id"),
+        handler=answer,
+        heuristic_pick="pay",
+    )
+
+
+def _picked(selected: list):
+    """The one option id a choice's answer names."""
+    first = selected[0] if selected else None
+    return first.get("id") if isinstance(first, dict) else first
 
 
 INFORMATION_RATIO_ENFORCER = make_order(
@@ -1043,17 +1073,10 @@ def _liquidity_provision_resolve(event: Event, state: GameState) -> list[Event]:
     # so a {1} ritual averaging +1.5 mana). Adds skill expression — when
     # to chance the ritual matters. Mirrors MTG's variance rituals like
     # Wild Cantor / Manamorphose at {1} with a coin-flip payoff.
-    import random
     controller = event.payload.get("controller", "")
     if not controller:
         return []
-    rng = getattr(state, "_rng", None)
-    if rng is None and getattr(state, "rng_seed", None) is not None:
-        rng = random.Random(state.rng_seed)
-        state._rng = rng
-    if rng is None:
-        rng = random
-    amount = 3 if rng.random() < 0.5 else 2
+    amount = 3 if _get_rng(state).random() < 0.5 else 2
     # Its text caps it: "(Cannot exceed your Liquidity maximum.)"
     player = state.players.get(controller)
     if player is not None:
@@ -1257,50 +1280,50 @@ SHARPE_RATIO_MONITOR = make_asset(
 )
 
 
-# --- Backtesting Engine {3} — Activated: {2}, tap — look at top 5 of your Book; put one into your hand and the rest on the bottom. ---
+# --- Backtesting Engine {3} — Activated: {1}, tap — look at the top 5 cards of your Book; put one into your hand and the rest on the bottom. ---
 def _backtesting_engine_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # The activated ability is registered as a tap ability; effect handled via resolve
-    # For now register the ETB marker; actual activation is handled by the turn manager.
-    def activate_filter(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.ACTIVATE
-            and event.payload.get("object_id") == obj.id
+    def look(source: GameObject, st: GameState, targets: list) -> list[Event]:
+        # Its controller picks the card to keep (a bot: the top one).
+        controller = source.controller
+        library = st.zones.get(f"library_{controller}")
+        looked = list(library.objects[:5]) if library else []
+        if not looked:
+            return []
+
+        def keep(choice, selected, s):
+            pick = _picked(selected)
+            kept = pick if pick in looked else looked[0]
+            lib, hand = s.zones[f"library_{controller}"], s.zones[f"hand_{controller}"]
+            for cid in looked:
+                if cid in lib.objects:
+                    lib.objects.remove(cid)
+            hand.objects.append(kept)
+            card = s.objects[kept]
+            card.zone = ZoneType.HAND
+            card.entered_zone_at = s.timestamp
+            lib.objects.extend(cid for cid in looked if cid != kept)
+            return []
+
+        if len(looked) == 1:
+            return keep(None, looked, st)
+        return create_choice_and_resolve(
+            st,
+            choice_type="modal",
+            player_id=controller,
+            prompt="Backtesting Engine: keep one; the rest go to the bottom",
+            options=[{"id": cid, "label": st.objects[cid].name} for cid in looked],
+            source_id=source.id,
+            handler=keep,
+            heuristic_pick=looked[0],
         )
 
-    def activate_handler(event: Event, state: GameState) -> InterceptorResult:
-        player = state.players.get(obj.controller)
-        if not player:
-            return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
-        # rebalance: dead-card repair activation cost {2} → {1} (dominated by Quant Signal at {1})
-        if player.mana_crystals_available < 1:
-            return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
-        player.mana_crystals_available -= 1
-        o = state.objects.get(obj.id)
-        if o:
-            o.state.tapped = True
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.LOOK_AT_TOP,
-                payload={
-                    "player": obj.controller,
-                    "count": 5,
-                    "put_to_hand": 1,
-                    "put_to_bottom": 4,
-                },
-                source=obj.id,
-            )],
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=activate_filter,
-        handler=activate_handler,
-        duration="while_on_battlefield",
-    )]
+    make_activated_ability(
+        obj,
+        cost="{1}, {T}",
+        effect_fn=look,
+        description="Look at the top 5 cards of your Book; put one into your hand and the rest on the bottom.",
+    )
+    return []
 
 
 BACKTESTING_ENGINE = make_asset(
@@ -1512,10 +1535,8 @@ def _signal_processing_rig_setup(obj: GameObject, state: GameState) -> list[Inte
         host_id = o.state.attached_to
         if not host_id:
             return InterceptorResult(action=InterceptorAction.REACT, new_events=[])
-        if _player_leads_traders_strict(state, obj.controller):
-            # Arbitrage 1: gain 1 Liquidity
-            gain_liquidity_this_turn(state, obj.controller, 1)
-            # Remove 1 damage from host
+        if arbitrage(state, obj.controller, 1):
+            # When Arbitrage triggers, remove 1 damage from the host.
             host = state.objects.get(host_id)
             if host:
                 host.state.damage = max(0, host.state.damage - 1)
