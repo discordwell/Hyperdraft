@@ -775,3 +775,115 @@ def test_the_bot_aims_a_targeted_trap_only_at_a_legal_target():
     # Attack Position Luster Dragon, not the stronger Blue-Eyes in Defense Position.
     assert action == {"action_type": "activate_trap", "card_id": armor.id, "targets": [attacker.id]}
     assert cylinder.state.face_down
+
+
+# --- Every refusal reason this unit added, one case each (YGO-5's verifier, S1) ----------------
+
+
+def _hand(g, pid, card):
+    return _place(g, pid, card, ZoneType.HAND).id
+
+
+def _summon_used(g, a, _b):
+    g.turn_manager.ygo_turn_state.normal_summon_used = True
+    return {"action_type": "normal_summon", "card_id": _hand(g, a.id, LUSTER_DRAGON)}
+
+
+def _monster_zone_full(g, a, _b):
+    for _ in range(5):
+        _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    return {"action_type": "normal_summon", "card_id": _hand(g, a.id, LUSTER_DRAGON)}
+
+
+def _spell_zone_full(g, a, _b):
+    for _ in range(5):
+        _set_card(g, a.id, MIRROR_FORCE)
+    return {"action_type": "set_spell_trap", "card_id": _hand(g, a.id, MIRROR_FORCE)}
+
+
+def _flip_set_this_turn(g, a, _b):
+    monster = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def")
+    monster.state.turns_set = 0
+    return {"action_type": "flip_summon", "card_id": monster.id}
+
+
+def _effect_used(g, a, _b):
+    virus = _place(g, a.id, TRIBE_INFECTING_VIRUS, ZoneType.MONSTER_ZONE)
+    virus.state.ignition_used_turn = g.turn_manager.ygo_turn_state.turn_number
+    return {"action_type": "activate_monster_effect", "card_id": virus.id}
+
+
+def _attack_on_turn_1(g, a, _b):
+    g.turn_manager.ygo_turn_state.game_turn_count = 1
+    return {"action_type": "declare_attack", "attacker_id": _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE).id}
+
+
+REFUSALS = {
+    "an id the game does not hold": (
+        lambda g, a, b: {"action_type": "normal_summon", "card_id": "nope"}, "That card is not in this game."),
+    "a second Normal Summon": (_summon_used, "You already Normal Summoned this turn."),
+    "a summon from the Graveyard": (
+        lambda g, a, b: {"action_type": "normal_summon",
+                         "card_id": _place(g, a.id, LUSTER_DRAGON, ZoneType.GRAVEYARD).id},
+        "That card is not in your hand."),
+    "a summon into a full Monster Zone": (_monster_zone_full, "Your Monster Zone is full."),
+    "a Tribute for a Level 4": (
+        lambda g, a, b: {"action_type": "normal_summon", "card_id": _hand(g, a.id, LUSTER_DRAGON),
+                         "tribute_ids": [_place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE).id]},
+        "Luster Dragon needs no Tribute."),
+    "a summoned Spell": (
+        lambda g, a, b: {"action_type": "normal_summon", "card_id": _hand(g, a.id, DARK_HOLE)},
+        "Only a monster can be summoned."),
+    "a monster Set as a Spell or Trap": (
+        lambda g, a, b: {"action_type": "set_spell_trap", "card_id": _hand(g, a.id, LUSTER_DRAGON)},
+        "Only a Spell or Trap is Set there."),
+    "a Set into a full Spell & Trap Zone": (_spell_zone_full, "Your Spell & Trap Zone is full."),
+    "a face-up monster Flip Summoned": (
+        lambda g, a, b: {"action_type": "flip_summon",
+                         "card_id": _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE).id},
+        "Only a face-down monster can be Flip Summoned."),
+    "a monster Set this turn flipped": (_flip_set_this_turn, "A monster Set this turn can't flip yet."),
+    "the opponent's monster flipped": (
+        lambda g, a, b: {"action_type": "flip_summon", "card_id": _place(
+            g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def").id},
+        "That monster is not on your field."),
+    "a Trap set this turn": (
+        lambda g, a, b: {"action_type": "activate_trap", "card_id": _set_card(g, a.id, JUST_DESSERTS, turns_set=0).id},
+        "A Trap set this turn activates from your next turn."),
+    "the opponent's set Trap": (
+        lambda g, a, b: {"action_type": "activate_trap", "card_id": _set_card(g, b.id, JUST_DESSERTS).id},
+        "Activate a Trap you have set."),
+    "a Spell in the Graveyard": (
+        lambda g, a, b: {"action_type": "activate_spell",
+                         "card_id": _place(g, a.id, DARK_HOLE, ZoneType.GRAVEYARD).id},
+        "Activate a Spell from your hand or your field."),
+    "an effect used this turn": (_effect_used, "Tribe-Infecting Virus's effect was used this turn."),
+    "a face-down monster's effect": (
+        lambda g, a, b: {"action_type": "activate_monster_effect", "card_id": _place(
+            g, a.id, TRIBE_INFECTING_VIRUS, ZoneType.MONSTER_ZONE, position="face_down_def").id},
+        "Tribe-Infecting Virus is not a face-up monster you control."),
+    "an attack on the first turn": (_attack_on_turn_1, "No attacks on the first turn."),
+}
+
+
+@pytest.mark.parametrize("case", list(REFUSALS))
+def test_each_refused_move_names_its_reason_and_does_nothing(case):
+    setup, reason = REFUSALS[case]
+    g, a, b = _game()
+    action = setup(g, a, b)
+    assert g.turn_manager._execute_action(a.id, action) == []
+    assert g.turn_manager.last_refusal == reason
+
+
+def test_each_refused_attack_names_its_reason():
+    g, a, b = _game()
+    cm = g.turn_manager.combat_manager
+    mine = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    gone = _place(g, a.id, LUSTER_DRAGON, ZoneType.GRAVEYARD)
+    assert cm.declaration_refusal(a.id, mine.id, None, b.id) == "Attack directly only when they have no monsters."
+    assert cm.declaration_refusal(a.id, theirs.id, mine.id, b.id) == "Attack with a monster you control."
+    assert cm.declaration_refusal(a.id, mine.id, mine.id, b.id) == "Attack a monster your opponent controls."
+    assert cm.can_attack(gone.id) == (False, "Luster Dragon is not on the field.")
+    g.turn_manager.ygo_turn_state.attacks_declared[mine.id] = 1
+    assert cm.declaration_refusal(a.id, mine.id, theirs.id, b.id) == "Luster Dragon already attacked this turn."
