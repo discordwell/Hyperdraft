@@ -242,6 +242,8 @@ class FinanceModeAdapter(ModeAdapter):
         - ``finance_hand``: the viewer's hand cards' prices and refusals;
         - ``finance_attackers``: at the viewer's Trading Session decision,
           each of their Traders and why it cannot attack (None if it can);
+        - ``finance_blockers``: while the viewer is asked to block, each of
+          their Traders and why it cannot block (None if it can);
         - ``finance_abilities``: the activated abilities of the viewer's
           permanents;
         - ``finance_end``: once the game is over, the winner and the cause.
@@ -297,6 +299,8 @@ class FinanceModeAdapter(ModeAdapter):
             mode_state["finance_hand"] = _hand(session, tm, seat, waiting)
             if waiting is None and tm.fin_turn_state.phase.name == "TRADING_SESSION":
                 mode_state["finance_attackers"] = _attackers(session, tm, seat)
+            if tm.fin_turn_state.awaiting_blocks_from == seat:
+                mode_state["finance_blockers"] = _blockers(session, tm, seat)
             mode_state["finance_abilities"] = _abilities(session, seat)
         if session.is_finished:
             mode_state["finance_end"] = _end(session)
@@ -682,6 +686,21 @@ def _attackers(session: "GameSession", tm: Any, viewer: str) -> dict[str, Option
     legal = set(tm.finance_combat_manager.get_legal_attackers(viewer))
     return {
         obj.id: None if obj.id in legal else tm._trader_refusal(obj.id, viewer, attacking=True)
+        for obj in session.game.get_battlefield()
+        if obj.controller == viewer and CardType.FIN_TRADER in obj.characteristics.types
+    }
+
+
+def _blockers(session: "GameSession", tm: Any, viewer: str) -> dict[str, Optional[str]]:
+    """Each of ``viewer``'s Traders on the battlefield while they are asked to
+    block: None when it can block, else the engine's reason."""
+    from src.engine.types import CardType
+
+    turn_state = tm.fin_turn_state
+    attackers = tm.attacking_now(turn_state.attackers_declared)
+    legal = set(tm.finance_combat_manager.get_legal_blockers(viewer, attackers))
+    return {
+        obj.id: None if obj.id in legal else tm._trader_refusal(obj.id, viewer, attacking=False)
         for obj in session.game.get_battlefield()
         if obj.controller == viewer and CardType.FIN_TRADER in obj.characteristics.types
     }

@@ -11,6 +11,8 @@
   and the engine's reason it cannot be played now (None when it can);
 - ``finance_attackers``: at the viewer's Trading Session decision, each of
   their Traders and why it cannot attack;
+- ``finance_blockers``: while the viewer is asked to block, each of their
+  Traders and why it cannot block;
 - ``finance_abilities``: the activated abilities of the viewer's permanents;
 - ``finance_end``: once the game is over, the winner and the cause.
 
@@ -411,6 +413,32 @@ def test_a_trader_that_entered_this_turn_says_so_and_cannot_be_offered_to_attack
         assert await _act(session, human, "FIN_DECLARE_ATTACKERS", attackers=[{"attacker_id": cards["new"].id}]) == (
             False, "New Desk entered this turn")
         assert "finance_attackers" not in _mode_state(session, bot)
+
+    _play(setup, body)
+
+
+def test_at_the_block_prompt_each_of_the_defenders_traders_says_whether_it_can_block():
+    cards: dict = {}
+
+    def setup(session, human, bot):
+        cards["raider"] = _put(session, bot, _card("Raider", CardType.FIN_TRADER, "{2}", 3, 5))
+        cards["wall"] = _put(session, human, _card("Wall", CardType.FIN_TRADER, "{2}", 1, 5))
+        cards["spent"] = _put(session, human, _card("Spent Desk", CardType.FIN_TRADER, "{2}", 1, 5))
+        session.game.turn_manager.set_ai_handler(bot, Scripted(attack=[cards["raider"].id]))
+
+    async def body(session, human, bot, loop_task):
+        assert (await _act_when_asked(session, human, loop_task, "FIN_END_TURN"))[0]
+        assert (await _act_when_asked(session, human, loop_task, "FIN_END_TURN"))[0]
+        await _until(loop_task, lambda: _asked(session, human) and session.game.get_active_player() == bot,
+                     "the human was asked to block")
+        cards["spent"].state.tapped = True
+        assert _mode_state(session, human)["finance_blockers"] == {
+            cards["wall"].id: None, cards["spent"].id: "Spent Desk is tapped",
+        }
+        assert "finance_blockers" not in _mode_state(session, bot)
+        assert await _act(session, human, "FIN_DECLARE_BLOCKERS",
+                          blockers=[{"attacker_id": cards["raider"].id, "blocker_id": cards["spent"].id}]) == (
+            False, "Spent Desk is tapped")
 
     _play(setup, body)
 
