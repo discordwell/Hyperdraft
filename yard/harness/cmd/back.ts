@@ -241,10 +241,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     repo = null;
   }
   try {
+    const o = { dir, repo, to, keep: list(values.keep), notes: list(values.note), stands: values.stands ?? [], why: values.why?.trim() || null, now: now.toISOString() };
     // A playable game stays playable (LN386): before a send-back reworks the client, the build as it stands is kept as a
-    // play copy when the run keeps none (builder B's `keepPlayable`).
-    if (!(values.dry ?? false) && repo !== null) for (const l of await keepPlayable({ repo, game, now: now.toISOString() }, dir, `the owner sent the game back to ${to.join(", ")}`)) console.log(l);
-    const out = back({ dir, repo, to, keep: list(values.keep), notes: list(values.note), stands: values.stands ?? [], why: values.why?.trim() || null, now: now.toISOString(), dry: values.dry ?? false });
+    // play copy when the run keeps none. Words already sent back send nothing, and keep nothing.
+    if (!(values.dry ?? false) && repo !== null && back({ ...o, dry: true }).done !== "already") for (const l of await keepPlayable({ repo, game, now: o.now }, dir, `the owner sent the game back to ${to.join(", ")}`)) console.log(l);
+    const out = back({ ...o, dry: values.dry ?? false });
     if (values.json) console.log(JSON.stringify(out));
     else for (const l of out.lines) console.log(l);
     return 0;

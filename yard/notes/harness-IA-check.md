@@ -74,6 +74,21 @@ Rows LN384, LN385, LN386 (brief 5.47). Builder A: `harness-IA-a.md`; builder B: 
 
 ## The live runs (claim 6)
 
-Filled from the scratch runs: see the section of the same name in `harness-IA.md`.
+On scratch copies of the four run folders on the second machine (the trunk at fefa12514; lab and jobs left out), with
+no lanes (`--repo` a folder outside every repository, so no lane is parked or started), and the gate read again by the
+runner's own `afterGate` on each stage's last verdict file (a scratch tool outside every checkout). The details are in
+`harness-IA.md`, "The live runs". In short:
+
+- only-skating: the commands file's two withdraw lines do what its comment says: T3 back to round 2 (done), T4 to
+  round 1 (done), T5 to round 3 at its gate with wf_ce63b729-e72, T7 to round 1 running with wf_5064ef57-6f1 (its own
+  again), T3 round 3 set aside; run again, "Already withdrawn". Read again under the new rules, T5's ask is carried
+  (late note at A1, the first ask on stop 1's page), its soft lock holds and opens fix round 4, and players.wins-through
+  and content.counts-explained are carried at once (A3, A6). Next: T5 round 4 launches; T7 round 1 is awaited.
+- beast, last-train, delve: no runner step back to withdraw (`yard withdraw` refuses, saying so). beast's T7 round 10
+  and last-train's T5 round 2 are past their first reading and, read on their last verdicts, pass with what does not
+  hold carried; last-train's T7 and delve's A3 have no verdict yet and get one round at their first reading.
+- The commands file, mended: its second `pnpm yard play --game beast` line would have started a second server on the
+  port the register line's server holds (it is a comment now, saying to stop the first); the only-skating comment now
+  says what round 3's verdict holds (a soft lock) and what is carried at once.
 
 ## What ran

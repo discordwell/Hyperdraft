@@ -161,7 +161,8 @@ describe("the probes beside the slice, a band and a gate check failing at the fi
       const status = readFileSync(join(run.dir, "STATUS.md"), "utf8");
       expect(status).toContain("## Measured gates");
       expect(status).toContain("## Carried, open: what a stage passed with, and the step backs the runner did not take");
-      expect(status).toMatch(/T5 carried content\.dud-census \(band, round 3\) to A6 as late note/);
+      // Carried at the fix round's gate (round 2), where the gate check still held the probes in rounds (LN385).
+      expect(status).toMatch(/T5 carried content\.dud-census \(band, round 2\) to A6 as late note/);
       // The stop page's open list reads the row's listed bands (stop/read.ts), each saying where it was carried.
       expect(t5.listed.bands).toEqual([expect.stringMatching(/^content\.dud-census: .*carried to A6$/)]);
       // The probes' rounds never sent the slice round.
