@@ -1275,3 +1275,5 @@
 {"at":"2026-12-15T00:21:40.690Z","key":"ready|T7|r10|p0","event":"ready","stage":"T7","round":10,"part":0,"work":"build","role":"following"}
 {"at":"2026-12-15T00:21:40.690Z","key":"note|LN383","event":"note","row":"LN383","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-15T00:21:40.690Z","key":"carried|T7|r10","event":"carried","stage":"T7","round":10,"patch":"results/T7/r10/carried.patch","kept":"yard/beast/T7-carried-r10","commits":["dc11ed96e checkpoint(beast T7): T7 r8 records"],"note":"LN383"}
+{"at":"2026-12-15T00:23:58.642Z","key":"started|T5|r9|p0|wf_8150ab69-7ec","event":"started","stage":"T5","round":9,"part":0,"work":"look-fix","run":"wf_8150ab69-7ec"}
+{"at":"2026-12-15T00:23:58.642Z","key":"started|T7|r10|p0|wf_6e148294-f21","event":"started","stage":"T7","round":10,"part":0,"work":"build","run":"wf_6e148294-f21"}
