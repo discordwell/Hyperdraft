@@ -230,3 +230,137 @@ HS-7's check took 213 s of wall time and passed, where its old bound was 30 s.
   `assert_fork_is_cheap`'s two clauses it fails only the first.
 - No plant that crosses a bound ran while the box gave the thread an idle sibling (speed about 2.7 at 4 GHz, 11
   at 900 MHz). Unplanted readings in those states match the others.
+
+## FIN-7
+
+Written 2026-12-15 by the seat that landed the coordinator's D3 (FIN-7), D4 (CATS-7) and D5 (the docs), on
+`hd-w5-all`. Scratch files are under `<scratch>/hd/w5/_land/merge/`, with the notes in `merge.notes.md`.
+
+**What is true now.** FIN-7 (`b54940fd2`) is merged (`f67054566`): it shares no file with the branch, so the merge
+had no conflict. FIN-8's breaks for FIN-7 are closed on the merged head (`32b1d9aa6`). Each has a regression test,
+red at `f67054566` (`fin8_breaks_red.txt`: 3 failed) and green after (`fin8_breaks_green.txt`: 3 passed).
+
+| FIN-8's break | The fix | The test, and how it failed at the merge |
+|---|---|---|
+| A combat kill writes no "went bankrupt" line | `finance_combat._check_bankruptcy`, which set `has_lost` with no event, is deleted. The turn's game-over check runs right after combat damage and writes `PLAYER_LOSES` (bankruptcy) | `tests/test_finance_log_lines.py::test_a_bankruptcy_by_combat_ends_the_log_with_who_went_bankrupt`: the log ended `['Raider attacks.', 'Raider hit Human.']` |
+| Monopoly Position's alternate win does not end the game | `PLAYER_WINS` gets a pipeline handler (`pipeline/handlers/misc.py`): a winner still in the game wins, and every other player loses | `::test_monopoly_position_at_20_portfolio_value_wins_the_game`, which replaces `test_a_win_that_did_not_end_the_game_writes_no_line` (that test held the broken state): `is_game_over()` was False |
+| A bot's pending choice is never answered | `FinanceTurnManager._answer_bot_choice` answers a pending choice of a seat in `ai_players` in `_advance` and emits what the answer does. Dark Inventory Position names the bot's pick, the first Dark Pool Order in its Book, as the search event's `heuristic_pick`; `library_search.py`'s handler passes it to the choice, and no other card sets it | `tests/test_finance_person_choices.py::test_a_bots_library_search_is_answered_at_once`: the `library_search` choice stayed pending; with only the answer added, the Order stayed in the library |
+| `action_log_handler` has no setter | Deleted, with its seven calls | (no behavior) |
+
+The `PLAYER_WINS` handler reaches past Finance: four custom-set cards emit it (Eternal Dragon's Wish, Rabbit
+Escape, Ponyo and Shuna), and their games now end there, as the cards print. Their test files pass. The old
+Clankers engine sends `player_id`, not `player`, so the handler does nothing for it. Two of FIN-8's items stay as
+PLAN places them: a refused response ends the person's window (§4.13, this wave), and a person's activation has no
+engine event (FIN-9).
+
+**The fork.** `tests/ai/finance/test_fork.py` reads through `tests/time_bounds.py` (`6339a2bc1`). Its
+`test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8` asserts the 15 ms clause, and
+`test_the_fork_is_cheap_at_turn_8` asserts `assert_fork_is_cheap` under the strict mark
+`tests/time_bounds.py::DEEP_COPY_CLAUSE_WAIVED`. Depths' gate test gets the same mark, so DEP-8 is held to the same
+two tests as FIN-7. PLAN §4.13 records the waiver, and §4.6 adds CORE-4 (W6), the unit that removes it. Turn-8
+readings, as fork CPU ms on the reference machine and fork per deep copy:
+
+| Where | Finance | Depths | Runs |
+|---|---|---|---|
+| This Mac, load 19-20 (`mac_forks.txt`) | 6.61-6.71 ms, 1.21-1.27 | 4.54-4.74 ms, 1.18-1.24 | 3 each |
+| Suite box, alone, load 1-2 (`box/forks20_alone.txt`) | 6.18-6.45 ms, 1.29-1.33 | 4.28-4.57 ms, 1.24-1.28 | 20 each |
+| Suite box, beside the whole suite, load 2-4 (`box/forks20_insuite.txt`) | 6.34-6.58 ms, 1.26-1.38 | 4.36-4.62 ms, 1.26-1.33 | 20 each |
+
+Every run passed the 15 ms test and failed the gate as expected. On the box a Finance fork's own CPU time is
+15.2-15.9 ms, over 15, so the old reading would have failed there. The waiver's strict mark turns into a failure
+only when a fork reads no slower than a deep copy, which no run came near: the lowest ratio was 1.18.
+
+**Recordings** (`6cd7c63f7`). I recorded and walked scratch copies of `3de07bb37` (before FIN-7), `f67054566` (FIN-7
+merged) and `6339a2bc1`, and diffed them path by path (`rec/`, `jdiff.py`):
+
+- Before FIN-7 equals the committed fixtures exactly. FIN-7 alone leaves the recording as it was, as its report says.
+- FIN-7 changes corpus seed 0 from state 208 on: the person is asked "Pay 2 Liquidity, or Momentum Ignition is
+  countered", which the engine used to pay for them (PLAN §4.12 item 75), so the walk has one more answer state.
+- The combat kill's line changes the recording's six end snapshots (190-195) and the corpus's last state: the log
+  ends "Human went bankrupt." and "AI Opponent went bankrupt.", so its 50-line window moves by one.
+- Corpus seed 12 is unchanged. `tests/server/test_client_state_snapshots.py` and `tests/play/test_walk_finance.py`:
+  `39 passed`.
+
+**Slow.** FIN-7's `test_legal_actions_and_apply_agree_over_66_random_games` carries `slow`, so `ci_quick.sh` leaves it
+out and the whole suite runs it.
+
+## CATS-7
+
+**The bar's reading.** PLAN §1.10 now says that a criterion whose margin is under 0.05 is read on a pooled run of at
+least 1,000 pairs over run seeds fixed before the run and never tuned on (`4171e29d5`). CATS-7 tuned on run seeds
+101-110. Its held-out runs are run seed 1 (its proof seed, played once with the design that merged) and 111-130
+(round 3). Together they make 1,200 pairs, so no pair was missing and none was played here. Pooled with
+`r2/probes/paired.py`, CATS-7's paired bootstrap over pairs (`cats7/paired_untuned.out`, `cats7/untuned_share.out`):
+
+| Seeds | Pairs | Hard against random-legal | The hidden-card search | The search minus Hard |
+|---|---:|---|---|---|
+| 1 and 111-130 | 1,200 | 0.9556 [0.9473, 0.9633] | 0.9694 [0.9627, 0.9762] | +0.0138 [+0.0044, +0.0231] |
+| 111-130 | 1,000 | 0.9577 | 0.9680 | +0.0103 [-0.0003, +0.0208] |
+| 1 (the proof seed alone) | 200 | 0.945 | 0.976 | +0.031 |
+
+Criterion 3a is met under that reading: Hard's share is at least 0.95, and it is within 0.02 of the search. The bar's
+numbers did not change. PLAN §5 and §4.13 record it. The gap's own interval reaches 0.0231. Hard replays the
+held-out games at the merged head: run seed 111, 50 pairs, gives the same 100 games in seed, outcome and digest as
+CATS-7's round-3 file (`cats7/repro/`).
+
+**The merge** (`6b75d8c6e`) had no conflict: CATS-7 shares no file with the branch.
+
+**Recordings** (`bf44cbf2f`). Only CATS-7's `cats_core.py` and `cats_adapter.py` changed the source since the Cats
+recording last passed (`4171e29d5`). The new recording equals the fixture in snapshots 0-9, and differs in 730 paths
+over snapshots 10-27, the same count as CATS-7's base-to-head comparison. At snapshot 10 the person's last card wins,
+and the log reads "Human drew 5 to refill." before "Human drew 1 (Duchess Velvet).". The game goes on from that
+hand. The corpus walks change the same way: seed 0 gains "Walker drew 5 to refill." at state 9. In seed 1 the
+person's hand refills at state 5 (2 cards to 7), and the person now wins. So no seed held the bot's win, and
+`test_the_corpus_seeds_hold_every_frame_the_vitest_reads` failed, as CATS-8 foresaw. Walks of seeds 0 to 15
+(`catsseeds/`) show that seed 3 holds the bot's win and that seeds 0 and 3 together hold all seven frames, so
+`CORPUS_SEEDS` and the corpus vitest read (0, 3). The Cats tests give `520 passed`, the frames test passes, and
+`cats.test.tsx` gives `36 passed`.
+
+**Time.** CATS-7 has no time-bound test. Its 50 ms p95 (criterion 5) is the ladder's per-decision wall meter
+(`bench`), read in its proof runs on this Mac, so it does not go through `tests/time_bounds.py`.
+
+## The docs
+
+80 paths under `docs/`, in 50 files, named this machine's scratch folder, with the account in it: 76 in 47 files
+under `docs/draft-door` and 4 in 3 files under `docs/yard`. Each now reads `<scratch>/...`. Three wave-1 reports named four worktree
+paths under the home folder, and each now reads `<worktrees>/...`. The closing's line in `reports/INTEGRATION.md`
+quoted the folder in its command, and it is reworded (`3476f3212`). `tests/test_doc_paths.py` fails on any
+scratch path (under the system's temporary folder) or home-folder path in a tracked file under `docs/draft-door`,
+and names the file and the line. It
+failed before the change (`1 failed`) and passes after it (`1 passed`). It is a shared test (`tests/conftest.py`).
+
+Not changed, and outside the test's folder: the old paths remain in the branch's history, since only a rewrite of
+published history removes them. At `3476f3212`, 152 tracked files under `docs/yard` and 1,720 outside `docs/` (1,359 under
+`art-runs`, 350 under `yard/`) name the home folder with the account in it.
+
+## The whole suite and the client at `3476f3212`
+
+`SUITE_TOOLS=<scratch>/hd/base5 <scratch>/hd/remote_suite.sh <checkout> <scratch>/hd/w5/_land merge` at
+`3476f3212`, the last commit that changes a test or the source: `249 failed, 19894 passed, 223 skipped, 156 xfailed,
+50 warnings in 2649.58s (0:44:09)`, the box at load 2-4. The base gives `249 failed, 16693 passed, 216 skipped, 158
+xfailed`. The 17 direct-run files exit as at the base (`diff base_direct.txt merge_direct.txt` prints nothing).
+
+`suite_diff.py` against the base: `17316 base ids, 20522 after, 3856 differences`, and no failure the base lacks.
+Against this landing's time-bounds run (`bounds`, at `f99a3f5d2`): 96 differences (`merge_vs_bounds.txt`), each named:
+
+- 91 NEW, passed. FIN-7's 46: `tests/ai/finance/` `test_fork` 5, `test_registry` 5 and `test_replay` 2;
+  `tests/test_finance_actions.py` 7, with the slow 66-game property test (976 s here); `test_finance_activation` 8;
+  `test_finance_leverage_counters` 8; `test_finance_person_choices` 11. CATS-7's 40: `tests/ai/cats/` `test_hard` 7,
+  `test_legacy` 1, `test_puzzles` 23 and `test_registry` 2; `tests/test_cats_core.py` 7, its renamed refill test
+  among them. This landing's 5: the three regression tests of FIN-8's breaks, `tests/test_doc_paths.py` and
+  `test_walk_cats.py::test_the_committed_corpus_is_a_fresh_walk[3]`.
+- 2 NEW, skipped: the two strict expected failures under `DEEP_COPY_CLAUSE_WAIVED`, Finance's (FIN-7's test, under
+  its own name) and Depths' (new here). junit writes an expected failure as `skipped`; pytest's xfail count goes
+  from the bounds run's 154 to 156.
+- 3 MISSING: `test_cats_core::test_an_empty_hand_refills_to_5_while_the_other_hand_keeps_its_cards`, which CATS-7
+  renamed; `test_walk_cats::test_the_committed_corpus_is_a_fresh_walk[1]`, now `[3]`; and
+  `test_finance_log_lines::test_a_win_that_did_not_end_the_game_writes_no_line`, replaced by the Monopoly Position
+  test.
+
+Every time-bound test passed in the run, as did the Finance and Cats recordings and corpora.
+
+**The client**, from `frontend/` at `3476f3212`, with a scratch `cacheDir` and `--outDir` (configs that import the
+real ones, as `ci_quick.sh` writes them): `npx tsc --noEmit` exit 0, no output; `npx vitest run --minWorkers=1
+--maxWorkers=2`: `Test Files 76 passed (76)`, `Tests 756 passed (756)`; `tsc && vite build`: exit 0, `built in
+8.17s`. The three tests more than the closing's 753 are the Cats corpus vitest's word-gate tests, one per corpus
+state: seeds 0 and 3 hold 28 states, where seeds 0 and 1 held 25.
