@@ -1,12 +1,12 @@
 /**
- * SCPGameView with the real useSCPGame hook: refusals, gated verbs, Contain at
- * threshold, the ending, the no-match screens and `?` on /scp.
+ * SCPGameView with the real useSCPGame hook: controls from the server's offers, placement, Activate,
+ * the rez and discard prompts, the newest state, the socket's refusal, hover and right-click, the log,
+ * the ending, the read-only board, the no-match screens and `?` on /scp.
  *
- * The socket is mocked as connected and silent, so the board renders from the
- * store's `scp` payload; the match API is mocked so actions and the route
- * bootstrap can answer or refuse.
+ * The socket is mocked as connected and silent, so the board renders from the store's `scp` payload;
+ * the match API is mocked so actions, the route bootstrap and Rematch can answer or refuse.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../types';
@@ -16,54 +16,79 @@ vi.mock('../hooks/useSocket', () => ({ useSocket: () => ({ isConnected: true }) 
 const api = vi.hoisted(() => ({
   getState: vi.fn(),
   submitAction: vi.fn(),
+  create: vi.fn(),
+  start: vi.fn(),
 }));
 
 vi.mock('../services/api', () => ({ matchAPI: api }));
 
 import { SCPGameView } from './SCPGameView';
+import { SCPBoard } from '../components/game/SCPBoard';
 import { RulesSheet } from '../components/lab/RulesSheet';
 import { useGameStore } from '../stores/gameStore';
 
 type Raw = Record<string, unknown>;
 
 const TARGETS = { containment: 6, liberation: 7, breach: 24 };
+const DIRECTOR_TEXT = '1 action, 1 Funding: draw a card.';
 
-function handCard(id: string, name: string, extra: Raw = {}): Raw {
-  return { id, name, hidden: false, kind: 'SCP_ANOMALY', text: '', cost: 0, threshold: 4, value: 2, trap: false, ...extra };
+function offer(id: string, label: string, request: Raw, disabledReason: string | null = null): Raw {
+  return { id, kind: id.split(':')[0], label, disabled_reason: disabledReason, request };
 }
 
-function cell(advancement: number, threshold?: number): Raw {
-  return {
-    id: 1,
-    anomaly: {
-      id: 'a1', advancement, name: 'SCP-0863 Anomalous Specimen', hidden: false,
-      ...(threshold === undefined ? {} : { threshold }),
-    },
-    layers: [],
-  };
+const plays = (card: string, short: string, places: string[]) =>
+  places.map((place) => {
+    const [kind, name] = place.split('/');
+    const where = kind === 'new' ? 'new cell' : kind === 'cell' ? `cell ${name}` : name === 'hq' ? 'HQ' : name[0].toUpperCase() + name.slice(1);
+    return offer(`play:${card}:${place}`, `${short} to ${where}`,
+      { action_type: 'SCP_PLAY', card_id: card, scp_target: place.split('/') });
+  });
+
+/** The offers of alice's turn: Gain, Draw, each play with its places, Advance and Contain, Activate, End turn. */
+function turnOffers(over: { directorReason?: string | null; gainReason?: string | null } = {}): Raw[] {
+  return [
+    offer('gain', 'Gain 2 Funding', { action_type: 'SCP_GAIN' }, over.gainReason ?? null),
+    offer('draw', 'Draw a card', { action_type: 'SCP_DRAW' }),
+    ...plays('h1', 'Blast Door', ['new', 'cell/1', 'cell/2', 'central/hq', 'central/research', 'central/archives']),
+    ...plays('h2', 'SCP-169', ['new', 'cell/2']),
+    offer('play:h3', 'Play Emergency Lockdown', { action_type: 'SCP_PLAY', card_id: 'h3' }),
+    offer('advance:a1', 'Advance cell 1', { action_type: 'SCP_ADVANCE', anomaly_id: 'a1' }),
+    offer('contain:a1', 'Contain cell 1', { action_type: 'SCP_CONTAIN', anomaly_id: 'a1' }),
+    offer('activate:s1', 'Activate Site Director', { action_type: 'SCP_ACTIVATE', card_id: 's1' }, over.directorReason ?? null),
+    offer('end_turn', 'End turn', { action_type: 'SCP_END_TURN' }),
+  ];
 }
 
 function seat(faction: 'foundation' | 'insurgency', extra: Raw = {}): Raw {
   return {
     faction, credits: 5, ap: 4, containment_points: 0, liberation_points: 0, total_breach: 0, exposed: 0,
     cells: [], centrals: { hq: [], research: [], archives: [] }, rig: [], assets: [],
-    hand: null, hand_count: 5, deck_count: 30, discard_count: 0, identity: null, ...extra,
+    hand: null, hand_count: 5, hand_limit: 5, deck_count: 30, discard_count: 0, identity: null, contained: [], ...extra,
   };
 }
+
+const door = { id: 'l1', name: 'Blast Door', rezzed: false, hidden: false, ltype: 'barrier', strength: 4, rez: 4, text: 'End the run.' };
 
 /** The server's `scp` payload for the human Foundation (alice) against the bot. */
 function scp(over: { me?: Raw; top?: Raw } = {}): Raw {
   return {
     foundation_id: 'alice', insurgency_id: 'bot', viewer_faction: 'foundation', active_player: 'alice',
     your_turn: true, game_over: false, winner: null, win_reason: null,
-    targets: TARGETS, foundation_reachable: 20,
+    targets: TARGETS, foundation_reachable: 20, run: null, legal: turnOffers(),
     me: seat('foundation', {
       identity: 'Site-19 Command',
+      hand_limit: 6,
       hand: [
-        handCard('h1', 'Blast Door', { kind: 'SCP_LAYER', ltype: 'barrier', strength: 4, rez: 4 }),
-        handCard('h2', 'SCP-169 Containment Leviathan', { cost: 2, threshold: 5, value: 3 }),
+        { id: 'h1', name: 'Blast Door', hidden: false, kind: 'SCP_LAYER', text: 'End the run.', cost: 0, ltype: 'barrier', strength: 4, rez: 4 },
+        { id: 'h2', name: 'SCP-169 Containment Leviathan', hidden: false, kind: 'SCP_ANOMALY', text: 'Keter 5/3.', cost: 2, threshold: 5, value: 3, trap: false },
+        { id: 'h3', name: 'Emergency Lockdown', hidden: false, kind: 'SCP_OPERATION', text: 'Gain 3 Funding.', cost: 1 },
       ],
-      cells: [cell(4, 4)],
+      hand_count: 3,
+      cells: [
+        { id: 1, anomaly: { id: 'a1', advancement: 4, name: 'SCP-0863 Anomalous Specimen', hidden: false, threshold: 4, value: 2, trap: false, text: 'Euclid 4/2.' }, layers: [door] },
+        { id: 2, anomaly: null, layers: [{ ...door, id: 'l2' }] },
+      ],
+      assets: [{ id: 's1', name: 'Site Director', hidden: false, kind: 'SCP_ASSET', text: DIRECTOR_TEXT, cost: 2 }],
       ...over.me,
     }),
     opponent: seat('insurgency', { identity: 'Black Queen Cell' }),
@@ -71,8 +96,12 @@ function scp(over: { me?: Raw; top?: Raw } = {}): Raw {
   };
 }
 
-function gameState(payload: Raw | null, gameMode = 'scp'): GameState {
-  return { match_id: 'm1', game_mode: gameMode, players: {}, scp: payload } as unknown as GameState;
+function gameState(payload: Raw | null, gameMode = 'scp', extra: Raw = {}): GameState {
+  return {
+    match_id: 'm1', game_mode: gameMode, scp: payload,
+    players: { alice: { id: 'alice', name: 'Alice' }, bot: { id: 'bot', name: 'AI Opponent' } },
+    ...extra,
+  } as unknown as GameState;
 }
 
 function Where() {
@@ -108,16 +137,17 @@ function installLocalStorage() {
   Object.defineProperty(window, 'localStorage', { value: storage, configurable: true, writable: true });
 }
 
-function liveMatch(payload: Raw) {
-  useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: gameState(payload) });
+function liveMatch(payload: Raw, extra: Raw = {}) {
+  useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: gameState(payload, 'scp', extra) });
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const reasonOf = (el: HTMLElement) => el.closest('[title]')?.getAttribute('title') ?? null;
+const sent = () => api.submitAction.mock.calls.map(([, request]) => request);
 
 beforeEach(() => {
   installLocalStorage();
   useGameStore.setState({ matchId: null, playerId: null, gameState: null });
+  useGameStore.getState().setError(null);
 });
 
 afterEach(() => {
@@ -138,10 +168,11 @@ describe('SCPGameView refusals and moves in flight', () => {
     fireEvent.click(button('Draw'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Not your turn to act');
 
-    fireEvent.click(button(/^Gain/));
-    expect(await screen.findByText('⌑ 7')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(button('Gain'));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(api.submitAction).toHaveBeenCalledTimes(2);
+    expect(sent()).toEqual([
+      { action_type: 'SCP_DRAW', player_id: 'alice' }, { action_type: 'SCP_GAIN', player_id: 'alice' }]);
   });
 
   it('sends one request for clicks made before the first response', async () => {
@@ -150,82 +181,246 @@ describe('SCPGameView refusals and moves in flight', () => {
     api.submitAction.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     renderAt('/game/m1/scp');
 
-    fireEvent.click(button(/^Gain/));
-    fireEvent.click(button(/^Gain/));
-    fireEvent.click(button(/End Turn/));
+    fireEvent.click(button('Gain'));
+    fireEvent.click(button('Gain'));
+    fireEvent.click(button('End turn'));
     expect(api.submitAction).toHaveBeenCalledTimes(1);
 
     answer({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
-    await waitFor(() => expect(button(/^Gain/)).toBeEnabled());
+    await waitFor(() => expect(button('Gain')).toBeEnabled());
+  });
+
+  it('shows a disabled offer with the server reason on hover, and draws no control it does not offer', () => {
+    liveMatch(scp({ top: { legal: turnOffers({ gainReason: 'No actions left' }).filter((o) => o.id !== 'draw') } }));
+    renderAt('/game/m1/scp');
+    expect(button('Gain')).toBeDisabled();
+    fireEvent.mouseEnter(button('Gain').parentElement!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('No actions left');
+    expect(screen.queryByRole('button', { name: 'Draw' })).toBeNull();
   });
 });
 
-describe('SCPGameView gated verbs', () => {
-  it('disables Gain, Draw, Play, advance and contain at 0 actions, with "No actions left"', () => {
-    liveMatch(scp({ me: { ap: 0 } }));
-    renderAt('/game/m1/scp');
-    fireEvent.click(button(/Blast Door/));
+describe('SCPGameView placement', () => {
+  const placeButtons = () => screen.queryAllByRole('button', { name: / to (new cell|cell \d|HQ|Research|Archives)$/ });
 
-    for (const name of [/^Gain/, 'Draw', /^Play/, 'advance', 'contain']) {
-      expect(button(name)).toBeDisabled();
-      expect(reasonOf(button(name))).toBe('No actions left');
-    }
+  it('lights a new cell and the empty walled cell for an anomaly, and nothing else', () => {
+    liveMatch(scp());
+    renderAt('/game/m1/scp');
+    expect(placeButtons()).toEqual([]);
+
+    fireEvent.click(button('SCP-169 Containment Leviathan'));
+    expect(placeButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['SCP-169 to cell 2', 'SCP-169 to new cell']);
+    expect(within(screen.getByRole('region', { name: 'Cell 2' })).getByRole('button', { name: 'SCP-169 to cell 2' })).toBeEnabled();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(placeButtons()).toEqual([]);
   });
 
-  it('disables Play and advance with "Insufficient credits" when Funding is short', () => {
-    liveMatch(scp({ me: { credits: 0, cells: [cell(1, 4)] } }));
+  it('lights every cell and the three centrals for a layer, and HQ sends its offer', async () => {
+    liveMatch(scp());
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
     renderAt('/game/m1/scp');
 
-    fireEvent.click(button(/Blast Door/));
-    expect(button(/^Play/)).toBeEnabled();
-
-    fireEvent.click(button(/Containment Leviathan/));
-    expect(button(/^Play/)).toBeDisabled();
-    expect(reasonOf(button(/^Play/))).toBe('Insufficient credits');
-    expect(button('advance')).toBeDisabled();
-    expect(reasonOf(button('advance'))).toBe('Insufficient credits');
+    fireEvent.click(button('Blast Door'));
+    expect(placeButtons()).toHaveLength(6);
+    fireEvent.click(within(screen.getByRole('region', { name: 'HQ' })).getByRole('button', { name: 'Blast Door to HQ' }));
+    expect(sent()).toEqual([{ action_type: 'SCP_PLAY', card_id: 'h1', scp_target: ['central', 'hq'], player_id: 'alice' }]);
+    await waitFor(() => expect(placeButtons()).toEqual([]));
   });
 
-  it('offers contain only once heat reaches the threshold, and reads heat as 3/4', () => {
-    liveMatch(scp({ me: { cells: [cell(3, 4)] } }));
+  it('plays an operation from the Play control, and a second click on the card clears it', () => {
+    liveMatch(scp());
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
     renderAt('/game/m1/scp');
-    expect(screen.getByText('heat 3/4')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'contain' })).toBeNull();
+    fireEvent.click(button('Emergency Lockdown'));
+    expect(placeButtons()).toEqual([]);
+    fireEvent.click(button('Play Emergency Lockdown'));
+    expect(sent()).toEqual([{ action_type: 'SCP_PLAY', card_id: 'h3', player_id: 'alice' }]);
 
-    act(() => liveMatch(scp({ me: { cells: [cell(4, 4)] } })));
-    expect(screen.getByText('heat 4/4')).toBeInTheDocument();
-    expect(button('contain')).toBeEnabled();
+    fireEvent.click(button('Emergency Lockdown'));
+    fireEvent.click(button('Emergency Lockdown'));
+    expect(screen.queryByRole('button', { name: 'Play Emergency Lockdown' })).toBeNull();
   });
 
-  it('offers no contain for an anomaly whose threshold it was not sent', () => {
-    liveMatch(scp({ me: { cells: [cell(5)] } }));
+  it('says why on hover when a card is offered only disabled', () => {
+    const legal = turnOffers().map((o) => (String(o.id).startsWith('play:h2') ? { ...o, disabled_reason: 'Insufficient credits' } : o));
+    liveMatch(scp({ top: { legal } }));
     renderAt('/game/m1/scp');
-    expect(screen.getByText('heat 5')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'contain' })).toBeNull();
+    const leviathan = button('SCP-169 Containment Leviathan');
+    expect(leviathan).toBeDisabled();
+    fireEvent.mouseEnter(leviathan.parentElement!);
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Insufficient credits');
+  });
+});
+
+describe('SCPGameView Activate', () => {
+  it("sends Site Director's offer", () => {
+    liveMatch(scp());
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
+    renderAt('/game/m1/scp');
+    fireEvent.click(button('Activate Site Director'));
+    expect(sent()).toEqual([{ action_type: 'SCP_ACTIVATE', card_id: 's1', player_id: 'alice' }]);
+  });
+
+  it('shows the server reason on hover when the offer is disabled', () => {
+    liveMatch(scp({ top: { legal: turnOffers({ directorReason: 'Insufficient credits' }) } }));
+    renderAt('/game/m1/scp');
+    const activate = button('Activate Site Director');
+    expect(activate).toBeDisabled();
+    fireEvent.mouseEnter(activate.parentElement!);
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Insufficient credits');
+  });
+});
+
+describe('SCPGameView prompts', () => {
+  const rezLegal = [
+    offer('rez:l1', 'Rez Blast Door for 4', { action_type: 'SCP_ACTIVATE', ability_id: 'rez:l1' }),
+    offer('decline:l1', 'Leave Blast Door unrezzed', { action_type: 'SCP_ACTIVATE', ability_id: 'decline:l1' }),
+  ];
+
+  it("asks the rez during the bot's run, lights the layer and its cell, and Rez sends the offer", () => {
+    liveMatch(scp({ top: {
+      your_turn: false, active_player: 'bot', legal: rezLegal, run: { target: ['cell', '1'], layer: 'l1', pending: 'rez' },
+    } }));
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
+    renderAt('/game/m1/scp');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Rez Blast Door?');
+    expect(document.querySelector('[data-card="l1"]')).toHaveAttribute('data-lit');
+    expect(document.querySelector('[data-card="l2"]')).not.toHaveAttribute('data-lit');
+    expect(screen.getByRole('region', { name: 'Cell 1' })).toHaveAttribute('data-lit');
+    expect(button('Leave Blast Door unrezzed')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'End turn' })).toBeNull();
+
+    fireEvent.click(button('Rez Blast Door for 4'));
+    expect(sent()).toEqual([{ action_type: 'SCP_ACTIVATE', ability_id: 'rez:l1', player_id: 'alice' }]);
+  });
+
+  it('asks each discard by a click on a hand card, with the limit in the banner', () => {
+    const legal = ['h1', 'h2', 'h3'].map((id, k) => offer(`discard:${id}`,
+      `Discard ${['Blast Door', 'SCP-169 Containment Leviathan', 'Emergency Lockdown'][k]}`,
+      { action_type: 'SCP_ACTIVATE', ability_id: `discard:${id}` }));
+    liveMatch(scp({ top: { legal } }));
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
+    renderAt('/game/m1/scp');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Discard down to 6');
+    fireEvent.click(button('Discard SCP-169 Containment Leviathan'));
+    expect(sent()).toEqual([{ action_type: 'SCP_ACTIVATE', ability_id: 'discard:h2', player_id: 'alice' }]);
+  });
+});
+
+describe('SCPGameView regressions', () => {
+  it("keeps a state pushed while End Turn was out over End Turn's own answer", async () => {
+    // Regression (PLAN §4.10 item 12): the answer, the state before the bot's turn, overwrote the push.
+    liveMatch(scp());
+    let answer: (value: unknown) => void = () => {};
+    api.submitAction.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderAt('/game/m1/scp');
+
+    fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+    const pushed = gameState(scp({ me: { credits: 9 }, top: { your_turn: false, active_player: 'bot', legal: [] } }));
+    act(() => useGameStore.setState({ gameState: pushed }));
+    const older = gameState(scp({ top: { your_turn: false, active_player: 'bot', legal: [] } }));
+    await act(async () => answer({ success: true, message: 'Turn ended', new_state: older }));
+
+    expect(useGameStore.getState().gameState).toBe(pushed);
+  });
+
+  it('shows a refusal that came by socket, and the next move clears it', async () => {
+    // Regression (PLAN §4.9 item 13): useSocket writes ui.error, which no SCP page read.
+    liveMatch(scp());
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action accepted', new_state: gameState(scp()) });
+    renderAt('/game/m1/scp');
+    act(() => useGameStore.getState().setError('Not your turn to act'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Not your turn to act');
+
+    fireEvent.click(screen.getByRole('button', { name: /^gain/i }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(useGameStore.getState().ui.error).toBeNull();
+  });
+
+  it("shows an asset's rules text on hover and opens the Inspector on right-click", () => {
+    // Regression (PLAN §4.9 item 14): the chip was a disabled button with a native title.
+    liveMatch(scp({ top: { legal: [], your_turn: false, active_player: 'bot' } }));
+    renderAt('/game/m1/scp');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.mouseEnter(screen.getByText('Site Director'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(DIRECTOR_TEXT);
+
+    fireEvent.contextMenu(screen.getByText('Site Director'));
+    const inspector = screen.getByRole('dialog', { name: 'Site Director' });
+    expect(inspector).toHaveTextContent(DIRECTOR_TEXT);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Site Director' })).toBeNull();
+  });
+});
+
+describe('SCPGameView log', () => {
+  it("draws SCP's own icon for a line the kit has no icon for", () => {
+    const log = [{ turn: 2, text: 'Insurgency freed SCP-1190 Sealed Vault: Value 1', event_type: 'scp_free', player: 'bot', icon: 'free' }];
+    liveMatch(scp(), { game_log: log });
+    renderAt('/game/m1/scp');
+    expect(screen.getByRole('img', { name: 'Free' })).toHaveTextContent('🔓');
   });
 });
 
 describe('SCPGameView ending', () => {
   // Targets other than the engine's, so the sentence is seen to take its number from the state.
   const ending = { containment: 5, liberation: 8, breach: 20 };
+  const config = { mode: 'human_vs_bot', game_mode: 'scp', player_deck_id: 'site19' };
 
   it.each([
-    ['containment', 'alice', 'You win. The Foundation contained 5 points.'],
-    ['liberation', 'bot', 'You lose. The Insurgency freed 8 points.'],
-    ['total_breach', 'bot', 'You lose. Total Breach reached 20.'],
-    ['burnout', 'alice', 'You win. The Insurgency took damage with no cards in hand.'],
-    ['foundation_collapse', 'bot', 'You lose. The Foundation can no longer reach 5 Containment.'],
-  ])('names the winner and the cause in words for %s', (reason, winner, line) => {
-    liveMatch(scp({ top: { game_over: true, your_turn: false, winner, win_reason: reason, targets: ending } }));
+    ['containment', 'alice', 'You win', 'The Foundation contained 5 points.'],
+    ['liberation', 'bot', 'You lose', 'The Insurgency freed 8 points.'],
+    ['total_breach', 'bot', 'You lose', 'Total Breach reached 20.'],
+    ['burnout', 'alice', 'You win', 'The Insurgency took damage with no cards in hand.'],
+    ['foundation_collapse', 'bot', 'You lose', 'The Foundation can no longer reach 5 Containment.'],
+  ])('names the winner and the cause in words for %s', (reason, winner, heading, cause) => {
+    liveMatch(scp({ top: { game_over: true, your_turn: false, winner, win_reason: reason, targets: ending, legal: [] } }));
     renderAt('/game/m1/scp');
 
-    expect(screen.getByRole('status').textContent).toBe(line);
-    expect(screen.getByText('Game over')).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain('_');
-    const said = `${screen.getByText('Game over').textContent} ${screen.getByRole('status').textContent}`;
-    for (const code of ['containment', 'liberation', 'total_breach', 'burnout', 'foundation_collapse']) {
-      expect(said).not.toMatch(new RegExp(`\\b${code}\\b`));
-    }
+    const end = screen.getByRole('dialog');
+    expect(within(end).getByRole('heading')).toHaveTextContent(heading);
+    expect(end).toHaveTextContent(cause);
+    expect(end).toHaveTextContent('Containment0/5');
+    expect(end.textContent).not.toContain('_');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('starts the same match again from Rematch', async () => {
+    liveMatch(scp({ top: { game_over: true, your_turn: false, winner: 'alice', win_reason: 'containment', legal: [] } }),
+      { match_config: config });
+    api.create.mockResolvedValue({ match_id: 'm2', player_id: 'alice2' });
+    api.start.mockResolvedValue({ status: 'started', match_id: 'm2' });
+    api.getState.mockResolvedValue(gameState(scp()));
+    renderAt('/game/m1/scp');
+
+    fireEvent.click(button('Rematch'));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/game/m2/scp'));
+    expect(api.create).toHaveBeenCalledWith(config);
+    expect(api.start).toHaveBeenCalledWith('m2');
+    expect(useGameStore.getState().matchId).toBe('m2');
+  });
+
+  it('goes back to the Draft from Back to Draft, with no Rematch when the state has no match_config', () => {
+    liveMatch(scp({ top: { game_over: true, your_turn: false, winner: 'bot', win_reason: 'liberation', legal: [] } }));
+    renderAt('/game/m1/scp');
+    expect(screen.queryByRole('button', { name: 'Rematch' })).toBeNull();
+    fireEvent.click(button('Back to Draft'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/draft');
+  });
+});
+
+describe('SCPBoard, read-only', () => {
+  it('names the cause in words and draws no control', () => {
+    const state = gameState(scp({ top: { game_over: true, your_turn: false, winner: 'bot', win_reason: 'foundation_collapse' } }));
+    render(<SCPBoard gameState={state} playerId={null} readOnly />);
+    expect(screen.getByRole('status')).toHaveTextContent('Game over. The Foundation can no longer reach 6 Containment.');
+    expect(document.body.textContent).not.toContain('foundation_collapse');
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(document.querySelector('[data-card="a1"]')).not.toBeNull();
   });
 });
 
