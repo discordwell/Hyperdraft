@@ -1,0 +1,8 @@
+[
+  {
+    "round": 2,
+    "why": "harness unit IC: a stuck measure holds its own stage alone, so the halt written before IC is raised again under that rule; the measure itself is not mended yet (LN394)",
+    "at": "2026-12-15T16:18:04.152Z",
+    "trunk": "8da65c9af272cd3cf4c6f40e431b146e9bb44976"
+  }
+]

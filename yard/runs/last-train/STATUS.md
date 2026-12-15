@@ -1,10 +1,8 @@
-# last-train: halted
+# last-train: launches printed
 
 Play now: the text game, `pnpm yard play --game last-train --text`; the screen comes with the slice (T7).
 
-Grade so far: not done (halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5)
-
-HALTED: The run of last-train halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 2. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 39 of 40 chunks done; STOPPED (lab.chunk-stuck): chunk runs 30 (runs, seeds 1001053 to 1001081) ran 97 min, past the hard bound of 96 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/player-cause.chunks/mxoh1imr-4v9a5o.json No fix round is opened, since the work was not at fault. Still moving: T5. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game last-train --regate T5 --why "<what mended the measure>"`.
+Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 25.9 of 250 agent-hours planned; 124 model runs (not planned); most: T7 9.5 of 8.9, T5 5.4 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
@@ -21,7 +19,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | gating | 2 | fix | 11 h | a stuck measure: its gate's measure stopped on a chunk far past its fellows |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
+| T5 | gating | 2 | fix | 11.1 h | its gate's measures: a job makes them before its checks read them |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
 | T7 | ready | 1 | first |  |  |  | - Report finished. Late notes at last read: 56 rows, LN209 to LN387, unchanged. |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
@@ -50,6 +48,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 
 ## Measures running
 
+- T5's gate's measures (round 2) (process 34103, since 2026-12-15T16:18:04.152Z; its log jobs/T5/r2/gate/1b0103571953.log)
+  no progress file yet
 - sim:cause: 39 of 40 chunks done; STOPPED (lab.chunk-stuck): chunk runs 30 (runs, seeds 1001053 to 1001081) ran 97 min, past the hard bound of 96 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/player-cause.chunks/mxoh1imr-4v9a5o.json (lab/player-cause.progress.json)
 
 ## Open asks: 22 to the harness, 0 a stage must close, 10 with no stage named, 0 to the owner
