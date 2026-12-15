@@ -160,135 +160,17 @@
       }
     },
     "T3": {
-      "status": "done",
-      "round": 2,
+      "status": "running",
+      "round": 3,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The first part of the gate's words, the module's contract fits, is not met in two places the referee names (results/T3/r1/p0/referee.md, G1 and G2). G1, worst 3: the gods' offer is a hub act, and the contract's hub is an act that is taken, so every harness player takes every gift, which the page's own probe reads as the worst arm (18 and 19 runs won of 200 against 29 and 32 for judgement), and every run measure from T4 on would read that arm; the page must say how a measuring player answers the offer (its hub.menu states the judgement rule for a measuring player, or it rests on ask T3-hub-refuse with what T4 does until it is answered). G2, worst 2: three members are used for what they do not carry (endTurn.forecast returns card fires, not the landing's hit, among them). Both are mended on the page; no new drafts are asked for. The other two parts hold: four growth systems, and the debt module writes none of the line's state.)",
+      "role": "step-back",
+      "why": "stepped back from T5: Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle of two that a watcher reads. So no in-plan mend puts an unknown at the choice. The plan has to place one: a hidden move picked at random in each act, a bail that keeps a share of the line (promise 9), or a hit shown as a range (promises 3 and 30). Settle it on the strongest player's bails a run and its ride share. Every band the stage still fails traces here: Ridden's count, Stalefish and Slate Grip Tape, and the ride-only gifts behind LN348 and LN351.",
       "work": [
         "several"
       ],
-      "run": null,
-      "started": "2026-12-13T18:39:40.587Z",
-      "progress": "2026-12-13T23:56:53.621Z",
-      "merged": "e6b0911887cddaf4394da5e53173e2000c981b98",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-13T16:49:31.811Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T4": {
-      "status": "done",
-      "round": 1,
-      "part": 0,
-      "role": "first",
-      "why": "its first round",
-      "work": [
-        "build"
-      ],
-      "run": null,
-      "started": "2026-12-14T00:00:07.569Z",
-      "progress": "2026-12-14T05:54:05.331Z",
-      "merged": "bab52ee031f887d8eeb2083e318ad07d8171883c",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-14T00:00:07.569Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T5": {
-      "status": "gating",
-      "round": 3,
-      "part": 0,
-      "role": "look-fix",
-      "why": "7 defects still open: A ride never risks a bail (looker-rules 1, LN350, LN352): every hit is shown before her turn ends and a spent Hold holds the whole turn, so a ride bails exactly when the shown hits pass her Block; the strongest player rides 9.7% of turn ends and bails 0.01 times a run. The mend changes the plan's promises 3, 8 or 9; variants: the Forewarned's hiding for every party after a turn ridden, or a bail that keeps a share of the line; The gods' offer: weighing ties refusing (161 to 166 against 166 to 174 of 200), Nerve 95 of 147 gifts, refusals over 90% for every player (LN348, LN351, LN322); The stash's scene (the gods' 'Take the wrapped one') plays on the row after the stash; the gift now names its giver, but placing the story's voices is A1's; The last row before each boss is two to four Rests that look alike; one Rest through the row made 1 of 4,500 maps meet the Oathless twice (Act 3 holds one hard fight for up to three hard stops); Penance's first hit shows no number of its own on the intent (its words now name two hits); Smaller words: the map's Ahead line names no boss part; a seized trick counts as 'Exhausted'; a riding line lists cards back in the hand; A hard fight's part can be two dead picks for a deck with no gift and no spin (Cracked Deck, Brass Kicktail)",
-      "work": [
-        "look-fix"
-      ],
-      "run": "wf_ce63b729-e72",
-      "started": "2026-12-15T00:24:00.016Z",
-      "progress": "2026-12-15T01:21:49.354Z",
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 2,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-14T05:58:23.093Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [
-          "Ask Them and Borrowed Air read as duds: the play is mended (a Bailiff priced by the turns he stands), but the census adds each to a starter that cannot turn a 720 (waits on ask T5-census-partners, band content.dud-census)",
-          "bold.far-stronger cannot name the card behind a landing (waits on ask T5-strength-credit, band bold.far-stronger)"
-        ],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T7": {
-      "status": "running",
-      "round": 1,
-      "part": 0,
-      "role": "first",
-      "why": "its first round",
-      "work": [
-        "build",
-        "look-fix"
-      ],
-      "run": "wf_5064ef57-6f1",
-      "started": "2026-12-15T00:24:00.016Z",
-      "progress": "2026-12-15T00:24:00.016Z",
+      "run": "wf_d8e72c50-98b",
+      "started": "2026-12-15T04:34:14.074Z",
+      "progress": "2026-12-15T04:34:14.074Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -306,7 +188,195 @@
         "flat": 0,
         "gap": null,
         "since": null,
-        "cost": null
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T4": {
+      "status": "pending",
+      "round": 2,
+      "part": 0,
+      "role": "rerun",
+      "why": "reopened: T5 stepped back to T3",
+      "work": [
+        "build"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T5": {
+      "status": "pending",
+      "round": 4,
+      "part": 0,
+      "role": "rerun",
+      "why": "reopened: T5 stepped back to T3",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      },
+      "measured": {
+        "full": null,
+        "reads": [
+          {
+            "round": 3,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 31,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 31,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 100,
+                "stood": 0,
+                "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 9,
+                "stood": 0,
+                "why": "the engine changed (11ac40abdeb51a8d to 88660d97ca1bf9b2)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ],
+        "carried": []
+      }
+    },
+    "T7": {
+      "status": "pending",
+      "round": 2,
+      "part": 0,
+      "role": "rerun",
+      "why": "reopened: T5 stepped back to T3",
+      "work": [
+        "build",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
@@ -1485,7 +1555,10 @@
     "closed": false
   },
   "goLine": null,
-  "steps": {},
+  "steps": {
+    "edge:T5>T3": 1,
+    "class:to-mechanic": 1
+  },
   "halt": null,
   "messages": [
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z"

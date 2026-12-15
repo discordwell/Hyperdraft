@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:strength",
+ "game": "only-skating",
+ "at": "2026-12-15T01:34:39.828Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 313.67,
+ "chunks": {
+  "total": 2904,
+  "played": 2904,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 472.47046666599954,
+ "perChunk": {
+  "mean": 0.1626964416893938,
+  "q1": 0.037170854250000045,
+  "median": 0.054129229499998474,
+  "q3": 0.13542641674999684,
+  "max": 3.8338703749999987
+ }
+}

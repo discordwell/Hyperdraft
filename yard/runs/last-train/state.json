@@ -239,17 +239,16 @@
     },
     "T5": {
       "status": "gating",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "round": 2,
+      "part": 0,
+      "role": "fix",
+      "why": "the gate failed: players.wins-through (fail: the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose)",
       "work": [
-        "job",
         "play"
       ],
-      "run": "wf_68be8205-c54",
-      "started": "2026-12-13T17:52:05.115Z",
-      "progress": "2026-12-14T07:59:12.016Z",
+      "run": "wf_71c3bf77-f5c",
+      "started": "2026-12-15T05:09:51.414Z",
+      "progress": "2026-12-15T08:29:26.607Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -257,7 +256,7 @@
       "after": null,
       "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -266,7 +265,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T17:52:05.115Z",
         "cost": null
       },
       "listed": {
@@ -277,7 +276,7 @@
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -286,15 +285,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_14c63637-552",
+      "started": "2026-12-15T05:09:51.414Z",
+      "progress": "2026-12-15T05:09:51.414Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -313,6 +312,178 @@
         "defects": [],
         "pictures": [],
         "advisories": []
+      },
+      "contract": {
+        "stamp": "0192ea40dd89",
+        "parts": {
+          "promises": [
+            "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1.",
+            "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+            "At the whistle the laid cards couple and each fires once, in flatcar order.",
+            "A coupled card is out of the draw for the fight and back in the deck after it.",
+            "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand.",
+            "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
+            "An activation fires a car at that moment; a card sets a given car firing at most once a run, and a fire made by an activation activates nothing.",
+            "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
+            "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+            "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+            "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
+            "A hit on a car meets Block; if any of it passes, the car is knocked loose, its card goes to the discard pile, and Daisy takes none of it.",
+            "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
+            "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
+            "No rule fires on an announced turn, and no count on the screen counts down.",
+            "What the whistle will fire is shown before it is blown, and the whistle fires that.",
+            "Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length.",
+            "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town.",
+            "A hidden intent shows once its foe is hit this turn.",
+            "Felling the Company Town ends the fight: its models leave with it.",
+            "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
+            "A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead.",
+            "From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short.",
+            "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run."
+          ],
+          "mechanics": {
+            "defining": "train",
+            "risk": "ash"
+          },
+          "modules": {
+            "defining": {
+              "id": "train",
+              "role": "defining",
+              "secondWay": false,
+              "writes": [
+                "arrivals",
+                "block",
+                "energy",
+                "hand",
+                "health",
+                "piles",
+                "statuses",
+                "train"
+              ],
+              "members": [
+                "beforeBlock",
+                "canPlay",
+                "cardOp",
+                "cardText",
+                "check",
+                "counts",
+                "draw",
+                "endTurn",
+                "enemyOp",
+                "fellToWin",
+                "hitWords",
+                "hooks",
+                "hub",
+                "id",
+                "init",
+                "intentHidden",
+                "narrate",
+                "observe",
+                "role",
+                "rules",
+                "run",
+                "scales",
+                "secondWay",
+                "standing",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "afterDraw",
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "train.again",
+                "train.aim",
+                "train.back-car",
+                "train.car-hit",
+                "train.cars",
+                "train.coupled",
+                "train.end",
+                "train.foes",
+                "train.heat",
+                "train.highball",
+                "train.lay",
+                "train.leaves",
+                "train.offer",
+                "train.pick-up-cap",
+                "train.run",
+                "train.sit-out",
+                "train.smoke",
+                "train.spend",
+                "train.whistle"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "endTurn": [
+                  "cards",
+                  "forecast",
+                  "menu",
+                  "name",
+                  "none",
+                  "problem",
+                  "read",
+                  "search"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ],
+                "hub": [
+                  "apply",
+                  "menu"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ]
+              }
+            },
+            "risk": {
+              "id": "ash",
+              "role": "risk",
+              "secondWay": false,
+              "writes": [
+                "ash",
+                "health",
+                "piles"
+              ],
+              "members": [
+                "check",
+                "counts",
+                "hooks",
+                "id",
+                "init",
+                "narrate",
+                "observe",
+                "role",
+                "rules",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "ash.apart",
+                "ash.burn",
+                "ash.gone",
+                "ash.throw"
+              ],
+              "parts": {}
+            }
+          }
+        }
       }
     },
     "T8": {

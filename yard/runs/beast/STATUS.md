@@ -1,17 +1,15 @@
-# beast: halted
+# beast: waiting
 
 Play now: the text game, `pnpm yard play --game beast --text`; the screen comes with the slice (T7).
 
-Grade so far: not done (halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5)
-
-HALTED: The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why "<what mended the harness>"`.
+Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 71 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 115 rows; 100 taken, 15 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
+Late notes: 121 rows; 100 taken, 21 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -21,10 +19,10 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 9 | look-fix | 3.9 h | the harness: its gates examined nothing, for what the game declares and the harness cannot read | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | running | 10 | following | 3.9 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T5 | done, listed | 9 | look-fix |  |  | - Lane tree clean at b7bf2483c; no process left running. |
+| T7 | running | 10 | following | 5.3 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |
+| A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
@@ -51,8 +49,11 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measured gates and open tuning carried
 
 - T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
+- T5 carried fights.safe-wait (band, round 9) to A6 as late note LN388: 20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the w
+- T5 carried content.pool-seen-census (advisory, round 9) to F3 as late note LN389: # What a run shows of its pool: beast 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops an
+- T5 carried players.growth-use (advisory, round 9) to A6 as late note LN390: untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's f
 
-## Open asks: 35 to the harness, 12 a stage must close, 7 with no stage named, 2 to the owner
+## Open asks: 38 to the harness, 12 a stage must close, 7 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -94,6 +95,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-hand-header (to harness, about yard/packages/protocol/src/text.ts): The text game's hand header carries one card's refusal: 'Hand (it needs a target, and none can be aimed at now):', where 'it' nam
 - T7-moment-installed (to harness, about yard/harness/checks/screen/installed-card-seen.check.ts): screen.installed-card-seen reads a frame held at a step's moment (tag moment:<key>) against FactsTable.
 - T7-onoff-starstruck (to harness, about yard/harness/checks/screen/glyphs.check.ts): screen.glyphs fails beast's Starstruck chip as 'shows no count' (5 faults, the marks frame, T7 r10): the game's word
+- T7-name-slack (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card and the facts walker disagree on when a card's name is cut. Card's fit steps a name down only while name.sc
+- T7-choice-words (to harness, about yard/packages/protocol/src/names.ts): A hand card's control during a choice from the hand is named by protocol's chooseCard name, verb before the card: 'put on top S
+- T7-standin-wide (to harness, about yard/packages/shell/src/stage/fallback.tsx): The 2D stage's markup fallback (packages/shell/src/stage/fallback.tsx Figure, the stage a frozen page and a first frame 
 
 A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t

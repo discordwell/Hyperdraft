@@ -17,7 +17,8 @@ export type JournalEvent =
   | "cell" // one verdict and what DESIGN 2.6 says follows it
   | "merge"
   | "trunk" // the trunk merged into a stage's lane before a launch or at a gate (stage.ts trunkIntoHeld)
-  | "carried" // a send-back's round found an older round's work in its lane and carried it as a patch (carry.ts)
+  | "carried" // a send-back's round found an older round's work in its lane and carried it as a patch (carry.ts); or a step back carried, not taken (LN384)
+  | "withdrawn" // a runner's step back taken back (`yard withdraw`, run/withdraw.ts)
   | "note"
   | "load"
   | "agent-hours"

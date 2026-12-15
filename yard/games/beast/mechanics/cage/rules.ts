@@ -9,8 +9,8 @@
 // named at its line: a Spooked thing hears every Loud number twice in the cage too, Louder!'s own Loud counts twice,
 // and Check the Locks draws for every 8 bars with no top.
 
-import type { CageCardEv, CagePort, CageState, Cell, DoorPayload, EndResult, RuleCtx, ThingView, TurnMark } from "../types.ts";
-import { key } from "../types.ts";
+import type { CageCardEv, CagePort, CageState, Cell, DoorPayload, EndResult, IdleWhy, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import { IDLE_WHY, key } from "../types.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -31,7 +31,9 @@ export function emptyCage(written: number, hype: number): CageState {
     cornered: {},
     found: [],
     drawn: 0,
-    loudPlayed: 0,
+    bigPlayed: 0,
+    popperCount: 0,
+    chalk: { ready: 0, pending: 0 },
     marks: [],
     cells: [],
     dares: 0,
@@ -89,6 +91,11 @@ export function canHold(s: CageState, port: CagePort, ctx: RuleCtx): boolean {
   return ctx.t.door === "held" && short(s, port, ctx) > 0 && holdPrice(s, port, ctx) < port.health();
 }
 
+/** Whether the next door takes only the bars it needs (`cellBars: "needed"`, Scaffolding, or The Old Padlock's first door), not every bar. */
+export function keepsSpare(s: CageState, ctx: RuleCtx): boolean {
+  return ctx.t.cellBars === "needed" || s.powers.scaffold || (ctx.r.padlock && !s.spent.padlock);
+}
+
 /** Last One In's thing (13.5, G2): of the loose things at half their nerve or more, the one with the most nerve, the first on the board on a tie; null when none fits. */
 export function pickRunner(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
   let best: ThingView | null = null;
@@ -109,11 +116,13 @@ export function pickLock(s: CageState, port: CagePort, ctx: RuleCtx): number | n
 /**
  * The Cornered stacks a thing that got out `times` times carries on its shown hit (2.6: `cornerBps` of the hit for each
  * time). 2.6 says "half again as hard" and no rounding, so it rounds down as `sim.py` cuts the hit to a whole (`int`): a
- * Cornered 9 hits 13.
+ * Cornered 9 hits 13. A thing that got out keeps one stack at the least, whatever its next hit (a hit of 1, a move with
+ * no hit, a prize): the status is on it until it is caged (promise 8). T5 r5 triage F9: a hit of 1 carried 0 stacks, so
+ * the screen said "Cornered ends" while the thing was still Cornered.
  */
 export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): number {
-  if (times <= 0 || th.hit <= 0) return 0;
-  return Math.floor((th.hit * ctx.t.cornerBps * times) / BPS);
+  if (times <= 0) return 0;
+  return Math.max(1, Math.floor((Math.max(0, th.hit) * ctx.t.cornerBps * times) / BPS));
 }
 
 // ---- Fright, the noise and the run-in (2.1, 2.3, 2.4) --------------------------------------------------------------
@@ -157,27 +166,53 @@ function runIn(s: CageState, port: CagePort): void {
 
 /**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2): none for a card of Loud 1 under Indoor Voice; The Bullhorn's more
- * on the first loud card of the turn; twice for a card of the big noise's size under Make Some Noise!; twice under
+ * on the first card of the turn that is big as printed; twice for a card of the big noise's size under Make Some Noise!; twice under
  * Louder!, its own card's Loud among them (the words: "the rest of this turn"; `sim.py` left Louder!'s own out). It
  * lands on everything not shut in, twice on a Spooked thing wherever it stands (the card's words: "every Loud number
- * lands on it twice"; `sim.py` doubled it on a loose thing only), and not in the cage under Earplugs. A card whose own
- * Loud is the big noise's size adds what landed to the big noise. Party Popper draws at the first loud card.
+ * lands on it twice"; `sim.py` doubled it on a loose thing only), and not in the cage under Earplugs. A card whose Loud
+ * is the big noise's size adds what landed to the big noise. Party Popper draws at the first card each turn whose Loud lands at
+ * its size (`popperLoud`, the big noise's 3; T5 r8: at the first loud card of any size it drew every turn).
+ *
+ * A card's Loud is the Loud it has as it lands: The Bullhorn's card is "Loud 3 more", so an Encore (Loud 3) under it
+ * is a card of Loud 6, counted in the big noise at 6 and twice under Make Some Noise! (T5 r5 triage F3: the big noise
+ * read the printed Loud). The Bullhorn itself reads the printed Loud, so it lifts only a card a deck drafts as big.
  */
 function noise(s: CageState, port: CagePort, n: number, ctx: RuleCtx): void {
-  let landed = n === 1 && ctx.r.indoor ? 0 : n;
-  if (landed <= 0) return;
-  const first = s.loudPlayed === 0;
-  if (first && ctx.r.bullhorn) landed += ctx.t.bullhorn;
-  if (n >= ctx.t.bigLoud && s.powers.amp) landed *= 2;
+  if (n <= 0) return;
+  if (n === 1 && ctx.r.indoor) {
+    port.emit("indoor", 0);
+    return;
+  }
+  // The Bullhorn lifts the first card each turn that is big as printed (T5 r9, looker-rules finding 3; LN139, LN297): on
+  // the first loud card of any size it made the starter's Surprise! Loud 4 every turn, a big card for Party Popper and
+  // the big noise, and won 82% of runs with Popper and no card taken.
+  const lift = ctx.r.bullhorn && s.bigPlayed === 0 && n >= ctx.t.bigLoud;
+  if (n >= ctx.t.bigLoud) s.bigPlayed += 1;
+  const loud = lift ? n + ctx.t.bullhorn : n;
+  // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
+  if (loud !== n) port.emit("bullhorn", loud);
+  const big = loud >= ctx.t.bigLoud;
+  let landed = loud;
+  if (big && s.powers.amp) landed *= 2;
   if (s.louder) landed *= 2;
+  // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
+  if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
   for (const th of port.things()) {
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     frighten(s, port, th.uid, s.spooked.includes(th.uid) ? landed * 2 : landed);
   }
-  if (n >= ctx.t.bigLoud) s.noise += landed;
-  s.loudPlayed += 1;
-  if (first && ctx.r.popper) port.draw(1);
+  if (big) s.noise += landed;
+  if (ctx.r.popper && loud >= ctx.t.popperLoud) {
+    s.popperCount += 1;
+    if (s.popperCount === ctx.t.popperNth) {
+      port.emit("popper", ctx.t.popperLoud);
+      port.draw(1);
+    }
+  }
 }
+
+/** A card word that did nothing says why (T5 r7, looker-screen S9). */
+const idle = (port: CagePort, why: IdleWhy): void => port.emit("idle", IDLE_WHY.indexOf(why));
 
 // ---- doors and bursts (2.5, 2.6, 5, 12.2) --------------------------------------------------------------------------
 
@@ -198,8 +233,8 @@ type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly hundred
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
  * `cellBars: "needed"`, Scaffolding or The Old Padlock's first such door, and none for A Hundred Days (LN249); a held
- * door has used every bar. Ring Light and The Crowd Goes Wild pay on every door; The Stick of Chalk on a door of two or
- * more.
+ * door has used every bar. Ring Light and The Crowd Goes Wild pay on every door; a door of two or more readies The
+ * Stick of Chalk for his next card.
  */
 function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow, ctx: RuleCtx): TurnMark {
   const views = who.flatMap((uid) => {
@@ -208,11 +243,11 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   });
   const mark: TurnMark = { kind: "door", heads: views.length, held: how.held, mid: how.mid };
   s.marks.push(mark);
+  const before = s.bars;
   if (!how.hundred) {
     const push = views.reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
-    const padlock = ctx.r.padlock && !s.spent.padlock;
+    const needed = !how.held && keepsSpare(s, ctx);
     if (ctx.r.padlock) s.spent.padlock = true;
-    const needed = !how.held && (ctx.t.cellBars === "needed" || s.powers.scaffold || padlock);
     s.bars = needed ? Math.max(0, s.bars - push) : 0;
   }
   const cell: Cell = { heads: views.length, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
@@ -221,17 +256,26 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last
   // thing closes the fight inside `cage` (G3, LN248).
   const one = views[0];
-  if (how.hundred && one !== undefined) port.emit("locked", 1, one.uid);
+  // Its line says the days it is shut in for (T5 r9, looker-first-timer F2: it said 1, so the days showed nowhere).
+  if (how.hundred && one !== undefined) port.emit("locked", ctx.t.hundred, one.uid);
   else port.emit("shut", views.length);
+  // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
+  if (before > s.bars) port.emit("taken", before - s.bars);
   port.cage(views.map((th) => th.uid));
-  let hype = 0;
-  if (ctx.r.ring_light) hype += ctx.t.ringLight;
-  if (s.powers.wild > 0) hype += s.powers.wild * views.length;
-  if (hype > 0) {
-    s.hype += hype;
-    port.emit("hypeUp", hype);
+  if (ctx.r.ring_light && ctx.t.ringLight > 0) {
+    s.hype += ctx.t.ringLight;
+    port.emit("ringHype", ctx.t.ringLight);
   }
-  if (ctx.r.chalk && views.length >= 2) frightenLoose(s, port, ctx.t.chalk);
+  // The Crowd Goes Wild names itself where it pays (T5 r9, looker-screen S5: a bare "You gain 1 Hype.").
+  if (s.powers.wild > 0 && views.length > 0) {
+    s.hype += s.powers.wild * views.length;
+    port.emit("wildHype", s.powers.wild * views.length);
+  }
+  // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is done.
+  if (ctx.r.chalk && views.length >= 2) {
+    if (how.mid) s.chalk.pending += ctx.t.chalk;
+    else s.chalk.ready += ctx.t.chalk;
+  }
   return mark;
 }
 
@@ -242,6 +286,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.marks.push(mark);
   const padded = ctx.r.padded && !s.spent.padded;
   if (ctx.r.padded) s.spent.padded = true;
+  const bars = s.bars;
   s.bars = 0;
   for (const th of out) {
     const fright = Math.floor((th.nerve * ctx.t.burstBps) / BPS);
@@ -254,6 +299,8 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   }
   s.inCage = [];
   port.emit("burst", out.length);
+  // Every bar goes with it, said where it goes (T5 r8, looker-first-timer F1: "Cage: empty, 0 bars up" with no line).
+  if (bars > 0) port.emit("broken", bars);
   return mark;
 }
 
@@ -281,20 +328,25 @@ function addHype(s: CageState, port: CagePort, n: number): void {
 /** Draw n cards a card makes him draw, counted for Previously On. */
 function draw(s: CageState, port: CagePort, n: number): void {
   if (n <= 0) return;
-  s.drawn += port.draw(n);
+  const got = port.draw(n);
+  s.drawn += got;
+  if (got === 0) idle(port, "noCard");
 }
 
 /**
- * Spend his Hype (The Big Reveal, Cool Down): returns the Hype the card reads, all of it. Confetti Cannon spends half,
- * rounded down, and the card still reads all of it: the trophy is the Show's, and a trophy that halved the cash-in would
- * be no gift (3.2, 8.4).
+ * Spend his Hype (The Big Reveal, Cool Down): returns the Hype spent, which is what the card reads ("for each Hype
+ * spent"; promise 17, a converter spends what it reads). Confetti Cannon spends half, rounded down, and keeps the rest
+ * for the readers that do not spend it (The Unboxing, Crowd Barrier, Megaphone) and for Go Viral. T5 r5 triage F7: the
+ * card read all of it while spending half, so Cool Down under Confetti gave 33 Block for 5 Hype spent, a cash-in that
+ * kept half its fuel (LN139, LN141).
  */
 function spendHype(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  const all = s.hype;
-  const spent = ctx.r.confetti ? Math.floor(all / 2) : all;
+  const spent = ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype;
   s.hype -= spent;
   if (spent > 0) port.emit("hypeSpent", spent);
-  return all;
+  else idle(port, "noHype");
+  if (ctx.r.confetti && s.hype > 0) port.emit("confetti", s.hype);
+  return spent;
 }
 
 function calm(s: CageState, port: CagePort): number {
@@ -309,9 +361,9 @@ function calm(s: CageState, port: CagePort): number {
 
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
- * is the card's last word: its noise lands (2.3; Louder!, Make Some Noise!, Spooked, The Bullhorn, Indoor Voice,
- * Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4; Everybody Back In's echo) until no one else
- * runs. `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
+ * is the card's last word: The Stick of Chalk's Fright lands if it is ready, its noise lands (2.3; Louder!, Make Some
+ * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4;
+ * Everybody Back In's echo) until no one else runs, and a Chalk this card's own door readied waits for the next card. `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
  *
  * An aimed word does nothing without a loose target: core aims at no thing in the cage (13.1 `atZero`).
  */
@@ -324,6 +376,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.found.push(aim.uid);
         port.emit("found", 0, aim.uid);
       }
+      // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5).
+      if (s.megaphone && s.hype > 0) port.emit("megaphoneHit", s.hype, aim.uid);
       if (s.megaphone) frighten(s, port, aim.uid, s.hype);
       if (ctx.t.hypeRule === "aimed") frighten(s, port, aim.uid, s.hype);
       return;
@@ -341,21 +395,37 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (aim !== undefined) prize(s, port, aim.uid);
       return;
     case "scareByHype":
-      if (aim !== undefined) frighten(s, port, aim.uid, n * s.hype);
+      if (aim === undefined) return;
+      // T5 r8, looker-first-timer F3: a reader that reads nothing says so.
+      if (s.hype === 0) idle(port, "noHype");
+      frighten(s, port, aim.uid, n * s.hype);
       return;
     case "scareByPush":
+      if (aim === undefined) return;
+      if (s.inCage.length === 0) idle(port, "emptyCage");
       // Half the push rounded up, as `sim.py` plays Peer Pressure (`(boxPush + 1) // 2`).
-      if (aim !== undefined) frighten(s, port, aim.uid, Math.ceil((cagePush(s, port, ctx) * n) / 100));
+      frighten(s, port, aim.uid, Math.ceil((cagePush(s, port, ctx) * n) / 100));
       return;
     case "scareByStatuses":
-      if (aim !== undefined) frighten(s, port, aim.uid, n * statusesOn(s, aim));
+      if (aim === undefined) return;
+      if (statusesOn(s, aim) === 0) idle(port, "noStatus");
+      frighten(s, port, aim.uid, n * statusesOn(s, aim));
       return;
     case "doubleFright":
-      if (aim !== undefined) frighten(s, port, aim.uid, frightOf(s, aim));
+      if (aim === undefined) return;
+      if (frightOf(s, aim) === 0) idle(port, "noFright");
+      frighten(s, port, aim.uid, frightOf(s, aim));
       return;
     case "loud":
+      if (s.chalk.ready > 0) {
+        const chalk = s.chalk.ready;
+        s.chalk.ready = 0;
+        frightenLoose(s, port, chalk);
+      }
       noise(s, port, n, ctx);
       runIn(s, port);
+      s.chalk.ready += s.chalk.pending;
+      s.chalk.pending = 0;
       return;
     case "scareLoose":
       frightenLoose(s, port, n);
@@ -411,11 +481,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     }
     case "doubleHype":
+      if (s.hype === 0) idle(port, "noHype");
       addHype(s, port, s.hype);
       return;
-    case "hypeByPanic":
-      addHype(s, port, calm(s, port));
+    case "hypeByPanic": {
+      const panic = calm(s, port);
+      if (panic === 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPanic");
+      addHype(s, port, panic);
       return;
+    }
     case "scareByNoise":
       frightenLoose(s, port, n * s.noise);
       return;
@@ -423,34 +497,51 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       addBars(s, port, n * s.noise);
       return;
     case "double":
+      if (s.bars === 0) idle(port, "noBars");
       addBars(s, port, s.bars);
       return;
     case "rattle": {
+      // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright, as Behind
+      // the Bars turns n% into Block. It took every bar down for half of them as Fright, so the things its Fright ran in
+      // met an empty cage and burst out (one for one, it read worse still: -0.45 against -0.18).
       const x = pct(s.bars, n);
-      if (s.bars > 0) port.emit("barsDown", s.bars);
-      s.bars = 0;
+      if (x <= 0) return idle(port, "noBars");
+      s.bars -= x;
+      port.emit("barsDown", x);
       frightenLoose(s, port, x);
       return;
     }
     case "behind": {
       const x = pct(s.bars, n);
-      if (x <= 0) return;
+      if (x <= 0) return idle(port, "noBars");
       s.bars -= x;
       port.emit("barsDown", x);
       port.block(x);
       return;
     }
+    case "drawByHype":
+      // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
+      // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
+      if (n > 0 && s.hype < n) idle(port, s.hype === 0 ? "noHype" : "fewHype");
+      if (n > 0) draw(s, port, Math.floor(s.hype / n));
+      return;
     case "drawByBars":
       // A card for every n bars, with no top: the card's words name none (`sim.py` stopped at three).
+      if (n > 0 && s.bars < n) idle(port, "fewBars");
       if (n > 0) draw(s, port, Math.floor(s.bars / n));
       return;
-    case "barsByPush":
-      addBars(s, port, pct(cagePush(s, port, ctx), n));
+    case "barsByPush": {
+      const x = pct(cagePush(s, port, ctx), n);
+      if (x <= 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPush");
+      addBars(s, port, x);
       return;
+    }
     case "drawByHeads":
+      if (s.inCage.length === 0) idle(port, "emptyCage");
       draw(s, port, n * s.inCage.length);
       return;
     case "barsByClasses":
+      if (s.inCage.length === 0) idle(port, "emptyCage");
       addBars(s, port, n * new Set(caged(s, port).map((th) => th.cls)).size);
       return;
     case "drawByDrawn":
@@ -466,8 +557,10 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     }
     case "shutNow":
-      // Slam the Door (LN249): on an empty cage or short bars nothing shuts and no mark is made; only its noise lands.
-      if (s.inCage.length === 0 || short(s, port, ctx) > 0) return;
+      // Slam the Door (LN249): on an empty cage or short bars nothing shuts and no mark is made; only its noise lands, and
+      // a line says the door stays open (T5 r8, looker-screen S5).
+      if (s.inCage.length === 0) return idle(port, "shutEmpty");
+      if (short(s, port, ctx) > 0) return idle(port, "shutShort");
       door(s, port, [...s.inCage], { held: false, mid: true, hundred: false }, ctx);
       return;
     case "lockOne": {
@@ -478,7 +571,10 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "dared":
       s.dares += 1;
-      if (ctx.r.pleaser) addHype(s, port, ctx.t.pleaser);
+      if (ctx.r.pleaser && ctx.t.pleaser > 0) {
+        s.hype += ctx.t.pleaser;
+        port.emit("pleaserHype", ctx.t.pleaser);
+      }
       return;
     default: {
       const never: never = ev;
@@ -522,9 +618,13 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
   if (who.length === 0) return { mark: null, shut: [], out: [], paid: 0 };
   if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, hundred: false }, ctx), shut: who, out: [], paid: 0 };
   if (payload === "hold" && canHold(s, port, ctx)) {
+    // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was
+    // told twice, the loss before the hold).
     const paid = holdPrice(s, port, ctx);
-    port.hurt(paid);
+    // Spare Key names itself where it sets the price (T5 r9, looker-screen S5).
+    if (ctx.r.spare_key) port.emit("spareKey", ctx.t.spareKey);
     port.emit("held", paid);
+    port.hurt(paid);
     return { mark: door(s, port, who, { held: true, mid: false, hundred: false }, ctx), shut: who, out: [], paid };
   }
   return { mark: burst(s, port, ctx), shut: [], out: who, paid: 0 };
@@ -538,11 +638,14 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
  * stacks sized again from its new intent.
  */
 export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn: number): void {
+  // The Biscuit Tin's Hype, set as the fight starts, is said as its first turn starts (T5 r7, looker-screen S2).
+  if (turn === 1 && ctx.r.biscuit && s.hype > 0) port.emit("tinHype", s.hype);
   s.noise = 0;
   s.louder = false;
   s.megaphone = false;
   s.drawn = 0;
-  s.loudPlayed = 0;
+  s.bigPlayed = 0;
+  s.popperCount = 0;
   s.marks = [];
   s.prized = [];
   if (turn > 1) {
@@ -551,7 +654,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
       const came = s.arrived[key(th.uid)];
       if (came !== undefined && came >= turn - 1) continue;
       port.count(th.uid, th.counts);
-      port.emit("counted", th.counts, th.uid);
     }
   }
   for (const th of port.things()) {

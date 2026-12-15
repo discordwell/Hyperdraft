@@ -13,6 +13,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "maker", why: "a name not searched against other works" },
   stages: ["T2"],
   plants: ["research.unsearched-name"],
   run: (_game, ctx) => searchedVerdict(check, ctx),

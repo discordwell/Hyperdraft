@@ -2431,6 +2431,33 @@ measure.
 How the stage graph and the gates change for this is the maintainer's
 design (harness unit HZ).
 
+### 5.47 A gate throws no build away, and a playable game stays playable (2026-12-15)
+
+> Okay just ugh. The problem is you keep making builds and then throwing
+> them the fuck away because of some stupid gate. Be less excessive about
+> the gates.
+
+> And the beast was playable.
+
+Rows LN384 to LN386. Said after the session reported that the skating
+game's probes gate had sent the game back to its mechanic stage, which
+marked the screen build in progress as not to be read, and that the Beast
+was text only while its screen was built again. He had played the Beast
+on a screen as v0.5.
+
+- **No build is thrown away for a gate** (LN384). A build in progress or
+  finished is read and kept; what changed before it is mended on it in a
+  later round.
+- **A gate holds a stage only for what leaves the game unplayable**
+  (LN385). Every other finding gets at most one fix round and is then
+  carried as a note to the stage that owns it.
+- **A playable game stays playable** (LN386). Its last playable build is
+  kept, served and named as how to play it until a newer playable build
+  replaces it.
+
+How the runner changes for this is the maintainer's design (harness unit
+IA).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

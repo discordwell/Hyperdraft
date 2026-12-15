@@ -79,6 +79,16 @@ describe("a fight that cannot end", () => {
     expect(reasons.find((w) => w.why === "count-resets")).toMatchObject({ count: "the Sponge's health" });
   });
 
+  // Ask beast T5-loss-read-as-lock: the cage's push falls to none at every shut door, by rule, so a lost fight where a
+  // door shut every turn was read as the player's work undone, and a soft lock.
+  it("reads a count the player raised and the fight's progress then took as spent, not undone", () => {
+    const turn = (n: number, push: readonly [number, number], progress: number) => ({ turn: n, work: { push }, counts: {}, progress, moved: new Set(["you"]), laid: 3, board: `${n}` });
+    const shut = [turn(1, [0, 5], 0), turn(2, [0, 6], 0.25), turn(3, [0, 5], 0.5), turn(4, [0, 4], 0.75)];
+    expect(stallWhy(shut, 0).map((w) => w.why)).not.toContain("work-undone");
+    const burst = shut.map((t) => ({ ...t, progress: 0 }));
+    expect(stallWhy(burst, 0).find((w) => w.why === "work-undone")).toMatchObject({ count: "push", times: 3 });
+  });
+
   it("a fight that ends, but far beyond the ordinary ones for both players, is slow; the verdict is the worst", () => {
     const won = (turns: number) => ({ turns, end: "won" as const, hpLost: 0, foeHpLost: 30 });
     expect(faultOf(won(40), won(38), 10)).toBe("slow");
