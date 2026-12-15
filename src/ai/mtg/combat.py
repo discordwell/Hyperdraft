@@ -57,10 +57,13 @@ engine (a change to the engine then shows in the differential test):
   damage is dealt (``pipeline/handlers/damage.py``), so the creature dies at the
   next check as a lethal-damage death. CR 704.5h destroys it as a deathtouch
   death; an indestructible creature survives both ways.
+- A creature with shadow may block a creature without it (``_block_refusal``
+  checks only the attacker's shadow); CR 702.28b forbids it. The model allows it.
 - ``CombatManager.check_blocks`` takes a creature declared as the blocker of
   two attackers, which then deals its damage to both, and a creature with
   "can't block". The model allows neither: a blocker is one of
-  ``_get_legal_blockers`` and blocks one attacker.
+  ``_get_legal_blockers`` and blocks one attacker. The session refuses both
+  before they reach ``check_blocks``.
 
 The model does not see triggered abilities (attack, block, damage and death
 triggers), pumps or prevention during combat, a rule that stops life gain
@@ -89,7 +92,11 @@ survivor does not count, since it is gone at end of turn):
   loyalty lost are no more;
 - past 6 attackers or 6 blockers, the 6 most dangerous attackers (power, twice
   for double strike) meet the 6 most valuable blockers and the rest go
-  unblocked (``BlockPlan.cut``).
+  unblocked (``BlockPlan.cut``);
+- a large search (over 64 assignments) tries each attacker's best groups first
+  and drops a branch whose best possible end (the attackers left counted dead
+  and harmless, the defender given all the life its blockers could gain)
+  scores below the best found.
 
 ``best_attack`` tries each subset of the creatures that can attack (past 8, the
 8 with the most power; the rest stay home), each at the player or at one of
@@ -102,9 +109,9 @@ only, into the attacker's creatures still untapped (those that stayed home,
 and attackers with vigilance), which block by ``best_blocks``. The defender
 picks the crack-back that scores best for it; the attack's value is its score
 less what the crack-back loses it, and no further turn is looked at. Ties go to
-the attack that sends fewer creatures, then to the earlier one. A crack-back
-can only lower an attack's value, so it is looked at only for attacks whose
-score before it could still win.
+the attack that sends fewer creatures, then to the earlier one. Its pruning
+(``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
+as well: ``score(o, attacker) == -score(o, defender)``.
 
 ``default_score`` is a placeholder MTG-11 replaces with the game's evaluation;
 see its docstring.
@@ -654,16 +661,24 @@ class _BlockSolver:
             if stop is not None and stop(value):
                 counts["stopped"] = True
 
-        def bound(i: int) -> float:
-            fights, _pairs, _used = assigned(i)
+        def hopeless(i: int) -> bool:
+            """No end of this branch beats the best found: its bound is below the best, or ties it
+            and would lose the tie (it already uses more blockers, or as many with a later key)."""
+            fights, _pairs, used = assigned(i)
             boost = sum(remaining[k] * link[k] for k in remaining)
-            return score(_compose(snapshot, fights, tuple(a for a, _ in dfs_order[i:]), boost), snapshot.defender)
+            bound = score(_compose(snapshot, fights, tuple(a for a, _ in dfs_order[i:]), boost), snapshot.defender)
+            if not _close(bound, best[0]):
+                return bound < best[0]
+            if value_only:
+                return True
+            key = tuple(j for j, _g in chosen[:i])
+            return used > best[1] or (used == best[1] and key > best[2][:i])
 
         def dfs(i: int) -> None:
             if i == n:
                 leaf()
                 return
-            if search and i and best and (not _above(bound(i), best[0]) if value_only else _below(bound(i), best[0])):
+            if search and i and best and hopeless(i):
                 return
             for j, g in ranked[i]:
                 if twin[i] and j < chosen[i - 1][0]:
