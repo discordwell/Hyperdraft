@@ -31,17 +31,20 @@ Rows LN385 (the checks' side), LN386. Builder A: `yard/notes/harness-IA-a.md` in
 
 ### 2. The play side (LN386)
 
-- B makes `latestCopy(runDir)` (run/play-copy.ts) return the newest playable copy of every kind, newest `built` first:
-  a stage end's stop copy (`stops/<n>/copy.json`, as today), a copy registered from a commit or a tag, a copy kept
-  before a send-back (both under `runs/<game>/copies/<name>.json`). Only a copy whose folder is on this machine counts
-  as playable.
+- As built (changed from the first answer, so A's advance.ts keeps compiling until the checker merges): `latestCopy`
+  stays the stops' copies (a stop page reads it). The newest playable copy of every kind is
+  `newestPlayable(runDir): Playable | null` (run/play-copy.ts), newest `built` first: a stage end's stop copy
+  (`stops/<n>/copy.json`, `made: "stage-end"`), a copy registered from a commit or a tag, a copy kept before a send-back
+  (both `runs/<game>/copies/<commit12>.json`, `made: "registered" | "kept"`).
 - B owns the whole "Play now" line: `playNowLine(dir: string, repo: string, game: string, now: string): string` from
-  run/play-copy.ts (it names the copy, its kind, its commit and how old it is). A's `cmd/advance.ts` deletes its own
-  `playNowLine` and calls B's (one more argument: `now`, which `writeStatus` has).
-- `keepPlayable(a: { repo: string; game: string; runDir: string; why: string; now: string }): Promise<{ copy: PlayCopy | null; lines: readonly string[] }>`
-  from run/play-copy.ts, as A proposed: returns the newest copy with no build when one is on this machine; else, when
-  the trunk's head holds a client, builds it in a scratch checkout outside every lane and records it as kept. A calls
-  it from cmd/back.ts and where the runner itself steps back over a stage that holds a client, and prints `lines`.
+  run/play-copy.ts (it names the copy, its kind, its commit and how old it is, and says when its build is not on this
+  machine). Checker: advance.ts deletes its own `playNowLine`, imports B's and passes `now` (writeStatus has it);
+  `test/hz-play-now.test.ts` then imports it from run/play-copy.ts with a `now`.
+- `keepPlayable(a: { repo: string; game: string; runDir: string; why: string; now: string }): Promise<{ copy: Playable | null; lines: readonly string[] }>`
+  from run/play-copy.ts: the newest copy with no build when one is on this machine; else, when the trunk's head holds a
+  client, a copy of it built in a scratch checkout beside the game's lanes (never a lane) and kept; else none, with a
+  line. A calls it from cmd/back.ts and where the runner itself steps back over a stage that holds a client, and prints
+  `lines`. It can take minutes (an install and a build) when it builds.
 
 ## Progress
 
@@ -53,4 +56,9 @@ Rows LN385 (the checks' side), LN386. Builder A: `yard/notes/harness-IA-a.md` in
   `content.map-made` holds nothing: core's map walk joins every stop by construction, and no rules can plant a stranded
   stop, so a holding fact on it could not be shown by a plant. Tests green on the box: ia-holds, registry, audio-check,
   one-head, fight-ends, stop-page, verdict, fire-census, card-words; harness typecheck clean.
-- Next: the play side (item 4 of the brief: newest playable copy, register from a ref, keep before a send-back).
+- (play side, commits up to the kept copy's scratch fix) `newestPlayable`, `playNowLine`, `keepCopy`, `keepPlayable` in
+  run/play-copy.ts; `pnpm yard play --game <id> --register <ref>`; `yard play` serves the newest copy without reading
+  the trunk's manifest; the stop page check reads a recorded copy whatever the trunk holds. test/stage/ia-play.test.ts
+  5 of 5 on the box. A scratch checkout goes by its folder and `git worktree prune`: the runner's git refuses
+  `worktree remove --force`.
+- Next: ledger check and suites on the box, merge origin/yard-trunk, `pnpm game --game four-dollars`, the trace gate.
