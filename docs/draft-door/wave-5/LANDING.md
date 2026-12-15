@@ -15,7 +15,8 @@ bound this way: Cats, Clankers, Depths, Magic, SCP's two, and `assert_fork_is_ch
 HS-7's legal-list test and the Hearthstone cost check read their 30 s this way too. No bound's number changed:
 15 ms of CPU for a fork at turn 8, no slower than a deep copy, and 30 s for each Hearthstone check, all on the
 reference machine. A test that takes over five
-minutes on the suite box is marked `slow`. `ci_quick.sh` deselects it, and the whole suite runs it.
+minutes on the suite box is marked `slow`. `ci_quick.sh` deselects it, and the whole suite runs it. The whole
+suite at `f99a3f5d2` fails exactly the base's 249 tests (section 5).
 
 ### 1. The fault, reproduced before any change
 
@@ -178,24 +179,54 @@ spinner of ours held its sibling, CPU 7. "Against none" is the reading over the 
 
 - `pytest.ini`: `slow` means a test takes over five minutes on the suite box. `scripts/ci_quick.sh` passes
   `-m "not slow"` for a domain and for `full`; `run_suite.py`'s plain `pytest -q` runs every test.
-- What qualifies, by the 35 whole-suite runs on the box this wave (`slow_scan.py` over every junit file with over
-  15,000 cases): Clankers' `test_mirth_fuzz_800_random_games_hold_the_invariants_every_effect_fires_and_the_window_shuts_at_4`
-  (208, 212, 250, 353 and 404 s), which keeps its mark, and FIN-7's
+- What qualifies: a test over five minutes in any whole-suite run on the box this wave (`slow_scan.py` over the 36
+  junit files with over 15,000 cases, this landing's included). Clankers'
+  `test_mirth_fuzz_800_random_games_hold_the_invariants_every_effect_fires_and_the_window_shuts_at_4` (208-404 s;
+  242 s here) keeps its mark. Clankers' `test_fuzz_400_random_games_hold_the_invariants_and_every_effect_fires`
+  took 87-178 s in the 35 earlier runs and 1,192 s in this landing's, so it keeps its mark too. FIN-7's
   `tests/test_finance_actions.py::test_legal_actions_and_apply_agree_over_66_random_games` (188-1030 s; 879-1030 s
-  in the last three runs), which is not on this branch. It takes the mark when FIN-7 merges.
+  in the last three runs) is not on this branch. It takes the mark when FIN-7 merges.
 - Marks removed from tests that never took five minutes, so that `ci_quick` keeps running them: Clankers' ETHOS
-  600-game fuzz (at most 268 s) and 400-game fuzz (at most 178 s), and the 127 Hearthstone unhappy-path files
-  (13 s together). No other test took over 120 s in any run.
+  600-game fuzz (at most 268 s; 185 s here) and the 127 Hearthstone unhappy-path files (13 s together). No other
+  test took over 240 s in any run.
 - `tests/test_suite_census.py::test_ci_quick_deselects_a_slow_test_and_the_whole_suite_runs_it`: a scratch
   repository with one Cats test marked slow. `ci_quick.sh cats` gives `1 passed, 1 deselected`, and plain
   `pytest -q` gives `2 passed`. With the base's `ci_quick.sh` it fails (`1 failed`); with this one it passes.
 
 ### 5. The whole suite at the final commit
 
-Running as this is written: `SUITE_TOOLS=<scratch>/hd/base5 <scratch>/hd/remote_suite.sh <checkout>
-<scratch>/hd/w5/_land bounds` at `f99a3f5d2`, the last commit that changes code. The box is far slower today than
-in wave 5's closing runs. Its `user.slice` is capped at 4 CPUs (`cpu.max` `400000 100000`) and shared with other
-people's jobs, and every core runs at 800-900 MHz. pytest gets 36-54% of a core, and after 2 hours the run was at
-13% of the tests, where the closing's run took 6 minutes. A watcher on the box finishes the run if its ssh session
-drops (`box/finish_suite.sh`). When it ends, `bounds.xml` and `bounds_direct.txt` are diffed against the base with
-`suite_diff.py`, and this section is replaced with the result.
+`SUITE_TOOLS=<scratch>/hd/base5 <scratch>/hd/remote_suite.sh <checkout> <scratch>/hd/w5/_land bounds` at
+`f99a3f5d2`, the last commit that changes how a test runs. The commits after it change docs and add one `slow`
+mark, which `run_suite.py` does not read. Result: `249 failed, 19806 passed, 223 skipped, 154 xfailed, 50 warnings
+in 11400.16s (3:10:00)`. The base gives `249 failed, 16693 passed, 216 skipped, 158 xfailed`. The 17 direct-run
+files exit as at the base (`diff base_direct.txt bounds_direct.txt` prints nothing).
+
+The run took over four times the closing's 2,533 s. The box capped its `user.slice` at 4 CPUs (`cpu.max`
+`400000 100000`), shared with other people's jobs, and ran every core at 800-900 MHz for most of the run. pytest
+got 27-54% of a core, and the first half of the tests took about two hours. The time-bound tests passed inside it:
+HS-7's check took 213 s of wall time and passed, where its old bound was 30 s.
+
+`suite_diff.py` against the base: `17316 base ids, 20432 after, 3764 differences`.
+
+- No failure the base lacks. The four time bounds the closing left failing (Depths' and SCP's two fork tests,
+  HS-7's legal list) pass, and so does Magic's renamed fork test.
+- 3,431 NEW passed and 7 NEW skipped (CLK-B1's positions, which skip by design), 4 CHANGED skipped → passed, and
+  322 MISSING: the closing's 321 and the renamed choice-route test's old id. Its section "Final numbers" names
+  each.
+- Against the closing's run after the verifier (`w5mend`, at `1ac12de52`): 12 differences. Depths' and SCP's two
+  fork tests and HS-7's legal list go failure → passed; Magic's fork test is renamed (1 MISSING, 1 NEW); and 6 more
+  tests are new here: the five in `tests/test_time_bounds.py` and the `slow` test in `tests/test_suite_census.py`.
+
+### 6. Open
+
+- The box reads a fork up to a third lower than the Mac does (SCP's forks; Depths and Magic up to 15%). No test
+  here is near its bound, so no verdict depends on it. A bound a game approaches is read on the reference machine.
+  If a closer proxy is wanted, the calibration is the place: a workload whose cost moves with the clock and the
+  machine as the forks' does.
+- FIN-7 (`b54940fd2`) imports `FORK_LIMIT_MS`, `assert_fork_is_cheap` and `fork_cost` from
+  `tests/test_scp_actions.py`; `FORK_LIMIT_MS` now lives only in `tests/time_bounds.py`, so its import moves there on
+  merge. Read through the helper on the Mac (`<scratch>/hd/w5/_land/fin7probe/probe.py`, run in FIN-7's checkout),
+  its turn-8 fork is 7.48 ms on the reference machine, within 15, and 1.51-1.63 times a deep copy. So of
+  `assert_fork_is_cheap`'s two clauses it fails only the first.
+- No plant that crosses a bound ran while the box gave the thread an idle sibling (speed about 2.7 at 4 GHz, 11
+  at 900 MHz). Unplanted readings in those states match the others.
