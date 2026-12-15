@@ -177,16 +177,7 @@ export function FinanceGameView() {
       onExit={handleConcede}
       live={!over}
     >
-    <div className="relative min-h-[calc(100vh-3.5rem)]" style={{ background: '#03080f' }}>
-      <div className="absolute right-2 top-1 z-10 flex items-center gap-2">
-        <span
-          role="img"
-          aria-label={isConnected ? 'Connected' : 'Disconnected'}
-          title={isConnected ? 'Connected' : 'Disconnected'}
-          className={`h-2 w-2 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-red-500'}`}
-        />
-        <SettingsPopover />
-      </div>
+    <div className="min-h-[calc(100vh-3.5rem)]" style={{ background: '#03080f' }}>
 
       {error && (
         <div role="alert" className="px-4 py-1 text-xs font-mono text-amber-300 bg-red-900/20 border-b border-red-800">
@@ -222,6 +213,17 @@ export function FinanceGameView() {
         onEndTurn={endTurn}
         onPlayResponse={playResponse}
         onPassResponse={passResponse}
+        toolbar={(
+          <span className="flex items-center gap-2">
+            <span
+              role="img"
+              aria-label={isConnected ? 'Connected' : 'Disconnected'}
+              title={isConnected ? 'Connected' : 'Disconnected'}
+              className={`h-2 w-2 rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-red-500'}`}
+            />
+            <SettingsPopover />
+          </span>
+        )}
       />
       {!over && pendingChoice && choiceOptions && (
         <FinanceChoicePanel

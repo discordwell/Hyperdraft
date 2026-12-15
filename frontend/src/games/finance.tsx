@@ -306,7 +306,7 @@ function HandCard({
       onDragStart={handCard.onDragStart}
       onDragEnd={handCard.onDragEnd}
       title={refusal ?? card.text ?? undefined}
-      className={`relative h-[76px] w-[104px] shrink-0 overflow-hidden border-2 bg-[#050d1a] text-left transition
+      className={`relative h-[80px] w-[108px] shrink-0 overflow-hidden border-2 bg-[#050d1a] text-left transition
         ${playable ? 'border-emerald-600 hover:brightness-125' : 'border-slate-800 opacity-60'}`}
       style={{
         cursor: handCard.draggable ? 'grab' : 'pointer',
@@ -446,6 +446,8 @@ export interface FinanceGameBoardProps {
   onEndTurn: () => void;
   onPlayResponse?: (cardId: string, targetStackCardId: string) => void;
   onPassResponse?: () => void;
+  /** Drawn at the end of the banner's row: the view's connection dot and settings. */
+  toolbar?: React.ReactNode;
 }
 
 /** An ability waiting for its target: the next click on a fitting card (or seat) sends it. */
@@ -482,6 +484,7 @@ export function FinanceGameBoard({
   onEndTurn,
   onPlayResponse,
   onPassResponse,
+  toolbar,
 }: FinanceGameBoardProps) {
   useFinanceSounds(gameState, playerId);
   const modeState = financeModeState(gameState);
@@ -647,6 +650,7 @@ export function FinanceGameBoard({
                 ✕
               </button>
             )}
+            {toolbar}
           </div>
 
           {blockStep && combat && (

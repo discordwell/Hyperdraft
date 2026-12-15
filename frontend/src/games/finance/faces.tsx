@@ -301,7 +301,7 @@ export function CardArt({ card, className }: { card: CardData; className?: strin
         />
       )}
       {(failed || !loaded) && (
-        <svg viewBox="0 0 24 24" className="absolute inset-0 h-full w-full opacity-40" preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="0 0 24 24" className="absolute inset-0 h-full w-full opacity-25" preserveAspectRatio="xMidYMid meet">
           <line x1="12" y1="2" x2="12" y2="6" stroke={wick} strokeWidth="0.8" />
           <line x1="12" y1="18" x2="12" y2="22" stroke={wick} strokeWidth="0.8" />
           <rect x="8" y="6" width="8" height="12" fill={stick} opacity="0.85" />
@@ -421,14 +421,14 @@ export function TraderTile({
         {...bindFace?.(card)}
         aria-pressed={selectable || selected ? selected : undefined}
         title={hoverText(card, refusal)}
-        className={`relative h-[68px] overflow-hidden border-2 bg-[#050d1a] text-left transition
+        className={`relative h-[72px] overflow-hidden border-2 bg-[#050d1a] text-left transition
           ${selected ? 'border-yellow-300' : isMe ? 'border-sky-700' : 'border-rose-700'}
           ${selectable ? 'cursor-pointer hover:border-yellow-200' : 'cursor-default'}
           ${card.tapped ? 'opacity-60' : ''}`}
       >
         <CardArt card={card} className="absolute inset-0 h-full w-full" />
         <div className="relative flex h-full flex-col justify-between px-1.5 py-1">
-          <div className="line-clamp-2 break-words text-[10px] font-bold leading-[1.15] text-slate-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+          <div data-name="" className="line-clamp-3 break-words font-sans text-[11px] font-semibold leading-[1.1] text-slate-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
             {card.name}
           </div>
           <div className="flex items-center gap-1">
@@ -463,14 +463,14 @@ export function PermanentTile({ card, isMe, selected = false, selectable = false
         {...bindFace?.(card)}
         title={card.text || undefined}
         aria-pressed={selectable || selected ? selected : undefined}
-        className={`relative h-[52px] overflow-hidden border bg-[#050d1a] text-left
+        className={`relative h-[60px] overflow-hidden border bg-[#050d1a] text-left
           ${selected ? 'border-yellow-300' : cardType(card).border}
           ${selectable ? 'cursor-pointer hover:brightness-125' : ''}
           ${card.tapped ? 'opacity-60' : ''} ${!isMe ? 'opacity-90' : ''}`}
       >
         <CardArt card={card} className="absolute inset-0 h-full w-full" />
         <div className="relative flex h-full flex-col justify-between px-1.5 py-1">
-          <div className="line-clamp-2 break-words text-[10px] font-bold leading-[1.15] text-slate-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+          <div data-name="" className="line-clamp-3 break-words font-sans text-[11px] font-semibold leading-[1.1] text-slate-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
             {card.name}
           </div>
           <div className="flex items-center gap-1">
@@ -493,11 +493,9 @@ export function HandFace({ card, cost = printedCost(card), affordable = true }: 
   return (
     <div className="relative flex h-full flex-col gap-0.5 p-1.5">
       <CardArt card={card} className="absolute inset-0 h-full w-full" />
-      <div className="relative flex items-start justify-between gap-1">
-        <span className="line-clamp-2 break-words text-[10px] font-bold leading-[1.15] text-slate-50">{card.name}</span>
-        <CostChip cost={cost} affordable={affordable} />
-      </div>
+      <span data-name="" className="relative line-clamp-3 break-words font-sans text-[11px] font-semibold leading-[1.1] text-slate-50 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">{card.name}</span>
       <div className="relative mt-auto flex items-center gap-1">
+        <CostChip cost={cost} affordable={affordable} />
         <TypeIcon card={card} />
         {isTrader(card) && (card.power != null || card.toughness != null) && (
           <TraderNumbers card={card} className="font-mono text-[10px] font-bold text-sky-200" />

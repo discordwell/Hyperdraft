@@ -106,7 +106,7 @@ export function FinanceChoicePanel({ choice, options, viewerId, onSubmit, isLoad
                 {...pressable(true, () => toggle(card.id))}
                 aria-pressed={selected}
                 title={card.text || undefined}
-                className={`relative h-[76px] w-[104px] overflow-hidden border-2 bg-[#050d1a] text-left transition hover:brightness-125 ${selected ? 'border-yellow-300' : 'border-transparent'}`}
+                className={`relative h-[80px] w-[108px] overflow-hidden border-2 bg-[#050d1a] text-left transition hover:brightness-125 ${selected ? 'border-yellow-300' : 'border-transparent'}`}
               >
                 <HandFace card={card} />
               </div>
