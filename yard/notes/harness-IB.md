@@ -100,3 +100,56 @@ deck), the rest open. Then a second start on the same budget plays nothing and w
   A3 lane's pool (96 cards, 196 arms), whose players also run the lane's sim turn-search.ts. Stopped (by its process
   id) after 104 s, and run again with the lane's games/delve and turn-search.ts laid over the box's scratch checkout
   from 8220ab6d2, put back after.
+
+## For the session (lines in IA's folders, and what to run)
+
+1. `harness/jobs/estimate.ts`, `estimateChunks`, right after `if (runs === null) return flat(c);` (with `spawnSync` from
+   node:child_process and `dirname` from node:path imported, and `"budget"` added to `ChunkEstimate["from"]`):
+
+   ```ts
+   // A measure on a budget (harness unit IB, item 4): its bin prints what a start would spend now, its budget less what
+   // earlier starts spent on this content, engine and players, or less where its cache holds most of the full sample.
+   if (c.lab === "census" || c.lab === "growth") {
+     const r = spawnSync(process.execPath, [...c.cmd.slice(1).map((a) => a.replace("{workers}", "1").replace("{out}", "/dev/null")), "--estimate"], { cwd: dirname(runs), encoding: "utf8" });
+     const e = r.status === 0 ? (JSON.parse(r.stdout.trim().split("\n").at(-1) ?? "null") as { readonly threadSeconds: number | null; readonly source: string } | null) : null;
+     if (e !== null && e.threadSeconds !== null) return { id: c.id, measure: c.measure === true, threadSeconds: e.threadSeconds, from: "budget", source: `${e.source} (pnpm discover:${c.lab} --estimate)` };
+   }
+   ```
+
+2. `harness/checks/content/dud-census.check.ts`: `const { budgetLine } = await import("../../../packages/discover/src/breadth.ts");`
+   beside its other imports; in the count line add `, ${j.open.length} not settled`; and after it in `lines`:
+
+   ```ts
+   j.open.length === 0 ? "every card offered is settled at the line" : `not settled at the line on the runs read, so listed for tuning and faulted nowhere (harness unit IB): ${j.open.map((c) => `${c.name} ${est(c.pay)} on ${c.runs} runs`).join(", ")}`,
+   ...(m!.budget === undefined ? [] : [budgetLine(m!.budget)]),
+   ```
+
+3. `harness/checks/balance/growth-pays.check.ts`, the drafters' evidence line becomes:
+
+   ```ts
+   ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.byEnd)} on ${d.runs} runs${d.beats ? ", beats it" : d.open ? ", not settled: listed for tuning, faulted nowhere" : ""}`)),
+   ```
+
+4. The runner (IA): a lane takes the trunk between rounds, not between starts of one round's gate job while its measures
+   are unfinished. Delve's 128 chunks played again under the new code came out the same; the new key still goes cold on
+   27 of the trunk's last 150 commits, each a change to code a census run loads. Pinned, a restart reads its cache whole.
+5. The player's cause (`harness/jobs/cause-chunk.ts`, sim `readRunsCause`): it keeps no cache and plays all its base
+   runs, then all its wider runs. It needs its seeds in blocks, base and wider side by side, the reading written after
+   every block pair, an end when the headline's interval excludes zero or the beaten share is settled against
+   `turnShare`, and LIMITS `measure.budget`'s third value (1 thread-hour) with what it spent kept beside its output.
+   Not built.
+6. Ledger, from the trunk's yard/ once IB is merged (as HZ bound its rows; each command writes the row and its intake
+   carry):
+
+   ```
+   pnpm yard note --game delve --bind LN378 --held "default:packages/discover/src/standing.ts | example:after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again; a census or growth chunk is kept under the content its arm plays and the code its runs load read without types or comments, so a card retuned leaves every other arm's chunks to be read (packages/discover/test/standing.test.ts, packages/discover/test/ib-stamp.test.ts)"
+   pnpm yard note --game delve --bind LN385 --held "default:packages/discover/src/breadth.ts | example:a measure that plays whole runs arm by arm plays a first pass of every arm, widens only the arms not settled at their line, writes its result after every pass and ends on its budget (LIMITS measure.budget); an arm not settled is listed for tuning and faulted nowhere, and a card is a dud only when its interval is below the line (packages/discover/test/ib-breadth.test.ts)"
+   ```
+
+   LN385 only if IA has not bound it to its runner, which holds the gate's half of it. LN377 and LN382 stay as HZ bound
+   them (harness/run/measured.ts, harness/run/play-copy.ts): nothing here moves what holds them.
+7. Delve's live gate: nothing in its job's spec changes. Once IB is in the trunk and the lane takes it, the next start
+   (`pnpm yard advance --game delve`) runs the same `packages/discover/bin/census.ts --game delve ...` command, which
+   plays breadth first on 4 thread-hours by default; its cache goes cold once (the key changed), and the 1,799 rows under
+   the old key are dead and may be deleted. `pnpm discover:census --game delve --estimate` prints what a start would
+   spend.
