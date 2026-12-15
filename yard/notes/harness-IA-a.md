@@ -205,3 +205,17 @@ move from this unit.
   passes with what does not hold carried. `pnpm yard play --game beast --register beast-v0.5` (B's) serves v0.5.
 - last-train: T5 r2 past its first reading: carried and passes unless a fight never ends; T7 r1 gets one look round.
 - delve: A3 r1 gets one critics-revision round for what does not hold, then carries and passes.
+
+## Verification (second machine, at this branch's head, origin/yard-trunk merged)
+
+- `tsc -p harness/tsconfig.json`: clean. `node harness/bin/yard.ts ledger check`: ok.
+- harness/test: 664 of 671; the 7 failures are research.test.ts's python tools (no PIL, its tools' own arguments on
+  the box), untouched by this unit. harness/test/stage: 95 of 97; the two failures are the bench's load-scaled budgets
+  on the loaded box, and pass on this Mac alone (`-t "the bench before the loop"`, 9 of 9). harness/intake/test: 140 of
+  142 then; apply.test.ts fixed since (LN384's carry line), and stop/test/story.test.ts reads the art run's pictures,
+  which the box does not check out. harness/checks/story/test 56 of 56; harness/brief/test 91 of 91 (and on this Mac,
+  one worker, 97 of 97).
+- harness/test/dryrun: dryrun.test.ts 35 of 35 (the other four files passed in the earlier whole run).
+- harness/test/lanes-run: 18 of 19 files in the whole run; back.test.ts rewritten for LN384 since, 8 of 8; ia-follow
+  3 of 3, hz-rounds 3 of 3, hzck-rounds 2 of 2.
+- Not run: `pnpm game --game four-dollars` (no engine, game, loop or tool file differs from the trunk).
