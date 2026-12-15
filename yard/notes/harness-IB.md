@@ -85,3 +85,18 @@ cards: it ends inside those cards, about 66 of them read at 10 runs, none widene
 (made once every card has its first pass), so no card is a dud. Of the cards read, by the 83 read whole on 2026-12-14
 and the spread's floor: about a third settled above, a few below the line by their pay (open for want of their grown
 deck), the rest open. Then a second start on the same budget plays nothing and writes the same result.
+
+## 2026-12-15: items 2 and 4, growth, and the order of widening
+
+- Growth (bin/growth.ts, src/growth.ts `measureGrowth`): the same passes and budget (`measure.budget`'s second value,
+  1 thread-hour). Its readings: each drafter against taking none by the read act's end, at zero, deciding the fault;
+  the next cards' cost against taking none, listed.
+- A reading that decides a fault (the strongest player's card, its grown and route decks, a rule dealing a card first,
+  a drafter) is widened before one only listed (the expert's cards, for the flips; a card's parts; the offer rules).
+- The estimate (item 4): `--estimate` on either bin prints one line of JSON, the budget less what earlier starts spent
+  on the same content, engine and players, or less where the cache holds most of the full sample (bin/budgeted.ts
+  `estimate`; test/ib-breadth.test.ts). The job reads it once IA's line lands (for the session, below).
+- Step 5 first ran on the box's own checkout and read 22 cards, 48 arms: the trunk's delve. The live A3 census is the
+  A3 lane's pool (96 cards, 196 arms), whose players also run the lane's sim turn-search.ts. Stopped (by its process
+  id) after 104 s, and run again with the lane's games/delve and turn-search.ts laid over the box's scratch checkout
+  from 8220ab6d2, put back after.
