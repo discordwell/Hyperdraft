@@ -8,14 +8,13 @@ parts of a long check, and between a calibration taken on its own and the work a
 from __future__ import annotations
 
 import gc
-import importlib
 
 import pytest
 
 from tests import time_bounds as T
 
-CAL, WORK = 2.0, 4.0  # ms of CPU at full speed for the calibration and for the work
-AT_REFERENCE = WORK * T.REFERENCE_CALIBRATION_MS / CAL
+CAL, FORK, COPY = 2.0, 4.0, 6.0  # ms of CPU at full speed for the calibration, a fork and a deep copy
+AT_REFERENCE = FORK * T.REFERENCE_CALIBRATION_MS / CAL
 
 
 class Thread:
@@ -37,21 +36,25 @@ def thread(monkeypatch) -> Thread:
     clock = Thread()
     monkeypatch.setattr(T.time, "thread_time", clock.thread_time)
     monkeypatch.setattr(T, "calibration", lambda: clock.spend(CAL))
+    monkeypatch.setattr(T, "fork", lambda game: clock.spend(FORK))
     return clock
 
 
-def test_a_reading_is_the_same_at_either_speed_and_across_flips_between_repetitions(thread):
-    readings = []
+def test_a_fork_reading_is_the_same_at_either_speed_and_across_flips_between_repetitions(thread, monkeypatch):
     for pattern in ([1.0] * 7, [1.9] * 7, [1.0, 1.9, 1.9, 1.0, 1.9, 1.0, 1.9]):
-        speeds = iter(pattern)
+        speeds = iter(pattern[1:])
 
-        def work():
-            thread.spend(WORK)
-            thread.slow = next(speeds, 1.0)  # the speed changes after each repetition
+        def deepcopy(game):
+            thread.spend(COPY)
+            thread.slow = next(speeds, thread.slow)  # the speed changes between repetitions
 
+        monkeypatch.setattr(T, "deepcopy", deepcopy)
         thread.slow = pattern[0]
-        readings.append(T.read(work).reference_ms)
-    assert readings == pytest.approx([AT_REFERENCE] * 3)
+        cost = T.fork_cost(object())
+        assert cost.fork_reference_ms == pytest.approx(AT_REFERENCE)
+        assert cost.fork_per_deep_copy == pytest.approx(FORK / COPY)
+        assert cost.fork_cpu_ms == pytest.approx(FORK * min(pattern))
+        T.assert_fork_is_cheap(cost)
 
 
 def test_a_calibration_taken_apart_from_the_work_would_not_survive_a_flip(thread):
@@ -59,7 +62,7 @@ def test_a_calibration_taken_apart_from_the_work_would_not_survive_a_flip(thread
     thread.slow = 1.0
     calibration = T.cpu_ms(T.calibration)
     thread.slow = 1.9
-    apart = T.cpu_ms(lambda: thread.spend(WORK)) * T.REFERENCE_CALIBRATION_MS / calibration
+    apart = T.cpu_ms(lambda: thread.spend(FORK)) * T.REFERENCE_CALIBRATION_MS / calibration
     assert apart == pytest.approx(1.9 * AT_REFERENCE)
 
 
@@ -68,23 +71,17 @@ def test_a_long_check_read_in_parts_follows_the_speed_of_each_part(thread):
     for slow in (1.0, 1.9, 1.9, 1.0):
         thread.slow = slow
         with meter.part():
-            thread.spend(WORK)
-    assert meter.cpu_ms == pytest.approx(WORK * (1 + 1.9 + 1.9 + 1))
+            thread.spend(FORK)
+    assert meter.cpu_ms == pytest.approx(FORK * (1 + 1.9 + 1.9 + 1))
     assert meter.reference_ms == pytest.approx(4 * AT_REFERENCE)
 
 
-def test_a_fork_reading_at_either_speed_is_the_same(thread, monkeypatch):
-    core_fork = importlib.import_module("src.ai.core.fork")  # the package's ``fork`` attribute is the function
-    monkeypatch.setattr(core_fork, "fork", lambda game: thread.spend(WORK))
-    monkeypatch.setattr(T, "deepcopy", lambda game: thread.spend(WORK * 1.5))
-    costs = []
-    for slow in (1.0, 1.9):
-        thread.slow = slow
-        costs.append(T.fork_cost(object()))
-    assert [c.fork_reference_ms for c in costs] == pytest.approx([AT_REFERENCE] * 2)
-    assert [c.fork_per_deep_copy for c in costs] == pytest.approx([1 / 1.5] * 2)
-    assert [c.fork_cpu_ms for c in costs] == pytest.approx([WORK, 1.9 * WORK])
-    T.assert_fork_is_cheap(costs[1])
+def test_a_fork_slower_than_a_deep_copy_or_over_15_ms_on_the_reference_machine_is_refused():
+    cheap = T.ForkCost(fork_cpu_ms=9.0, deep_copy_cpu_ms=10.0, fork_per_deep_copy=0.9, fork_reference_ms=14.9)
+    T.assert_fork_is_cheap(cheap)
+    for costly in (cheap._replace(fork_per_deep_copy=1.01), cheap._replace(fork_reference_ms=15.1)):
+        with pytest.raises(AssertionError):
+            T.assert_fork_is_cheap(costly)
 
 
 def test_the_calibration_leaves_the_collector_as_it_found_it_and_nothing_to_collect():

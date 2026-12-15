@@ -31,6 +31,8 @@ from typing import Callable, Iterator, NamedTuple
 
 import cloudpickle
 
+from src.ai.core.fork import fork
+
 REFERENCE_CALIBRATION_MS = 1.71
 """``calibration()``'s CPU time on the reference machine, in ms. Measured on the owner's Mac on 2026-12-15 while it
 ran other work (load 20-34): the best of 600 runs read 1.709 ms and 1,500 more read 1.72-1.77 at best. The best of
@@ -108,18 +110,6 @@ def at_reference(pairs: list[tuple[float, float]]) -> float:
     return statistics.median(work / cal for cal, work in pairs) * REFERENCE_CALIBRATION_MS
 
 
-class Reading(NamedTuple):
-    """The best CPU time of the work here, and the work's CPU time on the reference machine, in ms."""
-    cpu_ms: float
-    reference_ms: float
-
-
-def read(work: Callable[[], object], n: int = 7) -> Reading:
-    """``n`` repetitions, each a calibration and then ``work``."""
-    pairs = [(cpu_ms(calibration), cpu_ms(work)) for _ in range(n)]
-    return Reading(min(w for _, w in pairs), at_reference(pairs))
-
-
 class Meter:
     """Work too long to repeat, read in parts: each part's CPU time is converted with a calibration taken right
     before it, so a change of the thread's speed between parts is followed."""
@@ -150,8 +140,6 @@ class ForkCost(NamedTuple):
 def fork_cost(game, n: int = 7) -> ForkCost:
     """``n`` repetitions, each a calibration, a fork of ``game`` and a deep copy of it, in CPU time: wall time
     would count the time the machine gives other work."""
-    from src.ai.core.fork import fork
-
     cals, forks, copies = [], [], []
     for _ in range(n):
         cals.append(cpu_ms(calibration))
