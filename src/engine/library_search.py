@@ -241,6 +241,9 @@ def _handle_search_library_event(event: Event, state: GameState):
                                 value is at most this. X counts as 0.
                                 (e.g. Link Hero of the Wild: 3 → only
                                 Equipment with MV<=3 are valid targets)
+        - heuristic_pick      : optional list of card ids, the choice's
+                                ``heuristic_pick``: the answer of a bot seat
+                                with no choice logic of its own (Finance's)
     """
     from src.engine.types import CardType
     from src.engine.mana import ManaCost
@@ -366,6 +369,8 @@ def _handle_search_library_event(event: Event, state: GameState):
         reveal=bool(event.payload.get("reveal", False)),
         shuffle_after=bool(event.payload.get("shuffle_after", True)),
         optional=int(min_count) == 0,
+        extra_callback_data=(None if event.payload.get("heuristic_pick") is None
+                             else {"heuristic_pick": list(event.payload["heuristic_pick"])}),
     )
 
 

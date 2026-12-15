@@ -418,7 +418,6 @@ class FinanceCombatManager:
                     )
                     await self._emit(ev)
                     emitted.append(ev)
-                    self._check_bankruptcy(defending_player_id)
 
             else:
                 # --- Unblocked attacker → Capital Reserve ---
@@ -436,7 +435,6 @@ class FinanceCombatManager:
                     )
                     await self._emit(ev)
                     emitted.append(ev)
-                    self._check_bankruptcy(defending_player_id)
 
         # Post-damage SBA: liquidate any Traders with damage >= Defense Rating.
         for obj_id in damage_recipients:
@@ -548,27 +546,6 @@ class FinanceCombatManager:
         emitted.append(destroyed)
 
         return emitted
-
-    # ------------------------------------------------------------------
-    # Bankruptcy
-    # ------------------------------------------------------------------
-
-    def _check_bankruptcy(self, player_id: str) -> None:
-        """Set has_lost once a LIFE_CHANGE has taken Capital Reserve to 0.
-
-        The pipeline's LIFE_CHANGE handler already moved player.life. Setting
-        has_lost here lets the turn manager's game-over check see the loss at
-        once, without waiting for the next SBA pass.
-        """
-        player = self.state.players.get(player_id)
-        if player is None:
-            return
-        if player.life <= 0 and not player.has_lost:
-            player.has_lost = True
-            logger.info(
-                "finance_combat: player %s Capital Reserve reached 0 — bankruptcy",
-                player_id,
-            )
 
     # ------------------------------------------------------------------
     # Pipeline emit

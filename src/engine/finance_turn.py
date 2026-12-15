@@ -47,6 +47,7 @@ from .finance import (
     retire_fired_dark_pool_order,
     stage_dark_pool_order,
 )
+from .pending_choice_helpers import drain_pending_choices_for_ai
 from .turn import TurnManager, Phase, Step
 from .types import (
     CardType,
@@ -131,7 +132,8 @@ class TurnStep(Enum):
     """Where the turn resumes. ``MAIN``, ``ATTACK``, ``BLOCK`` and
     ``PRIORITY`` wait on a seat; ``GAME_OVER`` and ``TURN_OVER`` are rests;
     every other step runs inside ``_advance``. A pending choice a seat
-    outside ``ai_players`` owes pauses ``_advance`` before any step."""
+    outside ``ai_players`` owes pauses ``_advance`` before any step; a bot's
+    is answered there at once."""
 
     PRE_MARKET = auto()              # after TURN_START
     RESEARCH = auto()
@@ -229,7 +231,6 @@ class FinanceTurnManager(TurnManager):
         # state.pending_choice. The server wires it; with none set, a person's
         # choice is left pending and the engine goes on.
         self.human_choice_handler = None
-        self.action_log_handler = None     # sync fn(player_id, action_type, obj_or_payload)
         self.finance_combat_manager = None  # set after construction
 
         # MTG-style priority stack for FINA spells. Only Orders/Strategies push;
@@ -428,6 +429,19 @@ class FinanceTurnManager(TurnManager):
             return None
         return choice
 
+    def _answer_bot_choice(self) -> bool:
+        """Answer a pending choice of a seat in ``ai_players`` (its adapter's
+        ``make_choice``, else the choice's heuristic pick), emitting what the
+        answer does. A card that asks through ``create_choice_and_resolve`` is
+        answered as it asks; this answers the rest, as the engine's library
+        search. True when a choice was answered."""
+        choice = self.state.pending_choice
+        if choice is None or choice.player not in self.ai_players:
+            return False
+        for event in drain_pending_choices_for_ai(self.state):
+            self._emit(event)
+        return True
+
     def _advance(self, *, stop_at_turn_end: bool) -> None:
         """Run the automatic steps from ``fin_turn_state.step`` until a seat
         owes a decision, the game is over, or (with ``stop_at_turn_end``) the
@@ -439,6 +453,8 @@ class FinanceTurnManager(TurnManager):
             over = self._is_game_over()
             if step is None or step is TurnStep.GAME_OVER:
                 return
+            if self._answer_bot_choice():
+                continue
             if not over and self._owed_choice() is not None:
                 return
             if step is TurnStep.TURN_OVER:
@@ -691,8 +707,6 @@ class FinanceTurnManager(TurnManager):
         for ev in ability.effect_fn(obj, self.state, list(targets)) or []:
             self._emit(ev)
         record_activation(ability, self.state)
-        if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            self.action_log_handler(player_id, "activate_ability", obj)
         self._check_game_over()
 
     # ------------------------------------------------------------------
@@ -1114,11 +1128,6 @@ class FinanceTurnManager(TurnManager):
             source=card_id,
         ))
 
-        # Notify external observers (e.g. server market feed) when an AI
-        # plays a card, so the human player can see it in the log.
-        if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            self.action_log_handler(player_id, "play_card", obj)
-
         # Move card to battlefield (for Traders / Assets / Structures) or
         # graveyard (for Orders / Strategies) via ZONE_CHANGE.
         card_types = (
@@ -1216,8 +1225,6 @@ class FinanceTurnManager(TurnManager):
             source=card_id,
             controller=player_id,
         ))
-        if self.action_log_handler is not None:
-            self.action_log_handler(player_id, "fin_card_cast", obj)
 
         ts.stack_player = player_id
         ts.after_stack = ts.step
@@ -1289,9 +1296,6 @@ class FinanceTurnManager(TurnManager):
             source=card_id,
         ))
 
-        if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            self.action_log_handler(player_id, "play_response", obj)
-
         # Push onto the stack.
         self.fin_stack.push(FinanceStackItem(
             card_id=card_id,
@@ -1313,8 +1317,6 @@ class FinanceTurnManager(TurnManager):
             source=card_id,
             controller=player_id,
         ))
-        if self.action_log_handler is not None:
-            self.action_log_handler(player_id, "fin_card_cast", obj)
 
         if hasattr(player, "cards_played_this_turn"):
             player.cards_played_this_turn += 1
@@ -1339,8 +1341,6 @@ class FinanceTurnManager(TurnManager):
                 source=card_id,
                 controller=player_id,
             ))
-            if self.action_log_handler is not None:
-                self.action_log_handler(player_id, "fin_card_countered", obj)
         else:
             # Every Finance Order and Strategy resolves through card_def.resolve.
             resolve_fn = item.resolve_fn or (
@@ -1384,8 +1384,6 @@ class FinanceTurnManager(TurnManager):
                 source=card_id,
                 controller=player_id,
             ))
-            if self.action_log_handler is not None:
-                self.action_log_handler(player_id, "fin_card_resolved", obj)
 
         # Move card to graveyard regardless of countered state.
         self._emit(Event(

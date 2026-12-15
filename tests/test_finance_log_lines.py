@@ -353,9 +353,32 @@ def test_a_bankruptcy_by_a_card_ends_the_log_with_who_went_bankrupt():
     _play(setup, body)
 
 
-def test_a_win_that_did_not_end_the_game_writes_no_line():
-    """Monopoly Position emits PLAYER_WINS at 20 Portfolio Value; a win line
-    is written exactly when the game is over with that winner."""
+def test_a_bankruptcy_by_combat_ends_the_log_with_who_went_bankrupt():
+    """The commonest end: an unblocked attack takes the person's Capital to 0. The engine
+    writes PLAYER_LOSES, so the log ends with the bankruptcy (FIN-8's break for FIN-7)."""
+    cards: dict = {}
+
+    def setup(session, human, bot):
+        cards["raider"] = _put(session, bot, _card("Raider", CardType.FIN_TRADER, "{2}", 3, 2))
+        session.game.turn_manager.set_ai_handler(bot, Scripted(attack=[cards["raider"].id]))
+        session.game.state.players[human].life = 3
+
+    async def body(session, human, bot, loop_task):
+        await _end_my_turn(session, human, loop_task)
+        await _until(loop_task, lambda: _block_asked(session, human, bot), "the person was asked to block")
+        assert (await _act(session, human, "FIN_DECLARE_BLOCKERS"))[0]
+        await _until(loop_task, lambda: session.is_finished, "the game ended")
+        assert _texts(session, human)[-2:] == ["Raider hit Human.", "Human went bankrupt."]
+        ended = _line(session, human, "Human went bankrupt.")
+        assert (ended.icon, ended.player) == ("turn", human)
+        assert session.get_client_state(human).mode_state["finance_end"] == {"winner": bot, "cause": "bankruptcy"}
+
+    _play(setup, body)
+
+
+def test_monopoly_position_at_20_portfolio_value_wins_the_game():
+    """"At the start of your Pre-Market, if your Portfolio Value counter total is 20 or greater,
+    you win the game": the game ends there, with its line (FIN-8's break for FIN-7)."""
     cards: dict = {}
 
     def setup(session, human, bot):
@@ -366,10 +389,11 @@ def test_a_win_that_did_not_end_the_game_writes_no_line():
     async def body(session, human, bot, loop_task):
         await _end_my_turn(session, human, loop_task)
         await _until(loop_task, lambda: session.is_finished or _my_turn_prompt(session, human), "the bot's Pre-Market")
-        events = session.game.state.event_log
-        assert any(e.type == EventType.PLAYER_WINS and e.status == EventStatus.RESOLVED for e in events)
-        won = "AI Opponent won with Monopoly Position." in _texts(session, human)
-        assert won == session.game.is_game_over()
+        assert session.game.is_game_over()
+        assert session.game.state.players[human].has_lost and not session.game.state.players[bot].has_lost
+        assert _texts(session, human)[-1] == "AI Opponent won with Monopoly Position."
+        assert session.get_client_state(human).mode_state["finance_end"] == {"winner": bot,
+                                                                              "cause": "monopoly_position"}
 
     _play(setup, body)
 

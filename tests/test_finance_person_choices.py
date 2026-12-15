@@ -153,6 +153,22 @@ def test_a_bot_pays_two_for_the_enforcer_as_it_always_has():
     assert game.state.pending_choice is None
 
 
+def test_a_bots_library_search_is_answered_at_once():
+    """Dark Inventory Position: "When this enters, search your Book for a Dark Pool Order and put it into
+    your hand." The engine's search leaves its choice pending; a bot seat answers it before the game goes
+    on, so the bot gets its Order (FIN-8's break: it stayed pending through the person's turns)."""
+    game, tm, a, b = _bot_table()
+    dip = _card_in(game, a, FINA_CARDS["Dark Inventory Position"], ZoneType.HAND)
+    order = _card_in(game, a, FINA_CARDS["Dark Pool Flash Order"], ZoneType.LIBRARY)
+    tm.set_ai_handler(a.id, Scripted(plays=[dip.id]))
+    tm.set_ai_handler(b.id, Scripted())
+    a.mana_crystals = 2  # the refill makes 3
+    asyncio.run(tm.run_turn(a.id))
+    assert dip.id in game.state.zones["battlefield"].objects
+    assert game.state.pending_choice is None
+    assert order.id in game.state.zones[f"hand_{a.id}"].objects
+
+
 def test_a_person_with_less_than_two_liquidity_is_not_asked():
     """A guard (it passes at the base too): with 1 Liquidity there is nothing to choose."""
     resolved = []

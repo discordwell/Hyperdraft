@@ -1,6 +1,6 @@
 """
 Handlers that don't cleanly fit other families:
-freeze, silence, transform, player-loses, copy-stack-item.
+freeze, silence, transform, player-loses, player-wins, copy-stack-item.
 """
 
 from ...types import Event, GameState, CardType
@@ -11,6 +11,18 @@ def _handle_player_loses(event: Event, state: GameState):
     player_id = event.payload.get('player')
     if player_id in state.players:
         state.players[player_id].has_lost = True
+
+
+def _handle_player_wins(event: Event, state: GameState):
+    """Handle PLAYER_WINS: "you win the game" ends it, so every other player
+    still in the game loses (a card's alternate win, as Monopoly Position's)."""
+    winner = state.players.get(event.payload.get('player'))
+    if winner is None or winner.has_lost:
+        return
+    winner.has_won = True
+    for player in state.players.values():
+        if player is not winner:
+            player.has_lost = True
 
 
 def _handle_exhaust_reset(event: Event, state: GameState):

@@ -465,6 +465,10 @@ SHADOW_ACCUMULATION_DESK = make_trader(
 def _dark_inventory_position_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
         # Emit a SEARCH_LIBRARY event — the engine resolves it as a tutor for the player.
+        # A bot takes the first Dark Pool Order in its Book.
+        library = state.zones.get(f"library_{obj.controller}")
+        orders = [cid for cid in (library.objects if library else [])
+                  if getattr(getattr(state.objects.get(cid), "card_def", None), "_dark_pool", False)]
         return [Event(
             type=EventType.SEARCH_LIBRARY,
             payload={
@@ -472,6 +476,7 @@ def _dark_inventory_position_setup(obj: GameObject, state: GameState) -> list[In
                 "filter": "dark_pool_order",
                 "destination": "hand",
                 "count": 1,
+                "heuristic_pick": orders[:1],
             },
             source=obj.id,
         )]
