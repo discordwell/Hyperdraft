@@ -1,6 +1,6 @@
 {
- "build": "packages/shell/dist/last-train (index.html 90546af4b90b)",
- "at": "2026-12-14T22:57:57.251Z",
+ "build": "packages/shell/dist/last-train (index.html 4a052376babf)",
+ "at": "2026-12-15T00:23:16.407Z",
  "screens": [
   {
    "file": "low-country-1024x768.png",
