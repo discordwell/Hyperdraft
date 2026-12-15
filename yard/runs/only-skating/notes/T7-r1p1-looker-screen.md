@@ -14,3 +14,21 @@
   - Aim state (gfx fight-aim): a pressed aimed card marks no foe as pickable; the shell's Plate as a target is a borderless button the same colour as at rest.
   - Map drawer draws the run's map top to bottom; the run page draws it left to right.
   - Title and new-run are the shell's bare default pages (no game picture or ink).
+- 09:26 The browser slot is machine-wide and held in turn by other games' lookers with long-lived drivers (beast's lookers since 08:42). I merged my probes into one session (tools/session.ts: focus.ts, then play.ts on a Regular and a Hard run) so I take the slot once.
+- 10:05 Still waiting on the browser slot (beast's looker-rules holds it now; the slot has no queue). Session now: tools/frames.ts (every scripted frame at all five sizes, shot at 1024x768, 1280x720, 2560x1440), then focus.ts, then play.ts.
+- Seen meanwhile in the first-timer's shots of the same build (to confirm in mine): the Shop's "PATCHWORK DECK" cut at 1024x768 too; the map legend's Fight star is not on the stops that wear a party face.
+- 10:25 Session 1 ran (slot 10:20 to 10:31). frames.ts: all 136 frames at all five sizes, shot at 1024x768, 1280x720, 2560x1440; the DOM audit finds no control off the window, covered, clipped or without a tooltip, on any frame at any size; page never scrolls. It missed words cut inside a box that hides them (PATCHWORK), so lib.ts now measures each text's drawn extent against boxes that hide overflow. focus.ts and play.ts stopped at the title (the title and new-run are shell controls, not legal keys): fixed, session 2 queued (slot held by last-train's looker).
+  - Confirmed in my frame shots: Shop "PATCHWORK DECK" cut at 1280x720 (frame shop).
+  - New-run at 2560x1440: four small buttons centred on an empty page.
+- 10:27 Frame shots read (sheets in scratch/sheets):
+  - 1280x720 fights: the backdrop band is a strip (~85 px) of the act's place: the cathedral city at 1440x900 and 2560x1440 is cut to a row of arcade at 1280x720; the trench's tank is cut the same way (frame grabbed).
+  - 16:9 sizes are pillarboxed with bare slate bands (40 px at 1280, 128 px at 2560); the picture stops at a hard edge.
+  - stash-stop (a stash met on the map) is two tiles on a bare page; the opening stash stands in the world with Wheels and Velvet.
+  - reward-part: both parts drawn with the same bearing picture.
+  - endings (won and lost): two words and TITLE on a bare page.
+  - Scenes (every scene-* frame): the picture is a flat stick figure of Scuff on an empty floor under the act's skyline, whoever speaks (Grimshaw and a trooper, an Attendant and Lord Alabaster); kept finals of Scuff, the trooper, Wheels, Velvet and Lord Alabaster exist and the stash draws two of them.
+- 10:55 Session 2 still waiting on the slot (held by another seat's driver since 10:19). focus.ts now also reads the type face of card rules in the hand and in each drawer.
+- 11:35 Still waiting (beast first-timer holds since ~11:08). Read the code behind two findings:
+  - Two type faces for one card: the shell styles every button in the display face (css.ts `button { font-family: var(--font-display) }`), so a card that is a control (hand, Shop, reward, fix) sets its rules in Arial Narrow and a card that is not (deck drawer, deck view) in Georgia. The game names system faces only (skin.tsx fonts: "Arial Narrow", Georgia); focus.ts now draws name-heavy frames with the Arial fallback to see what cuts.
+  - Map: grid.tsx StopFace draws a fight with a party as the party's face (its spot faint behind), never the Fight star the legend names.
+- 11:56 Got the slot (session 2). focus.ts hovered with the intro still drawn over the first fight (its loop stopped at kind=fight, over=intro), then failed on a drawer click under the intro: its hover data is void. I moved its looks onto fixed frames at the end of frames.ts (fr2: tooltips at 1024x768 and 2560x1440 on seven frames, aim plates, drawer type faces, odd sizes, the Arial fallback). play.ts is playing seed 1000703 Regular by mouse with sweeps.
