@@ -35,7 +35,7 @@ import { appendJournal, readJournal } from "../run/journal.ts";
 import { dirtyFiles, laneWorktree, readConfig, topOf } from "../run/lanes.ts";
 import { checkpoint, laneStateOf, stagePaths } from "../run/stage.ts";
 import { keepPlayable } from "../run/keep.ts";
-import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, readRun, readState, sendBack, writeState } from "../run/state.ts";
+import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, haltsRun, readRun, readState, sendBack, writeState } from "../run/state.ts";
 
 export const about = '--game <id> --to <stage>[,..] --note <row> [--keep <stage>] [--dry]: the owner\'s "go back": a done stage again, those after it following';
 
@@ -80,7 +80,7 @@ export function planLines(s: RunState, plan: BackPlan, words: { readonly notes: 
     ...(plan.notYet.length ? [`  Not run yet, left as they are: ${plan.notYet.join(", ")}. Their briefs carry his rows when they launch.`] : []),
     `  Untouched: ${before.join(", ") || "none"}.`,
     `Launch order, as the graph's needs say: ${launchOrder(plan).map((w) => w.join(" and ")).join("; then ")}.`,
-    ...(s.halt !== null ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
+    ...(s.halt !== null && haltsRun(s) ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
   ];
 }
 

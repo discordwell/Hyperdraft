@@ -1325,7 +1325,8 @@ function renewLine(repo: string, c: L.LaneConfig): string {
  * whose packages did not install after the trunk's merge (`lane.install`); a process in its lane that the stage did not
  * start (`process.foreign`, a preview: `previewOutside`). A fix round would send agents to revise work that was not at
  * fault, so `advance` opens none on an end refused by these alone: the machine's own hold the stage and are read again
- * at the next advance by themselves (MACHINE_HOLD); the rest halt the run with the one command that reads the gate again.
+ * at the next advance by themselves (MACHINE_HOLD); the rest hold the stage alone, its halt naming the one command that
+ * reads the gate again.
  *
  * Not `statedOnly`: a stated line changes no file but moves the lane's head, and a stage held for one waits until it
  * does; stopping a process moves nothing in the lane, so the gate is read again by the regate the halt prints.
