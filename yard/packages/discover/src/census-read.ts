@@ -221,7 +221,11 @@ export function censusWants(x: CensusInput, firstRuns: number, read: ReadonlyMap
   // Each card that does not pay by the runs read so far, read again in each part the game states.
   const dead = read.get(armId(first.name, "dead"));
   const cardArm = (c: string): ArmResult | undefined => read.get(armId(first.name, `card:${c}`));
-  const failing = dead === undefined || dead.runs.length === 0 ? [] : x.cards.filter((c) => (cardArm(c)?.runs.length ?? 0) > 0 && pairBy(cardArm(c)!, dead, scoreOf).mean <= x.payLine);
+  // The lowest pay first: a budget spent among these arms reads the grown decks of the cards that can be duds before
+  // those whose pay may yet clear the line (the IB check: on delve's A3 pool the box's 4 thread-hours read 7 of 34 grown
+  // decks, in the pool's order, and not one of the three cards whose pay was settled below, so no dud could be called).
+  const payOf = (c: string): number => pairBy(cardArm(c)!, dead!, scoreOf).mean;
+  const failing = dead === undefined || dead.runs.length === 0 ? [] : x.cards.filter((c) => (cardArm(c)?.runs.length ?? 0) > 0 && payOf(c) <= x.payLine).sort((a, b) => payOf(a) - payOf(b));
   const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: first.spec })));
   // LN79 for a game with no routes measure (HS not-built 7): each failing card read again in a grown deck, the deck the
   // census's own table drafter grows through the run (it takes the offered card of the highest pay above zero), with

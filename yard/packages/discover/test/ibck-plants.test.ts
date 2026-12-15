@@ -280,6 +280,26 @@ describe("the checker's plants: a measure usable at any point, on a budget", () 
     expect(counts["+0"]!.below10 / counts["+0"]!.of).toBeLessThan(0.05);
   }, 300_000);
 
+  it("reads first, when the budget ends among the grown decks, the grown deck of the card furthest below the line", async () => {
+    // Three cards whose pay is below the line by its mean and not settled, and one far below, last in the pool's order.
+    const cards = ["o1", "o2", "o3", "far"];
+    const effects = { o1: LINE - 1.2, o2: LINE - 1.2, o3: LINE - 1.2, far: LINE - 4 };
+    // The first pass (base, dead, four cards); then the references (the dead card and the base widened to 20 runs, the
+    // grown deck's dead card) and one grown deck.
+    const pool = new Plants(21, effects);
+    const r = await census(pool, cards, { budget: new MeasureBudget(null, "k", 10 * 60) });
+    expect(pool.played.filter((x) => /:grown@/.test(x))).toHaveLength(1);
+    const j = judgeCensus(onDisk(r.last!.text, cards), { pay: LINE, flips: true });
+    const v = (c: string) => j.cards.find((x) => x.card === c)!;
+    for (const c of ["o1", "o2", "o3"]) {
+      expect(v(c).pay.mean, c).toBeLessThanOrEqual(LINE);
+      expect(v(c).verdict, c).toBe("open");
+    }
+    expect(v("far").pay.hi).toBeLessThan(LINE);
+    expect(v("far").grown).not.toBeNull();
+    expect(v("far").verdict).toBe("dud");
+  });
+
   it("spends one budget across a stop and a new start, and gives changed content its own", async () => {
     const file = join(root, "one-budget.json");
     const pool = new Plants(3, EFFECTS);
