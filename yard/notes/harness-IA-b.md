@@ -72,3 +72,11 @@ fallback for a file with no map (a gate holds) stands.
   5 of 5 on the box. A scratch checkout goes by its folder and `git worktree prune`: the runner's git refuses
   `worktree remove --force`.
 - Next: ledger check and suites on the box, merge origin/yard-trunk, `pnpm game --game four-dollars`, the trace gate.
+
+## Rows (proposed to A and the checker)
+
+Bound at the merge as HZ bound its rows (`pnpm yard note --game <any> --bind <row> --held "..."`, once, from the
+trunk's yard/). B proposes, A says if it wants LN385 on its own file instead:
+- LN385: `default:harness/checks/registry.ts | example:every check states whether its failure holds a stage, read from the registry, and a holding one names the clause of LN385 it falls under (12 of 114 hold); a failure that holds opens fix rounds as before, every other gets one fix round and is carried to the stage that owns it (harness/test/ia-holds.test.ts, harness/test/ia-rounds.test.ts)`
+- LN386: `default:harness/run/play-copy.ts | example:a game's newest playable copy (a stop's, one registered from a commit or a tag, one kept before a send-back) is served by pnpm yard play and named first on STATUS.md with which build it is and how old, whatever the trunk holds (harness/test/stage/ia-play.test.ts)`
+- LN384: A's.
