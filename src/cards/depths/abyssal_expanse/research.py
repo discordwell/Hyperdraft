@@ -42,7 +42,7 @@ _SPECS = [
     ("Wet Lab Cutter", 2, 3, "{2T}", DepthBand.SURFACE, {"Destroyer", "Research"}, {"reach"}, make_scan_etb_setup(count=1)),
     ("Specimen Skiff", 1, 4, "{2S}", DepthBand.MID, {"Submarine", "Research"}, {"bottom_crawler"}, make_depth_end_charge_setup(sc=1)),
     ("Pressure Archivist", 2, 4, "{2T,1S}", DepthBand.MID, {"Submarine", "Research"}, {"silent_running"}, make_scan_etb_setup(count=1, draw_if_any=True)),
-    ("Glass-Sphere Observer", 1, 5, "{3S}", DepthBand.DEEP, {"Submarine", "Research"}, {"defender", "bottom_crawler"}, make_simple_activated_setup(cost="{1S}", description="Draw and gain TC.", tc=1)),
+    ("Glass-Sphere Observer", 1, 5, "{3S}", DepthBand.DEEP, {"Submarine", "Research"}, {"defender", "bottom_crawler"}, make_simple_activated_setup(cost="{1S}", description="Draw and gain TC.", draw=1, tc=1, once_per_turn=True)),
     ("Sonar Mathematician", 3, 3, "{2T,1S}", DepthBand.PERISCOPE, {"Submarine", "Research"}, set(), make_dive_phase_scan_setup(count=1)),
     ("Kelp Data Mule", 2, 5, "{3T}", DepthBand.MID, {"Submarine", "Research"}, set(), make_depth_end_charge_setup(tc=1)),
     ("Thesis Defense Boat", 4, 3, "{3T,1S}", DepthBand.PERISCOPE, {"Destroyer", "Research"}, {"reach"}, None),

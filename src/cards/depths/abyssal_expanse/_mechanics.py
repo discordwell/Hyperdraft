@@ -281,23 +281,45 @@ def make_formation_attack_setup(
     draw: int = 0,
     flag_damage: int = 0,
     same_depth_only: bool = True,
+    subtype: str | None = None,
 ) -> Callable[[GameObject, GameState], list[Interceptor]]:
+    """When an attacker attacks with at least ``n`` other attacking Vessels of
+    its controller's (at its band, with ``same_depth_only``): +``power``/+0
+    on it until end of turn, draw ``draw``, ``flag_damage`` to the enemy
+    Flagship.
+
+    The attacker is the card itself; with ``subtype``, each attacking Vessel of
+    that subtype its controller controls (a Doctrine's "your Leviathans").
+    """
     def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def effect(_event: Event, st: GameState) -> list[Event]:
-            source = st.objects.get(obj.id)
-            if source is None:
+        def watched(event: Event, st: GameState, source: GameObject) -> bool:
+            if event.type != EventType.ATTACK_DECLARED:
+                return False
+            attacker = st.objects.get(event.payload.get("attacker_id"))
+            if subtype is None:
+                return attacker is not None and attacker.id == source.id
+            return (
+                attacker is not None
+                and attacker.controller == source.controller
+                and is_vessel(attacker)
+                and subtype in attacker.characteristics.subtypes
+            )
+
+        def effect(event: Event, st: GameState) -> list[Event]:
+            attacker = st.objects.get(event.payload.get("attacker_id"))
+            if attacker is None:
                 return []
             allies = [
-                v for v in own_vessels(obj.controller, st)
-                if v.id != obj.id
+                v for v in own_vessels(attacker.controller, st)
+                if v.id != attacker.id
                 and getattr(v.state, "attacking", False)
-                and (not same_depth_only or v.state.depth_band == source.state.depth_band)
+                and (not same_depth_only or v.state.depth_band == attacker.state.depth_band)
             ]
             if len(allies) < n:
                 return []
             events: list[Event] = []
             if power:
-                events.append(_pt(obj.id, obj.id, power=power))
+                events.append(_pt(attacker.id, obj.id, power=power))
             for _ in range(max(0, draw)):
                 events.append(_draw(obj.controller, obj.id, 1))
             if flag_damage:
@@ -306,7 +328,7 @@ def make_formation_attack_setup(
                     events.append(_damage(flag.id, obj.id, flag_damage))
             return events
 
-        return [make_attack_trigger(obj, effect)]
+        return [make_attack_trigger(obj, effect, watched)]
 
     return _setup
 
@@ -428,6 +450,40 @@ def make_damage_flagship_draw_setup() -> Callable[[GameObject, GameState], list[
     return _setup
 
 
+def _ability_effect(
+    *,
+    damage: int = 0,
+    tc: int = 0,
+    sc: int = 0,
+    draw: int = 0,
+    scan: bool = False,
+    self_pump: int = 0,
+):
+    """An activated ability's ``effect_fn(source, state, targets)``: its sent
+    target, else the opposing Vessel with the least hull left."""
+    def effect(source: GameObject, st: GameState, targets: list[str]) -> list[Event]:
+        events: list[Event] = []
+        player_id = source.controller
+        target_id = targets[0] if targets else None
+        if scan:
+            target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
+            if target:
+                events.append(scan_event(st, target.id, source.id, player_id))
+        if damage:
+            target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
+            if target:
+                events.append(_damage(target.id, source.id, damage))
+        for _ in range(max(0, draw)):
+            events.append(_draw(player_id, source.id, 1))
+        if tc or sc:
+            events.append(charge_event(player_id, source.id, tc=tc, sc=sc, reason="abys_card_effect"))
+        if self_pump:
+            events.append(_pt(source.id, source.id, power=self_pump))
+        return events
+
+    return effect
+
+
 def make_simple_activated_setup(
     *,
     cost: str,
@@ -435,33 +491,43 @@ def make_simple_activated_setup(
     damage: int = 0,
     tc: int = 0,
     sc: int = 0,
+    draw: int = 0,
     scan: bool = False,
     self_pump: int = 0,
+    once_per_turn: bool = False,
 ):
-    def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def effect(source: GameObject, st: GameState, targets: list[str]) -> list[Event]:
-            events: list[Event] = []
-            player_id = source.controller
-            target_id = targets[0] if targets else None
-            if scan:
-                target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
-                if target:
-                    events.append(scan_event(st, target.id, source.id, player_id))
-            if damage:
-                target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
-                if target:
-                    events.append(_damage(target.id, source.id, damage))
-            if tc or sc:
-                events.append(charge_event(player_id, source.id, tc=tc, sc=sc, reason="abys_card_effect"))
-            if self_pump:
-                events.append(_pt(source.id, source.id, power=self_pump))
-            return events
+    effect = _ability_effect(damage=damage, tc=tc, sc=sc, draw=draw, scan=scan, self_pump=self_pump)
 
-        make_activated_ability(obj, cost=cost, effect_fn=effect, description=description)
+    def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+        make_activated_ability(obj, cost=cost, effect_fn=effect, description=description,
+                               once_per_turn=once_per_turn)
         return []
 
     _setup.depths_grants_activated_ability = True
     return _setup
+
+
+def granted_ability(
+    *,
+    cost: str,
+    description: str,
+    damage: int = 0,
+    tc: int = 0,
+    sc: int = 0,
+    draw: int = 0,
+    scan: bool = False,
+    self_pump: int = 0,
+    once_per_turn: bool = False,
+) -> dict:
+    """The ability a Crew or Weapon grants its host, in the shape the attach
+    path registers (``src.engine.attach``); its effect runs with the host as
+    its source."""
+    return {
+        "cost": cost,
+        "description": description,
+        "effect_fn": _ability_effect(damage=damage, tc=tc, sc=sc, draw=draw, scan=scan, self_pump=self_pump),
+        "once_per_turn": once_per_turn,
+    }
 
 
 def action_damage(amount: int):
@@ -501,18 +567,24 @@ def action_create_drones(count: int):
     return effect
 
 
-def pressure_count(source: GameObject, target: GameObject, state: GameState) -> tuple[int, int]:
-    count = sum(1 for v in own_vessels(source.controller, state) if v.state.depth_band in {DepthBand.DEEP, DepthBand.CRUSH})
-    return (min(3, count), 0)
+def make_pressure_count_setup(*, subtype: str, cap: int = 3):
+    """Your Vessels of ``subtype`` get +1/+0 for each of your Vessels at DEEP or
+    CRUSH, up to +``cap``."""
+    def count(source: GameObject, _target: GameObject, state: GameState) -> tuple[int, int]:
+        deep = sum(1 for v in own_vessels(source.controller, state)
+                   if v.state.depth_band in {DepthBand.DEEP, DepthBand.CRUSH})
+        return (min(cap, deep), 0)
 
-
-def make_pressure_count_setup():
     def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        return make_dynamic_pt_boost(
-            obj,
-            pressure_count,
-            lambda target, _state: target.id == obj.id,
-        )
+        def affects(target: GameObject, _state: GameState) -> bool:
+            return (
+                target.controller == obj.controller
+                and target.zone == ZoneType.BATTLEFIELD
+                and is_vessel(target)
+                and subtype in target.characteristics.subtypes
+            )
+
+        return make_dynamic_pt_boost(obj, count, affects)
 
     return _setup
 
@@ -531,6 +603,7 @@ __all__ = [
     "action_draw_charge",
     "action_scan_damage",
     "compose_setups",
+    "granted_ability",
     "make_damage_flagship_draw_setup",
     "make_depth_end_charge_setup",
     "make_dive_phase_scan_setup",

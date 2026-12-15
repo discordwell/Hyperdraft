@@ -27,7 +27,7 @@ LEVIATHAN_CARDS = {
     "Pressure Crown": abys_crew("Pressure Crown", cost="{2S}", power_mod=1, toughness_mod=2, keywords_to_grant={"homing"}, text="Equipped Vessel gets +1/+2 and homing."),
     "Abyssal Feeding": abys_action("Abyssal Feeding", cost="{2S}", cast_effect_fn=action_draw_charge(1, sc=2), text="Draw 1 and gain 2 SC."),
     "Crushfield Roar": abys_action("Crushfield Roar", cost="{3T,1S}", cast_effect_fn=action_damage(3), text="Deal 3 to an opposing Vessel."),
-    "Leviathan Wake": abys_doctrine("Leviathan Wake", cost="{3S}", setup_interceptors=make_pressure_count_setup(), text="Source gets +1/+0 for each deep friendly Vessel, capped at +3."),
+    "Leviathan Wake": abys_doctrine("Leviathan Wake", cost="{3S}", setup_interceptors=make_pressure_count_setup(subtype="Leviathan"), text="Source gets +1/+0 for each deep friendly Vessel, capped at +3."),
     "Old Hundred Fathoms": abys_vessel("Old Hundred Fathoms", power=7, hull=7, cost="{5T,3S}", subtypes={"Leviathan", "Legendary"}, default_depth=DepthBand.DEEP, keywords={"homing", "bottom_crawler"}, setup_interceptors=compose_setups(make_pressure_setup(power=2), make_salvage_setup(draw=2)), text="Homing. Pressure +2/+0. Salvage - draw 2."),
     "World-Shell Sleeper": abys_vessel("World-Shell Sleeper", power=5, hull=9, cost="{4T,4S}", subtypes={"Leviathan"}, default_depth=DepthBand.CRUSH, keywords={"bottom_crawler"}, setup_interceptors=make_simple_activated_setup(cost="{2S}", description="Deal 2 damage.", damage=2), text="{2S}: deal 2 to a target opposing Vessel."),
     "Lantern-Back Colossus": abys_vessel("Lantern-Back Colossus", power=6, hull=6, cost="{5T,2S}", subtypes={"Leviathan"}, default_depth=DepthBand.DEEP, keywords={"homing"}, setup_interceptors=make_formation_attack_setup(n=1, flag_damage=2), text="Formation 1 - deal 2 to opposing Flagship."),
@@ -59,7 +59,7 @@ LEVIATHAN_CARDS.update({
     "Whale-Fall Map": abys_action("Whale-Fall Map", cost="{1S}", cast_effect_fn=action_draw_charge(2), text="Draw 2."),
     "Crush Ration": abys_action("Crush Ration", cost="{1S}", cast_effect_fn=action_draw_charge(1, sc=1), text="Draw 1 and gain 1 SC."),
     "Lure Chain": abys_crew("Lure Chain", cost="{1T,1S}", power_mod=1, keywords_to_grant={"reach"}, text="Equipped Vessel gets +1/+0 and reach."),
-    "Apex Sounding": abys_doctrine("Apex Sounding", cost="{2T,2S}", setup_interceptors=make_formation_attack_setup(n=1, power=1), text="A narrow simulated anthem body for Leviathan attacks."),
+    "Apex Sounding": abys_doctrine("Apex Sounding", cost="{2T,2S}", setup_interceptors=make_formation_attack_setup(n=1, power=1, subtype="Leviathan"), text="A narrow simulated anthem body for Leviathan attacks."),
 })
 
 __all__ = ["LEVIATHAN_CARDS"]

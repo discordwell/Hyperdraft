@@ -18,6 +18,7 @@ from ._mechanics import (
     action_damage,
     action_draw_charge,
     compose_setups,
+    granted_ability,
     make_depth_end_charge_setup,
     make_pressure_setup,
     make_same_depth_lord_setup,
@@ -53,11 +54,7 @@ THERMAL_CARDS = {
     ),
     "Magma Intake": abys_weapon(
         "Magma Intake", cost="{1T,1S}", power_mod=1,
-        granted_activated_abilities=[{
-            "cost": "{1S}",
-            "description": "Gain 1 TC.",
-            "effect": lambda game, player_id, source, targets: [],
-        }],
+        granted_activated_abilities=[granted_ability(cost="{1S}", description="Gain 1 TC.", tc=1, once_per_turn=True)],
         text="Equipped Vessel gets +1/+0. ABYS approximates the printed charge valve on dedicated Vessels instead.",
     ),
     "Ventfield Doctrine": abys_doctrine(
