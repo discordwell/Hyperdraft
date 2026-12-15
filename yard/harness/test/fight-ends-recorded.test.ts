@@ -4,14 +4,14 @@
 // (fights.both-block), a looker's walk and a person's run log each meet it, the gate's own reading meets nothing, and
 // the gate fails it naming the run.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { FightEnds, TurnFence } from "../../packages/sim/src/index.ts";
 import { harnessRecorder, makeBot, newStats, playMeasuredRun, readRecorded, writeRunLog } from "../../packages/sim/src/index.ts";
 import type { Ctx, Game } from "../checks/types.ts";
-import { judgeEnds, recordedRuns } from "../checks/fights/every-fight-ends.check.ts";
+import { judgeEnds, recordedArgs, recordedRuns, runNames } from "../checks/fights/every-fight-ends.check.ts";
 import { bothBlock } from "../plants/fights/both-block.plant.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
@@ -64,5 +64,16 @@ describe("the runs people and lookers played, read for fights that cannot end", 
     writeFileSync(join(results, "looker-screen.md"), "Again: `runs/run-hard-1001515.txt` line 797, and `runs/run-hard-1001515.txt` line 2769; `runs/run-regular-1001557.txt`.\n");
     const runs = recordedRuns(scaffold as unknown as Game, ctx, GREEDY);
     expect(runs.map((r) => (r.kind === "log" ? r.file.split("/").at(-1) : `${r.difficulty} ${r.seed}`))).toEqual(["mine.jsonl", "hard 1001515", "regular 1001557"]);
+  });
+
+  // Regression (beast T5 round 9, 2026-12-15): the gate's measures job passed sim:ends no list of these runs, so the
+  // gate held its reading as stale and the run halted. The job's chunk now names the very runs the gate finds.
+  it("gives the measures job's chunk the same runs the gate finds, listed beside the reading", () => {
+    const reading = join(root, "runs", "stub", "lab", "fight-ends.json");
+    const args = recordedArgs(scaffold.content.name, "stub", root, reading, GREEDY);
+    expect(args).toEqual(["--recorded", join(root, "runs", "stub", "lab", "fight-ends-recorded.json")]);
+    const listed = JSON.parse(readFileSync(args[1]!, "utf8")) as Parameters<typeof runNames>[0];
+    expect(listed).toHaveLength(3);
+    expect(runNames(listed)).toEqual(runNames(recordedRuns(scaffold as unknown as Game, ctx, GREEDY)));
   });
 });

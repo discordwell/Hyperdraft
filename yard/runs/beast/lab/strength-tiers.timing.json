@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:tiers",
+ "game": "beast",
+ "at": "2026-12-15T02:18:16.983Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 59.771,
+ "chunks": {
+  "total": 1350,
+  "played": 1350,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 175.3295246949998,
+ "perChunk": {
+  "mean": 0.12987372199629615,
+  "q1": 0.07072297924999839,
+  "median": 0.10489330500000324,
+  "q3": 0.12672490925000057,
+  "max": 1.2263672600000008
+ }
+}

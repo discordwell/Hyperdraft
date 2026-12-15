@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:growth",
+ "game": "beast",
+ "at": "2026-12-15T04:14:12.603Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 154.53,
+ "chunks": {
+  "total": 200,
+  "played": 200,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 456.7885432109999,
+ "perChunk": {
+  "mean": 2.2839427160549994,
+  "q1": 1.35141154175,
+  "median": 1.8508084369999924,
+  "q3": 3.237821416499999,
+  "max": 6.159856999999989
+ }
+}

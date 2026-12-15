@@ -236,7 +236,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "gating",
       "round": 9,
       "part": 0,
       "role": "look-fix",
@@ -244,15 +244,15 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-14T17:48:31.576Z",
+      "run": "wf_8150ab69-7ec",
+      "started": "2026-12-15T00:23:58.642Z",
+      "progress": "2026-12-15T02:09:24.012Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the harness: its gates examined nothing, for what the game declares and the harness cannot read",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -264,7 +264,8 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-13T08:58:09.447Z",
-        "cost": null
+        "cost": null,
+        "read": 0
       },
       "listed": {
         "bands": [],
@@ -286,10 +287,78 @@
         "advisories": [
           "content.player-cause (1)"
         ]
+      },
+      "measured": {
+        "full": null,
+        "reads": [
+          {
+            "round": 9,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 53,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 53,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 124,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 4,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ],
+        "carried": []
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "running",
       "round": 10,
       "part": 0,
       "role": "following",
@@ -298,15 +367,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T17:48:52.739Z",
+      "run": "wf_6e148294-f21",
+      "started": "2026-12-15T00:23:58.642Z",
+      "progress": "2026-12-15T00:23:58.642Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -325,6 +394,180 @@
         "defects": [],
         "pictures": [],
         "advisories": []
+      },
+      "contract": {
+        "stamp": "4d0ea711830e",
+        "parts": {
+          "promises": [
+            "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
+            "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
+            "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+            "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+            "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
+            "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
+            "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+            "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
+            "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+            "What the screen shows before the end of the turn is what the end of the turn does.",
+            "The fight is won only when the last thing is shut in.",
+            "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+            "The first hand of a fight holds a quiet Block card when the deck has one.",
+            "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes them out, and her page says why.",
+            "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
+            "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+            "A converter spends what it reads, and a reader has a floor.",
+            "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+            "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+            "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
+            "`dare` writes none of `cage`'s state.",
+            "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
+            "`progress` never falls.",
+            "No fight is left that he can neither win nor lose.",
+            "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number."
+          ],
+          "mechanics": {
+            "defining": "cage",
+            "risk": "dare"
+          },
+          "modules": {
+            "defining": {
+              "id": "cage",
+              "role": "defining",
+              "secondWay": false,
+              "writes": [
+                "arrivals",
+                "cage",
+                "defeated",
+                "enemies",
+                "hand",
+                "health",
+                "intents",
+                "statuses"
+              ],
+              "members": [
+                "atZero",
+                "canPlay",
+                "cardOp",
+                "cardText",
+                "check",
+                "counts",
+                "endTurn",
+                "enemyOp",
+                "hooks",
+                "id",
+                "init",
+                "intentHidden",
+                "narrate",
+                "observe",
+                "progress",
+                "role",
+                "rules",
+                "run",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "cage.big-noise",
+                "cage.cornered",
+                "cage.door",
+                "cage.hand",
+                "cage.hider",
+                "cage.hype",
+                "cage.loud",
+                "cage.nerve",
+                "cage.panic",
+                "cage.push",
+                "cage.run-in",
+                "cage.short",
+                "cage.their-turn",
+                "cage.win"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "endTurn": [
+                  "cards",
+                  "menu",
+                  "name",
+                  "none",
+                  "problem",
+                  "read",
+                  "search"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ]
+              }
+            },
+            "risk": {
+              "id": "dare",
+              "role": "risk",
+              "secondWay": false,
+              "writes": [
+                "dare"
+              ],
+              "members": [
+                "cardOp",
+                "cardText",
+                "check",
+                "counts",
+                "hooks",
+                "id",
+                "init",
+                "narrate",
+                "observe",
+                "role",
+                "rules",
+                "run",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "dare.bet",
+                "dare.burst",
+                "dare.cage",
+                "dare.cleared",
+                "dare.door",
+                "dare.lost",
+                "dare.step",
+                "dare.won"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "T8": {
@@ -1290,9 +1533,23 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": null,
-  "messages": [],
-  "outbox": [],
+  "halt": {
+    "reason": "machine",
+    "stage": "T5",
+    "round": 9,
+    "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
+    "at": "2026-12-15T04:15:31.256Z"
+  },
+  "messages": [
+    "halt|machine|T5|r9|2026-12-15T04:15:31.256Z"
+  ],
+  "outbox": [
+    {
+      "key": "halt|machine|T5|r9|2026-12-15T04:15:31.256Z",
+      "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
+      "at": "2026-12-15T04:15:31.256Z"
+    }
+  ],
   "finished": null,
   "sentBack": [
     {
