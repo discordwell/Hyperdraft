@@ -41,8 +41,8 @@ export function packPath(ref: GameRef): string {
 }
 
 /** The salt a measure's chunks are kept under: the tool and the code its runs load, read as a run reads it (code-stamp.ts). */
-export function chunkSalt(tool: string, yardRoot: string, gameDir: string | null, ref: GameRef): string {
-  return `${tool}|${censusCodeStamp(yardRoot, gameDir, packPath(ref))}`;
+export function chunkSalt(tool: string, yardRoot: string, ref: GameRef, parts: string | null, specs: readonly unknown[]): string {
+  return `${tool}|${censusCodeStamp(yardRoot, { pack: packPath(ref), parts: parts !== null && existsSync(parts) ? parts : null, specs })}`;
 }
 
 /** Keys each census job by the content its arm plays (arm-standing.ts armContent), as well as by the salt and the job. */

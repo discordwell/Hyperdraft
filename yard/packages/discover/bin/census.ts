@@ -79,7 +79,9 @@ const engine = engineHash(YARD, gameDir);
 const players_ = playerHash(YARD, gameDir);
 const parts_ = contentParts(game);
 // A chunk rests on the code its runs load, as a run reads it, and on the content its arm plays (harness unit IB, item 3).
-const salt = chunkSalt("census", YARD, gameDir, ref);
+// The parts the game states for a card that does not pay.
+const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
+const salt = chunkSalt("census", YARD, ref, partsFile, players.map((p) => p.spec));
 const first = firstRuns(argv);
 const pool = new Pool(has("--estimate") ? 0 : workers, has("--no-cache") ? null : new DiskCache(cacheDir), salt, has("--estimate") ? null : { file: progressPath(flag("--progress"), out), tool: "discover:census", game: isId ? gameArg : ref.export });
 keyByArm(pool, parts_);
@@ -102,8 +104,6 @@ const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : (found?.g
 const stand = new ArmStander({ tool: "census", mode: has("--full") ? "full" : "changed", parts: parts_, engine, players: players_, was: earlier, ...(was === null ? {} : { wasParts: contentParts(was) }), against: censusAgainst, now: new Date().toISOString() });
 log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${first} runs an arm first, up to ${runs} on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers; budget ${limit === null ? "none" : `${(limit / 3600).toFixed(2)} thread-hours (${(MeasureBudget.spentOf(budgetFile, key) / 3600).toFixed(2)} spent by earlier starts)`}`);
 const engineCards = engineOf(game, starter);
-// The parts the game states for a card that does not pay.
-const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
 const statedFile = partsFile !== null && existsSync(partsFile) ? ((await import(pathToFileURL(partsFile).href)) as { readonly censusParts?: CensusParts; readonly censusRoutes?: readonly CensusRoute[] }) : null;
 const stated = statedFile?.censusParts;
 const parts = stated === undefined ? undefined : { file: partsFile!, names: (["beside", "silent"] as const).filter((n): n is CensusPart => typeof stated[n] === "function") };

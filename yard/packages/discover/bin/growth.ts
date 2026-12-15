@@ -71,7 +71,7 @@ const engine = engineHash(YARD, gameDir);
 const players_ = playerHash(YARD, gameDir);
 const parts_ = contentParts(game);
 // A chunk rests on the code its runs load, as a run reads it, and on the content its arm plays (harness unit IB, item 3).
-const salt = chunkSalt("growth", YARD, gameDir, ref);
+const salt = chunkSalt("growth", YARD, ref, null, [strongest!.spec]);
 const first = firstRuns(argv);
 const estimating = has("--estimate");
 const pool = new Pool(estimating ? 0 : workers, has("--no-cache") ? null : new DiskCache(cacheDir), salt, estimating ? null : { file: progressPath(flag("--progress"), out), tool: "discover:growth", game: isId ? gameArg : ref.export });

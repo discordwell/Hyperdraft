@@ -16,15 +16,14 @@ import { afterAll, describe, expect, it } from "vitest";
 import { censusCodeFiles, censusCodeStamp, playerHash, runtimeText, withoutComments } from "../src/index.ts";
 
 const YARD = fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");
-const pack = join(YARD, "harness/scaffold/content/index.ts");
-const gameDir = join(YARD, "games/stub");
+const code = { pack: join(YARD, "harness/scaffold/content/index.ts"), parts: null, specs: [{ bot: "p4", policy: "prior" }] };
 const disk = (p: string): string => readFileSync(p, "utf8");
 const editing = (file: string, f: (text: string) => string) => (p: string): string => (p.endsWith(file) ? f(disk(p)) : disk(p));
 const root = mkdtempSync(join(tmpdir(), "yard-ib-stamp-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("what a census chunk rests on of the code", () => {
-  const files = censusCodeFiles(YARD, gameDir, pack);
+  const files = censusCodeFiles(YARD, code);
   const rel = files.map((f) => relative(YARD, f));
 
   it("reads the files a census run loads and the tables its players read, and no other", () => {
@@ -33,17 +32,33 @@ describe("what a census chunk rests on of the code", () => {
   });
 
   it("is left by a doc comment or a type changed alone, and moved by code a run loads", () => {
-    const was = censusCodeStamp(YARD, gameDir, pack);
-    expect(censusCodeStamp(YARD, gameDir, pack, editing("packages/core/src/observe.ts", (t) => `/**\n * A note on the views.\n */\n${t}\n// and one more\n`))).toBe(was);
-    expect(censusCodeStamp(YARD, gameDir, pack, editing("packages/core/src/content.ts", (t) => `${t}\nexport type IbProbe = {\n  readonly said?: string;\n};\n`))).toBe(was);
-    expect(censusCodeStamp(YARD, gameDir, pack, editing("packages/core/src/run/fence.ts", (t) => t.replace(/=== "attack"/, '=== "skill"')))).not.toBe(was);
-    expect(censusCodeStamp(YARD, gameDir, pack, editing("packages/sim/policy/prior.json", (t) => t.replace(/\d/, "9")))).not.toBe(was);
+    const was = censusCodeStamp(YARD, code);
+    expect(censusCodeStamp(YARD, code, editing("packages/core/src/observe.ts", (t) => `/**\n * A note on the views.\n */\n${t}\n// and one more\n`))).toBe(was);
+    expect(censusCodeStamp(YARD, code, editing("packages/core/src/content.ts", (t) => `${t}\nexport type IbProbe = {\n  readonly said?: string;\n};\n`))).toBe(was);
+    expect(censusCodeStamp(YARD, code, editing("packages/core/src/run/fence.ts", (t) => t.replace(/=== "attack"/, '=== "skill"')))).not.toBe(was);
+    expect(censusCodeStamp(YARD, code, editing("packages/sim/policy/prior.json", (t) => t.replace(/\d/, "9")))).not.toBe(was);
+  });
+
+  it("reads the files a player's spec names, and not the rest of their folder", () => {
+    const dir = join(root, "players");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "run-policy.json"), '{ "weights": { "study": 1 } }\n');
+    writeFileSync(join(dir, "forks.ts"), "export const forks = 1;\n");
+    const named = { ...code, specs: [{ bot: "p4", policy: join(dir, "run-policy.json") }] };
+    const files = censusCodeFiles(YARD, named).map((f) => relative(root, f));
+    expect(files).toContain("players/run-policy.json");
+    expect(files).not.toContain("players/forks.ts");
+    const was = censusCodeStamp(YARD, named);
+    writeFileSync(join(dir, "forks.ts"), "export const forks = 2;\n");
+    expect(censusCodeStamp(YARD, named)).toBe(was);
+    writeFileSync(join(dir, "run-policy.json"), '{ "weights": { "study": 4 } }\n');
+    expect(censusCodeStamp(YARD, named)).not.toBe(was);
   });
 
   it("is left by a change to a file no census run loads", () => {
-    const was = censusCodeStamp(YARD, gameDir, pack);
-    expect(censusCodeStamp(YARD, gameDir, pack, editing("packages/sim/src/fight-ends-read.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
-    expect(censusCodeStamp(YARD, gameDir, pack, editing("packages/sim/src/soft-lock.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
+    const was = censusCodeStamp(YARD, code);
+    expect(censusCodeStamp(YARD, code, editing("packages/sim/src/fight-ends-read.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
+    expect(censusCodeStamp(YARD, code, editing("packages/sim/src/soft-lock.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
   });
 
   it("reads every source file it hashes without its comments, and each still parses as a module", () => {

@@ -246,18 +246,30 @@ export function codeHash(yardRoot: string, files: readonly string[], read: (path
   return h.digest("hex").slice(0, 16);
 }
 
+/** Every string in a value that names a file, read from yard/ or as it is: the files a player's spec reads by path. */
+export function filesNamed(yardRoot: string, x: unknown, out: Set<string> = new Set()): Set<string> {
+  if (typeof x === "string") {
+    for (const p of [resolve(yardRoot, x), x]) if (p.length < 4096 && /\.(ts|json)$/.test(p) && existsSync(p) && statSync(p).isFile()) out.add(resolve(p));
+  } else if (Array.isArray(x)) for (const y of x) filesNamed(yardRoot, y, out);
+  else if (typeof x === "object" && x !== null) for (const y of Object.values(x)) filesNamed(yardRoot, y, out);
+  return out;
+}
+
 /**
- * What a census or growth chunk of a game rests on of the code: the files the census's own run loads (census.ts and
- * what it imports), the game's pack and players and what they import, and the data the players read by path (the
- * sim's run policy tables, the game's players' tables), each as a run reads it. `pack` is the game's pack module; null
- * for a game given as a module, whose module is the pack. `read` stands in for the disk in a test.
+ * What a census or growth chunk rests on of the code: the files the census's own run loads (census.ts and what it
+ * imports), the game's pack and what it imports, the file that states the game's census parts, the files the players'
+ * specs name (a fitted run policy, a lift table) and the sim's run policy tables, which the players read by name; each
+ * as a run reads it. Not the game's whole players folder: delve's holds its forks and measuring tools, which import the
+ * harness and every sim file, and which no census run loads. `read` stands in for the disk in a test.
  */
-export function censusCodeFiles(yardRoot: string, gameDir: string | null, pack: string | null, read?: (path: string) => string): string[] {
-  const roots = [join(yardRoot, "packages/discover/src/census.ts"), ...(pack === null ? [] : [pack]), ...(gameDir === null ? [] : [join(gameDir, "players")]), join(yardRoot, "packages/sim/policy")];
+export type CensusCode = { readonly pack: string; readonly parts: string | null; readonly specs: readonly unknown[] };
+
+export function censusCodeFiles(yardRoot: string, x: CensusCode, read?: (path: string) => string): string[] {
+  const roots = [join(yardRoot, "packages/discover/src/census.ts"), x.pack, ...(x.parts === null ? [] : [x.parts]), ...filesNamed(yardRoot, x.specs), join(yardRoot, "packages/sim/policy")];
   // The sim's progress and timing files are loaded and never read by a run (census.ts PLAY_SILENT).
   return loadedFiles(yardRoot, roots, read).filter((f) => !PLAY_SILENT.includes(relative(yardRoot, f)));
 }
 
-export function censusCodeStamp(yardRoot: string, gameDir: string | null, pack: string | null, read?: (path: string) => string): string {
-  return codeHash(yardRoot, censusCodeFiles(yardRoot, gameDir, pack, read), read);
+export function censusCodeStamp(yardRoot: string, x: CensusCode, read?: (path: string) => string): string {
+  return codeHash(yardRoot, censusCodeFiles(yardRoot, x, read), read);
 }
