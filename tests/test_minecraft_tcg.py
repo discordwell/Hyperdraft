@@ -1445,18 +1445,20 @@ def test_create_match_minecraft_sets_up_players_decks_and_state():
 def test_create_match_minecraft_bot_random_pool_includes_expansion_starters(monkeypatch):
     import random
 
-    original_shuffle = random.shuffle
+    # A bot-against-bot match shuffles the deck keys with its own seeded
+    # random.Random (SRV-3), not the module's random.shuffle.
+    original_shuffle = random.Random.shuffle
 
-    def choose_expansion_starters(deck_keys):
+    def choose_expansion_starters(self, deck_keys):
         if "trial_chambers" not in deck_keys:
-            original_shuffle(deck_keys)
+            original_shuffle(self, deck_keys)
             return
         assert "tamed_trails" in deck_keys
         deck_keys[:] = ["trial_chambers", "tamed_trails"] + [
             key for key in deck_keys if key not in {"trial_chambers", "tamed_trails"}
         ]
 
-    monkeypatch.setattr(random, "shuffle", choose_expansion_starters)
+    monkeypatch.setattr(random.Random, "shuffle", choose_expansion_starters)
 
     async def _run():
         response = await create_match(

@@ -257,7 +257,9 @@ def test_knock_over_request_is_refused_and_changes_nothing():
             assert pile_cards, "the human never claimed a trick"
 
             before = C.to_json(cats_state(session))
-            ok, reason = await session.handle_action(PlayerActionRequest(
+            # The request model refuses the type (HTTP 422 at the route, SRV-3); a request
+            # built in the server's own process skips that check and is refused here.
+            ok, reason = await session.handle_action(PlayerActionRequest.model_construct(
                 action_type="CATS_KNOCK_OVER",
                 player_id=human,
                 card_id=pile_cards[0],

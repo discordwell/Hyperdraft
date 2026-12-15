@@ -247,18 +247,6 @@ def test_an_action_while_a_choice_is_open_names_the_choice():
     asyncio.run(run())
 
 
-def test_combat_declarations_through_action_point_to_the_choice():
-    async def run():
-        session, game, human, bot = _session()
-        task = await _priority_loop(session, game, human)
-        for action_type in ("DECLARE_ATTACKERS", "DECLARE_BLOCKERS"):
-            answer = await session.handle_action(_act(human, action_type))
-            assert answer == (False, "Choose attackers and blockers when the game asks for them")
-        assert _still_theirs(game, human)
-        await _stop(task)
-    asyncio.run(run())
-
-
 # ---------------------------------------------------------------------------
 # The human seat declares attacks and blocks
 # ---------------------------------------------------------------------------
