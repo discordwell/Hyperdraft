@@ -69,6 +69,15 @@ export function readCopy(runDir: string, stop: StopNo): PlayCopy | null {
   }
 }
 
+/** The stop whose copy the run records last built (`built`), or null when none is recorded. */
+export function newestCopyStop(runDir: string): StopNo | null {
+  const copies = ([1, 2, 3] as const).flatMap((n) => {
+    const c = readCopy(runDir, n);
+    return c === null ? [] : [c];
+  });
+  return copies.length === 0 ? null : copies.reduce((a, b) => (Date.parse(b.built) > Date.parse(a.built) ? b : a)).stop;
+}
+
 /** The latest stop's copy a run records, or null. */
 export function latestCopy(runDir: string): PlayCopy | null {
   for (const n of [3, 2, 1] as const) {

@@ -20,6 +20,7 @@ import { STRENGTH_SHAPE, engineHash, strengthSalt, strengthSeedBase } from "../s
 import type { StrengthTiers } from "../src/tiers.ts";
 import { judgeTiers, measureTiers, tiersReached } from "../src/tiers.ts";
 import { renderTiers } from "../src/tiers-report.ts";
+import { contentParts, fightKeyOf, fightMaking, fightStamps, fightWasOf } from "../src/index.ts";
 import { censusPlayers } from "./players.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { withSlots } from "../../lock/src/index.ts";
@@ -62,12 +63,21 @@ const [strongest] = await censusPlayers(isId ? gameArg : null);
 // The player's whole runs, on this thread under one slot of the worker lock, before the pool takes its slots.
 const reached = await withSlots(1, () => tiersReached({ game, ref, spec: strongest!.spec, difficulty, overrides: { tuning: [], content: [] }, runs, act }), { what: "tiers harvest" });
 console.log(`tiers: ${ref.export}; the starter's tier ${starterTier(game)}, the top ${topTier(game)}; read at ${reached.tiers.length === 0 ? "no tier above the starter's" : reached.tiers.join(", ")} (${reached.from.from === "runs" ? `the decks at act ${act}'s boss, ${reached.from.boards} boards of ${runs} runs` : reached.from.from === "one-up" ? "the one tier above the starter's, which any upgrade reaches" : `every tier to the top: no run reached act ${act}'s boss`}); ${ids.length} cards; ${cases.length} cases x ${shuffles}`);
-const runPool = new Pool(workers, new DiskCache(join(dirname(out), "strength-tiers-cache")), strengthSalt(hash, engine), { file: progressPath(flag("--progress"), out), tool: "discover:tiers", game: isId ? gameArg : ref.export });
+// Each fight keyed by its own cards and case (Pool.fightContent; changed-only, src/fight-standing.ts), not by the whole
+// content, so after a fix round only the changed cards' and cases' fights are played. `--full` changes nothing.
+const runPool = new Pool(workers, new DiskCache(join(dirname(out), "strength-tiers-cache")), strengthSalt("by-fight", engine), { file: progressPath(flag("--progress"), out), tool: "discover:tiers", game: isId ? gameArg : ref.export });
+const parts = contentParts(game);
+runPool.fightContent = fightKeyOf(parts);
+const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
+const was = fightWasOf(out, "discover:strength-tiers", gameName);
 const lab = new Lab(runPool, ref, gauntlet, pilot);
 const tiers = await measureOn(runPool, measureTiers({ game, lab, gauntlet, starter: { deck: start.build.deck, relics: [] }, dead: junk, cards: ids.map((c) => ({ card: c, name: defs[c]?.name ?? c, kind: defs[c]?.type ?? "?", rarity: defs[c]?.rarity ?? "?" })), tiers: reached.tiers, log: (l) => console.log(l) }));
+const stamps = fightStamps(parts, engine, { pilot: pilot.bot, shuffles, seed, difficulty, dead: junk, tiers: reached.tiers }, starterIds, ids, cases);
+const making = fightMaking("tiers", argv.includes("--full") ? "full" : "changed", was, stamps, runPool.fights, runPool.cached);
+for (const l of making.lines) console.log(l);
 const result: StrengthTiers = {
   tool: "discover:strength-tiers",
-  game: isId ? gameArg : `${ref.module}#${ref.export}`,
+  game: gameName,
   contentHash: hash,
   engineHash: engine,
   difficulty,
@@ -78,13 +88,16 @@ const result: StrengthTiers = {
   fights: cases.length * shuffles,
   tiers,
   spent: { fights: runPool.fights, threadHours: Math.round((((performance.now() - t0) / 3_600_000) * workers) * 1000) / 1000 },
+  stamps,
+  making,
+  at: new Date().toISOString(),
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
 const line = { times: LIMITS["strength.times"].value, bound: LIMITS["strength.bound"].value, share: LIMITS["strength.share"].value, group: LIMITS["strength.group"].value, work: LIMITS["strength.work"].value };
 writeFileSync(out.replace(/\.json$/, ".md"), renderTiers(result, judgeTiers(result, line)));
 const summary = flag("--summary");
-if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:strength-tiers", file: out, tiers: reached.tiers, carries: judgeTiers(result, line).flatMap((t) => t.judged.carries.map((c) => ({ tier: t.tier, card: c }))) })}\n`);
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:strength-tiers", file: out, tiers: reached.tiers, carries: judgeTiers(result, line).flatMap((t) => t.judged.carries.map((c) => ({ tier: t.tier, card: c }))), making })}\n`);
 console.log(`tiers: wrote ${out} and its .md; ${runPool.fights} fights; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 await runPool.close();
 process.exit(0);

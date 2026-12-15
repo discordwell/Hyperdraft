@@ -80,6 +80,33 @@ describe("a stop's play copy", () => {
     expect(run(s.lanes["graphics"]!, ["rev-parse", "HEAD"]).trim()).toBe(head);
   });
 
+  // Playable first (LN382, 2026-12-14): the probes tune cards after the slice's end, and the copy the owner plays was the
+  // slice's until the next stop. A later stage whose merge changes the game's own files builds the newest copy again.
+  it("is built again by a later stage whose merge changes what is played, and by none that changes nothing played", async () => {
+    const s = withClient();
+    const runs = join(s.root, "runs");
+    startStage({ repo: s.repo, game: "demo", stage: "T7" });
+    write(s.lanes["graphics"]!, "yard/games/demo/art/slice.md", "the slice\n");
+    checkpoint({ repo: s.repo, game: "demo", stage: "T7", unit: "slice", paths: ["yard/games/demo/art/slice.md"] });
+    expect((await endStage({ repo: s.repo, game: "demo", stage: "T7", runs })).state).toBe("merged");
+    expect(readCopy(join(runs, "demo"), 1)?.stage).toBe("T7");
+    startStage({ repo: s.repo, game: "demo", stage: "T5" });
+    write(s.lanes["gameplay"]!, "yard/games/demo/content/tuned.md", "a card tuned\n");
+    checkpoint({ repo: s.repo, game: "demo", stage: "T5", unit: "tuned", paths: ["yard/games/demo/content/tuned.md"] });
+    const t5 = await endStage({ repo: s.repo, game: "demo", stage: "T5", runs });
+    expect(t5.state, JSON.stringify(t5.faults)).toBe("merged");
+    expect(t5.lines.join("\n")).toMatch(new RegExp(`the play copy for stop 1 is built at ${t5.merged!.slice(0, 12)} in the gameplay lane`));
+    expect(readCopy(join(runs, "demo"), 1)).toMatchObject({ stage: "T5", commit: t5.merged });
+    // A stage that changes nothing of the game's own files builds nothing.
+    startStage({ repo: s.repo, game: "demo", stage: "A2" });
+    write(s.lanes["gameplay"]!, "yard/packages/players/note.md", "a note\n");
+    checkpoint({ repo: s.repo, game: "demo", stage: "A2", unit: "note", paths: ["yard/packages/players/note.md"] });
+    const a2 = await endStage({ repo: s.repo, game: "demo", stage: "A2", runs });
+    expect(a2.state, JSON.stringify(a2.faults)).toBe("merged");
+    expect(a2.lines.join("\n")).not.toMatch(/play copy/);
+    expect(readCopy(join(runs, "demo"), 1)?.stage).toBe("T5");
+  });
+
   it("is left by no stage a stop's page does not need, and by none of a game with no client", async () => {
     const s = scratch();
     made.push(s);

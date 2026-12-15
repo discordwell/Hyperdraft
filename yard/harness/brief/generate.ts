@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { openHarness } from "../checks/registry.ts";
-import { type Lane, type Shape, type StageId, stageOf } from "../graph.ts";
+import { type Lane, type Shape, type StageId, needsOf, stageOf } from "../graph.ts";
 import { type LedgerRow, parseThen } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
 import { backSection } from "./back.ts";
@@ -17,7 +17,7 @@ import { readLateNotes } from "./late-notes.ts";
 import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
-import { amendsGameDocs, gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
+import { amendsGameDocs, gameDocsDir, ownDocsFolder, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { clientFolderOf } from "../run/guard.ts";
 import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
@@ -128,7 +128,8 @@ function pathsOf(seat: Seat, id: StageId, game: string, client: string | null): 
   const lanes = stageOf(id).lanes;
   const lane = lanes.length ? `${lanes.map((l) => `the ${l} lane`).join(" and ")} of \`${game}\`` : "no lane";
   const amend = amendsGameDocs(id) ? `, and a sentence of the game's documents in \`${gameDocsDir(game)}/\` that a finding made false, each named in your checkpoint (\`--amends <path>="<the finding>"\`)` : "";
-  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : ""}${amend}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
+  const own = ownDocsFolder(id, game);
+  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : own !== null ? `, and the game's documents in \`${own}/\`` : ""}${amend}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
   if (seat.fanned) return "the paths the plan gives your part, and your report and notes under `run/`";
@@ -304,6 +305,8 @@ function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   const m = manifestOf(input);
   if (m !== null) out.push(`- The game's brief, \`yard/games/${input.game}/brief.md\`${m.docs ? `, and its documents in \`${m.docs}/\`` : ""}.`);
   if (g.needs.length) out.push(`- The results of the stages this one needs: ${g.needs.map((n) => code(`run/results/${n}/`)).join(", ")}.`);
+  // The slice runs beside the probes (graph.ts `onContract`, LN381): it reads the content as it stands, not tuned.
+  if ((g.onContract ?? []).length > 0) out.push(`- The game's content as it stands when your round starts: the probes may still be tuning it beside you. A card they tune or add reaches you as content and as an ask or a late note for its picture and animation, never as a new round of this stage.`);
   const before = ORDER[shape].slice(0, ORDER[shape].indexOf(seat.role));
   const earlier = before.flatMap((r) => (cast[r] ?? []).map((s) => (s.fanned ? `${code(`run/${here}/${s.role}-*.md`)} (the ${s.role}s)` : `${code(reportOf(input, s))} (${s.name})`)));
   if (earlier.length) out.push(`- This round's reports before yours: ${earlier.join(", ")}.`);
@@ -402,6 +405,22 @@ function scratchPart(input: BriefInput, seat: Seat): string[] {
 }
 
 /** One seat's brief, whole. */
+/**
+ * What the screen takes from a gameplay stage after the mechanic in text whose work the client does not follow (the
+ * probes, the pool, the tuning; LN381, 2026-12-14): a tuned or new card asks the graphics lane for its own picture and
+ * animation, and a change to the core mechanic is a step back to the mechanic, which sends the slice round.
+ */
+function screenPart(input: BriefInput): string[] {
+  const g = stageOf(input.id);
+  if (!g.lanes.includes("gameplay") || g.lanes.includes("graphics") || g.clientFollows === true || !needsOf(input.id).has("T4")) return [];
+  return [
+    "## What the screen takes from this stage",
+    "",
+    "The screen draws this game's content as it stands. A card you tune or add needs only its own picture and animation: an ask to `graphics` in `run/asks.jsonl` (see Asks above), one a card, and no change to the client. A change to the core mechanic (the plan's promises, a module's members) is a step back to T3 in your result's `stepBack`, which sends the slice round: never an edit of the screen.",
+    "",
+  ];
+}
+
 export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
   const g = stageOf(input.id);
   const head = fill(readFileSync(join(input.harness ?? HARNESS, "head.md"), "utf8"), {
@@ -433,6 +452,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     ...scratchPart(input, seat),
     ...theGame(input),
     ...clientPart(input),
+    ...screenPart(input),
     "## The owner's rows for this stage",
     "",
     ...(rows.length ? rows : ["No ledger row is bound to this stage by a check or an edge. The lines below still hold."]),

@@ -17,6 +17,8 @@
 // starting health a fight. The research's reading (docs/yard/research/card-craft.md R8.2): a card worth much in every
 // deck with nothing arranged is an auto-pick; a card whose worth swings with the deck around it is synergy.
 
+import type { FightStamps } from "./fight-standing.ts";
+import type { Making } from "./standing.ts";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -95,6 +97,10 @@ export type StrengthMeasured = {
    */
   readonly rewardWork?: readonly { readonly card: string; readonly work: StarterWork }[];
   readonly spent: { readonly fights: number; readonly threadHours: number };
+  /** What its readings rest on, how they were come by, and when (changed-only, fight-standing.ts); absent before 2026-12-14. */
+  readonly stamps?: FightStamps;
+  readonly making?: Making;
+  readonly at?: string;
 };
 
 /**
