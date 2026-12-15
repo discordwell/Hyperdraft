@@ -310,6 +310,34 @@ def test_a_choice_the_bot_left_open_does_not_hold_the_persons_turn():
     _play(setup, body)
 
 
+def test_while_the_person_chooses_a_dark_pool_target_the_bots_turn_waits_on_them():
+    cards: dict = {}
+
+    def setup(session, human, bot):
+        session.game.turn_manager.set_ai_handler(bot, Scripted())
+        cards["flash"] = _put(session, human, FINA_CARDS["Dark Pool Flash Order"], ZoneType.HAND)
+        cards["target"] = _put(session, bot, _card("Bot Desk", CardType.FIN_TRADER, "{1}", 1, 3))
+        cards["spare"] = _put(session, bot, _card("Spare Desk", CardType.FIN_TRADER, "{1}", 1, 1), ZoneType.HAND)
+
+    def choosing(session, human):
+        future = session._pending_choice_future
+        return future is not None and not future.done() and session._pending_choice_player_id == human
+
+    async def body(session, human, bot, loop_task):
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        session.game.state.players[human].mana_crystals_available = 5
+        assert (await _act(session, human, "FIN_PLAY_CARD", card_id=cards["flash"].id))[0]
+        assert (await _act_when_asked(session, human, loop_task, "FIN_END_TURN"))[0]
+        assert (await _act_when_asked(session, human, loop_task, "FIN_END_TURN"))[0]
+        await _until(loop_task, lambda: choosing(session, human), "the human chooses the Dark Pool's target")
+        bot_view = _mode_state(session, bot)
+        assert {e["reason"] for e in bot_view["finance_hand"].values()} == {"Wait for Human"}
+        assert "finance_attackers" not in bot_view
+        assert {e["reason"] for e in _mode_state(session, human)["finance_hand"].values()} <= {"Finish your choice first"}
+
+    _play(setup, body)
+
+
 def test_on_the_bots_turn_the_persons_hand_says_why_and_the_bots_hand_is_not_priced():
     cards: dict = {}
     seen: dict = {}
