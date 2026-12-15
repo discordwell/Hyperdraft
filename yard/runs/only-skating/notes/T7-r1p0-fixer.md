@@ -28,3 +28,17 @@
 - Run page: cathedralCity skyline for Act 1; map page drawn at its own size (art.tsx standIn), sky band MAP_SKY 0.15.
 - Asks filed: T7-cold-words (gameplay), T7-tip-cut (harness).
 - gfx loop running (gfx-1.log): frames 0 failing.
+- 23:10 Late notes reread: 53, none added.
+- gfx-1 green; gfx:input: 42 pass, stage-contract fails (frame 24). Probe (scratch probe/contract.ts): replays equal without tracing, 3 edge pixels differ with Playwright tracing on (plate e1's hp bar, the line's edges): compositing changes on the first replay. Fix: plates and line on their own layer (fight.tsx OWN_LAYER, line.tsx willChange); probe equal 3 of 3 with tracing. Test: seen.test "stand on their own layers".
+- Stand-ins: Unbending after the painted design (tabard, planted hammer, fits its box), Pay Wagon war wagon (pennants, stack, ram, chests). Spans measured again.
+- Art handoff rewritten to run/results/T7/r1/p0/fixer-handoff/: no change.
+- Next: gfx, gfx:input, stage sample, gate, cold read.
+- 00:05 Late notes reread: 53, none added.
+- gfx-2 green; gfx:input-2 green (43 pass, stage contract passes). Gate-1: fails screen.glyphs (75, harness) and screen.pending-choice (110): my sticker-from-page's-turn change made a disabled sticker mid-replay. Reverted to the newest turn; finding 11 left open with that reason; seen.test now holds the sticker live mid-replay.
+- Game tests: 486 pass, 2 fail (T7-lookalike-fixture, the base's).
+- Cold read run 1: 261 answers on file, 118 lines left. Loops 3 queued after it; then the stage sample, the home's busy reading, the gate, cold read run 2.
+- Report drafted at results/T7/r1/p0/fixer.md.
+- 00:50 Late notes reread: 53, none added.
+- spans tool now fails on a drawing cut by its box: it found the Captain's helm (fixed by the Unbending redraw) and ten props; PERSON_W 220, wagon box 400, Mummer's slapstick in. Spans written again; suite 158/158.
+- gfx-3 green (pre-widening); input-3 stopped (stale build). gfx-4 green on the final client; input-4 running; then stage sample, gate-2, cold read 2.
+- 01:40 Late notes reread: 53, none added. gfx-4 and input-4 green on one build; gate-3: only screen.glyphs blocks; cold read done (945 on file), list 176. Home at 1024: band 9.7% (under 12.1%), hues 3.59 (under 3.83). Report written.

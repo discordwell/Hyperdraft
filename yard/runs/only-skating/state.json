@@ -160,19 +160,59 @@
       }
     },
     "T3": {
-      "status": "running",
-      "round": 3,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "step-back",
-      "why": "stepped back from T5: Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle of two that a watcher reads. So no in-plan mend puts an unknown at the choice. The plan has to place one: a hidden move picked at random in each act, a bail that keeps a share of the line (promise 9), or a hit shown as a range (promises 3 and 30). Settle it on the strongest player's bails a run and its ride share. Every band the stage still fails traces here: Ridden's count, Stalefish and Slate Grip Tape, and the ride-only gifts behind LN348 and LN351.",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The first part of the gate's words, the module's contract fits, is not met in two places the referee names (results/T3/r1/p0/referee.md, G1 and G2). G1, worst 3: the gods' offer is a hub act, and the contract's hub is an act that is taken, so every harness player takes every gift, which the page's own probe reads as the worst arm (18 and 19 runs won of 200 against 29 and 32 for judgement), and every run measure from T4 on would read that arm; the page must say how a measuring player answers the offer (its hub.menu states the judgement rule for a measuring player, or it rests on ask T3-hub-refuse with what T4 does until it is answered). G2, worst 2: three members are used for what they do not carry (endTurn.forecast returns card fires, not the landing's hit, among them). Both are mended on the page; no new drafts are asked for. The other two parts hold: four growth systems, and the debt module writes none of the line's state.)",
       "work": [
         "several"
       ],
-      "run": "wf_d8e72c50-98b",
-      "started": "2026-12-15T04:34:14.074Z",
-      "progress": "2026-12-15T04:34:14.074Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_f587ad4d-f07",
+      "started": "2026-12-13T18:39:40.587Z",
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": "e6b0911887cddaf4394da5e53173e2000c981b98",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 1,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T16:49:31.811Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      },
+      "follow": null
+    },
+    "T4": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": "wf_69d65497-fd0",
+      "started": "2026-12-14T00:00:07.569Z",
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": "bab52ee031f887d8eeb2083e318ad07d8171883c",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -187,88 +227,49 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-14T00:00:07.569Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
-    },
-    "T4": {
-      "status": "pending",
-      "round": 2,
-      "part": 0,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
-      "work": [
-        "build"
-      ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-15T04:32:46.024Z",
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "needs T3",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": null,
-        "cost": null,
-        "read": null
       },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
+      "follow": null
     },
     "T5": {
-      "status": "pending",
+      "status": "ready",
       "round": 4,
       "part": 0,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
+      "role": "fix",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000087, its fight 85: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player lost in 20 turns, and a player 5 times as wide lost in 20 turns; from the fight's start the strongest player lost in 20 turns. No play wins it from there (nor in 2 more fights like it): the Trooper's health climbs from 9 to 13 and comes back, 3 times over its last turns. The board where it was left: Act 1, day 10 (hard). Health 46/70, coin 6, debts: 1, deck 9, parts: Shrine Nose, Trench Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 120/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 8 Block.\nDraw pile: 1 (1 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #5\n  3. play Ollie #3\n  4. play Brace+ #6\n  5. End turn); carried, not this round's work: players.wins-through, content.counts-explained",
       "work": [
-        "job",
         "play"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-15T04:32:46.024Z",
+      "progress": "2026-12-15T14:33:23.477Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
-        "look": 0,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-14T05:58:23.093Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -341,29 +342,63 @@
               }
             ]
           }
-        ],
-        "carried": []
-      }
+        ]
+      },
+      "carried": [
+        {
+          "check": "players.wins-through",
+          "cls": "gate",
+          "round": 3,
+          "what": "the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose",
+          "to": "A3",
+          "note": "LN391"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 3,
+          "what": "ridden (line.ridden): it stood in 53 fights of 24 runs and showed what it does in 14 (taken away on 261 steps, the step went otherwise in 14 fights): a person plays a run and does not see what it is for. It says: \"The longer I hold it, the harder they hit.\"",
+          "to": "A6",
+          "note": "LN392"
+        }
+      ],
+      "follow": null,
+      "backs": [
+        {
+          "from": "T5",
+          "to": "T3",
+          "why": "Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle of two that a watcher reads. So no in-plan mend puts an unknown at the choice. The plan has to place one: a hidden move picked at random in each act, a bail that keeps a share of the line (promise 9), or a hit shown as a range (promises 3 and 30). Settle it on the strongest player's bails a run and its ride share. Every band the stage still fails traces here: Ridden's count, Stalefish and Slate Grip Tape, and the ride-only gifts behind LN348 and LN351.",
+          "cause": "asked",
+          "undoes": [
+            "T7"
+          ],
+          "round": 3,
+          "at": "A1",
+          "note": "LN393",
+          "since": "2026-12-15T14:33:23.477Z",
+          "closed": null
+        }
+      ]
     },
     "T7": {
-      "status": "pending",
-      "round": 2,
-      "part": 0,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
+      "status": "ready",
+      "round": 1,
+      "part": 1,
+      "role": "first",
+      "why": "its first round",
       "work": [
         "build",
         "look-fix"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-15T04:32:46.024Z",
+      "started": "2026-12-15T00:24:00.016Z",
+      "progress": "2026-12-15T14:33:23.477Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -374,9 +409,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-15T00:24:00.016Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -591,7 +626,8 @@
             }
           }
         }
-      }
+      },
+      "follow": null
     },
     "T8": {
       "status": "pending",
@@ -1556,8 +1592,8 @@
   },
   "goLine": null,
   "steps": {
-    "edge:T5>T3": 1,
-    "class:to-mechanic": 1
+    "edge:T5>T3": 0,
+    "class:to-mechanic": 0
   },
   "halt": null,
   "messages": [
