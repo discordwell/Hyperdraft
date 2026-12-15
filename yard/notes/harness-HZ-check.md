@@ -140,7 +140,13 @@ lab-soak tier by mistake (two `plant.soak` cases timed out at 15 and 20 minutes 
 stopped by its own ids. On the Mac, one file and one worker each: `hzck-sample`, `hzck-strength`, `hzck-contract`,
 `hzck-rounds`, `hz-measured`, `hzb-rows`, `ledger`, `map-checks`, `harder-way`, `stage-texts`, `apply`: green.
 
-FINAL_SUITES
+At `8fcfcc771` (every change of the check but the contract plant's move and the reports): typecheck clean (29 s),
+ledger ok; `harness/test` 647 of 655 (research.test.ts 7, the box's Python; live-games.test.ts 1: my first contract
+plant read the third game, which the harness's tests may not name; moved to the fixture at `6b5d97900`, then
+`harness/test` again: 648 of 655, the research Python alone); lanes-run 65 of 65 (327 s, the check's dry-run plants among them); stage 97 of 97;
+machine 68 of 68; brief 91 (6 skipped); intake config 141 of 142 (story.test.ts, pictures); dryrun 43 of 43 (368 s);
+discover's fast tier (`--project game --project game-isolated`) 183 of 183 (306 s, standing, fight-standing and
+hzck-sample among them); the screen checks' config 265 of 265; the text digest 2 of 2.
 
 Not run on the box: a test that reads a picture's pixels (no picture changed here).
 

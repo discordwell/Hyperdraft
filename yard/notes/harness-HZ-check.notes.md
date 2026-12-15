@@ -54,3 +54,6 @@
   own walk stops there silently (board-walk.ts `if (legal.length === 0) break`). Named, not mended: no plant of a lead
   board with no way could be made in the time (an act with no pool threw in the reward step first).
 - 00:10 UTC: final suites on the box at the final head (check/box-suites-2.txt).
+- 01:25 UTC: final suites on the box (8fcfcc771, then harness/test at 6b5d97900): all green but the box's research
+  Python (7) and the story test's pictures (1); live-games caught my first contract plant naming the third game
+  (moved to the fixture). Trunk fetched again: 5be829035, nothing new. Reports finished.
