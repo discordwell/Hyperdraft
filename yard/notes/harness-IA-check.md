@@ -1,10 +1,79 @@
 # Harness unit IA, the checker (merge of builders A and B, and the attempt to refute their claims)
 
+Rows LN384, LN385, LN386 (brief 5.47). Builder A: `harness-IA-a.md`; builder B: `harness-IA-b.md`. The unit's report:
+`harness-IA.md`. The commands for the live runs: `harness-IA.commands.sh`.
+
 ## Progress
 
 - Merged origin/yard-ia-b (5b136cbbe) into yard-ia-a (e4c09ed7e): no conflict (a8336e6df). origin/yard-trunk
-  (656a68683) was already in yard-ia-a.
-- The merge's own lines (each builder's "for the checker"): cmd/advance.ts uses play-copy.ts `playNowLine` with `now`
-  (its own deleted); run/keep.ts imports `keepPlayable` statically; run/verdict.ts `holdsStageOf` deleted, cmd/check.ts
-  and cmd/advance.ts call the registry's `holdsStage`; test/hz-play-now.test.ts reads the new line; LN385 bound to
-  harness/checks/registry.ts and LN386 to harness/run/play-copy.ts, both lines gone from intake/carry.json.
+  (656a68683) was already in yard-ia-a; its later heads are merged at the end (run records only).
+- The merge's own lines (each builder's "for the checker"), c9995f867: cmd/advance.ts uses play-copy.ts `playNowLine`
+  with `now` (its own deleted); run/keep.ts imports `keepPlayable` statically; run/verdict.ts `holdsStageOf` deleted,
+  cmd/check.ts and cmd/advance.ts call the registry's `holdsStage` (one holding rule); test/hz-play-now.test.ts reads
+  the new line; LN385 bound to harness/checks/registry.ts and LN386 to harness/run/play-copy.ts as B proposed, both
+  lines gone from intake/carry.json. Typecheck clean, `yard ledger check` ok.
+- Plants of my own: harness/test/ia-check.test.ts (claims 1 to 3), harness/test/stage/ia-check-play.test.ts (claim 5).
+  Two defects found and mended (below), 124894392.
+- Scratch copies of the four live run folders on the second machine (`/opt/yard-build/tmp/ia-a-check/runs`, lab and
+  jobs left out), the withdraw and a read of the gate under the new rules (a scratch tool outside every checkout).
+
+## Defects found, each red before and green after
+
+1. Claim 3, refuted as built: with a failure that holds, what did not hold was not carried at the one fix round's gate.
+   A stage with fights.every-fight-ends (holds) and screen.text-size, content.card-words (a band) and the session's
+   judged fail (none hold) went round its whole ladder with all four in each round's why ("besides, failing and not
+   holding the game: ..."), nothing on its row and no late note, until the holding one passed. The ruling: "at that
+   round's end everything that still fails and does not hold is carried ... Only a holding failure opens a second fix
+   round". Red: `ia-check.test.ts` "one fix round, then the three are carried ..." found `carried` empty after round 2.
+   Mended (run/state.ts `carryOpen`, `addCarried`): past the first reading, a gate that holds still opens the ladder,
+   and what does not hold is carried at that gate, each check once a loop (a late note at its owner, STATUS.md's row
+   names it while the stage is still in rounds: cmd/advance.ts `openCell` reads the loop's carried, not the round's);
+   the next round's why says "carried, not this round's work". Green: rounds counted r2 fix, r3 fix, r4 fix, r4 done;
+   three carried at round 2, two late notes (the judged fail has no later stage, so it is open on the page), nothing
+   carried twice.
+2. Claim 2: a step back to the rules asked from Act 1 and carried filed no late note anywhere. `backOwner` looked only
+   for a later rules stage (`clientFollows`), and none is left after stop 2, so the note went nowhere and only the stop
+   page asked. Red: `ia-check.test.ts` "is carried while a later stage has run" (A3 asks back to A1 with G2 run) found
+   `at: null`. Mended: after the last rules stage, the first later stage in the target's lane (F1, Acts 2 and 3).
+
+## Claims, one by one
+
+1. Held. A stage at work keeps its round. Plant: the slice between the two parts of its round (status ready, part 1)
+   when the owner sends the story back (T2), then T5's ladder ends on a holding failure and steps back to T3: no row
+   says a result will not be read, the slice keeps its run id, owes one follow with both changes, its gate reads its
+   own round and merges r2, then exactly one following round (r3, role following); only the owner naming T7 itself
+   "again" writes the orphan row. (Note: T7 follows T4 only on its contract, graph.ts `onContract`, so the owner's
+   send-back to T4 alone does not touch the slice at all.)
+2. Held as A built it, not as the claim is worded. Carried while a later stage has run (A3 asks back to A1, G2 run):
+   nothing reopened, the stage passes, the ask on the stop page with `pnpm yard back --game g --to A1 --note <your
+   row>`, the row's "Open, carried" cell names it, the late note at F1 (after defect 2). Taken when nothing after the
+   target ran. With a holding failure beside it while later work has run: A carries the ask and the holding failure
+   opens the fix ladder; the step back is taken only at the ladder's end. The claim says "taken". I keep A's reading:
+   the ruling makes a holding failure necessary for a step back the runner takes by itself, not sufficient, and a
+   holding failure is mended by fix rounds first; taking the ask would have thrown only-skating's slice away again
+   (its round 3 verdict holds a soft lock).
+3. Refuted, mended (defect 1). Rounds now: one fix round for all four; at its gate the three are carried and named;
+   the holding one alone opens rounds 3 and 4.
+4. The table read whole (B's report, "The whole table"). Every check guarding the public repository or another
+   maker's work holds: art.public-paths (secret), research.names and research.names-searched (maker),
+   research.entries, page.credits-shown, audio.report on audio.bed-licence (licence). art.likeness is about two of the
+   game's own people looking alike, not another maker's likeness, so letting it go is right. No check reads a moved
+   release pin (run/pin.ts guards it). Ones I would decide otherwise, none built here: players.wins-through, a census
+   where the measuring player wins zero runs is the one reading of "cannot be won at all" the harness has, so I would
+   split a zero-win fault code off and hold on it alone; page.credits-shown holds on the wiki's missing credits too,
+   which I would keep (the wiki is public). Nothing I read holds wrongly.
+5. Held. Plant: stop 1's copy made at T7's end, then the trunk loses its client: `playNowLine` names the stop's copy
+   with "the trunk holds no client now", `keepPlayable` before a send-back keeps it as it is, and `pnpm yard play
+   --game plant` serves it from the trunk's checkout. A tag that never held a client registers nothing and adds no
+   worktree. B's own test registers a tag's client in a scratch checkout outside every lane.
+6. See "The live runs" below.
+7. Held. No check was added, and no check's class or stages changed (`git diff origin/yard-trunk -- harness/checks`:
+   the `holds` line in each check, audio.report's own code, three plants). No file under packages, games, loops, tools
+   or runs differs from the trunk, so the first game's trace and text digest cannot move; B ran the trace gate (101
+   items, 0 differ) at d40488a80. A stage a live game has passed is not read again by anything in this unit.
+
+## The live runs (claim 6)
+
+Filled from the scratch runs: see the section of the same name in `harness-IA.md`.
+
+## What ran

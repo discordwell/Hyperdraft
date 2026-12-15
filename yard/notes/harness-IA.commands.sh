@@ -24,8 +24,9 @@ cd "$(git rev-parse --show-toplevel)/yard"
 # gives the lane back to T5, whose gate the next advance reads again in its lane: its measures were made for that tree,
 # so they stand. Under the new rules T5's result's ask is carried (T7 has run): a late note at A1, the first Act 1 stage
 # that changes rules, and an ask on stop 1's page. Its fights.every-fight-ends holds only on a fight that never ends or
-# a soft lock; if one of those still fails, T5 opens a fix round for it (its ladder had spent no fix round), otherwise
-# what still fails is carried and T5 passes.
+# a soft lock, and round 3's verdict holds a soft lock: T5 opens a fix round for it (its ladder had spent no fix round),
+# and what else still fails and does not hold (players.wins-through, the band content.counts-explained) is carried at
+# once as late notes, since T5 is past its first reading. Once the soft lock is mended T5 passes.
 pnpm yard withdraw --game only-skating --from T5 --why "LN384: the runner sends no game back by itself when that undoes work; the mechanic finding is carried to A1 and asked on the first stop's page" --dry
 pnpm yard withdraw --game only-skating --from T5 --why "LN384: the runner sends no game back by itself when that undoes work; the mechanic finding is carried to A1 and asked on the first stop's page"
 pnpm yard advance --game only-skating
@@ -42,10 +43,10 @@ pnpm yard advance --game only-skating
 # page.credits-shown or page.every-card-renders failing holds it.
 # The v0.5 the owner played (the tag beast-v0.5, commit dc11ed96e) is registered as a playable copy, built in a
 # scratch checkout outside every lane (builder B's command), so `pnpm yard play --game beast` serves it now:
+# It serves the copy once built and prints the address and `kill <pid>`, which stops that server.
 pnpm yard play --game beast --register beast-v0.5
-# From then on, the owner or any session plays the newest playable copy (v0.5 until T7's end builds stop 1's copy); the
-# line prints the address and how to stop the server:
-pnpm yard play --game beast
+# From then on, the owner or any session plays the newest playable copy (v0.5 until T7's end builds stop 1's copy) with
+# `pnpm yard play --game beast`, once the server the line above started is stopped (both take the same port).
 # The hand-built worktree of v0.5 can then go: stop the server this session started from it (by its own pid), then
 #   git worktree remove ../../yard-beast-v05
 pnpm yard advance --game beast
