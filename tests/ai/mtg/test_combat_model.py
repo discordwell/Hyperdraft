@@ -57,8 +57,23 @@ def _lethal(snapshot: Snapshot, attacks) -> bool:
     return reach >= dict(snapshot.life)[snapshot.defender]
 
 
-def _chumps(outcome: Outcome, blocks) -> bool:
-    return any(b in outcome.dead and a not in outcome.dead for b, a in blocks)
+def _chump_targets(snapshot: Snapshot, attacks) -> set:
+    """The targets whose attackers a chump may block: every one in lethal range at the player,
+    else each planeswalker the attackers at it could take to 0 loyalty."""
+    if _lethal(snapshot, attacks):
+        return {t for _a, t in attacks}
+    loyalty = {pw: loy for pw, _seat, loy in snapshot.planeswalkers}
+    reach = {}
+    for a, t in attacks:
+        unit = snapshot.by_id[a]
+        reach[t] = reach.get(t, 0) + max(0, unit.power) * (2 if "double_strike" in unit.keywords else 1)
+    return {t for t, dealt in reach.items() if t in loyalty and dealt >= loyalty[t]}
+
+
+def _chumped_outside(snapshot: Snapshot, attacks, outcome: Outcome, blocks) -> bool:
+    """A chump on an attacker whose target allows none."""
+    allowed, target = _chump_targets(snapshot, attacks), dict(attacks)
+    return any(b in outcome.dead and a not in outcome.dead and target[a] not in allowed for b, a in blocks)
 
 
 def reference_blocks(snapshot: Snapshot, attacks, score=default_score):
@@ -66,7 +81,6 @@ def reference_blocks(snapshot: Snapshot, attacks, score=default_score):
     targets = set(attack_targets(snapshot))
     attackers = [a for a, t in attacks if t in targets]
     blockers = [u.id for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
-    chumps_allowed = _lethal(snapshot, attacks)
     best = None
     for choice in itertools.product([None, *attackers], repeat=len(blockers)):
         groups = {a: [b for b, c in zip(blockers, choice) if c == a] for a in attackers}
@@ -75,7 +89,7 @@ def reference_blocks(snapshot: Snapshot, attacks, score=default_score):
             if not blocks_are_legal(snapshot, attacks, blocks):
                 continue
             outcome = resolve(snapshot, attacks, blocks)
-            if not chumps_allowed and _chumps(outcome, blocks):
+            if _chumped_outside(snapshot, attacks, outcome, blocks):
                 continue
             key = (score(outcome, snapshot.defender), -len(blocks))
             if best is None or key[0] > best[0] + 1e-9 or (math.isclose(key[0], best[0]) and key[1] > best[1]):
@@ -122,6 +136,20 @@ def _random_snapshot(seed: int, most: int) -> Snapshot:
     return snap(units, (rng.randint(1, 20), rng.randint(1, 20)), walkers)
 
 
+def test_a_chump_saves_a_planeswalker_the_attack_would_kill_out_of_lethal_range():
+    """A 5/5 at a 5-loyalty planeswalker, the defender at 20 with a 1/1: chumping keeps the
+    planeswalker, which the score prefers. The chump rule counted only the attackers on the
+    player, so no chump was tried and the planeswalker died (MTG-10's verifier)."""
+    snapshot = snap([unit("a1", "A", 5, 5), unit("d1", "D", 1, 1)], walkers=(("pw", "D", 5),))
+    plan = plan_blocks(snapshot, (("a1", "pw"),))
+    assert plan.blocks == (("d1", "a1"),)
+    assert "pw" not in plan.outcome.dead
+    assert plan.score == pytest.approx(reference_blocks(snapshot, (("a1", "pw"),))[0], abs=1e-9)
+    # A planeswalker the attack cannot kill is not chumped for.
+    calm = snap([unit("a1", "A", 4, 4), unit("d1", "D", 1, 1)], walkers=(("pw", "D", 5),))
+    assert plan_blocks(calm, (("a1", "pw"),)).blocks == ()
+
+
 @pytest.mark.parametrize("seed", range(150))
 def test_best_blocks_scores_as_well_as_every_legal_assignment_with_as_few_blockers(seed):
     snapshot = _random_snapshot(seed, 4)
@@ -132,8 +160,7 @@ def test_best_blocks_scores_as_well_as_every_legal_assignment_with_as_few_blocke
     plan = plan_blocks(snapshot, attacks)
     assert blocks_are_legal(snapshot, attacks, plan.blocks)
     assert plan.outcome == resolve(snapshot, attacks, plan.blocks)
-    if not _lethal(snapshot, attacks):
-        assert not _chumps(plan.outcome, plan.blocks)
+    assert not _chumped_outside(snapshot, attacks, plan.outcome, plan.blocks)
     score, used = reference_blocks(snapshot, attacks)
     assert plan.score == pytest.approx(score, abs=1e-9) and len(plan.blocks) == used
 

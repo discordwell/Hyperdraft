@@ -87,7 +87,9 @@ creatures and life, fewer of theirs, never score lower, and damage marked on a
 survivor does not count, since it is gone at end of turn):
 
 - a chump, a group of blockers in which one dies and the attacker lives, is
-  tried only when the attackers on the player could deal its life or more;
+  tried only when the attackers on the player could deal its life or more, or,
+  on an attacker at a planeswalker, when the attackers at it could deal its
+  loyalty or more;
 - units equal in every field but id are interchangeable: one assignment of
   them is tried;
 - an attacker without trample orders its blockers only by which one is first
@@ -605,7 +607,7 @@ class _BlockSolver:
         snapshot, by_id, score = self.snapshot, self.snapshot.by_id, self.score
         targets = set(attack_targets(snapshot))
         relevant = [(a, t) for a, t in attacks if t in targets and a in by_id]
-        chumps = self._lethal_on_board(relevant)
+        chumps = self._chump_targets(relevant)
         cut = False
         if len(relevant) > MAX_BLOCK_SIDE:
             order = {a: i for i, (a, _) in enumerate(relevant)}
@@ -634,7 +636,7 @@ class _BlockSolver:
         n = len(dfs_order)
         twin = [i > 0 and self.type_of[a] == self.type_of[dfs_order[i - 1][0]] and t == dfs_order[i - 1][1]
                 for i, (a, t) in enumerate(dfs_order)]
-        canon = [[g for g in self._candidates(a, t, allowed) if chumps or not g.chump] for a, t in dfs_order]
+        canon = [[g for g in self._candidates(a, t, allowed) if t in chumps or not g.chump] for a, t in dfs_order]
         # Attackers that are not blocked here (the cut) fight unblocked in every assignment.
         in_search = {a for a, _ in relevant}
         unblocked_by = {a: self._open(a, t) for a, t in attacks if a in by_id and a not in in_search}
@@ -644,7 +646,7 @@ class _BlockSolver:
         # drops a branch whose best possible end scores below the best found.
         search = n > 1 and math.prod(len(c) for c in canon) > _SMALL_SEARCH
         if search or ranked:
-            ranked = [self._ranked(a, t, allowed, chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
+            ranked = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
         else:
             ranked = [list(enumerate(c)) for c in canon]
 
@@ -741,11 +743,18 @@ class _BlockSolver:
             self._ranks[key] = [(j, groups[j]) for j in sorted(range(len(groups)), key=lambda j: (-worth[j], j))]
         return self._ranks[key]
 
-    def _lethal_on_board(self, relevant: list) -> bool:
-        """Whether the attackers on the player could deal the defender's life or more unblocked."""
+    def _chump_targets(self, relevant: list) -> frozenset:
+        """The targets whose attackers a chump may block: all of them when the attackers on the
+        player could deal the defender's life or more unblocked, else each planeswalker whose
+        attackers could deal its loyalty or more."""
         snapshot = self.snapshot
-        reach = sum(_danger(snapshot.by_id[a]) for a, t in relevant if t == snapshot.defender)
-        return reach >= dict(snapshot.life)[snapshot.defender]
+        reach: Counter = Counter()
+        for a, t in relevant:
+            reach[t] += _danger(snapshot.by_id[a])
+        if reach[snapshot.defender] >= dict(snapshot.life)[snapshot.defender]:
+            return frozenset(t for _a, t in relevant)
+        loyalty = {pw: loy for pw, _seat, loy in snapshot.planeswalkers}
+        return frozenset(t for t, dealt in reach.items() if t in loyalty and dealt >= loyalty[t])
 
     def _candidates(self, attacker: str, target: str, allowed: frozenset) -> list:
         key = (attacker, target, allowed)
