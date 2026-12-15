@@ -54,25 +54,29 @@ writes only at the end. Started again with the salt's engine part changed, every
 - The chunk key is now the tool, the code a census run loads read as a run reads it (types and comments out), the job,
   and the content its arm plays (`base` and the arm's own cards, standing.ts's split). The result's stamps (engine and
   players, which the checks compare) are unchanged but for the defect below.
-- The code a census run loads: the closure of runtime imports from census.ts (which now imports the sim's files by path,
-  not its index), the pack's mechanics, the parts file, the files the players' specs name, and packages/sim/policy. For
-  delve: 207 files (core 101, mechanics 22, sim 23 of 67, discover 5, delve's mechanics and its run-policy.json), where
-  the old key read 522 through the sim's index and the game's whole players folder (forks.ts, runs.ts and the other
-  measuring tools, which import harness/jobs/T5.job.ts and every sim file).
-- A first cut put the pack's content files in the code stamp: over the trunk's last 150 commits the new key went cold 32
-  times to the old's 29. The pack's own folder is content, keyed arm by arm: outside its mechanics it is no code here.
-  After: the old key cold 33 times in 150 trunk commits, the new 27; of the old key's colds the new kept, 18 were
-  content (each arm whose own cards and shared content stand keeps its chunks), 3 files no census run loads, 1 a change
-  of comments or types only.
+- The code a census run loads: the closure of runtime imports from the worker that plays the chunk (worker.ts, which
+  loads every job's module and the sim's whole index), the pack's mechanics, the parts file, the files the players'
+  specs name, and packages/sim/policy. For delve: 243 files (core 101, mechanics 22, sim 64 of 67, protocol 15, discover
+  13, delve's mechanics and its run-policy.json), where the old key read 522 through the game's whole players folder
+  (forks.ts, runs.ts and the other measuring tools, which import harness/jobs/T5.job.ts and every sim file).
+- Two first cuts were wrong. One put the pack's content files in the code stamp: over the trunk's last 150 commits that
+  key went cold 32 times to the old's 29, since a card retuned sent every arm cold; the pack's own folder is content,
+  keyed arm by arm, and outside its mechanics it is no code here. The other rooted the closure at census.ts with the sim
+  imported by path (23 sim files): the worker loads the sim's whole index through jobs.ts, so that was not what a run
+  loads. Rooted at the worker: the old key cold 33 times in 150 trunk commits, the new 29; of the old key's colds the new
+  kept, 18 files were content (each arm whose own cards and shared content stand keeps its chunks) and 1 a file no
+  census run loads.
+- Timing the by-path imports against the index on the box gave 7 s against 70 s one way and 62 s against 9 s the other,
+  the runs byte-identical (digest 47fc94f92e80): the box's load on a niced job, not the code. A slow test run there is
+  not a slow measure.
 - Delve's two lane merges, replayed (scratch lane-keys.mjs): 23:59Z still cold under the new key (core observe.ts,
   render.ts, mechanic.ts, days.ts, off-duty.ts; census.ts; sim drafter.ts, policy.ts, task.ts, offers.ts; protocol
   narrate.ts, text.ts), with content.ts and state.ts changed only in comments and types; 06:55Z still cold (core
-  observe.ts, fence.ts; protocol narrate.ts, text.ts), with content.ts and words.ts only comments and types, and sim
-  fight-ends-read.ts and soft-lock.ts no longer read. Not narrowed: code a run loads and executes changed in both, and
+  observe.ts, fence.ts; protocol narrate.ts, text.ts; sim fight-ends-read.ts, soft-lock.ts, which the worker loads),
+  with content.ts and words.ts only comments and types. Not narrowed: code a run loads and executes changed in both, and
   whether it changes a run is known only by playing it (128 of 128 came out the same).
 - Defects found and mended, each with a test red before and green after (test/ib-stamp.test.ts, run at f5006fdb2's
-  census.ts: both red): the players' stamp left out packages/sim/policy, whose tables the players read; the chunk key
-  read the sim's index and so every sim file. The old key also missed packages/protocol/src, which the players load
+  census.ts: red): the players' stamp left out packages/sim/policy, whose tables the players read. The old key also missed packages/protocol/src, which the players load
   through sim runlog.ts (protocol's narrate.ts and text.ts changed at both merges); the new closure reads it.
 
 ## Theory before step 5 (written before running it)
@@ -132,7 +136,7 @@ deck), the rest open. Then a second start on the same budget plays nothing and w
 
 4. The runner (IA): a lane takes the trunk between rounds, not between starts of one round's gate job while its measures
    are unfinished. Delve's 128 chunks played again under the new code came out the same; the new key still goes cold on
-   27 of the trunk's last 150 commits, each a change to code a census run loads. Pinned, a restart reads its cache whole.
+   29 of the trunk's last 150 commits, each a change to code a census run loads. Pinned, a restart reads its cache whole.
 5. The player's cause (`harness/jobs/cause-chunk.ts`, sim `readRunsCause`): it keeps no cache and plays all its base
    runs, then all its wider runs. It needs its seeds in blocks, base and wider side by side, the reading written after
    every block pair, an end when the headline's interval excludes zero or the beaten share is settled against
