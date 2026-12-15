@@ -155,6 +155,9 @@ describe("the guards a trim to the page must keep", () => {
     ["J1.md", /It builds nothing new\./],
     ["T7.md", /this game's own documents and never from another game's/],
     ["T7.md", /checked before use/],
+    // Harness unit HY (gap 3): the slice writes the art handoff by the tool, and its report names it.
+    // Harness unit HZ (LN381): the slice runs beside the probes, so the handoff is of the content as it stands.
+    ["T7.md", /`pnpm art:handoff --game <game>` first \(the content as it stands\) and after any round that changes content; your report names it/],
     ["W1.md", /one page of every card with its picture and text/],
     ["F5.md", /the all-cards page/],
     ["A4.md", /growth by act \([^)]*\), marked draft/],

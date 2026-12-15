@@ -47,32 +47,104 @@
   "every": 1
  },
  "turns": {
-  "read": 702,
-  "beaten": 1,
-  "share": 0.0014245014245014246,
-  "meanGain": 2,
-  "chance": 3131,
+  "read": 1845,
+  "beaten": 15,
+  "share": 0.008130081300813009,
+  "meanGain": 78.98,
+  "chance": 1636,
   "worst": [
    {
-    "seed": 1000647,
+    "seed": 1001025,
     "fight": 4,
     "turn": 1,
-    "gain": 2,
-    "made": "Duck, then The Unboxing, then Put Up Bars, then Surprise!, then Surprise!, then End turn: hold the door",
-    "wider": "The Unboxing, then Put Up Bars, then Surprise!, then Surprise!, then Duck, then End turn"
+    "gain": 996.1,
+    "made": "Put Up Bars, then Found You!, then Duck, then End turn",
+    "wider": "Put Up Bars, then Found You!, then Turn It Up, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000801,
+    "fight": 4,
+    "turn": 1,
+    "gain": 146.6,
+    "made": "Everybody Back In, then Surprise!, then Surprise!, then Duck, then End turn: hold the door",
+    "wider": "Everybody Back In, then Surprise!, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000969,
+    "fight": 6,
+    "turn": 1,
+    "gain": 5.7,
+    "made": "Surprise!, then Surprise!, then Surprise!, then Wall of Sound, then Duck, then End turn",
+    "wider": "Surprise!, then Wall of Sound, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001207,
+    "fight": 6,
+    "turn": 1,
+    "gain": 5.7,
+    "made": "Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then Duck, then End turn",
+    "wider": "Surprise!, then Put Up Bars, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000486,
+    "fight": 4,
+    "turn": 1,
+    "gain": 4.9,
+    "made": "Surprise!, then Found You!, then Duck, then End turn: hold the door",
+    "wider": "Surprise!, then Found You!, then Found You!, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001312,
+    "fight": 6,
+    "turn": 1,
+    "gain": 4.11,
+    "made": "Creepy Mask, then Surprise!, then Surprise!, then Duck, then End turn: hold the door",
+    "wider": "Surprise!, then Creepy Mask, then Surprise!, then Double Dare, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1001256,
+    "fight": 8,
+    "turn": 1,
+    "gain": 3.7,
+    "made": "Duck, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
+    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1000290,
+    "fight": 7,
+    "turn": 1,
+    "gain": 3.1,
+    "made": "Put Up Bars, then Found You!, then Duck, then Surprise!, then Surprise!, then End turn",
+    "wider": "Surprise!, then Found You!, then Surprise!, then Duck, then Put Up Bars, then End turn: hold the door"
+   },
+   {
+    "seed": 1001249,
+    "fight": 2,
+    "turn": 1,
+    "gain": 2.8,
+    "made": "Selfie, then Duck, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
+    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then Selfie, then End turn"
+   },
+   {
+    "seed": 1000584,
+    "fight": 6,
+    "turn": 1,
+    "gain": 2.5,
+    "made": "Duck, then Surprise!, then Surprise!, then Wall of Sound, then End turn",
+    "wider": "Surprise!, then Surprise!, then Duck, then Wall of Sound, then End turn"
    }
   ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.725,
-  "wider": 0.71,
-  "diff": -0.015,
-  "lo": -0.0318885855419582,
-  "hi": 0.0018885855419582022,
-  "gained": 0,
-  "lost": 3,
+  "base": 0.605,
+  "wider": 0.615,
+  "diff": 0.01,
+  "lo": -0.014025095756950759,
+  "hi": 0.03402509575695076,
+  "gained": 4,
+  "lost": 2,
   "stalled": {
    "base": 0,
    "wider": 0
@@ -80,10 +152,10 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "468775aebf4087b8",
+ "contentHash": "c83523d01f5cdd09",
  "code": {
-  "engineHash": "f8ea11d32894d3d4",
-  "playerHash": "db1de08cd8486143",
+  "engineHash": "ce92965b03927564",
+  "playerHash": "fecf52c2d63d5dd2",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }

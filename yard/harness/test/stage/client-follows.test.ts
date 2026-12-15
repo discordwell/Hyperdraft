@@ -72,8 +72,10 @@ function gateFile(runs: string, stage: string): string {
 }
 
 describe("a stage the client follows", () => {
-  it("is A1, A4, T4 and T5, and no screen stage or other gameplay stage", () => {
-    expect(["T4", "T5", "A1", "A4", "A2", "A3", "G2"].map((id) => stageOf(id).clientFollows === true)).toEqual([true, true, true, true, false, false, false]);
+  // T5 no longer: its probes tune the content the slice draws while the slice runs beside it, and a probe that changes
+  // the core mechanic is a step back to T3, which sends the slice round (LN381, 2026-12-14).
+  it("is A1, A4 and T4, and no screen stage, nor the probes, nor any other gameplay stage", () => {
+    expect(["T4", "T5", "A1", "A4", "A2", "A3", "G2"].map((id) => stageOf(id).clientFollows === true)).toEqual([true, false, true, true, false, false, false]);
   });
 
   it("holds the client's folder, and its gate fails on the client its rules turned red until the client follows", async () => {

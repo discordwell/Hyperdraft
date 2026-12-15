@@ -1,0 +1,1023 @@
+{
+  "game": "only-skating",
+  "ran": {
+    "stage": "T5"
+  },
+  "at": "2026-12-14T19:01:16.895Z",
+  "machine": {
+    "mechanicsHash": "3ba93df22964741a",
+    "contentHash": "5e164f0e59bb9e3c",
+    "commit": "11551fe771a2",
+    "load": 14.72
+  },
+  "plan": {
+    "source": "yard/games/only-skating/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "people": 25,
+      "bosses": 4,
+      "archetypes": 4,
+      "routes": 4,
+      "scalers": 7,
+      "growth": 4,
+      "promises": 30,
+      "forks": 10,
+      "cards": 31,
+      "relics": 12,
+      "enemies": 27,
+      "encounters": 44
+    },
+    "mechanics": {
+      "defining": "line",
+      "risk": "debt"
+    },
+    "growth": [
+      "the deck: a route's tricks and readers, picked from three or bought",
+      "fixes: a card a tier up at a Rest, in place of resting",
+      "board parts: what covers a line, winds spin or lifts a limit, behind a hard fight or one of two",
+      "the gods' gifts: standing powers, each a debt she may leave"
+    ],
+    "scalesSaid": {
+      "grinds in the line": "for each grind in the line",
+      "flips in the line": "for each flip in the line",
+      "turns the line has ridden": "for each turn the line has ridden",
+      "spin in the line": "if the line is spinning",
+      "kinds of trick in the line": "for each kind of trick in the line",
+      "bails this fight": "if your line has bailed this fight",
+      "gifts you hold": "for each gift of the gods you hold"
+    },
+    "archetypes": [
+      "long-line",
+      "seven-twenty",
+      "quick-line",
+      "bargain"
+    ],
+    "hub": [
+      "Act 1's stash",
+      "a Rest"
+    ],
+    "promises": [
+      "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
+      "The end of the turn is one choice: land the line on a foe, or ride on. With nothing in the line the turn just ends.",
+      "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
+      "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
+      "A reader is never of the kind it counts, and no card counts a card the starter holds.",
+      "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
+      "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
+      "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
+      "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
+      "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
+      "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
+      "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
+      "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
+      "A debt lands as a Bailiff: at her next turn after a bail, and at the act's boss, where every one she owes comes in, one a turn, and all still to come when the room would clear. A debt opened in a boss fight brings its Bailiff in as it is opened.",
+      "While a Bailiff stands his gift does not work and she is Winded. Beaten, he takes the gift with him and the debt is paid.",
+      "A Bailiff is half again bigger, in health and in his hit, for each other debt she owes as he comes in.",
+      "No debt outlives the run: the last boss is not beaten while a Bailiff is owed.",
+      "`debt` writes none of `line`'s state.",
+      "The starter holds no kind, no spin and no Hold.",
+      "Lingering earns nothing: a line open when the fight is won is gone, and a fight pays the same however long it ran.",
+      "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
+      "No fight is left that she can neither win nor lose: on every turn the line holds a trick she may land it.",
+      "`progress` never falls.",
+      "No rule forbids a first-turn kill, a boss's included.",
+      "The gods' offer stands only at Act 1's stash and at a Rest, and says what it gives and that it is a debt.",
+      "A trick of the spot's own kind adds 2 more while the spot is open, and a foe can close it.",
+      "Scouting a second time in a turn takes all three cards.",
+      "While she owes, a turn of theirs that takes her health leaves her Winded on her next turn: one card fewer. Winded is one status and never takes a second card.",
+      "The offer always lists Walk on. Any number of the gifts shown may be taken. The menu lists first what the module's weighing answers, and nothing once the offer is ended.",
+      "No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden."
+    ]
+  },
+  "classes": {
+    "balance.growth-pays": "band",
+    "balance.no-cruise": "band",
+    "bold.far-stronger": "band",
+    "content.act-seams": "gate",
+    "content.board-ways": "gate",
+    "content.boss-threatens": "band",
+    "content.card-words": "band",
+    "content.count-twice": "band",
+    "content.counts-explained": "band",
+    "content.dud-census": "band",
+    "content.player-cause": "advisory",
+    "content.pool-seen-census": "advisory",
+    "fights.every-fight-ends": "gate",
+    "fights.harder-pays": "gate",
+    "fights.safe-wait": "band",
+    "players.growth-use": "advisory",
+    "players.wins-through": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "balance.growth-pays",
+      "state": "pass",
+      "examined": 10,
+      "stamp": {
+        "player": "strongest",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "the growth measure runs/only-skating/lab/growth.json (2000 runs, 0.449 thread-hours; the table: the census's pay for strongest, ../../../../yard-trunk/yard/runs/only-skating/lab/census.json); the measuring player is trusted (runs/only-skating/lab/player-cause.json); read by act 2's boss (growth.act); first against none +0.29 [+0.06, +0.52], beats it; random against none +0.09 [-0.17, +0.36]; table against none +1.23 [+1.04, +1.42], beats it; one dead card added costs +0.63 [+0.37, +0.88] fights a run (+7.5 points of runs won); one live card added costs -0.42 [-0.78, -0.07] fights a run (-17.0 points of runs won); five dead cards cost +7.15 [+6.64, +7.66]"
+    },
+    {
+      "check": "balance.no-cruise",
+      "state": "pass",
+      "examined": 28,
+      "stamp": {
+        "player": "strongest,expert",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "the dud census runs/only-skating/lab/census.json; the measuring player is trusted (runs/only-skating/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 10%, its fights cost 7% of the most in a run's first 3 and 18% after (2.65 times as much); Frontside 180 wins 34%, later fights 2.53 times its first (0.95 of the starter's climb); 540 wins 27%, later fights 2.22 times its first (0.84 of the starter's climb); Boardslide wins 26%, later fights 2.83 times its first (1.07 of the starter's climb); Lockdown wins 26%, later fights 2.88 times its first (1.09 of the starter's climb); Pressure Flip wins 25%, later fights 2.63 times its first (0.99 of the starter's climb); every card's arm read"
+    },
+    {
+      "check": "bold.far-stronger",
+      "state": "fail",
+      "value": 1.13,
+      "examined": 31,
+      "stamp": {
+        "player": "the lab's pilot (t2)",
+        "difficulty": "hard",
+        "acts": "44 cases at full health",
+        "seeds": "seed 1: 88 fights a card in the starter, 4 drafts",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [
+        {
+          "code": "bold.strength-hidden",
+          "path": "runs/only-skating/lab/strength.json",
+          "message": "100% of the health the starter takes off foes is dealt in events that name no card, over the 10% the reading allows (strength.unnamed): the measure cannot say which card did that work",
+          "row": "LN70",
+          "fix": "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), then run the measure again"
+        }
+      ],
+      "evidence": "the strength measure runs/only-skating/lab/strength.json (seed 1, 0.077 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 88 fights: no card of the starter is credited with any damage; in the starter: Lockdown +5.4 [+4.3, +6.2], Boardslide +4.8 [+3.8, +5.5], Frontside 180 +4.6 [+3.3, +5.6], Nosegrind +4.5 [+3.6, +5.2]; the strongest 1.1 times the next (bound 0.9); the median card +1.3; 88 fights a card; at tier 1: Ask Them +2.0, Lockdown +1.8, Boardslide +1.7; the strongest 1.1 times the next; in random drafts (printed; they decide nothing): Kick Turn +3.7 [+2.8, +4.9], Frontside 180 +3.1 [+2.1, +4.4], Lockdown +3.0 [+2.3, +4.1], Boardslide +2.5 [+1.9, +3.5]; the strongest 1.2 times the next (bound 0.8); the median card +1.9; 88 fights a card; 1 faults"
+    },
+    {
+      "check": "content.act-seams",
+      "state": "pass",
+      "examined": 2,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "none",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "2 seams between acts, 2 with a scene"
+    },
+    {
+      "check": "content.board-ways",
+      "state": "pass",
+      "examined": 781,
+      "stamp": {
+        "player": "greedy, the midpoint and harder fights put off, health topped up",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "10 a difficulty",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "the act maps of 10 runs, 781 boards: 0 with one way and nothing else; 52 offer a harder way beside a plain one (83 offer one)"
+    },
+    {
+      "check": "content.boss-threatens",
+      "state": "pass",
+      "examined": 9,
+      "stamp": {
+        "player": "strongest",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "confirm from 0, 24 runs an arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "entries": [],
+      "evidence": "the boss reading runs/only-skating/lab/boss.json (159 fights); the measuring player is trusted (runs/only-skating/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the player (boss.idle-line†), a set-up counting when a turn within 2 after it threatens (boss.due-within†); felled on the first turn in over 10% of a route's fights is listed as common (boss.first-turn-line†), never failed; The Provost (elite, read in the lab: no run reached it): 3% of 34 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); The Walking Cathedral (elite, read in the lab: no run reached it): 0% of 78 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); The Unbending (elite, read in the lab: no run reached it): 0% of 48 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); The Pay Wagon (boss): 0% of 615 turns after set-up do nothing; waits 0; felled on the first turn 0 of 72 (no scaler); The Huntsman (elite, read in the lab: no run reached it): 0% of 94 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); The Teeming, Grown (elite, read in the lab: no run reached it): 2% of 43 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); Gristle the Cook (boss): 0% of 303 turns after set-up do nothing; waits 0; felled on the first turn 0 of 63 (no scaler); The Oathless (elite, read in the lab: no run reached it): 7% of 92 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); Lord Alabaster (boss): 0% of 284 turns after set-up do nothing; waits 0; felled on the first turn 0 of 24 (no scaler); no route fells a boss on the first turn often"
+    },
+    {
+      "check": "content.card-words",
+      "state": "pass",
+      "value": 27,
+      "examined": 66,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "1-3",
+        "seeds": "none",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 27 words; 0 over 40"
+    },
+    {
+      "check": "content.count-twice",
+      "state": "pass",
+      "value": 0,
+      "examined": 6,
+      "stamp": {
+        "player": "greedy (G1) with a count's makers before its readers, the expert's draft",
+        "difficulty": "hard",
+        "acts": "all",
+        "seeds": "dev 0 to 23",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 285 fights; 6 counts, 4 read for stand-ins: the line (line.line) given back by line.sand on 0 of 188; spin (line.spin) given back by line.line on 45 of 46, line.sand on 0 of 46, line.line+line.sand on 43 of 46; sand (line.sand) given back by line.line on 0 of 3; cracks (debt.debts) given back by line.line on 10 of 46, line.spin on 10 of 46, line.line+line.spin on 9 of 46"
+    },
+    {
+      "check": "content.counts-explained",
+      "state": "fail",
+      "examined": 6,
+      "stamp": {
+        "player": "greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)",
+        "difficulty": "hard",
+        "acts": "all",
+        "seeds": "dev 0 to 11, each arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [
+        {
+          "code": "content.count-shows-nothing",
+          "path": "mechanic line.ridden",
+          "message": "ridden (line.ridden): it stood in 67 fights of 24 runs and showed what it does in 21 (taken away on 342 steps, the step went otherwise in 21 fights): a person plays a run and does not see what it is for. It says: \"The longer I hold it, the harder they hit.\"",
+          "row": "LN172",
+          "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
+        }
+      ],
+      "entries": [
+        {
+          "path": "mechanic line.sand"
+        }
+      ],
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 285 fights; 6 counts declared; the line (line.line): stood in 285 fights, raised by 285 fights' cards and 0 fights' turns, showed what it does in 285, most takes a foe's health at the turn's end; ridden (line.ridden): stood in 67 fights, raised by 0 fights' cards and 67 fights' turns, showed what it does in 21, most costs the hero health in the foes' turn; Hold (line.hold): stood in 155 fights, raised by 154 fights' cards and 1 fights' turns, showed what it does in 24 (with tail_grab, melon, stalefish in the deck), most saves the hero health or gives Block in the foes' turn; spin (line.spin): stood in 202 fights, raised by 202 fights' cards and 0 fights' turns, showed what it does in 200 (with frontside_180, kick_turn, three_sixty, late_flip in the deck), most takes a foe's health at the turn's end; sand (line.sand): stood in 7 fights, raised by 0 fights' cards and 7 fights' turns, showed what it does in 7, most moves the fight's objective at the turn's end; cracks (debt.debts): stood in 116 fights, raised by 72 fights' cards and 4 fights' turns, showed what it does in 64 (with ask_them, borrowed_air, sign_here, owe_it in the deck), most saves the hero health or gives Block as the next turn starts; sand (line.sand): seldom met, in 7 fights of 24 runs"
+    },
+    {
+      "check": "content.dud-census",
+      "state": "fail",
+      "value": 0.63,
+      "examined": 28,
+      "stamp": {
+        "player": "strongest,expert",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [
+        {
+          "code": "content.dud-card",
+          "path": "stalefish",
+          "message": "Stalefish takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to +0.01 [-0.21, +0.22] fights a run against a card that is never played (runs won +0.0 points), and +0.05 [-0.09, +0.20] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs +0.63 [+0.37, +0.88]. Why, as measured: it is in the first hand in 42% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 5 and -0.5 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (3 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Stalefish from its cause (LN85): over a card never played it adds +0.1 damage a turn early and -0.5 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 1, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game only-skating again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "ask_them",
+          "message": "Ask Them takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -4.44 [-4.97, -3.91] fights a run against a card that is never played (runs won -2.5 points), and -5.58 [-6.45, -4.70] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs +0.63 [+0.37, +0.88]. Why, as measured: it is in the first hand in 41% of fights, about what an even deal gives (41%); it adds -0.1 damage a turn up to turn 5 and +1.2 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (77 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Ask Them from its cause (LN85): it pays only after turn 5, when half the fights are over, so Ask Them is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game only-skating again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "borrowed_air",
+          "message": "Borrowed Air takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -4.97 [-5.54, -4.41] fights a run against a card that is never played (runs won -2.5 points), and -2.75 [-3.51, -1.99] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs +0.63 [+0.37, +0.88]. Why, as measured: it is in the first hand in 41% of fights, about what an even deal gives (41%); it adds +0.1 damage a turn up to turn 5 and +1.7 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (94 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Borrowed Air from its cause (LN85): over a card never played it adds +0.1 damage a turn early and +1.7 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 1, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game only-skating again"
+        }
+      ],
+      "entries": [
+        {
+          "path": "wind_up"
+        }
+      ],
+      "evidence": "the dud census runs/only-skating/lab/census.json (13000 runs, 5.502 thread-hours); the measuring player is trusted (runs/only-skating/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)): the starter wins 20 of 200; a place costs +0.63 [+0.37, +0.88] fights a run (+7.5 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 58 of 200; a place costs +0.72 [+0.39, +1.05] fights a run (+13.0 points of runs won); 24 cards pay, 3 fail, 0 feed the run, 0 pay only beside their partners, 1 only in a grown deck; Wind Up pays only in a grown deck (LN79): -0.25 [-0.39, -0.12] in the bare starter, +0.36 [+0.11, +0.61] in the deck the census's table drafter grows; the stage explains before any number moves: Wind Up pays -0.25 [-0.39, -0.12] for strongest and +0.06 [-0.01, +0.13] for expert; no rule deals cards first"
+    },
+    {
+      "check": "content.player-cause",
+      "state": "pass",
+      "examined": 2,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "entries": [],
+      "evidence": "the measuring player is trusted on game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 (runs/only-skating/lab/player-cause.json); no fight the strongest player stalls in that a wider player ends"
+    },
+    {
+      "check": "content.pool-seen-census",
+      "state": "fail",
+      "examined": 300,
+      "stamp": {
+        "player": "greedy",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 300 runs an arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "uncommon cards: a given one in 82% of runs; a pool of 20 at these offers reaches the line (it has 13)"
+        },
+        {
+          "path": "rare cards: a given one in 100% of runs; a pool of 11 at these offers reaches the line (it has 2)"
+        },
+        {
+          "path": "relics: a given one in 80% of runs; a pool of 15 at these offers reaches the line (it has 11)"
+        },
+        {
+          "path": "named slot opening: Shrine Nose, Slate Grip Tape in 100% of runs"
+        }
+      ],
+      "evidence": "# What a run shows of its pool: only-skating\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.53 revives a run), fights closed at turn 60 (0 a run). Ends: won 300.\n\nThe reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md). The line: a player cannot count on a given uncommon, rare or relic, shown in at most 67% of runs (pool.count-on-line†); commons are read only.\n\n| Group | Pool | Offers a run | Different a run | Chance a given one is shown | Even draw | Least to most | By the end of Act 1 | Offers that repeat | Runs shown one twice | Two runs alike | Pool for the line / the reference |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| common | 13 (18 to 20) | 38.91 | 12.47 | **96%** (92% to 94%) | 95% | 94% to 97% | 67% (58% to 62%) | 67% (63% to 66%) | 100% | 92% (86% to 90%) | - / 15 |\n| uncommon | 13 (33 to 36) | 20.6 | 10.61 | **82%** (62% to 65%) | 80% | 77% to 86% | 44% (28% to 30%) | 47% (35% to 38%) | 100% | 69% (45% to 49%) | 20 / 21 |\n| rare | 2 (16 to 19) | 10.91 | 2 | **100%** (44% to 50%) | 100% | 100% to 100% | 100% (22% to 26%) | 81% (20% to 23%) | 100% | 100% (29% to 34%) | 11 / 17 |\n| relic | 11 (106 to 108) | 15.27 | 8.76 | **80%** (15%) | 76% | 77% to 81% | 40% | 41% (0%) | 100% | 66% | 15 / 95 |\n\nOffers a run by source:\n\n- common: boss 1.04, elite 1.45, normal 23.71, shop 12.71\n- uncommon: boss 0.96, elite 1.03, normal 12.21, shop 6.4\n- rare: boss 4, elite 0.75, normal 4.09, shop 2.07\n- relics: eliteRelic 2.15, prizeRelic 4.65, shop 8.47\n\nWhere the played chance and an even draw's part: other: 4% over the plain even draw, and within three points of one that draws each offer's relics different from each other (77%): a choice of a pool of 11 shows several of it at once.\n\nNamed slots (the same stated list in every run), read apart: opening (relics Shrine Nose, Slate Grip Tape) in 100% of runs.\n\nA player can count on: uncommon cards (82%; a pool of 20 at these offers would reach the line, against 13); rare cards (100%; a pool of 11 at these offers would reach the line, against 2); relics (80%; a pool of 15 at these offers would reach the line, against 11); the named slot opening (Shrine Nose, Slate Grip Tape, 100% of runs).\n\n"
+    },
+    {
+      "check": "fights.every-fight-ends",
+      "state": "pass",
+      "examined": 2881,
+      "stamp": {
+        "player": "game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "2881 fights",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_hunt"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_road"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_hunt"
+        },
+        {
+          "path": "a2_hunt"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_road"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a3_oath"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a2_gap"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a3_boss"
+        },
+        {
+          "path": "a2_boss"
+        },
+        {
+          "path": "a2_gap"
+        },
+        {
+          "path": "a1_boss"
+        },
+        {
+          "path": "a2_boss"
+        }
+      ],
+      "evidence": "the reading runs/only-skating/lab/fight-ends.json: game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 2881 fights; a long fight is past 12 turns (the far fence over 1997 ordinary fights: median 4, quartiles 4 and 6) or cut off at 100; 0 the game's that cannot end, 169 the game's that end slowly, 0 the player's; no run people or lookers played was read; the first-time player: 30 runs, 282 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 0 soft locks, 14 lost positions, 16 won from there; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001221, its fight 18: the strongest player played 24 turns, won; a player 5 times as wide played 24 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000409, its fight 16: the strongest player played 22 turns, won; a player 5 times as wide played 22 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000430, its fight 18: the strongest player played 22 turns, won; a player 5 times as wide played 22 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001193, its fight 17: the strongest player played 22 turns, won; a player 5 times as wide played 22 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000003, its fight 13: the strongest player played 21 turns, won; a player 5 times as wide played 21 turns, won; from turn 20 the board at each turn's start comes back every 1 turns: nothing either side does moves the fight on; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000003, its fight 19: the strongest player played 21 turns, won; a player 5 times as wide played 21 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000129, its fight 12: the strongest player played 21 turns, won; a player 5 times as wide played 21 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001018, its fight 18: the strongest player played 21 turns, won; a player 5 times as wide played 21 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000024, its fight 17: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000192, its fight 20: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000199, its fight 19: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000668, its fight 18: the strongest player played 20 turns, won; a player 5 times as wide played 20 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000101, its fight 18: the strongest player played 19 turns, won; a player 5 times as wide played 19 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000766, its fight 17: the strongest player played 19 turns, won; a player 5 times as wide played 19 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000948, its fight 20: the strongest player played 19 turns, won; a player 5 times as wide played 19 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001025, its fight 19: the strongest player played 19 turns, won; a player 5 times as wide played 19 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000045, its fight 7: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000220, its fight 21: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000430, its fight 12: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000696, its fight 14: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001011, its fight 20: the strongest player played 18 turns, lost; a player 5 times as wide played 18 turns, lost; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1001102, its fight 10: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001263, its fight 19: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001270, its fight 7: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001291, its fight 17: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001361, its fight 7: the strongest player played 18 turns, won; a player 5 times as wide played 18 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000087, its fight 12: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000122, its fight 20: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000241, its fight 19: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000283, its fight 5: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000304, its fight 15: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000367, its fight 19: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000402, its fight 13: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000556, its fight 7: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000647, its fight 5: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000731, its fight 6: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000815, its fight 16: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000822, its fight 7: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000934, its fight 21: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Huntsman (act 2, elite), run seed 1001060, its fight 12: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001137, its fight 19: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001186, its fight 17: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001242, its fight 20: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1001305, its fight 12: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001368, its fight 7: the strongest player played 17 turns, won; a player 5 times as wide played 17 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000031, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000101, its fight 12: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000199, its fight 6: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000276, its fight 11: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000325, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000325, its fight 14: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1000430, its fight 17: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000528, its fight 19: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000535, its fight 6: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000682, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000745, its fight 17: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000808, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000836, its fight 12: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; from turn 14 the board at each turn's start comes back every 1 turns: nothing either side does moves the fight on; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000836, its fight 18: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000983, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1001011, its fight 13: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001158, its fight 19: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001179, its fight 7: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001207, its fight 19: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1001242, its fight 13: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001319, its fight 6: the strongest player played 16 turns, won; a player 5 times as wide played 16 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000206, its fight 14: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000857, its fight 7: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000941, its fight 18: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000948, its fight 14: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001214, its fight 18: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001249, its fight 5: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001305, its fight 7: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000052, its fight 13: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000059, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000122, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000122, its fight 14: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1000129, its fight 17: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000164, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000171, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000206, its fight 21: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000220, its fight 5: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000255, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000269, its fight 6: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000311, its fight 4: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000332, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000339, its fight 6: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000353, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000563, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000570, its fight 6: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000584, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000605, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000619, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000682, its fight 13: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000759, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000780, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000794, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Teeming, Grown (act 2, elite), run seed 1000843, its fight 11: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000850, its fight 6: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000878, its fight 7: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000941, its fight 12: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000948, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000955, its fight 16: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1001018, its fight 16: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1001193, its fight 12: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001200, its fight 5: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1001235, its fight 15: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001277, its fight 6: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001340, its fight 8: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1001389, its fight 21: the strongest player played 14 turns, won; a player 5 times as wide played 14 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000003, its fight 8: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000073, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000087, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000115, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000129, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000150, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000157, its fight 12: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000206, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000234, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Lord Alabaster (act 3, boss), run seed 1000248, its fight 17: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000262, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000276, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000290, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000318, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000360, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000381, its fight 13: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000402, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000416, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000423, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000437, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000465, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000486, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000500, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000507, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Huntsman (act 2, elite), run seed 1000584, its fight 12: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Huntsman (act 2, elite), run seed 1000633, its fight 11: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000640, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000689, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000696, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1000696, its fight 19: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000745, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000766, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000766, its fight 13: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000794, its fight 10: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000885, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000920, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1000927, its fight 13: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1000976, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001032, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001039, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001046, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001053, its fight 4: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001081, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001088, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001116, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001130, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001137, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001158, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001172, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1001186, its fight 16: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001193, its fight 6: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: Gristle the Cook (act 2, boss), run seed 1001249, its fight 11: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001263, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Teeming, Grown (act 2, elite), run seed 1001319, its fight 13: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001326, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001333, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001347, its fight 4: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Pay Wagon (act 1, boss), run seed 1001396, its fight 7: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Oathless (act 3, elite), run seed 1001396, its fight 18: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000017, its fight 20: from its turn 2 (the hero at 62 of the 62 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Gristle the Cook in the first-time player's run, seed 1000031, its fight 48: from its turn 2 (the hero at 39 of the 39 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Flyover in the first-time player's run, seed 1000045, its fight 66: from its turn 1 (the hero at 15 of the 15 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000059, its fight 78: from its turn 2 (the hero at 38 of the 38 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Gristle the Cook in the first-time player's run, seed 1000066, its fight 90: from its turn 2 (the hero at 50 of the 50 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000080, its fight 102: from its turn 2 (the hero at 37 of the 37 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Gristle the Cook in the first-time player's run, seed 1000087, its fight 115: from its turn 2 (the hero at 45 of the 45 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000115, its fight 149: from its turn 2 (the hero at 52 of the 52 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Gristle the Cook in the first-time player's run, seed 1000129, its fight 173: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Lord Alabaster in the first-time player's run, seed 1000136, its fight 192: from its turn 2 (the hero at 55 of the 55 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Gristle the Cook in the first-time player's run, seed 1000143, its fight 203: from its turn 2 (the hero at 54 of the 54 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Flyover in the first-time player's run, seed 1000157, its fight 220: from its turn 2 (the hero at 5 of the 16 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player won in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Pay Wagon in the first-time player's run, seed 1000178, its fight 240: from its turn 2 (the hero at 49 of the 49 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Gristle the Cook in the first-time player's run, seed 1000185, its fight 251: from its turn 2 (the hero at 33 of the 35 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why"
+    },
+    {
+      "check": "fights.harder-pays",
+      "state": "pass",
+      "examined": 6,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "1-3",
+        "seeds": "none",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "The Provost (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 14 of 14 plain fights\nThe Unbending (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 14 of 14 plain fights\nThe Walking Cathedral (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 14 of 14 plain fights\nThe Huntsman (act 2): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 11 of 11 plain fights\nThe Teeming, Grown (act 2): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 11 of 11 plain fights\nThe Oathless (act 3): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 10 of 10 plain fights"
+    },
+    {
+      "check": "fights.safe-wait",
+      "state": "pass",
+      "value": 1.75,
+      "examined": 279,
+      "stamp": {
+        "player": "greedy (G1), the expert's draft; the waiter searches its turns (T2); a boss the runs reach too seldom fought from each act's start",
+        "difficulty": "hard",
+        "acts": "all",
+        "seeds": "dev 0 to 19",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (217 the plain player won, 1 it lost left out): the plain player loses 4.0 a fight and wins 217; the waiter loses 21.8 and wins 198; waiting 4 turns costs 7.0 in the middle fight (17.8 ±3.8 on average): waiting costs; elite fights (22 the plain player won): the plain player loses 8.1 a fight and wins 22; the waiter loses 43.9 and wins 15; waiting 4 turns costs 16.0 in the middle fight (35.8 ±16.3 on average): waiting costs; boss fights (40 the plain player won, 13 it lost left out): the plain player loses 11.9 a fight and wins 40; the waiter loses 40.0 and wins 32; waiting 4 turns costs 14.0 in the middle fight (28.0 ±10.6 on average): waiting costs"
+    },
+    {
+      "check": "players.growth-use",
+      "state": "untrusted",
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "examined": 0,
+      "evidence": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)"
+    },
+    {
+      "check": "players.wins-through",
+      "state": "pass",
+      "value": 20,
+      "examined": 200,
+      "stamp": {
+        "player": "strongest,expert",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "3ba93df22964741a",
+        "contentHash": "5e164f0e59bb9e3c",
+        "commit": "11551fe771a2",
+        "load": 14.72
+      },
+      "faults": [],
+      "evidence": "the census runs/only-skating/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1) wins 20 of 200 runs with the starter; a measure is read on 5 or more (measure.least-wins)"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

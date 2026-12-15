@@ -3929,7 +3929,7 @@
     "id": "LN70",
     "date": "2026-12-10",
     "quote": "So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?",
-    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.",
+    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and gives it to the tuning stages as a reading before a person plays the build; strength alone fails nothing and opens no round (narrowed by LN380, 2026-12-14).",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
@@ -4600,13 +4600,13 @@
     "id": "B5.21-one-way-board",
     "date": "2026-12-11",
     "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
-    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "rule": "A page that draws one way on and nothing else as if it were a choice is a page with one choice, while a day or a stretch of a map with one way on is fine (narrowed by LN379, 2026-12-14).",
     "mark": "complaint",
     "binding": "kept",
     "scope": "every-game",
     "holder": {
       "kind": "check",
-      "id": "content.board-ways"
+      "id": "screen.harder-way"
     },
     "proposed": []
   },
@@ -5404,10 +5404,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.play-or-install",
-      "told": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5421,10 +5419,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.carriages-fire-in-order",
-      "told": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5470,10 +5466,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.install-thins-the-deck",
-      "told": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5705,10 +5699,8 @@
     "scope": "game:delve",
     "alone": "A task on three named games, of which this is one.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.improve-three-pools-census",
-      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5802,10 +5794,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own power and its cost.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.chaos-by-choice-census",
-      "told": "The player may choose the power of Chaos, and choosing it always costs the player later."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5819,10 +5809,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own rule.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.big-trick-skips-the-cost-census",
-      "told": "A big enough trick lets the player skip what Chaos's power would cost."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -6257,10 +6245,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.players-weigh-an-offer-census",
-      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+      "kind": "check",
+      "id": "content.players-weigh-an-offer-census"
     },
     "proposed": []
   },
@@ -6273,10 +6259,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.taking-everything-loses",
-      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+      "kind": "check",
+      "id": "balance.taking-everything-loses"
     },
     "proposed": []
   },
@@ -6411,6 +6395,95 @@
       "kind": "none",
       "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
       "told": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN377",
+    "date": "2026-12-14",
+    "quote": "This is a gate that you don't need to run repeatedly. This is not the kind of gate that you run through and then it's like, \"Okay one thing failed so you run through the gate again.\"",
+    "rule": "A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/measured.ts",
+      "example": "a measured gate's first round asks its measures in full (--full); one fix round follows, asked as changed only; a band or advisory still failing after it is carried as a late note to the tuning stage that owns it and the stage passes, while a gate check still failing holds it (harness/test/lanes-run/hz-rounds.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN378",
+    "date": "2026-12-14",
+    "quote": "Can you measure the changed content only when you've done a fix round?",
+    "rule": "After a fix round a measure is made again only for the content the round changed (the cards, fittings, foes and fights whose rules or numbers moved, and what reads them); a reading of unchanged content stands.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "packages/discover/src/standing.ts",
+      "example": "after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again (packages/discover/test/standing.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN379",
+    "date": "2026-12-14",
+    "quote": "One way on is fine. Look at the Slay the Spire maps. Often you make a choice and that locks you in for a little bit.",
+    "rule": "On a run's map or board a stretch with one way on is fine, since a choice may lock the player in for a while, and only a page that draws a single option as if it were a choice is a fault.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.harder-way"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN380",
+    "date": "2026-12-14",
+    "quote": "Cruise, yeah. No one card should be run-winning by itself but you definitely can't have cards that are more powerful.",
+    "rule": "No single card wins a run by itself; a card that is far more powerful than the others is allowed and is not a fault by that alone.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.no-cruise"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN381",
+    "date": "2026-12-14",
+    "quote": "Generally you want the rules, you want the mechanics before the art. If you are changing a core mechanic, like in the Beast, you would have to change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for those cards. You don't need to change the art overall.",
+    "rule": "The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "edge",
+      "from": "T4",
+      "to": "T7"
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"Generally\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN382",
+    "date": "2026-12-14",
+    "quote": "I do like the premise of getting to a playable game quickly and then continuing to iterate on and run fix rounds on that.",
+    "rule": "A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/play-copy.ts",
+      "example": "every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
     },
     "proposed": []
   }

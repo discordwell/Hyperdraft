@@ -2383,6 +2383,54 @@ set the handoff at the slice's gates.
   and its data file. That the order above is the right one while tuning
   moves the cards is the maintainer's reading.
 
+### 5.46 Gates and measures do not hold a playable game back (2026-12-14)
+
+> Okay a couple things. This is a gate that you don't need to run
+> repeatedly. This is not the kind of gate that you run through and then
+> it's like, "Okay one thing failed so you run through the gate again."
+> One way on is fine. Look at the Slay the Spire maps. Often you make a
+> choice and that locks you in for a little bit. Cruise, yeah. No one card
+> should be run-winning by itself but you definitely can't have cards that
+> are more powerful. Yeah I think that the rules and art are at least
+> somewhat distinct. Generally you want the rules, you want the mechanics
+> before the art. If you are changing a core mechanic, like in the Beast,
+> you would have to change the art. But if you're fine-tuning cards and
+> creating more cards, then you just need art and animations for those
+> cards. You don't need to change the art overall. Can you measure the
+> changed content only when you've done a fix round? I feel like for this
+> the thing is, I want to have production results that aren't being held
+> back by endless rounds of gating and measuring. Sometimes you do need to
+> do this to produce a quality game but I do like the premise of getting
+> to a playable game quickly and then continuing to iterate on and run fix
+> rounds on that.
+
+Rows LN377 to LN382. Said after the session explained the probes stage's
+gate: Last Train's screen was waiting most of a day on that gate's
+measures, and the Beast's probes stage was in its eighth round of fix and
+measure.
+
+- **A measured gate is measured in full once** (LN377). A check that fails
+  opens a fix round; the round's end does not send the whole gate through
+  its measures again. What is still open is carried to the tuning stages.
+- **After a fix round only the changed content is measured** (LN378).
+- **One way on is fine** on a map or board (LN379): a choice may lock the
+  player in for a while. This narrows `B5.21-one-way-board` to a page that
+  draws a single option as if it were a choice.
+- **No single card wins a run by itself; a far stronger card is allowed**
+  (LN380). He said "can't have cards that are more powerful"; the
+  maintainer reads "can", since the sentence turns on "but" and it agrees
+  with 5.x on bold cards, and said the reading back to him. It narrows
+  LN70: strength alone is not a fault.
+- **The screen and the art wait on the mechanic, not on the tuning**
+  (LN381). A tuned or new card needs only its own picture and animation; a
+  changed core mechanic reopens the art.
+- **Playable first, then iterate** (LN382): fix rounds run on the playable
+  game, and rounds of gating and measuring are spent where a quality game
+  needs them.
+
+How the stage graph and the gates change for this is the maintainer's
+design (harness unit HZ).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

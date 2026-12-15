@@ -111,6 +111,12 @@ export type Person = {
   readonly voice?: readonly string[];
   /** Where the person dies or leaves for good; nobody speaks after it (default 5). */
   readonly gone?: SceneKey;
+  /**
+   * Where the person is away for a while (lifted off with the back car, not yet ridden up alongside; ask last-train
+   * T2-away-span): from the scene that takes them (absent: the run's start) to the scene that brings them back (absent:
+   * the story's end), each span on its own. They do not speak in a scene a run shows between the two; they may in both.
+   */
+  readonly away?: readonly { readonly from?: SceneKey; readonly back?: SceneKey }[];
   readonly born?: number;
 };
 

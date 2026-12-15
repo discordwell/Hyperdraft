@@ -2,10 +2,14 @@
 // card only when a census's table says it lifts the deck it has, and one that takes at random, so "does taking cards
 // pay" can be read on any game. Played on the fixture's whole runs, over the run policy's own pick.
 
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { BotSpec, DraftSpec, Stats } from "../src/index.ts";
-import { RUN_DEFAULTS, loadLiftTable, makeBot, nearestContext, newStats, parseDraft, playMeasuredRun } from "../src/index.ts";
+import { RUN_DEFAULTS, loadLiftTable, makeBot, nearestContext, newStats, parseDraft, playMeasuredRun, startedRoutes } from "../src/index.ts";
+import type { LiftTable } from "../src/index.ts";
 import { fixture } from "./contract/fixture.ts";
 
 const TABLE = fileURLToPath(new URL("./fixtures/lift-table.json", import.meta.url));
@@ -50,6 +54,34 @@ describe("the drafters", () => {
     const t = loadLiftTable(TABLE);
     expect(Object.keys(nearestContext(t, ["scaffold_strike", "scaffold_guard", "scaffold_strike"])!.cards)).toContain("scaffold_heavy");
     expect(Object.keys(nearestContext(t, Array(7).fill("scaffold_heavy"))!.cards)).toEqual(["scaffold_brace"]);
+  });
+
+  // Harness unit HY-b, gap 4: the census reads a route's cards in the route's deck, and the drafter reads that context
+  // once its run holds one of the route's cards, so a card worth nothing in the starter is taken where it is meant.
+  it("a route's context is read once the run holds one of its cards: its partner is taken then, and never without it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-drafter-route-"));
+    try {
+      const plain = JSON.parse(readFileSync(TABLE, "utf8")) as LiftTable;
+      const starter = plain.contexts[0]!.deck;
+      const route = { deck: [...starter, "scaffold_heavy", "scaffold_look"], route: "draw", cards: { scaffold_look: { lift: 9, lo: 1, hi: 17, n: 200 } } };
+      const withRoute = join(dir, "route.json");
+      writeFileSync(withRoute, JSON.stringify({ ...plain, contexts: [...plain.contexts, route] }));
+      const t = loadLiftTable(withRoute);
+      expect(nearestContext(t, starter)!.route).toBeUndefined();
+      expect(startedRoutes(t, nearestContext(t, starter), starter)).toEqual([]);
+      expect(startedRoutes(t, nearestContext(t, starter), [...starter, "scaffold_look"]).map((r) => r.route)).toEqual(["draw"]);
+      const s = play({ kind: "lift", table: withRoute, anyContent: true });
+      expect(picked(s, "scaffold_heavy")).toBeGreaterThan(0);
+      // Look lifts nothing on the starter (its interval meets 0); the route is started only by a card of its own held
+      // beyond the starter's, and Heavy is none of this route's, so Look is never taken.
+      expect(picked(s, "scaffold_look")).toBe(0);
+      const started = { ...route, cards: { ...route.cards, scaffold_heavy: { lift: 1, lo: 0.5, hi: 2, n: 200 } } };
+      const both = join(dir, "both.json");
+      writeFileSync(both, JSON.stringify({ ...plain, contexts: [...plain.contexts, started] }));
+      expect(picked(play({ kind: "lift", table: both, anyContent: true }), "scaffold_look")).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("a table read on other content is refused unless the drafter is told to take it", () => {

@@ -13,6 +13,8 @@
 // Set aside: a deck raised as one run raised it (a card here stands at the tier with every card of the starter, the deck
 // a run that raised it evenly would hold; a focused run raises a few cards higher and leaves the rest), and the drafts.
 
+import type { FightStamps } from "./fight-standing.ts";
+import type { Making } from "./standing.ts";
 import type { CardDef, CaseDef, Difficulty, Game } from "@yard/core";
 import { starterTier, topTier } from "@yard/core";
 import type { BotSpec, CaseBoard, GameRef, Overrides } from "@yard/sim";
@@ -41,6 +43,10 @@ export type StrengthTiers = {
   readonly fights: number;
   readonly tiers: readonly TierReading[];
   readonly spent: { readonly fights: number; readonly threadHours: number };
+  /** What its readings rest on, how they were come by, and when (changed-only, fight-standing.ts); absent before 2026-12-14. */
+  readonly stamps?: FightStamps;
+  readonly making?: Making;
+  readonly at?: string;
 };
 
 /** The highest tier any non-junk card of a board's deck stands at. */

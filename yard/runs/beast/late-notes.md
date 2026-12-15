@@ -899,3 +899,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Take the code-built 3D cast and Site from Codex's pinned Beast (client/skin/{world,cast,theatre} at d6710594b, the shell's cinema route now on the trunk) as the cage's stage renderer instead of new flat pictures (LN193); what to carry is listed in yard/notes/combo-plan.md.
 - placed: T7
+
+## LN383
+
+- at: 2026-12-15T00:21:40.690Z
+- by: maintainer
+- rule: When the run was sent back, T7's lane held a commit of an earlier round that never reached the trunk (dc11ed96e), carried as the patch run/results/T7/r10/carried.patch and listed beside it in carried.md, and T7 round 10 starts from the trunk: its first agent applies that patch or drops it, part by part, and says which and why in its decisions.
+- placed: T7

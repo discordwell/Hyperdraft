@@ -62,6 +62,15 @@ describe("a new game's wiki, from what it declares", () => {
     expect(packBook(keep, { cairn: "The stack" }).sections.map((s) => s.title)).toEqual(["The stack", "Echo"]);
   });
 
+  // Regression (ask only-skating T4-wiki-rules-at): the rule book read each module's `rules`, so a wiki built on a game
+  // whose tuning a module reads (`rulesAt`: a fork arm, a variant) said the untuned rule.
+  it("says each module's rules as the game's tuning plays them", () => {
+    const tuned = { ...cairn, rulesAt: () => cairn.rules.map((r, i) => (i === 0 ? { ...r, text: "Stack up to two stones a turn." } : r)) };
+    const book = packBook({ ...keep, rules: { ...keep.rules, mechanics: { ...keep.rules.mechanics, defining: tuned } } } as Game);
+    expect(book.rules[0]!.text).toBe("Stack up to two stones a turn.");
+    expect(packBook(keep).rules[0]!.text).toBe(cairn.rules[0]!.text);
+  });
+
   it("lists each of its statuses in its glossary, with its genre word where its behaviour is that word's", () => {
     const glossary = visibleText(built.files.get("glossary.html")!);
     expect(glossary).toContain("Familiar as Strength");

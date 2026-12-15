@@ -1,8 +1,8 @@
 // Action names, command parsing and the text screen, on a hand-built observation.
 
 import { describe, expect, it } from "vitest";
-import type { Observation } from "@yard/core";
-import { buildExampleState, cardId, caseId, examplePayload, leadId, observe, relicId, spendAction, step } from "@yard/core";
+import type { LegalAction, Observation } from "@yard/core";
+import { actionKey, buildExampleState, cardId, caseId, examplePayload, leadId, observe, relicId, spendAction, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 import { NOIR_VOCABULARY, encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
@@ -119,6 +119,24 @@ describe("parsing commands", () => {
     expect(parseCommand("6", named)).toEqual({ ok: false, error: "no action 6: choose 1 to 5" });
     expect(parseCommand("punch the rat", named).ok).toBe(false);
     expect(parseCommand("   ", named)).toEqual({ ok: false, error: "empty command" });
+  });
+
+  // Regression (ask only-skating T5-land-match): the module reads a landing by its foe, so "Land on Bailiff 1 for 75"
+  // ran the listed "Land on Bailiff 1 for 55" and "Land on Long Mask 2 for 26" ran "Land on Long Mask for 26", with no
+  // word: a player whose sum was wrong was never told, and the log kept a command beside another action.
+  it("refuses an end of the turn typed with a number the listed one does not say, and names the ends offered", () => {
+    const end = (payload: string) => ({ key: actionKey({ t: "endTurn", payload }), action: { t: "endTurn", payload } }) as LegalAction;
+    const [land, mask] = [end("land:1"), end("land:2")];
+    const obs = { ...encounterObservation(), legal: [LEGAL[3]!, land, mask], endTurnNames: { "endTurn::": "end turn", [land.key]: "Land on Bailiff 1 for 55", [mask.key]: "Land on Long Mask for 26" } } as Observation;
+    // The module's reading, as loose as the game's: a landing by its foe's name, whatever sum is typed.
+    const read = (typed: string) => (/^land on bailiff/i.test(typed) ? "land:1" : /^land on long mask/i.test(typed) ? "land:2" : null);
+    const game = { rules: { mechanics: { defining: { endTurn: { read } } } } } as never;
+    const parse = (cmd: string) => parseCommand(cmd, actionNames(obs), obs, game);
+    expect(parse("Land on Bailiff 1 for 75")).toEqual({ ok: false, error: '"Land on Bailiff 1 for 75" is not offered now: its 75 is not in "Land on Bailiff 1 for 55". Offered: end turn; Land on Bailiff 1 for 55; Land on Long Mask for 26' });
+    expect(parse("Land on Long Mask 2 for 26")).toMatchObject({ ok: false, error: expect.stringMatching(/its 2 is not in "Land on Long Mask for 26"/) });
+    // Typed loosely with its own numbers, it stands.
+    expect(parse("land on bailiff 1  for 55")).toEqual({ ok: true, legal: land });
+    expect(parse("Land on Long Mask for 26")).toEqual({ ok: true, legal: mask });
   });
 });
 
