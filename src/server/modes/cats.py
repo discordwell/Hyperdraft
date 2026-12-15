@@ -26,6 +26,7 @@ lost on the shared players and the session is finished.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -279,8 +280,16 @@ _PHASE = {C.POUNCE: "pounce", C.COUNTER: "counter_pounce", C.CLAIM: "claim", C.O
 _CARD_TYPE = {C.CAT: "Cat", C.MOOD: "Mood", C.SNACK_CARD: "Snack", C.TRINKET: "Trinket", C.COMMANDER: "Commander"}
 
 
+def _effect_dto(effect: Any) -> dict:
+    """One of the core's effects as JSON: its type's name and its fields, a tuple as a list."""
+    fields = dataclasses.asdict(effect)
+    return {"type": type(effect).__name__,
+            **{k: list(v) if isinstance(v, tuple) else v for k, v in fields.items()}}
+
+
 def _card_dto(cid: str, spec: C.CardSpec, definition: Any) -> dict:
-    return {
+    """A visible card: its stats, its texts, and its effect data (``effects``; a Trinket's ``attaches``)."""
+    dto = {
         "id": cid,
         "name": spec.name,
         "value": spec.value,
@@ -290,12 +299,101 @@ def _card_dto(cid: str, spec: C.CardSpec, definition: Any) -> dict:
         "tapped": False,
         "flavor": definition.flavor,
         "sneaky": spec.sneaky,
+        "effects": [_effect_dto(e) for e in spec.effects],
     }
+    if spec.pile is not None:
+        dto["attaches"] = spec.pile  # the pile a Trinket attaches to
+    return dto
 
 
 def _hidden(index: int) -> dict:
     """A card of the other seat's hand that the viewer has not seen: its id names nothing."""
     return {"id": f"hidden-{index}", "name": "Hidden Cat", "value": 0, "card_type": "Cat", "tapped": False}
+
+
+# ── The board's numbers, every one from the core's own functions ────────────
+
+# ``cats_core.apply`` for a move that is only looked at, never taken. Bound once, apart from the
+# ``C.apply`` that ``_take`` calls, so a test that watches ``C.apply`` sees taken moves only
+# (``test_cats_server_core``'s ``recorded``).
+_what_if = C.apply
+
+
+def _scores(state: C.CatsState, seat: int) -> dict:
+    """The seat's running score (``cats_core.score``) and each scoring pile's cap (``cats_core.cap``)."""
+    s = C.score(state, seat)
+    piles = {pile: {"points": getattr(s, pile), "cap": C.cap(state, seat, pile)} for pile in C.SCORING_PILES}
+    return {**piles, "bonus": s.bonus, "attention": s.attention, "total": s.total}
+
+
+def _laid(state: C.CatsState, seat: int, pile: str, cards: tuple[str, ...]) -> dict:
+    """The pile, and what laying ``cards`` into it adds to the seat's total (``cats_core.score`` before and after)."""
+    mine = state.seats[seat]
+    index = C.PILES.index(pile)
+    grown = dataclasses.replace(
+        mine, piles=tuple(held + cards if i == index else held for i, held in enumerate(mine.piles)))
+    after = dataclasses.replace(state, seats=tuple(grown if s == seat else state.seats[s] for s in (0, 1)))
+    return {"pile": pile, "points": C.score(after, seat).total - C.score(state, seat).total}
+
+
+def _forced_claim(state: C.CatsState, seat: int, cid: str) -> dict:
+    """Where a trick the seat wins with its own Snack ``cid`` is claimed, and what that claim adds to its total.
+
+    A win with an own Snack is always forced (``claim_piles``: Snack while it
+    has room, else Attention). As ``src/ai/cats/plans.py``'s ``_forced_gain``
+    does, the claim's cards are laid into that pile and the score is read
+    before and after: the pile's points and every standing effect, not the
+    claimed cards' own effects as they enter.
+
+    - At a Counter whose card wins the real trick, the pile and the cards are
+      the ones ``apply`` claims (with the real Pounce card, or ``cid`` alone
+      after a Trinket Pounce), so the number is exact.
+    - At a Counter whose card loses, the claim of a win is the real Pounce
+      card and ``cid``.
+    - At a Pounce the Counter card is not known yet, so the claim is counted
+      as two copies of ``cid``: exact for the points a pile gives by its card
+      count, off only where the unknown card's Category or in-pile effects
+      would count.
+    """
+    if state.phase == C.COUNTER:
+        step = _what_if(state, C.Action(C.PLAY, seat, card=cid))
+        won = next((e for e in step.events if isinstance(e, C.Claimed) and e.seat == seat), None)
+        if won is not None:
+            return _laid(state, seat, won.pile, won.cards)
+        claim = (state.trick.pounce, cid)
+    else:
+        claim = (cid, cid)
+    trick = C.Trick(pounce=claim[0], counter=claim[1], winner=seat, claim=claim)
+    pile = C.claim_piles(dataclasses.replace(state, phase=C.CLAIM, trick=trick))[0][0]
+    return _laid(state, seat, pile, claim)
+
+
+def _claim_preview(state: C.CatsState, seat: int) -> Optional[dict]:
+    """What a claim would score for ``seat``; None unless it owes a claim or holds an own Snack at its card.
+
+    - ``piles``, while the seat owes a claim: each pile's ``points`` (the
+      seat's total after ``apply`` of that claim, minus its total before) or
+      ``reason`` (``check``'s words, which the server answers that claim with).
+    - ``forced``, while the seat owes a Pounce or a Counter and holds own Snack
+      cards: by card id, the pile a win with it would force the claim into and
+      the points that claim would add (``_forced_claim``).
+    """
+    turn = C.to_move(state)
+    if turn is None or turn[0] != seat:
+        return None
+    if turn[1] == C.CLAIM:
+        before = C.score(state, seat).total
+        piles = {}
+        for pile in C.PILES:
+            action = C.Action(C.CLAIM_PILE, seat, pile=pile)
+            reason = C.check(state, action)
+            points = None if reason else C.score(_what_if(state, action).state, seat).total - before
+            piles[pile] = {"points": points, "reason": reason}
+        return {"piles": piles, "forced": None}
+    snacks = [cid for cid in state.seats[seat].hand if state.spec(cid).kind == C.SNACK_CARD]
+    if not snacks:
+        return None
+    return {"piles": None, "forced": {cid: _forced_claim(state, seat, cid) for cid in snacks}}
 
 
 class CatsModeAdapter(ModeAdapter):
@@ -386,8 +484,12 @@ class CatsModeAdapter(ModeAdapter):
         return True, "Action accepted"
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """The ``cats`` payload (the shape ``useCatsGame.ts`` reads) and ``mode_state.last_trick``.
+        """The ``cats`` payload and ``mode_state`` (the shapes ``useCatsGame.ts`` reads).
 
+        ``mode_state`` holds ``last_trick``, and the board's numbers: ``scores``
+        (each seat's running score and caps), ``trinkets`` (each seat's attached
+        Trinkets by pile, and its Trinket cap), ``marks`` (each seat's Attention
+        marks) and ``claim`` (``_claim_preview``, for the viewer's seat).
         Seats are relative to the viewer; a viewer who is not seated (a Watch
         spectator) sees seat 0 as "me". The other seat's hand is one
         placeholder per card, except the cards the viewer has seen.
@@ -466,9 +568,23 @@ class CatsModeAdapter(ModeAdapter):
                 "forced": claim.forced if claim else None,
             }
 
+        def by_seat(value) -> dict:
+            return {"me": value(me), "opponent": value(1 - me)}
+
+        def trinkets(seat: int) -> dict:
+            s = state.seats[seat]
+            return {"piles": {pile: [card(cid) for cid in s.trinkets(pile)] for pile in C.PILES},
+                    "cap": C.trinket_cap(state, seat)}
+
         return {
             "cats": cats,
-            "mode_state": {"last_trick": last_trick},
+            "mode_state": {
+                "last_trick": last_trick,
+                "scores": by_seat(lambda seat: _scores(state, seat)),
+                "trinkets": by_seat(trinkets),
+                "marks": by_seat(lambda seat: state.seats[seat].marks),
+                "claim": _claim_preview(state, me),
+            },
             "player_fields": {
                 pid: {"hand_size": len(state.seats[seat].hand), "library_size": len(state.seats[seat].library)}
                 for seat, pid in enumerate(seats)
