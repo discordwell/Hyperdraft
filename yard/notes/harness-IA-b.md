@@ -341,3 +341,21 @@ git worktree remove ../../yard-beast-v05
    name `newestPlayable(dir)` (a copy registered or kept), which `pnpm yard play --game <id>` serves anyway.
 7. Rows: bind LN385 and LN386 as in "Rows" above (LN384 is A's).
 8. The Beast's commands above go in the commands file.
+
+## What ran (on the box, two workers, one call at a time; nothing but git and an editor on the Mac)
+
+- Typecheck: `pnpm typecheck` 45 projects clean at the merged head (origin/yard-trunk 656a68683 merged).
+- `pnpm yard ledger check`: ok (430 rows, 114 checks, 210 plants).
+- harness/test: 659 of 666; the 7 reds are research.test.ts, the research tools' Python on the box (no PIL), the base's.
+- harness/checks/screen/test 265 of 265; harness/checks/story/test 56 of 56 (1 skipped); tools/play-server 31 of 31;
+  harness/test/dryrun 43 of 43; harness/test/lanes-run 66 of 66 once preview.test.ts read the new serve line.
+- harness/test/stage: 100 of 102; the two reds are stage.test.ts's bench before the loop ("the machine loaded from
+  outside"), red on every run there and the same alone: the bench reads the shared box's load. This unit changes no
+  file of run/ but play-copy.ts.
+- harness/intake: 141 of 142; the red is stop/test/story.test.ts's composed screens, an art run's pictures (LFS
+  pointers on the box), the base's.
+- `pnpm game --game four-dollars --workers 2` at 6e8fbb6bd (the merged head): the reds were load timeouts (screen,
+  story and art tool tests passed run again alone), the pixel-reading art check tests, intake's story test above, the
+  harness tests above (research.test.ts alone when run again), and the fast tests (see below).
+- Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, intake's composed
+  screens); this unit changed none of them.
