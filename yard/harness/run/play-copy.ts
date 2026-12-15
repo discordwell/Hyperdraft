@@ -248,8 +248,8 @@ export async function keepCopy(k: KeepCopy): Promise<{ readonly copy: KeptCopy |
   // game-lanes.ts reads what a client imports from this module: loaded here, not at the top, so neither loads first.
   const { holdCones, conesOf } = await import("./game-lanes.ts");
   const wt = join(gameScratch(k.repo, k.game), "play", short(commit));
+  // The scratch checkout holds the commit and the build's own output, no one's work: its folder goes, and git forgets it.
   const drop = (): void => {
-    L.gitTry(k.repo, ["worktree", "remove", "--force", wt]);
     rmSync(wt, { recursive: true, force: true });
     L.gitTry(k.repo, ["worktree", "prune"]);
   };
