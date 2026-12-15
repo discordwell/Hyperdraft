@@ -96,17 +96,17 @@ function walk(game: Game, atEnd: (s: GameState, ends: readonly string[], r: () =
 
 // ---- promise 1 -----------------------------------------------------------------------------------------------------
 
-/** A moth frightened far past its nerve (three Hello, Everybody!: Loud 4 each) stays on the board until the end of the turn; the shut door cages it; the check is clean. */
+/** A moth frightened far past its nerve (three Lights Out: Loud 5 each) stays on the board until the end of the turn; the shut door cages it; the check is clean. */
 function promise1(game: Game): void {
-  const s0 = edit(fightOf("moth", ["hello", "hello", "hello", "hello", "hello"], { game }), (_es, c) => void (c.bars = 30), game);
+  const s0 = edit(fightOf("moth", ["lights_out", "lights_out", "lights_out", "lights_out", "lights_out"], { game }), (_es, c) => void (c.bars = 30), game);
   const moth = thingAt(s0, 0, game);
   const standing = (x: GameState): boolean => x.screen.screen === "encounter" && read(x, game).enc.enemies.some((e) => e.uid === moth);
   let s = s0;
   for (let i = 0; i < 3; i++) {
-    s = play(s, inHand(s, "hello", game)[0]!, null, game).state;
+    s = play(s, inHand(s, "lights_out", game)[0]!, null, game).state;
     expect(standing(s)).toBe(true);
   }
-  expect(frightOf(s, moth, game)).toBe(12);
+  expect(frightOf(s, moth, game)).toBe(15);
   expect(cageIn(s, game).inCage).toEqual([moth]);
   const { state, events } = endTurn(s, "press", game);
   expect(won(state)).toBe(true);
@@ -274,7 +274,7 @@ function turnEndEvents(events: readonly LogEntry[]): string[] {
       if ("block" in x) {
         if ((x as EventBlock).block === "enemyTurn") return false;
         if (!go(x.children)) return false;
-      } else if (x.e === "mech" && x.by === CAGE) out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
+      } else if (x.e === "mech" && x.by === CAGE && x.ev !== "paid") out.push(`${x.ev}:${x.n}${x.about?.foe === undefined ? "" : `@${x.about.foe}`}`);
     }
     return true;
   };
@@ -732,7 +732,10 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     const none = withTuning({ door: "none" });
     expect(ends(s, none)).toEqual(["endTurn:press"]);
     expect(cage.endTurn!.problem(read(s, none), "hold")).toBe(REFUSED.hold("no-held-door"));
-    expect(cage.endTurn!.problem(read(s), "shut")).toBe(REFUSED.unknown("shut"));
+    // A press typed as what it does is taken only where press does it (T5 r5 triage F1): the cage is short, so it bursts.
+    expect(cage.endTurn!.problem(read(s), "shut")).toBe(REFUSED.press("shut", "burst"));
+    expect(cage.endTurn!.problem(read(s), "burst")).toBeNull();
+    expect(cage.endTurn!.problem(read(s), "dance")).toBe(REFUSED.unknown("dance"));
     expect(cage.endTurn!.none(read(s))).toBe("press");
   });
 
@@ -748,10 +751,13 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     expect(cageEvents(events)).toContain("held:6");
   });
 
+  // T5 r5 triage F1: a typed shut and a typed burst are their own payloads, which `problem` takes only where press does
+  // that (probes-r5.test.ts holds the refusal). T5 r7: a bare "End turn" is its own too, refused where the control offers
+  // two ends (probes-r7.test.ts holds it).
   it("a typed end of the turn is read in the control's words", () => {
     const r = cage.endTurn!.read!;
     const none = () => null;
-    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "press", "press", "press", null]);
+    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: press", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "end", "press", "shut", "burst", null]);
   });
 
   it("a fight starts with an empty cage, every thing it writes counted, and The Biscuit Tin's Hype", () => {

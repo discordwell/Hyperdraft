@@ -131,7 +131,7 @@ function allOps(effect: readonly Op[]): Op[] {
   return effect.flatMap((o) => (o.op === "if" ? [o, ...allOps(o.then), ...allOps(o.else)] : o.op === "delay" ? [o, ...allOps(o.effect)] : [o]));
 }
 
-/** The starter's three kept cards (2.2, promise 14): Nan never takes them out. */
+/** The starter's three kept cards (2.2, promise 14): Nan never takes the last of each out. */
 const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne"];
@@ -154,7 +154,8 @@ function starterFaces(game: Game): CardFace[] {
  */
 export function undoBounds(game: Game): { readonly fright: number; readonly bars: number } {
   const faces = starterFaces(game);
-  const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);
+  // A Fright on every loose thing lands on the one too (T5 r9: Hello, Everybody! frightens every loose thing 2).
+  const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "scareLoose" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);
   const hand = game.content.tuning.draw ?? 5;
   return {
     fright: onOne.slice(0, hand).reduce((a, b) => a + b, 0),
@@ -276,7 +277,7 @@ export function cageCheck(game: Game): readonly MechFault[] {
   for (const k of KEPT) {
     const def = cards[kindId(k)];
     if (def === undefined) fault("card", `cards.${kindId(k)}`, `the starter's kept card ${k} is not in the game: every deck builds a cage, calms it and frightens the room with it (2.2)`);
-    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes it out (2.2, promise 14)`);
+    else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes its last copy out (2.2, promise 14)`);
   }
 
   // ---- statuses: none counts turns (promise 25); the cage's three are stated ----

@@ -120,8 +120,14 @@ export const loadPack = async (): Promise<Game> => (await import("../content/ind
 export const PLAYERS = ["reference", "careless", "slow"] as const;
 export type PlayerName = (typeof PLAYERS)[number];
 
-/** The reference player: the engine's searching player at the expert's weights, whose leaf adds the modules' value. */
-export const REFERENCE = { bot: "t2" } as const;
+/**
+ * The reference player: the engine's searching player at the expert's weights, whose leaf adds the modules' value, with
+ * the beam the gate's measuring player trusts (`probes`, and `distinct`: one node of each outcome, ask T5-search-order)
+ * and a boss's fight searched over the next four turns, as the trunk's reference plays it (LN293, `--boss-c3 4,6,4`).
+ * T5 r7 (looker-rules finding 1): at its defaults its search was beaten on 5.1% of turns by one five times as wide, and
+ * round 5 closed every fork on it, so the forks and the gate read one player.
+ */
+export const REFERENCE = { bot: "t2", t2: { probes: true, distinct: true }, bossC3: { width: 4, rollouts: 6, horizon: 4 } } as const;
 
 export function botFor(game: Game, player: PlayerName): Bot {
   switch (player) {

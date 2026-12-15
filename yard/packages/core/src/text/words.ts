@@ -238,6 +238,18 @@ export type Words = {
    */
   readonly healthLost?: string;
   /**
+   * The verb the narration says a foe's health coming back by, said with `healthLost`'s noun: "gets back" for "Hall Moth
+   * 1 gets back 4 nerve, to 4." where a foe's health is a thing's nerve and it comes back as Fright falls (ask beast T5
+   * r5 triage F10: a burst's fall to half the nerve read "Hall Moth 1 mends 4, to 4.", healing in a game where nothing
+   * is hurt). Absent: "mends 4, to 4.".
+   */
+  readonly foeRecovers?: string;
+  /**
+   * Why the shop never takes the last copy of a kept card (content `kept`), a sentence a person says, said on the shop's
+   * page after the cards it names (beast promise 14, "her page says why"). Absent: the page names them alone.
+   */
+  readonly keptWhy?: string;
+  /**
    * What a stop hidden on purpose may hold, in the game's words ("a fight, a find or a person"), said where the text
    * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
    */
