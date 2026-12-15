@@ -227,11 +227,7 @@ def test_a_depths_game_holds_a_depths_combat_manager(monkeypatch):
     # The adapter called DepthsCombatManager(state), whose constructor takes no
     # argument, and swallowed the TypeError (DEP-2 deleted that override, so
     # game.combat_manager was MTG's). The adapter now builds the Depths manager
-    # with no argument (DEP-4). depths_turn binds the class when it is imported
-    # and builds its own manager from it; import it first, so the spy counts
-    # only the adapter's call.
-    import src.engine.depths_turn  # noqa: F401
-
+    # with no argument (DEP-4), and the turn's combat runs on it (DEP-8).
     calls = []
     real = depths_combat.DepthsCombatManager
 

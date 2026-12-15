@@ -172,8 +172,12 @@ async def _deploy_with(monkeypatch, torpedo_charges: list[int]):
             assert await _prompt(session, human, loop_task)
             player.tc, player.sc = tc, 0
             returned.clear()
+            # Lines are written from the engine's events when a state is built (DEP-9),
+            # so build the person's state before counting and before reading.
+            session.get_client_state(human)
             log_before = len(session._game_log)
             answer = await session.handle_action(request)
+            session.get_client_state(human)
             lines = [entry.text for entry in session._game_log[log_before:]]
             moves.append((answer, returned[-1] if returned else None, raider.zone, lines))
         return moves
@@ -222,6 +226,9 @@ def test_a_type_error_inside_a_card_handler_reaches_the_caller(monkeypatch):
 
 def test_a_type_error_inside_a_bot_reaches_the_turn():
     game, seat, _other = _engine_game()
+    # Empty libraries leave both seats lost, and a finished game owes no decision (DEP-8).
+    for player in game.state.players.values():
+        player.has_lost = False
 
     class Broken:
         def choose_attackers(self, state, player_id):

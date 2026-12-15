@@ -741,6 +741,8 @@ def test_crash_boat_pilot_sac_behavior():
         hull_before = (fs_p2.characteristics.toughness or 0) - (fs_p2.state.damage or 0)
         assert hull_before == 25, f"Expected full hull, got {hull_before}"
 
+        # A Vessel attacks only on its controller's turn (DEP-8).
+        g.state.active_player = p1.id
         mgr = DepthsCombatManager()
         spec = AttackerSpec(
             vessel_id=cbp_hand_id,

@@ -1599,9 +1599,8 @@ def _depths_mode_adapter_class():
         """
         Game-mode adapter for the Depths submarine card game.
 
-        ``game.combat_manager`` is a ``DepthsCombatManager``. The turn manager
-        still runs combat on its own instance (``depths_turn``), so a game
-        holds two.
+        ``game.combat_manager`` is a ``DepthsCombatManager``, the one the
+        turn's combat runs on (``depths_actions``).
 
         Hooks overridden:
           - hand_size_limit -> 8 (Surface phase discard-to)
