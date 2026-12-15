@@ -28,6 +28,7 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   rattle: "your bars",
   behind: "your bars",
   drawByBars: "your bars",
+  drawByHype: "your Hype",
   scareByPush: "the push in the cage",
   barsByPush: "the push in the cage",
   drawByHeads: "things in the cage",

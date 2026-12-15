@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FenceStock } from "../../src/index.ts";
 import { cardId, cardUid, relicId, seed } from "../../src/ids.ts";
 import { boardAction } from "../../src/run/days.ts";
-import { fenceAction, fenceActions, rollFenceStock } from "../../src/run/fence.ts";
+import { fenceAction, fenceActions, keptNames, rollFenceStock } from "../../src/run/fence.ts";
 import { studyAction, studyActions } from "../../src/run/off-duty.ts";
 import { resetFakes, rolls } from "./fakes.ts";
 import { sim, world } from "./world.ts";
@@ -178,6 +178,19 @@ describe("the Fence (rules 126, 127, 135)", () => {
     const kept = removals(game);
     expect(kept.removals).toEqual([1, 2].map((n) => ({ t: "removeCard", card: cardUid(n) })));
     expect(() => fenceAction(kept.s, { t: "removeCard", card: cardUid(3) })).toThrow(/cannot be removed/);
+  });
+
+  // Beast T5 r5 (LN255): kept by kind, six of the starter's ten could never leave and the remover thinned only the rest.
+  it("removes a kept card beside another copy of it, never its last, and the shop's view names it", () => {
+    const base = world();
+    const duck = base.content.cards[cardId("duck")]!;
+    const game = { ...base, content: { ...base.content, cards: { ...base.content.cards, [duck.id]: { ...duck, kept: true } } } } as typeof base;
+    const s = onBoard(sim(game, { deck: deck("jab", "jab", "duck", "duck"), gold: 500 }));
+    boardAction(s, { t: "offDuty", what: "fence" });
+    expect(fenceActions(s.game, s.state).filter((a) => a.t === "removeCard")).toEqual([1, 2, 3, 4].map((n) => ({ t: "removeCard", card: cardUid(n) })));
+    expect(keptNames(s.game, s.state.run)).toEqual([duck.name]);
+    fenceAction(s, { t: "removeCard", card: cardUid(3) });
+    expect(Object.values(s.state.run.deck).filter((c) => c.card === duck.id)).toHaveLength(1);
   });
 
   it("offers only what the player can afford, and a purchase pays and adds the card or relic", () => {

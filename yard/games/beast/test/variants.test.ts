@@ -1,7 +1,7 @@
 // Beast's variants (variants/) against the cage's forks (bible/forks.json): the default sets nothing, every file is
 // listed, every fork T5 keeps open is a variant whose sets are its arm's, no closed fork is one, and a closed fork's arm
-// is the pack's already. Until T5 reads the forks none is settled, and as decided is the only variant (T4 unit pack,
-// round 2; round 1's count-up was the pen's fork).
+// is the pack's already. T5 r5 settled every fork, each closed on the arm the pack plays, so as decided is the only
+// variant (round 1's count-up was the pen's fork).
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -25,6 +25,13 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
     expect(list.map((v) => v.name)).toEqual(VARIANT_FILES);
     expect(list[0]).toMatchObject({ name: "as-decided", isDefault: true });
     expect(game.tunings?.list[0].sets).toEqual({});
+  });
+
+  it("T5 settled every fork: each is closed on an arm or open as a variant, and says why (T5 r5 triage)", () => {
+    for (const f of forks) {
+      expect(f.settled?.state, `${f.id} is not settled`).toMatch(/^(closed|open)$/);
+      expect(f.settled!.why.length, `${f.id}: no why`).toBeGreaterThan(0);
+    }
   });
 
   it("each open fork is a variant whose sets are its arm's, every other variant is an open fork's, and at most two stay open", () => {

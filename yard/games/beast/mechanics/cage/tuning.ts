@@ -30,10 +30,20 @@ export const CAGE_TUNING: CageTuning = {
   ringLight: 1,
   pleaser: 2,
   spareKey: 1,
+  popperLoud: 3,
+  popperNth: 1,
 };
 
 /** The cage's tuning in this game: the content's `tuning.mech.cage` over the defaults. */
 export function cageTuning(game: Game): CageTuning {
   const own = (game.content.tuning as Partial<BeastTuning>).mech?.cage as Partial<CageTuning> | undefined;
   return own === undefined ? CAGE_TUNING : { ...CAGE_TUNING, ...own };
+}
+
+const NTH = ["", "first", "second", "third"] as const;
+
+/** Party Popper's rule as its words say it: "your first card of Loud 3 or more each turn draws a card" (T5 r8). */
+export function popperRule(t: Pick<CageTuning, "popperLoud" | "popperNth">): string {
+  const nth = NTH[t.popperNth] ?? `${t.popperNth}th`;
+  return t.popperLoud <= 1 ? `your ${nth} loud card each turn draws a card` : `your ${nth} card of Loud ${t.popperLoud} or more each turn draws a card`;
 }

@@ -4,7 +4,7 @@
 // - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
 //   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
 //   and it goes with the thing into its cell.
-// - Starstruck: its next hit lands softer (Selfie). Core's `dealsLess` at the content's `shakenBps`; it ticks at its
+// - Starstruck: its next attack lands softer (Selfie). Core's `dealsLess` at the content's `shakenBps`; it ticks at its
 //   side's end with a cap of 1, so it lasts the thing's next move and no longer, however many Selfies land (promise 25:
 //   no status lasts a number of turns).
 // - The Counting Man's count: every hit after a move he makes or loses lands harder (12.4). Core's `hitBonus`, never
@@ -45,7 +45,9 @@ const OWN: readonly StatusDef[] = [
     ticks: "sideEnd",
     cap: 1,
     name: "Starstruck",
-    note: `Starstruck: its next hit lands ${share(10000 - STARSTRUCK_BPS)} softer`,
+    // T5 r7, looker-first-timer F12: it softens every hit of the next attack. T5 r9, looker-screen S4: it lasts the
+    // thing's next turn whatever it does then (a move lost to a prize spends it), so the note says its turn.
+    note: `Starstruck: its hits next turn are ${share(10000 - STARSTRUCK_BPS)} softer`,
   },
   // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles).
   { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: "Counted: every hit lands harder by the count, which never comes down" },

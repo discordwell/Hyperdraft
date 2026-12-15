@@ -178,3 +178,6 @@ function stepOrNull(game: Game, s: GameState, a: Action): GameState | null {
   const r = step(game, s, a, { events: false });
   return r.ok ? r.state : null;
 }
+
+/** The lane's name for the same rule (its T5 r5), as its test reads it: half his most health. */
+export const stillHealthy = (from: GameState, _start: GameState): boolean => healthyAt(from);

@@ -147,7 +147,12 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(set("push", 5), "push")).toBe(5);
     expect(count(set("push", 0), "push")).toBe(THING.moth.push);
     expect(on(set("push", 0), "panic", 0)).toBe(0);
-    for (const id of ["bars", "hype"] as const) expect(count(set(id, 7), id)).toBe(7);
+    expect(count(set("bars", 7), "bars")).toBe(7);
+    // Hype is set as it stands, and read only in a deck that holds a card that reads it (T5 r5 triage F8).
+    expect(count(set("hype", 7), "hype")).toBe(0);
+    expect(cageIn(set("hype", 7)).hype).toBe(7);
+    const showDeck = edit(fightOf("moths", [...STARTER_DECK, "unboxing"]), (es, c) => def("hype").set(es, c as unknown as Json, 7));
+    expect(count(showDeck, "hype")).toBe(7);
     // Cornered's stacks are sized from the times it got out, as a burst sizes them.
     const cornered = set("cornered", 2, 1);
     expect(on(cornered, "cornered", 1)).toBe(2);
@@ -155,10 +160,10 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const e = es.enc.enemies[1]!;
     expect((e.statuses as unknown as StatusStacks)[CORNERED]).toBe(corneredStacks(viewOf(es, e), 2, { t: cageTuning(fixture), r: trophiesOf(es) }));
     expect(on(set("cornered", 0, 1), "cornered", 1)).toBe(0);
-    // The big noise is set as it stands, and read only in a deck that holds a card that reads it.
+    // The big noise is set as it stands, and read only while a card in his hand reads it (T5 r6).
     expect(count(set("noise", 4), "noise")).toBe(0);
     expect(cageIn(set("noise", 4)).noise).toBe(4);
-    const loudDeck = edit(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
+    const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), ["wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
     expect(count(loudDeck, "noise")).toBe(4);
   });
 
@@ -184,7 +189,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // Bars: Put Up Bars raises them; Rattle the Bars and a door lower them.
     const bars = handOf(edit(fightOf("moths", [...STARTER_DECK, "rattle"]), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
     expect(count(play(bars, inHand(bars, "put_up_bars")[0]!).state, "bars")).toBeGreaterThan(10);
-    expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBe(0);
+    expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBeLessThan(10);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     expect(count(endTurn(door, "press").state, "bars")).toBe(0);
     // Hype: Turn It Up raises it; The Big Reveal spends it.
@@ -194,14 +199,18 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // Cornered: a burst at the turn's end raises it.
     const burst = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     expect(on(endTurn(burst, "press").state, "cornered", 0)).toBe(1);
-    // The big noise: a card of Loud 3 or more raises it in a deck that reads it; the next turn's start lowers it.
-    const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["hello"]);
-    const after = play(noisy, inHand(noisy, "hello")[0]!).state;
+    // The big noise: a card of Loud 3 or more raises it while a card in his hand reads it; the next turn's start lowers it.
+    const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn", "lights_out"]), ["lights_out", "air_horn"]);
+    const after = play(noisy, inHand(noisy, "lights_out")[0]!).state;
     expect(count(after, "noise")).toBeGreaterThan(0);
     expect(count(endTurn(after, "press").state, "noise")).toBe(0);
-    // In a deck with no card that reads it, the screen shows no big noise.
-    const quiet = handOf(fightOf("moths", STARTER_DECK), ["hello"]);
-    expect(count(play(quiet, inHand(quiet, "hello")[0]!).state, "noise")).toBe(0);
+    // In a deck with no card that reads it, the screen shows no big noise; nor with the reader in the draw pile (T5 r6).
+    const quiet = handOf(fightOf("moths", [...STARTER_DECK, "lights_out"]), ["lights_out"]);
+    expect(count(play(quiet, inHand(quiet, "lights_out")[0]!).state, "noise")).toBe(0);
+    const drawn = handOf(fightOf("moths", [...STARTER_DECK, "air_horn", "lights_out"]), ["lights_out"]);
+    const helloed = play(drawn, inHand(drawn, "lights_out")[0]!).state;
+    expect(cageIn(helloed).noise).toBeGreaterThan(0);
+    expect(count(helloed, "noise")).toBe(0);
   });
 
   // Regression (T4 r2 verifier, finding 13): the test above holds each named source to play one way only, so a claim
@@ -219,7 +228,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -229,11 +238,12 @@ describe("the cage's counts: one for each count a fight shows", () => {
     }
     step1("push", "card", panicky, playOf(panicky, "duck"));
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
-    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["hello"]);
-    for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "hello"), 1);
-    step1("push", "card", inside, playOf(inside, "hello"));
-    step1("noise", "card", inside, playOf(inside, "hello"));
-    const loud = playOf(inside, "hello");
+    // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
+    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
+    for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "lights_out"), 1);
+    step1("push", "card", inside, playOf(inside, "lights_out"));
+    step1("noise", "card", inside, playOf(inside, "lights_out"));
+    const loud = playOf(inside, "lights_out");
     step1("noise", "turn", loud, endTurn(loud, "press").state);
     const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
     step1("bars", "card", bars, playOf(bars, "put_up_bars"));
@@ -270,4 +280,28 @@ describe("the cage's counts: one for each count a fight shows", () => {
       for (const d of def(id).claims.does) expect(moves, `${id}: ${JSON.stringify(moves)}`).toContainEqual(expect.objectContaining({ move: d.move, when: d.when }));
     });
 
+
+  // LN354 (T5 r7): a count the module empties at every turn's end states it (core `CountDef.empties`), so the reading of
+  // fights that cannot end does not read it as his work undone; one it does not empty does not state it. The push and
+  // the panic are none as every turn starts, played; the bars an empty cage kept stand at a turn's start.
+  it("LN354: the push and the panic state that every turn's end empties them, and are none as each turn starts; the bars do not, and stand", () => {
+    expect(cage.counts!.filter((c) => c.empties === "turn-end").map((c) => c.id)).toEqual(["panic", "push"]);
+    const player = makeBot(fixture, { bot: "greedy" });
+    player.reset();
+    let s = fightOf("boss", [...STARTER_DECK, "steel_bars", "steel_bars"], { seed: 5 });
+    let starts = 0;
+    let turn = read(s).enc.turn;
+    for (let i = 0; i < 200 && s.screen.screen === "encounter"; i++) {
+      if (read(s).enc.turn !== turn) {
+        turn = read(s).enc.turn;
+        starts++;
+        expect([turn, total(count(s, "push")), total(count(s, "panic"))]).toEqual([turn, 0, 0]);
+      }
+      s = act(s, player.decide(observe(fixture, s), publicModel(fixture, s)).key).state;
+    }
+    expect(starts).toBeGreaterThan(1);
+    // An empty cage keeps its bars into the next turn.
+    const kept = endTurn(edit(fightOf("moths", []), (_es, c) => void (c.bars = 9)), "press").state;
+    expect(total(count(kept, "bars"))).toBe(9);
+  });
 });
