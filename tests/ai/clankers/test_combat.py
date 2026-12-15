@@ -193,8 +193,11 @@ def test_a_loaded_chassis_does_not_chump_out_of_lethal_range():
     pos, g = blocking(seat(floor=["Apex Hulk"]),
                       seat("ETHOS-7", floor=[{"card": "Bulwark Frame", "parts": ["Logic Lance"]}], integrity=18),
                       ["Apex Hulk"])
-    ranked = C.rank_blocks(C.snapshot(g.state), "p2")
-    assert ranked[0].blocks == () and ranked[1].score.chump == 6  # the Frame (4) and its Lance (2) would go
+    snap = C.snapshot(g.state)
+    assert C.rank_blocks(snap, "p2")[0].blocks == ()
+    chump = ((pos["Bulwark Frame"], pos["Apex Hulk"]),)
+    score = C.block_score(snap, "p2", C.resolve(snap, snap.attackers, chump), chump)
+    assert score.chump == 6 and score.survives  # the Frame (4) and its Lance (2) would go, and 7 does not kill
 
 
 def test_at_lethal_the_cheapest_chump_is_chosen():
@@ -225,8 +228,9 @@ def test_armor_that_exhausts_is_counted_thick_hides_host_does_not_block_a_5():
     snap = C.snapshot(g.state)
     prototype = snap.unit(pos["Workshop Prototype"])
     assert prototype.integrity == 6 and prototype.armor == (C.Armor(pos["Thick Hide"], 2, 3),)
-    ranked = C.rank_blocks(snap, "p2")
-    assert ranked[0].blocks == () and ranked[1].score.chump == prototype.value
+    assert C.rank_blocks(snap, "p2")[0].blocks == ()
+    block = ((pos["Workshop Prototype"], pos["Heavy Assembly"]),)
+    assert C.block_score(snap, "p2", C.resolve(snap, snap.attackers, block), block).chump == prototype.value
 
 
 def test_the_block_solver_steps_through_its_declaration_and_confirms():

@@ -52,6 +52,15 @@ attacker, and ranks them by, in this order:
    shields or armor take the hit is);
 5. ties to the order of the core's `declare_blocker` actions, fewest first.
 
+Each pair resolves alone, so an assignment's numbers are sums over its pairs.
+The search first tries only the pairs that can help out of lethal range (a
+block that destroys its attacker for a gain, or one that marks less on its
+blocker than it keeps off the Core; never a chump): adding any other pair never
+ranks an assignment higher, so if the best of these survives, it is the best of
+all. Otherwise every pair is tried. Both searches go depth first, the biggest
+attacker first, and cut a branch whose best possible rank cannot reach the
+best found; past `NODES` (20,000) nodes in one search the best found stand.
+
 `block_solver` then applies each of the best `CONFIRM` (4) assignments to a core
 clone, with the confirm, reads the combat's damage, prevent and destroyed events,
 ranks them again by what the core did, and returns the best.
@@ -67,9 +76,11 @@ that stayed home; the attacker's units stay exhausted. Survival is judged
 against the defender's all-in, the worst case for the attacker's Core (an
 attack with more units never lets less through the attacker's best blocks).
 The race score uses the defender's best counter-attack one level deep: each
-subset of its units (up to `COUNTERS`, 64, else all-in, none and each unit
-alone) against the attacker's block solver, scored by the defender's damage
-plus material, and the best taken. The order of choice:
+subset of its units (all of them up to `COUNTERS`, 16; past it none, all-in,
+all-in less each unit, and each unit alone) against the attacker's block
+solver, scored by the defender's damage to the attacker's Core plus its
+material, a kill first, and the best taken. Only the subsets of the best kind
+below get a race score. The order of choice:
 
 1. a subset that ends the game now;
 2. subsets after which the all-in crack-back does not kill;
@@ -95,17 +106,17 @@ beyond one level.
 """
 from __future__ import annotations
 
-import heapq
 import itertools
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Iterable, Iterator, Optional, Sequence
+from typing import Any, Callable, Iterable, Optional, Sequence
 
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import clankers_core as core
 
 CONFIRM = 4  # the block solver's best assignments confirmed on core clones
-COUNTERS = 64  # the defender's counter-attack subsets tried before falling back to all-in, none and singles
+NODES = 20_000  # the block solver's search nodes per call; past it, the best found so far stand
+COUNTERS = 16  # the defender's counter-attack subsets tried whole; past it, none, all-in, all-in less one, singles
 MAX_SUBSETS = 256  # PLAN §1.6
 WIN = 1e9
 
@@ -404,35 +415,99 @@ def _open(snap: Snapshot, seat: str) -> tuple[list[str], list[Unit]]:
     return attackers, blockers
 
 
-def _assignments(attackers: Sequence[str], blockers: Sequence[Unit]) -> Iterator[tuple[tuple[str, str], ...]]:
-    """Every assignment of the open attackers to distinct blockers or none, one blocker per profile and attacker."""
-    def walk(i: int, used: frozenset[str], chosen: tuple) -> Iterator[tuple]:
-        if i == len(attackers):
-            yield chosen
+@dataclass(frozen=True)
+class _Pair:
+    """One attacker against one blocker, resolved alone: what it adds to the block solver's sums."""
+
+    chump: int  # the blocker's value, if it dies and the attacker lives
+    gain: int  # the attacker's value, less the blocker's if it dies too, if the attacker dies
+    wear: int  # damage marked on the blocker, if it lives
+
+
+def _pair(snap: Snapshot, ua: Unit, ub: Unit) -> _Pair:
+    hb, ha = take(ub, strike(snap, ua)), take(ua, ub.power)
+    return _Pair(ub.value if hb.dies and not ha.dies else 0,
+                 (ua.value - (ub.value if hb.dies else 0)) if ha.dies else 0,
+                 0 if hb.dies else hb.marked)
+
+
+def rank_blocks(snap: Snapshot, seat: str, top: int = CONFIRM) -> list[Ranked]:
+    """The best `top` assignments, best first, by the block solver's rules on the model (module docstring).
+
+    Each pair resolves alone, so an assignment's numbers are sums over its pairs and its unblocked attackers. The
+    search first tries only the pairs that can help out of lethal range: a block that destroys its attacker for a
+    gain, or one that marks less on its blocker than it keeps off the Core, never a chump. Adding any other pair to
+    an assignment never ranks it higher, so if the best of these survives it is the best of all. Otherwise every
+    pair is tried. Both searches are depth first, the biggest attacker first, and cut a branch whose best possible
+    rank cannot reach the `top` found so far; past `NODES` nodes the best found so far stand."""
+    attackers, blockers = _open(snap, seat)
+    units = {u.id: u for u in snap.units}
+    fixed = [_pair(snap, units[a], units[b]) for b, a in snap.blocks]
+    base = (sum(p.chump for p in fixed), sum(p.gain for p in fixed), sum(p.wear for p in fixed))
+    strikes = {a: max(0, strike(snap, units[a])) for a in attackers}
+    pairs = {(u.id, a): _pair(snap, units[a], u) for u in blockers for a in attackers}
+    index = {key: i for i, key in enumerate((u.id, a) for u in blockers for a in attackers)}
+    useful = {k: p for k, p in pairs.items()
+              if p.chump == 0 and (p.gain > 0 or (p.gain == 0 and strikes[k[1]] > p.wear))}
+    h = snap.core_of(seat)
+    found = _search(attackers, blockers, strikes, useful, h, base, index, top)
+    if not found or found[0][0][0]:  # the best of the helpful pairs does not survive: try every pair
+        found = _search(attackers, blockers, strikes, pairs, h, base, index, top)
+    return [Ranked(snap.blocks + new, score, key[-1]) for key, new, score in found]
+
+
+def _search(attackers: Sequence[str], blockers: Sequence[Unit], strikes: dict[str, int],
+            pairs: dict[tuple[str, str], _Pair], h: int, base: tuple[int, int, int],
+            index: dict[tuple[str, str], int], top: int) -> list[tuple[tuple, tuple, BlockScore]]:
+    order = sorted(attackers, key=lambda a: -strikes[a])
+    n = len(order)
+    options = {a: [u for u in blockers if (u.id, a) in pairs] for a in order}
+    gain_rest, cost_rest = [0] * (n + 1), [0] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        a = order[i]
+        got = [pairs[(u.id, a)] for u in options[a]]
+        gain_rest[i] = gain_rest[i + 1] + max([0] + [p.gain for p in got])
+        cost_rest[i] = cost_rest[i + 1] + min([strikes[a]] + [p.wear for p in got])
+    best: list[tuple[tuple, tuple, BlockScore]] = []
+    nodes = 0
+
+    def dfs(i: int, used: frozenset[str], chump: int, gain: int, wear: int, through: int, new: tuple) -> None:
+        nonlocal nodes
+        nodes += 1
+        if nodes > NODES:
             return
-        yield from walk(i + 1, used, chosen)
+        if i == n:
+            score = BlockScore(h - through > 0, chump, gain, through + wear, through)
+            key = (not score.survives, chump, -gain, through + wear, len(new), tuple(sorted(index[p] for p in new)))
+            if len(best) < top or key < best[-1][0]:
+                best.append((key, new, score))
+                best.sort(key=lambda x: x[0])
+                del best[top:]
+            return
+        if len(best) == top:
+            rest = sorted(strikes[a] for a in order[i:])
+            forced = sum(rest[:max(0, len(rest) - (len(blockers) - len(used)))])
+            bound = (not h - through - forced > 0, chump, -(gain + gain_rest[i]), through + wear + cost_rest[i])
+            if bound > best[-1][0][:4]:
+                return
+        a = order[i]
+        choices: list[tuple[tuple, Optional[str], Optional[_Pair]]] = [((0, 0, 0), None, None)]
         tried = set()
-        for u in blockers:
+        for u in options[a]:
             if u.id in used or u.profile() in tried:
                 continue
             tried.add(u.profile())
-            yield from walk(i + 1, used | {u.id}, chosen + ((u.id, attackers[i]),))
-    return walk(0, frozenset(), ())
+            p = pairs[(u.id, a)]
+            choices.append(((p.chump, -p.gain, p.wear - strikes[a]), u.id, p))
+        choices.sort(key=lambda c: c[0])
+        for _, b, p in choices:
+            if b is None:
+                dfs(i + 1, used, chump, gain, wear, through + strikes[a], new)
+            else:
+                dfs(i + 1, used | {b}, chump + p.chump, gain + p.gain, wear + p.wear, through, new + ((b, a),))
 
-
-def rank_blocks(snap: Snapshot, seat: str, top: Optional[int] = None) -> list[Ranked]:
-    """The assignments, best first, by the block solver's rules on the model (module docstring)."""
-    attackers, blockers = _open(snap, seat)
-    index = {(u.id, a): i for i, (u, a) in enumerate((u, a) for u in blockers for a in attackers)}
-    ranked = []
-    for new in _assignments(attackers, blockers):
-        blocks = snap.blocks + new
-        result = resolve(snap, snap.attackers, blocks)
-        order = tuple(sorted(index[p] for p in new))
-        ranked.append(Ranked(blocks, block_score(snap, seat, result, blocks), order))
-    if top is None:
-        return sorted(ranked, key=_rank_key)
-    return heapq.nsmallest(top, ranked, key=_rank_key)
+    dfs(0, frozenset(), *base, 0, ())
+    return best
 
 
 def _rank_key(r: Ranked) -> tuple:
@@ -443,7 +518,8 @@ def _rank_key(r: Ranked) -> tuple:
 
 def best_blocks(snap: Snapshot, seat: str) -> tuple[tuple[str, str], ...]:
     """The model's best whole assignment for the defending `seat`, declared blocks included."""
-    return rank_blocks(snap, seat, top=1)[0].blocks
+    found = rank_blocks(snap, seat, top=1)
+    return found[0].blocks if found else snap.blocks
 
 
 # ── the attack chooser ───────────────────────────────────────────────────────
@@ -491,7 +567,7 @@ class Scored:
     attackers: tuple[str, ...]  # the whole attack, in the core's order
     wins: bool  # it ends the game now
     survives: bool  # the all-in crack-back does not kill
-    race: float
+    race: Optional[float]  # None when a subset of a better kind exists and this one was not scored
     line: Optional[Line]
     blocks: tuple[tuple[str, str], ...]  # the defender's blocks the model expects
     counter: tuple[str, ...]  # the defender's best counter-attack the model expects
@@ -566,59 +642,88 @@ def _material(snap: Snapshot, result: CombatResult, seat: str) -> int:
     return sum((-u.value if u.owner == seat else u.value) for u in snap.units if u.id in result.destroyed)
 
 
-def _counter(after: Snapshot, seat: str) -> tuple[tuple[str, ...], CombatResult, Optional[CombatResult]]:
-    """The defender's best counter-attack, one level deep, against `seat`'s block solver; and the all-in's result."""
+def _counter_subsets(theirs: Sequence[Unit]) -> list[tuple[str, ...]]:
+    """The defender's counter-attacks tried: every subset of its units, or past `COUNTERS` none, all-in, all-in less
+    each unit and each unit alone."""
+    ids = tuple(u.id for u in theirs)
+    if 2 ** len(ids) <= COUNTERS:
+        return [tuple(i for i, go in zip(ids, bits) if go) for bits in itertools.product((False, True), repeat=len(ids))]
+    found = [(), ids] + [tuple(i for i in ids if i != one) for one in ids] + [(one,) for one in ids]
+    return list(dict.fromkeys(found))
+
+
+def _strike_back(after: Snapshot, seat: str, attack: tuple[str, ...]) -> CombatResult:
+    snap = replace(after, attackers=attack)
+    return resolve(snap, attack, best_blocks(snap, seat) if attack else ())
+
+
+def _counter(after: Snapshot, seat: str) -> tuple[tuple[str, ...], CombatResult]:
+    """The defender's best counter-attack, one level deep, against `seat`'s block solver: its damage to `seat`'s
+    Core plus its material, a kill first; ties to the fewer attackers."""
     defender = after.active
-    theirs = [u for u in after.units if u.owner == defender]
-    subsets = _subsets(theirs, (), COUNTERS)
-    if len(subsets) > COUNTERS:
-        subsets = [(), tuple(u.id for u in theirs)] + [(u.id,) for u in theirs]
     best: Optional[tuple] = None
-    all_in = tuple(u.id for u in theirs)
-    all_in_result = None
-    for attack in subsets:
-        snap = replace(after, attackers=attack)
-        blocks = best_blocks(snap, seat) if attack else ()
-        result = resolve(snap, attack, blocks)
-        if set(attack) == set(all_in):
-            all_in_result = result
+    for attack in _counter_subsets([u for u in after.units if u.owner == defender]):
+        result = _strike_back(after, seat, attack)
         h = dict(result.cores)[seat]
         score = WIN if h <= 0 else (after.core_of(seat) - h) + _material(after, result, defender)
-        key = (score, -len(attack))
-        if best is None or key > best[0]:
-            best = (key, attack, result)
-    if all_in_result is None:
-        snap = replace(after, attackers=all_in)
-        all_in_result = resolve(snap, all_in, best_blocks(snap, seat) if all_in else ())
-    return best[1], best[2], all_in_result
+        if best is None or (score, -len(attack)) > best[0]:
+            best = ((score, -len(attack)), attack, result)
+    return best[1], best[2]
+
+
+@dataclass(frozen=True)
+class _Combat:
+    attackers: tuple[str, ...]
+    blocks: tuple[tuple[str, str], ...]
+    result: CombatResult
+    wins: bool
+    survives: bool
+    after: Optional[Snapshot]
+    cleanup: int
+
+
+def _combat(snap: Snapshot, seat: str, attackers: tuple[str, ...]) -> _Combat:
+    """One attack against the defender's best blocks, and whether the all-in crack-back would kill."""
+    defender = snap.other(seat)
+    blocks = best_blocks(replace(snap, attackers=attackers, blocks=()), defender) if attackers else ()
+    result = resolve(snap, attackers, blocks)
+    if dict(result.cores)[defender] <= 0:
+        return _Combat(attackers, blocks, result, True, True, None, 0)
+    after, cleanup = _crack_back(snap, seat, attackers, result)
+    all_in = tuple(u.id for u in after.units if u.owner == defender)
+    survives = dict(_strike_back(after, seat, all_in).cores)[seat] > 0
+    return _Combat(attackers, blocks, result, False, survives, after, cleanup)
+
+
+def _scored(snap: Snapshot, seat: str, c: _Combat, race: Race) -> Scored:
+    if c.wins:
+        return Scored(c.attackers, True, True, WIN, None, c.blocks, ())
+    defender = snap.other(seat)
+    counter, counter_result = _counter(c.after, seat)
+    line = Line(dealt=snap.core_of(defender) - dict(c.result.cores)[defender],
+                material=_material(snap, c.result, seat) + c.cleanup + _material(c.after, counter_result, seat),
+                life_before=snap.core_of(seat), life_after=dict(counter_result.cores)[seat],
+                their_life=dict(c.result.cores)[defender])
+    return Scored(c.attackers, False, c.survives, race(line), line, c.blocks, counter)
 
 
 def score_attack(snap: Snapshot, seat: str, attackers: Sequence[str], race: Race = RACE) -> Scored:
     """One attack subset, scored as the module docstring says."""
-    attackers = tuple(attackers)
-    defender = snap.other(seat)
-    blocks = best_blocks(replace(snap, attackers=attackers, blocks=()), defender) if attackers else ()
-    result = resolve(snap, attackers, blocks)
-    dealt = snap.core_of(defender) - dict(result.cores)[defender]
-    if dict(result.cores)[defender] <= 0:
-        return Scored(attackers, True, True, WIN, None, blocks, ())
-    after, cleanup = _crack_back(snap, seat, attackers, result)
-    counter, counter_result, all_in = _counter(after, seat)
-    survives = dict(all_in.cores)[seat] > 0
-    line = Line(dealt=dealt, material=_material(snap, result, seat) + cleanup + _material(after, counter_result, seat),
-                life_before=snap.core_of(seat), life_after=dict(counter_result.cores)[seat],
-                their_life=dict(result.cores)[defender])
-    return Scored(attackers, False, survives, race(line), line, blocks, counter)
+    return _scored(snap, seat, _combat(snap, seat, tuple(attackers)), race)
 
 
-def rank_attacks(snap: Snapshot, seat: str, race: Race = RACE) -> list[Scored]:
-    """Every attack subset that holds the declared attackers, best first; ties to fewer attackers, then core order."""
+def rank_attacks(snap: Snapshot, seat: str, race: Race = RACE, *, every: bool = False) -> list[Scored]:
+    """The attack subsets that hold the declared attackers, best first; ties to fewer attackers, then core order.
+    Only the subsets of the best kind (winning now, else surviving the all-in, else the rest) get a race score
+    unless `every` is set; the others carry None."""
     ready = [u for u in snap.units if u.owner == seat and u.ready]
     place = {u.id: i for i, u in enumerate(ready)}
-    scored = [score_attack(snap, seat, _in_order(s, place), race)
-              for s in _subsets(ready, snap.attackers, MAX_SUBSETS)]
-    return sorted(scored, key=lambda s: (not s.wins, not s.survives, -s.race, len(s.attackers),
-                                         tuple(place[a] for a in s.attackers)))
+    combats = [_combat(snap, seat, _in_order(s, place)) for s in _subsets(ready, snap.attackers, MAX_SUBSETS)]
+    kind = max((c.wins, c.survives) for c in combats)
+    scored = [_scored(snap, seat, c, race) if every or (c.wins, c.survives) == kind
+              else Scored(c.attackers, c.wins, c.survives, None, None, c.blocks, ()) for c in combats]
+    return sorted(scored, key=lambda s: (not s.wins, not s.survives, float("inf") if s.race is None else -s.race,
+                                         len(s.attackers), tuple(place[a] for a in s.attackers)))
 
 
 def _in_order(ids: Iterable[str], place: dict[str, int]) -> tuple[str, ...]:

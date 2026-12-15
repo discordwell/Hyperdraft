@@ -46,7 +46,7 @@ def test_the_solver_passes_the_position(position):
     print(f"\n{position['id']}: {P.labelled(action, built)}")
     if built.decision == "attack":
         label = {oid: name for name, oid in built.ids.items()}
-        for s in C.rank_attacks(C.snapshot(built.game.state), built.seat):
+        for s in C.rank_attacks(C.snapshot(built.game.state), built.seat, every=True):
             print(f"  {sorted(label[a] for a in s.attackers)}: "
                   f"{'wins now' if s.wins else 'survives' if s.survives else 'dies to the all-in'}, race {s.race:.2f}"
                   f"{'' if s.line is None else f' (dealt {s.line.dealt}, material {s.line.material}, our Core {s.line.life_before} to {s.line.life_after})'}"
