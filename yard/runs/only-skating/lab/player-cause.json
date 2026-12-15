@@ -47,18 +47,18 @@
   "every": 1
  },
  "turns": {
-  "read": 17337,
+  "read": 10475,
   "beaten": 0,
   "share": 0,
   "meanGain": 0,
-  "chance": 341,
+  "chance": 436,
   "worst": []
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.18,
-  "wider": 0.18,
+  "base": 0.85,
+  "wider": 0.85,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -71,10 +71,27 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "5e164f0e59bb9e3c",
+ "contentHash": "e310276a8a9ab3a3",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:cause: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
  "code": {
-  "engineHash": "11ac40abdeb51a8d",
-  "playerHash": "b0117ea9a21458ab",
+  "engineHash": "88660d97ca1bf9b2",
+  "playerHash": "93eb88bbed7ce9f6",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }

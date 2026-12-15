@@ -74,10 +74,13 @@ function filesUnder(dir: string): string[] {
  * `run-regular-<seed>.txt`), each once.
  */
 export function recordedRuns(game: Game, ctx: Ctx, walker: BotSpec): RecordedRun[] {
+  return recordedRunsIn(new Set([game.content.name, ctx.gameId]), ctx.root, join(madeRuns(ctx), ctx.gameId), walker);
+}
+
+/** `recordedRuns` for a game named `names`, whose tree is `root` (yard/) and whose run folder is `folder`. */
+export function recordedRunsIn(names: ReadonlySet<string>, root: string, folder: string, walker: BotSpec): RecordedRun[] {
   const out: RecordedRun[] = [];
-  const names = new Set([game.content.name, ctx.gameId]);
-  const folder = join(madeRuns(ctx), ctx.gameId);
-  for (const f of [...filesUnder(join(ctx.root, "playtests", "runlogs")), ...filesUnder(folder)].filter((x) => x.endsWith(".jsonl")).sort()) {
+  for (const f of [...filesUnder(join(root, "playtests", "runlogs")), ...filesUnder(folder)].filter((x) => x.endsWith(".jsonl")).sort()) {
     const head = readFileSync(f, "utf8").split("\n", 1)[0] ?? "";
     if (!head.includes('"t":"head"')) continue;
     try {
@@ -95,8 +98,22 @@ export function recordedRuns(game: Game, ctx: Ctx, walker: BotSpec): RecordedRun
   return [...out, ...walks.values()];
 }
 
+/**
+ * `sim:ends`'s arguments for the runs people and lookers played, for the gate's measures job (harness/jobs/ends-chunk.ts):
+ * the same runs the gate finds for the reading at `reading` (`<runs>/<game>/lab/fight-ends.json`), listed beside it.
+ * Regression (beast T5 round 9, 2026-12-15): the job's chunk passed no list, the gate held its reading as one that
+ * "did not read the 4 runs people and lookers played", and advance, which makes no measure in line, halted the run.
+ */
+export function recordedArgs(name: string, gameId: string, root: string, reading: string, walker: BotSpec): string[] {
+  const recorded = recordedRunsIn(new Set([name, gameId]), root, dirname(dirname(reading)), walker);
+  const list = reading.replace(/\.json$/, "-recorded.json");
+  mkdirSync(dirname(list), { recursive: true });
+  writeFileSync(list, `${JSON.stringify(recorded, null, 1)}\n`);
+  return ["--recorded", list];
+}
+
 /** The recorded runs' names, as a reading holds them. */
-const runNames = (runs: readonly RecordedRun[]): string[] => runs.map((r) => (r.kind === "log" ? `the run ${r.file.split("/").at(-1)}` : r.name)).sort();
+export const runNames = (runs: readonly RecordedRun[]): string[] => runs.map((r) => (r.kind === "log" ? `the run ${r.file.split("/").at(-1)}` : r.name)).sort();
 
 /** Makes the reading where the gate reads it, on the check's slots of the worker lock; its log is kept beside it. */
 async function makeEnds(ctx: Ctx, recorded: readonly RecordedRun[]): Promise<string | null> {

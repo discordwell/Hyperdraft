@@ -1,13 +1,17 @@
 # Whether taking cards pays: beast
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content c83523d01f5cdd09, engine ce92965b03927564, players fecf52c2d63d5dd2. Read by act 1's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json.
+hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 3a04fda60f285b64, engine bb65e7cfdb8d698c, players 193a3df37ed52d01. Read by act 1's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json.
+
+## How these readings were made
+
+- growth: all 10 arms made on this content: the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)
 
 | Drafter | By act 1's end, against taking none | Act 1's boss beaten | Against taking none | Whole run against none | Runs won |
 |---|---|---|---|---|---|
-| none |  | 48.5% |  |  | 48.5% |
-| first | -0.29 [-0.49, -0.08] | 47.5% | -1.0 [-9.0, +7.0] | -0.29 [-0.49, -0.08] | 47.5% |
-| random | -0.20 [-0.41, +0.00] | 49.5% | +1.0 [-6.9, +8.9] | -0.20 [-0.41, +0.00] | 49.5% |
-| table | +0.51 [+0.31, +0.71] | 75% | +26.5 [+19.2, +33.8] | +0.51 [+0.31, +0.71] | 75% |
+| none |  | 30% |  |  | 30% |
+| first | -0.02 [-0.20, +0.15] | 41% | +11.0 [+4.1, +17.9] | -0.02 [-0.20, +0.15] | 41% |
+| random | -0.03 [-0.19, +0.13] | 35.5% | +5.5 [-2.0, +13.0] | -0.03 [-0.19, +0.13] | 35.5% |
+| table | +0.64 [+0.47, +0.82] | 64.5% | +34.5 [+26.8, +42.2] | +0.64 [+0.47, +0.82] | 64.5% |
 
 Growing pays: table beat taking none.
 
@@ -17,9 +21,9 @@ The starter less the starter with cards added (live: beast_crowd_wild, beast_sel
 
 | Cards added | Dead: score | Dead: runs won | Live: score | Live: runs won |
 |---|---|---|---|---|
-| 1 | +1.22 [+1.04, +1.40] | +30.5 [+23.7, +37.3] | +0.87 [+0.69, +1.04] | +18.0 [+11.5, +24.5] |
-| 2 | +2.07 [+1.86, +2.27] | +43.0 [+36.1, +49.9] | +0.89 [+0.69, +1.09] | +16.0 [+9.0, +23.0] |
-| 5 | +4.02 [+3.82, +4.23] | +48.5 [+41.6, +55.4] | -0.15 [-0.34, +0.04] | -14.0 [-21.0, -7.0] |
+| 1 | +0.97 [+0.82, +1.13] | +23.0 [+16.8, +29.2] | +0.87 [+0.72, +1.02] | +19.5 [+13.3, +25.7] |
+| 2 | +1.78 [+1.57, +1.99] | +28.0 [+21.6, +34.4] | +0.72 [+0.53, +0.91] | +8.0 [+1.6, +14.4] |
+| 5 | +3.63 [+3.42, +3.83] | +30.0 [+23.6, +36.4] | -0.17 [-0.35, +0.01] | -12.5 [-19.8, -5.2] |
 
 ## Where the starter's engine meets
 

@@ -1,11 +1,13 @@
-# beast: waiting
+# beast: halted
 
 Play now: the text game, `pnpm yard play --game beast --text`; the screen comes with the slice (T7).
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5)
+
+HALTED: The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why "<what mended the harness>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 69.3 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T5 14.1 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 71 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 115 rows; 100 taken, 15 placed, 0 open, 0 red.
@@ -19,8 +21,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | running | 9 | look-fix |  |  | - Report written: run/results/T5/r8/p0/looker-screen.md (S1..S11 this round's numbering). Lane clean |
-| T7 | running | 10 | following |  |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T5 | gating | 9 | look-fix | 4 h | the harness: its gates examined nothing, for what the game declares and the harness cannot read | - Lane tree clean at b7bf2483c; no process left running. |
+| T7 | running | 10 | following | 4 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -46,10 +48,15 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 27 to the harness, 15 a stage must close, 8 with no stage named, 1 to the owner
+## Measured gates and open tuning carried
+
+- T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
+
+## Open asks: 35 to the harness, 12 a stage must close, 7 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
+- T7-hook-site (to owner, about yard/games/beast/game.json): The manifest's hook (yard/games/beast/game.json hook), which the shelf shows and the cover draws under the title, says 'You're SCP-9538, the 
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T4-map-act-leads (to harness, about yard/packages/core/src/content.ts): core ActDef requires a midpoint, an elite and a street lead, which a run on a map (content.map) reads none of. beast's probe pac
@@ -79,9 +86,16 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-chassis-words (to harness, about yard/packages/protocol/src/text.ts): Words the chassis prints (beast T5 r8, looker-screen S10): (1) a name that ends in '!' takes a full stop after it, 'Night Guard
 - T5-hard-route (to harness, about yard/packages/core/src/run/map.ts): On some maps every route meets a Hard fight (beast T5 r8, looker-first-timer F2): on the first 300 dev seeds on Hard, 18 maps (6%) 
 - T5-held-door-search (to harness, about yard/packages/sim/src/turn-search.ts): The forks' reference player (sim makeBot t2 with probes and distinct, the boss searched four turns ahead; beast players/fo
+- T5-offers-chassis (to harness, about yard/harness/checks/balance/taking-everything-loses.check.ts): balance.taking-everything-loses and content.players-weigh-an-offer-census (LN323, LN324) read only a
+- T5-first-hand-seen (to harness, about yard/packages/discover/src/census.ts): The dud census reads 'No module reordered the draw pile before a first hand' for beast (run/lab/census.md, content c83523d0
+- T7-still-body (to harness, about yard/packages/shell/src/game.ts): beast lays the Site's dead staff on a room's floor (LN203 to LN208) as stage figures of kind bystander (games/beast/client/fallen.tsx
+- T7-handoff-place-words (to harness, about yard/tools/art/handoff.ts): The art handoff gives a place its words from the art tables' `places` only when the tables plan that place as a picture: tools/art
+- T5-text-title (to harness, about yard/packages/protocol/bin/play.ts): The person's text game (pnpm yard play --game beast --text, packages/protocol/bin/play.ts) opens on the pack's internal name: 'HYP
+- T5-hand-header (to harness, about yard/packages/protocol/src/text.ts): The text game's hand header carries one card's refusal: 'Hand (it needs a target, and none can be aimed at now):', where 'it' nam
+- T7-moment-installed (to harness, about yard/harness/checks/screen/installed-card-seen.check.ts): screen.installed-card-seen reads a frame held at a step's moment (tag moment:<key>) against FactsTable.
+- T7-onoff-starstruck (to harness, about yard/harness/checks/screen/glyphs.check.ts): screen.glyphs fails beast's Starstruck chip as 'shows no count' (5 faults, the marks frame, T7 r10): the game's word
 
 A stage must close (each blocks that stage's end):
-- T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
 - T5-gus-early (to gameplay, for A4, about yard/games/beast/bible/story.ts): 'Gus is back in his locker' shows in the Lockers' win line before Gus is met (beast T5 r3, first-timer A[67], C[52]; r2 L15; 
 - T5-barricade-close (to gameplay, for A4, about yard/games/beast/bible/story.ts): The Barricade's close contradicts the three-head cell the fight makes (beast T5 r2 L15, carried in r3; LN41). The story
@@ -91,8 +105,6 @@ A stage must close (each blocks that stage's end):
 - T7-ruth-cold (to gameplay, for A1, about yard/games/beast/bible/story.ts): Ruth's scene opens on people the player has not been told the names of: 'Ruth! You came back.' and 'She shut the shelter with
 - T7-act1-wall (to gameplay, for A2, about yard/games/beast/content/fights.ts): Tuning data for A2 (LN44), read on the slice's build: Act 1 on Regular is flat until a wall. The first-timer's four fights
 - T7-cell-nine-line (to gameplay, for A1, about yard/games/beast/bible/story.ts): The class of T7-room-lines: Cell Nine's row scene says 'The Counting Man. Do not hide from it.', but the fight dealt the
-- T3-cage-screen (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): The fight's screen for beast's new mechanic, the cage (docs/yard/beast/mechanic/synthesis.md sections 2.4 to 2.6, 2.9
-- T3-noise-count (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): Adds to T3-cage-screen (beast's mechanic, T3 round 5; docs/yard/beast/mechanic/synthesis.md sections 2.2, 2.9 and 13.
 - T5-block-job (to gameplay, for A4, about yard/games/beast/mechanics/cage/words.ts): The run line's block ('9 cells, the biggest of four things') has no job a player can find: no card, trophy or screen
 - T5-second-route (to gameplay, for A3, about yard/games/beast/mechanics/cage/cards.ts): Synthesis 25, open item 2: 'A3 owes a second route' if the Volume does not clear Act 2 on the trusted player. It 
 - T5-larger-deck (to gameplay, for A2, about yard/games/beast/content/index.ts): LN77 as built (beast T5 r7, looker-rules finding 4; lab/lift.json, the trusted census): 24 of the 49 offered cards lower 
@@ -101,8 +113,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
 - T7-room-lines (to gameplay, about yard/games/beast/content/fights.ts): Two rooms' lines name what the room does not deal, the class of T7-tenant-moth: 8A's line 'Something in the gym is doing push-ups
 - T7-won-speaker (to gameplay, about yard/games/beast/bible/story.ts): The won ending's speaker, 'The Thing from the Bottom', is not named anywhere before the ending, so a player meets a name cold at th
-- T2-credit-3125 (to graphics, about yard/games/beast/bible/story.ts): The game now takes one real entry of the SCP Wiki, its last boss (LN196, LN198): SCP-3125, "The Escapee", by qntm, page scp-3125, C
 - T2-credit-wiki (to words, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there: SCP-312
 - T6-smudge-shape (to gameplay, about docs/yard/beast/story/synthesis.md): The story's synthesis gives SCP-3125 'five blunt arms' at the gate and says 'the look is ours' and 'five is the number's own' (
-- T4-cage-marks (to graphics, about yard/games/beast/mechanics/cage/words.ts): The cage keeps two marks on a thing that are not core statuses, because core's four status behaviours hold none that only m
-- T5-chalk-shown (to graphics, about yard/games/beast/client): The Stick of Chalk now readies its Fright for his next card when a door shuts on two or more (beast T5 r6: at the door, a door at the turn'
+- T7-intro-lines (to gameplay, about yard/games/beast/content/intro.ts): The pack's intro (content/intro.ts on the gameplay lane, not yet on the trunk) gives its first screen three lines and its third f
+- T7-name-five (to gameplay, about yard/games/beast/mechanics/cage/cards.ts): Two card names are five words: 'Never Seen Anything Like It' and 'A Prize Nobody Asked For' (mechanics/cage/cards.ts). A han
