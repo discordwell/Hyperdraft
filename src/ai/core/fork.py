@@ -160,8 +160,9 @@ def renumber(value: Any, ids: Iterable[str]) -> Any:
     first met inside a set becomes ``#?``, and a set comes back as a list sorted
     by ``_set_order``. Empty ids are ignored. Any other value (a number, an
     enum member) comes back unchanged; a caller that writes JSON converts it.
+    The id pattern is built once per id set (``_pattern_for``).
     """
-    pattern = _literal_pattern({i for i in ids if i})
+    pattern = _pattern_for(frozenset(i for i in ids if i))
     numbers: dict[str, int] = {}
 
     def number(match: re.Match[str], in_set: bool) -> str:
@@ -189,6 +190,19 @@ def renumber(value: Any, ids: Iterable[str]) -> Any:
         return v
 
     return walk(value, False)
+
+
+@functools.lru_cache(maxsize=16)
+def _pattern_for(ids: frozenset[str]) -> re.Pattern[str] | None:
+    """``_literal_pattern`` of one id set, kept for the next call with the same set.
+
+    A game's id set changes only when an object, player, zone or interceptor is
+    made or removed (SCP's never does in play), so every ``state_digest`` after
+    the first meets a built pattern. The bound keeps a recording of a game that
+    keeps making objects from holding one pattern per id set it ever had.
+    ``_literal_pattern`` is looked up when this runs, so a test can spy on it.
+    """
+    return _literal_pattern(set(ids))
 
 
 def _literal_pattern(words: set[str]) -> re.Pattern[str] | None:

@@ -38,20 +38,26 @@ layer is broken at its cheapest cost if the rig can, else it fires (a barrier en
 trashes a breaker, the barrier breaker first, or deals damage, a sensor exposes or discards).
 Access frees an anomaly (its Value plus the identity's bonus to Liberation, its breach to Total
 Breach), trashes a random hand card at HQ, mills at Research, and draws the runner a card at
-Archives. Limits: the events in the Insurgency's hand are not read; a trap cell is never run, since
-that would be the runner's worse choice; and HQ and Research count their expected effect.
+Archives. The events in the Insurgency's hand (in the world being scored) are played with the
+actions the runs leave, after them and with the Cells they leave: each adds its Total Breach, mills
+or draws as its card does (``_event_play`` reads the numbers by playing the card once on a bare
+game), with the identity's bonus per breach or mill (Sarkic Cult, Black Lodge Cell). An event that
+only adds Cells is left out: a Gain gives as much for one action and keeps the card. Limits: a trap
+cell is never run, since that would be the runner's worse choice; HQ, Research and a mill count
+their expected effect; and an event is never played before a run, so a draw does not pad the hand
+against that run's damage.
 """
 from __future__ import annotations
 
 import itertools
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, replace  # noqa: F401 - tests build a snap with FT.replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
 from src.ai.core.evaluate import LinearEval
 from src.engine import scp
-from src.engine.types import CardType
+from src.engine.types import CardType, ZoneType
 
 WEIGHTS = Path(__file__).with_name("weights.json")
 FEATURE_NAMES = ("containment", "liberation", "lock_now", "staged", "breach", "collapse", "burnout", "exposure",
@@ -93,6 +99,17 @@ class Layer:
     sub: str
 
 
+@dataclass(frozen=True, order=True)
+class EventPlay:
+    """What one event in the Insurgency's hand does when played, with its identity's bonuses applied."""
+
+    name: str
+    cost: int
+    breach: int  # Total Breach it adds
+    mill: int  # cards it mills from the Foundation's library
+    draw: int  # cards it draws
+
+
 @dataclass
 class Snap:
     """The numbers the features and the threat read, from the Foundation's side."""
@@ -127,6 +144,7 @@ class Snap:
     library_value: int  # anomaly Value in the library
     hand_anomaly_value: int
     rig: tuple[tuple[str, int, int], ...]  # (breaks, power, boost), oldest first
+    events: tuple[EventPlay, ...] = ()  # the events in the Insurgency's hand that breach, mill or draw
     stacks: dict = field(default_factory=dict)  # target -> tuple[Layer]; "cell/<id>", "hq", ...
     rezzed: frozenset = frozenset()
     lock_value: float = 0.0
@@ -134,6 +152,15 @@ class Snap:
     lock_funding: int = 0
     burned_out: bool = False
     insurgency_won: bool = False
+
+
+def _copy(s: Snap, **changes: Any) -> Snap:
+    """``dataclasses.replace`` for the threat's walks, without its field-by-field ``__init__`` (a tenth of the
+    cost; the walks copy a snap thousands of times a plan). The copy is shallow: a walk replaces a tuple or
+    set, never changes one in place."""
+    new = object.__new__(Snap)
+    new.__dict__ = {**s.__dict__, **changes}
+    return new
 
 
 # --------------------------------------------------------------------------- reading the game
@@ -176,6 +203,59 @@ def _asset_income(obj: Any) -> int:
                 income = 0
         _asset_incomes[obj.name] = income
     return _asset_incomes[obj.name]
+
+
+_event_effects: dict[str, tuple[int, int, int, int, int]] = {}
+
+
+def _event_effect(name: str, effect: Any) -> tuple[int, int, int, int, int]:
+    """(Total Breach, breach bonuses, cards milled, mill bonuses, cards drawn) of one play of an event, read by
+    playing its effect on a bare game twice: with no identity bonus, then with a bonus of 1 per breach and per
+    mill, so the difference counts how many times the card's effect takes each bonus. An effect that needs
+    more than a bare game does nothing here. Kept by name: a fork's copy of a card holds a copy of its effect."""
+    if name not in _event_effects:
+        _event_effects[name] = _read_event(effect)
+    return _event_effects[name]
+
+
+def _read_event(effect: Any) -> tuple[int, int, int, int, int]:
+    def play(bonus: int) -> tuple[int, int, int]:
+        from src.engine.game import Game  # the bare game is made once per event name
+        game = Game(mode="scp")
+        foundation, insurgency = game.add_player("Foundation"), game.add_player("Insurgency")
+        scp.setup_scp_player(game, foundation, scp.FOUNDATION)
+        scp.setup_scp_player(game, insurgency, scp.INSURGENCY)
+        for player in (foundation, insurgency):
+            for _ in range(10):
+                game.create_object(name="card", owner_id=player.id, zone=ZoneType.LIBRARY)
+        ir = scp.ensure_scp_state(game.state, insurgency.id)
+        ir["breach_event_bonus"] = ir["mill_bonus"] = bonus
+        try:
+            effect(game, insurgency.id)
+        except Exception:  # noqa: BLE001 - an effect that needs a whole game breaches, mills and draws nothing here
+            return 0, 0, 0
+        state = game.state
+        return (scp.ensure_scp_state(state, foundation.id)["total_breach"],
+                10 - len(scp.deck_ids(state, foundation.id)), len(scp.hand_ids(state, insurgency.id)))
+
+    (breach, mill, draw), (breach_1, mill_1, _draw) = play(0), play(1)
+    return breach, breach_1 - breach, mill, mill_1 - mill, draw
+
+
+def _events(objs: list[Any], ir: dict) -> tuple[EventPlay, ...]:
+    """The events among ``objs`` that breach, mill or draw, with ``ir``'s identity bonuses, sorted by name."""
+    out = []
+    for obj in objs:
+        cd = obj.card_def
+        effect = getattr(cd, "scp_effect", None)
+        if getattr(cd, "scp_kind", None) != CardType.SCP_EVENT or not callable(effect):
+            continue
+        breach, breach_calls, mill, mill_calls, draw = _event_effect(obj.name, effect)
+        breach += breach_calls * int(ir.get("breach_event_bonus", 0))
+        mill += mill_calls * int(ir.get("mill_bonus", 0))
+        if breach or mill or draw:
+            out.append(EventPlay(obj.name, _int(cd, "cost"), breach, mill, draw))
+    return tuple(sorted(out, key=lambda e: e.name))
 
 
 def _layers(state: Any, ids: list[str]) -> tuple[Layer, ...]:
@@ -248,7 +328,8 @@ def snapshot(game: Any, seat: str) -> Snap:
                           if getattr(o.card_def, "scp_kind", None) == CardType.SCP_ANOMALY),
         hand_anomaly_value=sum(_int(o.card_def, "value") for o in hand
                                if getattr(o.card_def, "scp_kind", None) == CardType.SCP_ANOMALY),
-        rig=tuple(rig), stacks=stacks, rezzed=frozenset(rezzed),
+        rig=tuple(rig), events=_events([objs[oid] for oid in scp.hand_ids(state, iid)], ir),
+        stacks=stacks, rezzed=frozenset(rezzed),
         burned_out=bool(ir.get("burned_out")),
     )
     if snap.my_turn:
@@ -308,7 +389,7 @@ def _holds(s: Snap, target: str) -> bool:
     turn, the Foundation rezzing what it can pay for."""
     if not s.stacks.get(target):
         return False
-    probe = replace(s, i_cells=s.i_cells + (scp.AP_PER_TURN - 1) * s.gain_per_ap)
+    probe = _copy(s, i_cells=s.i_cells + (scp.AP_PER_TURN - 1) * s.gain_per_ap)
     return not _meet_stack(probe, target)
 
 
@@ -419,12 +500,7 @@ def _access(s: Snap, target: str) -> None:
     if target == "hq":
         _lose_hand_card(s)
     elif target == "research":
-        milled = min(s.mill, s.library)
-        if s.library:
-            lost = s.library_value * milled / s.library
-            s.reach -= lost
-            s.library_value -= lost
-        s.library -= milled
+        _mill(s, s.mill)
     elif target == "archives":
         s.i_hand += 1
     else:
@@ -437,6 +513,28 @@ def _access(s: Snap, target: str) -> None:
         s.shortfall_rez -= sum(x.rez for x in s.stacks[target] if x.id not in s.rezzed)
 
 
+def _mill(s: Snap, n: int) -> None:
+    """``n`` cards off the top of the Foundation's library, as their expected anomaly Value."""
+    milled = min(n, s.library)
+    if s.library:
+        lost = s.library_value * milled / s.library
+        s.reach -= lost
+        s.library_value -= lost
+    s.library -= milled
+
+
+def _play_events(s: Snap, events: tuple[EventPlay, ...]) -> None:
+    """``events``, in place, in order, each while the Cells cover it: the card leaves the hand, then its effect."""
+    for event in events:
+        if s.i_cells < event.cost:
+            continue
+        s.i_cells -= event.cost
+        s.i_hand -= 1
+        s.breach += event.breach
+        _mill(s, event.mill)
+        s.i_hand += event.draw
+
+
 def _settle(s: Snap) -> None:
     """``scp.check_scp_win``'s order, for the Insurgency's turn: burnout, then its three wins."""
     if s.burned_out:
@@ -447,24 +545,34 @@ def _settle(s: Snap) -> None:
 
 
 def replies(s: Snap):
-    """Every end of the Insurgency's next turn the threat weighs, as snaps."""
+    """Every end of the Insurgency's next turn the threat weighs, as snaps: ``g`` Gains, then runs, then ``e``
+    events from the hand, ``g`` + runs + ``e`` being its actions. Each run walk is made once and shared by
+    every set of events it leaves actions for; with no event in hand, ``e`` is 0."""
     cells = [f"cell/{a.cell}" for a in s.anomalies if a.cell not in s.lock_cells]
     targets = cells + list(scp.CENTRALS)
+    event_sets = [sorted(set(itertools.combinations(s.events, e))) for e in range(min(len(s.events), s.i_ap) + 1)]
     for gains in range(s.i_ap + 1):
-        runs = s.i_ap - gains
-        for combo in itertools.combinations_with_replacement(targets, runs):
-            if any(combo.count(c) > 1 for c in cells):
-                continue
-            walled = [t for t in combo if s.stacks.get(t)]
-            bare = [t for t in combo if not s.stacks.get(t)]
-            for order in sorted(set(itertools.permutations(walled))):
-                after = replace(s, i_cells=s.i_cells + gains * s.gain_per_ap)
-                for target in (*order, *bare):
-                    _run(after, target)
-                    if after.burned_out:
-                        break
-                _settle(after)
-                yield after
+        for runs in range(s.i_ap - gains, -1, -1):
+            e = s.i_ap - gains - runs
+            if e >= len(event_sets):
+                break
+            for combo in itertools.combinations_with_replacement(targets, runs):
+                if any(combo.count(c) > 1 for c in cells):
+                    continue
+                walled = [t for t in combo if s.stacks.get(t)]
+                bare = [t for t in combo if not s.stacks.get(t)]
+                for order in sorted(set(itertools.permutations(walled))):
+                    after = _copy(s, i_cells=s.i_cells + gains * s.gain_per_ap)
+                    for target in (*order, *bare):
+                        _run(after, target)
+                        if after.burned_out:
+                            break
+                    for events in event_sets[e]:
+                        played = after if not events else _copy(after)
+                        if events and not played.burned_out:
+                            _play_events(played, events)
+                        _settle(played)
+                        yield played
 
 
 class Evaluation:
