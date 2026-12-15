@@ -1,9 +1,9 @@
-// `pnpm yard play --game <id>`: serves the game's latest stop's play copy, as a stop page names it, and builds only when
-// asked. A stage a stop's page needs leaves the copy at its end, built in its lane while the lane holds everything the
-// client imports (run/play-copy.ts), so the command works from the trunk's checkout whatever its cones hold (the second
-// game's first stop, 2026-12-11, ask T8-play-sparse: the command built, and failed for want of the art the checkout's
-// cones did not hold). The play server (tools/play-server/serve.ts) serves the copy and takes its run logs; it opens the
-// game straight in unless the game is in tuning and has variants to choose from.
+// `pnpm yard play --game <id>`: serves the game's newest playable copy (run/play-copy.ts `newestPlayable`), whatever the
+// trunk holds now, and builds only when asked. A stage a stop's page needs leaves the copy at its end, built in its lane
+// while the lane holds everything the client imports (run/play-copy.ts), so the command works from the trunk's checkout
+// whatever its cones hold (the second game's first stop, 2026-12-11, ask T8-play-sparse: the command built, and failed
+// for want of the art the checkout's cones did not hold). The play server (tools/play-server/serve.ts) serves the copy
+// and takes its run logs; it opens the game straight in unless the game is in tuning and has variants to choose from.
 //
 // A preview never holds a lane (2026-12-12: a play server started from a lane's yard/ folder worked in that lane, so
 // the third game's style stage could not start, "T7 is not parked", and the second game's map round, every gate check
@@ -14,13 +14,17 @@
 // in its command line (run/stage.ts `processesUnder`). The command prints the address and the server's process, and
 // returns; `kill <pid>` stops the server. Run again while that server serves the same folder, it prints the same.
 //
-//   pnpm yard play --game ID [--stop N] [--variant NAME] [--port N] [--host H] [--logs DIR]   serve the recorded copy
+//   pnpm yard play --game ID [--stop N] [--variant NAME] [--port N] [--host H] [--logs DIR]   serve the newest copy
+//   pnpm yard play --game ID --register REF [--port N] ...                build a commit's or a tag's client, keep and serve it
 //   pnpm yard play --game ID --build [--variant NAME] [--port N] ...      build this checkout's client and serve it
 //   pnpm yard play --game ID --copy --out DIR                             build into DIR, as a copy (a lane's end runs it)
 //   pnpm yard play --game ID --text [--variant NAME]                      the text game on the game's pack (pnpm play)
 //
-// --stop serves that stop's copy, not the latest's. --runs and --repo name the runs folder and the checkout (default:
-// this one's). --variant opens the game under one of its variants by address (`?variant=`); a name the game lacks is
+// The newest playable copy is the one built last of a stop's copy (a stage's end), a copy registered from a commit or a
+// tag, and a copy kept before a send-back (LN386, BRIEF 5.47: "And the beast was playable."). --register builds REF in
+// a scratch checkout beside the game's lanes, never in a lane or the trunk's checkout, keeps it as the newest copy and
+// serves it. --stop serves that stop's copy, not the newest. --runs and --repo name the runs folder and the checkout
+// (default: this one's). --variant opens the game under one of its variants by address (`?variant=`); a name the game lacks is
 // refused with the names it has. --port defaults to the play server's (4840), and a port another server holds gives
 // way to a free one, which the line prints; 0 takes any free one.
 
@@ -36,11 +40,11 @@ import { DEFAULT_LOGS, PLAY_FILE, type PlayGame, copyGameOf, playGameOf } from "
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { graphicsOf } from "../../loops/client.ts";
 import { needClient } from "../../loops/steps.ts";
-import { PLAY_PORT, type PlayCopy, addConesLine, clientImports, conesLacking, latestCopy, readCopy } from "../run/play-copy.ts";
+import { PLAY_PORT, type Playable, addConesLine, clientImports, conesLacking, copyAge, copyName, keepCopy, newestPlayable, readCopy } from "../run/play-copy.ts";
 import { alive, writeJson, yardDir } from "../run/lanes.ts";
 import type { StopNo } from "../run/state.ts";
 
-export const about = "serve a game's latest stop's play copy (--build: build this checkout's client; --text: the text game)";
+export const about = "serve a game's newest playable copy (--register REF: keep a commit's or a tag's; --build: this checkout's client; --text: the text game)";
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -98,11 +102,16 @@ async function copyInto(id: string, out: string): Promise<number> {
   return 0;
 }
 
-/** The copy a run records for the game: the stop named, else the latest. */
-function recorded(runs: string, id: string, stop: StopNo | null): PlayCopy | null {
+/** The copy a run records for the game: the stop named, else the newest playable. */
+function recorded(runs: string, id: string, stop: StopNo | null): Playable | null {
   const dir = join(runs, id);
-  return stop === null ? latestCopy(dir) : readCopy(dir, stop);
+  if (stop === null) return newestPlayable(dir);
+  const c = readCopy(dir, stop);
+  return c === null ? null : { ...c, made: "stage-end" };
 }
+
+/** A game's id as the folders name it. */
+const GAME_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 export async function main(argv: readonly string[]): Promise<number> {
   const { values: o } = parseArgs({
@@ -120,6 +129,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       stop: { type: "string" },
       runs: { type: "string" },
       repo: { type: "string" },
+      register: { type: "string" },
     },
   });
   if (o.game === undefined) {
@@ -133,35 +143,50 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     return copyInto(o.game, resolve(o.out));
   }
-  const m = readManifest(o.game);
-  if (o.text) return spawnSync(process.execPath, ["packages/protocol/bin/play.ts", "--game", m.id, ...(o.variant === undefined ? [] : ["--variant", o.variant])], { cwd: YARD, stdio: "inherit" }).status ?? 1;
+  if (!GAME_ID.test(o.game)) {
+    console.error(`yard play: '${o.game}' is not a game's id`);
+    return 2;
+  }
+  const id = o.game;
+  if (o.text) return spawnSync(process.execPath, ["packages/protocol/bin/play.ts", "--game", readManifest(id).id, ...(o.variant === undefined ? [] : ["--variant", o.variant])], { cwd: YARD, stdio: "inherit" }).status ?? 1;
   const stop = o.stop === undefined ? null : Number(o.stop);
   if (stop !== null && stop !== 1 && stop !== 2 && stop !== 3) {
     console.error("yard play: --stop is 1, 2 or 3");
     return 2;
   }
   const repo = resolve(o.repo ?? join(YARD, ".."));
-  const copy = o.build ? null : recorded(resolve(o.runs ?? join(YARD, "runs")), m.id, stop);
+  const runs = resolve(o.runs ?? join(YARD, "runs"));
+  const now = new Date().toISOString();
+  let registered: Playable | null = null;
+  if (o.register !== undefined) {
+    const kept = await keepCopy({ repo, game: id, ref: o.register, runDir: join(runs, id), made: "registered", now });
+    for (const l of kept.lines) console.log(`yard play: ${l}`);
+    if (kept.copy === null) return 1;
+    registered = kept.copy;
+  }
+  // A copy is served by its own record and the play page it carries: the trunk's manifest is not read, so a copy serves
+  // while a rework has taken the client off the trunk (LN386).
+  const copy = registered ?? (o.build ? null : recorded(runs, id, stop));
   let dir: string;
   let game: PlayGame;
   let from: string;
   if (copy !== null) {
     dir = join(yardDir(repo), copy.folder);
     if (!existsSync(join(dir, "index.html"))) {
-      console.error(`yard play: stop ${copy.stop}'s play copy of ${m.id} (built at ${copy.commit.slice(0, 12)} by ${copy.stage}'s end) is recorded and not on this machine; \`pnpm yard play --game ${m.id} --build\` builds this checkout's client instead`);
+      console.error(`yard play: ${copyName(copy)} of ${id} is recorded and not on this machine; \`pnpm yard play --game ${id} --register ${copy.commit.slice(0, 12)}\` builds it again here, and \`pnpm yard play --game ${id} --build\` builds this checkout's client instead`);
       return 2;
     }
-    game = copyGameOf(dir) ?? (await playGameOf(m.id));
-    from = `stop ${copy.stop}'s play copy, built at ${copy.commit.slice(0, 12)} by ${copy.stage}'s end`;
+    game = copyGameOf(dir) ?? (await playGameOf(id));
+    from = `${copyName(copy)}, ${copyAge(copy, now)}`;
   } else if (o.build) {
     // This checkout's build, copied out of it, so the server holds nothing of the checkout (a lane, perhaps).
-    dir = join(yardDir(repo), buildFolderName(m.id, resolve(YARD, "..")));
-    const code = await copyInto(m.id, dir);
+    dir = join(yardDir(repo), buildFolderName(id, resolve(YARD, "..")));
+    const code = await copyInto(id, dir);
     if (code !== 0) return code;
-    game = copyGameOf(dir) ?? (await playGameOf(m.id));
+    game = copyGameOf(dir) ?? (await playGameOf(id));
     from = "this checkout's build";
   } else {
-    console.error(`yard play: no play copy of ${m.id} is recorded${stop === null ? "" : ` for stop ${stop}`} (the stage before a stop leaves one at its end); \`pnpm yard play --game ${m.id} --build\` builds this checkout's client`);
+    console.error(`yard play: no play copy of ${id} is recorded${stop === null ? "" : ` for stop ${stop}`} (the stage before a stop leaves one at its end; \`--register <commit or tag>\` keeps one); \`pnpm yard play --game ${id} --build\` builds this checkout's client`);
     return 2;
   }
   if (o.variant !== undefined) {
