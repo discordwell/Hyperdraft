@@ -60,11 +60,13 @@ const IMAGE = /\.(png|webp|jpe?g)$/i;
  * Each file head a game's art tables name: the client catalog's kinds (packages/client/src/shared/assets/catalog.ts
  * `AssetKind`) and what the art paints ahead of it, the screens between cases among them (a game's `art/hub.ts`
  * kinds: `piece.<id>`, the ritual pieces, filed as hub pictures are). A close's picture and a lead card's own picture
- * (`close.<case>`, `lead.<id>`, 2026-12-09) are full story pictures, filed as panels are.
+ * (`close.<case>`, `lead.<id>`, 2026-12-09) are full story pictures, filed as panels are. A logo (`logo.<id>`, a title's
+ * or a world body's mark) is a cut-out, filed as an overlay is: read as `other`, three logos painted for the fourth game
+ * failed every part that read its finals.
  */
 const KIND: Readonly<Record<string, Kind>> = {
   sheet: "sheet", char: "char", bust: "bust", person: "person", bg: "plate", card: "card", relic: "relic", panel: "panel", close: "panel", lead: "panel",
-  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", piece: "hub", fx: "overlay", scene: "overlay", screen: "screen",
+  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", piece: "hub", fx: "overlay", scene: "overlay", logo: "overlay", screen: "screen",
 };
 
 export const GROUP: Readonly<Record<Kind, Group>> = {

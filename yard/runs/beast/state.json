@@ -236,27 +236,27 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 8,
+      "status": "ready",
+      "round": 9,
       "part": 0,
       "role": "look-fix",
-      "why": "5 defects still open: The measuring player's draft, shop and Rest choices are blind to beast's cards (no feature for a mech operation); fights.safe-wait's boss tier is unread (its plain player won 1 boss fight of 8), and the boss is where the synthesis says a wait costs more; The pile line says 'Exhausted' where the cards say 'Used up'; A removal at the shop ends the visit with no warning; Kept as data, as round 5 did, since the first-timers explained them: a prize is told after the move it takes (S11); one count is told as Fright, nerve and nerve left (S11, F10); Cornered's number moves with no event (F14); Slam the Door's better face only lowers its Loud (F13)",
+      "why": "5 defects still open: The strongest player takes Party Popper in 200 runs of 200 though the forced arms read it level with The Old Padlock (126 and 123) (LN323). Theory: the Padlock's worth (1.5 a fight) reads only the bars it leaves standing, not the holds and bursts they spare.; The Biscuit Tin wins 8.5 to 10 points of runs under the other two of Nan's three, and at 5 Hype it reads as at 3 (LN323). Theory: a reader's pay stops at one thing's nerve, so Hype past what one card spends does nothing.; The Big Reveal and Cool Down sit at the census's line under Party Popper (+0.07 and +0.09 fights a run): promise 17's floorless readers, A3's to floor or price.; Scalers still count kept starter cards: the big noise counts Hello, Everybody!; Double Up and Check the Locks count the kept Put Up Bars (finding 11). None reads too strong today.; Round 7's four small points kept as data: a prize told after the move it takes; one count told three ways; Cornered's line does not say why its number moved; two better faces only lower their Loud.",
       "work": [
         "look-fix"
       ],
-      "run": "wf_5121c5fb-4b4",
-      "started": "2026-12-14T14:43:37.551Z",
-      "progress": "2026-12-14T15:50:20.759Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-14T17:48:31.576Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
         "fix": 1,
         "premise": false,
-        "look": 2,
+        "look": 3,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -269,10 +269,18 @@
       "listed": {
         "bands": [],
         "defects": [
-          "No second route clears Act 2 at the head's size: on the trusted reference the Volume clears 0 acts of 40 and the Show 6 (13 and 5 under the boss-as-rooms arm the fork now closes on); A3 owes a second route (synthesis 25, open item 2) (waits on ask T5-second-route)",
-          "LN77 and LN252: 37 of 49 offered cards lower the starter once a place's cost is counted; theories filed for the act's sizes and the starter's strength (waits on ask T5-larger-deck)",
-          "The map says the last boss pays a card, and his door ends the run with no reward (S10) (waits on ask T5-boss-map-pay)",
-          "The run line's block has no job a player can find (F4) (waits on ask T5-block-job)"
+          "The Volume has no lead of its own: 5 acts of 40 at the closed gate arm, 1 without Encore, 2 with Encore's draw read from the big noise (LN250's Volume half). (waits on ask T5-second-route)",
+          "Fork door-price is open as the named variant No Holding the Door: the reference clears 28 acts of 40 with a held door at 2 a bar and 40 with none, because it takes holds it does not need (3.9 health a fight). (waits on ask T5-held-door-search)",
+          "Most offered cards lower the starter once a place's cost is counted (LN77, LN252). (waits on ask T5-larger-deck)",
+          "On 18 maps of 300 every route meets a Hard fight (looker-first-timer F2; B5.24-harder-offered, LN22). (waits on ask T5-hard-route)",
+          "The boss tier of fights.safe-wait is unread (LN254). (waits on ask T5-wait-boss-read)",
+          "No check reads a trophy against its rivals. (waits on ask T5-trophy-strength)",
+          "A typed bare 'End turn' is echoed and logged by its key, 'endTurn:end' (S6). (waits on ask T5-typed-end-name)",
+          "The text game's shop does not say a buy or a removal ends the visit (S8). (waits on ask T5-shop-text-ends)",
+          "Twins are numbered by uid, so a fight shows Hall Moth 2 and 3 and no 1 (S9). (waits on ask T5-twin-numbers)",
+          "The chassis's words: 'Surprise!.', 'Choose a trophy:' on a leavable offer, the Read page's upgrade words, show --all's Relics and Exhausted (S10). (waits on ask T5-chassis-words)",
+          "The map says the last boss pays a card. (waits on ask T5-boss-map-pay)",
+          "The run line's block has no job. (waits on ask T5-block-job)"
         ],
         "pictures": [],
         "advisories": [

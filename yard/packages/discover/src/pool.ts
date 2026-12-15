@@ -19,7 +19,7 @@ import { CACHE_VERSION, DiskCache as Cache } from "./cache.ts";
 import type { Job, JobKind, JobMap } from "./jobs.ts";
 import { runJob } from "./jobs.ts";
 import { fightSeed } from "./lab.ts";
-import type { FightOut, LabJob } from "./types.ts";
+import type { Build, Fight, FightOut, LabJob } from "./types.ts";
 
 type Reply = { readonly index: number; readonly ok: true; readonly result: unknown; readonly ms: number } | { readonly index: number; readonly ok: false; readonly error: string };
 
@@ -54,6 +54,12 @@ export class Pool {
   private readonly slots: Lease | null;
   /** Threads told to end that have not yet: each still holds its slot. */
   private ending = 0;
+  /**
+   * What a lab fight rests on, in place of a salt's whole content (changed-only measures, standing.ts): the strength
+   * measures key each fight by the cards its deck holds and its case, so after a fix round a fight whose cards and case
+   * are unchanged is read from the cache and only the changed ones are played. Null: the salt names the content.
+   */
+  fightContent: ((build: Build, fight: Fight) => string) | null = null;
 
   /**
    * `workers` 0 runs every job on this thread (tests). With a cache, a result already on disk is not played again; `salt`
@@ -64,7 +70,7 @@ export class Pool {
     this.cache = cache;
     this.salt = `${CACHE_VERSION}|${salt}`;
     this.progressFile = progress?.file ?? null;
-    this.progress = progress === null ? null : new ProgressFile(progress);
+    this.progress = progress === null ? null : new ProgressFile({ ...progress, workers });
     if (this.progress !== null) this.progress.onStop = (id) => this.stopChunk(id);
     this.slots =
       workers === 0
@@ -192,7 +198,8 @@ export class Pool {
     const which = job.only ?? Array.from({ length: g.fights.length * g.shuffles }, (_, i) => i);
     const keyOf = (idx: number): string => {
       const i = Math.floor(idx / g.shuffles);
-      return Cache.key([this.salt, "fight", job.game, job.shape, job.pilot, job.build, g.fights[i], fightSeed(g, i, idx % g.shuffles)]);
+      const own = this.fightContent === null ? [] : [this.fightContent(job.build, g.fights[i]!)];
+      return Cache.key([this.salt, "fight", job.game, job.shape, job.pilot, job.build, g.fights[i], fightSeed(g, i, idx % g.shuffles), ...own]);
     };
     const keys = which.map(keyOf);
     const missing = which.filter((_, n) => !cache.has(keys[n]!));

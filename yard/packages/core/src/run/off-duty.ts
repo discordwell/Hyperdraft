@@ -36,11 +36,12 @@ export function rest(sim: Sim): void {
  * Study: spend an off-duty action and show the study screen with economy.studyUpgrades upgrades to make, after relics
  * (V32). With none to make the day ends at once, as it ends when the last is made (X4c: a Study of 0 raised without end).
  */
-export function openStudy(sim: Sim): void {
+export function openStudy(sim: Sim, back = false): void {
   spendOffDuty(sim.state.run);
   const left = economyValue(sim.game, sim.state.run, "studyUpgrades");
   if (left <= 0) return endDay(sim);
-  sim.state.screen = { screen: "study", left };
+  // At a stop of one thing or another, a way back to its choices while a card can still be made better (StudyScreen.back).
+  sim.state.screen = back && upgradable(sim.game, sim.state.run).length > 0 ? { screen: "study", left, back: true } : { screen: "study", left };
 }
 
 /** Rule 11: a playable card not yet upgraded. Junk has no upgrade. */
@@ -61,13 +62,21 @@ export function studyAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
   const screen = state.screen;
   if (screen.screen !== "study") throw new Error(`not on the study screen (${screen.screen})`);
-  if (action.t === "finishStudy") return endDay(sim);
+  if (action.t === "finishStudy") {
+    // No card made better yet at a stop of one thing or another: back to its choices, the day not ended.
+    if (screen.back === true) {
+      state.screen = { screen: "board" };
+      return;
+    }
+    return endDay(sim);
+  }
   if (action.t !== "upgrade") throw new Error(`not a study action: ${action.t}`);
   const card = cardOf(state.run, action.card);
   if (card.tier >= topTier(game) || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
   raiseTier(sim, card.uid);
-  screen.left -= 1;
-  if (screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);
+  // A card made better: the stop's choice is made, and finishing ends the day.
+  state.screen = { screen: "study", left: screen.left - 1 };
+  if (state.screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);
 }
 
 /** Raises a card in the deck one tier, as Study does and a module's act between fights may (X4b): a new instance, and its event. */

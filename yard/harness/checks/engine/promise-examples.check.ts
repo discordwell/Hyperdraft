@@ -19,6 +19,11 @@
 // A game with no plan has not reached T4: blind, and said so. It reads that an example is there and says which promise
 // it shows; that the example passes is the game's tests' (`pnpm game`).
 //
+// An owner's rule of a game's own mechanic (a game row of the ledger bound to this check: last-train's LN214, LN215 and
+// LN218, only-skating's LN262 and LN263) is held by a promise of the plan that names the row, which a test then shows
+// (harness unit HY-b). A bound row no promise names fails (`engine.rule-unpromised`), so T4 lists every owner's rule
+// the plan does not promise.
+//
 // Read on the games as they stand (2026-12-10, harness unit HP-C): the second game's plan makes 26 promises and its
 // tests name every one (a pass); the first game and the fixtures have no plan (blind). The plant adds a promise no test
 // names, on any game.
@@ -45,13 +50,22 @@ function tsFiles(dir: string): string[] {
   });
 }
 
+/** The game's own ledger rows bound to this check: the owner's rules of its mechanic, each to be kept by a promise. */
+export function ownerRules(root: string, gameId: string): readonly { readonly id: string; readonly rule: string }[] {
+  const file = join(root, "harness", "ledger", "rows.json");
+  if (!existsSync(file)) return [];
+  const rows = JSON.parse(readFileSync(file, "utf8")) as readonly { readonly id: string; readonly rule: string; readonly scope: string; readonly holder: { readonly kind: string; readonly id?: string } }[];
+  return rows.filter((r) => r.scope === `game:${gameId}` && r.holder.kind === "check" && r.holder.id === "engine.promise-examples").map((r) => ({ id: r.id, rule: r.rule }));
+}
+
 const check: Check = {
   id: "engine.promise-examples",
   rows: [ROW],
+  gameRows: true,
   level: "data",
   cls: "gate",
   stages: ["T4", "A1", "A3"],
-  plants: ["engine.promise-unshown"],
+  plants: ["engine.promise-unshown", "engine.rule-unpromised"],
   needs: "the plan's promises in order, `promises` in `yard/games/<game>/bible/plan.ts`, and a test in `yard/games/<game>/test/` that shows each and names it in its title by the word promise and its place in that list",
   async run(_game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
@@ -73,7 +87,11 @@ const check: Check = {
     for (const [n, files] of [...named].sort((a, b) => a[0] - b[0]))
       if (n < 1 || n > promises.length) faults.push({ code: "engine.promise-stale", path: [...new Set(files)].join(", "), message: `a test names promise ${n}, and the plan makes ${promises.length}`, row: ROW, fix: "number the tests by the plan's promises as they stand" });
     const shown = promises.filter((_, i) => named.has(i + 1)).length;
-    return { ...base, state: faults.length === 0 ? "pass" : "fail", examined: promises.length, faults, evidence: `${shown} of the plan's ${promises.length} promises named by a test of the game${faults.length === 0 ? "" : `; ${faults.length} faults`}` };
+    const rules = ownerRules(ctx.root, ctx.gameId);
+    for (const r of rules)
+      if (!promises.some((p) => new RegExp(`\\b${r.id}\\b`).test(p)))
+        faults.push({ code: "engine.rule-unpromised", path: ctx.plan.source, message: `the owner's rule ${r.id} ("${r.rule.length > 90 ? `${r.rule.slice(0, 90)}...` : r.rule}") is named by no promise of the plan, so no example shows that the mechanic keeps it`, row: r.id, fix: `write a promise that keeps it and names "${r.id}" in its words, then a test that shows it and names that promise` });
+    return { ...base, state: faults.length === 0 ? "pass" : "fail", examined: promises.length, faults, evidence: `${shown} of the plan's ${promises.length} promises named by a test of the game; ${rules.length === 0 ? "no owner's rule of the game is bound here" : `${rules.filter((r) => promises.some((p) => new RegExp(`\\b${r.id}\\b`).test(p))).length} of the game's ${rules.length} owner's rules named by a promise (${rules.map((r) => r.id).join(", ")})`}${faults.length === 0 ? "" : `; ${faults.length} faults`}` };
   },
 };
 

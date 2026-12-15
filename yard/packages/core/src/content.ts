@@ -107,6 +107,12 @@ export type RelicDef = {
    * in place of the words its passives render; a relic without it is rendered from its passives as before.
    */
   readonly says?: string;
+  /**
+   * What a module reads of a relic it reads by its id, as data (ask delve A3-relic-words): its numbers, so that the
+   * module words it (Mechanic.relicText) from the same numbers it acts on, and the words never go stale when a number
+   * moves. Absent: a relic the chassis words from its passives, or one whose `says` the pack writes.
+   */
+  readonly mech?: Json;
 };
 
 // ---------------------------------------------------------------------------

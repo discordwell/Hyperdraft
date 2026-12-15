@@ -35,7 +35,7 @@ import { LIMITS } from "../../harness/targets.ts";
 import type { Volume } from "../../harness/run/disk.ts";
 import { measuredInputs, planFits, planFor, planLines, volumeAt } from "../../harness/run/disk.ts";
 import type { Amendment, Amendments, ArtCatalog, ArtPaths, ArtTables, BriefCount, Drawn, Job, Need, Picture, Skip, Status, Subjects } from "./jobs.ts";
-import { NEEDS, NO_SUBJECTS, buildArtCatalog, cap, cardPicture, countBriefs, isSkip, relicPicture, sentence, skipAs } from "./jobs.ts";
+import { NEEDS, NO_SUBJECTS, buildArtCatalog, cap, cardPicture, countBriefs, isSkip, logoPicture, relicPicture, sentence, skipAs } from "./jobs.ts";
 import type { FinalsData } from "./finals.ts";
 import type { Recipe } from "./packets.ts";
 import { readPacket } from "./packets.ts";
@@ -170,6 +170,12 @@ export type FigureData = {
   readonly height?: number;
   /** "body": the finals stand it on its body's middle, not under its feet (a beast on all fours). */
   readonly anchor?: "body";
+  /**
+   * Each pose painted off the ground (a skater's ollie), with how high its drawing stands above the floor in stage units
+   * (a share of the background's height): the finals' manifest carries it and the stage raises the pose by it, the
+   * shadow kept on the floor (ask only-skating T6-pose-lift). Absent: every pose stands on the floor.
+   */
+  readonly lifts?: Readonly<Record<string, number>>;
 };
 
 /** A person: one face, and a full figure where the game stands them in a picture. */
@@ -188,6 +194,12 @@ export type PlaceData = { readonly act: number; readonly scene: string; readonly
 /** A story panel, keyed by its id (`panel/<id>`). */
 export type PanelData = { readonly act: number; readonly scene: string; readonly cast?: readonly PanelCast[]; readonly repaint?: Repaint };
 
+/**
+ * A logo the game draws (its title's, a body of its world's), keyed by its id (`logo/<id>`): its name, and what it
+ * shows in a painter's words, its lettering said letter for letter. Painted on a clear ground and cut out.
+ */
+export type LogoData = { readonly name: string; readonly subject: string };
+
 /** A game's art tables as data: what `yard/games/<id>/art/tables.ts` exports as `art`. */
 export type GameArt = {
   /** The world in a phrase, as a figure's line names it: "A character from <world>: ...". */
@@ -198,6 +210,7 @@ export type GameArt = {
   readonly people?: Readonly<Record<string, PersonData>>;
   readonly places?: Readonly<Record<string, PlaceData>>;
   readonly panels?: Readonly<Record<string, PanelData>>;
+  readonly logos?: Readonly<Record<string, LogoData>>;
   /** What the game draws in code and never generates, by need, with why (L38): those of its content are not wanted as pictures. */
   readonly drawn?: Readonly<Partial<Record<Need, string>>>;
   /** What the finals take besides the pictures (finals.ts `tableFromArt`): the stage, and per style its drawn scales and stage cuts. */
@@ -320,6 +333,10 @@ export function tablesFromData(ctx: TableCtx, art: GameArt): ArtTables {
   if (drawnNeed.panel === undefined)
     for (const [id, p] of Object.entries(art.panels ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)))
       pictures.push(panelPicture({ key: `panel/${id}`, file: `panel.${id}`, act: p.act, scene: p.scene, ...(p.cast === undefined ? {} : { cast: p.cast }), ...(p.repaint === undefined ? {} : { repaint: p.repaint }) }, recipe));
+
+  // Logos: what the data lists, each one object on a clear ground.
+  for (const [id, g] of Object.entries(art.logos ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)))
+    pictures.push(logoPicture({ key: `logo/${id}`, file: `logo.${id}`, subject: g.subject, game: art.game }, recipe));
 
   const unknownCast = Object.keys(cast).filter((id) => enemies[id] === undefined && Object.keys(cast[id]!.poses ?? {}).length === 0);
   if (unknownCast.length > 0) notes.push(`cast with no enemy in content and no poses: ${unknownCast.join(", ")}`);

@@ -22,7 +22,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 1 | first | 46.4 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | gating | 1 | first | 58.4 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
@@ -46,12 +46,12 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 
 ## Measures running
 
-- A3's gate's measures (round 1) (process 13367, since 2026-12-14T11:58:38.350Z; its log jobs/A3/r1/gate/bd0aa14626be.log)
-  job:A3: 0 of 7 chunks done; FAILED: 0 of 7 chunks done when this start ended
-    sim:cause: 6 of 40 chunks done; oldest running runs 6 (runs, seeds 1000213 to 1000241) for 11 min
-      a chunk is stuck past 32 min (the fence over 6 finished chunks, Q3 5 min); no stop yet: 6 of the 10 chunks played whole a stop needs: the fence is drawn twice as wide and stops a chunk only past 180 min
+- A3's gate's measures (round 1) (process 56512, since 2026-12-14T23:59:37.952Z; its log jobs/A3/r1/gate/7486f0aeface.log)
+  no progress file yet
+- discover:census: 1671 of 3920 chunks done (428 from the cache); oldest running census 1231 (strongest:card:delve_aside, seeds 1001333 to 1001396) for 3 min (lab/census.progress.json)
+    a chunk is stuck past 4 min (the fence over 1243 finished chunks, Q3 71 s), and stopped past 54 min
 
-## Open asks: 25 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
+## Open asks: 22 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
@@ -63,18 +63,15 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN141-holder (to harness, about yard/harness/ledger/rows.json): Row LN141 ("A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefull
 - LN146-holder (to harness, about yard/harness/ledger/rows.json): Row LN146 ("Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits th
 - LN147-holder (to harness, about yard/harness/ledger/rows.json): Row LN147 ("Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it ke
-- A1-route-carry (to harness, about yard/packages/sim/src/policy.ts): On a map run the sim's route policy scores a fight stop by its HP cost and an elite's relic only (packages/sim/src/policy.ts doesFea
 - G2-seed (to harness, about yard/packages/shell/src/app/NewRun.tsx): The shell's new run has no seed (screens.json: 'Title and character select', changed: 'New run, continue, Regular or Hard (L50), and
 - G2-run-history (to harness, about yard/packages/shell/src/app/Title.tsx): No page shows past runs (screens.json: 'Run history and compendium', ours: 'Every run is recorded (B 5.13) and can be replayed
 - A3-offer-lean (to harness, about yard/packages/core/src/run/economy.ts): An economy field that makes one card of each fight's offer come from the archetype of the run's first-choice card (B10: a road'
 - A3-run-keepsakes (to harness, about yard/packages/core/src/run/economy.ts): Run-level relic hooks that delve's keepsakes need and core's economy does not hold: the first card offer after a harder figh
-- A3-relic-words (to harness, about yard/packages/core/src/text/render.ts): A keepsake's words rendered from typed data, as a card's are: a module keepsake (read by its id at a module's point) carries i
 - A3-fit-partner (to harness, about yard/packages/sim/src/run-policy.ts): The run policy's fit (pnpm sim:fit) weighs each card alone, so a card worth its partner reads as nothing and is never taken (LN1
 - A3-bench-keepsakes (to harness, about yard/packages/core/src/run/rewards.ts): A relic hook on a prize stop's cards (core run/rewards.ts prizeCards, map StopDoes prize `cards`), which delve's Keld's be
 - G2-names-art (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on at 1024 by 768 and 1280 by 720 the shell's Card fit squeezes a card's picture to a strip a few pixels high to m
 - LN237-holder (to harness, about yard/harness/ledger/rows.json): Row LN237 ("A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does.") w
 - LN238-holder (to harness, about yard/harness/ledger/rows.json): Row LN238 ("Many of a pool's synergies are left for the player to find, with no keyword or card text that names them.") waits on advisor
-- LN240-holder (to harness, about yard/harness/ledger/rows.json): Row LN240 ("The card selection of block world, the Beast and the Moth game is looked at and improved now.") waits on advisory check cont
 - LN295-holder (to harness, about yard/harness/ledger/rows.json): Row LN295 ("Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of.") waits on band 
 - LN297-holder (to harness, about yard/harness/ledger/rows.json): Row LN297 ("A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: wh
 - LN298-holder (to harness, about yard/harness/ledger/rows.json): Row LN298 ("Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not 

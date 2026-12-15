@@ -633,7 +633,8 @@ export type FenceView = {
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[] };
+/** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -1366,7 +1367,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
         return [cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.tier + 1, symbols)];
       });
-      return { view: "study", left: screen.left, upgrades };
+      return screen.back === true ? { view: "study", left: screen.left, upgrades, back: true } : { view: "study", left: screen.left, upgrades };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };

@@ -18,7 +18,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustFaults, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN79";
 
@@ -47,16 +47,31 @@ const check: Check = {
     const cmd = labCommand(ctx, "census");
     const first = j?.players[0];
     if (j !== null && first !== undefined) {
+      // A reading kept from an earlier content says so (changed-only measures, LN378): never shown as fresh.
+      const standing = (player: string, card: string): string => {
+        const a = m!.arms.find((x) => x.arm.id === `${player}:card:${card}`);
+        return a?.read === undefined || a.read.on === m!.contentHash ? "" : ` (read on content ${a.read.on}${a.read.at === "" ? "" : ` of ${a.read.at.slice(0, 10)}`}, kept: what it rests on did not change past the measure's noise)`;
+      };
       for (const c of j.duds) {
         const why = whyOf(c);
         faults.push({
           code: "content.dud-card",
           path: c.card,
-          message: `${c.name} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), ${c.grown === null ? "not read in a grown deck" : `and ${est(c.grown)} in the deck the census's table drafter grows through the run`}, not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
+          message: `${c.name}${standing(c.player, c.card)} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), ${c.grown === null ? "not read in a grown deck" : `and ${est(c.grown)} in the deck the census's table drafter grows through the run`}, not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
           row: ROW,
           fix: `retune ${c.name} from its cause (LN85): ${causeOf(c)}. Keep the card and the round: never drop it or redo the round for it. Then run ${cmd} again`,
         });
       }
+      // A card meant for a route that no route deck holds (harness unit HY-b, gap 4): where it is meant to pay was not
+      // read, so it is no dud yet; the game states the decks its route cards are meant for.
+      for (const c of j.cards.filter((x) => x.player === first.name && x.verdict === "unread"))
+        faults.push({
+          code: "content.census-route-unread",
+          path: c.card,
+          message: `${c.name} pays ${est(c.pay)} fights a run in the bare starter${c.grown === null ? "" : ` and ${est(c.grown)} in the deck the census's table drafter grows`}, and it grows with a count, so it is meant for a route; no route deck the census was given holds it, so where it is meant to pay was not read`,
+          row: ROW,
+          fix: `state the route decks the game's cards are meant for in games/${ctx.gameId}/players/census.ts (\`export const censusRoutes = [{ id, cards }]\`, each route's cards as its deck adds them to the starter), then run ${cmd} again`,
+        });
       for (const rule of j.rules.filter((x) => x.lowers))
         faults.push({
           code: "content.first-hand-rule",
@@ -68,6 +83,7 @@ const check: Check = {
     }
     const examined = m?.cards.length ?? 0;
     const trust = await readOrMakeTrust(ctx, game);
+    faults.push(...trustFaults(trust));
     // The census reads pay at the run's end: where its measuring player wins no run there, it compares losers.
     const losing = first === undefined ? null : nobodyWins(first.won, first.runs, "by the run's end with the starter");
     const lines =
@@ -75,7 +91,8 @@ const check: Check = {
         ? []
         : [
             ...j.players.map((p) => `${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run (${p.priceWins.mean >= 0 ? "+" : ""}${p.priceWins.mean.toFixed(1)} points of runs won)`),
-            `${j.cards.filter((c) => c.player === first?.name && c.verdict === "pays").length} cards pay, ${j.duds.length} fail, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").length} feed the run, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "partners").length} pay only beside their partners, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "grown").length} only in a grown deck`,
+            `${j.cards.filter((c) => c.player === first?.name && c.verdict === "pays").length} cards pay, ${j.duds.length} fail, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").length} feed the run, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "partners").length} pay only beside their partners, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "grown").length} only in a grown deck, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "unread").length} not read in the route deck they are meant for`,
+            (m!.routes ?? []).length === 0 ? "no route decks: the game states none and no routes measure read this content" : `route decks: ${m!.routes!.map((r) => r.id).join(", ")}`,
             ...j.cards.filter((c) => c.player === first?.name && c.verdict === "partners").map((c) => `${c.name} pays only beside its partners (LN79): ${est(c.pay)} in the starter, ${c.routes.map((r) => `${est(r.pay)} in the deck of its route ${r.route}`).join(", ")}`),
             ...j.cards.filter((c) => c.player === first?.name && c.verdict === "grown").map((c) => `${c.name} pays only in a grown deck (LN79): ${est(c.pay)} in the bare starter, ${est(c.grown!)} in the deck the census's table drafter grows`),
             ...j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").map((c) => `${c.name} feeds the run (LN81): its pay ${est(c.pay)}, and at act ${c.feeds!.act}'s end ${est(c.feeds!.raises)} raises over the dead card, gold ${est(c.feeds!.gold)}`),
@@ -91,7 +108,7 @@ const check: Check = {
       stamp: labStamp(ctx, m),
       faults,
       entries: (j?.flips ?? []).map((f) => ({ path: f.card })),
-      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, ...(losing === null ? [] : [losing]), trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
+      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, ...(m?.making?.lines ?? []), ...(losing === null ? [] : [losing]), trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
     };
   },
 };

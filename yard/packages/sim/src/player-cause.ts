@@ -103,9 +103,25 @@ export type PlayerCause = {
   readonly limits: PlayerCauseLimits;
   readonly turns: TurnsRead;
   readonly headline: HeadlineRead;
+  /**
+   * The run policy read (harness unit HY-b; ask last-train T5-cause-run-policy): where the player wins fewer runs than a
+   * measure is read on, the same player taking the first card of every reward, on the same seeds. A wider fight search
+   * cannot see a run policy that takes no card. Absent where the player wins enough, or in a reading before 2026-12-14.
+   */
+  readonly drafts?: DraftsRead;
   readonly verdict: PlayerCauseVerdict;
   readonly reasons: readonly string[];
 };
+
+/** The drafting arm's reading: who played it, runs won against the player's, and the cards each took of those offered. */
+export type DraftsRead = {
+  readonly spec: BotSpec;
+  readonly headline: HeadlineRead;
+  readonly took: { readonly player: { readonly taken: number; readonly offered: number }; readonly drafts: { readonly taken: number; readonly offered: number } };
+};
+
+/** Runs won under which the run policy is read too: `measure.least-wins` (harness targets.ts), the measures' own floor. */
+export const DRAFTS_BELOW = 5;
 
 // ---------------------------------------------------------------------------
 // The wider player, and the arm's player watched by it
@@ -236,7 +252,7 @@ const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 const signed = (x: number, digits = 3) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
 
 /** The verdict and its reasons, from the two readings and the lines. */
-export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limits: PlayerCauseLimits = PLAYER_CAUSE_LIMITS): { verdict: PlayerCauseVerdict; reasons: string[] } {
+export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limits: PlayerCauseLimits = PLAYER_CAUSE_LIMITS, drafts: DraftsRead | null = null): { verdict: PlayerCauseVerdict; reasons: string[] } {
   if (turns.read === 0) return { verdict: "blind", reasons: ["the arm's player searched no turn, so no turn could be read again by a wider search"] };
   const reasons: string[] = [];
   if (turns.share > limits.turnShare)
@@ -247,5 +263,18 @@ export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limit
     reasons.push(
       `${headline.name} moves from ${headline.base.toFixed(3)} to ${headline.wider.toFixed(3)} with the wider player, ${signed(headline.diff)} [${signed(headline.lo)}, ${signed(headline.hi)}] (${headline.gained} pairs gained, ${headline.lost} lost)`,
     );
+  if (drafts !== null) {
+    const d = drafts.headline;
+    const took = (t: { readonly taken: number; readonly offered: number }) => `${t.taken} of the ${t.offered} cards offered`;
+    if (d.n > 1 && d.lo > 0)
+      reasons.push(
+        `the run policy: the same player taking the first card of every reward wins ${d.name} ${d.wider.toFixed(3)} against ${d.base.toFixed(3)}, ${signed(d.diff)} [${signed(d.lo)}, ${signed(d.hi)}] (the player took ${took(drafts.took.player)}, the drafting arm ${took(drafts.took.drafts)})`,
+      );
+    else if (reasons.length === 0 && d.base === 0 && d.wider === 0 && headline.name === "runs won" && headline.wider === 0)
+      return {
+        verdict: "blind",
+        reasons: [`neither the player, one ${limits.width} times as wide, nor one that takes the first card of every reward wins a run (the player took ${took(drafts.took.player)}): no arm here tells whether the player is the cause`],
+      };
+  }
   return { verdict: reasons.length === 0 ? "trusted" : "player", reasons };
 }

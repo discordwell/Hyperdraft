@@ -429,8 +429,11 @@ export function lostByAct(runs: readonly CensusRun[]): Record<number, number> {
 
 // ---- the stamp ----------------------------------------------------------------------------------------------------------
 
-/** A hash of every source file under `paths` (a folder, or a file; tests left out), each named from the yard folder. */
-export function sourceHash(yardRoot: string, paths: readonly string[], ends: readonly string[] = [".ts"]): string {
+/**
+ * A hash of every source file under `paths` (a folder, or a file; tests left out), each named from the yard folder;
+ * `skip` names files, from the yard folder, that no play reads.
+ */
+export function sourceHash(yardRoot: string, paths: readonly string[], ends: readonly string[] = [".ts"], skip: readonly string[] = []): string {
   const h = createHash("sha256");
   for (const p of paths) {
     if (!existsSync(p)) continue;
@@ -439,6 +442,7 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
       : readdirSync(p, { withFileTypes: true, recursive: true })
           .filter((e) => e.isFile() && ends.some((x) => e.name.endsWith(x)) && !e.name.endsWith(".test.ts"))
           .map((e) => join(e.parentPath, e.name))
+          .filter((f) => !skip.includes(relative(yardRoot, f)))
           .sort();
     for (const f of files) h.update(relative(yardRoot, f)).update("\0").update(readFileSync(f)).update("\0");
   }
@@ -451,7 +455,13 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
  * stale; a change to how a result is judged is not, since a check judges the runs again.
  */
 export const playerHash = (yardRoot: string, gameDir: string | null): string =>
-  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"]);
+  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
+
+/**
+ * The sim's files no play reads: a measure's progress and timing files (progress.ts). A change there leaves every
+ * result standing; before 2026-12-14 each such change sent every game's measures, and their caches, cold.
+ */
+export const PLAY_SILENT: readonly string[] = ["packages/sim/src/progress.ts"];
 
 // ---- on disk ------------------------------------------------------------------------------------------------------------
 
