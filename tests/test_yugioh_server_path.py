@@ -711,3 +711,18 @@ def test_giant_germ_destroyed_by_dark_hole_burns_nothing():
     g.turn_manager.ygo_turn_state.active_player_id = b.id
     events, _ = _activate(g, b.id, "activate_spell", hole)
     assert events and (a.lp, b.lp) == (8000, 8000)
+
+
+# --- Step 9: the special-summon request is gone ---------------------------------------------------
+
+
+def test_a_special_summon_request_is_not_part_of_this_game():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            card = _place(session.game, human, LUSTER_DRAGON, ZoneType.HAND)
+            answer, lines = await _send(session, human, action_type="YGO_SPECIAL_SUMMON", card_id=card.id)
+            return answer, lines, card.zone
+
+    answer, lines, zone = _run(run())
+    assert answer == (False, "That move is not part of this game.")
+    assert zone == ZoneType.HAND and lines == []

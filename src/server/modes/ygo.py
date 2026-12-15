@@ -205,8 +205,6 @@ class YugiohModeAdapter(ModeAdapter):
             action_dict = {"action_type": "end_turn"}
         elif request.action_type == "YGO_END_PHASE":
             action_dict = {"action_type": "end_phase"}
-        elif request.action_type == "YGO_SPECIAL_SUMMON":
-            action_dict = {"action_type": "special_summon", "card_id": request.card_id}
         else:
             return False, "That move is not part of this game."
 
@@ -249,10 +247,8 @@ class YugiohModeAdapter(ModeAdapter):
             taker = next((name for p, name in session.player_names.items() if p != pid), "the opponent")
             return [_line(session, f"{player_name} gave {card_obj.name} to {taker}!", "summon", pid,
                           card_ids=[request.card_id])]
-        if action in ("YGO_NORMAL_SUMMON", "YGO_FLIP_SUMMON", "YGO_SPECIAL_SUMMON"):
-            how = {"YGO_NORMAL_SUMMON": "Normal", "YGO_FLIP_SUMMON": "Flip", "YGO_SPECIAL_SUMMON": "Special"}[action]
-            if action_dict.get("tribute_ids"):
-                how = "Tribute"
+        if action in ("YGO_NORMAL_SUMMON", "YGO_FLIP_SUMMON"):
+            how = "Flip" if action == "YGO_FLIP_SUMMON" else "Tribute" if action_dict.get("tribute_ids") else "Normal"
             card_name = card_obj.name if card_obj else "a monster"
             return [_line(session, f"{player_name} {how} Summoned {card_name}!", "summon", pid,
                           card_ids=[request.card_id])]
