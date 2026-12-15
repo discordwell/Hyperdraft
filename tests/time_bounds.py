@@ -10,10 +10,11 @@ the work. Its CPU time on the reference machine is ``REFERENCE_CALIBRATION_MS``,
 
 Each repetition times the calibration and then the work, and a reading is the median of the repetitions'
 ratios. A thread whose speed changes between repetitions (the suite box runs a thread at one of two speeds about
-1.9 times apart, as a busy hyperthread sibling comes and goes, and flips inside one process) slows the work and
-the calibration beside it alike, so each ratio keeps its value. The best ratio is not the reading: it pairs the
-luckiest calibration with a clean run of the work, and on the box it read 11% low with a 10% spread, where the
-median spread 2-5%.
+1.9 times apart, as a busy hyperthread sibling comes and goes, flips inside one process, and at times clocks every
+core down to 900 MHz) slows the work and the calibration beside it alike, so each ratio keeps its value. The best
+ratio is not the reading: it pairs the luckiest calibration with a clean run of the work, and on the box it read
+11% low with a 10% spread, where the median spread 2-5%. What the reading's accuracy is across machines and
+speeds is measured in docs/draft-door/wave-5/LANDING.md, "Time bounds".
 
 ``python -m tests.time_bounds`` prints the calibration's best CPU time on this machine, the reading to record
 as ``REFERENCE_CALIBRATION_MS`` when this machine is the reference machine with nothing else running.
@@ -30,8 +31,10 @@ from typing import Callable, Iterator, NamedTuple
 
 import cloudpickle
 
-REFERENCE_CALIBRATION_MS = 2.24
-"""``calibration()``'s CPU time on the reference machine, in ms: PROVISIONAL."""
+REFERENCE_CALIBRATION_MS = 1.71
+"""``calibration()``'s CPU time on the reference machine, in ms. Measured on the owner's Mac on 2026-12-15 while it
+ran other work (load 20-34): the best of 600 runs read 1.709 ms and 1,500 more read 1.72-1.77 at best. The best of
+many short runs is a performance core's reading; the same Mac's slow moments read 6-20 ms."""
 
 FORK_LIMIT_MS = 15.0
 """PLAN §5: a game whose fork costs over 15 ms of CPU at turn 8 on the reference machine gets its own fork
