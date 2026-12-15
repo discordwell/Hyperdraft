@@ -24,7 +24,7 @@ from src.server.routes.match import create_match, submit_choice
 from src.server.session import session_manager
 
 
-def test_answering_cinder_lance_kills_the_minion_and_the_answer_serializes():
+def test_an_answer_whose_events_carry_a_card_definition_serializes():
     """An answer whose events carry a card definition serializes (the route's fix)."""
     async def run():
         response = await create_match(
