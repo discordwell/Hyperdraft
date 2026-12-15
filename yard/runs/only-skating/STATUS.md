@@ -1,4 +1,4 @@
-# only-skating: waiting
+# only-skating: launches printed
 
 Play now: the text game, `pnpm yard play --game only-skating --text`; the screen comes with the slice (T7).
 
@@ -9,7 +9,7 @@ Bill: 18.3 of 250 agent-hours planned; 96 model runs (not planned); most: T5 4.8
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 53 rows; 46 taken, 7 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
+Lanes: gameplay held by T3, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -17,10 +17,10 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
-| T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | gating | 3 | look-fix | 4.1 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r3/p0/looker-screen.md (11 findings S1..S11). Lane clean at 75273ad |
-| T7 | running | 1 | first | 4.1 h (over 3 h) |  | - Report written: run/results/T7/r1/p0/verifier.md. M22 counted as a real gap (page obs vs newest le |
+| T3 | ready | 3 | step-back |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
+| T4 | pending | 2 | rerun |  | needs T3 | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
+| T5 | pending | 4 | rerun |  | needs T4 | - Report written: run/results/T5/r3/p0/looker-screen.md (11 findings S1..S11). Lane clean at 75273ad |
+| T7 | pending | 2 | rerun |  | needs T4 | - Report written: run/results/T7/r1/p0/verifier.md. M22 counted as a real gap (page obs vs newest le |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -46,12 +46,9 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Measures running
+## Measured gates and open tuning carried
 
-- T5's gate's measures (round 3) (process 97578, since 2026-12-15T04:27:32.072Z; its log jobs/T5/r3/gate/c98243db3d48.log)
-  job:T5: 5 of 8 chunks done; FAILED: 5 of 8 chunks done when this start ended
-    discover:growth: 184 of 200 chunks done; oldest running census 184 (strongest:live:5, seeds 1000283 to 1000346) for 37 s
-      a chunk is stuck past 60 s (the fence over 184 finished chunks, Q3 11 s), and stopped past 10 min
+- T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Open asks: 22 to the harness, 0 a stage must close, 6 with no stage named, 2 to the owner
 
