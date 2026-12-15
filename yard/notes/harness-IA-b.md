@@ -10,13 +10,21 @@ Rows LN385 (the checks' side), LN386. Builder A: `yard/notes/harness-IA-a.md` in
   ```ts
   export type HoldsFor = "loop" | "fight-ends" | "way-on" | "run-ends" | "screen-loads" | "control" | "secret" | "maker" | "licence" | "pin";
   export type Holds =
-    | { readonly stage: true; readonly for: HoldsFor; readonly why: string }   // why: a few words
+    | { readonly stage: true; readonly for: HoldsFor; readonly why: string; readonly only?: readonly string[] }
     | { readonly stage: false; readonly why: string };
   ```
-  A holding check names which clause of LN385 it is (`for`), so nothing holds on a looser reason. The registry refuses
-  a check without `holds` (registry test: a check that states no holding fact is refused).
-- B exports from `checks/registry.ts`: `holdsStage(check: Check): boolean` (= `check.holds.stage`). A's
-  `cmd/check.ts` writes `holds: Record<CheckId, boolean>` into the verdict file beside `classes`, from `holdsStage`.
+  A holding check names which clause of LN385 it is (`for`), so nothing holds on a looser reason. `only`: the fault
+  codes whose failure holds, for a check that reads a holding thing beside others (`content.map-made` holds only on a
+  stop off every way to the last fight; `content.fire-census` only on a run that crashed or never ended). The registry
+  refuses a check without `holds` (registry test: a check that states no holding fact is refused).
+- B exports from `checks/registry.ts`: `holdsStage(check: Check, verdict: Verdict): boolean`, whether this verdict, a
+  failure, holds its stage (false for a pass). A's `cmd/check.ts` writes `holds: Record<CheckId, boolean>` into the
+  verdict file beside `classes`, one entry a verdict, from `holdsStage(check, v)`.
+- The test fixtures that write check files (B's): `test/toy.ts checkSource` gives a gate `holds: { stage: true, for:
+  "loop" }` and a band or advisory `{ stage: false }` unless the spec says (`CheckSpec.holds`). The dry run's registry
+  (`test/dryrun/registry.ts`) does the same, so today's scenarios read as before; `scriptedHarness(without, extra,
+  { carried })` takes the check ids that do not hold, and `ExtraCheck.holds?: boolean`. A: plant a gate that does not
+  hold through those, not by editing `source()`.
 - A's stand-in for a verdict file with no `holds` map (written before this unit): every gate holds, as today. Agreed.
 - Non-check blockers keep holding, as A wrote (gate job failed, refused check, UNREAD, open ask). The synthetic
   `records.unbuilt` gate (the client does not build with the trunk merged) holds: it is the build, a loop.
