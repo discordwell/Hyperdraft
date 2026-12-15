@@ -245,6 +245,25 @@ describe("stage end refuses", () => {
     expect((await end(s, "A3")).state).toBe("merged");
   });
 
+  // The slice runs beside the probes (LN381, 2026-12-14), both theme stages: it writes its style folder whole and amends
+  // any other document only for a finding it names, so the two never write one document at once.
+  it("the slice writes its style folder whole and amends the mechanic document only for a finding it names", async () => {
+    const s = fresh();
+    write(s.repo, "docs/yard/demo/mechanic/synthesis.md", "# The mechanic\n\nThe forge works one whole piece a visit.\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's mechanic document"]);
+    startStage(at(s, "T7"));
+    const packet = "docs/yard/demo/style/packet-print.md";
+    const doc = "docs/yard/demo/mechanic/synthesis.md";
+    write(s.lanes["graphics"]!, packet, "# The packet\n\nInk on cream.\n");
+    write(s.lanes["graphics"]!, doc, "# The mechanic\n\nThe forge raises while the ore lasts.\n");
+    expect(unit(s, "T7", "slice", [packet, doc]).ok).toBe(true);
+    const r = await end(s, "T7");
+    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["docs.amend-unsaid", doc]]]);
+    checkpoint({ ...at(s, "T7"), unit: "reasons", paths: [doc], amends: [[doc, "the slice's forge raises while the ore lasts, as the rules hold"]] });
+    expect((await end(s, "T7")).state).toBe("merged");
+  });
+
   it("a diff that adds a key or a token, and never repeats what it found", async () => {
     const s = fresh();
     startStage(at(s, "A3"));

@@ -17,7 +17,7 @@ export async function costedCensus(game: Game, ctx: Ctx, of: (card: string) => {
 
 const plant: Plant = {
   id: "balance.pick-carries-run",
-  rows: ["LN296"],
+  rows: ["LN296", "LN380"],
   what: "the first offered card, taken with nothing after it, wins every Hard run and its later fights cost a tenth of its first act's",
   async make(game, ctx) {
     const { rewardPool } = await import("../../../packages/discover/src/index.ts");

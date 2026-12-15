@@ -571,7 +571,11 @@ export async function readStop(i: StopInput): Promise<StopData> {
   const story = await storyHeadOf(manifest, run.game, n, budget - shots.used);
 
   const grade = n === 1 ? null : gradeOf(s);
-  const open = STAGES.flatMap((g) => s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`));
+  // A measured gate's open tuning (LN377): its bands are listed with where each was carried; its advisories carried too.
+  const open = STAGES.flatMap((g) => [
+    ...s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`),
+    ...(s.stages[g.id]!.measured?.carried ?? []).filter((c) => c.cls === "advisory").map((c) => `${g.id}: ${c.check}, open tuning carried to ${c.to ?? "this page"}`),
+  ]);
   const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
   const entries = readIntakeLog(i.dir);
   const readAs = readAsOf(entries, rows, registry, since, n);

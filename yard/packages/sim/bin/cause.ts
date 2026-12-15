@@ -18,6 +18,7 @@ import { contentHash } from "@yard/core";
 import { ChunkStuck, PLAYER_CAUSE_LIMITS, ProgressFile, describeSpec, loadGame, parseFlags, progressPath, readRunsCause, seedsOf } from "../src/index.ts";
 import type { PlayerCauseLimits, RunsHeadline } from "../src/index.ts";
 
+import { wholeRuns } from "./made-whole.ts";
 const argv = process.argv.slice(2);
 const own = new Map<string, string>();
 const rest: string[] = [];
@@ -27,7 +28,7 @@ for (let i = 0; i < argv.length; i++) {
     const v = argv[++i];
     if (v === undefined) throw new Error(`${f} needs a value`);
     own.set(f, v);
-  } else if (f === "--rows") own.set(f, "1");
+  } else if (f === "--rows" || f === "--full") own.set(f, "1");
   else rest.push(f);
 }
 const flags = parseFlags(rest);
@@ -73,7 +74,7 @@ if (flags.out !== null) {
   const out = resolve(flags.out);
   mkdirSync(dirname(out), { recursive: true });
   // The content it was read on, so a check sets aside a reading of a game that has changed since (lab-result.ts).
-  const stamped = { ...reading, contentHash: contentHash((await loadGame(flags.game)).content) };
+  const stamped = { ...reading, contentHash: contentHash((await loadGame(flags.game)).content), making: wholeRuns("sim:cause", own.has("--full")) };
   writeFileSync(out, `${JSON.stringify(own.has("--rows") ? { ...stamped, rows } : stamped, null, 1)}\n`);
   console.log(`JSON: ${out}`);
 }
