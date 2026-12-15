@@ -329,6 +329,37 @@ describe('A hand card costs what the server says', () => {
   });
 });
 
+// ---- The response window ------------------------------------------------------------
+
+describe('The response window', () => {
+  const glitch = card('g', 'Execution Glitch', 'p1', { types: ['FIN_ORDER'], power: null, toughness: null, text: 'Counter target Order.' });
+  const halt = card('t', 'Regulatory Halt', 'p1', { types: ['FIN_ORDER'], power: null, toughness: null });
+  const desk = card('k', 'Cheap Desk', 'p1');
+  const responding = gameState({
+    active_player: 'p2',
+    hand: [glitch, halt, desk],
+    finance_pending_response: { prompted_player_id: 'p1', top_card_id: 'top', top_card_name: 'Quant Signal', top_controller: 'p2' },
+    mode_state: { finance_hand: {
+      g: { cost: 2, reason: null }, t: { cost: 1, reason: 'Regulatory Halt counters a Strategy' }, k: { cost: 1, reason: 'Cheap Desk is not an Order' },
+    } },
+  } as Partial<GameState>);
+
+  it('asks "Respond?", offers an Order the server allows, and shows the reason on one it refuses', () => {
+    const respond = vi.fn();
+    render(<FinanceGameBoard {...props({ gameState: responding, myHand: [glitch, halt, desk], isMyTurn: false, onPlayResponse: respond })} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Respond?');
+    const panel = screen.getByTestId('finance-response');
+    expect(within(panel).getByText('Quant Signal')).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /Cheap Desk/ })).toBeNull();
+    const refused = within(panel).getByRole('button', { name: /Regulatory Halt/ });
+    expect(refused).toBeDisabled();
+    fireEvent.mouseEnter(refused.parentElement!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Regulatory Halt counters a Strategy');
+    fireEvent.click(within(panel).getByRole('button', { name: /Execution Glitch/ }));
+    expect(respond).toHaveBeenCalledWith('g', 'top');
+  });
+});
+
 // ---- Abilities -----------------------------------------------------------------
 
 describe('An ability control', () => {
