@@ -29,7 +29,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { deadLine, dropKey, endTurnKey, fightKeys, holdKey } from "../fight.tsx";
+import { Fight, deadLine, dropKey, endTurnKey, fightKeys, holdKey } from "../fight.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import { TAKE_OUT } from "../views.tsx";
 import client from "../index.tsx";
@@ -322,6 +322,23 @@ describe("a thing that runs into the cage", () => {
       if (g.kind === "click") expect(onPage(markup, g.at), `${l.key}: ${g.at}`).toBe(true);
     }
     expect(onPage(markup, `[data-control="${CONTROL.holdDoor}"]`)).toBe(true);
+  });
+
+  // Regression (screen.pending-choice, T7 r10, 2026-12-14): while a held door or a burst played out, the turn shown still
+  // offered HOLD DOOR, which the turn after no longer did, so it stood disabled with nothing on the screen saying why.
+  it("draws no end of the turn the player cannot take now, though the turn shown offers it", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.settleNow();
+    const box = boxAt(1440, 900);
+    const model = store.getSnapshot().model as Model;
+    const hold = holdKey(model.legal)!;
+    const page = (m: Model) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box, dress: DRESS })));
+    expect(onPage(page(model), `[data-control="${CONTROL.holdDoor}"]`)).toBe(true);
+    const later = page({ ...model, legal: model.legal.filter((l) => l.key !== hold) });
+    expect(onPage(later, `[data-control="${CONTROL.holdDoor}"]`)).toBe(false);
+    expect(onPage(later, `[data-control="${CONTROL.endTurn}"]`)).toBe(true);
   });
 
   it("wears the cage over its head where every end shuts it in, and its move where a burst would let it out", () => {

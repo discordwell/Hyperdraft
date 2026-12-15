@@ -30,6 +30,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
+import { statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
@@ -185,7 +186,10 @@ export const facts: FactsTable<Shape> = {
     if (e === null) return [];
     return [
       { figure: HERO, statuses: heldStatuses(e.statuses as unknown as Record<string, number>), intent: null },
-      ...e.enemies.map((x) => ({ figure: thingFigure(uidOf(x.uid)), statuses: heldStatuses(x.statuses as unknown as Record<string, number>), intent: intentChips(x, o.turn) })),
+      // A thing's statuses as its line draws them (cage.tsx `statusesShown`): Cornered as the times it got out, the
+      // cage's own count, not its hit's stacks. Regression (screen.truth, T7 r10, 2026-12-14): the facts gave the stacks
+      // (3 on a moth that got out once), and every frame with a Cornered thing failed.
+      ...e.enemies.map((x) => ({ figure: thingFigure(uidOf(x.uid)), statuses: heldStatuses(statusesShown(x.statuses as unknown as Record<string, number>, cageOf(o)?.things.find((t) => t.uid === uidOf(x.uid)) ?? null)), intent: intentChips(x, o.turn) })),
     ];
   },
   pending: (o) => fightOf(o)?.pending?.choice ?? null,

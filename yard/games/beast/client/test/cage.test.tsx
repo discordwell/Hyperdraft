@@ -32,6 +32,8 @@ import type { CageTurn, Shape } from "../shape.tsx";
 import { CONTROL, VALUE, WHERE, thingFigure } from "../shape.tsx";
 import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
+import { engine } from "../engine.tsx";
+import client from "../index.tsx";
 
 // ---- fights of the pack -------------------------------------------------------------------------------------------------
 
@@ -279,14 +281,22 @@ describe("the cage's parts on a fight", () => {
     expect(spooked?.["data-tip-line"]).toBe(m2!.marks.find((m) => m.id === "spooked")!.tip);
   });
 
+  // Regression (screen.truth, T7 r10, 2026-12-14): the Counting Man's count chip said its id ("grit") where the facts
+  // name it by its glyph ("counted"), and the facts gave Cornered's stacks where the chip shows the times out, so the
+  // facts and the line disagreed on every frame of his room and every frame after a burst. Held here to the facts.
   it("draw every status a thing holds under it, with the count its facts give (screen.truth on the line)", () => {
-    for (const s of all) {
-      const { markup, t } = parts(s.state);
+    // The Counting Man after his first blow: his count stands on him.
+    const counting = stepped(fight([["put_up_bars", 5], ["duck", 5]], 1, "boss"), { t: "endTurn", payload: "press" } as Action);
+    let counted = 0;
+    for (const s of [...all, { name: "the Counting Man counted", state: counting }]) {
+      const { markup } = parts(s.state);
       const chips = walk(markup).texts;
       const els = walk(markup).elements;
+      const figures = client.facts.figures!(engine.observe(s.state));
       for (const e of enemies(s.state)) {
         const f = thingFigure(e.uid);
-        const held = statusesShown(e.statuses as unknown as Record<string, number>, t.cage.things.find((x) => x.uid === e.uid) ?? null);
+        const held = figures.find((x) => x.figure === f)?.statuses ?? {};
+        if (held["counted"] !== undefined) counted++;
         for (const [id, n] of Object.entries(held)) {
           expect(els.some((a) => a["data-status-of"] === f && a["data-status"] === id), `${s.name}: ${id} ${n} of ${f} is not drawn`).toBe(true);
           const shown = chips.filter((x) => x.path.some((a) => a["data-status-of"] === f && a["data-status"] === id) && /\d/.test(x.text)).map((x) => Number(x.text.match(/\d+/)![0]));
@@ -294,6 +304,7 @@ describe("the cage's parts on a fight", () => {
         }
       }
     }
+    expect(counted, "a frame with the Counting Man's count").toBeGreaterThan(0);
   });
 
   it("draw Cornered under a thing that got out, with the times it got out, as the status the state holds", () => {

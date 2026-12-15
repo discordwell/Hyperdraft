@@ -71,6 +71,13 @@ export function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"
 /** The play disc's end of the turn: the press (`endTurn:press`), legal in every turn of a fight. */
 export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "press");
 
+/**
+ * The ends of the turn the page draws: those of the turn it shows that the player can take now. Regression
+ * (screen.pending-choice, T7 r10, 2026-12-14): while a held door or a burst played out, the turn shown still offered
+ * HOLD DOOR, which the turn after no longer did, so it stood disabled with nothing on the screen saying why.
+ */
+export const endsNow = (turn: Pick<CageTurn, "ends">, legal: readonly Legal<Shape>[]): CageTurn["ends"] => turn.ends.filter((e) => legal.some((l) => l.key === e.key));
+
 /** The held door's end of the turn (`endTurn:hold`): legal only while the cage is short and holding would not end the run. */
 export const holdKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "hold");
 
@@ -81,6 +88,17 @@ export const holdKey = (legal: readonly Legal<Shape>[]): ActionKey | null => end
 export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }): Says | null {
   if (h.cost === null || plays.length === 0 || enc.unused?.includes("energy") === true) return null;
   return { what: "costs", of: "energy", n: h.cost, on: plays.map((p) => p.key) };
+}
+
+/**
+ * What a hand card says its play does (page.ts `Says`): with no cost to say, the card leaves the hand, out face up or
+ * used up, on each of its plays, which the generated sweep holds to the step. Regression (page.says-true, T7 r10,
+ * 2026-12-14): this game spends no energy, so the cost mark said nothing, and every play's control drew no claim the page
+ * could be held to (74 plays across the scripted frames).
+ */
+export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }): Says | null {
+  if (plays.length === 0) return null;
+  return costSays(h, plays, enc) ?? { what: "leaves", of: `card:${h.uid}`, n: null, on: plays.map((p) => p.key) };
 }
 
 /**
@@ -1059,7 +1077,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const playable = choice === null ? h.playable : chosen !== null;
-            const says = choice === null ? costSays(h, plays, enc) : choiceSays(h.uid, chosen);
+            const says = choice === null ? playSays(h, plays, enc) : choiceSays(h.uid, chosen);
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
@@ -1159,11 +1177,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* The dress by the play disc, outside it (LN27; dress.tsx `byEndTurn`): over the disc's own column, which
                 is the ends' right half while the held door stands beside it (cage.tsx `Ends`). */}
             {dress?.byEndTurn !== undefined && (
-              <div data-region="by-end-turn" style={{ ...at(shownTurn.ends.some((x) => x.payload === "hold") ? { ...l.beside, x: l.beside.x + Math.round(l.beside.w * 0.48), w: Math.round(l.beside.w * 0.52) } : l.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
+              <div data-region="by-end-turn" style={{ ...at(endsNow(shownTurn, m.legal).some((x) => x.payload === "hold") ? { ...l.beside, x: l.beside.x + Math.round(l.beside.w * 0.48), w: Math.round(l.beside.w * 0.52) } : l.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
                 {dress.byEndTurn}
               </div>
             )}
-            <Ends ends={shownTurn.ends} box={l.ends} send={send} disabled={false} />
+            <Ends ends={endsNow(shownTurn, m.legal)} box={l.ends} send={send} disabled={false} />
           </>
         )
       )}

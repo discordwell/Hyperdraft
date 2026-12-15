@@ -286,7 +286,12 @@ export function thingPick(cage: CageView, card: string | null, uid: number): "ru
   return by !== null && cage.picks[by] === uid ? by : null;
 }
 
-/** The game's own statuses a thing carries, by their ids, as its chips draw them: Cornered by the cage's own count, apart. */
+/**
+ * The game's own statuses a thing carries, by their ids, as its chips draw them: Cornered by the cage's own count, apart.
+ * A chip says its status by its glyph (`data-status`, the shell's StatusChip's way), as facts.tsx names it. Regression
+ * (screen.truth, T7 r10, 2026-12-14): the Counting Man's chip said "grit", his count's id, where the facts said
+ * "counted", so every frame of his room read his count held and not drawn.
+ */
 const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
 
 /**
@@ -381,7 +386,7 @@ export function ThingLine(props: ThingLineProps) {
           <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={15} n={null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
         ))}
         {statuses.map(([id, n]) => (
-          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={15} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": id }} tip={statusWords(id, n)} />
+          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={15} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
         ))}
         {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={{ title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." }} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}

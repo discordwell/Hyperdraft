@@ -58,6 +58,10 @@ describe("the claims on this client's scripted frames", () => {
     const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game);
     expect(all.says).toEqual([]);
     expect(all.claims.read).toBeGreaterThan(none.claims.read);
+    // Regression (page.says-true, T7 r10, 2026-12-14): a hand card's play drew no claim, the game spending no energy for
+    // a cost mark to say, so 74 plays changed what the facts give with nothing on the page held to it. Each card says
+    // it leaves the hand (fight.tsx `playSays`).
+    expect(all.unclaimed.map((u) => `${u.frame}: ${u.name}`)).toEqual([]);
   });
 
   it("find a wrong claim a frame's own placing draws, on that frame", () => {
