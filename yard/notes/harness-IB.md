@@ -207,3 +207,34 @@ Run on the box from this branch with the lane's games/delve and sim turn-search.
   98 s at the base (66d8d122d): the sampler is no slower. The brief tests pass (8 files, 91 tests). The intake tests
   pass but stop/test/story.test.ts's "read from the head's tree where the checkout does not hold the art run" (it reads
   the art run, which the box has as LFS pointers).
+
+## Report
+
+The owner's ask, kept to: a gate's measures give a reading at any point and end on a budget, and what was played is
+kept where the code it ran on is unchanged.
+
+Built (branch yard-ib):
+- `packages/discover/src/breadth.ts`: `sampleArms` plays whole-run measures breadth first. The arms that decide a
+  fault get a first pass of `measure.first-pass` runs (10), then each arm whose interval straddles its line is widened
+  to twice its runs a pass, up to the full sample (`census.runs`, 200); references widen with the arms read against them;
+  the arms only listed (the expert's cards, a card's parts, the offer rules) come after. The result is written whole
+  after every pass and every two minutes inside one. `MeasureBudget` ends it on `measure.budget` thread-hours, kept per
+  measure in `budget.json` beside its cache; after the budget only cached chunks are read. `settleEst`: an arm's spread
+  is read as at least what ten runs of the measure's own spread say, so a sample in which a card changed no run does not
+  settle it.
+- One shape with HZ's: `StampedArm.sample` (runs, full, reading with its interval, settled), `CensusMeasured.budget` and
+  `GrowthMeasured.budget` (`BudgetRead`: spent, before, passes this start, ended, open arms).
+- The judgement (`census-read.ts judgeCensus`, `growth.ts judgeGrowth`): a card is a dud only when its pay, every route
+  deck that holds it and its grown deck are below the line; `unread` only once its pay is below; any other card is
+  `open`, listed in `CensusJudged.open`, faulted nowhere. Growth fails only when every drafter is settled at or below
+  taking none; `GrowthJudged.open` lists the rest.
+- The bins (`bin/census.ts`, `bin/growth.ts`, `bin/budgeted.ts`): budget from the limits by default, `--budget H`,
+  `--no-budget`, `--first N`, `--estimate`; files written whole (moved into place).
+- The chunk key: the code the worker loads, read without types or comments (`code-stamp.ts`), the job, and the content
+  its arm plays (`arm-standing.ts armContent`). The players' stamp reads `packages/sim/policy` (a defect).
+- LIMITS `measure.budget` [4, 1, 1] thread-hours (census, growth, cause) and `measure.first-pass` 10 runs.
+
+Not built: the player's cause on a budget (for the session, item 5); carrying chunks across a change to code a run
+executes by playing a sample again (the 128 of 128 say it would have kept delve's cache, but it proves only the runs it
+replays); a correction of the interval for looking again after every pass (each arm is judged at 95% up to six times);
+the job's estimate, the checks' lines and the runner's pin (IA's folders: for the session, items 1 to 4).
