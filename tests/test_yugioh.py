@@ -602,7 +602,7 @@ def test_position_blocks_attack():
 
     can, reason = combat.can_attack(card.id)
     assert not can
-    assert "ATK position" in reason
+    assert reason == "Defender is not in Attack Position."
     print("  PASS: test_position_blocks_attack")
 
 

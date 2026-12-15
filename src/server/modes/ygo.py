@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
-from src.engine import ZoneType
 from src.server.models import GameLogEntry
 
 from .base import ModeAdapter, log_entry, zone_entry
@@ -104,20 +103,19 @@ class YugiohModeAdapter(ModeAdapter):
         session: "GameSession",
         request: "PlayerActionRequest",
     ) -> tuple[bool, str]:
-        """Handle a Yu-Gi-Oh!-specific player action."""
+        """Hand a Yu-Gi-Oh! move to the engine, which checks it and answers with its reason.
+
+        Only a request type this game does not map is refused here, before the engine."""
         active_player = session.game.get_active_player()
         if request.player_id != active_player:
             return False, "Not your turn"
-
-        # Pre-validate common failure cases so we can return clear errors
-        error = self._validate_action(session, request)
-        if error:
-            return False, error
+        if request.action_type in ("YGO_CHAIN_RESPONSE", "YGO_CHAIN_PASS"):
+            return False, "There is nothing to respond to."
 
         target_id = request.targets[0][0] if request.targets and request.targets[0] else None
 
         # Build YGO action dict matching yugioh_turn.py expectations
-        action_dict: dict = {"action_type": request.action_type}
+        action_dict: dict
 
         if request.action_type == "YGO_NORMAL_SUMMON":
             action_dict = {"action_type": "normal_summon", "card_id": request.card_id}
@@ -153,6 +151,8 @@ class YugiohModeAdapter(ModeAdapter):
             action_dict = {"action_type": "end_phase"}
         elif request.action_type == "YGO_SPECIAL_SUMMON":
             action_dict = {"action_type": "special_summon", "card_id": request.card_id}
+        else:
+            return False, "That move is not part of this game."
 
         log = self._move_log(session, request, action_dict)
         return await self.submit_human_action(session, request, action_dict, log)
@@ -205,81 +205,6 @@ class YugiohModeAdapter(ModeAdapter):
             return [_line(session, f"{attacker_name} attacks {target_name}!", "attack", pid,
                           card_ids=[attacker_id, target_id])]
         return []
-
-    def _validate_action(self, session: "GameSession", request: "PlayerActionRequest") -> Optional[str]:
-        """Pre-validate a YGO action. Returns error string or None if valid."""
-        turn_mgr = session.game.turn_manager
-        if not hasattr(turn_mgr, "ygo_turn_state"):
-            return None
-
-        yts = turn_mgr.ygo_turn_state
-
-        # Common card ownership/zone check for card-based actions
-        if request.card_id and request.action_type not in ("YGO_END_TURN", "YGO_END_PHASE"):
-            obj = session.game.state.objects.get(request.card_id)
-            if not obj:
-                return "Card not found."
-            if request.action_type in ("YGO_NORMAL_SUMMON", "YGO_SET_MONSTER", "YGO_ACTIVATE", "YGO_SET_SPELL_TRAP"):
-                if obj.zone != ZoneType.HAND or obj.controller != request.player_id:
-                    return "That card is not in your hand."
-
-        if request.action_type in ("YGO_NORMAL_SUMMON", "YGO_SET_MONSTER"):
-            if yts.normal_summon_used:
-                return "You already used your Normal Summon this turn."
-            if request.card_id:
-                obj = session.game.state.objects.get(request.card_id)
-                if obj and obj.card_def:
-                    level = getattr(obj.card_def, "level", 0) or 0
-                    tributes_needed = 0
-                    if level >= 5:
-                        tributes_needed = 1
-                    if level >= 7:
-                        tributes_needed = 2
-                    if tributes_needed > 0:
-                        return (
-                            f"Level {level} monsters require {tributes_needed} tribute(s). "
-                            "Tribute Summon not yet supported in UI."
-                        )
-            slot = turn_mgr._find_empty_monster_slot(request.player_id)
-            if slot is None:
-                return "Monster Zone is full."
-
-        elif request.action_type == "YGO_SET_SPELL_TRAP":
-            slot = turn_mgr._find_empty_spell_trap_slot(request.player_id)
-            if slot is None:
-                return "Spell/Trap Zone is full."
-
-        elif request.action_type == "YGO_FLIP_SUMMON":
-            if request.card_id:
-                obj = session.game.state.objects.get(request.card_id)
-                if obj:
-                    if getattr(obj.state, "ygo_position", None) != "face_down_def":
-                        return "That monster is not face-down in Defense Position."
-                    if getattr(obj.state, "turns_set", 0) < 1:
-                        return "Cannot Flip Summon a monster the same turn it was Set."
-
-        elif request.action_type == "YGO_CHANGE_POSITION":
-            if request.card_id:
-                obj = session.game.state.objects.get(request.card_id)
-                if obj and yts.position_changes.get(request.card_id):
-                    return "That monster already changed position this turn."
-
-        elif request.action_type in ("YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK"):
-            attacker_id = request.source_id or request.card_id
-            if attacker_id:
-                obj = session.game.state.objects.get(attacker_id)
-                if not obj:
-                    return "Attacker not found."
-                if obj.controller != request.player_id:
-                    return "That monster is not yours."
-                if obj.zone != ZoneType.MONSTER_ZONE:
-                    return "That card is not on the field."
-                if getattr(obj.state, "ygo_position", None) != "face_up_atk":
-                    return "Only face-up ATK position monsters can attack."
-                if yts.attacks_declared.get(attacker_id, 0) >= 1:
-                    return "That monster already attacked this turn."
-
-        return None
 
     def add_log(
         self,

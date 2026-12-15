@@ -47,18 +47,18 @@ class YugiohCombatManager:
         """Check if a monster can declare an attack."""
         monster = self.state.objects.get(monster_id)
         if not monster:
-            return False, "Monster not found"
+            return False, "That card is not in this game."
         if monster.zone != ZoneType.MONSTER_ZONE:
-            return False, "Not on the field"
+            return False, f"{monster.name} is not on the field."
         if monster.state.ygo_position != 'face_up_atk':
-            return False, "Not in ATK position"
+            return False, f"{monster.name} is not in Attack Position."
 
         # Check if already attacked this turn
         turn_mgr = self.turn_manager
         if turn_mgr and hasattr(turn_mgr, 'ygo_turn_state'):
             attacks = turn_mgr.ygo_turn_state.attacks_declared.get(monster_id, 0)
             if attacks >= 1:
-                return False, "Already attacked this turn"
+                return False, f"{monster.name} already attacked this turn."
 
         return True, ""
 
@@ -69,7 +69,7 @@ class YugiohCombatManager:
         Returns every event the pipeline processed, or ``[]`` when the declaration
         is refused (nothing changes then).
         """
-        if not self._declaration_is_legal(attacker_pid, attacker_id, target_id, opponent_id):
+        if self.declaration_refusal(attacker_pid, attacker_id, target_id, opponent_id):
             return []
         self._track_attack(attacker_id)
         events = self._battle(attacker_pid, attacker_id, target_id, opponent_id)
@@ -139,18 +139,26 @@ class YugiohCombatManager:
 
         return events
 
-    def _declaration_is_legal(self, attacker_pid: str, attacker_id: str,
-                              target_id: Optional[str], opponent_id: str) -> bool:
-        """The attacker can attack and is ``attacker_pid``'s monster on the field; the target is a
+    def declaration_refusal(self, attacker_pid: str, attacker_id: str,
+                            target_id: Optional[str], opponent_id: str) -> Optional[str]:
+        """Why the attack may not be declared, in words a person reads, or ``None`` when it may:
+        the attacker can attack and is ``attacker_pid``'s monster on the field; the target is a
         monster on ``opponent_id``'s field, or ``None`` while that player controls no monster."""
-        attacker = self.state.objects.get(attacker_id)
-        if attacker is None or attacker.controller != attacker_pid:
-            return False
-        if not self.can_attack(attacker_id)[0] or not self._on_field(attacker_id, attacker_pid):
-            return False
+        attacker = self.state.objects.get(attacker_id) if attacker_id else None
+        if attacker is None:
+            return "That card is not in this game."
+        if attacker.controller != attacker_pid or not self._on_field(attacker_id, attacker_pid):
+            return "Attack with a monster you control."
+        can, reason = self.can_attack(attacker_id)
+        if not can:
+            return reason
         if target_id is None:
-            return not self._get_opponent_monsters(opponent_id)
-        return self._on_field(target_id, opponent_id)
+            if self._get_opponent_monsters(opponent_id):
+                return "Attack directly only when they have no monsters."
+            return None
+        if not self._on_field(target_id, opponent_id):
+            return "Attack a monster your opponent controls."
+        return None
 
     def _on_field(self, card_id: str, player_id: str) -> bool:
         """``card_id`` is a monster ``player_id`` controls in their Monster Zone."""

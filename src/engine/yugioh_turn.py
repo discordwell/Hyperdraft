@@ -70,6 +70,13 @@ class YugiohTurnManager(TurnManager):
         self.ai_players: set[str] = set()
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
         self.action_log_callback = None  # fn(text, event_type, player_id) — set by session for AI logging
+        # The answer to a person's last move, ``(ok, reason)``, stored before the person is asked
+        # again (the server's answer contract, ``modes/base.py`` ``submit_human_action``). A bot
+        # seat's moves store nothing.
+        self.human_action_result: Optional[tuple[bool, str]] = None
+        # Why the last move ``_execute_action`` (or a battle declaration) refused, in words a
+        # person reads; ``None`` after a move it took.
+        self.last_refusal: Optional[str] = None
 
     def set_ai_handler(self, handler):
         """Set the AI handler for YGO turns."""
@@ -278,24 +285,43 @@ class YugiohTurnManager(TurnManager):
             if self._check_game_over():
                 break
 
+            person = False
             if is_ai and self.ygo_ai_handler:
                 action = self.ygo_ai_handler.get_main_phase_action(
                     player_id, self.state, self.ygo_turn_state
                 )
             elif self.human_action_handler:
                 action = await self.human_action_handler(player_id, self.state)
+                person = True
             else:
                 action = {'action_type': 'end_phase'}
 
             if not action or action.get('action_type') in ('end_phase', 'end_turn'):
                 if action and action.get('action_type') == 'end_turn':
                     self._end_turn_requested = True
+                if person:
+                    self.human_action_result = (True, "")
                 break
 
             result = self._execute_action(player_id, action)
             events.extend(result)
+            if person:
+                self._answer(result)
 
         return events
+
+    def _answer(self, events: list[Event]) -> None:
+        """Store the answer to a person's move: taken when it produced events, else refused
+        with ``last_refusal``."""
+        if events:
+            self.human_action_result = (True, "")
+        else:
+            self.human_action_result = (False, self.last_refusal or "The game did not take the move")
+
+    def _refuse(self, reason: str) -> list[Event]:
+        """Refuse the move being made: record ``reason`` and return no events."""
+        self.last_refusal = reason
+        return []
 
     async def _run_battle_phase(self, player_id: str) -> list[Event]:
         """Run the Battle Phase with sub-steps."""
@@ -313,21 +339,26 @@ class YugiohTurnManager(TurnManager):
 
             self.ygo_turn_state.phase = YGOPhase.BATTLE_STEP
 
+            person = False
             if is_bot:
                 action = self.ygo_ai_handler.get_battle_action(
                     player_id, self.state, self.ygo_turn_state
                 )
             elif self.human_action_handler:
                 action = await self.human_action_handler(player_id, self.state)
+                person = True
             else:
                 action = {'action_type': 'end_phase'}
 
             if not action or action.get('action_type') in ('end_phase', 'end_turn'):
                 if action and action.get('action_type') == 'end_turn':
                     self._end_turn_requested = True
+                if person:
+                    self.human_action_result = (True, "")
                 break
 
             attack_events: list[Event] = []
+            self.last_refusal = None
             if action.get('action_type') == 'declare_attack':
                 attack_events = self._resolve_attack(
                     player_id,
@@ -336,25 +367,32 @@ class YugiohTurnManager(TurnManager):
                     opponent_id
                 )
                 events.extend(attack_events)
+                if not attack_events:
+                    self.last_refusal = self.combat_manager.declaration_refusal(
+                        player_id, action.get('attacker_id'), action.get('target_id'), opponent_id)
+            else:
+                self.last_refusal = "You can only attack in the Battle Phase."
+            if person:
+                self._answer(attack_events)
 
-                # Log AI attacks
-                if attack_events and self.action_log_callback and player_id in self.ai_players:
-                    attacker_obj = self.state.objects.get(action.get('attacker_id'))
-                    attacker_name = attacker_obj.name if attacker_obj else "a monster"
-                    target_id = action.get('target_id')
-                    if target_id is None:
-                        self.action_log_callback(f"{attacker_name} attacks directly!", "attack", player_id)
-                    else:
-                        target_obj = self.state.objects.get(target_id)
-                        target_name = target_obj.name if target_obj else "a monster"
-                        self.action_log_callback(f"{attacker_name} attacks {target_name}!", "attack", player_id)
-                    # Log battle damage
-                    for evt in attack_events:
-                        if evt.type == EventType.YGO_BATTLE_DAMAGE:
-                            amount = evt.payload.get('amount', 0)
-                            dmg_player = evt.payload.get('player')
-                            if amount > 0:
-                                self.action_log_callback(f"{amount} battle damage!", "damage", dmg_player)
+            # Log AI attacks
+            if attack_events and self.action_log_callback and player_id in self.ai_players:
+                attacker_obj = self.state.objects.get(action.get('attacker_id'))
+                attacker_name = attacker_obj.name if attacker_obj else "a monster"
+                target_id = action.get('target_id')
+                if target_id is None:
+                    self.action_log_callback(f"{attacker_name} attacks directly!", "attack", player_id)
+                else:
+                    target_obj = self.state.objects.get(target_id)
+                    target_name = target_obj.name if target_obj else "a monster"
+                    self.action_log_callback(f"{attacker_name} attacks {target_name}!", "attack", player_id)
+                # Log battle damage
+                for evt in attack_events:
+                    if evt.type == EventType.YGO_BATTLE_DAMAGE:
+                        amount = evt.payload.get('amount', 0)
+                        dmg_player = evt.payload.get('player')
+                        if amount > 0:
+                            self.action_log_callback(f"{amount} battle damage!", "damage", dmg_player)
 
             if is_bot and not attack_events:
                 # The engine refused the bot's move. The bot is a function of the
@@ -391,7 +429,7 @@ class YugiohTurnManager(TurnManager):
         Each ``_do_*`` method returns its events; one it already sent through the
         pipeline (a tribute) comes back processed (RESOLVED or PREVENTED) and is
         kept as it is, and every new one is emitted here, so none is emitted twice."""
-        raw = []
+        self.last_refusal = None
         action_type = action.get('action_type')
 
         if action_type == 'normal_summon':
@@ -410,6 +448,8 @@ class YugiohTurnManager(TurnManager):
             raw = self._do_set_spell_trap(player_id, action)
         elif action_type == 'activate_monster_effect':
             raw = self._do_activate_monster_effect(player_id, action)
+        else:
+            raw = self._refuse("That move is not part of this game.")
 
         events: list[Event] = []
         for event in raw:
@@ -464,17 +504,14 @@ class YugiohTurnManager(TurnManager):
         events = []
         card_id = action.get('card_id')
 
-        if self.ygo_turn_state.normal_summon_used:
-            return events  # Already used normal summon
-
         obj = self.state.objects.get(card_id)
-        if not obj or obj.zone != ZoneType.HAND or obj.controller != player_id:
-            return events
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        refusal = self._summon_refusal(player_id, obj)
+        if refusal:
+            return self._refuse(refusal)
 
         card_def = obj.card_def
-        if not card_def:
-            return events
-
         level = getattr(card_def, 'level', 0) or 0
 
         # Check tributes needed
@@ -487,14 +524,14 @@ class YugiohTurnManager(TurnManager):
         # Perform tributes
         tribute_ids = action.get('tribute_ids', [])
         if len(tribute_ids) < tributes_needed:
-            return events  # Not enough tributes
+            return self._refuse(self._tributes_wanted(obj, tributes_needed))
 
         events.extend(self._tribute(player_id, tribute_ids))
 
         # Move from hand to monster zone
         slot = self._find_empty_monster_slot(player_id)
         if slot is None:
-            return events  # No space
+            return events or self._refuse("Your Monster Zone is full.")
 
         self._move_to_monster_zone(card_id, player_id, slot)
         obj.state.ygo_position = 'face_up_atk'
@@ -533,6 +570,20 @@ class YugiohTurnManager(TurnManager):
             for tid in tribute_ids
         ])
 
+    def _summon_refusal(self, player_id: str, obj) -> Optional[str]:
+        """Why ``player_id`` may not Normal Summon or Set ``obj`` now, before any tribute."""
+        if self.ygo_turn_state.normal_summon_used:
+            return "You already Normal Summoned this turn."
+        if obj.zone != ZoneType.HAND or obj.controller != player_id:
+            return "That card is not in your hand."
+        if not obj.card_def or CardType.YGO_MONSTER not in obj.characteristics.types:
+            return "Only a monster can be summoned."
+        return None
+
+    @staticmethod
+    def _tributes_wanted(obj, count: int) -> str:
+        return f"Tribute {count} monster{'s' if count > 1 else ''} to summon {obj.name}."
+
     def _zone_key_of(self, card_id: str) -> Optional[str]:
         for key, zone in self.state.zones.items():
             if card_id in zone.objects:
@@ -546,17 +597,14 @@ class YugiohTurnManager(TurnManager):
         events = []
         card_id = action.get('card_id')
 
-        if self.ygo_turn_state.normal_summon_used:
-            return events
-
         obj = self.state.objects.get(card_id)
-        if not obj or obj.zone != ZoneType.HAND or obj.controller != player_id:
-            return events
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        refusal = self._summon_refusal(player_id, obj)
+        if refusal:
+            return self._refuse(refusal)
 
         card_def = obj.card_def
-        if not card_def:
-            return events
-
         level = getattr(card_def, 'level', 0) or 0
 
         # Tribute for level 5+
@@ -568,13 +616,13 @@ class YugiohTurnManager(TurnManager):
 
         tribute_ids = action.get('tribute_ids', [])
         if len(tribute_ids) < tributes_needed:
-            return events
+            return self._refuse(self._tributes_wanted(obj, tributes_needed))
 
         events.extend(self._tribute(player_id, tribute_ids))
 
         slot = self._find_empty_monster_slot(player_id)
         if slot is None:
-            return events
+            return events or self._refuse("Your Monster Zone is full.")
 
         self._move_to_monster_zone(card_id, player_id, slot)
         obj.state.ygo_position = 'face_down_def'
@@ -606,15 +654,16 @@ class YugiohTurnManager(TurnManager):
         card_id = action.get('card_id')
 
         obj = self.state.objects.get(card_id)
-        if not obj or obj.controller != player_id:
-            return events
-
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        if not self._in_own_monster_zone(player_id, obj):
+            return self._refuse("That monster is not on your field.")
         if obj.state.ygo_position != 'face_down_def':
-            return events
+            return self._refuse("Only a face-down monster can be Flip Summoned.")
 
         # Cannot flip summon the turn it was set
         if obj.state.turns_set < 1:
-            return events
+            return self._refuse("A monster Set this turn can't flip yet.")
 
         obj.state.ygo_position = 'face_up_atk'
         obj.state.face_down = False
@@ -655,19 +704,17 @@ class YugiohTurnManager(TurnManager):
         card_id = action.get('card_id')
 
         obj = self.state.objects.get(card_id)
-        if not obj or obj.controller != player_id:
-            return events
-
-        if self.ygo_turn_state.position_changes.get(card_id):
-            return events  # Already changed this turn
-
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        if not self._in_own_monster_zone(player_id, obj):
+            return self._refuse("That monster is not on your field.")
         old_position = obj.state.ygo_position
-        if old_position == 'face_up_atk':
-            obj.state.ygo_position = 'face_up_def'
-        elif old_position == 'face_up_def':
-            obj.state.ygo_position = 'face_up_atk'
-        else:
-            return events  # Can't manually change face-down
+        if old_position not in ('face_up_atk', 'face_up_def'):
+            return self._refuse("Flip Summon a face-down monster instead.")
+        if self.ygo_turn_state.position_changes.get(card_id):
+            return self._refuse("That monster already changed position this turn.")
+
+        obj.state.ygo_position = 'face_up_def' if old_position == 'face_up_atk' else 'face_up_atk'
 
         self.ygo_turn_state.position_changes[card_id] = True
 
@@ -693,17 +740,19 @@ class YugiohTurnManager(TurnManager):
         targets = action.get('targets') or []
 
         obj = self.state.objects.get(card_id)
-        if not obj or obj.controller != player_id:
-            return events
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        if obj.controller != player_id:
+            return self._refuse("Activate a Spell from your hand or your field.")
 
         card_def = obj.card_def
-        if not card_def:
-            return events
+        if not card_def or CardType.YGO_SPELL not in obj.characteristics.types:
+            return self._refuse("That card can't be activated.")
 
         spell_type = getattr(card_def, 'ygo_spell_type', None)
         if spell_type in ('Continuous', 'Equip') and obj.zone == ZoneType.HAND:
             if self._find_empty_spell_trap_slot(player_id) is None:
-                return events
+                return self._refuse("Your Spell & Trap Zone is full.")
 
         # Resolve spell effect
         if card_def.resolve:
@@ -751,16 +800,16 @@ class YugiohTurnManager(TurnManager):
         targets = action.get('targets') or []
 
         obj = self.state.objects.get(card_id)
-        if not obj or obj.controller != player_id:
-            return events
-        if obj.zone != ZoneType.SPELL_TRAP_ZONE:
-            return events
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        if obj.controller != player_id or obj.zone != ZoneType.SPELL_TRAP_ZONE:
+            return self._refuse("Activate a Trap you have set.")
         if obj.state.face_down and getattr(obj.state, 'turns_set', 0) < 1:
-            return events
+            return self._refuse("A Trap set this turn activates from your next turn.")
 
         card_def = obj.card_def
         if not card_def or CardType.YGO_TRAP not in obj.characteristics.types:
-            return events
+            return self._refuse("That card can't be activated.")
 
         obj.state.face_down = False
         if card_def.resolve:
@@ -798,12 +847,16 @@ class YugiohTurnManager(TurnManager):
         card_id = action.get('card_id')
 
         obj = self.state.objects.get(card_id)
-        if not obj or obj.zone != ZoneType.HAND or obj.controller != player_id:
-            return events
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        if obj.zone != ZoneType.HAND or obj.controller != player_id:
+            return self._refuse("That card is not in your hand.")
+        if not ({CardType.YGO_SPELL, CardType.YGO_TRAP} & set(obj.characteristics.types)):
+            return self._refuse("Only a Spell or Trap is Set there.")
 
         slot = self._find_empty_spell_trap_slot(player_id)
         if slot is None:
-            return events
+            return self._refuse("Your Spell & Trap Zone is full.")
 
         self._move_to_spell_trap_zone(card_id, player_id, slot)
         obj.state.face_down = True
@@ -844,20 +897,15 @@ class YugiohTurnManager(TurnManager):
         effect_index = action.get('effect_index', 0)
 
         obj = self.state.objects.get(card_id)
-        if not obj or obj.zone != ZoneType.MONSTER_ZONE:
-            return events
-        # Must be face-up to activate an ignition effect.
-        if getattr(obj.state, 'face_down', False):
-            return events
-        # Only the controller may activate an ignition effect (Quick Effects
-        # may relax this — for now we honor controller, matching the existing
-        # action surface).
-        if obj.controller != player_id:
-            return events
+        if not obj:
+            return self._refuse("That card is not in this game.")
+        # Only a face-up monster its controller controls activates its effect.
+        if not self._in_own_monster_zone(player_id, obj) or getattr(obj.state, 'face_down', False):
+            return self._refuse(f"{obj.name} is not a face-up monster you control.")
         # Once-per-turn gate.
         last_used = getattr(obj.state, 'ignition_used_turn', None)
         if last_used == self.ygo_turn_state.turn_number:
-            return events
+            return self._refuse(f"{obj.name}'s effect was used this turn.")
 
         events.append(Event(
             type=EventType.YGO_ACTIVATE_MONSTER_EFFECT,
@@ -887,6 +935,12 @@ class YugiohTurnManager(TurnManager):
         return self.combat_manager.resolve_attack(attacker_pid, attacker_id, target_id, opponent_id)
 
     # === Zone Helpers ===
+
+    def _in_own_monster_zone(self, player_id: str, obj) -> bool:
+        """``obj`` is a monster in ``player_id``'s Monster Zone under their control."""
+        zone = self.state.zones.get(f"monster_zone_{player_id}")
+        return bool(zone and obj.id in zone.objects and obj.zone == ZoneType.MONSTER_ZONE
+                    and obj.controller == player_id)
 
     def _find_empty_monster_slot(self, player_id: str) -> Optional[int]:
         """Find an empty monster zone slot (0-4)."""
