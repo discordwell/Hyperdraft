@@ -66,7 +66,7 @@ from src.cards.interceptor_helpers import (
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
     normalize_target,
     # Card helpers shared by the real sets
-    counter_unless_paid, discard_a_card, exile_until_this_leaves, make_ward, may_discard_then, optional_cost_on_cast,
+    counter_unless_paid, discard_a_card, exile_until_this_leaves, make_ward, may_discard_then,
 )
 
 # Phase 5b cast-time target requirements
@@ -2761,13 +2761,13 @@ def ty_lee_chi_blocker_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def the_unagi_of_kyoshi_island_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ward—Waterbend {4}: the targeting opponent pays {4} in mana or the
-    spell or ability is countered (make_ward; paying with tapped artifacts and
-    creatures is waterbend's, which src/engine/bending.py does not offer).
+    """Ward—Waterbend {4}: the targeting opponent pays {4}, and may tap their
+    artifacts and creatures to help, each paying {1}, or the spell or ability
+    is countered (make_ward's waterbend cost).
 
     Plus: whenever an opponent draws their second card each turn, draw two.
     """
-    ward_ic = make_ward(obj, mana_cost="{4}")
+    ward_ic = make_ward(obj, custom_cost="Waterbend {4}")
 
     def opp_second_draw_filter(event: Event, st: GameState) -> bool:
         # The card counts the opponent's draws itself: it read a turn_data key
@@ -7136,8 +7136,6 @@ FIREBENDING_LESSON = make_instant(
     colors={Color.RED},
     text="Kicker {4} (You may pay an additional {4} as you cast this spell.)\nFirebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.",
     subtypes={"Lesson"},
-    setup_interceptors=lambda obj, state: [optional_cost_on_cast(
-        obj, "{4}", "Firebending Lesson: pay kicker {4} to deal 5 damage instead of 2?", "kicked")],
     resolve=_tla_damage_resolve("Firebending Lesson", lambda spell: 5 if getattr(spell.state, 'kicked', False) else 2,
                                 creatures_only=True),
     target_requirements=[target_creature()],

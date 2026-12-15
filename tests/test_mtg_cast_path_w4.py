@@ -243,9 +243,6 @@ def test_insatiable_avarice_search_mode_needs_no_target_and_searches_the_library
     assert library[1].zone == ZoneType.LIBRARY
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "src/engine/library_search.py (_execute_library_search) puts the card on top and then shuffles the "
-    "library, so the card is lost; it should shuffle first. No wave-4 unit owns the file (reported)."))
 def test_insatiable_avarice_search_mode_puts_the_card_searched_on_top():
     from src.engine import Event, EventType
     t, avarice, library = _avarice_table(4)

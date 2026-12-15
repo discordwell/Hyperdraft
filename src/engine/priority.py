@@ -137,6 +137,66 @@ def _mode_requirements(mode) -> list:
     return [] if req is None else list(req) if isinstance(req, list) else [req]
 
 
+# An optional cost a spell's text offers as it is cast (CR 601.2b): kicker,
+# and "As an additional cost to cast this spell, you may <cost>." with the two
+# costs the served cards print.
+_KICKER_RE = re.compile(r'^Kicker\s+((?:\{[^}]+\})+)', re.IGNORECASE | re.MULTILINE)
+_MAY_ADDITIONAL_COST_RE = re.compile(
+    r'^As an additional cost to cast this spell, you may (collect evidence|blight) (\d+)\.',
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+@dataclass(frozen=True)
+class OptionalCost:
+    """An optional cost of a spell: "kicker" with its mana, or "collect_evidence"
+    and "blight" with their N. It is cast as its own action (``ability_id``),
+    and every cast of the spell sets ``mark`` on it, True when this cost was
+    paid, for its resolve to read."""
+    kind: str
+    mana: ManaCost = field(default_factory=ManaCost)
+    amount: int = 0
+
+    @property
+    def ability_id(self) -> str:
+        return "hand:kicker" if self.kind == "kicker" else "hand:additional"
+
+    @property
+    def words(self) -> str:
+        if self.kind == "kicker":
+            return f"kicker {self.mana.to_string()}"
+        return f"{self.kind.replace('_', ' ')} {self.amount}"
+
+    @property
+    def mark(self) -> str:
+        return {"kicker": "kicked", "collect_evidence": "evidence_collected", "blight": "blighted"}[self.kind]
+
+    @property
+    def step(self) -> CostStep:
+        """What pays a picked cost, for the chooser (``_ask_chosen_cost``)."""
+        if self.kind == "blight":
+            return CostStep(kind="blight", amount=self.amount, allowed_types={CardType.CREATURE})
+        return CostStep(kind=self.kind, amount=self.amount)
+
+
+@functools.lru_cache(maxsize=None)
+def parse_optional_cost(text: Optional[str]) -> Optional[OptionalCost]:
+    """The optional cost a card's rules text offers as it is cast, or None.
+    An optional cost in any other words is not read, so it is no cast (the
+    deck census fails a served card with one)."""
+    kicker = _KICKER_RE.search(text or "")
+    if kicker:
+        return OptionalCost("kicker", ManaCost.parse(kicker.group(1)))
+    additional = _MAY_ADDITIONAL_COST_RE.search(text or "")
+    if additional:
+        return OptionalCost(additional.group(1).lower().replace(" ", "_"), amount=int(additional.group(2)))
+    return None
+
+
+def _card_text(card) -> Optional[str]:
+    return getattr(getattr(card, "card_def", None), "text", None)
+
+
 _JUMP_START_RE = re.compile(r'\bjump-start\b', re.IGNORECASE)
 _RETRACE_RE = re.compile(r'\bretrace\b', re.IGNORECASE)
 _DELVE_RE = re.compile(r'\bdelve\b', re.IGNORECASE)
@@ -1063,7 +1123,8 @@ class PrioritySystem:
             is_main_phase=_is_main,
             stack_empty=_stack_empty,
             x_value=_x,
-            effective_mana_cost=(self._waterbend_offer_cost(ability, source, action.player_id, _effective_cost)
+            effective_mana_cost=(self._waterbend_offer_cost(action.player_id, _effective_cost,
+                                                           source.id if ability.requires_tap else None)
                                  if waterbend else _effective_cost),
         ):
             return []
@@ -1167,7 +1228,6 @@ class PrioritySystem:
         as it needs is paid without asking. A bot seat is answered at once
         (``create_choice_and_resolve`` with ``heuristic_pick``)."""
         from .activated import cost_candidates
-        from .pending_choice_helpers import create_choice_and_resolve
 
         candidates, needed = cost_candidates(step, ability, source, self.state, action.player_id, x_value)
 
@@ -1175,7 +1235,20 @@ class PrioritySystem:
             data = {**action.data, "cost_picks": picks + [picked]}
             return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
 
-        if needed == 0 or len(candidates) == needed:
+        return self._ask_chosen_cost(action.player_id, source, step, candidates, needed, go_on)
+
+    def _ask_chosen_cost(self, player_id: str, source, step, candidates: list[str], needed: int,
+                         go_on: Callable[[list[str]], list[Event]]) -> list[Event]:
+        """Ask ``player_id`` which of ``candidates`` pay the chosen cost
+        ``step`` of ``source`` (an ability's, or a spell's optional cost), then
+        ``go_on(picked)``. A step with exactly as many candidates as it needs
+        is paid without asking. Collect evidence takes any graveyard cards
+        whose mana values total its N or more. A bot seat is answered at once
+        (``create_choice_and_resolve`` with ``heuristic_pick``)."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        evidence = step.kind == "collect_evidence"
+        if not evidence and (needed == 0 or len(candidates) == needed):
             return go_on(candidates[:needed])
 
         def handler(choice, selected, st):
@@ -1183,9 +1256,27 @@ class PrioritySystem:
             return go_on(self._coerce_selected_ids(selected))
 
         name = source.name
+        fewest, most, validator = needed, needed, None
+        heuristic = self._bot_cost_pick(step, candidates, needed, source.id)
         if step.kind == "remove_counter":
             options = [{"id": kind, "label": f"{kind} counter"} for kind in candidates]
             prompt = f"{name}: choose the counter to remove"
+        elif evidence:
+            from src.cards.interceptor_helpers import collect_evidence, mana_value
+
+            options = [{"id": oid, "label": f"{self.state.objects[oid].name} ({mana_value(self.state.objects[oid])})"}
+                       for oid in candidates]
+            prompt = f"{name}: collect evidence {step.amount} (exile graveyard cards with total mana value " \
+                     f"{step.amount} or more)"
+            fewest, most = 1, len(candidates)
+            heuristic = [e.payload["object_id"] for e in collect_evidence(player_id, step.amount, self.state, source.id) or []]
+
+            def validator(choice, selected):
+                total = sum(mana_value(self.state.objects[oid]) for oid in self._coerce_selected_ids(selected)
+                            if oid in self.state.objects)
+                if total >= step.amount:
+                    return True, ""
+                return False, f"Choose cards with total mana value {step.amount} or more"
         else:
             options = [{"id": oid, "label": self.state.objects[oid].name} for oid in candidates]
             prompt = {
@@ -1199,28 +1290,81 @@ class PrioritySystem:
         return create_choice_and_resolve(
             self.state,
             choice_type=step.kind,
-            player_id=action.player_id,
+            player_id=player_id,
             prompt=prompt,
             options=options,
             source_id=source.id,
-            min_choices=needed,
-            max_choices=needed,
+            min_choices=fewest,
+            max_choices=most,
             handler=handler,
-            heuristic_pick=self._bot_cost_pick(step, candidates, needed, source.id),
+            heuristic_pick=heuristic,
+            validator=validator,
         )
 
-    def _waterbend_helpers(self, ability, source, player_id: str) -> list[str]:
+    def _optional_cost_candidates(self, optional: OptionalCost, player_id: str) -> list[str]:
+        """What can pay a picked optional cost: the caster's graveyard cards
+        for collect evidence, the creatures they control for blight."""
+        from .queries import get_types
+        if optional.kind == "collect_evidence":
+            graveyard = self.state.zones.get(f"graveyard_{player_id}")
+            return list(graveyard.objects) if graveyard else []
+        battlefield = self.state.zones.get("battlefield")
+        return [oid for oid in (battlefield.objects if battlefield else [])
+                if (obj := self.state.objects.get(oid)) is not None and obj.controller == player_id
+                and CardType.CREATURE in get_types(obj, self.state)]
+
+    def _optional_cost_payable(self, optional: OptionalCost, player_id: str) -> bool:
+        """Whether the caster can pay a picked optional cost now: graveyard
+        cards of mana value N or more in all, or a creature to blight."""
+        if optional.kind == "collect_evidence":
+            from src.cards.interceptor_helpers import collect_evidence
+            return collect_evidence(player_id, optional.amount, self.state) is not None
+        return bool(self._optional_cost_candidates(optional, player_id))
+
+    def _ask_optional_cost_pick(self, action: PlayerAction, card, optional: OptionalCost) -> list[Event]:
+        """Ask what pays a picked optional cost (CR 601.2b, before the
+        targets) and re-enter the cast with it in
+        ``action.data["optional_cost_pick"]``; nothing is paid yet."""
+        def go_on(picked: list[str]) -> list[Event]:
+            return self._handle_cast_spell_sync(
+                dataclasses.replace(action, data={**action.data, "optional_cost_pick": list(picked)}))
+
+        candidates = self._optional_cost_candidates(optional, action.player_id)
+        if not candidates:
+            return []
+        return self._ask_chosen_cost(action.player_id, card, optional.step, candidates, 1, go_on)
+
+    def _pay_optional_cost(self, action: PlayerAction, card) -> None:
+        """As a spell with an optional cost is cast: mark it paid or not for
+        its resolve, and pay a picked cost with the rest (CR 601.2h): the
+        graveyard cards exiled, or the -1/-1 counters put on the creature."""
+        optional = parse_optional_cost(_card_text(card))
+        if optional is None:
+            return
+        paid = action.ability_id == optional.ability_id
+        setattr(card.state, optional.mark, paid)
+        if not paid or optional.kind == "kicker":
+            return
+        picked = action.data.get("optional_cost_pick") or []
+        if optional.kind == "collect_evidence":
+            events = [Event(type=EventType.EXILE, payload={'object_id': oid}, source=card.id,
+                            controller=action.player_id) for oid in picked]
+        else:
+            events = [Event(type=EventType.COUNTER_ADDED,
+                            payload={'object_id': oid, 'counter_type': '-1/-1', 'amount': optional.amount},
+                            source=card.id, controller=action.player_id) for oid in picked]
+        self._emit_cost_events(events)
+
+    def _waterbend_helpers(self, player_id: str, leave_out: Optional[str] = None) -> list[str]:
         """The untapped artifacts and creatures ``player_id`` controls that can
-        help pay a waterbend cost, each paying {1}: the source too, unless its
-        own cost taps it."""
+        help pay a waterbend cost, each paying {1}, but ``leave_out`` (an
+        ability's source whose own cost taps it)."""
         from .queries import get_types
         battlefield = self.state.zones.get('battlefield')
         helpers = []
         for oid in (battlefield.objects if battlefield else []):
             obj = self.state.objects.get(oid)
-            if obj is None or obj.controller != player_id or obj.state.tapped:
-                continue
-            if oid == source.id and ability.requires_tap:
+            if obj is None or obj.controller != player_id or obj.state.tapped or oid == leave_out:
                 continue
             if get_types(obj, self.state) & {CardType.ARTIFACT, CardType.CREATURE}:
                 helpers.append(oid)
@@ -1229,13 +1373,20 @@ class PrioritySystem:
     def _makes_mana_now(self, obj, player_id: str) -> bool:
         return any(self._mana_ability_payable(obj, ab, player_id) for ab in mana_abilities(obj, player_id, self.state))
 
-    def _waterbend_offer_cost(self, ability, source, player_id: str, cost: ManaCost) -> ManaCost:
-        """A waterbend ability's cost for the offer: {1} less of the generic
-        part for each helper that makes no mana now. One that does already
-        counts as a mana source, so it is not counted twice."""
-        free = [oid for oid in self._waterbend_helpers(ability, source, player_id)
+    def _waterbend_offer_cost(self, player_id: str, cost: ManaCost, leave_out: Optional[str] = None) -> ManaCost:
+        """A waterbend cost for the offer: {1} less of the generic part for
+        each helper that makes no mana now. One that does already counts as a
+        mana source, so it is not counted twice."""
+        free = [oid for oid in self._waterbend_helpers(player_id, leave_out)
                 if not self._makes_mana_now(self.state.objects[oid], player_id)]
         return self._reduce_generic_cost(cost, len(free))
+
+    def waterbend_payable(self, player_id: str, cost: ManaCost) -> bool:
+        """Whether ``player_id`` can pay a waterbend ``cost`` now, tapping
+        their artifacts and creatures to help (a ward's, The Unagi of Kyoshi
+        Island's "Ward—Waterbend {4}")."""
+        rest = self._waterbend_offer_cost(player_id, cost)
+        return rest.is_free() or self.mana_system is None or self.mana_system.can_cast(player_id, rest)
 
     def _waterbend_rest_payable(self, cost: ManaCost, helping: list[str], player_id: str) -> bool:
         """Whether mana pays what ``helping`` (tapped first) leaves of ``cost``."""
@@ -1252,22 +1403,28 @@ class PrioritySystem:
                 obj.state.tapped = False
 
     def _ask_waterbend_help(self, action: PlayerAction, ability, source, cost: ManaCost) -> list[Event]:
-        """Ask which artifacts and creatures tap to help pay a waterbend cost
-        (any number up to its generic part; none is an answer), then re-enter
-        the activation with them in ``action.data["waterbend_help"]``. An
-        answer that leaves more than mana can pay is refused and the prompt
-        stays. A bot seat helps with what makes no mana first, then with
-        mana makers only as far as mana cannot pay the rest."""
-        from .pending_choice_helpers import create_choice_and_resolve
-
-        player_id = action.player_id
-        candidates = self._waterbend_helpers(ability, source, player_id)
-        most = min(cost.generic, len(candidates))
-
+        """An activated waterbend ability: ask which artifacts and creatures
+        help (``ask_waterbend_help``), then re-enter the activation with them
+        in ``action.data["waterbend_help"]``."""
         def go_on(helping: list[str]) -> list[Event]:
             data = {**action.data, "waterbend_help": list(helping)}
             return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
 
+        return self.ask_waterbend_help(action.player_id, source, cost, go_on,
+                                       leave_out=source.id if ability.requires_tap else None)
+
+    def ask_waterbend_help(self, player_id: str, source, cost: ManaCost,
+                           go_on: Callable[[list[str]], list[Event]], *, leave_out: Optional[str] = None) -> list[Event]:
+        """Ask which artifacts and creatures tap to help pay a waterbend cost
+        of ``source`` (any number up to its generic part; none is an answer),
+        then ``go_on(helping)``. An answer that leaves more than mana can pay
+        is refused and the prompt stays. A bot seat helps with what makes no
+        mana first, then with mana makers only as far as mana cannot pay the
+        rest. With no helper, nothing is asked."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        candidates = self._waterbend_helpers(player_id, leave_out)
+        most = min(cost.generic, len(candidates))
         if most == 0:
             return go_on([])
 
@@ -1386,7 +1543,8 @@ class PrioritySystem:
 
                 # Don't accidentally allow cards with no printed mana cost.
                 cost_override = cost_for_cast if (mana_cost_str and mana_cost_str.strip() != "") else None
-                if self._can_cast(card, player_id, cost_override=cost_override) and self._can_pay_cost_plan(std_plan, ctx):
+                castable = self._can_cast(card, player_id, cost_override=cost_override) and self._can_pay_cost_plan(std_plan, ctx)
+                if castable:
                     desc = f"Cast {card.name}"
                     if std_plan:
                         desc = f"{desc} ({describe_plan(std_plan)})"
@@ -1397,6 +1555,27 @@ class PrioritySystem:
                         requires_mana=not cost_for_cast.is_free(),
                         mana_cost=cost_for_cast
                     ))
+
+                # An optional cost (kicker, "you may collect evidence N", "you
+                # may blight N") is a cast of its own beside the plain one,
+                # offered when the caster can pay it now.
+                optional = parse_optional_cost(_card_text(card))
+                if optional is not None and mana_cost_str:
+                    optional_total = add_mana_costs(cost_for_cast, optional.mana)
+                    if optional.kind == "kicker":
+                        payable = (self._can_cast(card, player_id, cost_override=optional_total)
+                                   and self._can_pay_cost_plan(std_plan, ctx, extra_mana=optional.mana))
+                    else:
+                        payable = castable and self._optional_cost_payable(optional, player_id)
+                    if payable:
+                        actions.append(LegalAction(
+                            type=ActionType.CAST_SPELL,
+                            card_id=card_id,
+                            ability_id=optional.ability_id,
+                            description=f"Cast {card.name} ({optional.words})",
+                            requires_mana=not optional_total.is_free(),
+                            mana_cost=optional_total,
+                        ))
 
                 # EOE Warp: an alternate cost from the hand, offered beside
                 # the printed cost.
@@ -2546,7 +2725,8 @@ class PrioritySystem:
                 except Exception:
                     effective_cost = ability.mana_cost
                 if getattr(ability, 'waterbend', False):
-                    effective_cost = self._waterbend_offer_cost(ability, obj, player_id, effective_cost)
+                    effective_cost = self._waterbend_offer_cost(player_id, effective_cost,
+                                                                  obj.id if ability.requires_tap else None)
             if not can_pay_activation(
                 ability, obj, self.state, player_id,
                 mana_system=self.mana_system,
@@ -3199,6 +3379,17 @@ class PrioritySystem:
         if not card:
             return []
 
+        # An optional cost is announced by its own cast (CR 601.2b). What pays
+        # a picked one is chosen first, then the targets; nothing is paid
+        # until both are known (CR 601.2h).
+        optional = None
+        if action.ability_id in ("hand:kicker", "hand:additional"):
+            optional = parse_optional_cost(_card_text(card))
+            if optional is None or optional.ability_id != action.ability_id or card.zone != ZoneType.HAND:
+                return []
+            if optional.kind != "kicker" and action.data.get("optional_cost_pick") is None:
+                return self._ask_optional_cost_pick(action, card, optional)
+
         # Phase 5b: cast-time target picker via PendingChoice. If the card
         # declares ``target_requirements`` and the action didn't pre-supply
         # targets (drag-to-target casts and AI ``_select_targets_for_spell``
@@ -3411,6 +3602,8 @@ class PrioritySystem:
                     list(chosen_targets[idx]) for idx in picked if idx in chosen_targets])
             spree_extra_mana = _spree_total_extra_cost(spree_modes, picked)
         # === end Spree ===
+        # The kicker's mana is paid with the spell's.
+        extra_mana = add_mana_costs(spree_extra_mana, optional.mana) if optional is not None else spree_extra_mana
 
         # Build additional cost plan(s).
         std_plan = self._get_standard_additional_cost_plan(card)
@@ -3444,9 +3637,9 @@ class PrioritySystem:
                 base_mana_cost=ManaCost(),  # free
                 x_value=0,
             )
-            if not self._can_pay_cost_plan(full_plan, free_ctx, extra_mana=spree_extra_mana):
+            if not self._can_pay_cost_plan(full_plan, free_ctx, extra_mana=extra_mana):
                 return []
-        elif not self._can_pay_cost_plan(full_plan, ctx, extra_mana=spree_extra_mana):
+        elif not self._can_pay_cost_plan(full_plan, ctx, extra_mana=extra_mana):
             return []
         # === end Discover cast-for-free ===
 
@@ -3455,7 +3648,7 @@ class PrioritySystem:
             paid_cost=paid_cost,
             printed_cost=printed_cost,
             plan=tuple(full_plan or ()),
-            extra_mana=spree_extra_mana,
+            extra_mana=extra_mana,
             from_graveyard=from_graveyard,
             used_flashback=used_flashback,
             used_harmonize=used_harmonize,
@@ -3634,6 +3827,7 @@ class PrioritySystem:
                     for_card=card,
                 )
             # === end Discover cast-for-free ===
+            self._pay_optional_cost(action, card)
 
             # BLB Expend tracking: record total mana spent on this cast and
             # fire EXPEND_4/EXPEND_8 threshold events if crossed.

@@ -322,8 +322,6 @@ class EventPipeline:
         ordered APNAP and effects produced by each trigger are emitted into
         the pipeline's event queue so they process before the next event.
         """
-        from ..stack import process_pending_triggers as _process
-
         # Recursion guard for the (rare) case where a trigger keeps queueing
         # itself. 64 is plenty for any sensible card and prevents stack
         # overflow.

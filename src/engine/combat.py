@@ -15,16 +15,15 @@ from collections import Counter
 import inspect
 from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING
-from enum import Enum, auto
 
 from .types import (
-    GameState, GameObject, Event, EventType, CardType, ZoneType
+    GameState, GameObject, Event, EventType, ZoneType
 )
 from .mana import summoning_sick
 from .queries import get_power, get_toughness, is_creature, has_ability
 
 if TYPE_CHECKING:
-    from .turn import TurnManager, Step
+    from .turn import TurnManager
     from .priority import PrioritySystem
     from .pipeline import EventPipeline
 

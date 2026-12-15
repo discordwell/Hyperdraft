@@ -37,7 +37,7 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve, ModeSpec,
     make_keyword_grant, make_pump_self_ability,
     # Card helpers shared by the real sets
-    mana_value, resolving,
+    mana_value, resolving, treasure_token,
 )
 
 # Phase 5b cast-time target requirements
@@ -1000,23 +1000,7 @@ def rocketeer_boostbuggy_setup(obj: GameObject, state: GameState) -> list[Interc
     Plus Exhaust — {3}: Becomes a 3/2 artifact creature; +1/+1 counter rider.
     """
     def _attack_make_treasure(event: Event, st: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': obj.controller,
-                'name': 'Treasure',
-                'token_data': {
-                    'name': 'Treasure',
-                    'types': {CardType.ARTIFACT},
-                    'subtypes': {'Treasure'},
-                    'colors': set(),
-                    'mana_cost': '',
-                    'text': '{T}, Sacrifice this token: Add one mana of any color.',
-                    'is_token': True,
-                },
-            },
-            source=obj.id, controller=obj.controller,
-        )]
+        return [treasure_token(obj.controller, obj.id)]
 
     make_animate_via_exhaust(
         obj, cost="{3}", power=3, toughness=2, plus_one_counters=1,
@@ -5417,15 +5401,6 @@ MARSHALS_PATHCRUISER = make_artifact(
     setup_interceptors=marshals_pathcruiser_setup,
 )
 
-def _treasure(controller: str, source_id: str) -> Event:
-    return Event(type=EventType.CREATE_TOKEN, payload={
-        'controller': controller, 'name': 'Treasure',
-        'token_data': {'name': 'Treasure', 'types': {CardType.ARTIFACT}, 'subtypes': {'Treasure'},
-                       'colors': set(), 'mana_cost': '', 'is_token': True,
-                       'text': '{T}, Sacrifice this token: Add one mana of any color.'},
-    }, source=source_id, controller=controller)
-
-
 def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you discard a card: a mode not yet chosen this turn — draw a
     card, a Treasure, or each opponent loses 3 life."""
@@ -5438,7 +5413,7 @@ def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Inter
         if index == 0:
             return [Event(type=EventType.DRAW, payload={'player': me, 'amount': 1}, source=obj.id)]
         if index == 1:
-            return [_treasure(me, obj.id)]
+            return [treasure_token(me, obj.id)]
         return [Event(type=EventType.LIFE_CHANGE, payload={'player': pid, 'amount': -3}, source=obj.id)
                 for pid in st.players if pid != me]
 

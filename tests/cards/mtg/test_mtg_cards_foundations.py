@@ -163,27 +163,23 @@ def test_vivien_reid_digs_for_a_creature_destroys_a_flyer_and_makes_her_emblem()
         "Burst Lightning deals 2 damage to any target.",
         "If this spell was kicked, it deals 4 damage instead.")
 def test_burst_lightning_deals_2_or_4_when_kicked():
-    """The kicker is asked as it is cast (its own CAST, optional_cost_on_cast);
-    the cast path's own offer of it is MTG-20's."""
-    from src.engine.targeting import Target
-    for kick, dealt, tapped in ((True, 4, 5), (False, 2, 1)):
+    """The kicked cast is its own action, offered when {4} more can be paid;
+    the plain cast asks nothing and is not kicked."""
+    for kick, dealt, tapped in (("hand:kicker", 4, 5), (None, 2, 1)):
         t = Table()
         burst = t.card(FDN, "Burst Lightning", ZoneType.HAND)
         t.lands("Mountain", 5)
-        t.cast(burst)
-        asked = []
-        t.answer([t.opp.id], lambda c: asked.append(c.prompt) or [kick])  # the target, then the kicker
-        assert asked and "kicker {4}" in asked[0]
+        assert [la.description for la in t.offered(burst)] == [
+            "Cast Burst Lightning", "Cast Burst Lightning (kicker {4})"]
+        t.cast(burst, ability_id=kick)
+        t.answer([t.opp.id])  # the target; nothing else is asked
         with play(t.game):
             t.resolve()
         assert t.life(t.opp) == 20 - dealt, kick
         assert sum(land.state.tapped for land in t.battlefield(t.you)) == tapped
 
-    # A bot with five lands kicks.
+    # Four lands: no kicked cast.
     t = Table()
     burst = t.card(FDN, "Burst Lightning", ZoneType.HAND)
-    t.lands("Mountain", 5)
-    t.game.priority_system.ai_players.add(t.you.id)
-    t.cast(burst, [Target(id=t.opp.id, is_player=True)])
-    t.resolve()
-    assert t.life(t.opp) == 16
+    t.lands("Mountain", 4)
+    assert [la.description for la in t.offered(burst)] == ["Cast Burst Lightning"]

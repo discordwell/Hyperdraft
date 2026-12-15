@@ -2635,8 +2635,7 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
 
     from src.engine.activated import register_activated_ability
     register_activated_ability(
-        # The cost parser reads "Exile this card", not "Exile this enchantment".
-        obj, cost="{1}{G}, Exile this card", effect_fn=harden,
+        obj, cost="{1}{G}, Exile this enchantment", effect_fn=harden,
         description="{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.",
     )
     def forests(card: GameObject, st: GameState) -> int:
@@ -4782,49 +4781,9 @@ PERFECT_INTIMIDATION = make_sorcery(
     resolve=perfect_intimidation_resolve,
 )
 
-def requiting_hex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """The optional blight 1, asked as the spell is cast: the cast path reads
-    no optional additional cost, so the card asks on its own CAST event,
-    before any player gets priority, and marks the spell when it is paid."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    def cast_filter(event: Event, st: GameState) -> bool:
-        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
-
-    def blighted(choice, selected, st: GameState) -> list[Event]:
-        if not selected or selected[0] == "none":
-            return []
-        obj.state.requiting_hex_blighted = True
-        return [Event(type=EventType.COUNTER_ADDED,
-                      payload={'object_id': selected[0], 'counter_type': '-1/-1', 'amount': 1},
-                      source=obj.id)]
-
-    def ask(event: Event, st: GameState) -> InterceptorResult:
-        obj.state.requiting_hex_blighted = False
-        caster = event.payload.get('caster') or obj.controller
-        mine = [o for o in st.objects.values()
-                if o.zone == ZoneType.BATTLEFIELD and o.controller == caster
-                and CardType.CREATURE in o.characteristics.types]
-        if not mine:
-            return InterceptorResult(action=InterceptorAction.REACT)
-        sturdiest = max(mine, key=lambda o: get_toughness(o, st))
-        events = create_choice_and_resolve(
-            st, choice_type="target", player_id=caster,
-            prompt="Requiting Hex: blight 1 (a -1/-1 counter on a creature you control) to gain 2 life?",
-            options=[{"id": "none", "label": "Don't blight", "name": "Don't blight"}]
-                    + [{"id": o.id, "label": o.name, "name": o.name} for o in mine],
-            source_id=obj.id, handler=blighted,
-            heuristic_pick=[sturdiest.id if get_toughness(sturdiest, st) >= 3 else "none"],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                        priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
-                        duration='forever')]
-
-
 def requiting_hex_resolve(targets, state: GameState) -> list[Event]:
-    """Destroy the creature if it is still a legal target; gain 2 life if blighted."""
+    """Destroy the creature if it is still a legal target; gain 2 life if it
+    was cast with its blight 1 (its own cast, src/engine/priority.py)."""
     spell = resolving(state, "Requiting Hex")
     events = []
     for oid in target_ids(targets):
@@ -4832,7 +4791,7 @@ def requiting_hex_resolve(targets, state: GameState) -> list[Event]:
         if _on_battlefield(state, oid, CardType.CREATURE) and mana_value(target) <= 2:
             events.append(Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': oid},
                                 source=spell.id if spell else None))
-    if spell is not None and getattr(spell.state, 'requiting_hex_blighted', False):
+    if spell is not None and getattr(spell.state, 'blighted', False):
         events.append(Event(type=EventType.LIFE_CHANGE,
                             payload={'player': spell.controller, 'amount': 2}, source=spell.id))
     return events
@@ -4843,7 +4802,6 @@ REQUITING_HEX = make_instant(
     mana_cost="{B}",
     colors={Color.BLACK},
     text="As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)\nDestroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life.",
-    setup_interceptors=requiting_hex_setup,
     resolve=requiting_hex_resolve,
     target_requirements=[target_creature(mana_value_max=2)],
 )

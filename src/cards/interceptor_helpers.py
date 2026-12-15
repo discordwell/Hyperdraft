@@ -928,8 +928,10 @@ def make_cost_reduction(
 #   * Under the priority loop, the Ward trigger goes on top of the stack
 #     and resolves *before* the spell that targeted the warded creature
 #     (LIFO), per CR 603.
-# A ward cost other than mana or life (``custom_cost``, "Ward—Discard a
-# card") is not offered, so it counters outright.
+# A waterbend ward cost (``custom_cost="Waterbend {4}"``, The Unagi of Kyoshi
+# Island) is paid in mana, helped by tapping the payer's artifacts and
+# creatures, each paying {1}. Any other custom cost ("Ward—Discard a card")
+# is not offered, so it counters outright.
 # =============================================================================
 
 def counter_unless_paid(
@@ -941,6 +943,7 @@ def counter_unless_paid(
     mana_cost: Optional[str] = None,
     life_cost: Optional[int] = None,
     reason: str = "countered",
+    waterbend: bool = False,
 ) -> list[Event]:
     """Counter the spell or ability ``spell_id`` unless ``payer`` pays.
 
@@ -950,6 +953,11 @@ def counter_unless_paid(
     leaves by a LIFE_CHANGE; declined, or unpayable, the spell is countered by
     a COUNTER_SPELL event. A bot seat answers through ``heuristic_pick``: it
     pays when it can, unless the life would leave it at 0 or less.
+
+    With ``waterbend``, ``mana_cost`` is a waterbend cost: the payer may tap
+    untapped artifacts and creatures they control to help, each paying {1}
+    (``PrioritySystem.ask_waterbend_help``, asked after "pay"; a bot taps
+    what makes no mana first), and mana pays the rest.
     """
     from src.engine.mana import ManaCost
     from src.engine.pending_choice_helpers import create_choice_and_resolve
@@ -963,13 +971,26 @@ def counter_unless_paid(
     life = int(life_cost or 0)
     if game is None or player is None:
         return counter
-    if (cost is not None and not game.mana_system.can_cast(payer, cost)) or player.life < life:
+    priority = game.priority_system
+    payable = priority.waterbend_payable if waterbend else game.mana_system.can_cast
+    if (cost is not None and not payable(payer, cost)) or player.life < life:
         return counter
+
+    def tap_to_help(helping: list[str]) -> list[Event]:
+        for oid in helping:  # tapped now, so mana pays none of it
+            state.objects[oid].state.tapped = True
+        rest = priority._reduce_generic_cost(cost, len(helping))
+        if not rest.is_free() and not game.mana_system.pay_cost(payer, rest):
+            return counter
+        return [Event(type=EventType.TAP, payload={'object_id': oid}, source=source_id, controller=payer)
+                for oid in helping]
 
     def answered(choice, selected, st: GameState) -> list[Event]:
         pick = selected[0] if selected else None
         if (pick.get('id') if isinstance(pick, dict) else pick) != "pay":
             return counter
+        if waterbend and cost is not None:
+            return priority.ask_waterbend_help(payer, source, cost, tap_to_help)
         if cost is not None and not st._game.mana_system.pay_cost(payer, cost):
             return counter
         if life:
@@ -1024,6 +1045,7 @@ def make_granted_ward(
     """Ward on each permanent ``protects`` names, while ``source_obj`` is on
     the battlefield ("Other creatures you control have 'Ward—Pay 2 life'").
     ``make_ward`` is this with ``protects`` naming the source itself."""
+    import re
     source_id = source_obj.id
 
     def ward_filter(event: Event, state: GameState) -> bool:
@@ -1041,12 +1063,14 @@ def make_granted_ward(
         spell_id = event.payload.get('spell_id')
         if not spell_id:
             return []
-        if custom_cost and not (mana_cost or life_cost):
+        waterbend = re.match(r"^waterbend\s+((?:\{[^}]+\})+)$", custom_cost or "", re.IGNORECASE)
+        if custom_cost and not (mana_cost or life_cost or waterbend):
             return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': 'ward'},
                           source=source_id, controller=source_obj.controller)]
         return counter_unless_paid(
             state, spell_id=spell_id, payer=event.payload.get('controller'), source_id=source_id,
-            mana_cost=mana_cost, life_cost=life_cost, reason='ward',
+            mana_cost=waterbend.group(1) if waterbend else mana_cost, life_cost=life_cost, reason='ward',
+            waterbend=bool(waterbend),
         )
 
     def ward_handler(event: Event, state: GameState) -> InterceptorResult:
@@ -6147,6 +6171,34 @@ def topmost_spell(state: GameState) -> Optional[GameObject]:
     return None
 
 
+TREASURE_TEXT = "{T}, Sacrifice this token: Add one mana of any color."
+
+
+def _treasure_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    """A Treasure token's rules text, from which the engine reads its mana
+    ability (src/engine/mana.py, ``mana_abilities``): the token's own setup,
+    run as the token is created."""
+    from src.engine import CardDefinition, Characteristics
+    token.card_def = CardDefinition(
+        name="Treasure", mana_cost="", text=TREASURE_TEXT,
+        characteristics=Characteristics(types={CardType.ARTIFACT}, subtypes={"Treasure"}),
+    )
+    return []
+
+
+def treasure_token(controller: str, source_id: Optional[str]) -> Event:
+    """Create a Treasure token for ``controller``: "{T}, Sacrifice this token:
+    Add one mana of any color." The engine offers that mana ability as an
+    action; auto-pay never takes it, so its controller sacrifices a Treasure
+    only by choosing it."""
+    return Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': controller, 'name': 'Treasure',
+        'token_data': {'name': 'Treasure', 'types': {CardType.ARTIFACT}, 'subtypes': {'Treasure'},
+                       'colors': set(), 'mana_cost': '', 'is_token': True, 'text': TREASURE_TEXT,
+                       'setup_interceptors': _treasure_rules},
+    }, source=source_id, controller=controller)
+
+
 def resolving(state: GameState, name: str) -> Optional[GameObject]:
     """The spell named ``name`` on the stack, topmost first."""
     stack = state.zones.get('stack')
@@ -6291,40 +6343,6 @@ def may_discard_then(player_id: str, state: GameState, source_id: str, prompt: s
                 + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
         source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
     )
-
-
-def optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
-    """An optional additional mana cost ("Kicker {4}") asked as the spell is
-    cast. The cast path offers no optional cost, so the card hears its own
-    CAST, before any player has priority, and asks its caster to pay
-    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
-    from src.engine.mana import ManaCost
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    cost = ManaCost.parse(cost_text)
-
-    def cast_filter(event: Event, st: GameState) -> bool:
-        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
-
-    def paid(choice, selected, st: GameState) -> list[Event]:
-        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
-            setattr(obj.state, mark, True)
-        return []
-
-    def ask(event: Event, st: GameState) -> InterceptorResult:
-        setattr(obj.state, mark, False)
-        caster = event.payload.get('caster') or obj.controller
-        if not st._game.mana_system.can_cast(caster, cost, for_card=obj):
-            return InterceptorResult(action=InterceptorAction.REACT)
-        events = create_choice_and_resolve(
-            st, choice_type="shockland", player_id=caster, prompt=prompt,
-            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
-                       duration='forever')
 
 
 # =============================================================================
@@ -11504,50 +11522,6 @@ def collect_evidence(player_id: str, n: int, state: GameState,
         )
         for cid in chosen
     ]
-
-
-def optional_evidence_on_cast(obj: GameObject, n: int, prompt: str, mark: str = "evidence_collected") -> Interceptor:
-    """"As an additional cost to cast this spell, you may collect evidence N",
-    asked as the spell is cast: a sibling of ``optional_cost_on_cast`` for a
-    cost paid in graveyard cards. The card hears its own CAST; ``obj.state.<mark>``
-    is set False first. When the caster's graveyard holds mana value N or
-    more, they pick cards whose mana values total N or more, or none; picked,
-    those cards are exiled and the mark is True for the spell's resolve. A bot
-    seat takes ``collect_evidence``'s greedy pick (it collects when it can)."""
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    def cast_filter(event: Event, st: GameState) -> bool:
-        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
-
-    def ask(event: Event, st: GameState) -> InterceptorResult:
-        setattr(obj.state, mark, False)
-        caster = event.payload.get('caster') or obj.controller
-        grave = st.zones.get(f"graveyard_{caster}")
-        cards = [st.objects[oid] for oid in (grave.objects if grave else []) if oid in st.objects]
-        if sum(mana_value(c) for c in cards) < n:
-            return InterceptorResult(action=InterceptorAction.REACT)
-
-        def chosen(choice, selected, s2: GameState) -> list[Event]:
-            picked = [oid for oid in dict.fromkeys(selected or []) if oid in {c.id for c in cards}
-                      and s2.objects[oid].zone == ZoneType.GRAVEYARD]
-            if sum(mana_value(s2.objects[oid]) for oid in picked) < n:
-                return []
-            setattr(obj.state, mark, True)
-            return [Event(type=EventType.EXILE, payload={'object_id': oid}, source=obj.id, controller=caster)
-                    for oid in picked]
-
-        greedy = collect_evidence(caster, n, st, obj.id) or []
-        events = create_choice_and_resolve(
-            st, choice_type="target", player_id=caster, prompt=prompt,
-            options=[{"id": c.id, "label": f"{c.name} ({mana_value(c)})", "name": c.name} for c in cards],
-            source_id=obj.id, min_choices=0, max_choices=len(cards), handler=chosen,
-            heuristic_pick=[e.payload['object_id'] for e in greedy],
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
-                       duration='forever')
 
 
 def _approx_mana_value(mana_cost: str) -> int:

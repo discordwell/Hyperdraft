@@ -39,15 +39,18 @@ def _minus(obj) -> int:
         "Destroy target creature with mana value 2 or less.",
         "If this spell's additional cost was paid, you gain 2 life.")
 def test_requiting_hex_destroys_a_two_drop_and_gains_2_when_blighted():
+    """The blighted cast is its own action; which creature of yours takes the
+    counter is asked as it is cast."""
     t = Table()
-    mine = t.card(*FLYER)
+    mine, other = t.card(*FLYER), t.card(*GROUND)
     bear = t.card(*GROUND, owner=t.opp)
     hex_ = t.card(ECL, "Requiting Hex", ZoneType.HAND)
     t.lands("Swamp", 1)
-    t.cast(hex_, [bear.id])
+    assert [la.description for la in t.offered(hex_)] == ["Cast Requiting Hex", "Cast Requiting Hex (blight 1)"]
+    t.cast(hex_, [bear.id], ability_id="hand:additional")
     with play(t.game):
         t.answer([mine.id])  # blight 1 as it is cast
-    assert _minus(mine) == 1
+    assert (_minus(mine), _minus(other)) == (1, 0)
     with play(t.game):
         t.resolve()
     assert (bear.zone, t.life()) == (ZoneType.GRAVEYARD, 22)
@@ -57,8 +60,8 @@ def test_requiting_hex_destroys_a_two_drop_and_gains_2_when_blighted():
     bear = t.card(*GROUND, owner=t.opp)
     hex_ = t.card(ECL, "Requiting Hex", ZoneType.HAND)
     t.lands("Swamp", 1)
-    t.cast(hex_, [bear.id])
-    t.answer(["none"])
+    t.cast(hex_, [bear.id])  # the plain cast asks nothing
+    assert t.state.pending_choice is None
     t.resolve()
     assert (bear.zone, t.life()) == (ZoneType.GRAVEYARD, 20)
 
@@ -151,6 +154,21 @@ def test_sapling_nursery_costs_less_per_forest_makes_treefolk_and_hardens_them()
     assert nursery.zone == ZoneType.EXILE
     assert all(has_ability(o, "indestructible", t.state) for o in treefolk + forests)
     assert not has_ability(bear, "indestructible", t.state)
+
+
+def test_sapling_nursery_is_exiled_to_pay_its_printed_cost():
+    """A guard (it passes at the base too): its ability is registered with the
+    printed cost "{1}{G}, Exile this enchantment", which the cost parser reads
+    since MTG-19, in place of "Exile this card"."""
+    t = Table()
+    nursery = t.card(ECL, "Sapling Nursery")
+    t.lands("Forest", 2)
+    offers = [la for la in t.offered(nursery) if la.type.name == "ACTIVATE_ABILITY"]
+    assert [la.description for la in offers] == [
+        "Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain "
+        "indestructible until end of turn."]
+    t.activate(nursery, "Exile this enchantment")
+    assert nursery.zone == ZoneType.EXILE and all(land.state.tapped for land in t.battlefield(t.you))
 
 
 @card_test(ECL, "Sear", text_sha="77dbe1bd7f48f593cd0161b8a17e89386814fb5c956092e577550e198977d4ee")

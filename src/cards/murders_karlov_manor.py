@@ -17,21 +17,19 @@ from src.cards.card_factories import (
 from src.engine import (
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
-    GameObject, GameState, ZoneType, CardType, Color,
-    Characteristics, ObjectState, CardDefinition,
+    GameObject, GameState, ZoneType, CardType, Color, PendingChoice,
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Optional
 
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
-    make_spell_cast_trigger, make_damage_trigger, make_life_gain_trigger,
+    make_spell_cast_trigger, make_damage_trigger,
     make_end_step_trigger, make_leaves_battlefield_trigger,
     make_additional_land_play,
-    other_creatures_you_control, other_creatures_with_subtype,
-    creatures_you_control, creatures_with_subtype,
+    creatures_you_control,
     create_modal_choice, create_sacrifice_choice, create_target_choice,
     create_hand_reveal_choice,
     make_replacement_interceptor,
@@ -42,17 +40,12 @@ from src.cards.interceptor_helpers import (
     make_turned_face_up_trigger,
     make_disguise_setup,
     suspect_creature,
-    collect_evidence,
     make_dynamic_pt_boost,
     count_permanents_with_subtype,
     count_permanents_of_type,
     make_cost_reduction,
-    make_cycling_setup,
     make_modal_resolve,
-    ModeSpec,
     normalize_target,
-    # Card helpers shared by the real sets
-    optional_evidence_on_cast,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -745,7 +738,6 @@ def insidious_roots_setup(obj: GameObject, state: GameState) -> list[Interceptor
             return False
         if event.payload.get('from_zone_type') != ZoneType.GRAVEYARD:
             return False
-        leaving_id = event.payload.get('object_id')
         # Would need to check if it's a creature card
         return True  # Simplified
 
@@ -3994,10 +3986,11 @@ def extract_a_confession_resolve(targets: list, state: GameState) -> list[Event]
 def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Deadly Cover-Up: destroy all creatures. If evidence was collected as it
-    was cast (optional_evidence_on_cast), its caster then exiles a card from
-    an opponent's graveyard, and every card with that name in its owner's
-    graveyard, hand and library ("any number": all of them); that player
-    shuffles, then draws a card for each card exiled from their hand.
+    was cast (its own cast, src/engine/priority.py), its caster then exiles a
+    card from an opponent's graveyard, then chooses any number of the cards
+    with that name in its owner's graveyard, hand and library (a bot: all of
+    them) and exiles them; that player shuffles, then draws a card for each
+    card exiled from their hand.
     """
     from src.engine.pending_choice_helpers import create_choice_and_resolve
     from src.engine.turn_state import _get_rng
@@ -4023,26 +4016,45 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     if not theirs:
         return []
 
+    def exile(st: GameState, oid: str) -> None:
+        st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                            payload={'object_id': oid, 'from_zone_type': st.objects[oid].zone,
+                                     'to_zone_type': ZoneType.EXILE},
+                            source=spell_id))
+
+    def shuffle_then_draw(st: GameState, owner: str, from_hand: int) -> list[Event]:
+        _get_rng(st).shuffle(st.zones[f"library_{owner}"].objects)
+        if from_hand:
+            return [Event(type=EventType.DRAW, payload={'player': owner, 'amount': from_hand}, source=spell_id)]
+        return []
+
     def exile_by_name(choice, selected, st: GameState) -> list[Event]:
         first = st.objects.get(selected[0]) if selected else None
         if first is None or first.zone != ZoneType.GRAVEYARD:
             return []
-        owner = first.owner
-        named = [first.id] + [oid for zone in ("graveyard", "hand", "library")
-                              for oid in st.zones[f"{zone}_{owner}"].objects
-                              if oid != first.id and st.objects[oid].name == first.name]
-        from_hand = sum(1 for oid in named if st.objects[oid].zone == ZoneType.HAND)
-        out = [Event(type=EventType.ZONE_CHANGE,
-                     payload={'object_id': oid, 'from_zone_type': st.objects[oid].zone,
-                              'to_zone_type': ZoneType.EXILE},
-                     source=spell_id) for oid in named]
-        for event in out:
-            st._game.emit(event)
-        library = st.zones[f"library_{owner}"].objects
-        _get_rng(st).shuffle(library)
-        if from_hand:
-            return [Event(type=EventType.DRAW, payload={'player': owner, 'amount': from_hand}, source=spell_id)]
-        return []
+        owner, name = first.owner, first.name
+        exile(st, first.id)
+        found = [oid for zone in ("graveyard", "hand", "library")
+                 for oid in st.zones[f"{zone}_{owner}"].objects if st.objects[oid].name == name]
+        if not found:
+            return shuffle_then_draw(st, owner, 0)
+
+        def exile_chosen(choice2, picked, s2: GameState) -> list[Event]:
+            chosen = [oid for oid in dict.fromkeys(p.get('id') if isinstance(p, dict) else p for p in picked or [])
+                      if oid in found]
+            from_hand = sum(1 for oid in chosen if s2.objects[oid].zone == ZoneType.HAND)
+            for oid in chosen:
+                exile(s2, oid)
+            return shuffle_then_draw(s2, owner, from_hand)
+
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=caster_id,
+            prompt=f"Deadly Cover-Up: exile any number of the cards named {name} found",
+            options=[{"id": oid, "label": f"{name} ({st.objects[oid].zone.name.lower()})", "name": name}
+                     for oid in found],
+            source_id=spell_id, min_choices=0, max_choices=len(found), handler=exile_chosen,
+            heuristic_pick=list(found),
+        )
 
     def copies(card) -> int:
         return sum(1 for oid in state.zones[f"hand_{card.owner}"].objects + state.zones[f"library_{card.owner}"].objects
@@ -4050,7 +4062,7 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     best = max(theirs, key=copies)
     return create_choice_and_resolve(
         state, choice_type="target", player_id=caster_id,
-        prompt="Deadly Cover-Up: exile a card from an opponent's graveyard, and every card with its name",
+        prompt="Deadly Cover-Up: exile a card from an opponent's graveyard",
         options=[{"id": c.id, "label": c.name, "name": c.name} for c in theirs],
         source_id=spell_id, handler=exile_by_name, heuristic_pick=[best.id],
     )
@@ -4059,7 +4071,7 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
 def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Analyze the Pollen: search your library for a basic land card, or, if
-    evidence was collected as it was cast (optional_evidence_on_cast), a
+    evidence was collected as it was cast (its own cast, src/engine/priority.py), a
     creature or land card; reveal it, put it into your hand, then shuffle.
     """
     spell_id, caster_id = _get_spell_and_caster(state, "Analyze the Pollen")
@@ -7244,8 +7256,6 @@ DEADLY_COVERUP = make_sorcery(
     mana_cost="{3}{B}{B}",
     colors={Color.BLACK},
     text="As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
-    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
-        obj, 6, "Deadly Cover-Up: collect evidence 6? (exile graveyard cards with total mana value 6 or more)")],
     resolve=deadly_coverup_resolve,
 )
 
@@ -7937,8 +7947,6 @@ ANALYZE_THE_POLLEN = make_sorcery(
     mana_cost="{G}",
     colors={Color.GREEN},
     text="As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)\nSearch your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.",
-    setup_interceptors=lambda obj, state: [optional_evidence_on_cast(
-        obj, 8, "Analyze the Pollen: collect evidence 8? (exile graveyard cards with total mana value 8 or more)")],
     resolve=analyze_the_pollen_resolve,
 )
 
