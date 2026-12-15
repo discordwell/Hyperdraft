@@ -236,7 +236,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "look-fix",
@@ -244,9 +244,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-14T19:00:25.071Z",
+      "run": "wf_ce63b729-e72",
+      "started": "2026-12-15T00:24:00.016Z",
+      "progress": "2026-12-15T00:24:00.016Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -277,7 +277,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -286,9 +286,9 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_5064ef57-6f1",
+      "started": "2026-12-15T00:24:00.016Z",
+      "progress": "2026-12-15T00:24:00.016Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: the text game, `pnpm yard play --game only-skating --text`; the screen comes with the slice (T7).
 
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | ready | 3 | look-fix |  |  | - Report written: run/results/T5/r2/p0/looker-screen.md (13 findings S1..S13). Lane clean at 78c6c75 |
-| T7 | ready | 1 | first |  |  |  |
+| T5 | running | 3 | look-fix |  |  | - Report written: run/results/T5/r2/p0/looker-screen.md (13 findings S1..S13). Lane clean at 78c6c75 |
+| T7 | running | 1 | first |  |  |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
