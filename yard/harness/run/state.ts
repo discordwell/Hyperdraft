@@ -1435,7 +1435,7 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
       L.look += 1;
       return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
-    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: past ? "Its one fix round is spent (LN377, LN385): open defects go to the page, worst first. A defect that blocks play holds the stage." : "Open defects go to the page, worst first. A defect that blocks play holds the stage." });
+    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: past ? "Its one fix round is spent (LN377, LN385): open defects go to the page, worst first. A defect that blocks play is a gate." : "Open defects go to the page, worst first. A defect that blocks play is a gate." });
     const blocks = defects.filter((d) => d.worst >= BLOCKS_PLAY);
     if (blocks.length > 0) return fixLoop(s, tx, input, `${blocks.length === 1 ? "a defect blocks" : `${blocks.length} defects block`} play past the look rounds, so the gate fails: ${blocks.map((d) => d.what).join("; ")}`);
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];

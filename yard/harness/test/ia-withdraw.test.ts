@@ -20,8 +20,8 @@ let n = 0;
 
 /** A run folder with the theme done to the probes, as the sixth game's stood before its step back. */
 function before(): { readonly dir: string; readonly s: RunState } {
-  const dir = join(root, `run-${++n}`, "only-skating");
-  initRun(dir, { game: "only-skating", theme: "a scratch run", stops: [1, 2, 3], created: "2026-12-13T00:00:00.000Z" });
+  const dir = join(root, `run-${++n}`, "probe");
+  initRun(dir, { game: "probe", theme: "a scratch run", stops: [1, 2, 3], created: "2026-12-13T00:00:00.000Z" });
   const s = readState(dir);
   for (const id of ["T0", "T1", "T2", "T6"]) Object.assign(s.stages[id]!, { status: "done", started: "2026-12-13T01:00:00.000Z", outcome: "passed", merged: "a" });
   Object.assign(s.stages["T3"]!, { status: "done", round: 2, role: "revise", why: "the gate failed", started: "2026-12-13T18:40:00.000Z", outcome: "passed", merged: "e6b0911887cd" });
