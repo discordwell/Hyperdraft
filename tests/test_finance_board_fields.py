@@ -460,6 +460,10 @@ def test_at_the_block_prompt_each_of_the_defenders_traders_says_whether_it_can_b
             cards["wall"].id: None, cards["spent"].id: "Spent Desk is tapped",
         }
         assert "finance_blockers" not in _mode_state(session, bot)
+        # The attacker waits on the blocks: its hand is held and it is offered no attack.
+        attacker_view = _mode_state(session, bot)
+        assert {e["reason"] for e in attacker_view["finance_hand"].values()} == {"Wait for Human"}
+        assert "finance_attackers" not in attacker_view
         assert await _act(session, human, "FIN_DECLARE_BLOCKERS",
                           blockers=[{"attacker_id": cards["raider"].id, "blocker_id": cards["spent"].id}]) == (
             False, "Spent Desk is tapped")

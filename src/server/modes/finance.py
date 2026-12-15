@@ -654,8 +654,12 @@ def _waiting(session: "GameSession", tm: Any, viewer: str) -> Optional[str]:
         return _RESPONSE
     if turn_state.active_player_id != viewer:
         return "Not your turn"
-    # A choice another seat owes does not hold the viewer's turn: a bot's
-    # library search can stay pending while the engine asks the viewer.
+    # The other seat's blocks or response hold the turn. A choice another seat
+    # owes does not: a bot's library search can stay pending while the engine
+    # asks the viewer.
+    other = turn_state.awaiting_blocks_from or turn_state.pending_response_player
+    if other is not None:
+        return f"Wait for {_seat(session, other)}"
     if turn_state.phase.name not in ("TRADING_SESSION", "SETTLEMENT"):
         return "Cards are played in your Trading Session or Settlement"
     return None
