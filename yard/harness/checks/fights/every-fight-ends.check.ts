@@ -112,6 +112,23 @@ export function recordedArgs(name: string, gameId: string, root: string, reading
   return ["--recorded", list];
 }
 
+/** Whether a reading was made before the runs people and lookers played that it should read, or before one was added. */
+const lacksRecorded = (r: FightEnds, recorded: readonly RecordedRun[]): boolean => recorded.length > 0 && JSON.stringify((r.recorded?.runs ?? []).map((x) => x.run).sort()) !== JSON.stringify(runNames(recorded));
+
+/**
+ * Whether the reading at `reading` (`<runs>/<game>/lab/fight-ends.json`) lacks runs people and lookers played that the
+ * game's folders hold now, for `advance` (cmd/advance.ts `measuresFirst`): a finished gate job's reading that does is
+ * made again by its job, since what a reading read of those runs is no part of the job's stamp. No reading: false.
+ */
+export function recordedBehind(names: ReadonlySet<string>, root: string, reading: string): boolean {
+  try {
+    const r = JSON.parse(readFileSync(reading, "utf8")) as FightEnds;
+    return r.tool === "fight-ends" && lacksRecorded(r, recordedRunsIn(names, root, dirname(dirname(reading)), { bot: "greedy" }));
+  } catch {
+    return false;
+  }
+}
+
 /** The recorded runs' names, as a reading holds them. */
 export const runNames = (runs: readonly RecordedRun[]): string[] => runs.map((r) => (r.kind === "log" ? `the run ${r.file.split("/").at(-1)}` : r.name)).sort();
 
@@ -150,7 +167,7 @@ export async function readEnds(game: Game, ctx: Ctx, recorded: readonly Recorded
     const now = contentHash(game.content);
     if (r.contentHash !== undefined && r.contentHash !== now) return { ends: null, why: `${shownPath(ctx)} was read on content ${r.contentHash}, and the game's is ${now}` };
     // A reading made before the people's and the lookers' runs it should read, or before one of them was added.
-    if (ctx.plant === null && recorded.length > 0 && JSON.stringify((r.recorded?.runs ?? []).map((x) => x.run).sort()) !== JSON.stringify(runNames(recorded)))
+    if (ctx.plant === null && lacksRecorded(r, recorded))
       return { ends: null, why: `${shownPath(ctx)} did not read the ${recorded.length} runs people and lookers played that the game's folders hold now` };
     if (ctx.plant === null) {
       const { codeStale } = await import("../content/lab-result.ts");

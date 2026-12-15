@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-15T04:22:26.663Z",
+  "at": "2026-12-15T04:31:27.964Z",
   "machine": {
     "mechanicsHash": "cb46db8dea47f6b6",
     "contentHash": "3a04fda60f285b64",
-    "commit": "917f9861e749",
-    "load": 18.38
+    "commit": "5c814173a7d9",
+    "load": 82.55
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -119,8 +119,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "the growth measure runs/beast/lab/growth.json (2000 runs, 0.127 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json); the measuring player is trusted (runs/beast/lab/player-cause.json); read by act 1's boss (growth.act); first against none -0.02 [-0.20, +0.15]; random against none -0.03 [-0.19, +0.13]; table against none +0.64 [+0.47, +0.82], beats it; one dead card added costs +0.97 [+0.82, +1.13] fights a run (+23.0 points of runs won); one live card added costs +0.87 [+0.72, +1.02] fights a run (+19.5 points of runs won); five dead cards cost +3.63 [+3.42, +3.83]"
@@ -136,8 +136,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "the dud census runs/beast/lab/census.json; the measuring player is trusted (runs/beast/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 30%, its fights cost 13% of the most in a run's first 3 and 22% after (1.74 times as much); You Won a House! wins 60%, later fights 1.78 times its first (1.02 of the starter's climb); Encore wins 55%, later fights 1.79 times its first (1.03 of the starter's climb); Jump Scare wins 51%, later fights 1.48 times its first (0.85 of the starter's climb); Take Cover wins 48%, later fights 1.77 times its first (1.02 of the starter's climb); A Prize Nobody Asked For wins 46%, later fights 1.67 times its first (0.96 of the starter's climb); every card's arm read"
@@ -153,8 +153,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "no module offers what the player may leave: nothing to read"
@@ -171,8 +171,8 @@
         "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "the strength measure runs/beast/lab/strength.json (seed 1, 0.117 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: Hello, Everybody! 20% of the damage for 20% of the effort, Surprise! 80% of the damage for 80% of the effort; in the starter: You Won a House! +2.5 [+1.4, +3.7], Encore +2.2 [+1.2, +3.7], Duck +2.2 [+1.2, +3.6], Lean on It +2.2 [+1.4, +3.2]; the strongest 1.1 times the next (bound 0.6); the median card +3.2; 100 fights a card; at tier 1: Previously On +3.1, Lean In Hard +2.5, Lean on It +2.3; the strongest 1.2 times the next; in random drafts (printed; they decide nothing): You Won a House! +2.6 [+1.3, +3.9], Lean In Hard +2.4 [+1.2, +3.6], I Bet I Can +2.1 [+0.8, +3.2], Lean on It +2.0 [+0.7, +2.9]; the strongest 1.1 times the next (bound 0.5); the median card +2.6; 100 fights a card; no card carries a deck"
@@ -188,8 +188,8 @@
         "seeds": "none",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "one act: no seam between acts yet"
@@ -205,8 +205,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 290 boards: 28 offer a harder way beside a plain one (34 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -222,8 +222,8 @@
         "seeds": "confirm from 0, 24 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "entries": [],
@@ -241,8 +241,8 @@
         "seeds": "none",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "108 card faces read (every card at tiers 0 to 1); the longest 31 words; 0 over 40"
@@ -259,8 +259,8 @@
         "seeds": "dev 0 to 23",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 154 fights; 8 counts, 5 read for stand-ins: Fright (cage.fright) given back by cage.panic on 0 of 46, cage.push on 0 of 46, cage.bars on 0 of 46, cage.panic+cage.push+cage.bars on 0 of 46; panic (cage.panic) given back by cage.fright on 6 of 8, cage.push on 8 of 8, cage.bars on 0 of 8, cage.fright+cage.push+cage.bars on 6 of 8; push (cage.push) given back by cage.fright on 4 of 7, cage.panic on 4 of 7, cage.bars on 0 of 7, cage.fright+cage.panic+cage.bars on 2 of 7; bars (cage.bars) given back by cage.fright on 0 of 38, cage.panic on 0 of 38, cage.push on 0 of 38, cage.fright+cage.panic+cage.push on 0 of 38; open dares (dare.dares) given back by cage.fright on 0 of 12, cage.panic on 0 of 12, cage.push on 0 of 12, cage.bars on 0 of 12, cage.fright+cage.panic+cage.push+cage.bars on 0 of 12"
@@ -276,8 +276,8 @@
         "seeds": "dev 0 to 11, each arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "entries": [
@@ -302,8 +302,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "entries": [
@@ -324,8 +324,8 @@
         "seeds": "none",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "entries": [
         {
@@ -345,8 +345,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "no module offers what the player may leave (the census read no arm taking or leaving every offer)"
@@ -362,8 +362,8 @@
         "seeds": "dev from 0, 300 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "entries": [
@@ -384,8 +384,8 @@
         "seeds": "none",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [
         {
@@ -409,8 +409,8 @@
         "seeds": "none",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "A Thousand Eyes (act 1): relic choices 1, card choices 1; rares expected 0.45; out-pays 21 of 21 plain fights\nThe Hall Monitor (act 1): relic choices 1, card choices 1; rares expected 0.45; out-pays 21 of 21 plain fights\nSide by Side (act 1): relic choices 1, card choices 1; rares expected 0.45; out-pays 21 of 21 plain fights"
@@ -427,8 +427,8 @@
         "seeds": "dev 0 to 19",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the waiter loses 44.4 and wins 58; waiting 4 turns costs 19.0 in the middle fight (35.2 ±8.8 on average): waiting costs; elite fights (5 the plain player won, 3 it lost left out): the plain player loses 15.8 a fight and wins 5; the waiter loses 53.6 and wins 3; waiting 4 turns costs 12.0 in the middle fight (37.8 ±35.8 on average): undecided, its average within its noise of 4; boss fights (1 the plain player won, 5 it lost left out): the plain player loses 38.0 a fight and wins 1; the waiter loses 132.0 and wins 0; waiting 4 turns costs 94.0 in the middle fight (94.0 ±0.0 on average): unread, under 5 fights"
@@ -443,8 +443,8 @@
         "seeds": "none",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "examined": 0,
       "evidence": "untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)"
@@ -461,8 +461,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "cb46db8dea47f6b6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "917f9861e749",
-        "load": 18.38
+        "commit": "5c814173a7d9",
+        "load": 82.55
       },
       "faults": [],
       "evidence": "the census runs/beast/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1) wins 60 of 200 runs with the starter; a measure is read on 5 or more (measure.least-wins)"

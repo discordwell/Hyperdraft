@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:census",
+ "game": "only-skating",
+ "at": "2026-12-15T04:18:13.597Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 9752.765,
+ "chunks": {
+  "total": 2000,
+  "played": 2000,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 29390.18027369301,
+ "perChunk": {
+  "mean": 14.695090136846506,
+  "q1": 8.747055864500116,
+  "median": 11.10067514600046,
+  "q3": 18.024911656248847,
+  "max": 68.63377929100022
+ }
+}

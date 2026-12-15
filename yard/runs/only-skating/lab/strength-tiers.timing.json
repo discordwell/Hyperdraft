@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:tiers",
+ "game": "only-skating",
+ "at": "2026-12-15T01:35:39.849Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 55.467,
+ "chunks": {
+  "total": 1408,
+  "played": 1408,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 83.31255707500003,
+ "perChunk": {
+  "mean": 0.05917085019531252,
+  "q1": 0.022590031249999813,
+  "median": 0.031161833500002102,
+  "q3": 0.048695781249996795,
+  "max": 1.3559926669999987
+ }
+}

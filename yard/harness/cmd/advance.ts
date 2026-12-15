@@ -53,7 +53,7 @@
 // --json           the outcome as one JSON object
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, loadavg } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1581,7 +1581,18 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   // job's end, it sent the checks to make every measure it lacked in line, inside this command: the fourth game's T5
   // gate stood hours so on 2026-12-14, with no job to watch. Such a job starts again, and counts the chunks it kept.
   const halted = mine && existsSync(out) ? jobHaltOf(out) : null;
-  if (mine && existsSync(out) && halted === null) {
+  // The starts of this key's job since the gate was last read again by hand: a regate starts its count afresh.
+  const rows = readJournal(dir);
+  const since = rows.findLastIndex((r) => String(r.key).startsWith(`by-hand|regate|${id}|r${st.round}|`));
+  const starts = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
+  // A finished job whose reading of fights that cannot end lacks runs people and lookers played that the folders hold
+  // now (a walk a looker named since its chunk ran, or a lane whose chunk listed none) makes that one reading again:
+  // those runs are no part of the job's stamp, so its key stands and its other chunks are kept. Once for each reading
+  // of the gate by hand; a reading still behind after that is the check's to refuse. Before, the gate read the
+  // finished job's reading as stale and the run halted with no job to make it (the Beast's T5 round 9, 2026-12-15).
+  const remades = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures-recorded|${id}|r${st.round}|${key}|`)).length;
+  const remake = mine && existsSync(out) && halted === null && remades < RECORDED_REMAKES && (await endsBehind(o, dir, id, spec));
+  if (mine && existsSync(out) && halted === null && !remake) {
     recordRead(dir, s, t, id, asked, spec);
     return "go";
   }
@@ -1589,10 +1600,6 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
     st.hold = MEASURES_HOLD;
     return "waiting";
   }
-  // The starts of this key's job since the gate was last read again by hand: a regate starts its count afresh.
-  const rows = readJournal(dir);
-  const since = rows.findLastIndex((r) => String(r.key).startsWith(`by-hand|regate|${id}|r${st.round}|`));
-  const starts = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
   if (halted !== null) {
     if (halted.reason === "disk-floor" || starts >= HALTED_STARTS) {
       st.hold = STUCK_HOLD;
@@ -1600,7 +1607,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
       haltRun(s, t, "machine", id, `Its gate's measures were halted by the machine${starts > 1 ? `, ${starts} starts in all` : ""}, so no check reads them: ${halted.message}. No fix round is opened, since the work was not at fault.`, false, `Once the machine has room, the session reads the gate again: \`${regateLine(o.game, id, "what made room")}\`.`);
       return "stuck";
     }
-  } else if (mine && plan.pid !== undefined) {
+  } else if (!remake && mine && plan.pid !== undefined) {
     // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more.
     const stuck = stuckLines(join(folder, key));
     if (stuck.length > 0) {
@@ -1615,6 +1622,12 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
     if (starts >= (past ? HALTED_STARTS : MEASURE_STARTS)) return measuresFailed(o, s, t, id, key, plan.log, starts, past);
   }
   mkdirSync(folder, { recursive: true });
+  if (remake) {
+    // The job's result and that one chunk go; started again, the job counts its other chunks and makes this one.
+    rmSync(out, { force: true });
+    rmSync(join(folder, key, `${ENDS_CHUNK}.json`), { force: true });
+    t.log("gate", `measures-recorded|${id}|r${st.round}|${key}|${remades + 1}`, { stage: id, round: st.round, why: "the reading of fights that cannot end lacks runs people and lookers played that the game's folders hold now", then: "its job makes that reading again and keeps its other measures" });
+  }
   // Chunks an earlier round's job made under this key are the same measures: the job counts each whose signature and
   // command are its own (cmd/job.ts), so a round that changed nothing the measures rest on makes none again.
   seedChunks(dir, id, st.round, key);
@@ -1629,6 +1642,31 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
   t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), asked: full ? "full" : "changed", then: "its checks run once the job's process is gone" });
   st.hold = MEASURES_HOLD;
   return "started";
+}
+
+/** The gate job's chunk that makes the reading of fights that cannot end (jobs/T5.job.ts `endsChunk`). */
+const ENDS_CHUNK = "fight-ends";
+
+/** How many times a finished gate job makes its reading of fights that cannot end again for runs played since, for each
+ * reading of the gate by hand. */
+export const RECORDED_REMAKES = 1;
+
+/** Whether the finished gate job of `spec` left a reading of fights that cannot end that lacks runs played since. */
+async function endsBehind(o: AdvanceOptions, dir: string, id: StageId, spec: unknown): Promise<boolean> {
+  const chunks = (spec as { readonly chunks?: readonly { readonly id?: unknown }[] } | null)?.chunks ?? [];
+  if (!chunks.some((c) => c.id === ENDS_CHUNK)) return false;
+  const reading = join(dir, "lab", `${ENDS_CHUNK}.json`);
+  if (!existsSync(reading)) return false;
+  // A person's run log names the game by its title: read from the pack where it loads, else the id alone.
+  const names = new Set([o.game]);
+  try {
+    const { loadGame } = await import("./check.ts");
+    names.add((await loadGame(o.game)).content.name);
+  } catch {
+    // The id alone.
+  }
+  const { recordedBehind } = await import("../checks/fights/every-fight-ends.check.ts");
+  return recordedBehind(names, join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard"), reading);
 }
 
 /** How many times a gate's measures job the machine halted, or one that ran past its wall budget, is started before

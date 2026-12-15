@@ -1,8 +1,8 @@
 {
  "game": "only-skating",
  "title": "Only Skating",
- "at": "2026-12-15T00:41:09.984Z",
- "commit": "93fc65fc8",
+ "at": "2026-12-15T01:33:16.286Z",
+ "commit": "159cb0848",
  "style": "hot-rose",
  "packet": "docs/yard/only-skating/style/packet-hot-rose.md",
  "finals": "art-runs/yard-only-skating/final/hot-rose",
@@ -536,7 +536,7 @@
    "what": "a fight's place",
    "id": "case/a2_boss",
    "pose": null,
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no scene in the art tables (places)",
    "prompt": null,
@@ -1286,7 +1286,7 @@
    "what": "a person's face",
    "id": "person_boss_2",
    "pose": null,
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no person person_boss_2 in the art tables (people)",
    "prompt": null,
@@ -2661,7 +2661,7 @@
    "what": "a foe's pose (attack)",
    "id": "cook",
    "pose": "attack",
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no figure for cook in the art tables (cast)",
    "prompt": null,
@@ -2687,7 +2687,7 @@
    "what": "a foe's pose (contact)",
    "id": "cook",
    "pose": "contact",
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no figure for cook in the art tables (cast)",
    "prompt": null,
@@ -2713,7 +2713,7 @@
    "what": "a foe's pose (defeat)",
    "id": "cook",
    "pose": "defeat",
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no figure for cook in the art tables (cast)",
    "prompt": null,
@@ -2739,7 +2739,7 @@
    "what": "a foe's pose (hit)",
    "id": "cook",
    "pose": "hit",
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no figure for cook in the art tables (cast)",
    "prompt": null,
@@ -2765,7 +2765,7 @@
    "what": "a foe's pose (idle)",
    "id": "cook",
    "pose": "idle",
-   "name": "Gristle the Cook",
+   "name": "Suet the Cook",
    "subject": null,
    "waiting": "no figure for cook in the art tables (cast)",
    "prompt": null,
@@ -4966,11 +4966,12 @@
    "id": "intro_road",
    "pose": null,
    "name": null,
-   "subject": null,
-   "waiting": "the art tables have no words for it",
-   "prompt": null,
+   "subject": "A double page of a hand-made skate zine, seen flat from straight above and filling the whole picture: bare paper with its gutter down the middle and a few old pencil lines. On it the whole road is drawn in pencil as a map: from a small inked cathedral city of spires with verdigris caps in the lower left, along a winding road past a trench and a great pale dome, to a small drawn swimming pool of flat cyan in the top right corner. The first stretch of the road, out of the city, is drawn over in hot rose marker. In the margins are three blots of the slate key ink, each edged in electric ultraviolet like a crack of dark light, and over each blot the word DON'T is hand-lettered in bare paper capitals. Nothing else in the picture is violet or rose, and the three words are the only lettering in it.",
+   "waiting": null,
+   "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nA double page of a hand-made skate zine, seen flat from straight above and filling the whole picture: bare paper with its gutter down the middle and a few old pencil lines. On it the whole road is drawn in pencil as a map: from a small inked cathedral city of spires with verdigris caps in the lower left, along a winding road past a trench and a great pale dome, to a small drawn swimming pool of flat cyan in the top right corner. The first stretch of the road, out of the city, is drawn over in hot rose marker. In the margins are three blots of the slate key ink, each edged in electric ultraviolet like a crack of dark light, and over each blot the word DON'T is hand-lettered in bare paper capitals. Nothing else in the picture is violet or rose, and the three words are the only lettering in it.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident brush-and-pen line of varied weight, a little rough at its ends, drawing everything heavy, worn, grotesque and gothic, with real weight and full of character. The key ink: every line and every dark in the picture is printed in one deep, cool slate-grey ink with a slight blue cast, like wet slate (about #3A3F4C), and never in black: there is no black anywhere in the picture, and whatever would be black (hair, dark cloth, deep shade) is that slate key ink. Shadow is drawn in the key ink, never painted: a hard, cold light falls from behind, so the shade side of a form is a few large flat shapes of the key ink, and the form's back edge keeps a thin rim of bare paper; no fine hatching and no cross-hatching. Colour is printed, not painted: each part is one flat area of clear ink inside the line, with at most one flat second tone of the same ink for its shade, and no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red): it is printed only where this picture's own description names it, and nowhere else. The dark gods' power is 'dark light', a jagged crack of the key ink glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue): it is drawn only where this picture's own description names it, and nowhere else. The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no brass, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire. No skull, skeleton or hooded statue is an ornament anywhere, and there is no emblem, badge, eagle, wing, numeral, heraldry, logo or lettering on anything. A few large flat shapes, wide calm areas of paper and of flat ink for the sky and the ground, and the figure big and clear in front of them; very few lines inside any shape; nothing small and busy across the picture.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no speech balloons, no captions, no text, no letters, no numbers, no signs with writing, no signature.",
    "named": [
-    "content"
+    "content",
+    "tables"
    ],
    "checked": false,
    "size": [
@@ -4991,11 +4992,12 @@
    "id": "intro_zine",
    "pose": null,
    "name": null,
-   "subject": null,
-   "waiting": "the art tables have no words for it",
-   "prompt": null,
+   "subject": "Wheels's shop, a cramped workshop under a stair of the cathedral city, at night: racks of old skateboard decks along the back wall in pale grey and bare paper, one caged work lamp of flat cold lemon yellow, the walls and the dark the slate key ink. In the front of the picture, held open on the counter in two old hands whose sleeves are a flat cyan-teal, is a fat battered paper booklet, a hand-made skate zine, its two pages bare paper covered in old pencil notes in many hands. On the right-hand page is a hand-drawn drained swimming pool seen from the side, one deep curved bowl in pencil, and scrawled big up its curved wall in hot rose marker are the three digits 7, 2 and 0, reading 720. Beside the counter a small girl in a hot rose parka leans in to look. Nothing in the picture is violet, and the digits are the only lettering in it.",
+   "waiting": null,
+   "prompt": "The reference images show the people in this picture: the first shows Scuff, a small teenage girl in a hot rose parka, the second shows Wheels, an old woman in a cyan-teal mechanic's jacket. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nWheels's shop, a cramped workshop under a stair of the cathedral city, at night: racks of old skateboard decks along the back wall in pale grey and bare paper, one caged work lamp of flat cold lemon yellow, the walls and the dark the slate key ink. In the front of the picture, held open on the counter in two old hands whose sleeves are a flat cyan-teal, is a fat battered paper booklet, a hand-made skate zine, its two pages bare paper covered in old pencil notes in many hands. On the right-hand page is a hand-drawn drained swimming pool seen from the side, one deep curved bowl in pencil, and scrawled big up its curved wall in hot rose marker are the three digits 7, 2 and 0, reading 720. Beside the counter a small girl in a hot rose parka leans in to look. Nothing in the picture is violet, and the digits are the only lettering in it.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident brush-and-pen line of varied weight, a little rough at its ends, drawing everything heavy, worn, grotesque and gothic, with real weight and full of character. The key ink: every line and every dark in the picture is printed in one deep, cool slate-grey ink with a slight blue cast, like wet slate (about #3A3F4C), and never in black: there is no black anywhere in the picture, and whatever would be black (hair, dark cloth, deep shade) is that slate key ink. Shadow is drawn in the key ink, never painted: a hard, cold light falls from behind, so the shade side of a form is a few large flat shapes of the key ink, and the form's back edge keeps a thin rim of bare paper; no fine hatching and no cross-hatching. Colour is printed, not painted: each part is one flat area of clear ink inside the line, with at most one flat second tone of the same ink for its shade, and no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red): it is printed only where this picture's own description names it, and nowhere else. The dark gods' power is 'dark light', a jagged crack of the key ink glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue): it is drawn only where this picture's own description names it, and nowhere else. The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no brass, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire. No skull, skeleton or hooded statue is an ornament anywhere, and there is no emblem, badge, eagle, wing, numeral, heraldry, logo or lettering on anything. A few large flat shapes, wide calm areas of paper and of flat ink for the sky and the ground, and the figure big and clear in front of them; very few lines inside any shape; nothing small and busy across the picture.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no speech balloons, no captions, no text, no letters, no numbers, no signs with writing, no signature.",
    "named": [
-    "content"
+    "content",
+    "tables"
    ],
    "checked": false,
    "size": [
@@ -5401,16 +5403,16 @@
  "since": {
   "from": {
    "file": "../../../yard-trunk/yard/runs/only-skating/results/T7/r1/p0/art-handoff.json",
-   "at": "2026-12-15T00:30:50.350Z",
+   "at": "2026-12-15T00:41:09.984Z",
    "commit": "93fc65fc8"
   },
-  "added": [
+  "added": [],
+  "dropped": [],
+  "renamed": [],
+  "reworded": [
    "panel.intro_road",
    "panel.intro_zine"
   ],
-  "dropped": [],
-  "renamed": [],
-  "reworded": [],
   "finals": {
    "gained": [],
    "lost": []
