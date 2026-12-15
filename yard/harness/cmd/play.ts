@@ -1,9 +1,9 @@
 // `pnpm yard play --game <id>`: serves the game's newest playable copy (run/play-copy.ts `newestPlayable`), whatever the
-// trunk holds now, and builds only when asked. A stage a stop's page needs leaves the copy at its end, built in its lane while the lane holds everything the
-// client imports (run/play-copy.ts), so the command works from the trunk's checkout whatever its cones hold (the second
-// game's first stop, 2026-12-11, ask T8-play-sparse: the command built, and failed for want of the art the checkout's
-// cones did not hold). The play server (tools/play-server/serve.ts) serves the copy and takes its run logs; it opens the
-// game straight in unless the game is in tuning and has variants to choose from.
+// trunk holds now, and builds only when asked. A stage a stop's page needs leaves the copy at its end, built in its lane
+// while the lane holds everything the client imports (run/play-copy.ts), so the command works from the trunk's checkout
+// whatever its cones hold (the second game's first stop, 2026-12-11, ask T8-play-sparse: the command built, and failed
+// for want of the art the checkout's cones did not hold). The play server (tools/play-server/serve.ts) serves the copy
+// and takes its run logs; it opens the game straight in unless the game is in tuning and has variants to choose from.
 //
 // A preview never holds a lane (2026-12-12: a play server started from a lane's yard/ folder worked in that lane, so
 // the third game's style stage could not start, "T7 is not parked", and the second game's map round, every gate check
@@ -23,8 +23,8 @@
 // The newest playable copy is the one built last of a stop's copy (a stage's end), a copy registered from a commit or a
 // tag, and a copy kept before a send-back (LN386, BRIEF 5.47: "And the beast was playable."). --register builds REF in
 // a scratch checkout beside the game's lanes, never in a lane or the trunk's checkout, keeps it as the newest copy and
-// serves it. --stop serves that stop's copy, not the newest. --runs and --repo name the runs folder and the checkout (default:
-// this one's). --variant opens the game under one of its variants by address (`?variant=`); a name the game lacks is
+// serves it. --stop serves that stop's copy, not the newest. --runs and --repo name the runs folder and the checkout
+// (default: this one's). --variant opens the game under one of its variants by address (`?variant=`); a name the game lacks is
 // refused with the names it has. --port defaults to the play server's (4840), and a port another server holds gives
 // way to a free one, which the line prints; 0 takes any free one.
 
