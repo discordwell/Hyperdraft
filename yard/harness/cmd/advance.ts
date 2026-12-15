@@ -483,7 +483,9 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     // T5 was offered round 7 for content.counts-explained, whose two faults were the counts reading's own) is given back
     // the same way, once the harness is mended: its band read again may pass.
     const bandOpened = st.role === "band" && L.band > 0 && Array.isArray(last["bands"]) && last["bands"].length > 0 && journal.some((x) => x.key === `round|${id}|r${round + 1}` && x["role"] === "band");
-    if ((!Array.isArray(last["blocking"]) || last["blocking"].length === 0) && !misnamed && !bandOpened) throw new Error(`--regate ${id}: its last gate, round ${round}, did not fail`);
+    // A gate that failed only on what does not hold the game (LN385) failed too: its one fix round is given back the same way.
+    const failedAt = [...(Array.isArray(last["blocking"]) ? (last["blocking"] as string[]) : []), ...(Array.isArray(last["soft"]) ? (last["soft"] as string[]) : [])];
+    if (failedAt.length === 0 && !misnamed && !bandOpened) throw new Error(`--regate ${id}: its last gate, round ${round}, did not fail`);
     if (st.round !== round + 1 || !(st.status === "pending" || st.status === "ready") || st.run !== null)
       throw new Error(`--regate ${id}: ${id} is ${st.status} at round ${st.round}; a regate reads again the round a failed gate closed (round ${round}), before the fix round it opened is launched`);
     // The rung a failure opened, or the revise that stood in for fresh drafts (run/state.ts `fixLoop`).
@@ -516,7 +518,8 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // third game's mechanic, 2026-12-10: a third fail opened five new drafts over a judgment the session had taken back).
   // The judgment is withdrawn, kept beside the one that replaces it, and the gate waits for the session again.
   const lastGate = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`)).at(-1);
-  const judgedAlone = !machine && Array.isArray(lastGate?.["blocking"]) && lastGate["blocking"].length === 1 && lastGate["blocking"][0] === JUDGED_CHECK;
+  const failed = [...(Array.isArray(lastGate?.["blocking"]) ? (lastGate["blocking"] as string[]) : []), ...(Array.isArray(lastGate?.["soft"]) ? (lastGate["soft"] as string[]) : [])];
+  const judgedAlone = !machine && failed.length === 1 && failed[0] === JUDGED_CHECK;
   // Only a judgment of fail is taken back: a gate the session passed and the stage's end then refused is read again
   // with its judgment standing.
   if (judgedAlone && readJudged(dir, id, round)?.verdict === "fail")

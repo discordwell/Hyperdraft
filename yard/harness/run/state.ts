@@ -1327,7 +1327,7 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   L.read = read;
   const past = r > read && g.loop !== "tuning";
   for (const c of reading.cells) tx.log("cell", `cell|${id}|r${r}|${c.check}`, { stage: id, round: r, check: c.check, cls: c.cls, state: c.state, then: c.then });
-  tx.log("gate", `gate|${id}|r${r}`, { stage: id, round: r, blocking: reading.blocking.map((b) => b.check), ...(reading.unexamined.length > 0 ? { unexamined: reading.unexamined.map((u) => u.check) } : {}), bands: reading.bands.map((b) => b.check), frozen: reading.frozen, verdicts: input.evidence });
+  tx.log("gate", `gate|${id}|r${r}`, { stage: id, round: r, blocking: reading.blocking.map((b) => b.check), ...(reading.soft.length > 0 ? { soft: reading.soft.map((b) => b.check) } : {}), ...(reading.unexamined.length > 0 ? { unexamined: reading.unexamined.map((u) => u.check) } : {}), bands: reading.bands.map((b) => b.check), frozen: reading.frozen, verdicts: input.evidence });
   L.since ??= st.started ?? tx.at;
 
   const results = input.results;
