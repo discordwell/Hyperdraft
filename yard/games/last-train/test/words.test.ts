@@ -216,9 +216,16 @@ describe("the rules, one an entry (3.1 to 3.9, LN286)", () => {
 describe("the narration's lines", () => {
   const ev = (e: string, n: number, flatcar?: number): MechEvent => (flatcar === undefined ? { by: TRAIN, ev: e, n } : { by: TRAIN, ev: e, n, about: { block: flatcar - 1 } });
 
-  it("every event the train words has a whole sentence; another event is the chassis's plain line", () => {
+  it("every event the train words has a whole sentence, or is a quiet mark that says no line; another event is the chassis's plain line", () => {
+    // `firing` is the one quiet mark (T5 r2): the log's and the screen's mark of whose hits follow. The narration says no
+    // line for a tell of "" (protocol narrate.ts), so a quiet mark is named here and every other event keeps its sentence.
+    const QUIET = new Set(["firing"]);
     for (const e of Object.keys(TRAIN_TELLS)) {
       for (const told of [trainTell(ev(e, 2, 3), CHASSIS_WORDS), trainTell(ev(e, 1), CHASSIS_WORDS)]) {
+        if (QUIET.has(e)) {
+          expect([e, told]).toEqual([e, ""]);
+          continue;
+        }
         expect([e, told]).toEqual([e, expect.stringMatching(/^[A-Z0-9].*\.$/)]);
         expect(told).not.toMatch(/undefined|NaN|null/);
       }
