@@ -364,7 +364,7 @@ def _charge_line(session: "GameSession", event: Event) -> Optional[GameLogEntry]
         return None
     seat = _seat(session, player)
     what = ", ".join(part for part in (gained and f"gained {gained}", lost and f"lost {lost}") if part)
-    text = _fit(f"{seat} {what} from {source.name}.", f"{seat} {what}.")
+    text = _fit(f"{seat} {what} {'from' if gained else 'to'} {source.name}.", f"{seat} {what}.")
     return _line(session, event, text, player, "charge", (source.id,))
 
 

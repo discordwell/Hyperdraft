@@ -224,3 +224,99 @@ def test_each_kind_of_event_that_happened_has_its_lines():
     # One line a turn and one an attack.
     assert logged["turn_start"] == happened["turn_start"]
     assert logged["attack_declared"] == happened["attack_declared"]
+
+
+# ---------------------------------------------------------------------------
+# Each template, on events the engine emits outside a match's loop
+# ---------------------------------------------------------------------------
+
+async def _lines_of_each_template():
+    """In a dealt match that has not started, the engine's own functions and
+    events for each line the scripted match may not meet; the person's state
+    is built after each, which writes the lines."""
+    from src.cards.depths import DEPTHS_CARDS
+    from src.engine import depths
+    from src.engine.types import Event
+    from src.server.session import session_manager
+    from tests.test_depths_client_play import _put
+    from tests.test_depths_human_combat import _vessel
+    from tests.test_depths_turn_server import _match
+
+    response, session = await _match()
+    try:
+        game, state = session.game, session.game.state
+        human, bot = response.player_id, response.opponent_id
+        for pid in (human, bot):
+            state.players[pid].tc, state.players[pid].sc = 10, 10
+        seen = {}
+
+        def lines(label, act):
+            before = len(session._game_log)
+            act()
+            session.get_client_state(human)
+            seen[label] = [(e.text, e.icon, e.amount, e.player) for e in session._game_log[before:]]
+
+        mine = _put(game, bot, "Magnetic Mine")
+        raider = _vessel(game, human, "Coastal Raider", depths.DepthBand.PERISCOPE)
+        host = _vessel(game, human, "Salvage Diver", depths.DepthBand.SURFACE)
+        tube = _put(game, human, "Forward Torpedo Tube")
+        stalker = _vessel(game, bot, "Stalker Sub", depths.DepthBand.MID)
+        jammer = _put(game, bot, "Sonar Jammer", ZoneType.BATTLEFIELD)
+        assert "Magnetic Mine" in DEPTHS_CARDS
+
+        lines("mine", lambda: depths.lay_mine(game, bot, card_id=mine.id, depth_band="MID"))
+        lines("dive onto a mine", lambda: depths.dive_vessel(game, human, vessel_id=raider.id))
+        lines("attach", lambda: depths.attach(game, human, attachment_id=tube.id, target_id=host.id))
+        lines("failed detection", lambda: game.emit(Event(
+            type=EventType.DEPTHS_DETECTION_FAIL,
+            payload={"defender": human, "attacker_id": stalker.id, "spent": 1, "needed": 2},
+            source=stalker.id, controller=human)))
+        lines("scan", lambda: game.emit(depths.scan_event(state, stalker.id, host.id, human)))
+        host.state.damage = 1
+        lines("repair", lambda: game.emit(Event(type=EventType.DAMAGE_REMOVE,
+                                                payload={"object_id": host.id, "amount": 1}, source=host.id)))
+        lines("drain", lambda: game.emit(depths.charge_event(human, jammer.id, sc=-1)))
+        hand = state.zones[f"hand_{human}"].objects[:2]
+
+        def discard_two():
+            for card_id in hand:
+                game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+                    "object_id": card_id, "from_zone": f"hand_{human}", "from_zone_type": ZoneType.HAND,
+                    "to_zone": f"graveyard_{human}", "to_zone_type": ZoneType.GRAVEYARD,
+                    "reason": "depths_hand_limit_discard"}, source=card_id))
+
+        lines("discard", discard_two)
+        library = state.zones[f"library_{human}"]
+        for oid in list(library.objects):
+            library.objects.remove(oid)
+            state.zones[f"graveyard_{human}"].objects.append(oid)
+            state.objects[oid].zone = ZoneType.GRAVEYARD
+        lines("empty deck", lambda: game.emit(Event(type=EventType.DRAW, payload={"player": human, "count": 1})))
+        flagship = depths.get_flagship(bot, state)
+        flagship.state.damage = flagship.characteristics.toughness
+        lines("loss", lambda: game.emit(Event(type=EventType.PLAYER_LOSES, payload={"player": bot})))
+        return seen, human, bot, {"raider": raider.id, "mine": mine.id}
+    finally:
+        await session_manager.remove_session(response.match_id)
+
+
+def test_each_template_writes_its_line():
+    seen, human, bot, ids = _run(_lines_of_each_template())
+    texts = {label: [text for text, *_ in rows] for label, rows in seen.items()}
+
+    assert texts["mine"] == ["AI Opponent laid Magnetic Mine at Mid."]
+    dive = seen["dive onto a mine"]
+    assert [text for text, *_ in dive][:2] == ["Human's Coastal Raider dove to Mid.", "Coastal Raider hit Magnetic Mine."]
+    assert [(icon, player) for _, icon, _, player in dive][:2] == [("dive", human), ("mine", bot)]
+    assert any(text == "Human's Coastal Raider took damage." and amount for text, _, amount, _ in dive)
+    assert texts["attach"] == ["Human attached Forward Torpedo Tube to Salvage Diver."]
+    assert texts["failed detection"] == ["Human failed to detect Stalker Sub."]
+    assert texts["scan"] == ["Salvage Diver detected AI Opponent's Stalker Sub."]
+    assert seen["repair"] == [("Human's Salvage Diver was repaired.", "heal", 1, human)]
+    assert texts["drain"] == ["Human lost 1S to Sonar Jammer."]
+    assert seen["discard"] == [("Human discarded 2 cards.", "discard", None, human)]
+    assert seen["empty deck"] == [("Human drew from an empty deck.", "end", None, None)]
+    assert seen["loss"] == [("AI Opponent lost: Flagship sunk.", "end", None, None)]
+    for rows in seen.values():
+        for text, icon, amount, _player in rows:
+            assert fits_log_line(text) and icon and not (amount is not None and _number_in(text, amount)), text
