@@ -373,3 +373,114 @@ def test_scout_new_biome_emits_one_explore_event():
     assert logged.count(EventType.MC_EXPLORE_BIOME) == 1
     assert game.state.minecraft_biomes[me.id][0]["name"] == "Old Growth Forest"
     assert game.state.players[me.id].mc_avatar_action_used
+
+
+# ---------------------------------------------------------------------------
+# The server tells the client each hand card's targets, and a person's play
+# carries its target
+# ---------------------------------------------------------------------------
+
+def _on_human_turn(check):
+    """Run ``check(session, human, bot)`` on the human's first turn of a match
+    made by the match route (as tests/test_minecraft_server_answers.py does)."""
+    import asyncio
+
+    from tests.server.test_mode_loop import new_match, wait_for_human_turn
+
+    async def run():
+        session, human, bot = await new_match("minecraft")
+
+        async def push(_pid, _dump):
+            return None
+
+        session.on_state_change = push
+
+        async def play():
+            await session.start_game()
+            await session.run_until_human_input()
+
+        loop_task = asyncio.ensure_future(play())
+        try:
+            await wait_for_human_turn(session, human, loop_task)
+            for material in mc.MATERIALS:
+                session.game.state.players[human].mc_materials[material] = 9
+            await check(session, human, bot)
+        finally:
+            loop_task.cancel()
+
+    asyncio.run(run())
+
+
+def _put(session, pid, name, zone=ZoneType.BATTLEFIELD):
+    return _object(session.game, pid, name, zone)
+
+
+def _clear_column(session, pid, x):
+    for y in range(mc.GRID_SIZE):
+        session.game.state.minecraft_grid[pid][y][x] = None
+
+
+def _place(session, pid, name, x, y):
+    obj = _put(session, pid, name)
+    obj.state.mc_grid_x, obj.state.mc_grid_y = x, y
+    session.game.state.minecraft_grid[pid][y][x] = obj.id
+    return obj
+
+
+def _play_request(human, card, target=None):
+    from src.server.models import PlayerActionRequest
+
+    return PlayerActionRequest(action_type="MC_PLAY_CARD", player_id=human, card_id=card.id,
+                               targets=[[target]] if target else None)
+
+
+def test_the_client_is_told_each_hand_cards_targets():
+    async def check(session, human, bot):
+        putrefy = _put(session, human, "Putrefy", ZoneType.HAND)
+        tnt = _put(session, human, "TNT Blast", ZoneType.HAND)
+        zombie_card = _put(session, human, "Zombie", ZoneType.HAND)
+        zombie = _put(session, bot, "Zombie")
+        _clear_column(session, bot, 1)
+        wall = _place(session, bot, "Cobblestone Wall", 1, 2)
+
+        targets = session.get_client_state(human).mode_state["targets"]
+
+        assert zombie.id in targets[putrefy.id]
+        assert wall.id not in targets[putrefy.id] and bot not in targets[putrefy.id]
+        assert {zombie.id, wall.id, bot} <= set(targets[tnt.id]) and targets[tnt.id][-1] == bot
+        assert human not in targets[tnt.id]
+        assert zombie_card.id not in targets
+        shown_to_bot = session.get_client_state(bot).mode_state["targets"]
+        assert not set(shown_to_bot) & {putrefy.id, tnt.id, zombie_card.id}
+
+    _on_human_turn(check)
+
+
+def test_a_persons_putrefy_with_a_named_target_destroys_it():
+    async def check(session, human, bot):
+        putrefy = _put(session, human, "Putrefy", ZoneType.HAND)
+        zombie = _put(session, bot, "Zombie")
+
+        assert await session.handle_action(_play_request(human, putrefy, zombie.id)) == (True, "Action resolved")
+        assert zombie.zone == ZoneType.GRAVEYARD
+
+    _on_human_turn(check)
+
+
+def test_a_persons_putrefy_at_the_bed_is_refused_with_its_reason_and_logs_nothing():
+    async def check(session, human, bot):
+        putrefy = _put(session, human, "Putrefy", ZoneType.HAND)
+        _put(session, bot, "Zombie")
+        _clear_column(session, bot, 0)
+        bed = _place(session, bot, "Bed", 0, 2)
+        materials = dict(session.game.state.players[human].mc_materials)
+        log_at = len(session._game_log)
+
+        answer = await session.handle_action(_play_request(human, putrefy, bed.id))
+
+        assert answer == (False, "Putrefy cannot target Bed")
+        assert putrefy.zone == ZoneType.HAND and bed.zone == ZoneType.BATTLEFIELD
+        assert dict(session.game.state.players[human].mc_materials) == materials
+        assert session._game_log[log_at:] == []
+
+    _on_human_turn(check)
