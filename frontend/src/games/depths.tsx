@@ -21,8 +21,8 @@
  *     pill counters in distinct red and cyan.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { CardData, GameState, PlayerData } from '../types';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { CardData, GameLogEntry, GameState, PlayerData } from '../types';
 import type { GameModule } from './types';
 import type { DeckStats } from '../types/deckbuilder';
 import { defaultFormatType } from './types';
@@ -32,8 +32,10 @@ import { useCardInspector, type InspectableCard } from '../hooks/useCardInspecto
 import { useHandCard } from '../hooks/useHandCard';
 import { useCardZone } from '../hooks/useCardZone';
 import { usePendingChoice } from '../hooks/usePendingChoice';
+import { useCardZoneStore } from '../stores/cardZoneStore';
 import ZoneHighlight from '../components/cards/ZoneHighlight';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
+import { ActionLog, DisabledReason, RefusalNote, TurnBanner, type LogEntry } from '../components/draft';
 
 // Shared card-zone primitive — engine constants.
 // Drop zones are seat-scoped per depth band ('-me' suffix) so only the
@@ -131,6 +133,8 @@ type DepthsPlay = 'deploy' | 'mine' | 'cast' | 'attach';
 interface DepthsCardInfo {
   play?: DepthsPlay | null;
   default_band?: DepthBand | null;
+  // A hand Vessel's price at each band: its printed cost, plus 1 Sonar a band below its own.
+  band_costs?: Partial<Record<DepthBand, DepthsCost>>;
   target?: DepthsTarget | null;
   attached_to?: string;
   charges?: number | null;
@@ -161,18 +165,26 @@ function formatDepthsCost(cost: DepthsCost): string {
 }
 
 /**
- * Why `cost` cannot be paid from `tc` and `sc`, in the engine's words
- * ("Needs 2T, you have 1T"), or null when it can. An either part draws on
- * what the two pools have left; an X counts as 0, since no one chooses X yet.
+ * Why `cost` cannot be paid from `tc` and `sc` with X at `x`, in the engine's
+ * words ("Needs 2T, you have 1T"), or null when it can. An either part draws on
+ * what the two pools have left; X adds to the pool its cost names
+ * (`DepthsChargeSystem.shortfall`).
  */
-export function chargeShortfall(cost: DepthsCost, tc: number, sc: number): string | null {
-  const t = cost.tc ?? 0;
-  const s = cost.sc ?? 0;
-  const either = cost.either ?? 0;
+export function chargeShortfall(cost: DepthsCost, tc: number, sc: number, x = 0): string | null {
+  const t = (cost.tc ?? 0) + (cost.x === 'T' ? x : 0);
+  const s = (cost.sc ?? 0) + (cost.x === 'S' ? x : 0);
+  const either = (cost.either ?? 0) + (cost.x === 'either' ? x : 0);
   if (tc >= t && sc >= s && tc - t + sc - s >= either) return null;
   const needs = [t ? `${t}T` : '', s ? `${s}S` : '', either ? `${either} T or S` : ''].filter(Boolean);
   const pools = t && !s && !either ? `${tc}T` : s && !t && !either ? `${sc}S` : `${tc}T ${sc}S`;
   return `Needs ${needs.join(' ')}, you have ${pools}`;
+}
+
+/** The most X the pools pay for `cost` (0 when not even X = 1 can be paid). */
+export function maxX(cost: DepthsCost, tc: number, sc: number): number {
+  let x = 0;
+  while (x < tc + sc && chargeShortfall(cost, tc, sc, x + 1) === null) x += 1;
+  return x;
 }
 
 /** An ability's text without the cost it starts with ("{2T}: gain 1 SC" → "gain 1 SC"). */
@@ -308,16 +320,110 @@ function variantForCard(card: CardData, isFlagship: boolean): DepthsArtVariant {
   return 'unknown';
 }
 
+// -- Words a player says --------------------------------------------------
+
+/** The engine's phases by the names the game gives them. */
+const PHASE_WORDS: Record<string, string> = {
+  BEGINNING: 'Dive',
+  PRECOMBAT_MAIN: 'Maneuver',
+  COMBAT: 'Engagement',
+  POSTCOMBAT_MAIN: 'Regroup',
+  ENDING: 'Surface',
+};
+
+export function phaseWord(phase: string | null | undefined): string | null {
+  return phase ? PHASE_WORDS[phase] ?? null : null;
+}
+
+/** Glyphs for the server's Depths log icon keys beyond the kit's (src/server/modes/depths_mode.py). */
+export const DEPTHS_LOG_ICONS: Readonly<Record<string, string>> = {
+  dive: '⤓',
+  surface: '⤒',
+  mine: '◇',
+  detect: '◉',
+  charge: '⚡',
+  end: '⚑',
+};
+
+/**
+ * The log as the viewer reads it. The server names every seat; the viewer's own
+ * seat reads "You" and its cards "your" ("Human's Flagship" → "your Flagship").
+ */
+export function personalLog(entries: readonly GameLogEntry[], myName: string | null | undefined): LogEntry[] {
+  if (!myName) return entries as LogEntry[];
+  const possessive = `${myName}'s `;
+  return entries.map((entry) => {
+    let text = entry.text.split(possessive).join('your ');
+    if (text.startsWith('your ')) text = `Your ${text.slice('your '.length)}`;
+    if (text.startsWith(`${myName} `)) text = `You ${text.slice(myName.length + 1)}`;
+    return text === entry.text ? entry : { ...entry, text };
+  });
+}
+
+/** Each keyword the server sends, by the name its rules text gives it, and its icon. */
+const KEYWORDS: Record<string, { name: string; glyph: string }> = {
+  silent_running: { name: 'Silent Running', glyph: '◌' },
+  bottom_crawler: { name: 'Bottom-crawler', glyph: '⌇' },
+  homing: { name: 'Homing', glyph: '➶' },
+  crush_dive: { name: 'Crush-Dive', glyph: '⇊' },
+  reach: { name: 'Reach', glyph: '⇕' },
+};
+
+function keywordOf(key: string): { name: string; glyph: string } {
+  const name = key.split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  return KEYWORDS[key] ?? { name, glyph: '✦' };
+}
+
+/** A card's keywords as icons, each with a tooltip that names it. */
+function KeywordIcons({ card }: { card: CardData }) {
+  const keys = card.keywords ?? [];
+  if (keys.length === 0) return null;
+  return (
+    <>
+      {keys.map((key) => {
+        const { name, glyph } = keywordOf(key);
+        return (
+          <span key={key} role="img" aria-label={name} title={name} className="text-cyan-300">
+            {glyph}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+const TYPE_NAMES: Record<DepthsArtVariant, string> = {
+  vessel: 'Vessel',
+  flagship: 'Flagship',
+  mine: 'Mine',
+  doctrine: 'Doctrine',
+  action: 'Action',
+  unknown: 'Card',
+};
+
+function TypeIcon({ card }: { card: CardData }) {
+  const variant = variantForCard(card, isFlagshipCard(card));
+  const name = card.types.includes('DEPTHS_CREW') ? 'Crew' : card.types.includes('DEPTHS_WEAPON') ? 'Weapon' : TYPE_NAMES[variant];
+  return (
+    <span role="img" aria-label={name} title={name} className="text-slate-400">
+      {DEPTHS_FALLBACK_GLYPH[variant]}
+    </span>
+  );
+}
+
 // -- Tiny presentational atoms --------------------------------------------
 
 function ChargePill({
   label,
+  pool,
   current,
   max,
   fg,
   bg,
 }: {
   label: string;
+  // The pool's name, for the tooltip: "Torpedo", "Sonar".
+  pool: string;
   current: number;
   // This turn's cap (``tc_max`` / ``sc_max``); a card's gain can pass it.
   max?: number;
@@ -326,14 +432,24 @@ function ChargePill({
 }) {
   return (
     <div
-      className="flex items-center gap-1.5 border px-2 py-1 text-[11px] font-bold uppercase tracking-wider"
+      className="flex items-center gap-1 border px-1.5 py-0.5 text-[11px] font-bold"
       style={{ borderColor: fg, color: fg, background: bg }}
-      title={max === undefined ? undefined : `Dive refills to ${max}`}
+      title={max === undefined ? `${pool} ${current}` : `${pool} ${current} · Dive refills to ${max}`}
     >
       <span>{label}</span>
-      <span className="text-base">{current}</span>
+      <span className="text-sm">{current}</span>
       {max !== undefined && <span className="opacity-60">/ {max}</span>}
     </div>
+  );
+}
+
+/** A number with an icon, named by its tooltip. */
+function Count({ glyph, value, name }: { glyph: string; value: ReactNode; name: string }) {
+  return (
+    <span title={name} className="flex items-center gap-0.5 tabular-nums">
+      <span aria-hidden>{glyph}</span>
+      {value}
+    </span>
   );
 }
 
@@ -353,13 +469,21 @@ function costChipClass(part: string): string {
   return 'border-cyan-500/60 bg-cyan-950/60 text-cyan-200';
 }
 
+const POOL_NAMES: Record<string, string> = { T: 'Torpedo', S: 'Sonar', 'T/S': 'Torpedo or Sonar' };
+
+/** A cost chip's tooltip: "2 Torpedo", "X Sonar". */
+function chipName(part: string): string {
+  const pool = part.endsWith('T/S') ? 'T/S' : part.slice(-1);
+  return `${part.slice(0, part.length - pool.length)} ${POOL_NAMES[pool] ?? pool}`;
+}
+
 function Cost({ cost }: { cost: DepthsCost }) {
   const parts = costParts(cost);
-  if (parts.length === 0) return <span className="text-slate-400">0</span>;
+  if (parts.length === 0) return <span className="text-slate-400" title="Free">0</span>;
   return (
     <span className="flex flex-wrap gap-1">
       {parts.map((part) => (
-        <span key={part} className={`rounded-sm border px-1.5 py-0.5 ${costChipClass(part)}`}>
+        <span key={part} title={chipName(part)} className={`rounded-sm border px-1 py-px ${costChipClass(part)}`}>
           {part}
         </span>
       ))}
@@ -385,6 +509,7 @@ function VesselTile({
   selected = false,
   selectable = false,
   aimed = false,
+  lit = false,
   isFlagship = false,
   onClick,
   onInspect,
@@ -395,6 +520,8 @@ function VesselTile({
   selectable?: boolean;
   // A legal pick for the card or ability being aimed.
   aimed?: boolean;
+  // The card acting in the log line being replayed.
+  lit?: boolean;
   isFlagship?: boolean;
   onClick?: () => void;
   onInspect?: () => void;
@@ -415,7 +542,8 @@ function VesselTile({
       ? 'border-sky-700'
       : 'border-red-700';
   const selectedFrame = selected ? 'border-yellow-300' : '';
-  const opacity = ghosted ? 'opacity-40' : tapped ? 'opacity-70' : '';
+  const opacity = ghosted ? 'opacity-60' : tapped ? 'opacity-70' : '';
+  const litFrame = lit ? 'ring-2 ring-amber-300' : '';
 
   const hull = card.hull ?? card.toughness ?? 0;
   const power = card.power ?? 0;
@@ -432,41 +560,47 @@ function VesselTile({
       onClick={onClick && selectable ? (e: React.MouseEvent) => { e.stopPropagation(); onClick(); } : undefined}
       onContextMenu={inspectOnRightClick(onInspect)}
       aria-disabled={onClick ? !selectable : undefined}
+      data-card={card.id}
       data-aimed={aimed || undefined}
-      className={`group relative w-full text-left border-2 bg-slate-950/90 px-1.5 py-1 transition shadow-[inset_0_0_18px_rgba(8,47,73,0.6)] ${baseBorder} ${flagshipFrame} ${aimedFrame} ${selectedFrame} ${opacity} ${selectable ? 'hover:border-cyan-200 cursor-pointer' : ''}`}
+      data-lit={lit || undefined}
+      className={`group relative w-full text-left border-2 bg-slate-950/90 px-1 py-0.5 transition shadow-[inset_0_0_18px_rgba(8,47,73,0.6)] ${baseBorder} ${flagshipFrame} ${aimedFrame} ${selectedFrame} ${litFrame} ${opacity} ${selectable ? 'hover:border-cyan-200 cursor-pointer' : ''}`}
       title={`${card.name} — ${bandOf(card)}${detected ? ' · detected' : ''}`}
     >
-      <div className="flex items-start justify-between gap-1">
-        <div className="min-w-0 text-[11px] font-bold leading-tight text-slate-100">
-          {isFlagship && <span className="mr-1 text-amber-300">{'★'}</span>}
-          <span className="truncate">{card.name}</span>
+      <div className="flex items-center gap-1">
+        <DepthsArt
+          cardName={card.name}
+          imageUrl={card.image_url}
+          variant={variantForCard(card, isFlagship)}
+          className={`h-7 w-7 shrink-0 border border-cyan-900/50 ${ghosted ? 'blur-[1px] saturate-50' : ''}`}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-1">
+            <div className="min-w-0 truncate text-[11px] font-bold leading-tight text-slate-100">
+              {isFlagship && <span className="mr-0.5 text-amber-300" title="Flagship">{'★'}</span>}
+              {card.name}
+            </div>
+            <span
+              className="shrink-0 rounded-sm border border-amber-500/40 bg-black/70 px-1 text-[10px] font-bold text-amber-200"
+              title={`Power ${power}, hull ${hull}${damage > 0 ? `, damage ${damage}` : ''}`}
+            >
+              {power}/{hull}
+            </span>
+          </div>
+          <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-none">
+            {hull > 0 && (
+              <div className="flex-1">
+                <HullBar damage={damage} hull={hull} compact={!isFlagship} />
+              </div>
+            )}
+            <KeywordIcons card={card} />
+            {tapped && <span role="img" aria-label="Fired" title="Fired" className="text-amber-400">⦿</span>}
+            {!ownerIsMe && !isFlagship && (detected ? (
+              <span role="img" aria-label="Detected" title="Detected" className="text-rose-300">◉</span>
+            ) : (
+              <span role="img" aria-label="Undetected" title="Undetected" className="text-cyan-400/80">≈</span>
+            ))}
+          </div>
         </div>
-        <div className="shrink-0 rounded-sm bg-black/70 px-1 text-[10px] font-bold text-amber-200 border border-amber-500/40">
-          {power}/{hull}
-        </div>
-      </div>
-      <DepthsArt
-        cardName={card.name}
-        imageUrl={card.image_url}
-        variant={variantForCard(card, isFlagship)}
-        className={`mt-1 ${isFlagship ? 'h-12' : 'h-10'} border border-cyan-900/50 ${
-          ghosted ? 'blur-[1px] saturate-50' : ''
-        }`}
-      />
-
-      {hull > 0 && (
-        <div className="mt-1">
-          <HullBar damage={damage} hull={hull} compact={!isFlagship} />
-        </div>
-      )}
-      <div className="mt-1 flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide">
-        <span className="text-cyan-300/80">{bandOf(card).slice(0, 4)}</span>
-        {tapped && <span className="text-amber-400">FIRED</span>}
-        {!ownerIsMe && (detected ? (
-          <span className="text-rose-300">PINGED</span>
-        ) : (
-          <span className="text-cyan-400/70">SILENT</span>
-        ))}
       </div>
     </Tag>
   );
@@ -476,7 +610,8 @@ function MineTile({ card, ownerIsMe, onInspect }: { card: CardData; ownerIsMe: b
   return (
     <div
       onContextMenu={inspectOnRightClick(onInspect)}
-      className={`flex h-7 items-center gap-1 border px-1 text-[10px] font-bold uppercase tracking-wide ${
+      data-card={card.id}
+      className={`flex h-6 items-center gap-1 border px-1 text-[10px] font-bold ${
         ownerIsMe
           ? 'border-amber-700/70 bg-amber-950/40 text-amber-200'
           : 'border-rose-700/70 bg-rose-950/40 text-rose-200'
@@ -487,7 +622,7 @@ function MineTile({ card, ownerIsMe, onInspect }: { card: CardData; ownerIsMe: b
         cardName={card.name}
         imageUrl={card.image_url}
         variant="mine"
-        className="h-5 w-5 shrink-0 border border-amber-700/50"
+        className="h-4 w-4 shrink-0 border border-amber-700/50"
       />
       <span className="truncate">{card.name}</span>
     </div>
@@ -495,6 +630,12 @@ function MineTile({ card, ownerIsMe, onInspect }: { card: CardData; ownerIsMe: b
 }
 
 // -- Depth ladder row -----------------------------------------------------
+
+/** What deploying the active hand Vessel at a band costs, and why it cannot be paid. */
+interface BandPrice {
+  cost: DepthsCost;
+  shortfall: string | null;
+}
 
 function DepthRow({
   band,
@@ -504,6 +645,7 @@ function DepthRow({
   oppMines,
   myFlagship,
   oppFlagship,
+  price,
   renderVessel,
   onInspect,
   onDropCard,
@@ -515,6 +657,8 @@ function DepthRow({
   oppMines: CardData[];
   myFlagship: CardData | null;
   oppFlagship: CardData | null;
+  // While a hand Vessel is primed or dragged: its price here.
+  price: BandPrice | null;
   // A Vessel's tile and what hangs under it; the board decides what a click does.
   renderVessel: (card: CardData, ownerIsMe: boolean, isFlagship: boolean) => ReactNode;
   onInspect: (card: CardData) => void;
@@ -535,9 +679,10 @@ function DepthRow({
     },
   });
 
+  const bandName = band.charAt(0) + band.slice(1).toLowerCase();
   return (
     <div
-      className="relative grid grid-cols-[88px_1fr] gap-2 border-y border-cyan-900/30"
+      className="relative grid grid-cols-[4.5rem_1fr] gap-1.5 border-y border-cyan-900/30"
       style={{ background: BAND_BG[band] }}
       onClick={zone.onClick}
       onDragOver={zone.onDragOver}
@@ -551,35 +696,28 @@ function DepthRow({
         activeAccent={zone.activeAccent}
       />
       <div
-        className="flex flex-col items-start justify-center px-2 py-2"
+        className="flex flex-col items-start justify-center px-1.5"
         style={{ borderRight: `1px solid ${accent}33` }}
+        title={`${bandName}: detecting a Vessel here costs ${1 + DETECT_DIFFICULTY[band]} Sonar`}
       >
-        <div className="text-[10px] uppercase tracking-[0.18em]" style={{ color: accent }}>
+        <div className="text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>
           {band}
         </div>
-        <div className="mt-0.5 text-[9px] uppercase text-slate-500 tracking-wide">
-          ping +{DETECT_DIFFICULTY[band]}S
-        </div>
       </div>
-      <div className="flex flex-col gap-1 py-1.5 pr-1">
+      <div className="flex flex-col gap-0.5 py-0.5 pr-1">
         {/* Opponent half (top of band) */}
-        <div className="grid grid-cols-[1fr_auto] items-center gap-2">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="grid min-h-[1.25rem] grid-cols-[1fr_auto] items-center gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {showOppFlagship && (
-              <div className="min-w-[120px] max-w-[160px]">
+              <div className="w-[9.5rem]">
                 {renderVessel(oppFlagship!, false, true)}
               </div>
             )}
             {oppVessels.map((v) => (
-              <div key={v.id} className="min-w-[112px] max-w-[140px]">
+              <div key={v.id} className="w-[8.5rem]">
                 {renderVessel(v, false, false)}
               </div>
             ))}
-            {!showOppFlagship && oppVessels.length === 0 && (
-              <div className="text-[10px] uppercase tracking-wider text-slate-600">
-                {' '}empty
-              </div>
-            )}
           </div>
           {oppMines.length > 0 && (
             <div className="flex flex-col items-end gap-0.5">
@@ -590,26 +728,31 @@ function DepthRow({
         {/* Mirror line — subtle waterline divider */}
         <div className="h-px bg-cyan-500/10" />
         {/* Own half (bottom of band) */}
-        <div className="grid grid-cols-[1fr_auto] items-center gap-2">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="grid min-h-[1.25rem] grid-cols-[1fr_auto] items-center gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {showMyFlagship && (
-              <div className="min-w-[120px] max-w-[160px]">
+              <div className="w-[9.5rem]">
                 {renderVessel(myFlagship!, true, true)}
               </div>
             )}
             {myVessels.map((v) => (
-              <div key={v.id} className="min-w-[112px] max-w-[140px]">
+              <div key={v.id} className="w-[8.5rem]">
                 {renderVessel(v, true, false)}
               </div>
             ))}
-            {!showMyFlagship && myVessels.length === 0 && (
-              <div className="text-[10px] uppercase tracking-wider text-slate-600">
-                {' '}empty
-              </div>
-            )}
           </div>
-          {myMines.length > 0 && (
+          {(price || myMines.length > 0) && (
             <div className="flex flex-col items-end gap-0.5">
+              {price && (
+                <div
+                  data-band-price={band}
+                  title={price.shortfall ?? `Deploy here for ${formatDepthsCost(price.cost)}`}
+                  className={`flex items-center gap-1 text-[10px] font-bold ${price.shortfall ? 'opacity-70' : ''}`}
+                >
+                  {price.shortfall && <span role="img" aria-label="Can't pay" className="text-rose-400">⚠</span>}
+                  <Cost cost={price.cost} />
+                </div>
+              )}
               {myMines.map((m) => <MineTile key={m.id} card={m} ownerIsMe onInspect={() => onInspect(m)} />)}
             </div>
           )}
@@ -628,6 +771,8 @@ interface DepthsIncomingAttack {
   firing_band?: string;
   power?: number;
   detected?: boolean;
+  // False when no detection can reach it (Iron Discipline); a missing key is true (DEP-8 adds it).
+  detectable?: boolean;
   // Sonar to detect it now; 0 once detected.
   cost?: number;
   // Your Vessels that can intercept it (at the detection prompt: once detected).
@@ -658,6 +803,40 @@ function defaultFiringBand(vessel: CardData, target: CardData | null): DepthBand
   return DEPTH_BANDS.indexOf(theirs) <= DEPTH_BANDS.indexOf(own) ? theirs : own;
 }
 
+// -- A seat's numbers ------------------------------------------------------
+
+function SeatInfo({
+  player,
+  flagship,
+  handSize,
+  wreckage,
+  mine,
+}: {
+  player: PlayerData | null;
+  flagship: CardData | null;
+  handSize: number;
+  wreckage: number;
+  mine: boolean;
+}) {
+  const hull = flagship?.hull ?? flagship?.toughness ?? 25;
+  const left = flagship ? Math.max(0, hull - (flagship.damage ?? 0)) : 0;
+  const tone = mine ? { name: 'text-emerald-200', t: ['#fb923c', '#451a07'], s: ['#22d3ee', '#082f3f'] }
+    : { name: 'text-rose-200', t: ['#fb7185', '#3f0c14'], s: ['#67e8f9', '#082f3f'] };
+  return (
+    <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] ${mine ? 'justify-end' : ''}`}>
+      <span className={`truncate text-sm font-black ${tone.name}`}>{player?.name || (mine ? 'Player' : 'Opponent')}</span>
+      <Count glyph="⛨" value={`${left}/${hull}`} name={`Flagship hull ${left} of ${hull}`} />
+      <ChargePill label="T" pool="Torpedo" current={player?.tc ?? 0} max={player?.tc_max} fg={tone.t[0]} bg={tone.t[1]} />
+      <ChargePill label="S" pool="Sonar" current={player?.sc ?? 0} max={player?.sc_max} fg={tone.s[0]} bg={tone.s[1]} />
+      <span className="flex items-center gap-1.5 text-slate-400">
+        <Count glyph="🂠" value={handSize} name={`Hand ${handSize}`} />
+        <Count glyph="▤" value={player?.library_size ?? 0} name={`Library ${player?.library_size ?? 0}`} />
+        <Count glyph="⚓" value={wreckage} name={`Wreckage ${wreckage}`} />
+      </span>
+    </div>
+  );
+}
+
 // -- Game board frame -----------------------------------------------------
 
 export interface DepthsGameBoardProps {
@@ -675,11 +854,9 @@ export interface DepthsGameBoardProps {
   isMyTurn: boolean;
   canPlayCard: (card: CardData) => boolean;
   canUseVessel: (card: CardData) => boolean;
-  // Unread: the defence prompts list the interceptors. ReplayView and
-  // SpectatorGameBody still pass it.
-  canIntercept?: (card: CardData) => boolean;
   // `targets` rows hold one id each: an Action's targets or a Crew's or Weapon's Vessel.
-  onPlayCard: (cardId: string, depthBand?: DepthBand, targets?: string[][]) => void;
+  // `xValue` is the X chosen for a card whose cost has one.
+  onPlayCard: (cardId: string, depthBand?: DepthBand, targets?: string[][], xValue?: number) => void;
   onDive: (vesselId: string) => void;
   onSurface: (vesselId: string) => void;
   onLayMine: (cardId: string, depthBand: DepthBand) => void;
@@ -692,12 +869,16 @@ export interface DepthsGameBoardProps {
   ) => void;
   onActivateAbility: (sourceId: string, abilityIndex?: number, targets?: string[][]) => void;
   onEndTurn: () => void;
+  /** The engine's reason for the last refused move, shown beside the hand. */
+  refusal?: string | null;
 }
 
 // A card or ability waiting for its targets: the tiles `legal` accepts are
 // highlighted, and a click on one picks it. The `count`th pick sends.
 interface Aim {
   name: string;
+  // A host for a Crew or Weapon, or a target.
+  kind: 'host' | 'target';
   // The hand card being played, if a card and not an ability.
   cardId?: string;
   legal: (card: CardData) => boolean;
@@ -705,6 +886,17 @@ interface Aim {
   picked: string[];
   send: (targets: string[][]) => void;
 }
+
+// A card whose cost has an X, waiting for the person to choose it.
+interface XAsk {
+  card: CardData;
+  value: number;
+  max: number;
+  send: (x: number) => void;
+}
+
+// How long a replayed log line keeps its cards lit: the kit's step.
+const LIT_MS = 400;
 
 export function DepthsGameBoard({
   gameState,
@@ -729,19 +921,25 @@ export function DepthsGameBoard({
   onDeclareInterceptors,
   onActivateAbility,
   onEndTurn,
+  refusal = null,
 }: DepthsGameBoardProps) {
   const [selectedAttackerId, setSelectedAttackerId] = useState<string | null>(null);
   const [pendingMineCardId, setPendingMineCardId] = useState<string | null>(null);
   const [aim, setAim] = useState<Aim | null>(null);
+  const [xAsk, setXAsk] = useState<XAsk | null>(null);
   const [volley, setVolley] = useState<StagedAttack[]>([]);
   const [pendingDetections, setPendingDetections] = useState<string[]>([]);
   const [interceptorAssignments, setInterceptorAssignments] = useState<Record<string, string>>({});
+  const [lit, setLit] = useState<readonly string[]>([]);
+  const litTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inspector = useCardInspector();
   const {
     pendingChoice,
     handleChoiceSubmit,
     isLoading: isSubmittingChoice,
   } = usePendingChoice();
+  // The hand card being primed or dragged, whose price each band shows.
+  const activeCardId = useCardZoneStore((s) => (s.engineId === DEPTHS_ENGINE_ID ? s.dragCardId ?? s.primedCardId : null));
 
   // Your attack is staged in Maneuver and sent once, as this turn's attack.
   const inManeuver = isMyTurn && gameState.depths_phase === 'PRECOMBAT_MAIN';
@@ -749,19 +947,38 @@ export function DepthsGameBoard({
     setVolley([]);
   }, [inManeuver, gameState.turn_number]);
 
-  // An aim outlives neither your turn nor a phase.
+  // An aim or an X outlives neither your turn nor a phase.
   useEffect(() => {
     setAim(null);
+    setXAsk(null);
   }, [isMyTurn, gameState.depths_phase, gameState.turn_number]);
 
   useEffect(() => {
-    if (!aim) return undefined;
+    if (!aim && !xAsk) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAim(null);
+      if (e.key === 'Escape') {
+        setAim(null);
+        setXAsk(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [aim]);
+  }, [aim, xAsk]);
+
+  useEffect(() => () => {
+    if (litTimer.current) clearTimeout(litTimer.current);
+  }, []);
+
+  // The log of both seats; while the other seat's lines replay, each lights its cards.
+  const logEntries = useMemo(
+    () => personalLog(gameState.game_log ?? [], myPlayer?.name),
+    [gameState.game_log, myPlayer?.name],
+  );
+  const lightUp = useCallback((entry: LogEntry) => {
+    if (litTimer.current) clearTimeout(litTimer.current);
+    setLit(entry.card_ids ?? []);
+    litTimer.current = setTimeout(() => setLit([]), LIT_MS);
+  }, []);
 
   // The defence prompts: the server sets the combat context while one is open.
   const combatPrompt = (gameState.depths_combat || {}) as DepthsCombatPrompt;
@@ -836,6 +1053,7 @@ export function DepthsGameBoard({
   // Aiming ------------------------------------------------------------------
   const startAim = (next: Omit<Aim, 'picked'>) => {
     setPendingMineCardId(null);
+    setXAsk(null);
     setAim({ ...next, picked: [] });
   };
 
@@ -857,36 +1075,58 @@ export function DepthsGameBoard({
   const playOf = (card: CardData): DepthsPlay =>
     cardsInfo[card.id]?.play ?? (isMine(card) ? 'mine' : 'deploy');
 
+  // Cast an Action or Doctrine: with its X when its cost has one, at its targets when it takes some.
+  const cast = (card: CardData, x?: number) => {
+    const target = cardsInfo[card.id]?.target;
+    const send = (targets?: string[][]) => {
+      if (x === undefined) {
+        if (targets) onPlayCard(card.id, undefined, targets);
+        else onPlayCard(card.id);
+      } else {
+        onPlayCard(card.id, undefined, targets, x);
+      }
+    };
+    if (!target) {
+      send();
+      return;
+    }
+    startAim({
+      name: card.name,
+      kind: 'target',
+      cardId: card.id,
+      legal: (c) => isVesselCard(c)
+        && (target.side === 'any' || (target.side === 'own') === (c.controller === playerId))
+        && (target.flagship || !isFlagshipCard(c)),
+      count: Math.max(1, target.count),
+      send: (targets) => send(targets),
+    });
+  };
+
   // Play, once the person confirms it in the inspector, by how the server says the card plays.
   const resolveHandPlay = (card: CardData) => {
-    const info = cardsInfo[card.id];
     setSelectedAttackerId(null);
     switch (playOf(card)) {
       case 'mine':
-        // The band buttons in the Depth Ladder header commit it.
+        // The band buttons over the ladder commit it.
         setAim(null);
+        setXAsk(null);
         setPendingMineCardId(pendingMineCardId === card.id ? null : card.id);
         return;
       case 'cast': {
-        const target = info?.target;
-        if (!target) {
-          onPlayCard(card.id);
+        const cost = costOf(card);
+        if (cost.x) {
+          setAim(null);
+          setPendingMineCardId(null);
+          setXAsk({ card, value: 1, max: Math.max(1, maxX(cost, tc, sc)), send: (x) => cast(card, x) });
           return;
         }
-        startAim({
-          name: card.name,
-          cardId: card.id,
-          legal: (c) => isVesselCard(c)
-            && (target.side === 'any' || (target.side === 'own') === (c.controller === playerId))
-            && (target.flagship || !isFlagshipCard(c)),
-          count: Math.max(1, target.count),
-          send: (targets) => onPlayCard(card.id, undefined, targets),
-        });
+        cast(card);
         return;
       }
       case 'attach':
         startAim({
           name: card.name,
+          kind: 'host',
           cardId: card.id,
           legal: (c) => isVesselCard(c) && c.controller === playerId && !isFlagshipCard(c),
           count: 1,
@@ -901,7 +1141,8 @@ export function DepthsGameBoard({
 
   const handleHandClick = (card: CardData) => {
     const playable = canPlayCard(card);
-    const reason = !isMyTurn ? 'Not your turn' : chargeShortfall(costOf(card), tc, sc);
+    const cost = costOf(card);
+    const reason = !isMyTurn ? 'Not your turn' : chargeShortfall(cost, tc, sc, cost.x ? 1 : 0);
     inspector.open(describeCard(card, false), [
       {
         label: playOf(card) === 'mine' ? 'Play (pick band)' : 'Play',
@@ -915,6 +1156,13 @@ export function DepthsGameBoard({
     ]);
   };
 
+  // The active hand Vessel's price at a band, from the server's `band_costs`.
+  const activeBandCosts = activeCardId ? cardsInfo[activeCardId]?.band_costs : undefined;
+  const bandPrice = (band: DepthBand): BandPrice | null => {
+    const cost = activeBandCosts?.[band];
+    return cost ? { cost, shortfall: chargeShortfall(cost, tc, sc) } : null;
+  };
+
   // Abilities ----------------------------------------------------------------
   const abilityReason = (ability: DepthsAbility): string | null => {
     if (!isMyTurn) return 'Not your turn';
@@ -926,6 +1174,7 @@ export function DepthsGameBoard({
     if (ability.targets > 0) {
       startAim({
         name: source.name,
+        kind: 'target',
         legal: isVesselCard,
         count: ability.targets,
         send: (targets) => onActivateAbility(source.id, ability.index, targets),
@@ -943,7 +1192,7 @@ export function DepthsGameBoard({
         {abilities.map((ability) => {
           const reason = abilityReason(ability);
           return (
-            <span key={ability.index} title={reason ?? undefined}>
+            <DisabledReason key={ability.index} reason={reason}>
               <button
                 type="button"
                 onClick={() => activate(source, ability)}
@@ -954,7 +1203,7 @@ export function DepthsGameBoard({
                 <Cost cost={ability.cost} />
                 <span>{abilityText(ability.text)}</span>
               </button>
-            </span>
+            </DisabledReason>
           );
         })}
       </div>
@@ -975,17 +1224,19 @@ export function DepthsGameBoard({
     setSelectedAttackerId(card.id);
   };
 
+  const selected = selectedAttackerId ? cardsLookup.get(selectedAttackerId) : undefined;
+  // The selected Vessel can fire now: a click on an enemy Vessel or Flagship stages its attack.
+  const canFire = inManeuver && !!selected && canUseVessel(selected);
+
   // A click on a target stages the selected Vessel's attack on it.
   const stageAttack = (target: CardData) => {
-    if (!inManeuver || !selectedAttackerId) return;
-    const vessel = cardsLookup.get(selectedAttackerId);
-    if (!vessel || !canUseVessel(vessel)) return;
+    if (!canFire || !selected) return;
     const staged: StagedAttack = {
-      attacker_id: vessel.id,
+      attacker_id: selected.id,
       target_id: target.id,
-      firing_band: defaultFiringBand(vessel, target),
+      firing_band: defaultFiringBand(selected, target),
     };
-    setVolley((prev) => [...prev.filter((a) => a.attacker_id !== vessel.id), staged]);
+    setVolley((prev) => [...prev.filter((a) => a.attacker_id !== selected.id), staged]);
     setSelectedAttackerId(null);
   };
 
@@ -999,6 +1250,7 @@ export function DepthsGameBoard({
           return (
             <span
               key={a.id}
+              data-card={a.id}
               onContextMenu={inspectOnRightClick(() => inspectTile(a))}
               title={a.name}
               className="flex max-w-full items-center gap-1 border border-slate-700 bg-slate-900/80 px-1 text-[9px] text-slate-200"
@@ -1023,7 +1275,7 @@ export function DepthsGameBoard({
       selectable = aimed;
     } else if (!ownerIsMe) {
       onClick = () => stageAttack(card);
-      selectable = !!selectedAttackerId;
+      selectable = canFire;
     } else if (!isFlagship) {
       onClick = () => handleClickMyVessel(card);
       selectable = canSelect(card);
@@ -1035,6 +1287,7 @@ export function DepthsGameBoard({
           ownerIsMe={ownerIsMe}
           isFlagship={isFlagship}
           aimed={aimed}
+          lit={lit.includes(card.id)}
           selectable={selectable}
           selected={selectedAttackerId === card.id || !!aim?.picked.includes(card.id)}
           onClick={onClick}
@@ -1086,311 +1339,194 @@ export function DepthsGameBoard({
     setPendingMineCardId(null);
   };
 
-  const oppTc = opponentPlayer?.tc ?? 0;
-  const oppSc = opponentPlayer?.sc ?? 0;
-
-  const flagshipHull = myFlagship?.hull ?? myFlagship?.toughness ?? 25;
-  const flagshipDamage = myFlagship?.damage ?? 0;
-  const oppFlagshipHull = opponentFlagship?.hull ?? opponentFlagship?.toughness ?? 25;
-  const oppFlagshipDamage = opponentFlagship?.damage ?? 0;
+  // Whose turn and what to do now: the pending decision wins over the turn.
+  const myChoice = pendingChoice && pendingChoice.player === playerId ? pendingChoice : null;
+  const phase = phaseWord(gameState.depths_phase);
+  let prompt: string | null = null;
+  if (myChoice?.choice_type === 'discard') prompt = `Discard ${myChoice.min_choices}`;
+  else if (isDetectionWindow) prompt = 'Detect?';
+  else if (isInterceptor) prompt = 'Intercept?';
+  else if (xAsk) prompt = 'Choose X';
+  else if (aim) prompt = aim.kind === 'host' ? 'Pick a host' : 'Pick a target';
+  else if (pendingMineCardId) prompt = 'Pick a band';
+  else if (canFire) prompt = 'Pick a target';
+  else if (isMyTurn && phase) prompt = `Your turn · ${phase}`;
+  const turn = gameState.is_game_over ? 'over' : isMyTurn ? 'mine' : 'theirs';
+  const handSize = (pid: string | null | undefined, player: PlayerData | null) =>
+    pid === playerId ? gameState.hand.length : player?.hand_size ?? 0;
+  const wreckage = (pid: string | null | undefined) => (pid ? (gameState.graveyard?.[pid] || []).length : 0);
 
   return (
-    <div className="min-h-screen bg-[#03070d] text-slate-100 selection:bg-cyan-700/40">
-      <div className="grid min-h-screen grid-rows-[auto_1fr_auto] gap-2 p-3">
-        {/* === Header bar === */}
-        <header className="grid grid-cols-1 items-center gap-3 border-b border-cyan-900/40 pb-2 sm:grid-cols-[1fr_auto_1fr]">
-          <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-cyan-700/80">Hostile Fleet</div>
-            <div className="flex items-baseline gap-2">
-              <div className="text-lg font-black text-rose-200">
-                {opponentPlayer?.name || 'Opponent'}
-              </div>
-              <div className="text-xs text-rose-300/80">
-                {opponentFlagship ? `${Math.max(0, oppFlagshipHull - oppFlagshipDamage)}/${oppFlagshipHull}` : '— / —'} HULL
-              </div>
-            </div>
-            <div className="mt-1 flex gap-1.5">
-              <ChargePill label="T" current={oppTc} max={opponentPlayer?.tc_max} fg="#fb7185" bg="#3f0c14" />
-              <ChargePill label="S" current={oppSc} max={opponentPlayer?.sc_max} fg="#67e8f9" bg="#082f3f" />
-            </div>
-          </div>
+    <div className="flex h-full min-h-0 flex-col gap-1.5 bg-[#03070d] p-2 text-slate-100 selection:bg-cyan-700/40">
+      {/* === Both seats and whose turn it is === */}
+      <header className="grid grid-cols-1 items-center gap-x-3 gap-y-1 border-b border-cyan-900/40 pb-1.5 md:grid-cols-[1fr_auto_1fr]">
+        <SeatInfo
+          player={opponentPlayer}
+          flagship={opponentFlagship}
+          handSize={handSize(opponentPlayer?.id, opponentPlayer)}
+          wreckage={wreckage(opponentPlayer?.id)}
+          mine={false}
+        />
+        <div className="flex items-center justify-center gap-2">
+          <Count glyph="⏱" value={gameState.turn_number} name={`Turn ${gameState.turn_number}`} />
+          <TurnBanner turn={turn} opponent={opponentPlayer?.name || 'Opponent'} prompt={prompt} className="max-w-[18rem]" />
+          <DisabledReason reason={isMyTurn ? null : 'Not your turn'}>
+            <button
+              type="button"
+              data-primary-action
+              onClick={onEndTurn}
+              disabled={!isMyTurn}
+              className="border border-rose-700 bg-rose-900/60 px-3 py-1 text-[11px] font-black text-rose-100 hover:border-rose-300 disabled:opacity-40"
+            >
+              End turn
+            </button>
+          </DisabledReason>
+        </div>
+        <SeatInfo
+          player={myPlayer}
+          flagship={myFlagship}
+          handSize={gameState.hand.length}
+          wreckage={wreckage(playerId)}
+          mine
+        />
+      </header>
 
-          <div className="flex flex-col items-center gap-1 border border-cyan-700/50 bg-cyan-950/50 px-5 py-2 text-cyan-100">
-            <div className="text-[9px] uppercase tracking-[0.3em] text-cyan-400">Phase</div>
-            <div className="text-base font-black uppercase tracking-widest">
-              {(gameState.depths_phase || gameState.phase || 'maneuver').toString()}
-            </div>
-            <div className="text-[10px] uppercase tracking-wider text-cyan-300/80">
-              Turn {gameState.turn_number}
-            </div>
-          </div>
-
-          <div className="text-right">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-cyan-700/80">Your Fleet</div>
-            <div className="flex items-baseline justify-end gap-2">
-              <div className="text-lg font-black text-emerald-200">{myPlayer?.name || 'Player'}</div>
-              <div className="text-xs text-emerald-300/80">
-                {myFlagship ? `${Math.max(0, flagshipHull - flagshipDamage)}/${flagshipHull}` : '— / —'} HULL
-              </div>
-            </div>
-            <div className="mt-1 flex justify-end gap-1.5">
-              <ChargePill label="T" current={tc} max={myPlayer?.tc_max} fg="#fb923c" bg="#451a07" />
-              <ChargePill label="S" current={sc} max={myPlayer?.sc_max} fg="#22d3ee" bg="#082f3f" />
-              <button
-                onClick={onEndTurn}
-                disabled={!isMyTurn}
-                className="border border-rose-700 bg-rose-900/60 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-rose-100 hover:border-rose-300 disabled:opacity-40"
-              >
-                Surface (End)
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* === Main board: 3-col split === */}
-        <main className="grid grid-cols-1 gap-3 overflow-y-auto xl:grid-cols-[minmax(220px,260px)_minmax(420px,1fr)_minmax(220px,260px)] xl:overflow-hidden">
-          {/* Left rail: detection + ordnance summary */}
-          <div className="space-y-3 overflow-y-auto">
-            {inManeuver && volley.length > 0 && (
-              <section className="border border-orange-800/60 bg-slate-950/70 p-3" aria-label="Volley">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-orange-300">Volley</div>
-                <div className="space-y-1">
-                  {volley.map((attack) => {
-                    const vessel = cardsLookup.get(attack.attacker_id);
-                    const target = cardsLookup.get(attack.target_id);
-                    const reach = vessel ? DEPTH_BANDS.slice(0, DEPTH_BANDS.indexOf(bandOf(vessel)) + 1) : DEPTH_BANDS;
-                    return (
-                      <div key={attack.attacker_id} className="grid grid-cols-[1fr_auto] items-center gap-1 border border-orange-900/60 bg-black/40 px-2 py-1 text-[11px]">
-                        <span className="truncate text-orange-100">
-                          {vessel?.name ?? attack.attacker_id} {'→'} {target?.name ?? attack.target_id}
-                        </span>
-                        <select
-                          aria-label={`Firing band for ${vessel?.name ?? attack.attacker_id}`}
-                          value={attack.firing_band}
-                          onChange={(e) => setVolleyBand(attack.attacker_id, e.target.value as DepthBand)}
-                          className="border border-orange-900 bg-slate-950 px-1 py-0.5 text-[10px] uppercase text-orange-200"
-                        >
-                          {reach.map((band) => (
-                            <option key={band} value={band}>{band}</option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                  })}
+      {/* === The ladder, and beside it what you have selected and the log === */}
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto md:grid-cols-[minmax(0,1fr)_15rem] md:overflow-hidden">
+        <div className="flex min-w-0 flex-col gap-2 md:overflow-y-auto">
+          {(isInterceptor || isDetectionWindow) && (
+            <section className="border-2 border-rose-500 bg-rose-950/40 p-2">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="text-xs font-bold uppercase tracking-wide text-rose-200">
+                  {isDetectionWindow ? 'Detection Window' : 'Declare Interceptors'}
                 </div>
-                <div className="mt-2 flex gap-2">
-                  <button
-                    onClick={fireVolley}
-                    className="flex-1 border border-orange-400 bg-orange-700 px-2 py-1 text-[11px] font-black uppercase tracking-wider text-white hover:bg-orange-600"
-                  >
-                    Fire ({volley.length})
-                  </button>
-                  <button
-                    onClick={() => setVolley([])}
-                    className="border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-300"
-                  >
-                    Clear
-                  </button>
-                </div>
-              </section>
-            )}
-
-            <section className="border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Selected Vessel</div>
-              {selectedAttackerId ? (
-                (() => {
-                  const v = cardsLookup.get(selectedAttackerId);
-                  if (!v) return <div className="text-[11px] text-slate-500">Lost contact.</div>;
-                  return (
-                    <div className="space-y-2">
-                      <DepthsArt
-                        cardName={v.name}
-                        imageUrl={v.image_url}
-                        variant={variantForCard(v, !!v.is_flagship)}
-                        className="h-24 w-full border border-cyan-900/50"
-                      />
-                      <div className="text-sm font-bold text-slate-100">{v.name}</div>
-                      <div className="text-[11px] text-slate-400">
-                        {v.power ?? 0} power · {v.hull ?? v.toughness ?? 0} hull · @ {bandOf(v)}
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        <button
-                          onClick={() => onDive(v.id)}
-                          disabled={!isMyTurn || bandOf(v) === 'CRUSH'}
-                          className="border border-cyan-800 bg-cyan-950/60 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-cyan-200 hover:border-cyan-300 disabled:opacity-40"
-                        >
-                          {'↓'} Dive (1S)
-                        </button>
-                        <button
-                          onClick={() => onSurface(v.id)}
-                          disabled={!isMyTurn || bandOf(v) === 'SURFACE'}
-                          className="border border-sky-800 bg-sky-950/60 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-sky-200 hover:border-sky-300 disabled:opacity-40"
-                        >
-                          {'↑'} Surface
-                        </button>
-                      </div>
-                      {v.controller === playerId && renderAbilities(v)}
-                      <div className="text-[10px] uppercase tracking-wide text-slate-500">
-                        Click an enemy Vessel or the enemy Flagship to fire.
-                      </div>
-                    </div>
-                  );
-                })()
-              ) : (
-                <div className="text-[11px] text-slate-500">
-                  Click one of your vessels in the depth ladder to pick a firing platform.
-                </div>
-              )}
-            </section>
-
-            {doctrines.length > 0 && (
-              <section aria-label="Doctrines" className="border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">
-                <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Doctrine</div>
-                <div className="space-y-2">
-                  {doctrines.map((d) => (
-                    <div key={d.id} className="space-y-1">
-                      <div
-                        onContextMenu={inspectOnRightClick(() => inspectTile(d))}
-                        title={d.text}
-                        className={`font-bold ${d.controller === playerId ? 'text-emerald-200' : 'text-rose-200'}`}
-                      >
-                        {d.name}
-                      </div>
-                      {d.controller === playerId && renderAbilities(d)}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-
-          {/* Center: depth ladder */}
-          <div className="flex min-w-0 flex-col gap-2 overflow-hidden">
-            {(isInterceptor || isDetectionWindow) && (
-              <section className="border-2 border-rose-500 bg-rose-950/40 p-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold uppercase tracking-wide text-rose-200">
-                    {isDetectionWindow ? 'Detection Window' : 'Declare Interceptors'}
+                {isDetectionWindow ? (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => submitDetections(pendingDetections)}
+                      disabled={pendingDetections.length === 0}
+                      className="bg-cyan-700 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white disabled:opacity-40"
+                    >
+                      Detect ({sonarCommitted}S)
+                    </button>
+                    <button
+                      onClick={() => submitDetections([])}
+                      className="bg-slate-800 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
+                    >
+                      Detect none
+                    </button>
                   </div>
-                  {isDetectionWindow ? (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => submitDetections(pendingDetections)}
-                        disabled={pendingDetections.length === 0}
-                        className="bg-cyan-700 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white disabled:opacity-40"
-                      >
-                        Detect ({sonarCommitted}S)
-                      </button>
-                      <button
-                        onClick={() => submitDetections([])}
-                        className="bg-slate-800 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
-                      >
-                        Detect none
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => submitInterceptors(interceptorAssignments)}
-                        className="bg-emerald-700 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
-                      >
-                        Confirm Intercept
-                      </button>
-                      <button
-                        onClick={() => submitInterceptors({})}
-                        className="bg-slate-800 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
-                      >
-                        Take Hit
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div className="grid gap-2">
-                  {pendingAttacks.map((attack) => {
-                    const card = cardsLookup.get(attack.attacker_id);
-                    const name = card?.name ?? attack.attacker_id;
-                    const target = cardsLookup.get(attack.target_id || '')?.name || 'Target';
-                    const line = `${attack.power ?? card?.power ?? 0} pow @ ${attack.firing_band ?? (card ? bandOf(card) : '')} → ${target}`;
-                    if (isDetectionWindow) {
-                      const cost = attack.cost ?? 0;
-                      const chosen = pendingDetections.includes(attack.attacker_id);
-                      const affordable = chosen || sonarCommitted + cost <= sc;
-                      return (
-                        <div key={attack.attacker_id} className="grid grid-cols-[1fr_auto] items-center gap-2 border border-rose-800 bg-black/30 p-2 text-[11px]">
-                          <div>
-                            <div className="font-bold text-rose-100">{name}</div>
-                            <div className="text-rose-300/80">{line}</div>
-                          </div>
-                          {attack.detected ? (
-                            <span className="text-rose-300">detected</span>
-                          ) : (
-                            <label className={`flex items-center gap-1 ${affordable ? 'text-cyan-200' : 'text-slate-500'}`}>
-                              <input
-                                type="checkbox"
-                                checked={chosen}
-                                disabled={!affordable}
-                                onChange={() => toggleDetection(attack)}
-                                aria-label={`Detect ${name}`}
-                              />
-                              {cost}S
-                            </label>
-                          )}
-                        </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => submitInterceptors(interceptorAssignments)}
+                      className="bg-emerald-700 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
+                    >
+                      Confirm Intercept
+                    </button>
+                    <button
+                      onClick={() => submitInterceptors({})}
+                      className="bg-slate-800 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white"
+                    >
+                      Take Hit
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="grid gap-2">
+                {pendingAttacks.map((attack) => {
+                  const card = cardsLookup.get(attack.attacker_id);
+                  const name = card?.name ?? attack.attacker_id;
+                  const target = cardsLookup.get(attack.target_id || '')?.name || 'Target';
+                  const line = `${attack.power ?? card?.power ?? 0} pow @ ${attack.firing_band ?? (card ? bandOf(card) : '')} → ${target}`;
+                  if (isDetectionWindow) {
+                    const cost = attack.cost ?? 0;
+                    const chosen = pendingDetections.includes(attack.attacker_id);
+                    const affordable = chosen || sonarCommitted + cost <= sc;
+                    let answer: ReactNode;
+                    if (attack.detected) {
+                      answer = <span className="text-rose-300">detected</span>;
+                    } else if (attack.detectable === false) {
+                      answer = (
+                        <span role="img" aria-label="Can't be detected" title="Can't be detected" className="text-slate-400">
+                          ⊘
+                        </span>
+                      );
+                    } else {
+                      answer = (
+                        <label className={`flex items-center gap-1 ${affordable ? 'text-cyan-200' : 'text-slate-500'}`}>
+                          <input
+                            type="checkbox"
+                            checked={chosen}
+                            disabled={!affordable}
+                            onChange={() => toggleDetection(attack)}
+                            aria-label={`Detect ${name}`}
+                          />
+                          {cost}S
+                        </label>
                       );
                     }
-                    if (!attack.detected) {
-                      return (
-                        <div key={attack.attacker_id} className="border border-rose-800 bg-black/30 p-2 text-[11px] text-rose-200">
-                          <span className="font-bold">{name}</span> · undetected
-                        </div>
-                      );
-                    }
-                    const assignedElsewhere = new Set(
-                      Object.entries(interceptorAssignments)
-                        .filter(([attackerId]) => attackerId !== attack.attacker_id)
-                        .map(([, vid]) => vid),
-                    );
-                    const choices = (attack.interceptors || [])
-                      .map((id) => cardsLookup.get(id))
-                      .filter((v): v is CardData => !!v)
-                      .filter((v) => !assignedElsewhere.has(v.id) || interceptorAssignments[attack.attacker_id] === v.id);
                     return (
-                      <div key={attack.attacker_id} className="grid gap-2 border border-rose-800 bg-black/30 p-2 sm:grid-cols-[1fr_1fr]">
-                        <div className="text-[11px]">
+                      <div key={attack.attacker_id} className="grid grid-cols-[1fr_auto] items-center gap-2 border border-rose-800 bg-black/30 p-2 text-[11px]">
+                        <div>
                           <div className="font-bold text-rose-100">{name}</div>
                           <div className="text-rose-300/80">{line}</div>
                         </div>
-                        <select
-                          aria-label={`Interceptor for ${name}`}
-                          value={interceptorAssignments[attack.attacker_id] || ''}
-                          onChange={(e) => setInterceptorAssignments((prev) => ({
-                            ...prev,
-                            [attack.attacker_id]: e.target.value,
-                          }))}
-                          className="border border-rose-800 bg-slate-950 px-2 py-1 text-xs text-slate-100"
-                        >
-                          <option value="">No intercept</option>
-                          {choices.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.name} ({v.power ?? 0}/{v.hull ?? v.toughness ?? 0}) @ {bandOf(v)}
-                            </option>
-                          ))}
-                        </select>
+                        {answer}
                       </div>
                     );
-                  })}
-                </div>
-              </section>
-            )}
+                  }
+                  if (!attack.detected) {
+                    return (
+                      <div key={attack.attacker_id} className="border border-rose-800 bg-black/30 p-2 text-[11px] text-rose-200">
+                        <span className="font-bold">{name}</span> · undetected
+                      </div>
+                    );
+                  }
+                  const assignedElsewhere = new Set(
+                    Object.entries(interceptorAssignments)
+                      .filter(([attackerId]) => attackerId !== attack.attacker_id)
+                      .map(([, vid]) => vid),
+                  );
+                  const choices = (attack.interceptors || [])
+                    .map((id) => cardsLookup.get(id))
+                    .filter((v): v is CardData => !!v)
+                    .filter((v) => !assignedElsewhere.has(v.id) || interceptorAssignments[attack.attacker_id] === v.id);
+                  return (
+                    <div key={attack.attacker_id} className="grid gap-2 border border-rose-800 bg-black/30 p-2 sm:grid-cols-[1fr_1fr]">
+                      <div className="text-[11px]">
+                        <div className="font-bold text-rose-100">{name}</div>
+                        <div className="text-rose-300/80">{line}</div>
+                      </div>
+                      <select
+                        aria-label={`Interceptor for ${name}`}
+                        value={interceptorAssignments[attack.attacker_id] || ''}
+                        onChange={(e) => setInterceptorAssignments((prev) => ({
+                          ...prev,
+                          [attack.attacker_id]: e.target.value,
+                        }))}
+                        className="border border-rose-800 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+                      >
+                        <option value="">No intercept</option>
+                        {choices.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name} ({v.power ?? 0}/{v.hull ?? v.toughness ?? 0}) @ {bandOf(v)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-            {/* The Depth Ladder itself */}
-            <section className="border border-cyan-900/50 bg-black/40 shadow-[inset_0_0_60px_rgba(8,47,73,0.5)]">
-              <div className="flex items-center justify-between border-b border-cyan-900/30 bg-cyan-950/40 px-3 py-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-300">
-                  Depth Ladder
-                </div>
+          {/* The Depth Ladder itself */}
+          <section className="border border-cyan-900/50 bg-black/40 shadow-[inset_0_0_60px_rgba(8,47,73,0.5)]">
+            {(aim || pendingMineCardId) && (
+              <div className="flex items-center justify-end gap-1.5 border-b border-cyan-900/30 bg-cyan-950/40 px-2 py-1">
                 {aim && (
-                  <div className="flex items-center gap-1.5">
+                  <>
                     <span className="text-[10px] uppercase tracking-wide text-amber-300">{aim.name}</span>
                     {aim.count > 1 && (
                       <button
@@ -1407,10 +1543,10 @@ export function DepthsGameBoard({
                     >
                       Cancel
                     </button>
-                  </div>
+                  </>
                 )}
                 {pendingMineCardId && (
-                  <div className="flex items-center gap-1.5">
+                  <>
                     <span className="text-[10px] uppercase tracking-wide text-amber-300">Lay Mine</span>
                     {DEPTH_BANDS.map((b) => (
                       <button
@@ -1427,105 +1563,210 @@ export function DepthsGameBoard({
                     >
                       x
                     </button>
-                  </div>
+                  </>
                 )}
-              </div>
-              <div>
-                {DEPTH_BANDS.map((band) => (
-                  <DepthRow
-                    key={band}
-                    band={band}
-                    myVessels={myByBand[band] || []}
-                    oppVessels={oppByBand[band] || []}
-                    myMines={myMinesByBand[band] || []}
-                    oppMines={oppMinesByBand[band] || []}
-                    myFlagship={myFlagship}
-                    oppFlagship={opponentFlagship}
-                    renderVessel={renderVessel}
-                    onInspect={inspectTile}
-                    onDropCard={(cardId, targetBand) => {
-                      const card = gameState.hand.find((c) => c.id === cardId);
-                      if (!card) return;
-                      const play = playOf(card);
-                      if (play === 'mine') onLayMine(card.id, targetBand);
-                      else if (play === 'deploy') onPlayCard(card.id, targetBand);
-                    }}
-                  />
-                ))}
-              </div>
-            </section>
-          </div>
-
-          {/* Right rail: hand metadata + game log placeholder */}
-          <aside className="space-y-3 overflow-y-auto">
-            <section className="border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Bridge Status</div>
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="border border-slate-700 bg-black/40 px-2 py-1">
-                  <div className="text-slate-500">Hand</div>
-                  <div className="font-black">{gameState.hand.length} / {gameState.max_hand_size ?? 8}</div>
-                </div>
-                <div className="border border-slate-700 bg-black/40 px-2 py-1">
-                  <div className="text-slate-500">Library</div>
-                  <div className="font-black">{myPlayer?.library_size ?? 0}</div>
-                </div>
-                <div className="border border-slate-700 bg-black/40 px-2 py-1">
-                  <div className="text-slate-500">Wreckage</div>
-                  <div className="font-black">{(gameState.graveyard?.[playerId] || []).length}</div>
-                </div>
-                <div className="border border-slate-700 bg-black/40 px-2 py-1">
-                  <div className="text-slate-500">Mines</div>
-                  <div className="font-black">{myMines.length}</div>
-                </div>
-              </div>
-            </section>
-
-            <section className="border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Detection Log</div>
-              <ul className="max-h-44 space-y-1 overflow-y-auto text-[11px] text-slate-400">
-                {(gameState.game_log || [])
-                  .slice(-12)
-                  .reverse()
-                  .map((entry, idx) => (
-                    <li key={`${entry.timestamp ?? idx}-${idx}`} className="border-l border-cyan-900/40 pl-2">
-                      <span className="text-cyan-700">T{entry.turn}</span> {entry.text}
-                    </li>
-                  ))}
-                {(!gameState.game_log || gameState.game_log.length === 0) && (
-                  <li className="text-slate-600">No contact events yet.</li>
-                )}
-              </ul>
-            </section>
-          </aside>
-        </main>
-
-        {/* === Footer: Hand === */}
-        <footer className="border-t border-cyan-900/40 bg-slate-950/80 pt-2">
-          <div className="mb-1 flex items-center justify-between px-1">
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Hand</div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-500">
-              {isMyTurn ? 'Your turn — deploy / dive / engage.' : 'Awaiting opponent maneuver.'}
-            </div>
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2 overflow-x-auto px-1 pb-1">
-            {gameState.hand.map((card) => (
-              <DepthsHandCard
-                key={card.id}
-                card={card}
-                playable={canPlayCard(card)}
-                dropsOnBand={playOf(card) === 'deploy' || playOf(card) === 'mine'}
-                pending={pendingMineCardId === card.id || aim?.cardId === card.id}
-                onInspect={() => handleHandClick(card)}
-              />
-            ))}
-            {gameState.hand.length === 0 && (
-              <div className="border border-dashed border-slate-800 bg-black/20 px-3 py-4 text-center text-[10px] uppercase tracking-wider text-slate-500">
-                No cards in hand
               </div>
             )}
+            <div>
+              {DEPTH_BANDS.map((band) => (
+                <DepthRow
+                  key={band}
+                  band={band}
+                  myVessels={myByBand[band] || []}
+                  oppVessels={oppByBand[band] || []}
+                  myMines={myMinesByBand[band] || []}
+                  oppMines={oppMinesByBand[band] || []}
+                  myFlagship={myFlagship}
+                  oppFlagship={opponentFlagship}
+                  price={bandPrice(band)}
+                  renderVessel={renderVessel}
+                  onInspect={inspectTile}
+                  onDropCard={(cardId, targetBand) => {
+                    const card = gameState.hand.find((c) => c.id === cardId);
+                    if (!card) return;
+                    const play = playOf(card);
+                    if (play === 'mine') onLayMine(card.id, targetBand);
+                    else if (play === 'deploy') onPlayCard(card.id, targetBand);
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* Beside the ladder: the volley, the selected Vessel, the Doctrines and the log */}
+        <aside className="flex min-h-0 flex-col gap-2 md:overflow-y-auto">
+          {inManeuver && volley.length > 0 && (
+            <section className="border border-orange-800/60 bg-slate-950/70 p-2" aria-label="Volley">
+              <div className="space-y-1">
+                {volley.map((attack) => {
+                  const vessel = cardsLookup.get(attack.attacker_id);
+                  const target = cardsLookup.get(attack.target_id);
+                  const reach = vessel ? DEPTH_BANDS.slice(0, DEPTH_BANDS.indexOf(bandOf(vessel)) + 1) : DEPTH_BANDS;
+                  return (
+                    <div key={attack.attacker_id} className="grid grid-cols-[1fr_auto] items-center gap-1 border border-orange-900/60 bg-black/40 px-2 py-1 text-[11px]">
+                      <span className="truncate text-orange-100">
+                        {vessel?.name ?? attack.attacker_id} {'→'} {target?.name ?? attack.target_id}
+                      </span>
+                      <select
+                        aria-label={`Firing band for ${vessel?.name ?? attack.attacker_id}`}
+                        value={attack.firing_band}
+                        onChange={(e) => setVolleyBand(attack.attacker_id, e.target.value as DepthBand)}
+                        className="border border-orange-900 bg-slate-950 px-1 py-0.5 text-[10px] uppercase text-orange-200"
+                      >
+                        {reach.map((band) => (
+                          <option key={band} value={band}>{band}</option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button
+                  data-primary-action
+                  onClick={fireVolley}
+                  className="flex-1 border border-orange-400 bg-orange-700 px-2 py-1 text-[11px] font-black uppercase tracking-wider text-white hover:bg-orange-600"
+                >
+                  Fire ({volley.length})
+                </button>
+                <button
+                  onClick={() => setVolley([])}
+                  className="border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-300"
+                >
+                  Clear
+                </button>
+              </div>
+            </section>
+          )}
+
+          {selected && (
+            <section aria-label="Selected Vessel" className="space-y-1.5 border border-slate-800 bg-slate-950/70 p-2">
+              <div className="flex items-center gap-2">
+                <DepthsArt
+                  cardName={selected.name}
+                  imageUrl={selected.image_url}
+                  variant={variantForCard(selected, !!selected.is_flagship)}
+                  className="h-10 w-10 shrink-0 border border-cyan-900/50"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold text-slate-100">{selected.name}</div>
+                  <div className="text-[11px] text-slate-400" title={`Power ${selected.power ?? 0}, hull ${selected.hull ?? selected.toughness ?? 0}`}>
+                    {selected.power ?? 0}/{selected.hull ?? selected.toughness ?? 0}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  onClick={() => onDive(selected.id)}
+                  disabled={!isMyTurn || bandOf(selected) === 'CRUSH'}
+                  className="border border-cyan-800 bg-cyan-950/60 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-cyan-200 hover:border-cyan-300 disabled:opacity-40"
+                >
+                  {'↓'} Dive (1S)
+                </button>
+                <button
+                  onClick={() => onSurface(selected.id)}
+                  disabled={!isMyTurn || bandOf(selected) === 'SURFACE'}
+                  className="border border-sky-800 bg-sky-950/60 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-sky-200 hover:border-sky-300 disabled:opacity-40"
+                >
+                  {'↑'} Surface
+                </button>
+              </div>
+              {selected.controller === playerId && renderAbilities(selected)}
+            </section>
+          )}
+
+          {doctrines.length > 0 && (
+            <section aria-label="Doctrines" className="space-y-2 border border-slate-800 bg-slate-950/70 p-2 text-[11px] text-slate-400">
+              {doctrines.map((d) => (
+                <div key={d.id} className="space-y-1">
+                  <div
+                    data-card={d.id}
+                    onContextMenu={inspectOnRightClick(() => inspectTile(d))}
+                    title={d.text}
+                    className={`font-bold ${d.controller === playerId ? 'text-emerald-200' : 'text-rose-200'}`}
+                  >
+                    {d.name}
+                  </div>
+                  {d.controller === playerId && renderAbilities(d)}
+                </div>
+              ))}
+            </section>
+          )}
+
+          <ActionLog
+            entries={logEntries}
+            viewer={playerId}
+            icons={DEPTHS_LOG_ICONS}
+            onStep={lightUp}
+            className="min-h-[7rem] flex-1 border border-slate-800 bg-slate-950/70"
+          />
+        </aside>
+      </main>
+
+      {/* === The hand, with the reason a move was refused and the X being chosen === */}
+      <footer className="border-t border-cyan-900/40 bg-slate-950/80 pt-1.5">
+        {(refusal || xAsk) && (
+          <div className="flex flex-wrap items-center gap-3 px-1 pb-1.5">
+            {xAsk && (
+              <div className="flex items-center gap-1.5 text-[11px]" aria-label={`X for ${xAsk.card.name}`}>
+                <span className="font-bold text-amber-200">X</span>
+                <button
+                  type="button"
+                  aria-label="Less"
+                  onClick={() => setXAsk({ ...xAsk, value: Math.max(1, xAsk.value - 1) })}
+                  disabled={xAsk.value <= 1}
+                  className="border border-slate-700 bg-slate-900 px-2 disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span className="w-5 text-center font-bold tabular-nums" title={`X ${xAsk.value}`}>{xAsk.value}</span>
+                <button
+                  type="button"
+                  aria-label="More"
+                  onClick={() => setXAsk({ ...xAsk, value: Math.min(xAsk.max, xAsk.value + 1) })}
+                  disabled={xAsk.value >= xAsk.max}
+                  className="border border-slate-700 bg-slate-900 px-2 disabled:opacity-40"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  data-primary-action
+                  onClick={() => {
+                    const chosen = xAsk;
+                    setXAsk(null);
+                    chosen.send(chosen.value);
+                  }}
+                  className="border border-amber-600 bg-amber-900/60 px-2 py-0.5 font-bold text-amber-100"
+                >
+                  Play
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setXAsk(null)}
+                  className="border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+            <RefusalNote reason={refusal} />
           </div>
-        </footer>
-      </div>
+        )}
+        <div className="flex gap-2 overflow-x-auto px-1 pb-1">
+          {gameState.hand.map((card) => (
+            <DepthsHandCard
+              key={card.id}
+              card={card}
+              playable={canPlayCard(card)}
+              dropsOnBand={playOf(card) === 'deploy' || playOf(card) === 'mine'}
+              pending={pendingMineCardId === card.id || aim?.cardId === card.id || xAsk?.card.id === card.id}
+              onInspect={() => handleHandClick(card)}
+            />
+          ))}
+        </div>
+      </footer>
       {pendingChoice?.choice_type === 'discard' && (
         <ChoiceModal
           pendingChoice={pendingChoice}
@@ -1547,6 +1788,9 @@ export function DepthsGameBoard({
  * Click on the tile itself opens the inspector — both flows are independent
  * (matches Cats / Clankers).
  *
+ * The face holds the name, the cost chips, the type and keyword icons and the
+ * numbers; the rules text shows on hover and in the inspector.
+ *
  * `validZones`: a playable Vessel or Mine may go to any of the five friendly
  * band zones (the engine prices and checks the band); other cards are played
  * from the inspector, so no band takes them.
@@ -1564,7 +1808,6 @@ function DepthsHandCard({
   pending: boolean;
   onInspect: () => void;
 }) {
-  const isMineCard = isMine(card);
   const validZones = playable && dropsOnBand
     ? DEPTH_BANDS.map((b) => DEPTHS_BAND_ZONE(b, 'me'))
     : [];
@@ -1576,9 +1819,11 @@ function DepthsHandCard({
     validZones,
     disabled: !playable,
   });
+  const hasStats = card.power !== null || card.toughness !== null;
   return (
     <button
       type="button"
+      data-card={card.id}
       draggable={handCard.draggable}
       onDragStart={handCard.onDragStart}
       onDragEnd={handCard.onDragEnd}
@@ -1586,7 +1831,7 @@ function DepthsHandCard({
         handCard.onClick();
         onInspect();
       }}
-      className={`border bg-slate-950/80 p-1.5 text-left transition ${
+      className={`w-[8.5rem] shrink-0 border bg-slate-950/80 p-1 text-left transition ${
         pending
           ? 'border-amber-300'
           : playable
@@ -1601,26 +1846,29 @@ function DepthsHandCard({
       }}
       title={card.text}
     >
-      <div className="flex items-start justify-between gap-1">
-        <div className="text-[11px] font-bold text-slate-100 leading-tight">{card.name}</div>
-        {(card.power !== null || card.toughness !== null) && (
-          <span className="rounded-sm bg-black/70 px-1 text-[10px] font-bold text-amber-200 border border-amber-500/40">
-            {card.power ?? 0}/{card.hull ?? card.toughness ?? 0}
-          </span>
-        )}
+      <div className="flex items-start gap-1">
+        <DepthsArt
+          cardName={card.name}
+          imageUrl={card.image_url}
+          variant={variantForCard(card, false)}
+          className="h-8 w-8 shrink-0 border border-cyan-900/50"
+        />
+        <div className="line-clamp-2 min-w-0 text-[11px] font-bold leading-tight text-slate-100">{card.name}</div>
       </div>
-      <DepthsArt
-        cardName={card.name}
-        imageUrl={card.image_url}
-        variant={variantForCard(card, false)}
-        className="mt-1 h-16 border border-cyan-900/50"
-      />
-      <div className="mt-1 line-clamp-2 text-[10px] text-slate-400 leading-snug">{card.text}</div>
-      <div className="mt-1 flex items-center justify-between text-[10px]">
+      <div className="mt-1 flex items-center justify-between gap-1 text-[10px]">
         <Cost cost={costOf(card)} />
-        {isMineCard && (
-          <span className="text-amber-300 uppercase tracking-wider">Mine</span>
-        )}
+        <span className="flex items-center gap-1">
+          <TypeIcon card={card} />
+          <KeywordIcons card={card} />
+          {hasStats && (
+            <span
+              className="rounded-sm border border-amber-500/40 bg-black/70 px-1 font-bold text-amber-200"
+              title={`Power ${card.power ?? 0}, hull ${card.hull ?? card.toughness ?? 0}`}
+            >
+              {card.power ?? 0}/{card.hull ?? card.toughness ?? 0}
+            </span>
+          )}
+        </span>
       </div>
     </button>
   );

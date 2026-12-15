@@ -27,6 +27,7 @@ import { matchAPI } from '../services/api';
 import { useGameStore } from '../stores/gameStore';
 import { useCardInspectorStore } from '../hooks/useCardInspector';
 import { useCardZoneStore } from '../stores/cardZoneStore';
+import { checkAtRest, countWords } from '../test/wordsAtRest';
 
 vi.mock('../services/api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../services/api')>();
@@ -155,7 +156,6 @@ function renderBoard(
       isMyTurn={false}
       canPlayCard={noopFalse}
       canUseVessel={noopFalse}
-      canIntercept={noopFalse}
       onPlayCard={noop}
       onDive={noop}
       onSurface={noop}
@@ -172,13 +172,22 @@ function renderBoard(
 // ── Tests ──────────────────────────────────────────────────────────────
 
 describe('DepthsGameBoard band headers', () => {
-  it('price a ping at each band as combat does, Periscope the same as Mid', () => {
+  it("give each band's detection price in its name's tooltip, Periscope the same as Mid", () => {
     // Detecting costs 1 + this many Sonar: 1, 2, 2, 3, 4 from Surface to Crush
     // (the engine's one detection table, src/engine/depths.py). Periscope used to read +0S.
+    // DEP-9: the price moved from a "ping +nS" line under each name to the name's tooltip.
     renderBoard({ mine: [], opp: [] });
 
-    const headers = screen.getAllByText(/^ping \+\d+S$/i).map((el) => el.textContent);
-    expect(headers).toEqual(['ping +0S', 'ping +1S', 'ping +1S', 'ping +2S', 'ping +3S']);
+    const prices = ['SURFACE', 'PERISCOPE', 'MID', 'DEEP', 'CRUSH']
+      .map((band) => screen.getByText(band).parentElement!.getAttribute('title'));
+    expect(prices).toEqual([
+      'Surface: detecting a Vessel here costs 1 Sonar',
+      'Periscope: detecting a Vessel here costs 2 Sonar',
+      'Mid: detecting a Vessel here costs 2 Sonar',
+      'Deep: detecting a Vessel here costs 3 Sonar',
+      'Crush: detecting a Vessel here costs 4 Sonar',
+    ]);
+    expect(screen.queryByText(/ping/i)).toBeNull();
   });
 });
 
@@ -317,7 +326,6 @@ function renderFight(options: BoardOptions = {}) {
       isMyTurn={options.isMyTurn ?? false}
       canPlayCard={noopFalse}
       canUseVessel={(c) => c.controller === 'p1' && !c.tapped}
-      canIntercept={noopFalse}
       onPlayCard={noop}
       onDive={noop}
       onSurface={noop}
@@ -514,7 +522,10 @@ describe('DepthsGameBoard numbers', () => {
     });
 
     expect(screen.getAllByText('/ 3')).toHaveLength(4);
-    expect(screen.getAllByTitle('Dive refills to 3')).toHaveLength(4);
+    // Each pill's tooltip names its pool (DEP-9).
+    expect(screen.getAllByTitle(/^(Torpedo|Sonar) \d+ · Dive refills to 3$/).map((el) => el.getAttribute('title')))
+      .toEqual(['Torpedo 3 · Dive refills to 3', 'Sonar 0 · Dive refills to 3', 'Torpedo 2 · Dive refills to 3',
+        'Sonar 1 · Dive refills to 3']);
     expect(screen.queryByText('/ 51')).toBeNull();
     expect(screen.queryByText(/untargetable/i)).toBeNull();
     expect(screen.queryByText(/\+ flag/i)).toBeNull();
@@ -853,3 +864,288 @@ describe('DepthsGameBoard inspect', () => {
 function gainSc(index: number, cost: Record<string, number>, text: string) {
   return { index, cost, text, targets: 0, used: false };
 }
+
+
+// ── What a person reads: the banner, the log, the faces, the prices (DEP-9) ──
+
+interface ReadOptions {
+  mine?: CardData[];
+  opp?: CardData[];
+  hand?: CardData[];
+  cards?: Record<string, unknown>;
+  state?: Partial<GameState>;
+  isMyTurn?: boolean;
+  canUseVessel?: (card: CardData) => boolean;
+}
+
+/** The board with both Flagships and seats named as the server names them. */
+function boardFor(options: ReadOptions = {}) {
+  const mine = options.mine ?? [];
+  const opp = options.opp ?? [];
+  const myFlagship = makeFlagship('my-flag', 'p1');
+  const oppFlagship = makeFlagship('their-flag', 'p2');
+  const me = makePlayer('p1', 'Human');
+  const them = makePlayer('p2', 'AI Opponent');
+  const isMyTurn = options.isMyTurn ?? true;
+  return (
+    <DepthsGameBoard
+      gameState={makeGameState({
+        battlefield: [myFlagship, oppFlagship, ...mine, ...opp],
+        hand: options.hand ?? [],
+        players: { p1: me, p2: them },
+        active_player: isMyTurn ? 'p1' : 'p2',
+        depths_phase: 'PRECOMBAT_MAIN',
+        mode_state: { depths_cards: options.cards ?? {} },
+        ...options.state,
+      })}
+      playerId="p1"
+      opponentId="p2"
+      myPlayer={me}
+      opponentPlayer={them}
+      myFlagship={myFlagship}
+      opponentFlagship={oppFlagship}
+      myVessels={mine}
+      opponentVessels={opp}
+      myMines={[]}
+      opponentMines={[]}
+      isMyTurn={isMyTurn}
+      canPlayCard={() => isMyTurn}
+      canUseVessel={options.canUseVessel ?? ((c) => c.controller === 'p1' && !c.tapped && !c.summoning_sickness)}
+      onPlayCard={noop}
+      onDive={noop}
+      onSurface={noop}
+      onLayMine={noop}
+      onDeclareAttackers={noop}
+      onDetect={noop}
+      onDeclareInterceptors={noop}
+      onActivateAbility={noop}
+      onEndTurn={noop}
+    />
+  );
+}
+
+const banner = () => screen.getByRole('status').textContent;
+
+describe('DepthsGameBoard banner', () => {
+  it('says whose turn it is and what to do, in the game\'s words', () => {
+    const view = render(boardFor());
+    expect(banner()).toBe('Your turn · Maneuver');
+    expect(view.container.textContent).not.toContain('PRECOMBAT_MAIN');
+    expect(screen.getByRole('button', { name: 'End turn' })).toBeTruthy();
+
+    view.rerender(boardFor({ state: { depths_phase: 'POSTCOMBAT_MAIN' } }));
+    expect(banner()).toBe('Your turn · Regroup');
+
+    view.rerender(boardFor({ isMyTurn: false, state: { depths_phase: 'COMBAT' } }));
+    expect(banner()).toBe("AI Opponent's turn");
+    expect(view.container.textContent).not.toMatch(/PRECOMBAT_MAIN|POSTCOMBAT_MAIN|COMBAT\b/);
+  });
+
+  it('asks the pending decision: a detection, an interception', () => {
+    const raider = makeVessel({ id: 'o1', name: 'Coastal Raider', controller: 'p2', owner: 'p2' });
+    const prompt = (phase: string) => ({
+      isMyTurn: false,
+      opp: [raider],
+      state: {
+        depths_phase: 'COMBAT',
+        depths_combat: context({
+          phase, attacking_player: 'p2', defending_player: 'p1',
+          attackers: [{ attacker_id: 'o1', cost: 2, detected: phase !== 'detection_resolution', interceptors: [] }],
+        }),
+      },
+    });
+    const view = render(boardFor(prompt('detection_resolution')));
+    expect(banner()).toBe('Detect?');
+    view.rerender(boardFor(prompt('declare_interceptors')));
+    expect(banner()).toBe('Intercept?');
+  });
+
+  it('asks for a target only while the selected Vessel can fire', () => {
+    const ready = makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE' });
+    const fresh = makeVessel({ id: 'v2', name: 'Sea Wolf Scout', depth_band: 'MID', summoning_sickness: true });
+    render(boardFor({ mine: [ready, fresh], opp: [makeVessel({ id: 'o1', controller: 'p2', owner: 'p2' })] }));
+
+    // Deployed this turn: it may dive or surface, but it cannot fire.
+    fireEvent.click(screen.getByTitle('Sea Wolf Scout — MID'));
+    expect(banner()).toBe('Your turn · Maneuver');
+    expect(screen.queryByText(/to fire/)).toBeNull();
+
+    fireEvent.click(screen.getByTitle('Coastal Raider — SURFACE'));
+    expect(banner()).toBe('Pick a target');
+  });
+});
+
+describe('DepthsGameBoard log', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const line = (text: string, player: string | null, cardIds: string[] = [], amount: number | null = null) => ({
+    // No icon key, so a line's text is the line's text and its amount.
+    turn: 6, text, event_type: 'x', player: player ?? undefined, card_ids: cardIds, amount,
+  });
+
+  it("holds both seats' lines, the viewer's own as You, and replays the bot's one at a time, lighting each acting tile", () => {
+    vi.useFakeTimers();
+    const stalker = makeVessel({ id: 'o1', name: 'Stalker Sub', controller: 'p2', owner: 'p2', depth_band: 'MID' });
+    const recon = makeVessel({ id: 'o2', name: 'Periscope Recon', controller: 'p2', owner: 'p2' });
+    const mine = [makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE' })];
+    const first = [line('Human deployed Coastal Raider.', 'p1', ['v1'])];
+    const bots = [
+      line('AI Opponent deployed Periscope Recon.', 'p2', ['o2']),
+      line("Stalker Sub fired at Human's Flagship.", 'p2', ['o1', 'my-flag']),
+      line("Human's Flagship took damage.", 'p2', ['o1', 'my-flag'], 3),
+    ];
+    const at = (log: ReturnType<typeof line>[]) =>
+      boardFor({ isMyTurn: false, mine, opp: [stalker, recon], state: { game_log: log as GameState['game_log'] } });
+    const lines = () => Array.from(document.querySelectorAll('[data-log-line]')).map((el) => el.textContent ?? '');
+    const last = () => lines()[lines().length - 1];
+    const litIds = () => Array.from(document.querySelectorAll('[data-lit]')).map((el) => el.getAttribute('data-card'));
+
+    const view = render(at(first));
+    expect(lines()).toEqual(['You deployed Coastal Raider.']);
+
+    view.rerender(at([...first, ...bots]));
+    act(() => undefined);
+    expect(lines()).toEqual(['You deployed Coastal Raider.', 'AI Opponent deployed Periscope Recon.']);
+    expect(litIds()).toEqual(['o2']);
+
+    act(() => vi.advanceTimersByTime(400));
+    expect(last()).toBe('Stalker Sub fired at your Flagship.');
+    expect(litIds().sort()).toEqual(['my-flag', 'o1']);
+
+    act(() => vi.advanceTimersByTime(400));
+    expect(last()).toBe('Your Flagship took damage.3');
+
+    act(() => vi.advanceTimersByTime(400));
+    expect(litIds()).toEqual([]);
+  });
+});
+
+describe('DepthsGameBoard words at rest', () => {
+  const handCard = (id: string, name: string, types: string[], cost: Record<string, number>, text: string, stats?: [number, number]) =>
+    makeCard(id, name, types, {
+      depths_cost: cost, text, power: stats ? stats[0] : null, toughness: stats ? stats[1] : null, hull: stats ? stats[1] : undefined,
+    });
+
+  /** DEP-7's mid-game render: your Maneuver, 2 Flagships, 3 + 2 Vessels, 5 hand cards, a log. */
+  function midGame() {
+    const mine = [
+      makeVessel({ id: 'v1', name: 'Coastal Raider', depth_band: 'SURFACE', power: 3, toughness: 1, hull: 1 }),
+      makeVessel({ id: 'v2', name: 'Sea Wolf Scout', depth_band: 'PERISCOPE', tapped: true }),
+      makeVessel({ id: 'v3', name: 'Pack Leader U-99', depth_band: 'MID', keywords: ['homing'] }),
+    ];
+    const opp = [
+      makeVessel({ id: 'o1', name: 'Stalker Sub', controller: 'p2', owner: 'p2', depth_band: 'PERISCOPE', keywords: ['silent_running'] }),
+      makeVessel({ id: 'o2', name: 'Bottom-Crawler Probe', controller: 'p2', owner: 'p2', depth_band: 'DEEP', detected: true, keywords: ['bottom_crawler'] }),
+    ];
+    const hand = [
+      handCard('h1', 'Type-VII Veteran', ['DEPTHS_VESSEL'], { tc: 3, sc: 0 }, 'Whenever this attacks, gain 1 Torpedo Charge.', [3, 2]),
+      handCard('h2', 'U-Boat Wolf-cub', ['DEPTHS_VESSEL'], { tc: 1, sc: 0 }, '', [2, 1]),
+      handCard('h3', 'Wolfpack Doctrine', ['ENCHANTMENT'], { tc: 3, sc: 0 }, 'Your Submarines get +1 power while attacking together.'),
+      handCard('h4', 'Saturation Strike', ['INSTANT'], { tc: 2, sc: 0 }, 'Your attacking Submarines get +2 power EOT.'),
+      handCard('h5', 'Magnetic Mine', ['DEPTHS_MINE'], { tc: 1, sc: 1 }, 'Deals 3 damage to a Vessel that ends a move here.'),
+    ];
+    const log = [
+      { turn: 6, text: 'AI Opponent deployed Stalker Sub.', event_type: 'zone_change', player: 'p2', icon: 'play', card_ids: ['o1'] },
+      { turn: 7, text: "Human's turn.", event_type: 'turn_start', icon: 'turn', card_ids: [] },
+    ];
+    return { mine, opp, hand, state: { game_log: log as GameState['game_log'], turn_number: 7 } };
+  }
+
+  it('cuts the standing sentences and labels', () => {
+    const view = render(boardFor({ ...midGame() }));
+    const text = view.container.textContent ?? '';
+    for (const cut of ['Click one of your vessels', 'deploy / dive / engage', 'Awaiting opponent', 'No contact events',
+      'No cards in hand', 'ping +', 'empty', 'Hostile Fleet', 'Your Fleet', 'Bridge Status', 'Phase', 'Depth Ladder',
+      'Detection Log', 'Wreckage', 'Library', 'HULL', 'FIRED', 'SILENT', 'PINGED', 'Surface (End)']) {
+      expect(text, cut).not.toContain(cut);
+    }
+    // Each number that lost its label names itself in a tooltip.
+    for (const name of ['Turn 7', 'Library 30', 'Wreckage 0', 'Hand 5', 'Flagship hull 25 of 25']) {
+      expect(screen.getAllByTitle(name).length, name).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByTitle('Fired')).toHaveLength(1);
+  });
+
+  it('keeps each hand face to its name, cost, numbers and icons, with its rules text on hover', () => {
+    render(boardFor({ ...midGame() }));
+    const face = screen.getByText('Type-VII Veteran', { selector: 'div' }).closest('button')!;
+
+    expect(face.getAttribute('data-card')).toBe('h1');
+    expect(face.textContent).not.toContain('Whenever this attacks');
+    expect(face.getAttribute('title')).toBe('Whenever this attacks, gain 1 Torpedo Charge.');
+    expect(countWords(face).faces[0].words).toEqual(['Type-VII', 'Veteran', '3T']);
+    expect(within(face).getByTitle('Vessel')).toBeTruthy();
+  });
+
+  it('passes the word check on a mid-game render', () => {
+    const view = render(boardFor({ ...midGame() }));
+    const count = countWords(view.container);
+    const summary = `faces ${count.faces.map((f) => f.words.length).join(',')}; total ${count.total}; outside ${count.outside.length}: ${count.outside.join(' ')}`;
+
+    expect(checkAtRest(view.container), summary).toEqual([]);
+    expect(count.faces.length, summary).toBe(12);
+  });
+});
+
+describe('DepthsGameBoard drop target', () => {
+  afterEach(() => act(() => {
+    inspected().close();
+    useCardZoneStore.getState().clearAll();
+  }));
+
+  it('shows each band the primed Vessel’s price, and marks a band you cannot pay for', () => {
+    const raider = makeCard('h1', 'Coastal Raider', ['DEPTHS_VESSEL'], { depths_cost: { tc: 2, sc: 0 } });
+    renderPlay({
+      hand: [raider],
+      me: { tc: 3, sc: 3 },
+      cards: {
+        h1: {
+          play: 'deploy', default_band: 'SURFACE', target: null,
+          band_costs: {
+            SURFACE: { tc: 2, sc: 0 }, PERISCOPE: { tc: 2, sc: 1 }, MID: { tc: 2, sc: 2 },
+            DEEP: { tc: 2, sc: 3 }, CRUSH: { tc: 2, sc: 4 },
+          },
+        },
+      },
+    });
+    const price = (band: string) => document.querySelector(`[data-band-price="${band}"]`);
+    expect(price('DEEP')).toBeNull();
+
+    fireEvent.click(screen.getByText('Coastal Raider', { selector: 'div' }));
+    act(() => inspected().close());
+
+    const chips = (band: string) => Array.from(price(band)!.querySelectorAll('span[title]')).map((el) => el.textContent);
+    expect(chips('SURFACE')).toEqual(['2T']);
+    expect(chips('DEEP')).toEqual(['2T', '3S']);
+    expect(price('DEEP')!.getAttribute('title')).toBe('Deploy here for 2T 3S');
+    expect(price('CRUSH')!.getAttribute('title')).toBe('Needs 2T 4S, you have 3T 3S');
+    expect(within(price('CRUSH') as HTMLElement).getByLabelText("Can't pay")).toBeTruthy();
+  });
+});
+
+describe('DepthsGameBoard detection panel', () => {
+  it('draws no detection box for an attacker no detection reaches, and one where the key is missing', () => {
+    const iron = makeVessel({ id: 'o1', name: 'Coastal Raider', controller: 'p2', owner: 'p2' });
+    const plain = makeVessel({ id: 'o2', name: 'Pack Runner', controller: 'p2', owner: 'p2' });
+    render(boardFor({
+      isMyTurn: false,
+      opp: [iron, plain],
+      state: {
+        depths_phase: 'COMBAT',
+        depths_combat: context({
+          phase: 'detection_resolution', attacking_player: 'p2', defending_player: 'p1',
+          attackers: [
+            { attacker_id: 'o1', cost: 2, detected: false, detectable: false, interceptors: [] },
+            { attacker_id: 'o2', cost: 2, detected: false, interceptors: [] },
+          ],
+        }),
+      },
+    }));
+
+    expect(screen.queryByLabelText('Detect Coastal Raider')).toBeNull();
+    expect(screen.getByTitle("Can't be detected")).toBeTruthy();
+    expect(screen.getByLabelText('Detect Pack Runner')).toBeTruthy();
+  });
+});
