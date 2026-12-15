@@ -52,6 +52,8 @@ export type ArmReading = {
   readonly line: number;
   readonly flip?: true;
   readonly orAbove?: { readonly scale: string; readonly by: (r: CensusRun) => number; readonly line: number };
+  /** Its settling decides a check's fault (a dud, a rule that lowers the deck, growing that does not pay): widened first. */
+  readonly decides?: true;
 };
 
 /**
@@ -364,12 +366,13 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
       return a == null ? [] : [a];
     }));
     // The chunks of this pass, block by block: each reference before the arms read against it, then the arms not yet
-    // read in the measure's order, then the arms nearest to settling, so a budget spent mid-pass settles the most.
+    // read in the measure's order, then the arms whose reading decides a fault before those only listed, each set
+    // nearest to settling first, so a budget spent mid-pass settles the most of what the checks read.
     const rank = (id: string): number => {
       const s = slots.get(id)!;
       if (isRef.has(id) || x.follows?.(id) != null) return -1e9 + s.order;
       if (blocks(s) < firstBlocks) return s.order;
-      return 1e9 - (closeness.get(id) ?? 0) * 1e3;
+      return (x.reading(id)?.decides === true ? 1e9 : 2e9) - Math.min(1e5, closeness.get(id) ?? 0) * 1e3;
     };
     const ids = [...slots.keys()].filter((id) => (target.get(id) ?? 0) > blocks(slots.get(id)!)).sort((a, b) => rank(a) - rank(b));
     const most = Math.max(0, ...ids.map((id) => target.get(id)! - blocks(slots.get(id)!)));

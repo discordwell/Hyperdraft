@@ -80,7 +80,7 @@ export function growthReading(act: number): (id: string) => ArmReading | null {
     if (m === null) return null;
     const p = m[1]!;
     return m[2]!.startsWith("draft:")
-      ? { against: armId(p, "draft:none"), what: `against taking none by act ${act}'s end`, scale: `act:${p}`, by: scoreBy(act), line: 0 }
+      ? { against: armId(p, "draft:none"), what: `against taking none by act ${act}'s end`, scale: `act:${p}`, by: scoreBy(act), line: 0, decides: true }
       : { against: armId(p, "draft:none"), what: "the cards added against the starter", scale: `score:${p}`, by: scoreOf, line: 0 };
   };
 }
