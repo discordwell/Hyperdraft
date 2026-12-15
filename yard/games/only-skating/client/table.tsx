@@ -169,13 +169,27 @@ export function standing(enc: EncounterView, v: View | null): readonly EnemyView
   return enc.enemies.filter((e) => shown !== null && shown.enemies.some((x) => x.uid === e.uid));
 }
 
+/**
+ * The fight's layout with a place for every foe of the page's observation, standing yet or not: a foe keeps its place
+ * while the next walks in. Laid out over the presented foes alone, the first foe of a fight stood where one foe stands
+ * and jumped aside when the second came in, a pop at motion off (the integrator, 2026-12-14; gfx/input/start.spec.ts).
+ */
+export const layoutFor = (box: DesignBox, enc: EncounterView): FightLayout => layoutOf(box, enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })));
+
+/** A standing foe's place in a layout. */
+export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number] => {
+  const f = l.foes.find((x) => x.uid === uid);
+  if (f === undefined) throw new Error(`the layout has no place for foe ${uid}`);
+  return f;
+};
+
 /** What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout puts them. */
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const foes = standing(enc, m.view);
-  const l = layoutOf(box, foes.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })));
+  const l = layoutFor(box, enc);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
   const hero: StageFigure = { id: FIG.hero, art: ART.hero, faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
@@ -184,8 +198,8 @@ export const sceneOf: SceneOf = (m, box) => {
     backdrop: look.backdrop(enc.case.id as string, o.run.act),
     figures: [
       hero,
-      ...l.foes.map((f, i): StageFigure => {
-        const e = foes[i]!;
+      ...foes.map((e): StageFigure => {
+        const f = placeOf(l, e.uid as number);
         const art = look.figureArt(e.enemy as string);
         return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
       }),

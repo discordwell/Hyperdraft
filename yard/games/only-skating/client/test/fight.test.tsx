@@ -103,6 +103,24 @@ const tagsWith = (markup: string, attr: string): { readonly tag: string; readonl
 
 describe("the fight's layout", () => {
   const three = [1, 2, 3].map((uid) => ({ uid, enemy: "trooper" }));
+
+  // The integrator, 2026-12-14: laid out over the foes the replay had folded in, the first foe of a fight stood where
+  // one foe stands and jumped aside when the second walked in (gfx/input/start.spec.ts, motion off, a pop).
+  it("keeps a foe's place while the next walks in: the first of three stands where it stands once all three are in", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(troopers() as Shape["state"]);
+    store.settleNow();
+    const whole = store.getSnapshot().model;
+    const v = whole.view!;
+    const first = { ...whole, view: { ...v, encounter: { ...v.encounter!, enemies: v.encounter!.enemies.slice(0, 1) } } };
+    for (const { box } of boxes) {
+      const all = client.views.stage(whole, box)!.figures;
+      const alone = client.views.stage(first, box)!.figures;
+      expect(alone.map((f) => f.id)).toEqual(["hero", "e1"]);
+      for (const f of alone) expect(f.feet, f.id).toEqual(all.find((x) => x.id === f.id)!.feet);
+    }
+  });
   for (const { name, box } of boxes) {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;

@@ -31,7 +31,7 @@ import { LINE_UID, LandMark, Line, Sticker, landings, lineFace, offWords } from 
 import type { Keys, Shape } from "./shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, layoutOf, presentedHand, slotsOf, standing } from "./table.tsx";
+import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, layoutFor, placeOf, presentedHand, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -130,7 +130,7 @@ export function Fight(props: Props) {
   const presented = v?.encounter ?? null;
   const dealt = presented !== null && presented.turn > 0;
   const foes = standing(enc, v);
-  const l = layoutOf(box, foes.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })));
+  const l = layoutFor(box, enc);
   const mech = mechOf(o);
   const name = (uid: number): string => mech?.line.foes[String(uid)] ?? enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
@@ -177,9 +177,9 @@ export function Fight(props: Props) {
       {/* The stage takes a card dropped on no one: a play with no target. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       <Plate plate={heroPlate(o, enc, v, mech, o.owed)} name={game.words?.hero ?? "You"} rect={l.hero.plate} />
-      {foes.map((e, i) => {
-        const f = l.foes[i]!;
+      {foes.map((e) => {
         const uid = e.uid as number;
+        const f = placeOf(l, uid);
         const plate = foePlate(e, enc, v, mech);
         const end = lands.get(uid);
         const deals = mech?.line.lands[String(uid)] ?? end?.deals ?? null;
