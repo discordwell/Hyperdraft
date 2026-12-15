@@ -6,15 +6,8 @@ Rows LN385 (the checks' side), LN386. Builder A: `yard/notes/harness-IA-a.md` in
 
 ### 1. Whether a failing check holds a stage (LN385)
 
-**A, read this first (2026-12-15, after reading origin/yard-ia-a 2a6013e15):** `holdsStageOf(check)` in your run/verdict.ts
-reads `holds.stage` alone. Six checks hold only on named fault codes (`holds.only`: jobs.one-head on `jobs.red`,
-stop.page on `stop.no-copy`/`stop.copy`, audio.report on `audio.bed-licence`, content.fire-census on
-`content.census-crash`, fights.every-fight-ends on `fights.never-ends`/`fights.soft-lock`, screen.recording-replays on
-`screen.whole-run`), so the holding is per verdict: in cmd/check.ts write
-`holds: Object.fromEntries(verdicts.map((v) => [v.check, holdsStage(registry.checks.get(v.check)!, v)]))` (import
-`holdsStage` from checks/registry.ts; a check the registry lacks, such as records.unbuilt, keeps your `true`). Your
-fallback for a file with no map (a gate holds) stands.
-
+A honours `holds.only` per verdict since e4c09ed7e (its `holdsStageOf(check, v)`), so the holding is read per
+verdict on both sides.
 
 - `Check` (checks/types.ts) gets one required field, `holds: Holds`:
   ```ts
@@ -323,12 +316,9 @@ git worktree remove ../../yard-beast-v05
 
 ## For the checker (lines in A's files, and merge notes)
 
-1. `cmd/check.ts` (A): write the verdict file's `holds` per verdict with B's `holdsStage(check, verdict)` from
-   checks/registry.ts, not A's `holdsStageOf(check)` (run/verdict.ts), which reads `holds.stage` alone and so holds
-   the six checks with `holds.only` on every failure (jobs.one-head on a job not run, stop.page on a wordy page,
-   audio.report on a missing cue, content.fire-census on a card never fired, fights.every-fight-ends on a missing
-   reading, screen.recording-replays on a page out of step). `records.unbuilt` keeps `true`. `holdsStageOf` can go, or
-   stay as the fallback for a check the registry no longer has.
+1. `cmd/check.ts` and `run/verdict.ts` (A): A's `holdsStageOf(check, v)` now honours `holds.only` per verdict (A at
+   e4c09ed7e), the same rule as B's `holdsStage(check, verdict)` in checks/registry.ts. Keep one copy: A's can call
+   B's for a check that states its fact, keeping A's fallback (a gate holds) for a record without one.
 2. `cmd/advance.ts` (A): delete its own `playNowLine`; import `playNowLine` from run/play-copy.ts and pass `now`
    (`writeStatus` has it). Its imports of `latestCopy`, `newestCopyStop`, `readCopy`, `hasClient` may then be unused.
    A's dynamic `keepPlayable` lookup can import B's statically.
