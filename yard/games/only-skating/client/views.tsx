@@ -41,7 +41,15 @@ const OFFER_BAND = 196;
 
 const CARD = { w: 152, h: 212 } as const;
 const SHOP_CARD = { w: 120, h: 168 } as const;
-const SMALL = { w: 96, h: 134 } as const;
+/**
+ * A card drawn small (the deck to take one out of, a Fix of more than five), eight to a row. 108 wide: at 96 a name that
+ * filled its face ("Brace+", "Boneless") stood a fraction of a pixel past it, which the grid's largest windows magnify
+ * past the clipping check's pixel (the integrator, 2026-12-14; screen.clipping on the fix page at 2560 by 1440 and the
+ * Shop at 1920 by 1080 and 2560 by 1440).
+ */
+const SMALL = { w: 108, h: 151 } as const;
+/** A row of small cards: eight, inside the page's least width (1024 less its pads). */
+const SMALL_ROW = (SMALL.w + 12) * 8;
 
 /** Whether a legal action is one of the gods' offer's acts, which offer.tsx draws. */
 const isOffer = (l: Legal<Shape>): boolean => readHub(l.key as string) !== null;
@@ -292,7 +300,7 @@ function Shop(props: Props) {
         {o !== null && f !== null && !f.removalUsed && (
           <div className="col" style={{ alignItems: "center", gap: 6 }}>
             <RemovalPrice n={f.removalPrice} ends={removalEnds(f, o.run.gold)} on={removes.map((l) => l.key)} />
-            <Offered zone={ZONE.remove} size={SMALL} width={(SMALL.w + 12) * 9} style={{ maxHeight: deckH, overflowY: "auto" }} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+            <Offered zone={ZONE.remove} size={SMALL} width={SMALL_ROW} style={{ maxHeight: deckH, overflowY: "auto" }} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
           </div>
         )}
         <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
@@ -346,7 +354,7 @@ function Fix(props: Props) {
     <>
       <Bar {...props} />
       <Body region="study" rect={under(props)}>
-        {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? (SMALL.w + 12) * 9 : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
+        {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
         {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
         {back && finish !== undefined && (

@@ -27,7 +27,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
 import { RunBar } from "./bar.tsx";
-import { LINE_UID, LandMark, Line, Sticker, landings, lineFace } from "./line.tsx";
+import { LINE_UID, LandMark, Line, Sticker, landings, lineFace, offWords } from "./line.tsx";
 import type { Keys, Shape } from "./shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -261,7 +261,7 @@ export function Fight(props: Props) {
               Done
             </ActionButton>
           ) : (
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.tricks.length ?? 0) > 0} name={name} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.tricks.length ?? 0) > 0} name={name} offWords={offWords(mech?.line ?? null)} />
           )}
         </div>
       </div>

@@ -15,6 +15,7 @@
 // Words at rest: none but the sticker's two. Every number is the engine's, every sentence behind a hover (L74, L108).
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { useId } from "react";
 import type { ActionKey, CardFace, Point, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -272,7 +273,19 @@ function meetsGlyph(end: End | null): GlyphName | null {
  * control is what is legal now), says "Ride on" while a line is open and "End turn" while it is empty, and claims the
  * health their turn takes. Off with why while she cannot ride with a line open.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string }) {
+/**
+ * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
+ * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100;
+ * screen.pending-choice, the integrator 2026-12-14). Her mark's chip says the same under her plate.
+ */
+export function offWords(line: Pick<LineView, "grabbedBy" | "whistled"> | null): string {
+  if (line?.grabbedBy != null) return "Grabbed: land on him";
+  if (line?.whistled === true) return "Whistled: no riding";
+  return "Can't ride now";
+}
+
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string; readonly offWords?: string }) {
+  const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
   const kind = key === null ? null : readEnd(key);
@@ -282,13 +295,14 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
   const line = off ?? (end === null ? "Ends your turn." : ride ? `Your line rides into their turn and stays open. ${afterLine(end, props.name)}` : `Ends your turn. ${afterLine(end, props.name)}`);
   const tip = useTip({ title: label, line, key: "E" });
   const badge = meetsGlyph(end);
-  return (
+  const button = (
     <ActionButton
       actionKey={key}
       tip={tip}
       reason={off ?? undefined}
       moveOn="end-turn"
       control={CONTROL.endTurn}
+      attrs={off === null ? undefined : { "aria-describedby": whyId }}
       style={{ position: "relative", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off === null ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" }) }}
     >
       {/* The kicktail's two truck bolts. */}
@@ -304,5 +318,14 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
       )}
       {end !== null && claimsOf(end).map((s, i) => <Claim key={i} says={s} />)}
     </ActionButton>
+  );
+  if (off === null) return button;
+  return (
+    <span style={{ position: "relative", display: "inline-flex" }}>
+      {button}
+      <span id={whyId} style={{ position: "absolute", right: 0, bottom: "calc(100% + 8px)", whiteSpace: "nowrap", padding: "2px 8px", fontSize: "var(--fs-md)", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6 }}>
+        {props.offWords ?? "Can't ride now"}
+      </span>
+    </span>
   );
 }
