@@ -449,10 +449,25 @@ export function hooked(es: EncSim, s: TrainState, t: TrainTuning): number {
   return -v * scrip;
 }
 
+/**
+ * The Company Town's models while their Town stands (promise 20: felling the Town ends the fight, and its models leave
+ * with it; promise 18: their answer is an attack played at the Town). The leaf charges every foe standing its health
+ * (eval.ts `enemyHp`), so a model read as fight still to fight, and the search spent each turn's attacks on models the
+ * Town replaces at once, each bigger than the last: at the Town's 132 health on Hard the measuring player felled it in
+ * none of 50 fights, and at 88 in none (T5 r2). A model's health is the Town's to replace, not the fight's: this gives
+ * back what the leaf charged for it, and keeps the charge for its standing (`enemyAlive`), so felling one is still worth
+ * the hits it would land and the shelling it holds off, which the search sees in its turn.
+ */
+export function townModels(foes: readonly FoeView[], foeBlock: (uid: number) => number): number {
+  if (!foes.some((f) => f.role === "town" && f.hp > 0)) return 0;
+  return foes.reduce((v, f) => (f.role === "model" && f.hp > 0 ? v + FOE_HP * (f.hp + FOE_BLOCK * foeBlock(f.uid)) : v), 0);
+}
+
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
   const carried = runWorth * hooked(es, s, ctx.t);
   if (es.enc.outcome !== null) return carried;
-  return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data));
+  const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
+  return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data)) + townModels(ctx.port.foes(), block);
 }

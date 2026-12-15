@@ -27,9 +27,12 @@ export const TRAIN_TUNING: TrainTuning = {
   // 8.3, LN285 fork flying-switch: closed on `flatcar` by T5 r1: all three arms' lifts stayed under Cowbell's, and of
   // those the one that keeps a place (LN139); `free` paid on 30 of about 50 turns in play.
   flyingSwitch: "flatcar",
-  // 10.1, 14 decision 7, fork F6.
+  // 10.1, 14 decision 7, fork F6. T5 r2 (2026-12-15): 1 Strength a card on the hook, from 3. Beside the ramp of 1 a move,
+  // 3 a card made the engine's hits climb about 2.5 a turn, and the hook, not the engine's health, killed the starter: at
+  // 3 the measuring player beat the Hangman Express in 17 of 80 bare runs, at engine health 60 in 14, at 1 in 51; at 2
+  // in 61 of 200 census runs, at 1 in 111 (run/changes.tsv). The steal is still the threat: the car leaves the train.
   hook: "fight",
-  hangmanStep: 3,
+  hangmanStep: 1,
   // 10.2; LN285's fork town (the T3 referee's finding 10).
   townModels: 2,
   overflow: "none",

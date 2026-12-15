@@ -83,9 +83,20 @@ export function openFence(sim: Sim): void {
  * Attack").
  */
 function removable(game: Game, run: RunState) {
-  const attacks = deckCards(run).filter((c) => cardDef(game.content, c.card).type === "attack").length;
-  return deckCards(run).filter((c) => {
-    const def = cardDef(game.content, c.card);
+  const deck = deckCards(run);
+  const may = removableAt(game, deck);
+  return deck.filter((_, i) => may[i]);
+}
+
+/**
+ * Rules 126 and 135 on a deck given by its cards' ids, one entry a copy: whether the Fence's removal may take each. The
+ * one rule the Fence's actions and a player's price of a Fence visit read (last-train T5 r2: the run policy priced
+ * removing Hard's Ear Tag, a Junk that never leaves, at every Fence, and so took the Fence over every rest).
+ */
+export function removableAt(game: Game, deck: readonly { readonly card: string }[]): boolean[] {
+  const defs = deck.map((c) => cardDef(game.content, c.card as Parameters<typeof cardDef>[1]));
+  const attacks = defs.filter((d) => d.type === "attack").length;
+  return defs.map((def) => {
     if (def.type === "junk") return def.leaves !== "never";
     if (def.kept === true) return false;
     return def.type !== "attack" || attacks > 1;

@@ -678,8 +678,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "mech":
-        // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`).
-        lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
+        // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
+        // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
+        if (e.told !== "") lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's

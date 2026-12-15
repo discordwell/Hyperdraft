@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym } from "@yard/core";
-import { LAST_STOP, SYMBOLS, kindPools, modulesOf } from "@yard/core";
+import { LAST_STOP, SYMBOLS, kindPools, modulesOf, removableAt } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -819,10 +819,14 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
     const x = buyRelicFeatures(game, b.deck.length, b.day, r, price, p.rates);
     buys.push({ x, v: dot(p.weights, x), group: "relic" });
   }
-  // Removal at its base price (the board does not show how many removals were bought).
+  // Removal at its base price (the board does not show how many removals were bought), of a card the Fence may remove
+  // (core `removableAt`): priced on Hard's Ear Tag, which never leaves, every Fence read as worth a junk card's removal
+  // and last-train's measuring player took the Fence over every rest (T5 r2).
   if (eco.removal.base <= gold) {
     let worst: Buy | null = null;
-    for (const c of b.deck) {
+    const may = removableAt(game, b.deck);
+    for (const [i, c] of b.deck.entries()) {
+      if (!may[i]) continue;
       const x = removeFeatures(game, c.card, c.upgraded, eco.removal.base, p.rates, shares);
       const v = dot(p.weights, x);
       if (worst === null || v > worst.v) worst = { x, v, group: "remove" };
