@@ -11,6 +11,17 @@ loop running:
   "deploy a Vessel" for every card, so an Action, a Doctrine, a Crew, a Weapon
   or a Mine was refused "Card is not a Vessel" (``depths.play.md`` break 6).
   The server now plays the card by its type.
+
+And the fields the board reads (DEP-9):
+
+- A move's log line now comes from the engine's events (``tests/test_depths_log_lines.py``
+  holds the whole-match checks), so each line says what the engine did.
+- The end screen named no cause, so a deck-out read as a sunk Flagship
+  (``depths.play.md`` break 4): ``mode_state.depths_end`` names the winner,
+  the loser and the cause once the game is over.
+- The drop target showed no price, though a band below a Vessel's own costs
+  1 Sonar a band (PLAN §4.12 item 64): each hand Vessel carries ``band_costs``.
+- A person's X never reached the engine: the cast now carries it as ``"x"``.
 """
 
 from __future__ import annotations
@@ -27,6 +38,13 @@ from src.server.models import PlayerActionRequest
 
 from tests.test_depths_human_combat import _vessel
 from tests.test_depths_turn_server import _end, _prompt, _run, _running
+
+
+def _log(session, viewer: str) -> list:
+    """The whole log as of now: building the viewer's state writes the lines of
+    the engine's events since the last one (``session._drain_event_log``)."""
+    session.get_client_state(viewer)
+    return session._game_log
 
 
 def _put(game, owner_id: str, name: str, zone: ZoneType = ZoneType.HAND):
@@ -54,14 +72,14 @@ async def _list_attacker_then_end():
         turn = tm.turn_number
         raider = _vessel(session.game, human, "Coastal Raider", depths.DepthBand.DEEP)
         enemy = depths.get_flagship(bot, session.game.state)
-        lines = len(session._game_log)
+        lines = len(_log(session, human))
 
         refused = await session.handle_action(PlayerActionRequest(
             action_type="DEPTHS_DECLARE_ATTACKERS", player_id=human,
             attackers=[{"attacker_id": [raider.id], "target_id": enemy.id}],
         ))
         running = not loop_task.done()
-        logged = len(session._game_log) - lines
+        logged = len(_log(session, human)) - lines
 
         ended = await session.handle_action(_end(human))
         back = await _prompt(session, human, loop_task)
@@ -118,7 +136,7 @@ async def _play_from_hand(name: str, *, band: Optional[str] = None, aim: Optiona
         host = _vessel(game, aimed, "Coastal Raider") if aimed else None
         player = game.state.players[human]
         player.tc, player.sc = pools
-        lines, events = len(session._game_log), len(game.state.event_log)
+        lines, events = len(_log(session, human)), len(game.state.event_log)
         abilities = len(host.state.activated_abilities) if host else 0
 
         answer = await session.handle_action(PlayerActionRequest(
@@ -134,7 +152,7 @@ async def _play_from_hand(name: str, *, band: Optional[str] = None, aim: Optiona
             band=getattr(card.state.depth_band, "name", None),
             attached_to=card.state.attached_to,
             paid=(pools[0] - player.tc, pools[1] - player.sc),
-            lines=[entry.text for entry in session._game_log[lines:]],
+            lines=[entry.text for entry in _log(session, human)[lines:]],
             casts=casts,
             host=host,
             host_abilities=(abilities, len(host.state.activated_abilities) if host else 0),
@@ -158,7 +176,7 @@ def test_a_mine_is_laid_at_the_band_sent_or_its_own():
 
     assert sent.answer == (True, "Mine laid")
     assert (sent.zone, sent.band, sent.paid) == (ZoneType.BATTLEFIELD, "MID", (1, 1))
-    assert sent.lines == ["Human laid a mine."]
+    assert sent.lines == ["Human laid Magnetic Mine at Mid."]
     assert (printed.answer[0], printed.band) == (True, "PERISCOPE")
 
 
@@ -177,7 +195,9 @@ def test_a_targeted_action_is_cast_with_its_target():
     assert played.answer == (True, "Spell cast")
     assert (played.zone, played.paid) == (ZoneType.GRAVEYARD, (2, 2))
     assert [cast["targets"] for cast in played.casts] == [[played.host.id]]
-    assert played.lines == ["Human cast Crush-Depth Charges."]
+    # The cast, then what it did to the bot's Coastal Raider (3/1).
+    assert played.lines == ["Human cast Crush-Depth Charges.", "AI Opponent's Coastal Raider took damage.",
+                            "AI Opponent's Coastal Raider sank."]
 
 
 def test_a_doctrine_is_cast_onto_the_battlefield():
@@ -290,7 +310,8 @@ def test_the_client_reads_real_costs_and_how_each_card_plays():
     assert hand[ids.raider].depths_cost == {"tc": 2, "sc": 0}
     assert hand[ids.lead].depths_cost == {"tc": 2, "sc": 1}
     cards = sent.mode_state["depths_cards"]
-    assert cards[ids.raider] == {"play": "deploy", "default_band": "SURFACE", "target": None}
+    assert {k: v for k, v in cards[ids.raider].items() if k != "band_costs"} == {
+        "play": "deploy", "default_band": "SURFACE", "target": None}
     assert cards[ids.mine] == {"play": "mine", "default_band": "PERISCOPE", "target": None}
     assert cards[ids.lead]["play"] == "attach" and cards[ids.strike]["play"] == "cast"
     # Each permanent's cost too, the Flagships' nothing.
@@ -333,3 +354,96 @@ async def _target_sent(monkeypatch):
 def test_a_card_with_a_target_sends_it(monkeypatch):
     # DEP-6 sets depths_target on each targeted Action; the server passes it on whole.
     assert _run(_target_sent(monkeypatch)) == {"side": "opp", "flagship": False, "count": 1, "subtype": None}
+
+
+# ---------------------------------------------------------------------------
+# DEP-9: the price of each band, how the game ended, and X
+# ---------------------------------------------------------------------------
+
+def test_a_hand_vessel_carries_its_price_at_each_band():
+    ids, sent, *_ = _run(_what_the_client_reads())
+    cards = sent.mode_state["depths_cards"]
+
+    # Coastal Raider ({2T}) belongs at SURFACE; each band below costs 1 Sonar more.
+    assert cards[ids.raider]["band_costs"] == {
+        "SURFACE": {"tc": 2, "sc": 0}, "PERISCOPE": {"tc": 2, "sc": 1}, "MID": {"tc": 2, "sc": 2},
+        "DEEP": {"tc": 2, "sc": 3}, "CRUSH": {"tc": 2, "sc": 4},
+    }
+    # A Mine costs its printed cost at any band, and a card that is not deployed has no band price.
+    assert "band_costs" not in cards[ids.mine] and "band_costs" not in cards[ids.strike]
+
+
+def _to_graveyard(state, obj) -> None:
+    for zone in state.zones.values():
+        if obj.id in zone.objects:
+            zone.objects.remove(obj.id)
+    state.zones[f"graveyard_{obj.owner}"].objects.append(obj.id)
+    obj.zone = ZoneType.GRAVEYARD
+
+
+async def _the_end(cause: str):
+    """End the match the way ``cause`` names: three by the state the engine
+    reads, the Concede by its route. Returns the person's ``depths_end``
+    before and after, and the seats."""
+    from src.server.routes.match import concede_match
+
+    async with _running() as (session, human, bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        state = session.game.state
+        before = session.get_client_state(human).mode_state.get("depths_end", "absent")
+        if cause == "conceded":
+            await concede_match(session.id, human)
+        else:
+            if cause == "flagship_sunk":
+                flagship = depths.get_flagship(human, state)
+                flagship.state.damage = flagship.characteristics.toughness
+            elif cause == "fleet_wiped":
+                for obj in list(depths.all_vessels(human, state)):
+                    if "Flagship" not in obj.characteristics.subtypes:
+                        _to_graveyard(state, obj)
+            elif cause == "empty_deck":
+                _vessel(session.game, human, "Coastal Raider")
+                for oid in list(state.zones[f"library_{human}"].objects):
+                    _to_graveyard(state, state.objects[oid])
+            state.players[human].has_lost = True
+            session.finish_match()
+        after = session.get_client_state(human).mode_state.get("depths_end")
+        return before, after, human, bot
+
+
+@pytest.mark.parametrize("cause", ["flagship_sunk", "fleet_wiped", "empty_deck", "conceded"])
+def test_the_end_names_the_winner_the_loser_and_the_cause(cause):
+    before, after, human, bot = _run(_the_end(cause))
+
+    assert before == "absent"
+    assert after == {"winner": bot, "loser": human, "cause": cause}
+
+
+async def _cast_with_x(monkeypatch):
+    from src.server.modes.depths_mode import DepthsModeAdapter
+
+    handed = []
+    submit = DepthsModeAdapter.submit_human_action
+
+    async def spy(self, session, request, action_dict, *args, **kwargs):
+        handed.append(dict(action_dict))
+        return await submit(self, session, request, action_dict, *args, **kwargs)
+
+    monkeypatch.setattr(DepthsModeAdapter, "submit_human_action", spy)
+    async with _running() as (session, human, _bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        plan = _put(session.game, human, "Contingency Plan")
+        assert plan.characteristics.mana_cost == "{X(T/S)}"
+        player = session.game.state.players[human]
+        player.tc, player.sc = 5, 5
+        await session.handle_action(PlayerActionRequest(
+            action_type="DEPTHS_PLAY_CARD", player_id=human, card_id=plan.id, x_value=2,
+        ))
+        return handed, plan.id
+
+
+def test_a_persons_x_reaches_the_turn_manager(monkeypatch):
+    handed, plan_id = _run(_cast_with_x(monkeypatch))
+
+    # DEP-8 passes the dict's "x" to cast_spell.
+    assert handed == [{"action_type": "DEPTHS_CAST_SPELL", "card_id": plan_id, "targets": [], "x": 2}]
