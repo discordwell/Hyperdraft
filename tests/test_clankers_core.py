@@ -978,6 +978,7 @@ def fuzz(games: int) -> tuple[Counter, list[int], list[int], int]:
 NEVER_FIRES: dict[str, str] = {}
 
 
+@pytest.mark.slow
 def test_fuzz_400_random_games_hold_the_invariants_and_every_effect_fires():
     fired, turns, actions, draws = fuzz(200)
     assert len(turns) == 400
