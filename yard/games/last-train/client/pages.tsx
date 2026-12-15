@@ -567,7 +567,8 @@ const REST_NOTE = { w: 560, h: 210 } as const;
 
 /** Why a water stop ran straight into its fight, as the note says it under Clinker's line. */
 export function straightLine(s: Straight): string {
-  return s.why === "one" ? `${s.fight} is the one way on today, so the train runs straight to it.` : `${s.fight} can't wait past today, so the train runs straight to it.`;
+  // "Rustlers can't wait ... straight to it" read wrong for a plural name: the fight's name stands alone.
+  return s.why === "one" ? `Straight on to ${s.fight}: the one way on today.` : `Straight on to ${s.fight}: that fight can't wait past today.`;
 }
 
 /**
