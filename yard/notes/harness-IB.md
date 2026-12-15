@@ -142,16 +142,17 @@ deck), the rest open. Then a second start on the same budget plays nothing and w
    every block pair, an end when the headline's interval excludes zero or the beaten share is settled against
    `turnShare`, and LIMITS `measure.budget`'s third value (1 thread-hour) with what it spent kept beside its output.
    Not built.
-6. Ledger, from the trunk's yard/ once IB is merged (as HZ bound its rows; each command writes the row and its intake
+6. Ledger, from the trunk's yard/ once IB is merged (as HZ bound its rows; the command writes the row and its intake
    carry):
 
    ```
    pnpm yard note --game delve --bind LN378 --held "default:packages/discover/src/standing.ts | example:after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again; a census or growth chunk is kept under the content its arm plays and the code its runs load read without types or comments, so a card retuned leaves every other arm's chunks to be read (packages/discover/test/standing.test.ts, packages/discover/test/ib-stamp.test.ts)"
-   pnpm yard note --game delve --bind LN385 --held "default:packages/discover/src/breadth.ts | example:a measure that plays whole runs arm by arm plays a first pass of every arm, widens only the arms not settled at their line, writes its result after every pass and ends on its budget (LIMITS measure.budget); an arm not settled is listed for tuning and faulted nowhere, and a card is a dud only when its interval is below the line (packages/discover/test/ib-breadth.test.ts)"
    ```
 
-   LN385 only if IA has not bound it to its runner, which holds the gate's half of it. LN377 and LN382 stay as HZ bound
-   them (harness/run/measured.ts, harness/run/play-copy.ts): nothing here moves what holds them.
+   LN385 is IA's now (harness/checks/registry.ts, merged into the trunk before this unit's end): what IB builds of it
+   (an arm not settled faults nothing) is told in LN378's example and the census's and growth's judgements, and its row
+   is left as IA bound it. LN377 and LN382 stay as HZ bound them (harness/run/measured.ts, harness/run/play-copy.ts):
+   nothing here moves what holds them.
 7. Delve's live gate: nothing in its job's spec changes. Once IB is in the trunk and the lane takes it, the next start
    (`pnpm yard advance --game delve`) runs the same `packages/discover/bin/census.ts --game delve ...` command, which
    plays breadth first on 4 thread-hours by default; its cache goes cold once (the key changed), and the 1,799 rows under
