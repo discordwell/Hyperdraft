@@ -1,0 +1,1047 @@
+"""Magic combat for the bot: a small exact model of the engine's combat, a block
+solver and an attack chooser (PLAN §1.6).
+
+Everything here but ``snapshot_of`` is a pure function over a frozen snapshot.
+The engine stays the authority: the model only ranks choices, and
+``tests/ai/mtg/test_combat_differential.py`` checks on seeded positions that
+``resolve`` gives what the engine's combat gives.
+
+Shapes
+------
+An attack is a tuple of ``(attacker id, defender id)`` pairs, the defender being
+the defending player's id or a planeswalker's id. A block assignment is a tuple
+of ``(blocker id, attacker id)`` pairs; the blockers of one attacker are in
+declaration order, which is the order the engine assigns that attacker's damage
+in (``CombatManager._deal_combat_damage``). ``resolve`` takes legal declarations
+(``attack_is_legal``, ``blocks_are_legal``).
+
+``resolve``: the engine's combat, step by step
+----------------------------------------------
+0. The state-based check the declare steps' priority loops run.
+1. First-strike step, if an attacker or blocker has first strike or double
+   strike. Attackers in declaration order, then blockers in declaration order,
+   each still on the battlefield with power above 0:
+
+   - an unblocked attacker deals its power to its defender;
+   - a blocked attacker with trample gives each blocker still alive, in order,
+     lethal damage (toughness minus damage marked, at most 1 with deathtouch)
+     and the rest to its defender; without trample it splits its power evenly
+     among its blockers still alive, the remainder to the first, and deals
+     nothing when none is alive;
+   - a blocker deals its power to its attacker if that attacker is alive.
+
+   Damage to a player lowers life. Damage to a planeswalker lowers loyalty, to
+   no less than 0, and a planeswalker at 0 dies at once; damage to one that
+   died does nothing. Damage to a creature is marked; from a deathtouch source
+   the mark is raised to the creature's toughness. Lifelink gains the source's
+   controller the damage dealt to a player, a live planeswalker or a creature.
+2. The state-based check: a player at 0 life or less has lost (for good, even
+   if lifelink raises the life later); a creature with toughness 0 or less
+   dies; one with damage at least its toughness dies unless indestructible; a
+   planeswalker at 0 loyalty dies.
+3. Regular step: the attackers and blockers without first strike, and the
+   double strikers, still alive; the same rules; the check again.
+
+An attacker and its blockers fight alone: no creature's damage reaches another
+fight, so ``resolve`` fights each attacker on its own (``_fight``, cached, which
+the solvers reuse) and adds the fights up step by step, where life, losing and
+a planeswalker's death are settled.
+
+Where the engine departs from the Comprehensive Rules, the model follows the
+engine (a change to the engine then shows in the differential test):
+
+- Several blockers share an attacker's damage evenly, the remainder to the
+  first in declaration order (``combat.py`` ``_get_attacker_damage_assignment``).
+  CR 510.1c lets the attacking player divide it as they choose.
+- Deathtouch raises the damage marked to the creature's toughness when the
+  damage is dealt (``pipeline/handlers/damage.py``), so the creature dies at the
+  next check as a lethal-damage death. CR 704.5h destroys it as a deathtouch
+  death; an indestructible creature survives both ways.
+- A planeswalker dies the moment a hit takes it to 0 loyalty (``planeswalker.py``'s
+  zero-loyalty interceptor, on ``COUNTER_REMOVED``), not at the check after the
+  step, so a later attacker's damage to it in that step, and that damage's
+  lifelink, are lost. CR 704.5i makes it a state-based action, after all
+  combat damage is dealt at once. The order of attackers then matters, and
+  the model keeps declaration order.
+- A creature with shadow may block a creature without it (``_block_refusal``
+  checks only the attacker's shadow); CR 702.28b forbids it. The model allows it.
+- ``CombatManager.check_blocks`` takes a creature declared as the blocker of
+  two attackers, which then deals its damage to both, and a creature with
+  "can't block". The model allows neither: a blocker is one of
+  ``_get_legal_blockers`` and blocks one attacker. The session refuses both
+  before they reach ``check_blocks``.
+
+The model does not see triggered abilities (attack, block, damage and death
+triggers), pumps or prevention during combat, a rule that stops life gain
+(Sunspine Lynx), creatures that must attack, or protection. The differential's
+pool leaves out the served creatures whose combat shows such a thing.
+
+The solvers
+-----------
+``best_blocks`` (the defender's reply) tries the assignments ``check_blocks``
+accepts, double blocks and no block included, each scored by
+``score(resolve(...), defender)``; the best wins, ties to fewer blockers, then
+to the earlier in the enumeration order, which comes from the snapshot's order
+(never from ids). Pruning, which assumes a monotone score (more of your
+creatures and life, fewer of theirs, never score lower, and damage marked on a
+survivor does not count, since it is gone at end of turn):
+
+- a chump, a group of blockers in which one dies and the attacker lives, is
+  tried only when the attackers on the player could deal its life or more;
+- units equal in every field but id are interchangeable: one assignment of
+  them is tried;
+- an attacker without trample orders its blockers only by which one is first
+  (the one that takes the remainder);
+- a group of blockers on an attacker is dropped when a group of some of the
+  same blockers does as well for the defender on that attacker: the attacker
+  dies if it died, the dead blockers are some of the others', and the life and
+  loyalty lost are no more;
+- past 6 attackers or 6 blockers, the 6 most dangerous attackers (power, twice
+  for double strike) meet the 6 most valuable blockers and the rest go
+  unblocked (``BlockPlan.cut``);
+- a large search (over 64 assignments) tries each attacker's best groups first
+  and drops a branch whose best possible end (the attackers left counted dead
+  and harmless, the defender given all the life its blockers could gain)
+  scores below the best found.
+
+``best_attack`` tries each subset of the creatures that can attack (past 8, the
+8 with the most power; the rest stay home), each at the player or at one of
+the defender's planeswalkers, at most 4,096 assignments: fewer attackers at a
+planeswalker first, then fewer attackers. For each, the defender replies with
+``best_blocks``, and the result is scored for the attacker. Then the
+crack-back: the defender's next attack, with every creature it has left that
+can attack on its own turn (untapped by then, damage gone), at the attacker
+only, into the attacker's creatures still untapped (those that stayed home,
+and attackers with vigilance), which block by ``best_blocks``. The defender
+picks the crack-back that scores best for it; the attack's value is its score
+less what the crack-back loses it, and no further turn is looked at. Ties go to
+the attack that sends fewer creatures, then to the earlier one. Its pruning
+(``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
+as well: ``score(o, attacker) == -score(o, defender)``.
+
+``default_score`` is a placeholder MTG-11 replaces with the game's evaluation;
+see its docstring.
+"""
+from __future__ import annotations
+
+import itertools
+import math
+from collections import Counter
+from dataclasses import dataclass, field, replace
+from functools import cached_property, lru_cache
+from typing import Callable, Iterator, Optional
+
+from src.ai.core.planner import WIN
+from src.engine.mana import ManaCost
+from src.engine.planeswalker import get_loyalty, is_planeswalker
+from src.engine.queries import get_power, get_toughness, has_ability, is_creature
+
+KEYWORDS = frozenset({"flying", "reach", "first_strike", "double_strike", "deathtouch", "lifelink",
+                      "trample", "menace", "vigilance", "indestructible", "shadow", "cant_be_blocked"})
+
+MAX_BLOCK_SIDE = 6      # attackers, and blockers, the block solver enumerates
+MAX_ATTACKERS = 8       # creatures the attack chooser sends at most
+MAX_ATTACKS = 4096      # attack assignments the chooser tries at most
+
+Attack = tuple[tuple[str, str], ...]
+Blocks = tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class Unit:
+    """One creature, as the engine reads it when the snapshot is taken."""
+    id: str
+    seat: str                   # its controller
+    power: int
+    toughness: int
+    damage: int                 # marked already
+    keywords: frozenset         # those of KEYWORDS it has
+    can_attack: bool            # CombatManager._can_attack for its controller, now
+    can_block: bool             # in CombatManager._get_legal_blockers of its controller, now
+    value: float                # what losing it costs, for the default score
+    attacks_next_turn: bool = True  # no defender and no "can't attack": it may attack on its controller's turn
+
+    @cached_property
+    def fighter(self) -> tuple:
+        """What its fights depend on: everything but its id and the solvers' fields."""
+        return (self.seat, self.power, self.toughness, self.damage, self.keywords)
+
+    @cached_property
+    def kind(self) -> tuple:
+        """Everything but its id: units of one kind are interchangeable."""
+        return (self.fighter, self.value, self.can_attack, self.can_block, self.attacks_next_turn)
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    attacker: str               # the attacking seat
+    defender: str
+    units: tuple                # tuple[Unit, ...], battlefield order
+    life: tuple                 # ((player id, life), ...)
+    planeswalkers: tuple = ()   # ((id, controller seat, loyalty), ...)
+
+    @cached_property
+    def by_id(self) -> dict:
+        return {u.id: u for u in self.units}
+
+    @cached_property
+    def defender_walkers(self) -> tuple:
+        return tuple(pw for pw, seat, _ in self.planeswalkers if seat == self.defender)
+
+    @cached_property
+    def doomed(self) -> frozenset:
+        """Creatures the check before combat damage kills."""
+        return frozenset(u.id for u in self.units if _dies(u, u.damage))
+
+
+@dataclass(frozen=True)
+class Outcome:
+    dead: frozenset             # creatures and planeswalkers that died
+    damage: tuple               # ((creature id, damage), ...) marked on survivors, snapshot order
+    life: tuple                 # ((player id, life), ...)
+    loyalty: tuple              # ((planeswalker id, loyalty), ...)
+    lost: frozenset             # players who were at 0 life or less at a state-based check
+    snapshot: Snapshot = field(compare=False, repr=False)
+
+
+Score = Callable[[Outcome, str], float]
+
+
+# ---------------------------------------------------------------------------
+# Reading the engine
+# ---------------------------------------------------------------------------
+
+def snapshot_of(game, attacking_seat: str) -> Snapshot:
+    """The combat as the engine reads it now, with ``attacking_seat`` attacking."""
+    state = game.state
+    combat = game.combat_manager
+    defender = next(pid for pid in state.players if pid != attacking_seat)
+    legal_blockers = {pid: set(combat._get_legal_blockers(pid)) for pid in state.players}
+    units, walkers = [], []
+    for oid in state.zones["battlefield"].objects:
+        obj = state.objects[oid]
+        if is_creature(obj, state):
+            power, toughness = get_power(obj, state), get_toughness(obj, state)
+            keywords = {k for k in KEYWORDS if has_ability(obj, k, state)}
+            if has_ability(obj, "unblockable", state):
+                keywords.add("cant_be_blocked")
+            units.append(Unit(
+                id=oid, seat=obj.controller, power=power, toughness=toughness, damage=obj.state.damage,
+                keywords=frozenset(keywords),
+                can_attack=combat._can_attack(oid, obj.controller),
+                can_block=oid in legal_blockers[obj.controller],
+                value=_mana_value(obj) + power + toughness,
+                attacks_next_turn=not (has_ability(obj, "defender", state) or has_ability(obj, "cant_attack", state)),
+            ))
+        elif is_planeswalker(obj):
+            walkers.append((oid, obj.controller, get_loyalty(obj)))
+    life = tuple((pid, player.life) for pid, player in state.players.items())
+    return Snapshot(attacker=attacking_seat, defender=defender, units=tuple(units), life=life,
+                    planeswalkers=tuple(walkers))
+
+
+def _mana_value(obj) -> int:
+    cost = obj.characteristics.mana_cost
+    return ManaCost.parse(cost).mana_value if cost else 0
+
+
+# ---------------------------------------------------------------------------
+# Legality
+# ---------------------------------------------------------------------------
+
+def attack_targets(snapshot: Snapshot) -> tuple:
+    """What a creature may attack: the defending player, then each planeswalker they control."""
+    return (snapshot.defender, *snapshot.defender_walkers)
+
+
+def attack_is_legal(snapshot: Snapshot, attacks: Attack) -> bool:
+    """Each attacker is the attacking seat's, can attack and attacks once, at a legal target."""
+    targets = set(attack_targets(snapshot))
+    ids = [a for a, _ in attacks]
+    if len(set(ids)) != len(ids):
+        return False
+    for attacker, target in attacks:
+        unit = snapshot.by_id.get(attacker)
+        if unit is None or unit.seat != snapshot.attacker or not unit.can_attack or target not in targets:
+            return False
+    return True
+
+
+def may_block(snapshot: Snapshot, blocker: Unit, attacker: Unit) -> bool:
+    """Whether ``blocker`` may block ``attacker`` (``_block_refusal`` and ``_get_legal_blockers``)."""
+    if blocker.seat != snapshot.defender or not blocker.can_block:
+        return False
+    keywords = attacker.keywords
+    if "cant_be_blocked" in keywords:
+        return False
+    if "flying" in keywords and not ("flying" in blocker.keywords or "reach" in blocker.keywords):
+        return False
+    if "shadow" in keywords and "shadow" not in blocker.keywords:
+        return False
+    return True
+
+
+def blocks_are_legal(snapshot: Snapshot, attacks: Attack, blocks: Blocks) -> bool:
+    """The whole assignment is one ``check_blocks`` accepts whole (menace counted),
+    with each blocker blocking one attacker that attacks the defender or their planeswalker."""
+    targets = set(attack_targets(snapshot))
+    attacking = {a for a, target in attacks if target in targets}
+    used, count = set(), Counter()
+    for blocker, attacker in blocks:
+        if blocker in used or attacker not in attacking or blocker not in snapshot.by_id:
+            return False
+        if not may_block(snapshot, snapshot.by_id[blocker], snapshot.by_id[attacker]):
+            return False
+        used.add(blocker)
+        count[attacker] += 1
+    return not any(n == 1 and "menace" in snapshot.by_id[a].keywords for a, n in count.items())
+
+
+# ---------------------------------------------------------------------------
+# resolve: the engine's combat
+# ---------------------------------------------------------------------------
+
+def resolve(snapshot: Snapshot, attacks: Attack, blocks: Blocks) -> Outcome:
+    """The result the engine's combat gives for these declarations (module docstring, "resolve")."""
+    by_id = snapshot.by_id
+    blockers_of: dict = {}
+    for b, a in blocks:
+        blockers_of.setdefault(a, []).append(b)
+    walkers = {pw for pw, _seat, _loy in snapshot.planeswalkers}
+    fights = []
+    for a, target in attacks:
+        if a not in by_id:
+            continue
+        blockers = tuple(blockers_of.get(a, ()))
+        fight = _fight(by_id[a].fighter, None if target in walkers else target,
+                       tuple(by_id[b].fighter for b in blockers))
+        fights.append((fight, (a, *blockers), target))
+    return _compose(snapshot, fights)
+
+
+def _dies(unit: Unit, damage: int) -> bool:
+    return unit.toughness <= 0 or (damage >= unit.toughness and "indestructible" not in unit.keywords)
+
+
+@dataclass(frozen=True)
+class _Fight:
+    """One attacker and its blockers fought alone, by position: 0 is the attacker, then each
+    blocker in declaration order. Changes are per damage step: (first-strike step, regular step)."""
+    first: bool                 # a creature in it has first strike or double strike
+    dead: tuple                 # positions that die
+    marks: tuple                # ((position, damage), ...) on survivors, nonzero
+    life: tuple                 # ((seat, step-1 change, step-2 change), ...): damage to a player, lifelink on it
+    walker: tuple               # damage to the planeswalker it attacks, per step
+    walker_link: tuple          # lifelink the attacker's seat gains from that damage, per step
+
+
+@lru_cache(maxsize=1 << 16)
+def _fight(attacker: tuple, player: Optional[str], blockers: tuple) -> _Fight:
+    """``attacker`` (a ``Unit.fighter``) attacks ``player``, or a planeswalker when ``player``
+    is None, blocked by ``blockers`` in that order; ``CombatManager`` damage, step by step."""
+    units = [Unit(str(i), f[0], f[1], f[2], f[3], f[4], False, False, 0.0) for i, f in enumerate((attacker, *blockers))]
+    damage = [u.damage for u in units]
+    alive = [not _dies(u, u.damage) for u in units]
+    life: dict = {}
+    walker, link = [0, 0], [0, 0]
+    me = units[0]
+
+    def deal(source: Unit, to: int, amount: int, step: int) -> None:
+        """``to`` is a position, or -1 for the attacker's defender."""
+        lifelink = "lifelink" in source.keywords
+        if to < 0 and player is None:
+            walker[step] += amount
+            if lifelink:
+                link[step] += amount
+            return
+        if to < 0:
+            life.setdefault(player, [0, 0])[step] -= amount
+        elif alive[to]:
+            damage[to] += amount
+            if "deathtouch" in source.keywords:
+                damage[to] = max(damage[to], units[to].toughness)
+        else:
+            return
+        if lifelink:
+            life.setdefault(source.seat, [0, 0])[step] += amount
+
+    def strike(step: int, members: list) -> None:
+        if members[0] and alive[0] and me.power > 0:
+            if len(units) > 1:
+                standing = [i for i in range(1, len(units)) if alive[i]]
+                if "trample" in me.keywords:
+                    assignments = _trample(me, standing, units, damage)
+                elif standing:
+                    assignments = _even_split(standing, me.power)
+                else:
+                    assignments = []
+            else:
+                assignments = [(-1, me.power)]
+            for to, amount in assignments:
+                if amount > 0:
+                    deal(me, to, amount, step)
+        for i in range(1, len(units)):
+            if members[i] and alive[i] and units[i].power > 0 and alive[0]:
+                deal(units[i], 0, units[i].power, step)
+
+    def check() -> None:
+        for i, u in enumerate(units):
+            if alive[i] and _dies(u, damage[i]):
+                alive[i] = False
+
+    strikes_first = [alive[i] and ("first_strike" in u.keywords or "double_strike" in u.keywords)
+                     for i, u in enumerate(units)]
+    if any(strikes_first):
+        strike(0, strikes_first)
+        check()
+    strike(1, ["first_strike" not in u.keywords or "double_strike" in u.keywords for u in units])
+    check()
+    return _Fight(
+        first=any(strikes_first),
+        dead=tuple(i for i in range(len(units)) if not alive[i]),
+        marks=tuple((i, damage[i]) for i in range(len(units)) if alive[i] and damage[i]),
+        life=tuple((seat, d[0], d[1]) for seat, d in life.items()),
+        walker=tuple(walker), walker_link=tuple(link),
+    )
+
+
+def _even_split(blockers: list, power: int) -> list:
+    """``_get_attacker_damage_assignment``: all to a lone blocker, else even, the remainder to the first."""
+    if len(blockers) == 1:
+        return [(blockers[0], power)]
+    share, remainder = divmod(power, len(blockers))
+    return [(b, share + (remainder if i == 0 else 0)) for i, b in enumerate(blockers)]
+
+
+def _trample(attacker: Unit, blockers: list, units: list, damage: list) -> list:
+    """``_trample_assignment``: lethal to each blocker in order, the rest to the defender (-1)."""
+    left, out = attacker.power, []
+    for b in blockers:
+        lethal = max(0, units[b].toughness - damage[b])
+        if "deathtouch" in attacker.keywords:
+            lethal = min(lethal, 1)
+        amount = min(lethal, left)
+        out.append((b, amount))
+        left -= amount
+    if left > 0:
+        out.append((-1, left))
+    return out
+
+
+def _compose(snapshot: Snapshot, fights: list, also_dead: tuple = (), boost: int = 0,
+             optimistic: bool = False) -> Outcome:
+    """The whole combat from its fights, each ``(fight, ids by position, target)``, in declaration
+    order: the steps' changes added up, with the checks before, between and after them.
+
+    A planeswalker dies the moment a hit takes it to 0 loyalty, as the engine's planeswalker
+    interceptor destroys it, so a later attacker's damage to it in the same step does nothing.
+
+    The block solver's bound passes ``optimistic`` with ``also_dead`` (attackers not yet assigned,
+    counted dead) and ``boost`` (life the defender could still gain, given before the first step);
+    the attacker then gains no lifelink from damage to a planeswalker, which an attacker not yet
+    assigned could have made land on a dead one."""
+    life = dict(snapshot.life)
+    lost = {p for p, total in life.items() if total <= 0}
+    if boost:
+        life[snapshot.defender] += boost
+    dead = set(snapshot.doomed)
+    dead.update(also_dead)
+    marks: dict = {}
+    first = False
+    for fight, ids, _target in fights:
+        if fight.first:
+            first = True
+        for i in fight.dead:
+            dead.add(ids[i])
+        for i, d in fight.marks:
+            marks[ids[i]] = d
+    walkers = snapshot.planeswalkers
+    if walkers:
+        loyalty = {pw: loy for pw, _seat, loy in walkers}
+        alive = {pw for pw, loy in loyalty.items() if loy > 0}
+    for step in (0, 1):
+        for fight, ids, target in fights:
+            for seat, d1, d2 in fight.life:
+                life[seat] += d2 if step else d1
+            if walkers and target in alive and fight.walker[step]:
+                loyalty[target] = max(0, loyalty[target] - fight.walker[step])
+                if not optimistic:
+                    life[snapshot.by_id[ids[0]].seat] += fight.walker_link[step]
+                if not loyalty[target]:
+                    alive.discard(target)
+        if step or first:
+            for p, total in life.items():
+                if total <= 0:
+                    lost.add(p)
+            if walkers:
+                alive.difference_update([pw for pw in alive if loyalty[pw] <= 0])
+    if walkers:
+        dead.update(pw for pw in loyalty if pw not in alive)
+    damage = []
+    for u in snapshot.units:
+        if u.id not in dead:
+            d = marks.get(u.id, u.damage)
+            if d:
+                damage.append((u.id, d))
+    return Outcome(
+        dead=frozenset(dead),
+        damage=tuple(damage),
+        life=tuple((p, life[p]) for p, _ in snapshot.life),
+        loyalty=tuple((pw, loyalty[pw]) for pw, _seat, _loy in walkers) if walkers else (),
+        lost=frozenset(lost),
+        snapshot=snapshot,
+    )
+
+
+# ---------------------------------------------------------------------------
+# The default score
+# ---------------------------------------------------------------------------
+
+LIFE_SCALE = 40.0       # what the curved part of a life total is worth at most
+LIFE_DECAY = 5.0        # the life at which that part's slope has fallen to 1/e of its slope at 0
+LIFE_LINEAR = 0.1       # each point of life, however high
+WALKER_BASE = 3.0       # a planeswalker on the battlefield
+WALKER_LOYALTY = 1.0    # each loyalty counter on it
+
+
+def life_value(life: int) -> float:
+    """``LIFE_SCALE·(1 − e^(−life/LIFE_DECAY)) + LIFE_LINEAR·life``: a point of life is worth
+    about 6.6 at 1 life, 3 at 5, 1.2 at 10 and 0.3 at 18."""
+    return LIFE_SCALE * (1.0 - math.exp(-life / LIFE_DECAY)) + LIFE_LINEAR * life
+
+
+def default_score(outcome: Outcome, seat: str) -> float:
+    """How good ``outcome`` is for ``seat``: a placeholder MTG-11 replaces with the game's evaluation.
+
+    ``WIN`` (the planner's) when the opponent has lost and ``seat`` has not, ``-WIN`` the other
+    way, 0 when both have. Otherwise, the value of ``seat``'s surviving creatures less the
+    opponent's (a unit's ``value``: its mana value plus power plus toughness), the same for
+    planeswalkers (``WALKER_BASE`` plus ``WALKER_LOYALTY`` per loyalty), plus
+    ``life_value(own life) − life_value(their life)``. The life term is small far from 0 and
+    steep near it: the race-clock idea of ``docs/draft-door/games/mtg.md`` §2 (who is the
+    beatdown is set by the clocks), so a few points matter at 4 life and little at 18. The
+    score is antisymmetric: ``default_score(o, a) == -default_score(o, b)``.
+    """
+    snapshot = outcome.snapshot
+    other = snapshot.defender if seat == snapshot.attacker else snapshot.attacker
+    seat_lost, other_lost = seat in outcome.lost, other in outcome.lost
+    if seat_lost or other_lost:
+        return 0.0 if seat_lost and other_lost else (-WIN if seat_lost else WIN)
+    total = 0.0
+    dead = outcome.dead
+    for unit in snapshot.units:
+        if unit.id not in dead:
+            total += unit.value if unit.seat == seat else -unit.value
+    if snapshot.planeswalkers:
+        loyalty = dict(outcome.loyalty)
+        for pw, controller, _ in snapshot.planeswalkers:
+            if pw not in dead:
+                worth = WALKER_BASE + WALKER_LOYALTY * loyalty[pw]
+                total += worth if controller == seat else -worth
+    life = dict(outcome.life)
+    return total + life_value(life[seat]) - life_value(life[other])
+
+
+# ---------------------------------------------------------------------------
+# The block solver
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class BlockPlan:
+    blocks: Blocks
+    outcome: Outcome
+    score: float                # score(outcome, defender)
+    cut: bool                   # more than 6 attackers or blockers: the 6-by-6 cut applied
+    leaves: int                 # full assignments scored
+    stopped: bool = False       # an assignment's score met the caller's ``stop``: the search ended there
+
+
+@dataclass(frozen=True)
+class _Group:
+    """One way to block one attacker: blocker types in declaration order, and what it does."""
+    types: tuple                # type indices, in declaration order
+    counts: tuple               # ((type, how many), ...)
+    used: tuple                 # how many of each type it uses, indexed by type
+    dead: tuple                 # how many of each type die, indexed by type
+    attacker_dies: bool
+    defender_life: int          # change to the defender's life
+    attacker_life: int          # change to the attacking seat's life
+    loyalty: int                # loyalty lost by the planeswalker it attacks, negated (0 at the player)
+    chump: bool                 # a blocker dies and the attacker lives
+    fight: _Fight
+
+
+def best_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_score) -> Blocks:
+    """The defender's best block assignment against ``attacks`` (module docstring, "The solvers")."""
+    return plan_blocks(snapshot, attacks, score).blocks
+
+
+def plan_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_score) -> BlockPlan:
+    return _BlockSolver(snapshot, score).plan(attacks)
+
+
+class _BlockSolver:
+    """Block search over one snapshot. It keeps each attacker's candidate groups, so the
+    attack chooser asks it once per attack."""
+
+    def __init__(self, snapshot: Snapshot, score: Score):
+        self.snapshot = snapshot
+        self.score = score
+        self.blockers = [u for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
+        kinds: dict = {}
+        self.type_of = {u.id: kinds.setdefault(u.kind, len(kinds)) for u in snapshot.units}
+        self.width = len(kinds)
+        self.walkers = {pw for pw, _seat, _loy in snapshot.planeswalkers}
+        self._groups: dict = {}
+        self._ranks: dict = {}
+
+    def plan(self, attacks: Attack, stop: Optional[Callable[[float], bool]] = None,
+             value_only: bool = False, ranked: bool = False) -> BlockPlan:
+        """The best assignment against ``attacks``; with ``stop``, the first whose score ``stop``
+        takes (``BlockPlan.stopped``): the caller only needs to know that one exists. With
+        ``value_only`` the score is exact but a tie may go to another assignment, so the bound
+        also drops branches that could only tie. ``ranked`` looks at the best groups first even in
+        a small search, so ``stop=lambda v: True`` gives a greedy reply."""
+        snapshot, by_id, score = self.snapshot, self.snapshot.by_id, self.score
+        targets = set(attack_targets(snapshot))
+        relevant = [(a, t) for a, t in attacks if t in targets and a in by_id]
+        chumps = self._lethal_on_board(relevant)
+        cut = False
+        if len(relevant) > MAX_BLOCK_SIDE:
+            order = {a: i for i, (a, _) in enumerate(relevant)}
+            relevant = sorted(relevant, key=lambda at: (-_danger(by_id[at[0]]), order[at[0]]))[:MAX_BLOCK_SIDE]
+            cut = True
+        blockers = [u for u in self.blockers if any(may_block(snapshot, u, by_id[a]) for a, _ in relevant)]
+        if len(blockers) > MAX_BLOCK_SIDE:
+            order = {u.id: i for i, u in enumerate(blockers)}
+            keep = {u.id for u in sorted(blockers, key=lambda u: (-u.value, order[u.id]))[:MAX_BLOCK_SIDE]}
+            blockers = [u for u in blockers if u.id in keep]
+            cut = True
+        allowed = frozenset(u.id for u in blockers)
+
+        instances: dict = {}
+        for u in blockers:
+            instances.setdefault(self.type_of[u.id], []).append(u.id)
+        remaining = {k: len(ids) for k, ids in instances.items()}
+        # The most life the defender's blockers could gain, per blocker of each type, for the bound.
+        link = {k: _danger(by_id[ids[0]]) if "lifelink" in by_id[ids[0]].keywords else 0
+                for k, ids in instances.items()}
+        # The most dangerous attackers first, so the bound tightens early; identical attackers at
+        # one target sit together, so their groups can be taken in order.
+        first_seen = {a: i for i, (a, _) in enumerate(relevant)}
+        dfs_order = sorted(relevant, key=lambda at: (-_danger(by_id[at[0]]), self.type_of[at[0]], at[1],
+                                                     first_seen[at[0]]))
+        n = len(dfs_order)
+        twin = [i > 0 and self.type_of[a] == self.type_of[dfs_order[i - 1][0]] and t == dfs_order[i - 1][1]
+                for i, (a, t) in enumerate(dfs_order)]
+        canon = [[g for g in self._candidates(a, t, allowed) if chumps or not g.chump] for a, t in dfs_order]
+        # Attackers that are not blocked here (the cut) fight unblocked in every assignment.
+        in_search = {a for a, _ in relevant}
+        unblocked_by = {a: self._open(a, t) for a, t in attacks if a in by_id and a not in in_search}
+        declared = [a for a, _ in attacks]
+
+        # A large search looks at each attacker's best groups first (by that fight alone) and
+        # drops a branch whose best possible end scores below the best found.
+        search = n > 1 and math.prod(len(c) for c in canon) > _SMALL_SEARCH
+        if search or ranked:
+            ranked = [self._ranked(a, t, allowed, chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
+        else:
+            ranked = [list(enumerate(c)) for c in canon]
+
+        best: list = []          # [score, blockers used, enumeration key, blocks, outcome]
+        chosen: list = [None] * n
+        counts = {"leaves": 0, "stopped": False}
+
+        def assigned(upto: int) -> tuple:
+            """The fights so far, in declaration order (the order the engine deals damage in)."""
+            taken = dict.fromkeys(instances, 0)
+            by_attacker, pairs, used = dict(unblocked_by), {}, 0
+            for (a, t), (_j, g) in zip(dfs_order[:upto], chosen[:upto]):
+                ids = []
+                for k in g.types:
+                    ids.append(instances[k][taken[k]])
+                    taken[k] += 1
+                by_attacker[a] = (g.fight, (a, *ids), t)
+                pairs[a] = ids
+                used += len(ids)
+            return [by_attacker[a] for a in declared if a in by_attacker], pairs, used
+
+        def leaf() -> None:
+            counts["leaves"] += 1
+            fights, pairs, used = assigned(n)
+            outcome = _compose(snapshot, fights)
+            value = score(outcome, snapshot.defender)
+            key = tuple(j for j, _g in chosen)
+            if not best or (_above(value, best[0]) if value_only else _better(value, used, best[0], best[1]) or (
+                    _close(value, best[0]) and used == best[1] and key < best[2])):
+                best[:] = [value, used, key, tuple((b, a) for a, _ in relevant for b in pairs.get(a, ())), outcome]
+            if stop is not None and stop(value):
+                counts["stopped"] = True
+
+        def hopeless(i: int) -> bool:
+            """No end of this branch beats the best found: its bound is below the best, or ties it
+            and would lose the tie (it already uses more blockers, or as many with a later key)."""
+            fights, _pairs, used = assigned(i)
+            boost = sum(remaining[k] * link[k] for k in remaining)
+            bound = score(_compose(snapshot, fights, tuple(a for a, _ in dfs_order[i:]), boost, optimistic=True),
+                          snapshot.defender)
+            if not _close(bound, best[0]):
+                return bound < best[0]
+            if value_only:
+                return True
+            key = tuple(j for j, _g in chosen[:i])
+            return used > best[1] or (used == best[1] and key > best[2][:i])
+
+        def dfs(i: int) -> None:
+            if i == n:
+                leaf()
+                return
+            if search and i and best and hopeless(i):
+                return
+            for j, g in ranked[i]:
+                if twin[i] and j < chosen[i - 1][0]:
+                    continue
+                if any(remaining.get(k, 0) < c for k, c in g.counts):
+                    continue
+                for k, c in g.counts:
+                    remaining[k] -= c
+                chosen[i] = (j, g)
+                dfs(i + 1)
+                for k, c in g.counts:
+                    remaining[k] += c
+                if counts["stopped"]:
+                    return
+
+        dfs(0)
+        return BlockPlan(blocks=best[3], outcome=best[4], score=best[0], cut=cut, leaves=counts["leaves"],
+                         stopped=counts["stopped"])
+
+    def _open(self, attacker: str, target: str) -> tuple:
+        """``attacker`` unblocked, as ``_compose`` takes a fight."""
+        return (_fight(self.snapshot.by_id[attacker].fighter, None if target in self.walkers else target, ()),
+                (attacker,), target)
+
+    def _ranked(self, attacker: str, target: str, allowed: frozenset, chumps: bool, groups: list) -> list:
+        """``(index, group)`` pairs, best first for the defender by the fight alone."""
+        key = (attacker, target, allowed, chumps)
+        if key not in self._ranks:
+            instances: dict = {}
+            for b in self.blockers:
+                if b.id in allowed:
+                    instances.setdefault(self.type_of[b.id], []).append(b.id)
+            worth = []
+            for g in groups:
+                taken: Counter = Counter()
+                ids = []
+                for k in g.types:
+                    ids.append(instances[k][taken[k]])
+                    taken[k] += 1
+                worth.append(self.score(_compose(self.snapshot, [(g.fight, (attacker, *ids), target)]),
+                                        self.snapshot.defender))
+            self._ranks[key] = [(j, groups[j]) for j in sorted(range(len(groups)), key=lambda j: (-worth[j], j))]
+        return self._ranks[key]
+
+    def _lethal_on_board(self, relevant: list) -> bool:
+        """Whether the attackers on the player could deal the defender's life or more unblocked."""
+        snapshot = self.snapshot
+        reach = sum(_danger(snapshot.by_id[a]) for a, t in relevant if t == snapshot.defender)
+        return reach >= dict(snapshot.life)[snapshot.defender]
+
+    def _candidates(self, attacker: str, target: str, allowed: frozenset) -> list:
+        key = (attacker, target, allowed)
+        if key not in self._groups:
+            self._groups[key] = self._build_groups(attacker, target, allowed)
+        return self._groups[key]
+
+    def _build_groups(self, attacker: str, target: str, allowed: frozenset) -> list:
+        snapshot, by_id = self.snapshot, self.snapshot.by_id
+        unit = by_id[attacker]
+        player = None if target in self.walkers else target
+        legal = [b for b in self.blockers if b.id in allowed and may_block(snapshot, b, unit)]
+        pool = Counter(self.type_of[b.id] for b in legal)
+        fighter_of = {self.type_of[b.id]: b.fighter for b in legal}
+        groups: list = []
+        for size in range(len(legal) + 1):
+            if size == 1 and "menace" in unit.keywords:
+                continue
+            for multiset in itertools.combinations_with_replacement(sorted(pool), size):
+                counts = Counter(multiset)
+                if any(counts[k] > pool[k] for k in counts):
+                    continue
+                for types in _orderings(multiset, unit):
+                    fight = _fight(unit.fighter, player, tuple(fighter_of[k] for k in types))
+                    used, dead = [0] * self.width, [0] * self.width
+                    for k in types:
+                        used[k] += 1
+                    for i in fight.dead:
+                        if i:
+                            dead[types[i - 1]] += 1
+                    change = {seat: d1 + d2 for seat, d1, d2 in fight.life}
+                    attacker_dies = 0 in fight.dead
+                    groups.append(_Group(
+                        types=types, counts=tuple(sorted(counts.items())), used=tuple(used), dead=tuple(dead),
+                        attacker_dies=attacker_dies,
+                        defender_life=change.get(snapshot.defender, 0),
+                        attacker_life=change.get(snapshot.attacker, 0) + sum(fight.walker_link),
+                        loyalty=-sum(fight.walker), chump=any(dead) and not attacker_dies, fight=fight,
+                    ))
+        # Groups come smallest first, so a group is only ever dominated by one already kept,
+        # or (with the same blockers in another order) displaces one.
+        kept: list = []
+        for g in groups:
+            if any(_dominates(h, g) for h in kept):
+                continue
+            kept = [h for h in kept if not (h.used == g.used and _dominates(g, h))]
+            kept.append(g)
+        return kept
+
+
+def _danger(unit: Unit) -> int:
+    return max(0, unit.power) * (2 if "double_strike" in unit.keywords else 1)
+
+
+def _orderings(multiset: tuple, attacker: Unit) -> Iterator[tuple]:
+    """The declaration orders worth trying for these blocker types: every distinct order for a
+    trampler; otherwise only which type is first matters, and only when the split leaves a remainder."""
+    if len(multiset) <= 1:
+        yield multiset
+        return
+    if "trample" in attacker.keywords:
+        yield from sorted(set(itertools.permutations(multiset)))
+        return
+    if max(0, attacker.power) % len(multiset) == 0:
+        yield multiset
+        return
+    for first in sorted(set(multiset)):
+        rest = list(multiset)
+        rest.remove(first)
+        yield (first, *rest)
+
+
+def _dominates(h: _Group, g: _Group) -> bool:
+    """Whether group ``h``, with some of ``g``'s blockers, does at least as well for the defender."""
+    return (
+        (h.attacker_dies or not g.attacker_dies)
+        and h.defender_life >= g.defender_life
+        and h.attacker_life <= g.attacker_life
+        and h.loyalty >= g.loyalty
+        and all(x <= y for x, y in zip(h.used, g.used))
+        and all(x <= y for x, y in zip(h.dead, g.dead))
+    )
+
+
+_SMALL_SEARCH = 64      # assignments below which the block search runs plain
+
+
+def _ANY(_value: float) -> bool:
+    return True
+
+
+def _below(value: float, floor: float) -> bool:
+    return value < floor and not _close(value, floor)
+
+
+def _above(value: float, ceiling: float) -> bool:
+    return value > ceiling and not _close(value, ceiling)
+
+
+def _better(value: float, used: int, best_value: float, best_used: int) -> bool:
+    """A higher score; on a tie (within float noise), fewer creatures used. A full tie keeps the earlier."""
+    if not _close(value, best_value):
+        return value > best_value
+    return used < best_used
+
+
+def _close(a: float, b: float) -> bool:
+    return math.isclose(a, b, rel_tol=1e-12, abs_tol=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# The attack chooser
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class AttackPlan:
+    attacks: Attack
+    blocks: Blocks              # the defender's reply
+    outcome: Outcome
+    value: float                # the attack's score for the attacker, less the crack-back's loss
+    crack_back: Optional[tuple]  # (attacks, blocks, outcome) of the defender's next attack, if any
+    tried: int                  # attack assignments enumerated
+    solved: int                 # of those, the ones whose blocks were searched
+    crack_backs: int            # crack-backs searched
+    held: tuple                 # creatures able to attack left out by the 8-creature cut
+
+
+def best_attack(snapshot: Snapshot, score: Score = default_score) -> Attack:
+    """The attacker's best attack (module docstring, "The solvers")."""
+    return plan_attack(snapshot, score).attacks
+
+
+def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
+    """``best_attack`` with what it found.
+
+    The search is minimax with alpha-beta cutoffs, which needs a zero-sum score
+    (``score(o, attacker) == -score(o, defender)``, as ``default_score`` is). An attack is dropped,
+    unsolved or part-solved, once it cannot beat the best found (a tie counts when it would lose
+    the tie): any reply the defender has bounds it, so its unblocked result and the defender's
+    greedy reply (each attacker's best group alone, in turn) bound it, and attacks are tried
+    best bound first; so does the crack-back of the defender's creatures no attacker here can kill, against an attacker
+    that lost nothing and gained all its lifelink; and so does any reply or crack-back the search
+    meets. The empty attack goes first, since it wins every tie."""
+    able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
+    held: tuple = ()
+    if len(able) > MAX_ATTACKERS:
+        order = {u.id: i for i, u in enumerate(able)}
+        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]}
+        held = tuple(u.id for u in able if u.id not in keep)
+        able = [u for u in able if u.id in keep]
+    solver = _BlockSolver(snapshot, score)
+    assignments = list(itertools.islice(
+        _attack_assignments([u.id for u in able], attack_targets(snapshot)), MAX_ATTACKS))
+    unblocked = [resolve(snapshot, attacks, ()) for attacks in assignments]
+    # Each attack is worth no more than what the defender's greedy reply leaves it.
+    ceiling = [min(score(outcome, snapshot.attacker),
+                   score(solver.plan(attacks, stop=_ANY, value_only=True, ranked=True).outcome, snapshot.attacker))
+               for attacks, outcome in zip(assignments, unblocked)]
+    order = [0] + sorted(range(1, len(assignments)), key=lambda i: (-ceiling[i], len(assignments[i]), i))
+    best: Optional[tuple] = None     # (value, size, index, reply, crack)
+    solved = crack_backs = 0
+    for index in order:
+        attacks = assignments[index]
+        size = len(attacks)
+        cannot = None
+        if best is not None:
+            if _below(ceiling[index], best[0]):
+                break
+            loses_ties = not (size < best[1] or (size == best[1] and index < best[2]))
+
+            def cannot(value: float, alpha: float = best[0], strict: bool = loses_ties) -> bool:
+                return _below(value, alpha) or (strict and _close(value, alpha))
+
+            if cannot(ceiling[index]):
+                continue
+            doom = _doom_bound(snapshot, attacks, unblocked[index], score)
+            if doom is not None and cannot(doom):
+                continue
+        solved += 1
+        reply = solver.plan(attacks, stop=None if cannot is None else (lambda v, c=cannot: c(-v)))
+        if reply.stopped:
+            continue
+        value = score(reply.outcome, snapshot.attacker)
+        if cannot is not None and cannot(value):
+            continue
+        crack = None
+        if not reply.outcome.lost:
+            crack_backs += 1
+            found = _crack_back(_next_turn(snapshot, attacks, reply.outcome), score, cannot, value)
+            if found is _PRUNED:
+                continue
+            if found is not None:
+                value, crack = found[0], found[1:]
+        if best is None or _better(value, size, best[0], best[1]) or (
+                _close(value, best[0]) and size == best[1] and index < best[2]):
+            best = (value, size, index, reply, crack)
+    value, _size, index, reply, crack = best
+    return AttackPlan(attacks=assignments[index], blocks=reply.blocks, outcome=reply.outcome, value=value,
+                      crack_back=crack, tried=len(assignments), solved=solved, crack_backs=crack_backs, held=held)
+
+
+def _doom_bound(snapshot: Snapshot, attacks: Attack, unblocked: Outcome, score: Score) -> Optional[float]:
+    """At most what the crack-back leaves the attacker, whatever the defender blocks (a monotone,
+    zero-sum score): every defender creature that no attacker here can kill attacks the player,
+    against the attacker with nothing lost, all its lifelink gained and the defender's life and
+    loyalty at their unblocked lowest. None when the attack may end the game or nothing attacks back."""
+    if unblocked.lost:
+        return None
+    attackers = [snapshot.by_id[a] for a, _ in attacks]
+    may_die = {u.id for u in snapshot.units if u.seat == snapshot.defender and u.can_block
+               and any(may_block(snapshot, u, x) and _can_kill(x, u) for x in attackers)}
+    gain = sum(_danger(x) for x in attackers if "lifelink" in x.keywords)
+    start = dict(snapshot.life)
+    life = tuple((p, start[p] + gain if p == snapshot.attacker else total) for p, total in unblocked.life)
+    nxt = _next_turn(snapshot, attacks, unblocked)
+    nxt = replace(nxt, units=tuple(u for u in nxt.units if u.id not in may_die), life=life)
+    back = tuple((u.id, nxt.defender) for u in nxt.units if u.seat == nxt.attacker and u.can_attack and u.power > 0)
+    if not back:
+        return None
+    return _BlockSolver(nxt, score).plan(back, value_only=True).score
+
+
+def _can_kill(attacker: Unit, blocker: Unit) -> bool:
+    """Whether ``attacker`` could kill ``blocker`` blocking it alone."""
+    if attacker.power <= 0 or "indestructible" in blocker.keywords:
+        return False
+    return "deathtouch" in attacker.keywords or _danger(attacker) >= blocker.toughness - blocker.damage
+
+
+def _attack_assignments(attackers: list, targets: tuple) -> Iterator[Attack]:
+    """Every attack, in a stable order: fewer attackers at a planeswalker first, then fewer attackers."""
+    player, walkers = targets[0], targets[1:]
+    n = len(attackers)
+    for at_walkers in range(n + 1 if walkers else 1):
+        for size in range(at_walkers, n + 1):
+            for chosen in itertools.combinations(range(n), size):
+                for on_walkers in itertools.combinations(chosen, at_walkers):
+                    for picks in itertools.product(walkers, repeat=at_walkers):
+                        where = dict(zip(on_walkers, picks))
+                        yield tuple((attackers[i], where.get(i, player)) for i in chosen)
+
+
+def _next_turn(snapshot: Snapshot, attacks: Attack, outcome: Outcome) -> Snapshot:
+    """The defender's next turn after this combat: its survivors attack, damage gone; the
+    attacker's survivors that stayed untapped block."""
+    attacked = {a for a, _ in attacks}
+    units = []
+    for u in snapshot.units:
+        if u.id in outcome.dead:
+            continue
+        if u.seat == snapshot.defender:
+            units.append(replace(u, damage=0, can_attack=u.attacks_next_turn))
+        else:
+            untapped = u.can_block and (u.id not in attacked or "vigilance" in u.keywords)
+            units.append(replace(u, damage=0, can_attack=False, can_block=untapped))
+    loyalty = dict(outcome.loyalty)
+    walkers = tuple((pw, seat, loyalty[pw]) for pw, seat, _ in snapshot.planeswalkers if pw not in outcome.dead)
+    return Snapshot(attacker=snapshot.defender, defender=snapshot.attacker, units=tuple(units),
+                    life=outcome.life, planeswalkers=walkers)
+
+
+_PRUNED = object()
+
+
+def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[float], bool]], ceiling: float):
+    """The defender's best next attack (``snapshot.attacker``'s), at the player only, with no
+    further turn; ``snapshot.defender``, who attacked this turn, blocks by ``plan_blocks``.
+
+    Returns ``(value, attacks, blocks, outcome)`` for the attack that takes the old attacker's
+    score lowest, when that is below ``ceiling`` (its score before the crack-back); None when no
+    attack lowers it; ``_PRUNED`` as soon as one gives a value ``prune`` takes. A creature no
+    blocker can stop always attacks, one with no power never does, and the rest are tried in every
+    subset (the 8 with the most power), the biggest first."""
+    blockers = [u for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
+    able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack and u.power > 0]
+    if not able:
+        return None
+    free = {u.id for u in able if not any(may_block(snapshot, b, u) for b in blockers)}
+    contested = [u for u in able if u.id not in free]
+    if len(contested) > MAX_ATTACKERS:
+        order = {u.id: i for i, u in enumerate(contested)}
+        contested = sorted(contested, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]
+        contested.sort(key=lambda u: order[u.id])
+    solver = _BlockSolver(snapshot, score)
+    best = None
+    for size in range(len(contested), -1, -1):
+        for subset in itertools.combinations(contested, size):
+            chosen = free | {u.id for u in subset}
+            attacks = tuple((u.id, snapshot.defender) for u in snapshot.units if u.id in chosen)
+            reply = solver.plan(attacks, stop=lambda v, c=ceiling: not _below(v, c), value_only=True)
+            if reply.stopped or not _below(reply.score, ceiling):
+                continue
+            ceiling = reply.score
+            best = (reply.score, attacks, reply.blocks, reply.outcome)
+            if prune is not None and prune(reply.score):
+                return _PRUNED
+            if snapshot.defender in reply.outcome.lost:
+                return best         # nothing scores lower than losing
+    return best
