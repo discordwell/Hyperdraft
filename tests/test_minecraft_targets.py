@@ -53,34 +53,36 @@ def _on_grid(game, player_id, name, x, y):
 # The rules
 # ---------------------------------------------------------------------------
 
-_HP3 = mc.TargetRule(("mob",), side="either", max_hp=3)
-_ENEMY_HP2 = mc.TargetRule(("mob",), max_hp=2)
-_COMPLEATED_IN_GRAVEYARD = mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_MOB, subtype="Compleated")
-_UNTARGETED_ACTION_IN_GRAVEYARD = mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_ACTION, untargeted=True)
-_ENEMY_FRONT_BLOCK = mc.TargetRule(("front",), card_type=CardType.MC_BLOCK)
-
-RULES = {
-    **{name: mc.ENEMY_TARGET for name in [
-        "TNT Blast", "Voltage Surge", "Wither Skull", "Breeze Charge", "Wind Burst", "Ominous Bottle",
-        "Trial Cleave", "Breeze Knockback", "Redstone Spark", "Copper Oxidation", "Chain Reaction",
-        "Sonic Boom", "Lava Bucket", "Raid the Bed", "Ender Pearl Toss", "Dragon Breath",
-        "Breeze", "Ominous Captain", "Chamber Champion", "Echo Warden", "Ancient City Warden", "Wither Raider",
-    ]},
-    **{name: mc.ANY_MOB for name in ["Disfigure", "Putrefy", "Herobrine, World's Eye", "Hex Parasite"]},
-    **{name: _HP3 for name in ["Drag to the Dark", "Wardens Warning"]},
-    **{name: mc.ENEMY_MOB for name in ["Skinwalker, Wearer of Faces", "The Mimicer"]},
-    **{name: _ENEMY_HP2 for name in ["Glistening Oil", "Possession"]},
-    **{name: mc.OWN_MOB for name in ["Fog Roll", "Bloodmoon Ritual", "Compleat", "Inkmoth Surge"]},
-    "Reanimate": _COMPLEATED_IN_GRAVEYARD,
-    "Yawgmoth's Will": _UNTARGETED_ACTION_IN_GRAVEYARD,
-    "Piston Push": _ENEMY_FRONT_BLOCK,
-}
+# Each targeted card's name, by its rule as the brief's table words it.
+ENEMY_TARGET = [
+    "TNT Blast", "Voltage Surge", "Wither Skull", "Breeze Charge", "Wind Burst", "Ominous Bottle",
+    "Trial Cleave", "Breeze Knockback", "Redstone Spark", "Copper Oxidation", "Chain Reaction",
+    "Sonic Boom", "Lava Bucket", "Raid the Bed", "Ender Pearl Toss", "Dragon Breath",
+    "Breeze", "Ominous Captain", "Chamber Champion", "Echo Warden", "Ancient City Warden", "Wither Raider",
+]
+ANY_MOB = ["Disfigure", "Putrefy", "Herobrine, World's Eye", "Hex Parasite"]
+MOB_HP3 = ["Drag to the Dark", "Wardens Warning"]
+ENEMY_MOB = ["Skinwalker, Wearer of Faces", "The Mimicer"]
+ENEMY_MOB_HP2 = ["Glistening Oil", "Possession"]
+OWN_MOB = ["Fog Roll", "Bloodmoon Ritual", "Compleat", "Inkmoth Surge"]
 
 
 def test_each_card_that_reads_a_target_declares_its_rule_and_no_other_card_does():
-    assert len(RULES) == 39
+    rule = mc.TargetRule
+    expected = {
+        **{name: mc.ENEMY_TARGET for name in ENEMY_TARGET},
+        **{name: mc.ANY_MOB for name in ANY_MOB},
+        **{name: rule(("mob",), side="either", max_hp=3) for name in MOB_HP3},
+        **{name: mc.ENEMY_MOB for name in ENEMY_MOB},
+        **{name: rule(("mob",), max_hp=2) for name in ENEMY_MOB_HP2},
+        **{name: mc.OWN_MOB for name in OWN_MOB},
+        "Reanimate": rule(("graveyard",), side="own", card_type=CardType.MC_MOB, subtype="Compleated"),
+        "Yawgmoth's Will": rule(("graveyard",), side="own", card_type=CardType.MC_ACTION, untargeted=True),
+        "Piston Push": rule(("front",), card_type=CardType.MC_BLOCK),
+    }
+    assert len(expected) == 39
     declared = {name: card.mc_target for name, card in MINECRAFT_CARDS.items() if getattr(card, "mc_target", None)}
-    assert declared == RULES
+    assert declared == expected
 
 
 def _board():
