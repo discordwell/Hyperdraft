@@ -129,13 +129,13 @@ describe("the bodies on the floor (fallen.tsx)", () => {
     expect(overlap(placed[0]!.box, placed[1]!.box)).toBe(false);
   });
 
-  it("stands each as a bystander lying at its place: its picture by role, its feet at the place's foot, as tall as its place", () => {
+  it("stands each as a figure down at its place, which nothing flinches: its picture by role, its feet at the place's foot, as tall as its place", () => {
     const fallen = [person(1, 0.07, { role: "scientist" }), person(2, 0.94, { role: "soldier" })];
     const placed = fallenPlaces(fallen, { stage: STAGE, ground: GROUND, tall: TALL, standing: STANDING });
     const figures = fallenFigures(fallen, { stage: STAGE, fallen: placed });
     expect(figures.map((f) => [f.id, f.art, f.kind])).toEqual([
-      [fallenFigure(1), ART.fallen("scientist"), "bystander"],
-      [fallenFigure(2), ART.fallen("soldier"), "bystander"],
+      [fallenFigure(1), ART.fallen("scientist"), "down"],
+      [fallenFigure(2), ART.fallen("soldier"), "down"],
     ]);
     figures.forEach((f, i) => {
       const b = placed[i]!.box;

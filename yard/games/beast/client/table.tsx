@@ -20,6 +20,7 @@ import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Poi
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps } from "../mechanics/cage/data.ts";
@@ -28,7 +29,7 @@ import { figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
 import { HERO, thingFigure } from "./shape.tsx";
-import { fallenFigures, fallenPlaces } from "./fallen.tsx";
+import { fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -90,11 +91,16 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
 }
 
 /**
- * How a thing stands now (shape.tsx `ThingStand`): shut in a cell, in the open cage (the cage's view says so), or loose.
- * Off the cage's view (a replay's moment the view has not reached), a thing on the board is loose.
+ * How a thing stands now (shape.tsx `ThingStand`): shut in a cell, in the open cage, or loose. In the cage is the page's
+ * cage view's, with what the replay has told since the step began over it (`Model.told`: a run-in, a burst), so the stage
+ * walks a thing into the cage at its cue, while the page is still busy. Off the cage's view (a replay's moment the view
+ * has not reached), a thing on the board is loose.
  */
-export function standOf(m: Pick<Model, "obs" | "shown" | "view">, uid: number): ThingStand {
+export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   if (cagedOf(m).some((c) => c.uid === uid)) return "shut";
+  const told = m.told ?? null;
+  if (told !== null && told.ran.includes(uid)) return "cage";
+  if (told !== null && told.burst) return "loose";
   return lineOf(cageOf(pageObs(m)), uid)?.inCage === true ? "cage" : "loose";
 }
 
@@ -272,6 +278,8 @@ export type LayoutInput = {
   /** How each thing stands now; a thing left out is loose. */
   readonly stands: ReadonlyMap<number, ThingStand>;
   readonly fallen: readonly Fallen[];
+  /** Where each body lies, as a share of the stage's width, carried from the reference floor (`layoutWith`); absent, found here. */
+  readonly fallenShares?: ReadonlyMap<FigureId, number>;
 };
 
 /**
@@ -358,7 +366,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const plateW = Math.min(cage.w - 8, PLATE_W);
   const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
   // The fallen lie on the floor behind the fighters, clear of everything standing (fallen.tsx `fallenPlaces`).
-  const fallen = fallenPlaces(i.fallen, { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), ...things.map((t) => t.box), cage] });
+  const fallen = fallenPlaces(i.fallen, { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), ...things.map((t) => t.box), cage] }, i.fallenShares);
   const handW = w - HAND_X - END_COLUMN;
   const endsX = win.x + w - END_COLUMN;
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
@@ -417,13 +425,23 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
 
-/** The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. */
+/** The floor the fallen are laid on first, whatever the window: the grid's middle size (`fallenShares`). */
+const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
+
+/**
+ * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. The fallen
+ * are laid clear of what stands on the reference floor and carried to this one by their shares of the stage, so a body
+ * moves with the window as the fighters do (fallen.tsx `fallenShares`).
+ */
 export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
     const o = pageObs(m);
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
-    return layoutFrom({ box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), fallen: fallenOf(m) });
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), fallen: fallenOf(m) };
+    if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return layoutFrom(input);
+    const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
+    return layoutFrom({ ...input, fallenShares: fallenShares(ref.fallen, ref.stage) });
   };
 }
 

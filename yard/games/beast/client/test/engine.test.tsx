@@ -471,6 +471,6 @@ describe("the slice", () => {
     const local = slice.onStep!({ key: a.key, action: sleep.action, before: a.before, after: a.after, shown: a.shown, lines: [], ended: null }, slice.init());
     expect(local.rest).toEqual({ heal: a.after.run.hp - 40 });
     const on = slice.onStep!({ key: "endTurn:press" as ActionKey, action: { t: "endTurn", payload: "press" }, before: a.after, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
-    expect(on).toEqual({ aim: null, rest: null, scene: 0 });
+    expect(on).toEqual({ aim: null, rest: null, scene: 0, told: null });
   });
 });

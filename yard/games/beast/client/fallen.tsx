@@ -1,12 +1,12 @@
 // The fallen on a fight's floor (T7 round 10, the fallen unit, 2026-12-15; LN203 to LN208): the Site's dead staff the
 // game's data puts in this room (../art/fallen.ts `fallenIn`, carried on the observation as `BeastObs.fallen`), laid on
-// the floor behind the fighters, each a bystander of the stage with a hover over it that says who they were and their
+// the floor behind the fighters, each a figure of the stage lying down, with a hover over it that says who they were and their
 // viewer status. Dress and lore: nothing here is a control, takes a press or changes a step.
 //
 // - `fallenPlaces`: where each body lies (`Layout.fallen`), for table.tsx's `layoutOf`: a little up the floor from the
 //   fighters' line, so the stage draws it behind them, at its spot, moved along the floor clear of whatever stands there
 //   and of the other bodies where the floor has room.
-// - `fallenFigures`: each body as the stage's figure (`StageFigure`, kind `bystander`), for table.tsx's `sceneOf`.
+// - `fallenFigures`: each body as the stage's figure (`StageFigure`, kind `down`), for table.tsx's `sceneOf`.
 // - `FallenSpots`: the hover over each body (`data-fallen`), for fight.tsx, drawn before the fighters' own hovers so
 //   theirs stay on top where the two meet. It waits for its body to stand in its place, as a plate does.
 //
@@ -14,7 +14,7 @@
 // drawing by its own height (the 2D stage by the drawing's ink, the 3D cast by its rig), so the body is drawn as long as
 // its stand-in's reach makes it (art.tsx `figureReach`), and the box is laid that long.
 
-import type { Rect, StageFigure } from "../../../packages/shell/src/game.ts";
+import type { FigureId, Rect, StageFigure } from "../../../packages/shell/src/game.ts";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { FallenPerson, FallenRole as DataRole } from "../art/fallen.ts";
@@ -54,12 +54,20 @@ const area = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x +
  * than `REACH`; a body with none there takes the nearest clear place left on the whole floor; a body with none anywhere
  * lies near its spot where it covers least, behind what stands there. Pure.
  */
-export function fallenPlaces(fallen: readonly Fallen[], floor: Floor): Placed[] {
+export function fallenPlaces(fallen: readonly Fallen[], floor: Floor, shares?: ReadonlyMap<FigureId, number>): Placed[] {
   const { stage } = floor;
   const w = Math.round(Math.min(floor.tall * PERSON.tall * PERSON.long, stage.w - 2 * EDGE));
   if (fallen.length === 0 || w <= 0) return [];
   const lo = stage.x + EDGE;
   const hi = Math.max(lo, stage.x + stage.w - EDGE - w);
+  // Laid by shares of the stage found on another floor (`fallenShares`): each body where its share puts it, no search.
+  if (shares !== undefined)
+    return fallen.map((p) => {
+      const h = Math.max(1, Math.round(w / (2 * figureReach(ART.fallen(p.role)))));
+      const y = Math.max(stage.y, Math.round(floor.ground - floor.tall * UP) - h);
+      const x = Math.min(hi, Math.max(lo, Math.round(stage.x + (shares.get(p.id) ?? p.at) * stage.w - w / 2)));
+      return { figure: p.id, box: { x, y, w, h } };
+    });
   const taken: Rect[] = [...floor.standing];
   const at = new Map<string, Rect>();
   /** The place that covers least within `reach` of the body's spot: outward from it, so the nearer of two is kept. */
@@ -92,7 +100,22 @@ export function fallenPlaces(fallen: readonly Fallen[], floor: Floor): Placed[] 
   return fallen.map((p) => ({ figure: p.id, box: at.get(p.id)! }));
 }
 
-/** Each body as the stage stands it: a bystander lying where its place says, in the stage's own px, facing either way. */
+/**
+ * Where each body lies along a floor, as the share of the stage's width its middle stands at. The page lays the bodies
+ * on one reference floor and carries these shares to the window's own (table.tsx `layoutWith`), so a body moves with the
+ * window and never steps from one clear place to another as it is resized. Regression (the resize spec, T7 r10,
+ * 2026-12-14): laid afresh at every size, a body jumped 33 to 71 px in one frame while the window moved 20.
+ */
+export function fallenShares(placed: readonly Placed[], stage: Rect): ReadonlyMap<FigureId, number> {
+  return new Map(placed.map((p) => [p.figure, (p.box.x + p.box.w / 2 - stage.x) / stage.w]));
+}
+
+/**
+ * Each body as the stage stands it: a figure down, lying where its place says, in the stage's own px, facing either way.
+ * Down, not a bystander: the stage flinches a bystander when a blow lands near it and shifts its weight now and then,
+ * and a figure down stays as it lies. Regression (the stage contract, T7 r10, 2026-12-14): as bystanders, two bodies
+ * moved a pixel a frame with no cue that named them, flinching at the Fright landing on the things beside them.
+ */
 export function fallenFigures(fallen: readonly Fallen[], layout: Pick<Layout, "stage" | "fallen">): StageFigure[] {
   return fallen.flatMap((p, i): StageFigure[] => {
     const at = layout.fallen.find((x) => x.figure === p.id);
@@ -105,9 +128,8 @@ export function fallenFigures(fallen: readonly Fallen[], layout: Pick<Layout, "s
         faces: i % 2 === 0 ? "right" : "left",
         feet: { x: b.x + b.w / 2 - layout.stage.x, y: b.y + b.h - layout.stage.y },
         height: b.h,
-        // The slowest breath the stage has: a bystander breathes by its weight.
         weight: "heavy",
-        kind: "bystander",
+        kind: "down",
         dark: false,
       },
     ];

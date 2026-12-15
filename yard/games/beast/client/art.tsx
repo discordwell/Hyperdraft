@@ -136,8 +136,11 @@ function posesOf(key: string): readonly string[] {
   return fallenRoleOf(key) !== null ? FALLEN_POSES : STAND_IN_POSES;
 }
 
-/** A fallen person's one pose: lying on the floor. */
-const FALLEN_POSES = ["idle"] as const;
+/**
+ * A fallen person's one drawing, lying on the floor, under both names the stage reads: the stage stands a figure down in
+ * its defeat pose (kind `down`, fallen.tsx), and one with none it crumples, leaning its idle.
+ */
+const FALLEN_POSES = ["idle", "defeat"] as const;
 
 /**
  * How tall a figure stands beside the Beast, as the style stood it (the manifest's heights over his), so a moth is not a

@@ -6,10 +6,25 @@
 // scenes gone through; a pick whose card left the hand goes; Escape lets go of it. A reload shows a scene again.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Block, Log, Slice } from "../../../packages/shell/src/game.ts";
-import type { Local, Shape } from "./shape.tsx";
+import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import { CAGE } from "../mechanics/types.ts";
+import type { BeastEvent, CageTold, Local, Shape } from "./shape.tsx";
 
-const NONE: Local = { aim: null, rest: null, scene: 0 };
+const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
+
+/**
+ * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
+ * lets out everything in the cage. A door shut is the view's (`cagedOf`), and the newest observation takes over on settle.
+ */
+export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue">): CageTold | null {
+  if (d.cue.t !== "event") return told;
+  const e = d.cue.event;
+  if (e.e !== "mech" || e.by !== CAGE) return told;
+  const was = told ?? { ran: [], burst: false };
+  if (e.ev === "ran" && e.about?.foe !== undefined) return { ...was, ran: [...was.ran, e.about.foe as unknown as number] };
+  if (e.ev === "burst") return { ran: [], burst: true };
+  return told;
+}
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -38,7 +53,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, told: i.local.told, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -58,8 +73,13 @@ export const slice: Slice<Shape> = {
   // step's own: none of their pictures has been gone on from yet.
   onStep: (step) => {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0 };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, told: null };
   },
-  onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
+  onCue: (d, local) => {
+    const told = toldAfter(local.told, d);
+    return told === local.told ? local : { ...local, told };
+  },
+  // The page draws the newest observation from here, which holds who is in the cage.
+  onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
 };

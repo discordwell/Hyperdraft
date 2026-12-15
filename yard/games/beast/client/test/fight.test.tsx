@@ -15,6 +15,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import type { ActionKey, DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
+import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -32,8 +33,9 @@ import { deadLine, dropKey, endTurnKey, fightKeys, holdKey } from "../fight.tsx"
 import { gestures, handCard } from "../gestures.tsx";
 import { TAKE_OUT } from "../views.tsx";
 import client from "../index.tsx";
-import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
-import { CONTROL, DROP, HERO, thingFigure } from "../shape.tsx";
+import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
+import { slice } from "../slice.tsx";
+import { CONTROL, DROP, HERO, fallenFigure, thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { caughtByEvery, cardGlyph, cardNumbers, fightLayout, framedOf, intentOf, layoutFrom, sceneWith, sizeOf } from "../table.tsx";
 
@@ -171,6 +173,28 @@ describe("the fight's layout", () => {
     }
   });
 
+  // Regression (the resize spec, T7 r10, 2026-12-14): the fallen were laid afresh at every size, each at the nearest
+  // place clear of what stands, so dragging the window's edge made a body jump 33 to 71 px in a frame while the window
+  // moved 20 (B5.13-resize). Each lies at one share of the stage's width at every size.
+  it("moves the fallen with the window as it is resized, never stepping from one place to another", () => {
+    const r = render(example());
+    const fallen = [0.2, 0.55, 0.85].map((at, n): Fallen => ({ id: fallenFigure(n + 1), role: "dclass", who: `D-${4100 + n}`, liked: 3, subscribed: false, at }));
+    const obs = { ...r.model.obs!, fallen };
+    const m: Model = { ...r.model, obs, shown: obs };
+    // The resize sweep's step: the window's edge dragged 20 px a frame. A piece may move 1 px and 1.2 px a pixel of it.
+    const STEP = 20;
+    for (const h of [900, 768]) {
+      let last: ReadonlyMap<string, number> | null = null;
+      for (let w = 1440; w >= 1024; w -= STEP) {
+        const l = fightLayout(DRESS, m, boxAt(w, h))!;
+        expect(l.fallen.length, `${w}x${h}`).toBe(3);
+        const now = new Map(l.fallen.map((p) => [p.figure as string, p.box.x + p.box.w / 2]));
+        if (last !== null) for (const [id, x] of now) expect(Math.abs(x - last.get(id)!), `${id} at ${w}x${h}`).toBeLessThanOrEqual(1 + 1.2 * STEP);
+        last = now;
+      }
+    }
+  });
+
   it("gives every thing one home all fight: a loose thing and its line stand where they stood before it ran in", () => {
     const box = boxAt(1440, 900);
     const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
@@ -242,6 +266,37 @@ describe("a thing that runs into the cage", () => {
     }
     // The hero and the Counting Man stand where they stood.
     expect(scene.figures.some((x) => x.id === HERO)).toBe(true);
+  });
+
+  // Regression (the rest spec, T7 r10, 2026-12-14): a thing was laid in the cage from the step's newest observation,
+  // which the page draws only once the replay has settled, so the stage walked it in after the page reported rest, and
+  // its plate and intent stood hidden on the rest's first frame. It is laid there at its own run-in cue.
+  it("is laid in the cage at its run-in cue, while the page still draws the step's first observation", () => {
+    let s0 = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"]);
+    s0 = play(s0, "surprise", thing(s0, "moth", 0));
+    s0 = play(s0, "surprise", thing(s0, "moth", 1));
+    const r = render(s0);
+    const step = engine.step(s0, `play:${cardIn(s0, "hello")}` as ActionKey);
+    if (!step.ok) throw new Error(step.reason);
+    const inCage = (told: CageTold | null): boolean[] => {
+      const m: Model = { ...r.model, told };
+      const scene = sceneWith(DRESS)(m, r.box)!;
+      const l = fightLayout(DRESS, m, r.box)!;
+      return moths.map((u) => {
+        const x = scene.figures.find((f) => f.id === thingFigure(u))!.feet.x + scene.rect.x;
+        return x >= l.cage.x && x <= l.cage.x + l.cage.w;
+      });
+    };
+    expect(inCage(null)).toEqual([false, false]);
+    let local = { ...slice.init(), told: null as CageTold | null };
+    const seen: string[] = [];
+    for (const cue of cuesOf(step.log)) {
+      local = slice.onCue!({ cue, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 1 }, local);
+      seen.push(inCage(local.told).join(" "));
+    }
+    // One cue lays the first moth in, a later one the second; the page's observation is still the step's first.
+    expect(seen).toContain("true false");
+    expect(seen.at(-1)).toBe("true true");
   });
 
   it("is no drop target, while the loose thing is", () => {

@@ -150,7 +150,16 @@ export type BeastObs = Observation & {
  * shown on its own page until the next step; how many pictures of the scenes the run plays now the player has gone on
  * from. The plan is the observation's, so `Slice.kept` is absent.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly told: CageTold | null };
+
+/**
+ * Who the cage holds as a step's replay has told it so far, over the page's observation of before the step: the things
+ * that ran in since it began, and whether the cage burst since (letting out what was in it). Null off a replay. The
+ * stage walks a thing into the cage at its `ran` cue, so the page's rest waits for the walk. Regression (the rest spec,
+ * T7 r10, 2026-12-14): laid from the step's newest observation, a thing walked into the cage after the page reported
+ * rest, and its plate and intent were hidden on the rest's first frame.
+ */
+export type CageTold = { readonly ran: readonly number[]; readonly burst: boolean };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
 
 /** What the views draw from (Slice.model). */
@@ -164,6 +173,8 @@ export type Model = {
   readonly aim: number | null;
   readonly rest: { readonly heal: number } | null;
   readonly scene: number;
+  /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
+  readonly told?: CageTold | null;
   readonly shell: ShellState;
 };
 

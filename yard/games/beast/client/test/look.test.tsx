@@ -306,8 +306,10 @@ describe("the fallen", () => {
       expect(drawings[i], r).toMatch(/^<svg [^>]*width="240" height="480"/);
       expect(figureReach(key), r).toBeGreaterThan(1);
       expect(figureScale(key), r).toBeLessThan(0.3);
-      // One pose, as they fell: never leaned through a fight's poses, and nothing of them goes down in a death.
-      expect(stage.poses(key), r).toEqual(["idle"]);
+      // One drawing, as they fell, under the two names the stage reads for a figure down: never leaned through a
+      // fight's poses, and nothing of them goes down in a death.
+      expect(stage.poses(key), r).toEqual(["idle", "defeat"]);
+      expect(art.standIn(key)(STAND_IN_BOX)).toBe(drawings[i]);
       expect(stage.looks(key), r).toEqual({ hit: "flash", defeat: "stays" });
       expect(art.figure(key, "idle") !== null, r).toBe(KEPT.includes(`char.fallen_${r}.idle`));
       expect(coloursIn(drawings[i]!).filter((c) => !INKS.has(c) || redOrOrange(c)), r).toEqual([]);
