@@ -201,3 +201,27 @@ describe("a step back carried, as the owner and the stage that takes it see it (
     expect(openCell(s.stages["T5"]!)).toBe("would have sent the game back to T3 (asked): an ask on the next stop page");
   });
 });
+
+describe("a stage at work when this landed (LN385)", () => {
+  /** The slice at a round's gate, its loop written before the loop kept its first reading. */
+  const slice = (round: number): RunState => {
+    const s = sixth();
+    Object.assign(s.stages["T7"]!, { status: "gating", round, role: round === 1 ? "first" : "following" });
+    delete s.stages["T7"]!.loop.read;
+    return s;
+  };
+  const softFail = () => file([{ id: "screen.clipping", cls: "gate", state: "fail", holds: false }, { id: "art.screens", cls: "band", state: "fail" }]);
+
+  it("past its first round (the third game's slice at round 10): what does not hold is carried, and it passes", async () => {
+    const s = slice(10);
+    await afterGate(s, new Tx(AT), { ...input("T7", softFail()), ownerOf: (c) => (c === "screen.clipping" ? "G2" : null) });
+    expect([s.stages["T7"]!.status, s.stages["T7"]!.outcome, s.stages["T7"]!.round]).toEqual(["done", "listed", 10]);
+    expect(s.stages["T7"]!.carried?.map((c) => [c.check, c.cls, c.to])).toEqual([["screen.clipping", "gate", "G2"], ["art.screens", "band", null]]);
+  });
+
+  it("at its first round (the fourth game's slice): one fix round first", async () => {
+    const s = slice(1);
+    await afterGate(s, new Tx(AT), input("T7", softFail()));
+    expect([s.stages["T7"]!.status, s.stages["T7"]!.round, s.stages["T7"]!.role]).toEqual(["pending", 2, "look-fix"]);
+  });
+});

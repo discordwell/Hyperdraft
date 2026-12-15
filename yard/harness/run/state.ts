@@ -267,13 +267,15 @@ export type LiveStage = BackStage & { readonly keys: readonly string[] };
 const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null, read: null });
 
 /**
- * The round a measured gate was first read at in this loop (`LoopState.read`). A loop written before the field existed
- * and that has spent a round of any kind is past its first reading (0): the third game's probes at round 8 and the
- * fourth's at round 2 when this landed (LN377: "a stage already past its first full measure is treated as past it").
+ * The round a stage's gate was first read at in this loop (`LoopState.read`). A loop written before the field existed
+ * is past its first reading (0) when it has spent a round of any kind, or when its stage has run a round before this
+ * one: the third game's probes at round 8 and the fourth's at round 2 when HZ landed (LN377: "a stage already past its
+ * first full measure is treated as past it"), and the third game's slice at round 10 when IA did (LN385: it passes with
+ * what still fails and does not hold carried). A loop written since always has the field.
  */
-export function firstRead(L: LoopState): number | null {
+export function firstRead(L: LoopState, round = 1): number | null {
   if (L.read !== undefined) return L.read;
-  return L.fix + L.look + L.band + L.redo + L.good > 0 || L.premise ? 0 : null;
+  return L.fix + L.look + L.band + L.redo + L.good > 0 || L.premise || round > 1 ? 0 : null;
 }
 const freshListed = (): Listed => ({ bands: [], defects: [], pictures: [], advisories: [] });
 
@@ -1323,7 +1325,7 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // Every stage's loop (LN377 for a measured gate, LN385 for the rest): its first reading opens at most one fix round
   // for what does not hold the game; a reading after it carries what is still open. Only a failure that holds the game
   // goes further.
-  const read = firstRead(L) ?? r;
+  const read = firstRead(L, r) ?? r;
   L.read = read;
   const past = r > read && g.loop !== "tuning";
   for (const c of reading.cells) tx.log("cell", `cell|${id}|r${r}|${c.check}`, { stage: id, round: r, check: c.check, cls: c.cls, state: c.state, then: c.then });
@@ -1554,7 +1556,8 @@ function endCarried(s: RunState, tx: Tx, input: GateInput, reading: Reading, ban
   const said = (c: string) => verdict(c)?.faults?.[0]?.message ?? verdict(c)?.evidence ?? "";
   const bands = [...reading.bands.map((b) => b.check), ...reading.frozen].filter((c, i, all) => all.indexOf(c) === i);
   const checks: CarriedCheck[] = [
-    ...reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: ownerOf(c.check), note: null })),
+    // A gate goes to the first later stage whose gate reads it; a measured gate's bands and advisories to its tuning stage.
+    ...reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: (input.ownerOf ?? ownerOf)(c.check), note: null })),
     ...bands.map((c): CarriedCheck => ({ check: c, cls: "band", round: st.round, what: `${said(c)}${fixersOn(c, banded)}`, to: ownerOf(c), note: null })),
     ...(input.measured === undefined ? [] : failedAdvisories(input.file).map((a): CarriedCheck => ({ check: a.check, cls: "advisory", round: st.round, what: a.what, to: ownerOf(a.check), note: null }))),
   ];
