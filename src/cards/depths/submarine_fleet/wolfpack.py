@@ -187,6 +187,16 @@ def _untap_event(target_id: str, source_id: str) -> Event:
     )
 
 
+def _homing_until_end_of_turn(target_id: str, source: GameObject) -> Event:
+    """``target_id`` gains Homing until end of turn (the Surface phase's sweep removes it)."""
+    return Event(
+        type=EventType.GRANT_KEYWORD,
+        payload={"object_id": target_id, "keyword": "homing", "duration": "end_of_turn"},
+        source=source.id,
+        controller=source.controller,
+    )
+
+
 # ===========================================================================
 # VESSELS
 # ===========================================================================
@@ -314,27 +324,11 @@ TYPE_VII_VETERAN = make_vessel(
 # --- Echo Repeater: grant homing to one ally on combined attack -------------
 
 def echo_repeater_setup(obj: GameObject, state: GameState) -> list:
-    """When this attacks alongside another attacking Submarine, grant homing
-    to one such ally EOT.
-
-    Target picking is deliberately deterministic (first allied attacker
-    found) to avoid pending-choice plumbing in v1 — Wolfpack saturation
-    means there's almost always one trivially-eligible ally.
-    """
+    """When this attacks with another attacking Submarine of yours, that
+    Submarine (the first on the battlefield) gains Homing until end of turn."""
     def effect(event: Event, st: GameState) -> list[Event]:
         allies = _attacking_allied_submarines(obj, st)
-        if not allies:
-            return []
-        ally = allies[0]
-        # Stash a temporary keyword on the ally; combat manager reads
-        # depths_keywords and the standard QUERY_ABILITIES surface.
-        if ally.card_def is not None:
-            existing = set(getattr(ally.card_def, "depths_keywords", None) or set())
-            if "homing" not in existing:
-                # Mark via state so EOT cleanup hooks could revoke it.
-                setattr(ally.state, "_temp_keywords_eot",
-                        set(getattr(ally.state, "_temp_keywords_eot", set())) | {"homing"})
-        return []
+        return [_homing_until_end_of_turn(allies[0].id, obj)] if allies else []
     return [make_attack_trigger(obj, effect)]
 
 
@@ -795,14 +789,13 @@ def _your_submarines(state: GameState, controller: str) -> list[GameObject]:
     ]
 
 
-# Loaded Tubes: target Submarine gets +3/+0 and homing EOT (with no target
-# sent: your first Submarine). Its homing is DEP-6b's.
+# Loaded Tubes: target Submarine gets +3/+0 and Homing EOT (with no target
+# sent: your first Submarine).
 def loaded_tubes_effect(obj: GameObject, state: GameState) -> list[Event]:
     events = []
     for o in card_targets(obj, state, _your_submarines(state, obj.controller)):
-        setattr(o.state, "_temp_keywords_eot",
-                set(getattr(o.state, "_temp_keywords_eot", set())) | {"homing"})
         events.append(_pt_mod_event(o.id, obj.id, power=3))
+        events.append(_homing_until_end_of_turn(o.id, obj))
     return events
 
 

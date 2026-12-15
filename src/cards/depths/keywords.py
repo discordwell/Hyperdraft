@@ -17,15 +17,20 @@ KEYWORDS: dict[str, str] = {
 }
 
 CRUSH_DIVE = "Crush-Dive"
+VENT = "Vent"
+SALVAGE = "Salvage"
+PRESSURE = "Pressure"
+FORMATION = "Formation"
+SCAN = "Scan"
 
 # The mechanics cards print by name.
 MECHANICS: tuple[str, ...] = (
     CRUSH_DIVE,
     "Wolfpack",
-    "Vent",
-    "Salvage",
-    "Pressure",
-    "Formation",
-    "Scan",
+    VENT,
+    SALVAGE,
+    PRESSURE,
+    FORMATION,
+    SCAN,
     "Shadow-Count",
 )
