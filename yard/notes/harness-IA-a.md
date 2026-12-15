@@ -33,3 +33,62 @@ worktree.
 ## Progress
 
 - (start) Read the brief 5.46/5.47, run/state.ts head, carry.ts, play-copy.ts, the registry's types.
+
+## Agreed with B (B's answer, 2026-12-15, `yard-ia-b/yard/notes/harness-IA-b.md`)
+
+- holds: `Check.holds: { stage: true, for, why } | { stage: false, why }`, required; `holdsStage(check)` from
+  checks/registry.ts. A writes `holds: Record<CheckId, boolean>` into the verdict file (cmd/check.ts). A's runner reads
+  the file's map first, then the registry's fact for a check the map lacks (an old verdict file read again), then the
+  stand-in `cls === "gate"` (no field yet). Synthetic gates: run.stage-end, the client suite and records.unbuilt hold
+  (the loop, the build); the session's judged fail does not.
+- Play: B owns `playNowLine(dir, repo, game, now)` and `keepPlayable({repo, game, runDir, why, now})` in
+  run/play-copy.ts. Until B's lands A keeps advance.ts's own `playNowLine`, and reaches `keepPlayable` by a dynamic
+  lookup that does nothing when it is absent. Checker: replace advance.ts `playNowLine` with B's (pass `now`).
+
+## Data shapes (written before the code)
+
+On a stage's row (run/state.ts `StageState`):
+
+```ts
+/** A round caught at work when a stage before it changed (LN384): its result is read and its gate read; then one round
+ * that starts from its result mends on what changed. Folded into the next round the stage opens, whatever its kind. */
+follow?: { readonly round: number; readonly why: readonly string[]; readonly since: string } | null;
+
+/** What the stage's end carried instead of another round (LN377, LN385): each check still failing that does not hold,
+ * after the stage's one fix round. Moved here from `measured.carried` (HZ), which read only measured gates. */
+carried?: CarriedCheck[];   // CarriedCheck.cls widens to "gate" | "band" | "advisory"
+
+/** A step back the runner would have taken and carried instead (LN384, LN385). Open until the owner sends the game
+ * back over it (`yard back`), which closes it. */
+backs?: CarriedBack[];
+type CarriedBack = {
+  readonly from: StageId; readonly round: number; readonly to: StageId; readonly why: string;
+  readonly cause: "asked" | "ladder" | "flat";          // a result asked; its fix ladder ended; the flat-game check
+  readonly undoes: readonly StageId[];                 // the stages that have run it would have sent round
+  readonly at: StageId | null;                         // where its late note goes: the first stage after the next stop that owns the work
+  note: string | null; readonly since: string; closed: string | null;
+};
+```
+
+On the journal: a runner's `step-back` row gains `was`: each stage it moved, its whole row as it stood, and the
+stops it reset; `pnpm yard withdraw` restores from it (a row written before it existed is read back from the journal).
+
+## The rules as built
+
+- (1) reopen: a stage caught busy (ready between parts, running, gating, started) is left as it is, with `follow`
+  owed; only the owner's send-back naming the stage "again" still sets its result aside. `nextRound` folds an owed
+  follow into whatever round the stage opens next; a stage that ends with one owed opens its following round.
+  "following" is a mending round for every shape (cast.ts: the fix cast, not the first round's).
+- (2) a step back the runner takes by itself: a result's ask, the fix ladder's end, the flat-game check. Taken when a
+  holding check is what failed (the ladder's end, which only a holding failure reaches) or when it undoes nothing
+  (no stage after the target has run besides the asking stage and the stages it needs). Otherwise carried.
+- (3) every stage: the loop's first gate reading is `loop.read`; one round after it. Past it, a failing check that
+  does not hold is carried (late note at the first later stage whose gate reads it; a measured gate's to its tuning
+  stage as HZ did) and the stage passes. A holding failure runs the whole ladder.
+- (5) `pnpm yard withdraw --game <id> --from <stage>`.
+
+## Set aside
+
+- The art redo loop (G1, G3 redo and amend) keeps its rounds: no build is thrown away there, and a picture still
+  failing is drawn in code.
+- Tuning stages (A6, F3) keep their tuning loop for their bands: tuning is their work, not a gate's re-run.
