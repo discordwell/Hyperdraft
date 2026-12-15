@@ -726,3 +726,38 @@ def test_a_special_summon_request_is_not_part_of_this_game():
     answer, lines, zone = _run(run())
     assert answer == (False, "That move is not part of this game.")
     assert zone == ZoneType.HAND and lines == []
+
+
+# --- Step 10: the legacy bot sends no move this unit refuses -------------------------------------
+
+
+def _bot_view(g, pid):
+    from src.ai.yugioh_adapter import YugiohAIAdapter
+
+    bot = YugiohAIAdapter(difficulty="hard")
+    hand = [g.state.objects[o] for o in g.state.zones[f"hand_{pid}"].objects]
+    return bot, hand, bot._get_monsters(pid, g.state)
+
+
+def test_the_bot_does_not_tribute_its_own_monsters_for_lava_golem():
+    g, a, _b = _game("chain_burn", "chain_burn")
+    _place(g, a.id, LAVA_GOLEM, ZoneType.HAND)
+    _place(g, a.id, STEALTH_BIRD, ZoneType.MONSTER_ZONE)
+    _place(g, a.id, SANGAN, ZoneType.MONSTER_ZONE)
+    bot, hand, monsters = _bot_view(g, a.id)
+    assert bot._pick_normal_summon(hand, monsters, a.id, g.state) is None
+
+
+def test_the_bot_aims_a_targeted_trap_only_at_a_legal_target():
+    g, a, b = _game()
+    cylinder = _set_card(g, a.id, MAGIC_CYLINDER)
+    armor = _set_card(g, a.id, SAKURETSU_ARMOR)
+    _place(g, b.id, BLUE_EYES_WHITE_DRAGON, ZoneType.MONSTER_ZONE, position="face_up_def")
+    attacker = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    bot, _hand, _monsters = _bot_view(g, a.id)
+    traps = bot._get_spell_traps(a.id, g.state)
+    action = bot._pick_trap_activation(traps, a.id, g.state, bot._get_monsters(b.id, g.state))
+    # Magic Cylinder is skipped (it needs an attacker to target); Sakuretsu Armor takes the
+    # Attack Position Luster Dragon, not the stronger Blue-Eyes in Defense Position.
+    assert action == {"action_type": "activate_trap", "card_id": armor.id, "targets": [attacker.id]}
+    assert cylinder.state.face_down
