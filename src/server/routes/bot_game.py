@@ -5,8 +5,9 @@ Endpoints for bot vs bot games and replays.
 """
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks
-from typing import Optional
+from typing import Callable, Optional
 import os
+import random
 
 from ..session import session_manager, GameSession
 from ..models import (
@@ -142,7 +143,7 @@ def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
 from src.cards import ALL_CARDS
 from src.cards.test_cards import TEST_CARDS
 from src.cards.set_registry import get_cards_in_set, get_sets_for_card
-from src.decks import ALL_DECKS, get_random_deck, load_deck
+from src.decks import ALL_DECKS, load_deck
 
 router = APIRouter(prefix="/bot-game", tags=["bot-game"])
 
@@ -160,17 +161,10 @@ def get_default_deck() -> list:
     return deck
 
 
-def get_deck_cards(deck_id: Optional[str] = None) -> list:
-    """
-    Get cards for a deck by ID or random if no ID provided.
-
-    Returns list of CardDefinition objects ready for gameplay.
-    """
-    if deck_id and deck_id in ALL_DECKS:
-        deck = ALL_DECKS[deck_id]
-    else:
-        deck = get_random_deck()
-
+def get_deck_cards(deck_id: Optional[str], rng: Callable[[], random.Random]) -> list:
+    """The cards of served deck ``deck_id``; an id that names no served deck
+    draws one from ``rng()``. Returns CardDefinitions ready for play."""
+    deck = ALL_DECKS[deck_id] if deck_id in ALL_DECKS else rng().choice(list(ALL_DECKS.values()))
     return load_deck(ALL_CARDS, deck)
 
 
@@ -275,6 +269,10 @@ async def start_bot_game(
             raise HTTPException(status_code=400, detail="OPENAI_API_KEY not set")
 
     # === Game-mode-specific setup ===
+    # Decks and heroes a request leaves open are drawn from the match's own
+    # generator, made at its first draw.
+    from .match import draw_deck_keys, lazy_bot_match_rng
+    deck_rng = lazy_bot_match_rng(session)
 
     if request.mode == "minecraft":
         from src.cards.minecraft import MINECRAFT_STARTER_DECKS
@@ -295,10 +293,9 @@ async def start_bot_game(
 
     elif request.mode == "yugioh":
         # Yu-Gi-Oh! bot-vs-bot: a deck id the request leaves out is drawn at random.
-        from src.cards.yugioh.decks import YGO_DECKS, resolve_deck_key
+        from src.cards.yugioh.decks import YGO_DECKS
 
-        b1_key = resolve_deck_key(request.bot1_deck_id)
-        b2_key = resolve_deck_key(request.bot2_deck_id)
+        b1_key, b2_key = draw_deck_keys(deck_rng, YGO_DECKS, request.bot1_deck_id, request.bot2_deck_id)
         # WatchLive: the resolved deck ids, so the lobby can blurb the archetype.
         session.deck_id_by_player[bot1_id] = b1_key
         session.deck_id_by_player[bot2_id] = b2_key
@@ -315,10 +312,9 @@ async def start_bot_game(
     elif request.mode == "pokemon":
         # Pokemon bot-vs-bot: random starter decks
         from src.cards.pokemon.sv_starter import make_fire_deck, make_water_deck
-        import random
 
         deck_fns = [make_fire_deck, make_water_deck]
-        random.shuffle(deck_fns)
+        deck_rng().shuffle(deck_fns)
         # Mirror lookup: fn -> blurb-id, for WatchLive enrichment.
         _pkm_fn_ids = {make_fire_deck: "fire_starter", make_water_deck: "water_starter"}
 
@@ -340,12 +336,11 @@ async def start_bot_game(
         # scp.setup_scp_game call is deferred to SCPModeAdapter.setup_game(),
         # which reads session.deck_id_by_player.
         from src.cards.scp.decks import SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
-        import random
 
         fkeys = list(SCP_FOUNDATION_DECKS)
         ikeys = list(SCP_INSURGENCY_DECKS)
-        b1_key = request.bot1_deck_id if request.bot1_deck_id in SCP_FOUNDATION_DECKS else random.choice(fkeys)
-        b2_key = request.bot2_deck_id if request.bot2_deck_id in SCP_INSURGENCY_DECKS else random.choice(ikeys)
+        b1_key = request.bot1_deck_id if request.bot1_deck_id in SCP_FOUNDATION_DECKS else deck_rng().choice(fkeys)
+        b2_key = request.bot2_deck_id if request.bot2_deck_id in SCP_INSURGENCY_DECKS else deck_rng().choice(ikeys)
 
         player_ids = list(session.game.state.players.keys())
         if len(player_ids) >= 1:
@@ -359,17 +354,8 @@ async def start_bot_game(
         # deferred to ClankersModeAdapter.setup_game() which reads the
         # per-seat deck ID from session.deck_id_by_player.
         from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS
-        import random
 
-        deck_keys = list(CLAN_STARTER_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in CLAN_STARTER_DECKS
-            else random.choice(deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in CLAN_STARTER_DECKS
-            else random.choice([k for k in deck_keys if k != b1_key] or deck_keys)
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, CLAN_STARTER_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         if len(player_ids) >= 1:
@@ -382,17 +368,8 @@ async def start_bot_game(
         # (a Commander and 30 cards of CATS_DECKS) is recorded; the Cats
         # mode's setup_game deals the game on the core.
         from src.cards.cats.CATS.decks import CATS_DECKS
-        import random
 
-        deck_keys = list(CATS_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in CATS_DECKS
-            else random.choice(deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in CATS_DECKS
-            else random.choice([k for k in deck_keys if k != b1_key] or deck_keys)
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, CATS_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         for pid, deck_key in zip(player_ids[:2], (b1_key, b2_key)):
@@ -410,19 +387,8 @@ async def start_bot_game(
         # play. End result: 89 turns of END_TURN spam with 0 battlefield
         # objects — exactly the symptom in the wet-test report.
         from src.cards.finance import FINANCE_DECKS
-        import random
 
-        finance_deck_keys = list(FINANCE_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in FINANCE_DECKS
-            else random.choice(finance_deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in FINANCE_DECKS
-            else random.choice(
-                [k for k in finance_deck_keys if k != b1_key] or finance_deck_keys
-            )
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, FINANCE_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         deck_keys_by_seat = {player_ids[0]: b1_key}
@@ -449,17 +415,8 @@ async def start_bot_game(
             SUBS_STARTER_DECKS, make_subs_flagship,
         )
         from src.engine.depths import setup_depths_player
-        import random
 
-        depths_deck_keys = list(SUBS_STARTER_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in SUBS_STARTER_DECKS
-            else random.choice(depths_deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in SUBS_STARTER_DECKS
-            else random.choice([k for k in depths_deck_keys if k != b1_key] or depths_deck_keys)
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, SUBS_STARTER_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         deck_keys_by_seat = {player_ids[0]: b1_key}
@@ -484,14 +441,14 @@ async def start_bot_game(
     else:
         # MTG / Hearthstone: build decks from IDs or card names
         if request.bot1_deck_id:
-            bot1_deck = get_deck_cards(request.bot1_deck_id)
+            bot1_deck = get_deck_cards(request.bot1_deck_id, deck_rng)
         elif request.bot1_deck:
             bot1_deck = get_cards_by_names(request.bot1_deck)
         else:
             bot1_deck = get_default_deck()
 
         if request.bot2_deck_id:
-            bot2_deck = get_deck_cards(request.bot2_deck_id)
+            bot2_deck = get_deck_cards(request.bot2_deck_id, deck_rng)
         elif request.bot2_deck:
             bot2_deck = get_cards_by_names(request.bot2_deck)
         else:
@@ -507,14 +464,13 @@ async def start_bot_game(
             from src.cards.hearthstone.heroes import HEROES
             from src.cards.hearthstone.hero_powers import HERO_POWERS
             from src.cards.hearthstone.decks import get_deck_for_hero
-            import random
 
             player_ids = list(session.game.state.players.keys())
             if len(player_ids) >= 2:
                 available_heroes = ["Mage", "Warrior", "Hunter", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Druid"]
-                hero1_class = random.choice(available_heroes)
+                hero1_class = deck_rng().choice(available_heroes)
                 available_heroes.remove(hero1_class)
-                hero2_class = random.choice(available_heroes)
+                hero2_class = deck_rng().choice(available_heroes)
 
                 p1 = session.game.state.players[player_ids[0]]
                 p2 = session.game.state.players[player_ids[1]]

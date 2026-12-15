@@ -43,8 +43,6 @@ class ActionType(str, Enum):
     ACTIVATE_ABILITY = "ACTIVATE_ABILITY"
     PLAY_LAND = "PLAY_LAND"
     SPECIAL_ACTION = "SPECIAL_ACTION"
-    DECLARE_ATTACKERS = "DECLARE_ATTACKERS"
-    DECLARE_BLOCKERS = "DECLARE_BLOCKERS"
     # Hearthstone action types
     HS_PLAY_CARD = "HS_PLAY_CARD"
     HS_ATTUNE_CARD = "HS_ATTUNE_CARD"
@@ -71,7 +69,6 @@ class ActionType(str, Enum):
     YGO_CHAIN_RESPONSE = "YGO_CHAIN_RESPONSE"
     YGO_CHAIN_PASS = "YGO_CHAIN_PASS"
     YGO_END_TURN = "YGO_END_TURN"
-    YGO_SPECIAL_SUMMON = "YGO_SPECIAL_SUMMON"
     YGO_END_PHASE = "YGO_END_PHASE"
     # Minecraft TCG action types
     MC_PLAY_CARD = "MC_PLAY_CARD"
@@ -108,7 +105,6 @@ class ActionType(str, Enum):
     # Cats (trick-taking + pile-building) action types
     CATS_PLAY_CARD = "CATS_PLAY_CARD"
     CATS_CHOOSE_PILE = "CATS_CHOOSE_PILE"
-    CATS_KNOCK_OVER = "CATS_KNOCK_OVER"
     # Clankers (multi-part robot assembly) action types
     CLANKERS_PLAY_CARD = "CLANKERS_PLAY_CARD"
     CLANKERS_ATTACH_PART = "CLANKERS_ATTACH_PART"
@@ -524,13 +520,11 @@ class GameStateResponse(BaseModel):
     banished: dict[str, list[CardData]] = Field(default_factory=dict)
     extra_deck_sizes: dict[str, int] = Field(default_factory=dict)
     ygo_phase: Optional[str] = None
-    chain_links: list[dict] = Field(default_factory=list)
     # Minecraft zones/state
     minecraft_day_phase: str = "day"
     minecraft_biomes: dict[str, list[dict]] = Field(default_factory=dict)
     minecraft_grid: dict[str, list[list[Optional[CardData]]]] = Field(default_factory=dict)
     minecraft_combat: dict = Field(default_factory=dict)
-    minecraft_exposed_targets: dict[str, list[str]] = Field(default_factory=dict)
     # Mulligan prompt state. Non-empty only while a Minecraft player is being asked to keep
     # or mulligan. Keyed by player_id; absent when no decision is pending.
     # Shape: { mulligan_count: int, hand_size_after_keep: int, cost_for_next: int }

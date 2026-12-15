@@ -14,8 +14,6 @@ export type ActionType =
   | 'ACTIVATE_ABILITY'
   | 'PLAY_LAND'
   | 'SPECIAL_ACTION'
-  | 'DECLARE_ATTACKERS'
-  | 'DECLARE_BLOCKERS'
   | 'HS_PLAY_CARD'
   | 'HS_ATTUNE_CARD'
   | 'HS_ATTACK'
@@ -39,7 +37,6 @@ export type ActionType =
   | 'YGO_CHAIN_RESPONSE'
   | 'YGO_CHAIN_PASS'
   | 'YGO_END_TURN'
-  | 'YGO_SPECIAL_SUMMON'
   | 'YGO_END_PHASE'
   | 'MC_PLAY_CARD'
   | 'MC_ASSIGN_WORKER'
@@ -49,9 +46,13 @@ export type ActionType =
   | 'MC_DECLARE_BLOCKERS'
   | 'MC_END_TURN'
   | 'MC_MULLIGAN_DECISION'
+  | 'DEPTHS_DEPLOY_VESSEL'
   | 'DEPTHS_PLAY_CARD'
   | 'DEPTHS_DIVE'
+  | 'DEPTHS_SURFACE_VESSEL'
   | 'DEPTHS_SURFACE'
+  | 'DEPTHS_ATTACH'
+  | 'DEPTHS_CAST_SPELL'
   | 'DEPTHS_LAY_MINE'
   | 'DEPTHS_DECLARE_ATTACKERS'
   | 'DEPTHS_DETECT'
@@ -68,23 +69,13 @@ export type ActionType =
   | 'FIN_PASS_RESPONSE'
   | 'CATS_PLAY_CARD'
   | 'CATS_CHOOSE_PILE'
-  | 'CATS_KNOCK_OVER'
-  | 'CLANKERS_PLAY_CHASSIS'
-  | 'CLANKERS_PLAY_PART'
-  | 'CLANKERS_PLAY_TRANSIENT'
-  | 'CLANKERS_PLAY_STRUCTURE'
   | 'CLANKERS_PLAY_CARD'
   | 'CLANKERS_ATTACH_PART'
-  | 'CLANKERS_ACTIVATE'
   | 'CLANKERS_ACTIVATE_ABILITY'
-  | 'CLANKERS_DECLARE_ATTACK'
   | 'CLANKERS_DECLARE_ATTACKERS'
-  | 'CLANKERS_DECLARE_BLOCK'
   | 'CLANKERS_DECLARE_BLOCKERS'
-  | 'CLANKERS_REFILL_RESPONSE'
   | 'CLANKERS_REFILL_DECISION'
   | 'CLANKERS_END_PHASE'
-  | 'CLANKERS_PASS_PHASE'
   | 'SCP_GAIN'
   | 'SCP_DRAW'
   | 'SCP_PLAY'
@@ -179,13 +170,57 @@ export interface CardData {
   mc_exhausted?: boolean;
   mc_keywords?: string[];
   // Depths (submarine fleet) state/metadata
-  depths_cost?: { tc?: number; sc?: number };
+  depths_cost?: DepthsCostData;
   depth_band?: 'SURFACE' | 'PERISCOPE' | 'MID' | 'DEEP' | 'CRUSH' | string;
   detected?: boolean;
-  oxygen?: number;
   hull?: number;
   is_flagship?: boolean;
   depths_keywords?: string[];
+}
+
+// Depths: a card's charge cost as the server sends it (charge_cost_fields in
+// src/server/modes/depths_mode.py): Torpedo and Sonar Charge, the part either
+// pool may pay, and the pool an X cost draws on.
+export interface DepthsCostData {
+  tc?: number;
+  sc?: number;
+  either?: number;
+  x?: 'T' | 'S' | 'either';
+}
+
+// Depths: which Vessels a targeted card may choose (its depths_target).
+export interface DepthsTargetSpec {
+  side: 'own' | 'opp' | 'any';
+  flagship: boolean;
+  count: number;
+  subtype?: string;
+  bands?: string[];
+}
+
+// Depths: one activated ability of a permanent the viewer controls.
+export interface DepthsAbilityEntry {
+  index: number;
+  cost: DepthsCostData;
+  text: string;
+  targets: number;
+  used: boolean;
+}
+
+// Depths: what one card can do, by object id. A hand card has how it plays
+// (and its band and target spec); an attachment, what it is attached to (a
+// Weapon's charges too); a permanent the viewer controls, its abilities.
+export interface DepthsCardEntry {
+  play?: 'deploy' | 'mine' | 'cast' | 'attach' | null;
+  default_band?: string | null;
+  target?: DepthsTargetSpec | null;
+  attached_to?: string;
+  charges?: number | null;
+  abilities?: DepthsAbilityEntry[];
+}
+
+// Depths: GameState.mode_state as the Depths mode sends it.
+export interface DepthsModeState {
+  depths_cards: Record<string, DepthsCardEntry>;
 }
 
 // Stack Item
@@ -409,13 +444,11 @@ export interface GameState {
   banished?: Record<string, CardData[]>;
   extra_deck_sizes?: Record<string, number>;
   ygo_phase?: string;
-  chain_links?: unknown[];
   // Minecraft state
   minecraft_day_phase?: string;
   minecraft_biomes?: Record<string, { name: string; yields: Record<string, number>; mined?: boolean; level?: number }[]>;
   minecraft_grid?: Record<string, (CardData | null)[][]>;
   minecraft_combat?: Record<string, unknown>;
-  minecraft_exposed_targets?: Record<string, string[]>;
   minecraft_mulligan_pending?: Record<
     string,
     {
@@ -430,7 +463,15 @@ export interface GameState {
     phase?: string;
     attacking_player?: string;
     defending_player?: string;
-    attackers?: { attacker_id: string; target_id?: string; firing_band?: string }[];
+    attackers?: {
+      attacker_id: string;
+      target_id?: string;
+      firing_band?: string | null;
+      power?: number;
+      detected?: boolean;
+      cost?: number; // the Sonar to detect it now; 0 once detected
+      interceptors?: string[];
+    }[];
     legal_interceptors?: string[];
   };
   // Finance state

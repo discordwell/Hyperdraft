@@ -6,9 +6,11 @@ Endpoints for creating and managing game matches.
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Request
 from pydantic_core import to_jsonable_python
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 import asyncio
+import functools
 import os
+import random
 
 from ..session import session_manager, GameSession
 from ..models import (
@@ -26,7 +28,7 @@ from src.cards import ALL_CARDS
 from src.cards.set_registry import get_cards_in_set, get_sets_for_card
 
 # Deck imports
-from src.decks import STANDARD_DECKS, ALL_DECKS, get_deck, get_random_deck, load_deck
+from src.decks import ALL_DECKS, get_random_deck, load_deck
 
 router = APIRouter(prefix="/match", tags=["match"])
 
@@ -87,6 +89,66 @@ def get_deck_cards(deck_id: str = None) -> list:
     # `load_deck` can resolve custom-card domains via set_registry when deck entries
     # specify `DeckEntry.domain`. For MTG cards, use the canonical ALL_CARDS registry.
     return load_deck(ALL_CARDS, deck)
+
+
+def bot_match_rng(session: GameSession) -> random.Random:
+    """The generator a bot-against-bot match draws its decks and heroes from.
+
+    Seeded by ``"decks:<seed>"`` when the game's ``state.rng_seed`` is set (a
+    string seed is hashed with SHA-512, so ``PYTHONHASHSEED`` does not move
+    it), else by one ``getrandbits(64)`` from the global ``random``, so a
+    caller that seeds only the global stream still replays. It never builds
+    or draws on the game's own generator (``_get_rng``): the game's stream is
+    not spent on decks. A match with a person draws from the global
+    ``random``, as before.
+    """
+    seed = session.game.state.rng_seed
+    return random.Random(f"decks:{seed}" if seed is not None else random.getrandbits(64))
+
+
+def lazy_bot_match_rng(session: GameSession) -> Callable[[], random.Random]:
+    """``bot_match_rng(session)``, made at the first call and kept: a match
+    that draws nothing takes nothing from the global ``random``."""
+    return functools.cache(lambda: bot_match_rng(session))
+
+
+def draw_deck_keys(rng: Callable[[], random.Random], keys, first: Optional[str] = None,
+                   second: Optional[str] = None) -> tuple[str, str]:
+    """Two seats' deck keys from ``keys``: ``first`` and ``second`` where they
+    name one, else keys drawn from ``rng()``, a drawn second key unlike the
+    first while ``keys`` holds another."""
+    keys = list(keys)
+    first = first if first in keys else rng().choice(keys)
+    second = second if second in keys else rng().choice([k for k in keys if k != first] or keys)
+    return first, second
+
+
+def _bot_mtg_deck(deck_id: Optional[str], card_names: list[str], rng: Callable[[], random.Random],
+                  avoid: Optional[str] = None) -> tuple[Optional[str], list]:
+    """A bot's Magic deck read from the request as a person's is: a served
+    deck by id (an id that names none draws one), else the named cards, else
+    a served deck drawn from ``rng()``, not ``avoid`` while another remains.
+    Returns the served deck's id (None for named cards) and the cards."""
+    if card_names and not deck_id:
+        return None, get_cards_by_names(card_names)
+    if deck_id in ALL_DECKS:
+        key = deck_id
+    else:
+        key = rng().choice([k for k in ALL_DECKS if k != avoid] or list(ALL_DECKS))
+    return key, load_deck(ALL_CARDS, ALL_DECKS[key])
+
+
+def _by_seat(request: CreateMatchRequest, human_id: str, ai_id: Optional[str], ai2_id: Optional[str],
+             person_pick: Any, bot_pick: Any) -> dict[str, Any]:
+    """Each seat's pick: the person's to the person and the bot's to the bot.
+    With no person (``bot_vs_bot``) the person's pick goes to the first bot
+    and the bot's to the second, so nothing is dealt to the empty seat."""
+    if request.mode == "bot_vs_bot":
+        return {ai_id: person_pick, ai2_id: bot_pick}
+    picks = {human_id: person_pick}
+    if ai_id:
+        picks[ai_id] = bot_pick
+    return picks
 
 
 def get_cards_by_names(card_names: list[str]) -> list:
@@ -318,6 +380,7 @@ async def create_match(
         else:
             ai_name = "AI Opponent"
         ai_id = session.add_player(ai_name, is_ai=True)
+        ai2_id = None
         session.ai_profiles_by_player[ai_id] = {
             "brain": "external" if ai_difficulty == "ultra" else "heuristic",
             "difficulty": ai_difficulty,
@@ -375,12 +438,12 @@ async def create_match(
         )
         human_class = request.hero_class if request.hero_class in variant_heroes else default_class
         ai_class = next((klass for klass in variant_heroes.keys() if klass != human_class), human_class)
+        class_by_seat = _by_seat(request, human_id, ai_id, ai2_id, human_class, ai_class)
 
-        for pid in session.player_ids:
+        for pid, hero_class in class_by_seat.items():
             player = session.game.state.players.get(pid)
             if not player:
                 continue
-            hero_class = human_class if pid == human_id else ai_class
             session.game.setup_hearthstone_player(
                 player,
                 variant_heroes[hero_class],
@@ -388,25 +451,20 @@ async def create_match(
             )
 
         # Add variant decks
-        human_deck = list(variant_decks[human_class])
-        ai_deck_cards = list(variant_decks[ai_class])
-
-        session.add_cards_to_deck(human_id, human_deck)
-        if request.mode == "human_vs_bot" and ai_id:
-            session.add_cards_to_deck(ai_id, ai_deck_cards)
+        for pid, hero_class in class_by_seat.items():
+            session.add_cards_to_deck(pid, list(variant_decks[hero_class]))
 
         # Install variant global modifiers
         install_variant_modifiers(session.game)
 
     elif request.game_mode == "minecraft":
         from src.cards.minecraft import MINECRAFT_STARTER_DECKS
-        import random
 
         deck_keys = list(MINECRAFT_STARTER_DECKS.keys())
         human_deck_id = request.player_deck_id if request.player_deck_id in MINECRAFT_STARTER_DECKS else "builder"
         ai_deck_id = request.ai_deck_id if request.ai_deck_id in MINECRAFT_STARTER_DECKS else "raider"
         if request.mode == "bot_vs_bot":
-            random.shuffle(deck_keys)
+            bot_match_rng(session).shuffle(deck_keys)
             human_deck_id, ai_deck_id = deck_keys[0], deck_keys[1]
 
         for pid in session.player_ids:
@@ -414,20 +472,20 @@ async def create_match(
             if player:
                 session.game.setup_minecraft_player(player, [])
 
-        session.add_cards_to_deck(human_id, MINECRAFT_STARTER_DECKS[human_deck_id]())
-        if request.mode == "human_vs_bot" and ai_id:
-            session.add_cards_to_deck(ai_id, MINECRAFT_STARTER_DECKS[ai_deck_id]())
-        elif request.mode == "bot_vs_bot":
-            session.add_cards_to_deck(ai_id, MINECRAFT_STARTER_DECKS[human_deck_id]())
-            if ai2_id:
-                session.add_cards_to_deck(ai2_id, MINECRAFT_STARTER_DECKS[ai_deck_id]())
+        for pid, deck_id in _by_seat(request, human_id, ai_id, ai2_id, human_deck_id, ai_deck_id).items():
+            session.add_cards_to_deck(pid, MINECRAFT_STARTER_DECKS[deck_id]())
 
     elif request.game_mode == "yugioh":
-        # Yu-Gi-Oh! mode: a deck id the request leaves out is drawn at random.
+        # Yu-Gi-Oh! mode: a deck id the request leaves out is drawn at random
+        # (in a bot-against-bot match from its generator, the second unlike the first).
         from src.cards.yugioh.decks import YGO_DECKS, resolve_deck_key
 
-        p1 = YGO_DECKS[resolve_deck_key(request.player_deck_id)]
-        p2 = YGO_DECKS[resolve_deck_key(request.ai_deck_id)]
+        if request.mode == "bot_vs_bot":
+            key1, key2 = draw_deck_keys(lazy_bot_match_rng(session), YGO_DECKS,
+                                        request.player_deck_id, request.ai_deck_id)
+        else:
+            key1, key2 = resolve_deck_key(request.player_deck_id), resolve_deck_key(request.ai_deck_id)
+        p1, p2 = YGO_DECKS[key1], YGO_DECKS[key2]
 
         if request.mode == "human_vs_bot":
             # Human gets p1 deck, AI gets p2 deck + strategy
@@ -460,10 +518,9 @@ async def create_match(
     elif request.game_mode == "pokemon":
         # Pokemon TCG mode - use built-in starter decks
         from src.cards.pokemon.sv_starter import make_fire_deck, make_water_deck
-        import random
 
         deck_options = [make_fire_deck, make_water_deck]
-        random.shuffle(deck_options)
+        (bot_match_rng(session) if request.mode == "bot_vs_bot" else random).shuffle(deck_options)
 
         human_deck = deck_options[0]()
         ai_deck_cards = deck_options[1]()
@@ -474,26 +531,20 @@ async def create_match(
             if player:
                 session.game.setup_pokemon_player(player, [])
 
-        session.add_cards_to_deck(human_id, human_deck)
-        if request.mode == "human_vs_bot" and ai_id:
-            session.add_cards_to_deck(ai_id, ai_deck_cards)
-        elif request.mode == "bot_vs_bot":
-            session.add_cards_to_deck(ai_id, ai_deck_cards)
-            if ai2_id:
-                session.add_cards_to_deck(ai2_id, deck_options[0]())
+        for pid, deck in _by_seat(request, human_id, ai_id, ai2_id, human_deck, ai_deck_cards).items():
+            session.add_cards_to_deck(pid, deck)
 
     elif request.game_mode == "hearthstone":
         # Hearthstone matches need heroes + hero powers + 30-card class decks.
         from src.cards.hearthstone.heroes import HEROES
         from src.cards.hearthstone.hero_powers import HERO_POWERS
         from src.cards.hearthstone.decks import get_deck_for_hero
-        import random
 
         hero_classes = [
             "Mage", "Warrior", "Hunter", "Paladin",
             "Priest", "Rogue", "Shaman", "Warlock", "Druid",
         ]
-        random.shuffle(hero_classes)
+        (bot_match_rng(session) if request.mode == "bot_vs_bot" else random).shuffle(hero_classes)
 
         hero_class_by_player: dict[str, str] = {}
         for idx, pid in enumerate(session.player_ids):
@@ -558,7 +609,6 @@ async def create_match(
                 session.add_cards_to_deck(ai2_id, ai2_deck)
     elif request.game_mode == "finance":
         from src.cards.finance import FINANCE_DECKS
-        import random
 
         deck_keys = list(FINANCE_DECKS.keys())
         human_deck_key = (
@@ -570,7 +620,7 @@ async def create_match(
             else "FINA_quant"
         )
         if request.mode == "bot_vs_bot":
-            random.shuffle(deck_keys)
+            bot_match_rng(session).shuffle(deck_keys)
             human_deck_key, ai_deck_key = deck_keys[0], deck_keys[1]
 
         for pid in session.player_ids:
@@ -578,13 +628,8 @@ async def create_match(
             if player:
                 session.game.setup_finance_player(player)
 
-        session.add_cards_to_deck(human_id, FINANCE_DECKS[human_deck_key]())
-        if request.mode == "human_vs_bot" and ai_id:
-            session.add_cards_to_deck(ai_id, FINANCE_DECKS[ai_deck_key]())
-        elif request.mode == "bot_vs_bot":
-            session.add_cards_to_deck(ai_id, FINANCE_DECKS[human_deck_key]())
-            if ai2_id:
-                session.add_cards_to_deck(ai2_id, FINANCE_DECKS[ai_deck_key]())
+        for pid, deck_key in _by_seat(request, human_id, ai_id, ai2_id, human_deck_key, ai_deck_key).items():
+            session.add_cards_to_deck(pid, FINANCE_DECKS[deck_key]())
 
     elif request.game_mode == "clankers":
         # Clankers: multi-part robot assembly. Decks are 60-card (core, main)
@@ -593,7 +638,6 @@ async def create_match(
         # for each seat, so this branch only needs to record the chosen
         # deck IDs (and randomize for bot_vs_bot).
         from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS
-        import random
 
         deck_keys = list(CLAN_STARTER_DECKS.keys())
         default_human = "CLAN_forge"
@@ -607,21 +651,12 @@ async def create_match(
             else default_ai
         )
         if request.mode == "bot_vs_bot":
-            shuffled = list(deck_keys)
-            random.shuffle(shuffled)
-            human_deck_key, ai_deck_key = shuffled[0], shuffled[1]
+            bot_match_rng(session).shuffle(deck_keys)
+            human_deck_key, ai_deck_key = deck_keys[0], deck_keys[1]
 
         # Record per-seat deck IDs; the ClankersModeAdapter.setup_game()
         # reads these in start_game() and calls setup_clankers_player.
-        for idx, pid in enumerate(session.player_ids):
-            if pid == human_id:
-                session.deck_id_by_player[pid] = human_deck_key
-            elif ai_id and pid == ai_id:
-                session.deck_id_by_player[pid] = ai_deck_key
-            elif ai2_id and pid == ai2_id:
-                session.deck_id_by_player[pid] = ai_deck_key
-            else:
-                session.deck_id_by_player[pid] = deck_keys[idx % len(deck_keys)]
+        session.deck_id_by_player.update(_by_seat(request, human_id, ai_id, ai2_id, human_deck_key, ai_deck_key))
 
     elif request.game_mode == "scp":
         # SCP: asymmetric Foundation (seat 0) vs Chaos Insurgency (seat 1). Decks are
@@ -647,7 +682,6 @@ async def create_match(
         # 30 cards). This branch records each seat's deck key; the Cats mode's
         # setup_game deals the game on the core (src/engine/cats_core.py).
         from src.cards.cats.CATS.decks import CATS_DECKS
-        import random
 
         deck_keys = list(CATS_DECKS.keys())
         default_human = "Couch Empire"
@@ -662,32 +696,17 @@ async def create_match(
             else default_ai
         )
         if request.mode == "bot_vs_bot":
-            shuffled = list(deck_keys)
-            random.shuffle(shuffled)
-            human_deck_key, ai_deck_key = shuffled[0], shuffled[1]
+            bot_match_rng(session).shuffle(deck_keys)
+            human_deck_key, ai_deck_key = deck_keys[0], deck_keys[1]
 
-        # Build seat assignments. In human_vs_bot mode the human is seat 0
-        # so they're the round-1 lead-rotation anchor (player_ids[0]).
-        seat_keys: dict[str, str] = {}
-        for idx, pid in enumerate(session.player_ids):
-            if pid == human_id:
-                seat_keys[pid] = human_deck_key
-            elif ai_id and pid == ai_id:
-                seat_keys[pid] = ai_deck_key
-            elif ai2_id and pid == ai2_id:
-                # bot-vs-bot second seat
-                seat_keys[pid] = ai_deck_key
-            else:
-                # Fallback for any unmapped seats — alternate decks.
-                seat_keys[pid] = deck_keys[idx % len(deck_keys)]
-
-        for pid, deck_key in seat_keys.items():
+        # In human_vs_bot mode the human is seat 0 so they're the round-1
+        # lead-rotation anchor (player_ids[0]).
+        for pid, deck_key in _by_seat(request, human_id, ai_id, ai2_id, human_deck_key, ai_deck_key).items():
             session.deck_id_by_player[pid] = deck_key
             session.deck_card_defs_by_player.setdefault(pid, []).extend(CATS_DECKS[deck_key][1])
 
     elif request.game_mode == "depths":
         from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship
-        import random
 
         DEPTHS_DECK_KEYS = ["SUBS_wolfpack", "SUBS_silent_hunter", "SUBS_carrier", "SUBS_deep_strike"]
         human_deck_key = (
@@ -700,25 +719,32 @@ async def create_match(
         )
         if request.mode == "bot_vs_bot":
             keys = list(DEPTHS_DECK_KEYS)
-            random.shuffle(keys)
+            bot_match_rng(session).shuffle(keys)
             human_deck_key, ai_deck_key = keys[0], keys[1]
 
         # Build flagships and decks, then call setup_depths_player via turn manager
         from src.engine.depths import setup_depths_player
 
-        for pid in session.player_ids:
+        for pid, deck_key in _by_seat(request, human_id, ai_id, ai2_id, human_deck_key, ai_deck_key).items():
             player = session.game.state.players.get(pid)
             if player is None:
                 continue
             flagship_def = make_subs_flagship(f"{session.player_names.get(pid, 'Player')} Flagship")
-            if pid == human_id:
-                deck = SUBS_STARTER_DECKS[human_deck_key]()
-            else:
-                deck = SUBS_STARTER_DECKS[ai_deck_key]()
-            setup_depths_player(session.game, player, deck, flagship_def)
+            setup_depths_player(session.game, player, SUBS_STARTER_DECKS[deck_key](), flagship_def)
+
+    elif request.mode == "bot_vs_bot":
+        # Magic, two bots: the first plays the request's player deck and the
+        # second its AI deck; a deck the request leaves open is drawn from the
+        # match's generator, the second unlike the first.
+        rng = lazy_bot_match_rng(session)
+        first_id, first_deck = _bot_mtg_deck(request.player_deck_id, request.player_deck, rng)
+        _, second_deck = _bot_mtg_deck(request.ai_deck_id, request.ai_deck, rng, avoid=first_id)
+        session.add_cards_to_deck(ai_id, first_deck)
+        session.add_cards_to_deck(ai2_id, second_deck)
 
     else:
-        # Build decks - prefer deck_id, fallback to card names, else random
+        # Magic with a person. Build decks - prefer deck_id, fallback to card
+        # names, else random
         if request.player_deck_id:
             player_deck = get_deck_cards(request.player_deck_id)
         elif request.player_deck:
@@ -738,9 +764,6 @@ async def create_match(
 
         if request.mode == "human_vs_bot" and ai_id:
             session.add_cards_to_deck(ai_id, ai_deck)
-        elif request.mode == "bot_vs_bot":
-            session.add_cards_to_deck(ai_id, ai_deck)
-            session.add_cards_to_deck(ai2_id, ai_deck)
 
     # Ultra mode: spawn the external-agent CLI as a background subprocess.
     # In production the container hosts this; the launcher script's stdout
@@ -1061,7 +1084,6 @@ async def get_match_replay(
 
     session = session_manager.get_session(match_id)
     if session is not None:
-        total = len(session.replay_frames)
         return ReplayResponse(
             game_id=session.id,
             winner=session.winner_id,
@@ -1155,7 +1177,8 @@ async def submit_action(
     """
     Submit a player action.
 
-    The action must be legal for the current game state.
+    Answers in the engine's words: the ``(success, message)`` of
+    ``session.handle_action``, with the new state when the move was taken.
     """
     session = session_manager.get_session(match_id)
     if not session:
@@ -1209,7 +1232,7 @@ async def submit_action(
 
     return ActionResultResponse(
         success=True,
-        message="Action processed",
+        message=message,
         new_state=new_state
     )
 

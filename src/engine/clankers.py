@@ -2070,9 +2070,6 @@ def _clankers_mode_adapter_class():
             if hasattr(game.turn_manager, "set_ai_player"):
                 game.turn_manager.set_ai_player(player_id)
 
-        def includes_game_log_in_state(self):
-            return True
-
     return ClankersModeAdapter
 
 

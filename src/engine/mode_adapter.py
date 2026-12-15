@@ -175,11 +175,15 @@ class GameModeAdapter:
         state: "GameState",
     ) -> None:
         """
-        Fires on every zone change, after the object has moved.
+        Fires on every zone change, after the object has moved and before a
+        card entering the battlefield sets up its interceptors.
         MTG: no state reset — the object becomes a new instance on re-entry anyway.
-        HS: a minion that moves into the hand or the library from the battlefield
-            or the graveyard is reset (damage, keyword flags, P/T modifiers) and
-            its characteristics restored from card_def.
+        HS: a minion is reset (damage, keyword flags, P/T modifiers, summoning
+            sickness unless it has Charge) and its characteristics restored
+            from card_def when it moves into the hand or the library from any
+            other zone (the battlefield, the graveyard), and when it returns
+            from the graveyard to the battlefield (a resurrection), so it comes
+            back as printed.
         """
         return None
 
@@ -317,10 +321,6 @@ class GameModeAdapter:
         """PKM uses _serialize_pokemon_card for graveyard/hand. Default: False."""
         return False
 
-    def includes_game_log_in_state(self) -> bool:
-        """PKM and YGO surface a game log in the client state. Default: False."""
-        return False
-
 
 # =============================================================================
 # MTG — the default; all hooks inherited unchanged
@@ -436,11 +436,14 @@ class HearthstoneModeAdapter(GameModeAdapter):
 
     def on_leave_battlefield_to_hidden(self, obj, from_zone_type, to_zone_type, state):
         from .types import ZoneType, CardType
-        # From any zone but the hand and the library: the battlefield, and the
-        # graveyard (the Riftclash Throne returns dead minions to the hand).
-        if from_zone_type is None or from_zone_type in (ZoneType.HAND, ZoneType.LIBRARY):
-            return
-        if to_zone_type not in (ZoneType.HAND, ZoneType.LIBRARY):
+        # Into the hand or the library from any zone but those two: the
+        # battlefield, and the graveyard (the Riftclash Throne returns dead
+        # minions to the hand). And from the graveyard to the battlefield
+        # (Heiter's Deathrattle resurrects a minion), so it returns as printed.
+        hidden = (to_zone_type in (ZoneType.HAND, ZoneType.LIBRARY)
+                  and from_zone_type not in (None, ZoneType.HAND, ZoneType.LIBRARY))
+        resurrected = from_zone_type == ZoneType.GRAVEYARD and to_zone_type == ZoneType.BATTLEFIELD
+        if not (hidden or resurrected):
             return
         if CardType.MINION not in obj.characteristics.types:
             return
@@ -701,9 +704,6 @@ class PokemonModeAdapter(GameModeAdapter):
     def uses_pokemon_card_serializer(self):
         return True
 
-    def includes_game_log_in_state(self):
-        return True
-
     def register_ai_player(self, game, player_id):
         if hasattr(game.turn_manager, 'set_ai_player'):
             game.turn_manager.set_ai_player(player_id)
@@ -744,9 +744,6 @@ class YugiohModeAdapter(GameModeAdapter):
         return True
 
     def skips_turn_order_setup(self):
-        return True
-
-    def includes_game_log_in_state(self):
         return True
 
     def register_ai_player(self, game, player_id):
@@ -879,9 +876,6 @@ class MinecraftModeAdapter(GameModeAdapter):
         if hasattr(game.turn_manager, "set_ai_player"):
             game.turn_manager.set_ai_player(player_id)
 
-    def includes_game_log_in_state(self):
-        return True
-
 
 # =============================================================================
 # SCP Containment TCG
@@ -914,9 +908,6 @@ class SCPModeAdapter(GameModeAdapter):
     def register_ai_player(self, game, player_id):
         if hasattr(game.turn_manager, "set_ai_player"):
             game.turn_manager.set_ai_player(player_id)
-
-    def includes_game_log_in_state(self):
-        return True
 
 
 # =============================================================================

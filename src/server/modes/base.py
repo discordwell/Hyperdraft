@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 from src.server.models import GameLogEntry
@@ -92,8 +93,10 @@ def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEnt
 
     Describes a card played (hand to battlefield) or cast, an attack, damage
     to a player or a card, a creature or minion that dies, and life gained.
-    A prevented event did not happen and gets no line. A mode's ``log_line``
-    may call this; nothing calls it by default.
+    A damage or life line has its number in the text only (``amount`` is
+    None), so a log that draws both shows it once. A prevented event did not
+    happen and gets no line. A mode's ``log_line`` may call this; nothing
+    calls it by default.
     """
     from src.engine.types import CardType, EventStatus, EventType, ZoneType
 
@@ -146,7 +149,7 @@ def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEnt
         source = state.objects.get(payload.get("source") or event.source or "")
         return log_entry(session, f"{target_name} took {amount} damage.", kind,
                          source.controller if source else None, icon="damage",
-                         card_ids=[source.id if source else None, target_card], amount=amount)
+                         card_ids=[source.id if source else None, target_card])
 
     if event.type == EventType.LIFE_CHANGE:
         amount = payload.get("amount") or 0
@@ -155,13 +158,50 @@ def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEnt
             return None
         source = state.objects.get(event.source or "")
         return log_entry(session, f"{_seat_name(session, player)} gained {amount} life.", kind, player,
-                         icon="heal", card_ids=[source.id if source else None], amount=amount)
+                         icon="heal", card_ids=[source.id if source else None])
 
     return None
 
 
+@dataclass
+class PendingMove:
+    """A person's move handed to an engine that reports, not yet answered.
+
+    ``lines`` go in the log at ``log_at`` (its length at the submit) once
+    ``turn_manager.human_action_result`` says the move was taken. ``answer``
+    is that result, kept when the move is settled.
+    """
+
+    lines: list[GameLogEntry]
+    log_at: int
+    turn_manager: Any
+    answer: Optional[tuple[bool, str]] = None
+
+
+def settle_move(session: "GameSession") -> None:
+    """Settle the session's pending move once its engine has answered.
+
+    An ok answer writes the move's lines at ``log_at``; a refusal drops them;
+    with no answer yet the move stays pending. A settled move is no longer
+    pending, so its lines are written once.
+    """
+    move: Optional[PendingMove] = getattr(session, "_pending_move", None)
+    if move is None or move.turn_manager.human_action_result is None:
+        return
+    move.answer = move.turn_manager.human_action_result
+    session._pending_move = None
+    if move.answer[0]:
+        session._game_log[move.log_at:move.log_at] = move.lines
+
+
 async def broadcast_state(session: "GameSession") -> None:
-    """Send every seat its client state."""
+    """Send every seat its client state.
+
+    A move the engine has answered is settled first, socket or not, so this
+    push and every state built after it hold the move's lines (the push that
+    ends the game included).
+    """
+    settle_move(session)
     if not session.on_state_change:
         return
     for pid in session.player_ids:
@@ -312,10 +352,16 @@ class ModeAdapter:
 
         The answer: a turn manager that reports defines
         ``human_action_result``. It is cleared here, the engine stores
-        ``(ok, reason)`` after it applies the action, and that is returned;
-        ``(False, "The game did not take the move")`` if it stored nothing. A
-        turn manager without the attribute cannot say what it did: the answer
-        is ``(True, "Action accepted")`` and the lines are written at once.
+        ``(ok, reason)`` when it decides, and that is returned;
+        ``(False, "The game did not take the move")`` if it stored nothing.
+        Until then the move is the session's ``PendingMove``: the first
+        ``broadcast_state`` after the answer, or this method once its wait
+        ends, settles it (``settle_move``), so the lines are in every state
+        pushed after the answer, the one that ends the game included. When
+        this method returns the move is closed, and an answer that comes
+        later writes nothing. A turn manager without the attribute cannot
+        say what it did: the answer is ``(True, "Action accepted")`` and the
+        lines are written at once.
         """
         pending_future = session._pending_action_future
         if (
@@ -326,43 +372,49 @@ class ModeAdapter:
             return False, "No pending action expected"
 
         turn_manager = session.game.turn_manager
-        reports = hasattr(turn_manager, "human_action_result")
-        if reports:
+        move: Optional[PendingMove] = None
+        if hasattr(turn_manager, "human_action_result"):
             turn_manager.human_action_result = None
-        log_at = len(session._game_log)
+            move = PendingMove(list(log), len(session._game_log), turn_manager)
+            session._pending_move = move
 
         processed_event = session._action_processed_event
         pending_future.set_result(action_dict)
-        if not reports:
+        if move is None:
             # The answer will be ok whatever the engine does, so the lines go
             # in now, where the states sent while the engine acts show them.
             session._game_log.extend(log)
-        session._record_frame(action=request.model_dump())
+        try:
+            session._record_frame(action=request.model_dump())
 
-        timeout = 30.0 if request.action_type in self.end_turn_actions else 5.0
-        if processed_event:
-            try:
-                await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-            except asyncio.TimeoutError:
-                pass
+            timeout = 30.0 if request.action_type in self.end_turn_actions else 5.0
+            if processed_event:
+                try:
+                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
+                except asyncio.TimeoutError:
+                    pass
 
-        # Clear only the context resolved here: the engine may already have
-        # opened the next prompt.
-        if session._pending_action_future is pending_future:
-            session._pending_action_future = None
-            session._pending_player_id = None
-        if session._action_processed_event is processed_event:
-            session._action_processed_event = None
+            # Clear only the context resolved here: the engine may already
+            # have opened the next prompt.
+            if session._pending_action_future is pending_future:
+                session._pending_action_future = None
+                session._pending_player_id = None
+            if session._action_processed_event is processed_event:
+                session._action_processed_event = None
 
-        # Let the game loop take the next step before the response is built.
-        await asyncio.sleep(0.05)
+            # Let the game loop take the next step before the response is built.
+            await asyncio.sleep(0.05)
+        finally:
+            # Settle the move if no push has, and close it: unanswered, its
+            # lines are dropped.
+            if move is not None:
+                settle_move(session)
+                if getattr(session, "_pending_move", None) is move:
+                    session._pending_move = None
 
-        if not reports:
+        if move is None:
             return True, "Action accepted"
-        answer = turn_manager.human_action_result or (False, "The game did not take the move")
-        if answer[0]:
-            session._game_log[log_at:log_at] = list(log)
-        return answer
+        return move.answer or (False, "The game did not take the move")
 
     # --- Game log -----------------------------------------------------------
     def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:

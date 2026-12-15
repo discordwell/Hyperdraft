@@ -1726,9 +1726,6 @@ def _depths_mode_adapter_class():
             game.state.clear_damage_on_cleanup = False
             _install_depths_system_interceptors(game)
 
-        def includes_game_log_in_state(self):
-            return True
-
         # --- Server / AI registration --------------------------------
 
         def register_ai_player(self, game, player_id):
