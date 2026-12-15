@@ -269,9 +269,29 @@ def _ability_refusal(game, player_id: str, action: dict) -> str | None:
     name = ability.get("name", "Ability")
     if not ability.get("effect_fn"):
         return f"{pokemon.name}'s {name} can't be used."
-    if getattr(pokemon.state, "ability_used_this_turn", False):
+    if ability.get("once_per_turn", True) and getattr(pokemon.state, "ability_used_this_turn", False):
         return f"{pokemon.name} already used {name} this turn."
+    condition = ability.get("condition")
+    return condition(pokemon, game.state) if condition else None
+
+
+def _stadium_in_use(game):
+    """The Stadium in play when it has a use (an ``ability`` with ``ability_type: "Stadium"``), else None."""
+    for stadium in _zone_objects(game, "stadium_zone"):
+        ability = stadium.card_def.ability if stadium.card_def else None
+        if ability and ability.get("ability_type") == "Stadium" and ability.get("effect_fn"):
+            return stadium
     return None
+
+
+def _stadium_refusal(game, player_id: str, action: dict) -> str | None:
+    stadium = _stadium_in_use(game)
+    if stadium is None:
+        return "No Stadium in play can be used."
+    if getattr(game.state.players[player_id], "stadium_used_this_turn", False):
+        return f"You already used {stadium.name} this turn."
+    condition = stadium.card_def.ability.get("condition")
+    return condition(game.state, player_id) if condition else None
 
 
 def _evolve_refusal(game, player_id: str, action: dict) -> str | None:
@@ -339,6 +359,7 @@ _REFUSALS: dict[str, Callable[[Any, str, dict], str | None]] = {
     "PKM_ATTACK": _attack_refusal,
     "PKM_RETREAT": _retreat_refusal,
     "PKM_USE_ABILITY": _ability_refusal,
+    "PKM_USE_STADIUM": _stadium_refusal,
     "PKM_EVOLVE": _evolve_refusal,
     "PKM_PLAY_BASIC": _basic_refusal,
     "PKM_ATTACH_ENERGY": _energy_refusal,
@@ -445,6 +466,10 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
                 offer("PKM_USE_ABILITY", {"pokemon_id": pokemon.id},
                       f"Use {pokemon.name}'s {ability.get('name', 'Ability')}", ["value"])
 
+        stadium = _stadium_in_use(game)
+        if stadium is not None:
+            offer("PKM_USE_STADIUM", {}, f"Use {stadium.name}", ["resource"])
+
         if active and active.card_def:
             combat = PokemonCombatManager(game.state)
             opponent = _opponent_id(game, player_id)
@@ -452,7 +477,7 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
             for index, attack in enumerate(active.card_def.attacks or []):
                 tags = ["attack"]
                 if opp_active:
-                    final_damage = combat.calculate_damage(active.id, opp_active.id, attack.get("damage", 0))
+                    final_damage = combat.calculate_damage(active.id, opp_active.id, attack.get("damage", 0), attack=attack)
                     remaining = max(0, (opp_active.card_def.hp or 0) - opp_active.state.damage_counters * 10)
                     if final_damage >= remaining > 0:
                         tags.append("lethal")
@@ -499,6 +524,8 @@ def apply_pokemon_action(game, player_id: str, action: dict) -> tuple[bool, str,
         events = turns._attach_energy(player_id, action["energy_id"], action["target_id"])
     elif kind == "PKM_RETREAT":
         events = turns._retreat(player_id, action["bench_pokemon_id"])
+    elif kind == "PKM_USE_STADIUM":
+        events = turns._use_stadium(player_id)
     else:  # PKM_USE_ABILITY: refusal_reason refuses every other type
         events = turns._use_ability(player_id, action["pokemon_id"])
     if not events:

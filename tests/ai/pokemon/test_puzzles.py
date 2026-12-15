@@ -426,3 +426,80 @@ def test_twins_that_differ_in_view_fail_check_8():
     twin[1]["setup"]["players"]["p2"]["hand"] = ["Potion"]
     with pytest.raises(AssertionError):
         check_twins(broken)
+
+
+# --- PKM-5: the loader builds what the engine builds --------------------------------
+
+def _table(p2: dict) -> dict:
+    """A position on game turn 6, Water (p2) to move against a Fire Charmander."""
+    return {"id": "pkm-5", "seat": "p2", "decision": "main", "setup": {
+        "seed": 5, "turn": 6, "active": "p2", "players": {
+            "p1": {"deck": "fire", "active": "Charmander", "prizes_random": 6},
+            "p2": {"deck": "water", "prizes_random": 6, **p2}}}}
+
+
+def _beneath(state, pokemon) -> list:
+    """The cards under ``pokemon``, top down, read from the stack links."""
+    out, link = [], pokemon.state.evolved_from_id
+    while link is not None and link in state.objects:
+        out.append(state.objects[link])
+        link = state.objects[link].state.evolved_from_id
+    return out
+
+
+@pytest.mark.parametrize("evolved_from,under", [
+    (["Squirtle", "Wartortle"], ["Wartortle", "Squirtle"]),
+    (["Squirtle"], ["Squirtle"]),  # Rare Candy: the Basic straight to the Stage 2
+], ids=["stage_by_stage", "rare_candy"])
+def test_an_evolved_pokemon_is_built_as_the_engines_stack(evolved_from, under):
+    built = build(_table({"active": {"card": "Blastoise ex", "label": "blastoise", "evolved_from": evolved_from}}))
+    state = built.game.state
+    blastoise = state.objects[built.labels["blastoise"]]
+    stack = _beneath(state, blastoise)
+    assert [card.name for card in stack] == under
+    assert blastoise.state.evolution_stage_num == 2
+    for card in stack:
+        assert card.zone.name == "BATTLEFIELD" and card.owner == built.seat
+        assert not any(card.id in zone.objects for zone in state.zones.values())
+    assert sum(obj.owner == built.seat for obj in state.objects.values()) == 60  # the whole Water deck
+
+
+def _hand_play(built: Built, card: str) -> list[dict]:
+    [card_id] = [i for i in built.game.state.zones[f"hand_{built.seat}"].objects
+                 if built.game.state.objects[i].name == card]
+    return [a for a in legal_now(built) if a["kind"] == "play_item" and a["source"] == card_id]
+
+
+def test_ultra_ball_is_listed_once_per_search_option_after_its_own_discard_pick():
+    position = _table({"active": "Squirtle", "hand": ["Ultra Ball", "Lapras", "Water Energy", "Pidgey"]})
+    built = build(position)
+    state = built.game.state
+    library = [state.objects[i] for i in state.zones[f"library_{built.seat}"].objects]
+    by_name = {}
+    for obj in library:
+        if "POKEMON" in {t.name for t in obj.characteristics.types}:
+            by_name.setdefault(obj.name, obj.id)
+
+    plays = _hand_play(built, "Ultra Ball")
+
+    assert sorted(a["targets"] for a in plays) == sorted((i,) for i in by_name.values())
+    [wartortle] = [a for a in plays if a["targets"] == (by_name["Wartortle"],)]
+    apply_now(built, wartortle)
+    assert state.pending_choice is None
+    hand = sorted(state.objects[i].name for i in state.zones[f"hand_{built.seat}"].objects)
+    assert len(hand) == 2 and "Wartortle" in hand
+    assert len(state.zones[f"graveyard_{built.seat}"].objects) == 3  # the two discards and the Ball
+
+
+def test_super_rod_is_listed_once_and_leaves_no_choice_open():
+    position = _table({"active": "Squirtle", "hand": ["Super Rod"],
+                       "graveyard": ["Squirtle", "Wartortle", "Water Energy", "Lapras"]})
+    built = build(position)
+    state = built.game.state
+
+    [play] = _hand_play(built, "Super Rod")
+    assert play["targets"] == ()
+    apply_now(built, play)
+
+    assert state.pending_choice is None
+    assert [state.objects[i].name for i in state.zones[f"graveyard_{built.seat}"].objects] == ["Lapras", "Super Rod"]

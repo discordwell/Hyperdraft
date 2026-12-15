@@ -4,8 +4,8 @@ Pokemon Combat Manager
 Attack declaration, damage calculation (weakness/resistance), and knockout handling.
 
 Damage pipeline:
-1. Base damage (from attack definition + coin flips + conditionals)
-2. Attacking-side modifiers (tools, abilities, effects)
+1. Base damage: the attack's printed damage plus its ``damage_bonus``
+2. Attacking-side modifiers: the attacker's Tool's ``damage_bonus``
 3. Weakness (x2 if defender weak to attacker's type)
 4. Resistance (-30 if defender resistant)
 5. Defending-side modifiers (damage reduction)
@@ -16,6 +16,7 @@ Damage pipeline:
 from typing import Optional, TYPE_CHECKING
 
 from .pokemon_choices import PokemonChoice, open_choice
+from .pokemon_stack import leave_play_for_discard
 from .types import (
     GameState, Event, EventType, EventStatus, CardType, ZoneType
 )
@@ -23,6 +24,13 @@ from .turn_state import _get_rng
 
 if TYPE_CHECKING:
     from .pipeline import EventPipeline
+
+
+def _bonus(source, attacker, defender, state) -> int:
+    """``source``'s ``damage_bonus(attacker, defender, state)``: an attack dict's
+    key, or a Tool's card definition attribute; 0 when it has none."""
+    bonus = source.get('damage_bonus') if isinstance(source, dict) else getattr(source, 'damage_bonus', None)
+    return bonus(attacker, defender, state) if bonus else 0
 
 
 class PokemonCombatManager:
@@ -88,7 +96,16 @@ class PokemonCombatManager:
 
     def declare_attack(self, attacker_id: str, attack_index: int,
                        targets: list[str] = None) -> list[Event]:
-        """Execute an attack. Returns events for the full attack resolution."""
+        """Execute an attack. Returns events for the full attack resolution.
+
+        An attack dict may carry, beside ``name``, ``cost`` and ``damage``:
+        ``effect_fn(attacker, state)``, run before the damage;
+        ``damage_bonus(attacker, defender, state) -> int``, added to the
+        damage before Weakness and Resistance; ``discard_cost``, the Energy
+        discarded after the damage; and ``after_damage(attacker, defender_id,
+        state) -> list[Event]``, run after the damage and the discard and
+        before the knockout check. Each returns its events unemitted.
+        """
         events = []
         attacker = self.state.objects.get(attacker_id)
         if not attacker or not attacker.card_def:
@@ -155,7 +172,7 @@ class PokemonCombatManager:
 
         # Apply damage if attack has damage
         if base_damage > 0 and defender_id:
-            damage = self.calculate_damage(attacker_id, defender_id, base_damage)
+            damage = self.calculate_damage(attacker_id, defender_id, base_damage, attack=attack)
             if damage > 0:
                 damage_events = self.apply_damage(defender_id, damage)
                 events.extend(damage_events)
@@ -167,8 +184,12 @@ class PokemonCombatManager:
             energy_system = PokemonEnergySystem(self.state)
             to_discard = energy_system.select_energy_for_cost(attacker_id, discard_cost)
             if to_discard:
-                discard_events = energy_system.discard_energy(attacker_id, to_discard)
-                events.extend(discard_events)
+                events.extend(self._emit(energy_system.discard_energy(attacker_id, to_discard)))
+
+        # The attack's text after its damage (Heat Tackle, Icy Wind, ...)
+        after_damage = attack.get('after_damage')
+        if after_damage:
+            events.extend(self._emit(after_damage(attacker, defender_id, self.state) or []))
 
         # Check for knockouts
         ko_events = self.check_knockouts()
@@ -177,14 +198,20 @@ class PokemonCombatManager:
         return events
 
     def calculate_damage(self, attacker_id: str, defender_id: str,
-                         base_damage: int) -> int:
-        """Apply weakness, resistance, and modifiers. Returns final damage."""
+                         base_damage: int, attack: Optional[dict] = None) -> int:
+        """The damage ``attack`` does: its printed damage, plus its own
+        ``damage_bonus`` and the attacker's Tool's (Choice Belt), then
+        Weakness and Resistance. An attack that prints no damage does none."""
         attacker = self.state.objects.get(attacker_id)
         defender = self.state.objects.get(defender_id)
         if not attacker or not defender:
             return max(0, base_damage)
 
         damage = base_damage
+        if damage > 0:
+            damage += _bonus(attack, attacker, defender, self.state)
+            tool = self.state.objects.get(attacker.state.attached_tool) if attacker.state.attached_tool else None
+            damage += _bonus(tool.card_def if tool else None, attacker, defender, self.state)
 
         # Weakness: x2 if defender is weak to attacker's type
         attacker_type = None
@@ -366,13 +393,8 @@ class PokemonCombatManager:
                 self.pipeline.emit(detach_event)
             events.append(detach_event)
 
-        # Move Pokemon to discard pile
-        self._remove_from_zone(pokemon_id)
-        graveyard_key = f"graveyard_{owner}"
-        if graveyard_key in self.state.zones:
-            self.state.zones[graveyard_key].objects.append(pokemon_id)
-        pokemon.zone = ZoneType.GRAVEYARD
-        pokemon.entered_zone_at = self.state.timestamp
+        # The Pokemon and the cards beneath it go to the discard pile
+        leave_play_for_discard(self.state, pokemon)
 
         # Opponent takes prizes
         opponent_id = self._get_opponent_id(controller)
@@ -385,7 +407,9 @@ class PokemonCombatManager:
         # the owner has no Pokemon left in play (an empty Bench). An open
         # choice would sit on top of the end screen.
         if was_active and not self._game_decided():
-            events.extend(self._promote(owner))
+            # A bot's promotion, or one with a single Benched Pokemon, resolves
+            # now; a person's answer is emitted by game.submit_choice.
+            events.extend(self._emit(self._promote(owner)))
 
         return events
 
@@ -432,10 +456,16 @@ class PokemonCombatManager:
                 'reason': 'knockout',
             },
         )]
-        return events + self.open_owed_promotion()
+        return events + self._open_owed_promotion()
 
     def open_owed_promotion(self) -> list[Event]:
-        """Ask the next seat owed a promotion, when no choice is open."""
+        """Ask the next seat owed a promotion, when no choice is open; emit
+        and return the events of one that resolves at once."""
+        return self._emit(self._open_owed_promotion())
+
+    def _open_owed_promotion(self) -> list[Event]:
+        """``open_owed_promotion`` without the emit, for a choice's answer,
+        whose events the answerer emits."""
         if self.state.pending_choice is not None or not self.promotions_owed:
             return []
         return self._promote(self.promotions_owed.pop(0))
@@ -459,14 +489,14 @@ class PokemonCombatManager:
             absorbed = min(tax, count)
             count -= absorbed
             player.prize_tax = tax - absorbed
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_PRIZE_TAX,
                 payload={
                     'player': player_id,
                     'absorbed': absorbed,
                     'remaining_tax': player.prize_tax,
                 },
-            ))
+            )]))
 
         if count <= 0:
             return events
@@ -489,15 +519,22 @@ class PokemonCombatManager:
 
             player.prizes_remaining = len(prize_zone.objects)
 
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PKM_TAKE_PRIZE,
                 payload={
                     'player': player_id,
                     'card_id': card_id,
                     'prizes_remaining': player.prizes_remaining,
                 },
-            ))
+            )]))
 
+        return events
+
+    def _emit(self, events: list[Event]) -> list[Event]:
+        """Emit ``events``, each made where its change was made, and return them."""
+        if self.pipeline:
+            for event in events:
+                self.pipeline.emit(event)
         return events
 
     def _get_opponent_active(self, player_id: str) -> Optional[str]:
@@ -517,12 +554,6 @@ class PokemonCombatManager:
             if pid != player_id:
                 return pid
         return None
-
-    def _remove_from_zone(self, object_id: str):
-        """Remove object from whatever zone it's currently in."""
-        for zone in self.state.zones.values():
-            if object_id in zone.objects:
-                zone.objects.remove(object_id)
 
     # MTG compatibility methods
     async def run_combat(self) -> list[Event]:

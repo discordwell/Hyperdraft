@@ -6,13 +6,14 @@ Includes a mix of types, evolution lines, trainers, and energy
 sufficient for 2 playable 30-card decks.
 """
 
-import copy
-
 from src.engine.game import (
     make_pokemon, make_trainer_item, make_trainer_supporter,
     make_trainer_stadium, make_pokemon_tool, make_basic_energy,
 )
 from src.engine.pokemon_choices import PokemonChoice, open_choice
+from src.engine.pokemon_energy import PokemonEnergySystem
+from src.engine.pokemon_stack import put_on_top
+from src.engine.pokemon_status import apply_status
 from src.engine.turn_state import _get_rng
 from src.engine.types import PokemonType, Event, EventType, ZoneType, CardType
 
@@ -102,18 +103,23 @@ def _nest_ball_effect(event, state):
         obj for obj in _with_card(state, library.objects)
         if _is_pokemon(obj) and obj.card_def.evolution_stage == "Basic"
     )
+    return open_choice(
+        state, PokemonChoice.NEST_BALL, player_id, "Choose a Basic Pokémon to put on your Bench.",
+        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=_basic_pick(state, player_id, basics),
+        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Nest Ball",
+    )
+
+
+def _basic_pick(state, player_id: str, basics) -> list[str]:
+    """A deck search's own pick of a Basic for the Bench (Nest Ball, Artazon):
+    the most HP, +50 for a Basic whose evolution is in the hand."""
     hand = state.zones.get(f"hand_{player_id}")
     evolution_bases = {
         held.card_def.evolves_from for held in _with_card(state, hand.objects if hand else [])
         if getattr(held.card_def, 'evolves_from', None)
     }
-    default = [max(basics, key=lambda obj: (obj.card_def.hp or 0)
-                   + (50 if obj.name in evolution_bases else 0)).id] if basics else []
-    return open_choice(
-        state, PokemonChoice.NEST_BALL, player_id, "Choose a Basic Pokémon to put on your Bench.",
-        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=default,
-        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Nest Ball",
-    )
+    return [max(basics, key=lambda obj: (obj.card_def.hp or 0)
+                + (50 if obj.name in evolution_bases else 0)).id] if basics else []
 
 
 def _nest_ball_resolve(player_id: str, ids: list[str], state) -> list[Event]:
@@ -136,21 +142,13 @@ def _nest_ball_resolve(player_id: str, ids: list[str], state) -> list[Event]:
     )]
 
 
-def _ultra_ball_effect(event, state):
-    """Discard 2 cards from your hand. Search your deck for a Pokemon and put it into your hand.
+def discard_order(state, player_id, held) -> list:
+    """``held``, cards of ``player_id``'s hand, most discardable first: the order
+    a card's own discard pick takes them (Ultra Ball, Refinement).
 
-    The player chooses the two discards from the rest of the hand, then one
-    Pokemon from the deck, listed once per name, or none. The card's own
-    picks, a bot's fallback, keep Energy and an assembled Rare Candy line, and
-    fetch the biggest Pokemon (a Basic while the Bench is empty).
+    Keeps Energy, and an assembled Rare Candy line; a copy of a Pokemon
+    already in play goes first, then Trainers, then Pokemon by HP.
     """
-    player_id = event.payload.get('player')
-    if not player_id:
-        return []
-    hand = state.zones.get(f"hand_{player_id}")
-    if not hand or len(hand.objects) < 2:
-        return []
-    held = [state.objects[card_id] for card_id in hand.objects if card_id in state.objects]
     has_rare_candy_stage2 = any(obj.name == "Rare Candy" for obj in held) and any(
         obj.card_def and obj.card_def.evolution_stage == "Stage 2" for obj in held)
     pokemon_names_on_board = {
@@ -175,7 +173,25 @@ def _ultra_ball_effect(event, state):
             score += 90
         return score
 
-    default = [obj.id for obj in sorted(held, key=keep_score)[:2]]
+    return sorted(held, key=keep_score)
+
+
+def _ultra_ball_effect(event, state):
+    """Discard 2 cards from your hand. Search your deck for a Pokemon and put it into your hand.
+
+    The player chooses the two discards from the rest of the hand, then one
+    Pokemon from the deck, listed once per name, or none. The card's own
+    picks, a bot's fallback, keep Energy and an assembled Rare Candy line, and
+    fetch the biggest Pokemon (a Basic while the Bench is empty).
+    """
+    player_id = event.payload.get('player')
+    if not player_id:
+        return []
+    hand = state.zones.get(f"hand_{player_id}")
+    if not hand or len(hand.objects) < 2:
+        return []
+    held = [state.objects[card_id] for card_id in hand.objects if card_id in state.objects]
+    default = [obj.id for obj in discard_order(state, player_id, held)[:2]]
     return open_choice(
         state, PokemonChoice.ULTRA_BALL_DISCARD, player_id, "Discard 2 cards.",
         [(obj.id, obj.name) for obj in held], pick=(2, 2), default=default,
@@ -184,7 +200,7 @@ def _ultra_ball_effect(event, state):
 
 
 def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
-    """Discard the chosen cards, then ask for the search."""
+    """Discard the chosen cards (a public reveal of the two), then ask for the search."""
     hand = state.zones[f"hand_{player_id}"]
     graveyard = state.zones.get(f"graveyard_{player_id}")
     for card_id in ids:
@@ -209,7 +225,11 @@ def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
         return score
 
     default = [max(candidates, key=fetch_score).id] if candidates else []
-    return open_choice(
+    discarded = Event(
+        type=EventType.PKM_REVEAL,
+        payload={'player': player_id, 'result': 'ultra_ball_discard', 'card_ids': list(ids)},
+    )
+    return [discarded] + open_choice(
         state, PokemonChoice.ULTRA_BALL_SEARCH, player_id, "Choose a Pokémon to put into your hand.",
         [(obj.id, obj.name) for obj in _one_per_name(pokemon)], pick=(0, 1), default=default,
         resolve=lambda chosen, st: _ultra_ball_search(player_id, chosen, st), source="Ultra Ball",
@@ -217,7 +237,8 @@ def _ultra_ball_discard(player_id: str, ids: list[str], state) -> list[Event]:
 
 
 def _ultra_ball_search(player_id: str, ids: list[str], state) -> list[Event]:
-    """Put the chosen Pokemon into the hand and shuffle; with none, say so."""
+    """Put the chosen Pokemon into the hand and shuffle; with none, say so.
+    A found card is hidden: its event names no card."""
     if not ids:
         # The discard is already paid: the whiff is shown, not silent.
         return [Event(
@@ -229,7 +250,7 @@ def _ultra_ball_search(player_id: str, ids: list[str], state) -> list[Event]:
     state.zones[f"hand_{player_id}"].objects.append(ids[0])
     state.objects[ids[0]].zone = ZoneType.HAND
     _get_rng(state).shuffle(library.objects)
-    return []
+    return [Event(type=EventType.PKM_REVEAL, payload={'player': player_id, 'result': 'ultra_ball_search'})]
 
 
 def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
@@ -238,9 +259,9 @@ def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
     A Basic of the seat's in play that has been in play a turn and has not
     evolved this turn, with a Stage 2 in the seat's hand whose Stage 1
     evolves from that Basic. The Stage 1 is read from its card definition in
-    this set, so the pair does not depend on a Stage 1 card being left in the
-    game (an evolution removes the card it evolves with); a Stage 1 of
-    another set (Beyond Ravnica's) is found as an object in the game by name.
+    this set, so the pair does not depend on a Stage 1 card being in the
+    game; a Stage 1 of another set (Beyond Ravnica's) is found as an object
+    in the game by name, a card beneath a Pokémon in play included.
     """
     hand = state.zones.get(f"hand_{player_id}")
     if not hand:
@@ -365,21 +386,10 @@ def _rare_candy_resolve(player_id: str, pair_id: str, state) -> list[Event]:
     """Evolve the pair's Basic into its Stage 2, skipping the Stage 1."""
     basic_id, stage2_id = pair_id.split("/")
     basic, stage2 = state.objects[basic_id], state.objects[stage2_id]
-    hand = state.zones[f"hand_{player_id}"]
-    if stage2.id in hand.objects:
-        hand.objects.remove(stage2.id)
-
     old_name = basic.name
-    basic.name = stage2.name
-    basic.card_def = stage2.card_def
-    basic.characteristics = copy.deepcopy(stage2.card_def.characteristics)
-    basic.state.evolution_stage_num += 2
-    basic.state.evolved_from_id = stage2.id
+    put_on_top(state, basic, stage2, stages=2)
     basic.state.evolved_this_turn = True
     basic.state.status_conditions = set()
-
-    if stage2.id in state.objects:
-        del state.objects[stage2.id]
 
     return [Event(
         type=EventType.PKM_EVOLVE,
@@ -478,6 +488,25 @@ def _iono_effect(event, state):
     return events
 
 
+def _judge_effect(event, state):
+    """Each player shuffles their hand into their deck and draws 4 cards."""
+    if not event.payload.get('player'):
+        return []
+    draws = []
+    for pid in state.players:
+        hand = state.zones.get(f"hand_{pid}")
+        library = state.zones.get(f"library_{pid}")
+        if not hand or not library:
+            continue
+        for card_id in list(hand.objects):
+            hand.objects.remove(card_id)
+            library.objects.append(card_id)
+            state.objects[card_id].zone = ZoneType.LIBRARY
+        _get_rng(state).shuffle(library.objects)
+        draws.append(Event(type=EventType.DRAW, payload={'player': pid, 'count': 4}))
+    return draws
+
+
 def _boss_orders_resolve(opp_id: str, target_id: str, state) -> list[Event]:
     """Pull opp's bench ``target_id`` into the Active Spot."""
     active_zone = state.zones.get(f"active_spot_{opp_id}")
@@ -563,9 +592,10 @@ def _super_rod_resolve(player_id: str, ids: list[str], state) -> list[Event]:
         graveyard.objects.remove(card_id)
         library.objects.append(card_id)
         state.objects[card_id].zone = ZoneType.LIBRARY
-    if ids:
-        _get_rng(state).shuffle(library.objects)
-    return []
+    if not ids:
+        return []
+    _get_rng(state).shuffle(library.objects)
+    return [Event(type=EventType.PKM_REVEAL, payload={'player': player_id, 'result': 'super_rod', 'card_ids': list(ids)})]
 
 
 def _potion_resolve(target_id: str, state) -> list[Event]:
@@ -605,6 +635,170 @@ def _potion_effect(event, state):
 
 
 # =============================================================================
+# ATTACK EFFECTS
+# =============================================================================
+# An attack's ``damage_bonus`` and ``after_damage`` keys (``declare_attack``).
+# An effect returns its events; the combat manager emits them.
+
+def _place_counters(pokemon, count: int) -> list[Event]:
+    """Put ``count`` damage counters on ``pokemon`` (no Weakness or Resistance)."""
+    pokemon.state.damage_counters += count
+    return [Event(
+        type=EventType.PKM_PLACE_DAMAGE_COUNTERS,
+        payload={'pokemon_id': pokemon.id, 'count': count, 'total_counters': pokemon.state.damage_counters},
+        source=pokemon.id,
+    )]
+
+
+def _burning_dark_bonus(attacker, defender, state) -> int:
+    """30 more for each Prize card the opponent has taken (6 are dealt)."""
+    return 30 * max(0, 6 - state.players[defender.controller].prizes_remaining)
+
+
+def _heat_tackle_recoil(attacker, defender_id, state) -> list[Event]:
+    """This Pokemon also does 30 damage to itself."""
+    return _place_counters(attacker, 3)
+
+
+def _icy_wind_sleep(attacker, defender_id, state) -> list[Event]:
+    """Your opponent's Active Pokemon is now Asleep."""
+    return apply_status(defender_id, 'asleep', state) if defender_id else []
+
+
+def _thunder_shock_flip(attacker, defender_id, state) -> list[Event]:
+    """Flip a coin. If heads, your opponent's Active Pokemon is now Paralyzed."""
+    flip = _get_rng(state).choice(['heads', 'tails'])
+    events = [Event(type=EventType.PKM_COIN_FLIP,
+                    payload={'result': flip, 'reason': 'Thunder Shock', 'pokemon_id': attacker.id},
+                    source=attacker.id)]
+    if flip == 'heads' and defender_id:
+        events += apply_status(defender_id, 'paralyzed', state)
+    return events
+
+
+def _thunderbolt_discard(attacker, defender_id, state) -> list[Event]:
+    """Discard all Energy from this Pokemon."""
+    return PokemonEnergySystem(state).discard_energy(attacker.id, list(attacker.state.attached_energy))
+
+
+def _aura_sphere_bench(attacker, defender_id, state) -> list[Event]:
+    """This attack also does 30 damage to 1 of your opponent's Benched Pokemon.
+
+    The attacker's player chooses the Benched Pokemon. The card's own pick, a
+    bot's fallback, is one that 30 knocks out (the most Prizes first), else
+    the one with the least HP left. A knockout is found by the next knockout
+    check (the attack's own, or the turn's after a person's answer).
+    """
+    opponent = next(pid for pid in state.players if pid != attacker.controller)
+    benched = _with_card(state, state.zones[f"bench_{opponent}"].objects)
+    if not benched:
+        return []
+
+    def hp_left(pokemon):
+        return (pokemon.card_def.hp or 0) - pokemon.state.damage_counters * 10
+
+    knocked_out = [pokemon for pokemon in benched if hp_left(pokemon) <= 30]
+    best = max(knocked_out, key=lambda pokemon: pokemon.card_def.prize_count) if knocked_out \
+        else min(benched, key=hp_left)
+    return open_choice(
+        state, PokemonChoice.AURA_SPHERE, attacker.controller, "Choose a Benched Pokémon to take 30 damage.",
+        [(pokemon.id, pokemon.name) for pokemon in benched], pick=(1, 1), default=[best.id],
+        resolve=lambda ids, st: _place_counters(st.objects[ids[0]], 3), source="Aura Sphere",
+    )
+
+
+def _refinement_condition(pokemon, state):
+    hand = state.zones.get(f"hand_{pokemon.controller}")
+    return None if hand and hand.objects else "You have no card in your hand to discard."
+
+
+def _refinement_effect(pokemon, state) -> list[Event]:
+    """Discard a card from your hand. If you do, draw 2 cards.
+
+    Using the Ability is the "may"; the player then chooses the card. The
+    card's own pick, a bot's answer, is the card Ultra Ball's own pick would
+    discard first.
+    """
+    player_id = pokemon.controller
+    held = _with_card(state, state.zones[f"hand_{player_id}"].objects)
+    return open_choice(
+        state, PokemonChoice.REFINEMENT, player_id, "Choose a card to discard.",
+        [(obj.id, obj.name) for obj in held], pick=(1, 1), default=[discard_order(state, player_id, held)[0].id],
+        resolve=lambda ids, st: _refinement_resolve(player_id, ids[0], st), source="Refinement",
+    )
+
+
+def _refinement_resolve(player_id: str, card_id: str, state) -> list[Event]:
+    state.zones[f"hand_{player_id}"].objects.remove(card_id)
+    state.zones[f"graveyard_{player_id}"].objects.append(card_id)
+    state.objects[card_id].zone = ZoneType.GRAVEYARD
+    return [Event(type=EventType.DRAW, payload={'player': player_id, 'count': 2})]
+
+
+def _psychic_pokemon(state, player_id) -> list:
+    return [
+        pokemon for key in (f"active_spot_{player_id}", f"bench_{player_id}")
+        for pokemon in _with_card(state, state.zones[key].objects)
+        if pokemon.card_def.pokemon_type == PokemonType.PSYCHIC.value
+    ]
+
+
+def _psychic_energy_in_discard(state, player_id) -> list[str]:
+    return [obj.id for obj in _with_card(state, state.zones[f"graveyard_{player_id}"].objects)
+            if obj.name == "Psychic Energy" and CardType.ENERGY in obj.characteristics.types]
+
+
+def _psychic_embrace_condition(pokemon, state):
+    if not _psychic_energy_in_discard(state, pokemon.controller):
+        return "There is no Basic Psychic Energy in your discard pile."
+    if not _psychic_pokemon(state, pokemon.controller):
+        return "You have no Psychic Pokémon in play."
+    return None
+
+
+def _psychic_embrace_effect(pokemon, state) -> list[Event]:
+    """Attach a Basic Psychic Energy from your discard pile to 1 of your Psychic
+    Pokemon; put 2 damage counters on that Pokemon.
+
+    Using the Ability is the "may", as often as you like; the player then
+    chooses the Pokemon. The card's own pick, a bot's answer, is the one with
+    the most HP left.
+    """
+    player_id = pokemon.controller
+    psychic = _psychic_pokemon(state, player_id)
+    best = max(psychic, key=lambda pkm: (pkm.card_def.hp or 0) - pkm.state.damage_counters * 10)
+    return open_choice(
+        state, PokemonChoice.PSYCHIC_EMBRACE, player_id, "Choose a Psychic Pokémon to attach Psychic Energy to.",
+        [(pkm.id, pkm.name) for pkm in psychic], pick=(1, 1), default=[best.id],
+        resolve=lambda ids, st: _psychic_embrace_resolve(player_id, ids[0], st), source="Psychic Embrace",
+    )
+
+
+def _psychic_embrace_resolve(player_id: str, target_id: str, state) -> list[Event]:
+    """The first Psychic Energy of the discard pile goes on the Pokemon, as attach_energy
+    leaves one (the turn's attachment is not used), then 2 damage counters."""
+    energy_id = _psychic_energy_in_discard(state, player_id)[0]
+    state.zones[f"graveyard_{player_id}"].objects.remove(energy_id)
+    energy = state.objects[energy_id]
+    energy.zone = ZoneType.BATTLEFIELD
+    energy.entered_zone_at = state.timestamp
+    target = state.objects[target_id]
+    target.state.attached_energy.append(energy_id)
+    attached = Event(
+        type=EventType.PKM_ATTACH_ENERGY,
+        payload={'player': player_id, 'energy_id': energy_id, 'target_id': target_id,
+                 'energy_type': PokemonType.PSYCHIC.value},
+        source=energy_id,
+    )
+    return [attached] + _place_counters(target, 2)
+
+
+def _giant_bloom_heal(attacker, defender_id, state) -> list[Event]:
+    """Heal 30 damage from this Pokemon."""
+    return _potion_resolve(attacker.id, state)
+
+
+# =============================================================================
 # FIRE POKEMON
 # =============================================================================
 
@@ -615,7 +809,7 @@ CHARMANDER = make_pokemon(
     evolution_stage="Basic",
     attacks=[
         {"name": "Ember", "cost": [{"type": "R", "count": 1}], "damage": 30,
-         "text": "Discard an Energy from this Pokemon."},
+         "text": "Discard an Energy from this Pokemon.", "discard_cost": [{"type": "C", "count": 1}]},
     ],
     weakness_type=PokemonType.WATER.value,
     retreat_cost=1,
@@ -646,7 +840,8 @@ CHARIZARD_EX = make_pokemon(
     attacks=[
         {"name": "Brave Wing", "cost": [{"type": "R", "count": 1}], "damage": 60, "text": ""},
         {"name": "Burning Dark", "cost": [{"type": "R", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 180, "text": "This attack does 30 more damage for each Prize card your opponent has taken."},
+         "damage": 180, "text": "This attack does 30 more damage for each Prize card your opponent has taken.",
+         "damage_bonus": _burning_dark_bonus},
     ],
     weakness_type=PokemonType.WATER.value,
     retreat_cost=2,
@@ -662,7 +857,8 @@ ARCANINE = make_pokemon(
     evolves_from="Growlithe",
     attacks=[
         {"name": "Heat Tackle", "cost": [{"type": "R", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 120, "text": "This Pokemon also does 30 damage to itself."},
+         "damage": 120, "text": "This Pokemon also does 30 damage to itself.",
+         "after_damage": _heat_tackle_recoil},
     ],
     weakness_type=PokemonType.WATER.value,
     retreat_cost=2,
@@ -723,7 +919,7 @@ BLASTOISE_EX = make_pokemon(
     attacks=[
         {"name": "Surf", "cost": [{"type": "W", "count": 1}, {"type": "C", "count": 1}], "damage": 60, "text": ""},
         {"name": "Twin Cannons", "cost": [{"type": "W", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 280, "text": "Discard 2 Energy from this Pokemon."},
+         "damage": 280, "text": "Discard 2 Energy from this Pokemon.", "discard_cost": [{"type": "C", "count": 2}]},
     ],
     weakness_type=PokemonType.LIGHTNING.value,
     retreat_cost=3,
@@ -738,7 +934,7 @@ LAPRAS = make_pokemon(
     evolution_stage="Basic",
     attacks=[
         {"name": "Icy Wind", "cost": [{"type": "W", "count": 1}], "damage": 30,
-         "text": "Your opponent's Active Pokemon is now Asleep."},
+         "text": "Your opponent's Active Pokemon is now Asleep.", "after_damage": _icy_wind_sleep},
         {"name": "Splash Arch", "cost": [{"type": "W", "count": 2}, {"type": "C", "count": 1}],
          "damage": 100, "text": ""},
     ],
@@ -787,7 +983,7 @@ VENUSAUR_EX = make_pokemon(
     attacks=[
         {"name": "Razor Leaf", "cost": [{"type": "G", "count": 2}], "damage": 80, "text": ""},
         {"name": "Giant Bloom", "cost": [{"type": "G", "count": 2}, {"type": "C", "count": 2}],
-         "damage": 260, "text": "Heal 30 damage from this Pokemon."},
+         "damage": 260, "text": "Heal 30 damage from this Pokemon.", "after_damage": _giant_bloom_heal},
     ],
     weakness_type=PokemonType.FIRE.value,
     retreat_cost=3,
@@ -806,7 +1002,8 @@ PIKACHU = make_pokemon(
     evolution_stage="Basic",
     attacks=[
         {"name": "Thunder Shock", "cost": [{"type": "L", "count": 1}], "damage": 20,
-         "text": "Flip a coin. If heads, your opponent's Active Pokemon is now Paralyzed."},
+         "text": "Flip a coin. If heads, your opponent's Active Pokemon is now Paralyzed.",
+         "after_damage": _thunder_shock_flip},
     ],
     weakness_type=PokemonType.FIGHTING.value,
     retreat_cost=1,
@@ -821,7 +1018,7 @@ RAICHU = make_pokemon(
     evolves_from="Pikachu",
     attacks=[
         {"name": "Thunderbolt", "cost": [{"type": "L", "count": 2}, {"type": "C", "count": 1}],
-         "damage": 140, "text": "Discard all Energy from this Pokemon."},
+         "damage": 140, "text": "Discard all Energy from this Pokemon.", "after_damage": _thunderbolt_discard},
     ],
     weakness_type=PokemonType.FIGHTING.value,
     retreat_cost=1,
@@ -855,7 +1052,8 @@ KIRLIA = make_pokemon(
     attacks=[
         {"name": "Psychic Shot", "cost": [{"type": "P", "count": 1}, {"type": "C", "count": 1}], "damage": 30, "text": ""},
     ],
-    ability={"name": "Refinement", "text": "Once during your turn, you may discard a card from your hand. If you do, draw 2 cards.", "ability_type": "Ability"},
+    ability={"name": "Refinement", "text": "Once during your turn, you may discard a card from your hand. If you do, draw 2 cards.", "ability_type": "Ability",
+             "effect_fn": _refinement_effect, "condition": _refinement_condition},
     weakness_type=PokemonType.DARKNESS.value,
     resistance_type=PokemonType.FIGHTING.value,
     retreat_cost=1,
@@ -872,7 +1070,8 @@ GARDEVOIR_EX = make_pokemon(
         {"name": "Miracle Force", "cost": [{"type": "P", "count": 1}, {"type": "C", "count": 2}],
          "damage": 190, "text": ""},
     ],
-    ability={"name": "Psychic Embrace", "text": "As often as you like during your turn, you may attach a Basic Psychic Energy from your discard pile to 1 of your Psychic Pokemon. If you attached Energy this way, put 2 damage counters on that Pokemon.", "ability_type": "Ability"},
+    ability={"name": "Psychic Embrace", "text": "As often as you like during your turn, you may attach a Basic Psychic Energy from your discard pile to 1 of your Psychic Pokemon. If you attached Energy this way, put 2 damage counters on that Pokemon.", "ability_type": "Ability",
+             "effect_fn": _psychic_embrace_effect, "condition": _psychic_embrace_condition, "once_per_turn": False},
     weakness_type=PokemonType.DARKNESS.value,
     resistance_type=PokemonType.FIGHTING.value,
     retreat_cost=2,
@@ -905,7 +1104,8 @@ LUCARIO = make_pokemon(
     evolves_from="Riolu",
     attacks=[
         {"name": "Aura Sphere", "cost": [{"type": "F", "count": 1}, {"type": "C", "count": 1}],
-         "damage": 50, "text": "This attack also does 30 damage to 1 of your opponent's Benched Pokemon."},
+         "damage": 50, "text": "This attack also does 30 damage to 1 of your opponent's Benched Pokemon.",
+         "after_damage": _aura_sphere_bench},
     ],
     weakness_type=PokemonType.PSYCHIC.value,
     retreat_cost=1,
@@ -930,23 +1130,6 @@ PIDGEY = make_pokemon(
     rarity="common",
 )
 
-PIDGEOT_EX = make_pokemon(
-    name="Pidgeot ex",
-    hp=280,
-    pokemon_type=PokemonType.COLORLESS.value,
-    evolution_stage="Stage 2",
-    evolves_from="Pidgeotto",
-    attacks=[
-        {"name": "Blustery Wind", "cost": [{"type": "C", "count": 3}],
-         "damage": 120, "text": "You may have your opponent switch their Active Pokemon with 1 of their Benched Pokemon."},
-    ],
-    ability={"name": "Quick Search", "text": "Once during your turn, you may search your deck for a card and put it into your hand. Then, shuffle your deck.", "ability_type": "Ability"},
-    weakness_type=PokemonType.LIGHTNING.value,
-    resistance_type=PokemonType.FIGHTING.value,
-    retreat_cost=1,
-    is_ex=True,
-    rarity="rare",
-)
 
 # =============================================================================
 # TRAINER CARDS
@@ -1031,6 +1214,7 @@ JUDGE = make_trainer_supporter(
     name="Judge",
     text="Each player shuffles their hand into their deck and draws 4 cards.",
     rarity="uncommon",
+    resolve=_judge_effect,
 )
 
 ARTAZON = make_trainer_stadium(
@@ -1039,11 +1223,53 @@ ARTAZON = make_trainer_stadium(
     rarity="uncommon",
 )
 
+def _artazon_condition(state, player_id):
+    bench = state.zones.get(f"bench_{player_id}")
+    return "Your Bench is full." if bench is not None and len(bench.objects) >= 5 else None
+
+
+def _artazon_effect(state, player_id) -> list[Event]:
+    """Search your deck for a Basic Pokemon that doesn't have a Rule Box and put it
+    onto your Bench. Then, shuffle your deck.
+
+    The player chooses one, listed once per name, or none; the card's own
+    pick, a bot's answer, is Nest Ball's.
+    """
+    library = state.zones[f"library_{player_id}"]
+    basics = _one_per_name(
+        obj for obj in _with_card(state, library.objects)
+        if _is_pokemon(obj) and obj.card_def.evolution_stage == "Basic"
+        and not obj.card_def.is_ex and not obj.card_def.rule_box
+    )
+    return open_choice(
+        state, PokemonChoice.ARTAZON, player_id, "Choose a Basic Pokémon to put on your Bench.",
+        [(obj.id, obj.name) for obj in basics], pick=(0, 1), default=_basic_pick(state, player_id, basics),
+        resolve=lambda ids, st: _nest_ball_resolve(player_id, ids, st), source="Artazon",
+    )
+
+
+# A Stadium's use (PKM_USE_STADIUM): ``effect_fn(state, player_id)`` and
+# ``condition(state, player_id)``, once during each player's turn.
+ARTAZON.ability = {
+    "name": "Artazon", "ability_type": "Stadium", "text": ARTAZON.text,
+    "effect_fn": _artazon_effect, "condition": _artazon_condition,
+}
+
 CHOICE_BELT = make_pokemon_tool(
     name="Choice Belt",
     text="The attacks of the Pokemon this card is attached to do 30 more damage to your opponent's Active Pokemon ex.",
     rarity="uncommon",
 )
+
+
+def _choice_belt_bonus(attacker, defender, state) -> int:
+    """30 more damage to the opponent's Active Pokemon ex, before Weakness and Resistance."""
+    against_active_ex = (defender.zone == ZoneType.ACTIVE_SPOT and defender.controller != attacker.controller
+                         and defender.card_def is not None and defender.card_def.is_ex)
+    return 30 if against_active_ex else 0
+
+
+CHOICE_BELT.damage_bonus = _choice_belt_bonus  # read by PokemonCombatManager.calculate_damage
 
 # =============================================================================
 # ENERGY CARDS
@@ -1090,7 +1316,6 @@ SV_STARTER_CARDS = {
     "Lucario": LUCARIO,
     # Colorless
     "Pidgey": PIDGEY,
-    "Pidgeot ex": PIDGEOT_EX,
     # Trainers
     "Nest Ball": NEST_BALL,
     "Ultra Ball": ULTRA_BALL,
