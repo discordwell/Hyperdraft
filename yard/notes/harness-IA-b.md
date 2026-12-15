@@ -58,7 +58,8 @@ verdict on both sides.
   the trunk's manifest; the stop page check reads a recorded copy whatever the trunk holds. test/stage/ia-play.test.ts
   5 of 5 on the box. A scratch checkout goes by its folder and `git worktree prune`: the runner's git refuses
   `worktree remove --force`.
-- Next: ledger check and suites on the box, merge origin/yard-trunk, `pnpm game --game four-dollars`, the trace gate.
+- (finish) origin/yard-trunk merged (656a68683, nothing newer at the end); suites, `pnpm game`, the trace gate and the
+  text digest run on the box: see "What ran". Done.
 
 ## Rows (proposed to A and the checker)
 
@@ -312,6 +313,7 @@ pnpm yard play --game beast --register beast-v0.5
 pnpm yard play --game beast
 # The hand-built worktree can then go: stop the server the session started from it (by its own pid), then
 git worktree remove ../../yard-beast-v05
+# (refused for its untracked node_modules: remove that folder, then `git worktree prune`)
 ```
 
 ## For the checker (lines in A's files, and merge notes)
@@ -350,5 +352,8 @@ git worktree remove ../../yard-beast-v05
   6,516, the reds packages/lock/test/lock.test.ts ("a folder it cannot write": the box's permissions) and
   packages/sim/test/runlog-read.test.ts (a 60 s test past its time under the shared load); this unit touches no file
   under packages/.
+- The first game's trace gate (`node packages/sim/bin/trace.ts --workers 2 --game four-dollars`) at d40488a80: 101
+  items, 0 differ, identical (4,906 s on two workers); the text digest test 2 of 2. No file under packages/, games/,
+  runs/, loops/ or tools/ differs from the trunk.
 - Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, intake's composed
   screens); this unit changed none of them.
