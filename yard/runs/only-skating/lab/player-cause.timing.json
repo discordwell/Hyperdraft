@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "sim:cause",
+ "game": "only-skating",
+ "at": "2026-12-15T01:29:24.820Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 448.759,
+ "chunks": {
+  "total": 80,
+  "played": 80,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 594.038,
+ "perChunk": {
+  "mean": 7.4254750000000005,
+  "q1": 6.015750000000001,
+  "median": 6.922499999999999,
+  "q3": 8.28975,
+  "max": 18.041
+ }
+}
