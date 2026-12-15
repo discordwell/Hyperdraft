@@ -937,6 +937,19 @@ describe("the pages between fights", () => {
     expect(shopDeckSize(parts, 972, 240)).toEqual(shopDeckSize(before, 972, 240));
   });
 
+  // Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where Nan's deck row takes a
+  // card more or fewer moved LEAVE 141 to 169 px in one frame (screen.resize-sweep, B5.13-resize). Every control that
+  // moves on from a page between fights stands in a row the shell glides on such a step (ui/glide.ts `[data-glide] > *`).
+  it("glides LEAVE and SKIP to their places when the window crosses a step, never jumps them", () => {
+    for (const p of ["fence", "card"] as const) {
+      const markup = renderPage(PAGES.get(p)!, 1024, 768);
+      const moveOns = [...markup.matchAll(/<button\b[^>]*data-move-on="([^"]+)"/g)].map((m) => m[1]);
+      expect(`${p}: ${moveOns.length}`).not.toBe(`${p}: 0`);
+      const glided = [...markup.matchAll(/<div[^>]*data-glide=""[^>]*>(?:<span[^>]*>(?:(?!<\/span>)[\s\S])*<\/span>)*<button\b[^>]*data-move-on="([^"]+)"/g)].map((m) => m[1]);
+      expect(`${p}: ${glided.join(" ")}`).toBe(`${p}: ${moveOns.join(" ")}`);
+    }
+  });
+
   // Regression (the looker-screen, T7 r5, 2026-12-12): after TAKE A CARD OUT the take-out and the deck row went, LEAVE
   // jumped 370 px up at 1024 by 768, and nothing said a card had gone.
   it("keeps the take-out's place once a card is out: that it is done, and the deck row at its size", () => {

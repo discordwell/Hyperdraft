@@ -221,11 +221,16 @@ const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic
  * The actions a page draws no part of its own for, each a button with its name. `back`: Ruth's page goes back to the
  * Rest room's choice while no card is made better (core `StudyView.back`), so its finish says BACK and moves nothing on.
  */
-function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean }) {
+/**
+ * The plain controls that move on (skip, leave, done), under what a page offers. They glide when a new window size moves
+ * them by a step (the shell's `data-glide`, ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the
+ * window across the width where Nan's deck row takes one card more or fewer moved LEAVE 141 to 169 px in one frame.
+ */
+export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean }) {
   if (props.legal.length === 0) return null;
   const back = (l: Legal<Shape>) => props.back === true && l.action.t === "finishStudy";
   return (
-    <div className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
+    <div className="row" data-glide="" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
       {props.legal.map((l) => (
         <ActionButton key={l.key} actionKey={l.key} moveOn={back(l) ? undefined : MOVE_ON[l.action.t]}>
           <span data-action-label={l.key}>{back(l) ? "BACK" : nameOf(l.key)}</span>
