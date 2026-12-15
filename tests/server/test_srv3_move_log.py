@@ -7,9 +7,10 @@ move ended the game no push came after, so the last state a person saw
 lacked the move that ended it ("Human ended the turn."), and so did a state
 built when the loop ended (the recorder's end snapshot). Each case here
 plays a real match made by the match route, makes a position where the
-person's next move ends the game, and reads the move's lines from the
-``log`` the mode hands to ``submit_human_action``, so the lines are never
-named as text.
+person's next move ends the game, and reads the move's lines without naming
+them as text: from the ``log`` the mode hands to ``submit_human_action``, or,
+in a game whose lines are written from the engine's events (Pokemon, Finance
+and Depths), from the lines the server's log gained after the move.
 """
 
 from __future__ import annotations
@@ -37,6 +38,9 @@ _ENDINGS = {**ENDINGS, "depths": _depths_ending}
 # Minecraft, Finance, Pokemon and Depths report their answer; Yu-Gi-Oh!'s turn
 # manager does not, so its lines go in at the submit (a guard case).
 MODES = ("minecraft", "finance", "pokemon", "depths", "yugioh")
+# These write a move's lines from the engine's events (PKM-6, FIN-8, DEP-9), so
+# the move passes no log of its own.
+FROM_EVENTS = ("finance", "pokemon", "depths")
 
 
 def _times(entries: list[dict], line: dict) -> int:
@@ -44,7 +48,12 @@ def _times(entries: list[dict], line: dict) -> int:
 
 
 def _keep_logs(monkeypatch, adapter) -> list[tuple[str, list]]:
-    """Record the ``log`` each move hands to ``submit_human_action``."""
+    """Record the ``log`` each move hands to ``submit_human_action``.
+
+    The adapter is the mode's one shared instance, so the spy goes in its
+    ``__dict__`` with ``setitem``, whose undo deletes the key. ``setattr``'s
+    undo would leave the original bound method there, hiding any spy a later
+    test puts on the class."""
     original = adapter.submit_human_action
     passed: list[tuple[str, list]] = []
 
@@ -52,14 +61,15 @@ def _keep_logs(monkeypatch, adapter) -> list[tuple[str, list]]:
         passed.append((request.action_type, list(log)))
         return await original(session, request, action_dict, log)
 
-    monkeypatch.setattr(adapter, "submit_human_action", keep)
+    monkeypatch.setitem(vars(adapter), "submit_human_action", keep)
     return passed
 
 
 async def _end_the_game(session, human, bot, mode, socket: bool):
     """Play to the person's turn, send the move that ends the game, and return
     the request, the states pushed to the person, the state built as the loop
-    ends and the state built after the move's answer."""
+    ends, the state built after the move's answer, and the lines the server's
+    log gained from the move on."""
     pushed: list[dict] = []
     if socket:
         async def on_state_change(pid, dump):
@@ -77,6 +87,8 @@ async def _end_the_game(session, human, bot, mode, socket: bool):
     try:
         await wait_for_human_turn(session, human, loop_task)
         request = await _ENDINGS[mode](session, human, bot)
+        session.get_client_state(human)  # writes the lines of the events so far
+        logged_before = len(session._game_log)
         answer_task = asyncio.ensure_future(session.handle_action(request))
         await asyncio.wait_for(loop_task, timeout=LOOP_END_S)
         at_loop_end = session.get_client_state(human).model_dump()
@@ -88,7 +100,7 @@ async def _end_the_game(session, human, bot, mode, socket: bool):
                 task.cancel()
     assert session.game.is_game_over(), "the set-up position did not end the game"
     assert answer[0], answer
-    return request, pushed, at_loop_end, after
+    return request, pushed, at_loop_end, after, list(session._game_log[logged_before:])
 
 
 @pytest.mark.parametrize("socket", [True, False], ids=["socket", "no_socket"])
@@ -99,10 +111,15 @@ def test_the_move_that_ends_the_game_is_in_the_last_state(mode, socket, monkeypa
     async def run():
         session, human, bot = await new_match(mode)
         passed = _keep_logs(monkeypatch, session.mode_adapter)
-        request, pushed, at_loop_end, after = await _end_the_game(session, human, bot, mode, socket)
+        request, pushed, at_loop_end, after, gained = await _end_the_game(session, human, bot, mode, socket)
         action_type, lines = passed[-1]
         assert action_type == request.action_type
-        assert lines, f"{mode}'s {action_type} passed no log line"
+        if mode in FROM_EVENTS:
+            assert lines == [], f"{mode}'s {action_type} passed a log line beside its events"
+            lines = gained
+            assert lines, f"{mode}'s {action_type} wrote no line from its events"
+        else:
+            assert lines, f"{mode}'s {action_type} passed no log line"
         for line in (entry.model_dump() for entry in lines):
             if socket:
                 assert _times(pushed[-1]["game_log"], line) == 1, f"last push: {line['text']!r}"
@@ -110,6 +127,20 @@ def test_the_move_that_ends_the_game_is_in_the_last_state(mode, socket, monkeypa
             assert _times(after["game_log"], line) == 1, f"state after the answer: {line['text']!r}"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_keeping_the_logs_leaves_the_shared_adapter_as_it_was(mode):
+    """Each mode's adapter is one shared instance. Once the spy is undone, a
+    spy put on its class is the one a move calls (the Depths X test and the
+    Finance ability test put theirs there)."""
+    from src.server.modes import get_server_mode_adapter
+
+    adapter = get_server_mode_adapter(mode)
+    with pytest.MonkeyPatch.context() as patch:
+        _keep_logs(patch, adapter)
+        assert "submit_human_action" in vars(adapter)
+    assert "submit_human_action" not in vars(adapter)
 
 
 # --- A stub game no other unit changes -------------------------------------
