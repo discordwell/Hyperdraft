@@ -288,7 +288,8 @@ def _effect_dto(effect: Any) -> dict:
 
 
 def _card_dto(cid: str, spec: C.CardSpec, definition: Any) -> dict:
-    return {
+    """A visible card: its stats, its texts, and its effect data (``effects``; a Trinket's ``attaches``)."""
+    dto = {
         "id": cid,
         "name": spec.name,
         "value": spec.value,
@@ -300,6 +301,9 @@ def _card_dto(cid: str, spec: C.CardSpec, definition: Any) -> dict:
         "sneaky": spec.sneaky,
         "effects": [_effect_dto(e) for e in spec.effects],
     }
+    if spec.pile is not None:
+        dto["attaches"] = spec.pile  # the pile a Trinket attaches to
+    return dto
 
 
 def _hidden(index: int) -> dict:

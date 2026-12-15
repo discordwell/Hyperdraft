@@ -95,7 +95,8 @@ def _check_numbers(session, viewer, payload: dict) -> None:
 
 
 def _check_effects(session, payload: dict) -> int:
-    """Every visible card's ``effects`` rebuild its spec's effects; a hidden one sends none. The count checked."""
+    """Every visible card's ``effects`` rebuild its spec's effects, and a Trinket's ``attaches`` is its pile;
+    a hidden card sends none. Returns the count checked."""
     state = cats_state(session)
     checked = 0
     for card in _cards(payload):
@@ -107,6 +108,7 @@ def _check_effects(session, payload: dict) -> int:
         else:
             spec = state.spec(card["id"])
         assert tuple(_effect(e) for e in card["effects"]) == spec.effects, card["name"]
+        assert card.get("attaches") == spec.pile and (spec.pile is None) == (spec.kind != C.TRINKET)
         checked += 1
     return checked
 
