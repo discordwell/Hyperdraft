@@ -24,3 +24,4 @@
 - Frames unit: its "rest" frame (after offDuty:rest) is tagged page:rest; with my route it is the run page with the heal
   in the bar, and "rest-offer" is the rest page. Only the gfx sampler reads the tag. Say it in the report.
 - Re-read late-notes: LN257..LN373, 53 rows, none new.
+- Report written: run/results/T7/r1/p0/unit-4-pages.md. Late notes re-read before finishing: 53 rows, none new.

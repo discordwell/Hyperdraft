@@ -1,6 +1,6 @@
 # Only Skating: the art handoff
 
-Written 2026-12-15 at commit `93fc65fc8`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-15 at commit `159cb0848`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -11,10 +11,10 @@ Written 2026-12-15 at commit `93fc65fc8`, from the game's content and its art ta
 
 ## What changed since the handoff of 2026-12-15 (`../../../yard-trunk/yard/runs/only-skating/results/T7/r1/p0/art-handoff.json`, commit `93fc65fc8`)
 
-- Added: `panel.intro_road`, `panel.intro_zine`
+- Added: none
 - Dropped: none
 - Renamed: none
-- Its words changed: none
+- Its words changed: `panel.intro_road`, `panel.intro_zine`
 - Finals added: none
 - Finals gone: none
 
@@ -55,7 +55,7 @@ Written 2026-12-15 at commit `93fc65fc8`, from the game's content and its art ta
 | `bg.case.a1_walker` | a fight's place, checked | The Walking Cathedral | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.a2_air` | a fight's place, checked | The Floating Man | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.a2_bigger` | a fight's place, checked | More Licences | 1672x941 | none yet: no scene in the art tables (places) |
-| `bg.case.a2_boss` | a fight's place, checked | Gristle the Cook | 1672x941 | none yet: no scene in the art tables (places) |
+| `bg.case.a2_boss` | a fight's place, checked | Suet the Cook | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.a2_bowl` | a fight's place, checked | The Crater | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.a2_debt` | a fight's place, checked | The Owing | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.a2_first_scouts` | a fight's place, checked | Scouts | 1672x941 | none yet: no scene in the art tables (places) |
@@ -80,7 +80,7 @@ Written 2026-12-15 at commit `93fc65fc8`, from the game's content and its art ta
 | `bg.case.a3_rewrite` | a fight's place, checked | The Play, Again | 1672x941 | none yet: no scene in the art tables (places) |
 | `bg.case.a3_seen` | a fight's place, checked | More Attendants | 1672x941 | none yet: no scene in the art tables (places) |
 | `bust.person_boss_1` | a person's face, checked | Colonel Grimshaw | 1024x1024, clear ground | none yet: no person person_boss_1 in the art tables (people) |
-| `bust.person_boss_2` | a person's face, checked | Gristle the Cook | 1024x1024, clear ground | none yet: no person person_boss_2 in the art tables (people) |
+| `bust.person_boss_2` | a person's face, checked | Suet the Cook | 1024x1024, clear ground | none yet: no person person_boss_2 in the art tables (people) |
 | `bust.person_boss_3` | a person's face, checked | Lord Alabaster | 1024x1024, clear ground | none yet: no person person_boss_3 in the art tables (people) |
 | `bust.person_mentor` | a person's face, checked | Wheels | 1024x1024, clear ground | none yet: no person person_mentor in the art tables (people) |
 | `bust.person_ranker` | a person's face, checked | a trooper | 1024x1024, clear ground | none yet: no person person_ranker in the art tables (people) |
@@ -121,11 +121,11 @@ Written 2026-12-15 at commit `93fc65fc8`, from the game's content and its art ta
 | `char.bailiff.attack` | a foe's pose (attack), checked | Bailiff | 1024x1536, clear ground | none yet: no figure for bailiff in the art tables (cast) |
 | `char.bailiff.hit` | a foe's pose (hit), checked | Bailiff | 1024x1536, clear ground | none yet: no figure for bailiff in the art tables (cast) |
 | `char.bailiff.idle` | a foe's pose (idle), checked | Bailiff | 1024x1536, clear ground | none yet: no figure for bailiff in the art tables (cast) |
-| `char.cook.attack` | a foe's pose (attack), checked | Gristle the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
-| `char.cook.contact` | a foe's pose (contact), checked | Gristle the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
-| `char.cook.defeat` | a foe's pose (defeat), checked | Gristle the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
-| `char.cook.hit` | a foe's pose (hit), checked | Gristle the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
-| `char.cook.idle` | a foe's pose (idle), checked | Gristle the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
+| `char.cook.attack` | a foe's pose (attack), checked | Suet the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
+| `char.cook.contact` | a foe's pose (contact), checked | Suet the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
+| `char.cook.defeat` | a foe's pose (defeat), checked | Suet the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
+| `char.cook.hit` | a foe's pose (hit), checked | Suet the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
+| `char.cook.idle` | a foe's pose (idle), checked | Suet the Cook | 1024x1536, clear ground | none yet: no figure for cook in the art tables (cast) |
 | `char.crater_attendant.attack` | a foe's pose (attack), checked | Crater Attendant | 1024x1536, clear ground | none yet: no figure for crater_attendant in the art tables (cast) |
 | `char.crater_attendant.hit` | a foe's pose (hit), checked | Crater Attendant | 1024x1536, clear ground | none yet: no figure for crater_attendant in the art tables (cast) |
 | `char.crater_attendant.idle` | a foe's pose (idle), checked | Crater Attendant | 1024x1536, clear ground | none yet: no figure for crater_attendant in the art tables (cast) |
@@ -196,8 +196,8 @@ Written 2026-12-15 at commit `93fc65fc8`, from the game's content and its art ta
 | `char.wright.attack` | a foe's pose (attack), checked | Wright | 1024x1536, clear ground | none yet: no figure for wright in the art tables (cast) |
 | `char.wright.hit` | a foe's pose (hit), checked | Wright | 1024x1536, clear ground | none yet: no figure for wright in the art tables (cast) |
 | `char.wright.idle` | a foe's pose (idle), checked | Wright | 1024x1536, clear ground | none yet: no figure for wright in the art tables (cast) |
-| `panel.intro_road` | the intro's third picture |  | 1672x941 | none yet: the art tables have no words for it |
-| `panel.intro_zine` | the intro's second picture |  | 1672x941 | none yet: the art tables have no words for it |
+| `panel.intro_road` | the intro's third picture |  | 1672x941 | A double page of a hand-made skate zine, seen flat from straight above and filling the whole picture: bare paper with its gutter down the... |
+| `panel.intro_zine` | the intro's second picture |  | 1672x941 | Wheels's shop, a cramped workshop under a stair of the cathedral city, at night: racks of old skateboard decks along the back wall in pal... |
 | `relic.bailiffs_receipt` | a part, checked | Bailiff's Receipt | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.bell_metal_bearings` | a part, checked | Bell-Metal Bearings | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.brass_kicktail` | a part, checked | Brass Kicktail | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |

@@ -47,75 +47,91 @@
   "every": 1
  },
  "turns": {
-  "read": 7670,
-  "beaten": 8,
-  "share": 0.0010430247718383311,
-  "meanGain": 3.25,
-  "chance": 0,
+  "read": 8104,
+  "beaten": 69,
+  "share": 0.00851431391905232,
+  "meanGain": 22.11,
+  "chance": 792,
   "worst": [
    {
-    "seed": 1000612,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "seed": 1001270,
+    "fight": 8,
+    "turn": 6,
+    "gain": 940.05,
+    "made": "End turn: lay Brace on flatcar 6 and highball",
+    "wider": "Steam Hammer, then Headbutt, then Scalding Jet, then End turn"
+   },
+   {
+    "seed": 1000927,
+    "fight": 4,
+    "turn": 11,
+    "gain": 172.84,
+    "made": "Armour Plate, then Brace, then End turn",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
+   },
+   {
+    "seed": 1000668,
+    "fight": 4,
+    "turn": 4,
+    "gain": 28.32,
+    "made": "Brace, then Brace, then End turn: lay Brace on flatcar 5",
     "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000633,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000402,
+    "fight": 8,
+    "turn": 3,
+    "gain": 27.8,
+    "made": "End turn and highball",
+    "wider": "Rivet Gun, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1001095,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000696,
+    "fight": 4,
+    "turn": 4,
+    "gain": 20.91,
+    "made": "Brace, then Brace, then Headbutt, then End turn: lay Headbutt on flatcar 4",
+    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn: lay Brace on flatcar 4"
    },
    {
-    "seed": 1001200,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000927,
+    "fight": 8,
+    "turn": 5,
+    "gain": 20.75,
+    "made": "Rivet Gun, then Flywheel, then Clinker's Rake, then Steam Hammer, then End turn",
+    "wider": "Rivet Gun, then Clinker's Rake, then Steam Hammer, then Flywheel, then End turn"
    },
    {
-    "seed": 1001340,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000787,
+    "fight": 8,
+    "turn": 10,
+    "gain": 20.14,
+    "made": "Dead Man's Switch, then Flywheel, then Steam Hammer, then Clinker's Rake, then End turn: lay Headbutt on flatcar 5",
+    "wider": "Flywheel, then Headbutt, then Clinker's Rake, then Steam Hammer, then End turn: lay Dead Man's Switch on flatcar 6"
    },
    {
-    "seed": 1001361,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000528,
+    "fight": 4,
+    "turn": 6,
+    "gain": 19.65,
+    "made": "Brace, then Brace, then End turn: lay Headbutt on flatcar 5",
+    "wider": "Headbutt, then Ash Hopper, then Steam Hammer, then End turn"
    },
    {
-    "seed": 1000801,
-    "fight": 3,
-    "turn": 1,
-    "gain": 1.9,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000220,
+    "fight": 4,
+    "turn": 4,
+    "gain": 19.03,
+    "made": "Armour Plate, then Brace, then End turn: lay Rivet Gun on flatcar 5",
+    "wider": "Headbutt, then Flywheel, then Rivet Gun, then End turn"
    },
    {
-    "seed": 1001312,
-    "fight": 3,
-    "turn": 1,
-    "gain": 1.9,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000423,
+    "fight": 4,
+    "turn": 4,
+    "gain": 18.38,
+    "made": "Brace, then Brace, then Headbutt, then End turn: lay Rivet Gun on flatcar 5",
+    "wider": "Headbutt, then Rivet Gun, then Flywheel, then End turn: lay Brace on flatcar 5"
    }
   ]
  },
@@ -136,10 +152,10 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "54995f7faad73ddd",
+ "contentHash": "48bbeb8a158dce89",
  "code": {
-  "engineHash": "7f69becc6646372e",
-  "playerHash": "084a08389a675746",
+  "engineHash": "6eff4424353470e1",
+  "playerHash": "808f12c4c54bc30f",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }

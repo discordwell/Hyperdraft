@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:pool-seen",
+ "game": "only-skating",
+ "at": "2026-12-15T04:18:32.918Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 18.972,
+ "chunks": {
+  "total": 30,
+  "played": 30,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 71.37881375,
+ "perChunk": {
+  "mean": 2.379293791666667,
+  "q1": 2.21782687525,
+  "median": 2.381026145999999,
+  "q3": 2.595494134749999,
+  "max": 2.808878
+ }
+}

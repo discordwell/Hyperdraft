@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "sim:cause",
+ "game": "delve",
+ "at": "2026-12-15T02:34:42.360Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 9300.81,
+ "chunks": {
+  "total": 80,
+  "played": 80,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 24579.656,
+ "perChunk": {
+  "mean": 307.2457,
+  "q1": 133.72325,
+  "median": 183.585,
+  "q3": 367.04150000000004,
+  "max": 1538.097
+ }
+}
