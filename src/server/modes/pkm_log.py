@@ -20,6 +20,7 @@ the text, so the line sets no ``amount``.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Mapping, Optional, Sequence
 
@@ -122,7 +123,9 @@ def _count(number: int, noun: str) -> str:
 
 
 def _and(names: Sequence[str]) -> str:
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    """The names in a sentence, a repeated one counted: "2 Fire Energy", "Switch and Water Energy"."""
+    parts = [name if times == 1 else f"{times} {name}" for name, times in Counter(names).items()]
+    return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
 # --- The templates, one per event kind -------------------------------------

@@ -344,11 +344,11 @@ def _rows():
                     (icon, "reveal", t.bot, [], words))
         return row
 
-    def ultra_ball_discard(t, name):
-        cards = [t.put(t.bot, SWITCH, ZoneType.GRAVEYARD), t.put(t.bot, WATER_ENERGY, ZoneType.GRAVEYARD)]
+    def ultra_ball_discard(t, name, first=SWITCH, named=("Switch", "Water Energy")):
+        cards = [t.put(t.bot, first, ZoneType.GRAVEYARD), t.put(t.bot, WATER_ENERGY, ZoneType.GRAVEYARD)]
         return ([_ev(EventType.PKM_REVEAL, player=t.bot, result="ultra_ball_discard",
                      card_ids=[card.id for card in cards])],
-                ("discard", "reveal", t.bot, [card.id for card in cards], (name, "Switch", "Water Energy")))
+                ("discard", "reveal", t.bot, [card.id for card in cards], (name, *named)))
 
     def super_rod(t, name):
         cards = [t.put(t.bot, d, ZoneType.LIBRARY) for d in (WATER_ENERGY, SQUIRTLE, BLASTOISE_EX)]
@@ -396,6 +396,8 @@ def _rows():
         "reveal_ultra_ball_whiff": reveal("ultra_ball_no_basic_in_deck", "cast", ("Ultra Ball",)),
         "reveal_rare_candy_whiff": reveal("rare_candy_no_target", "cast", ("Rare Candy",)),
         "reveal_ultra_ball_discard": ultra_ball_discard,
+        "reveal_ultra_ball_discard_one_name": lambda t, name: ultra_ball_discard(
+            t, name, first=WATER_ENERGY, named=("2 Water Energy",)),
         "reveal_ultra_ball_search": reveal("ultra_ball_search", "draw", ()),
         "reveal_super_rod": super_rod,
     }
