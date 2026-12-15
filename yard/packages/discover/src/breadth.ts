@@ -440,7 +440,10 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
     // Nothing gained: the budget is spent and the cache holds none of the chunks still wanted.
     if (gained === 0) break;
     passes++;
-    const o = out();
+    // A pass's end is no end of the measure: the next pass may follow, so its write says the measure is under way. The
+    // write after the last pass names how the passes ended (the IB check: a write between passes said "ended at the
+    // budget" with no budget, or with most of one left).
+    const o = out(true);
     x.log(`${passes === 1 ? "first pass" : `pass ${passes}`}: ${gained} chunks; ${o.arms.filter((a) => a.sample.reading?.settled === "above").length} arms settled above, ${o.arms.filter((a) => a.sample.reading?.settled === "below").length} below, ${o.read.open.length} not settled; ${o.read.spent} of ${o.read.threadHours} thread-hours spent`);
     x.onPass?.(o.arms, o.read);
   }

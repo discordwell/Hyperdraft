@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Game } from "@yard/core";
 import type { GameRef } from "@yard/sim";
 import type { ContentParts } from "../src/standing.ts";
 import { MeasureBudget, armContent, censusCodeStamp } from "../src/index.ts";
@@ -40,9 +41,16 @@ export function packPath(ref: GameRef): string {
   return ref.module.startsWith("file:") ? fileURLToPath(ref.module) : resolve(ref.module);
 }
 
-/** The salt a measure's chunks are kept under: the tool and the code its runs load, read as a run reads it (code-stamp.ts). */
-export function chunkSalt(tool: string, yardRoot: string, ref: GameRef, parts: string | null, specs: readonly unknown[]): string {
-  return `${tool}|${censusCodeStamp(yardRoot, { pack: packPath(ref), parts: parts !== null && existsSync(parts) ? parts : null, specs })}`;
+/**
+ * The salt a measure's chunks are kept under: the tool, the code its runs load, read as a run reads it (code-stamp.ts),
+ * and the game's status table. The statuses stand beside the content (core rules.ts `Game.statuses`: "stating it moves
+ * no content hash") and are written in the pack's own folder, which the code stamp leaves to the content: the IB check
+ * found a status retuned (delve's Rise, ticking each turn in place of never) moved no chunk's key, so every chunk played
+ * on the old table was read as the new one's.
+ */
+export function chunkSalt(tool: string, yardRoot: string, ref: GameRef, parts: string | null, specs: readonly unknown[], game: Pick<Game, "statuses">): string {
+  const statuses = game.statuses === undefined ? "" : `|statuses:${createHash("sha256").update(JSON.stringify(game.statuses)).digest("hex").slice(0, 16)}`;
+  return `${tool}|${censusCodeStamp(yardRoot, { pack: packPath(ref), parts: parts !== null && existsSync(parts) ? parts : null, specs })}${statuses}`;
 }
 
 /** Keys each census job by the content its arm plays (arm-standing.ts armContent), as well as by the salt and the job. */

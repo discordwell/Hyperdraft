@@ -163,8 +163,12 @@ export class ArmStander {
 
   /** Plays up to REPLAY_ARMS kept arms on their first block and holds each to its kept runs; any difference makes all again. */
   private async replayKept(x: Play, same: readonly Want[]): Promise<void> {
-    const pick = [...same.filter((w) => /:base$|:draft:none$/.test(w.arm.id)), ...same.filter((w) => !/:base$|:draft:none$/.test(w.arm.id))].slice(0, REPLAY_ARMS);
     const n = Math.min(x.runs, Math.max(1, x.per));
+    // Only an arm that holds its first block can be held to it: a result written part way through a pass (breadth.ts)
+    // keeps arms with no runs yet, and one of them played again would differ from its nothing (the IB check).
+    const held = same.filter((w) => (this.old.get(w.arm.id)?.runs.length ?? 0) >= n);
+    const pick = [...held.filter((w) => /:base$|:draft:none$/.test(w.arm.id)), ...held.filter((w) => !/:base$|:draft:none$/.test(w.arm.id))].slice(0, REPLAY_ARMS);
+    if (pick.length === 0) return;
     const again = await playArms({ ...x, runs: n }, pick);
     const differs = again.filter((a) => {
       const was = this.old.get(a.arm.id)!;

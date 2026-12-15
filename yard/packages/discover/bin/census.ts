@@ -81,7 +81,7 @@ const parts_ = contentParts(game);
 // A chunk rests on the code its runs load, as a run reads it, and on the content its arm plays (harness unit IB, item 3).
 // The parts the game states for a card that does not pay.
 const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
-const salt = chunkSalt("census", YARD, ref, partsFile, players.map((p) => p.spec));
+const salt = chunkSalt("census", YARD, ref, partsFile, players.map((p) => p.spec), game);
 const first = firstRuns(argv);
 const pool = new Pool(has("--estimate") ? 0 : workers, has("--no-cache") ? null : new DiskCache(cacheDir), salt, has("--estimate") ? null : { file: progressPath(flag("--progress"), out), tool: "discover:census", game: isId ? gameArg : ref.export });
 keyByArm(pool, parts_);
