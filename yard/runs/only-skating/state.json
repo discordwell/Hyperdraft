@@ -236,7 +236,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "gating",
       "round": 3,
       "part": 0,
       "role": "look-fix",
@@ -244,15 +244,15 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-14T19:00:25.071Z",
+      "run": "wf_ce63b729-e72",
+      "started": "2026-12-15T00:24:00.016Z",
+      "progress": "2026-12-15T01:21:49.354Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -277,7 +277,7 @@
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -286,15 +286,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_5064ef57-6f1",
+      "started": "2026-12-15T00:24:00.016Z",
+      "progress": "2026-12-15T00:24:00.016Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -313,6 +313,214 @@
         "defects": [],
         "pictures": [],
         "advisories": []
+      },
+      "contract": {
+        "stamp": "dc3f1523ab91",
+        "parts": {
+          "promises": [
+            "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
+            "The end of the turn is one choice: land the line on a foe, or ride on. With nothing in the line the turn just ends.",
+            "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
+            "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
+            "A reader is never of the kind it counts, and no card counts a card the starter holds.",
+            "A landing that fells its foe carries on to the next foe standing, through its Block.",
+            "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
+            "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
+            "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
+            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and Hold ends with the line.",
+            "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
+            "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
+            "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
+            "A debt lands as a Bailiff: at her next turn after a bail, and at the act's boss, where every one she owes comes in, one a turn, and all still to come when the room would clear. A debt opened in a boss fight brings its Bailiff in as it is opened.",
+            "While a Bailiff stands his gift does not work and she is Winded. Beaten, he takes the gift with him and the debt is paid.",
+            "A Bailiff is half again bigger, in health and in his hit, for each other debt she owes as he comes in.",
+            "No debt outlives the run: the last boss is not beaten while a Bailiff is owed.",
+            "`debt` writes none of `line`'s state.",
+            "The starter holds no kind, no spin and no Hold.",
+            "Lingering earns nothing: a line open when the fight is won is gone, and a fight pays the same however long it ran.",
+            "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
+            "No fight is left that she can neither win nor lose: on every turn the line holds a trick she may land it.",
+            "`progress` never falls.",
+            "No rule forbids a first-turn kill, a boss's included.",
+            "The gods' offer stands only at Act 1's stash and at a Rest, and says what it gives and that it is a debt.",
+            "A trick of the spot's own kind adds 2 more while the spot is open, and a foe can close it.",
+            "Scouting a second time in a turn takes all three cards.",
+            "While she owes, a turn of theirs that takes her health leaves her Winded on her next turn: one card fewer. Winded is one status and never takes a second card.",
+            "The offer always lists Walk on. Any number of the gifts shown may be taken. The menu lists first what the module's weighing answers, and nothing once the offer is ended.",
+            "No foe's hit grows unless its own intent's words say so; the only other thing that raises a hit is Ridden."
+          ],
+          "mechanics": {
+            "defining": "line",
+            "risk": "debt"
+          },
+          "modules": {
+            "defining": {
+              "id": "line",
+              "role": "defining",
+              "secondWay": false,
+              "writes": [
+                "block",
+                "enemies",
+                "energy",
+                "gold",
+                "hand",
+                "line",
+                "piles",
+                "statuses"
+              ],
+              "members": [
+                "amountNow",
+                "beforeBlock",
+                "canPlay",
+                "cardOp",
+                "cardText",
+                "cause",
+                "check",
+                "counts",
+                "draw",
+                "endTurn",
+                "enemyOp",
+                "hitWords",
+                "hooks",
+                "id",
+                "init",
+                "intentHidden",
+                "narrate",
+                "observe",
+                "progress",
+                "relicWorth",
+                "role",
+                "rules",
+                "rulesAt",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "afterDraw",
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "line.bail",
+                "line.closing",
+                "line.end",
+                "line.first-turn",
+                "line.hits",
+                "line.hold",
+                "line.kinds",
+                "line.landing",
+                "line.marks",
+                "line.no-countdown",
+                "line.readers",
+                "line.ride",
+                "line.scout",
+                "line.spin",
+                "line.spot",
+                "line.trick",
+                "line.turn-end"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "endTurn": [
+                  "cards",
+                  "menu",
+                  "name",
+                  "none",
+                  "problem",
+                  "read",
+                  "search"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ]
+              }
+            },
+            "risk": {
+              "id": "debt",
+              "role": "risk",
+              "secondWay": false,
+              "writes": [
+                "arrivals",
+                "block",
+                "debt",
+                "enemies",
+                "energy",
+                "hand",
+                "statuses"
+              ],
+              "members": [
+                "cardOp",
+                "cause",
+                "check",
+                "cleared",
+                "coming",
+                "counts",
+                "draw",
+                "enemyOp",
+                "hooks",
+                "hub",
+                "id",
+                "init",
+                "narrate",
+                "observe",
+                "relicWorth",
+                "role",
+                "rules",
+                "rulesAt",
+                "run",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "afterDraw",
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "debt.720",
+                "debt.bail",
+                "debt.bailiff",
+                "debt.boss",
+                "debt.breath",
+                "debt.gift",
+                "debt.gifts"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "cleared": [
+                  "most",
+                  "say"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ],
+                "hub": [
+                  "apply",
+                  "menu"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "T8": {

@@ -1,22 +1,22 @@
 # What a run shows of its pool: beast
 
-300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.59 revives a run), fights closed at turn 60 (0 a run). Ends: won 300.
+300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.54 revives a run), fights closed at turn 60 (0 a run). Ends: won 300.
 
 The reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md). The line: a player cannot count on a given uncommon, rare or relic, shown in at most 67% of runs (pool.count-on-line†); commons are read only.
 
 | Group | Pool | Offers a run | Different a run | Chance a given one is shown | Even draw | Least to most | By the end of Act 1 | Offers that repeat | Runs shown one twice | Two runs alike | Pool for the line / the reference |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| common | 18 (18 to 20) | 16.75 | 11.23 | **62%** (92% to 94%) | 61% | 58% to 66% | 62% (58% to 62%) | 32% (63% to 66%) | 100% | 45% (86% to 90%) | - / 7 |
-| uncommon | 22 (33 to 36) | 9.75 | 8.01 | **36%** (62% to 65%) | 36% | 32% to 41% | 36% (28% to 30%) | 17% (35% to 38%) | 80% | 22% (45% to 49%) | 10 / 10 |
-| rare | 9 (16 to 19) | 1.5 | 1.41 | **16%** (44% to 50%) | 15% | 14% to 19% | 16% (22% to 26%) | 4% (20% to 23%) | 9% | 12% (29% to 34%) | 2 / 3 |
-| relic | 14 (106 to 108) | 4.29 | 3.9 | **28%** (15%) | 27% | 23% to 34% | 28% | 8% (0%) | 33% | 17% | 5 / 27 |
+| common | 18 (18 to 20) | 16.21 | 10.97 | **61%** (92% to 94%) | 60% | 57% to 66% | 61% (58% to 62%) | 31% (63% to 66%) | 99% | 44% (86% to 90%) | - / 7 |
+| uncommon | 22 (33 to 36) | 9.44 | 7.84 | **36%** (62% to 65%) | 35% | 31% to 40% | 36% (28% to 30%) | 16% (35% to 38%) | 76% | 22% (45% to 49%) | 10 / 10 |
+| rare | 9 (16 to 19) | 1.5 | 1.42 | **16%** (44% to 50%) | 15% | 14% to 19% | 16% (22% to 26%) | 3% (20% to 23%) | 8% | 13% (29% to 34%) | 2 / 3 |
+| relic | 14 (106 to 108) | 4.05 | 3.75 | **27%** (15%) | 25% | 21% to 34% | 27% | 6% (0%) | 27% | 16% | 5 / 26 |
 
 Offers a run by source:
 
-- common: elite 0.71, normal 12.22, shop 3.82
-- uncommon: elite 0.74, normal 6.76, shop 2.26
-- rare: elite 0.23, normal 0.98, shop 0.29
-- relics: eliteRelic 1.12, prizeRelic 0.62, shop 2.55
+- common: elite 0.77, normal 12.07, shop 3.37
+- uncommon: elite 0.7, normal 6.74, shop 2
+- rare: elite 0.25, normal 0.98, shop 0.27
+- relics: eliteRelic 1.15, prizeRelic 0.65, shop 2.25
 
 The played chance is within three points of an even draw's in every group.
 

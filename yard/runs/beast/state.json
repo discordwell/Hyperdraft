@@ -236,7 +236,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "gating",
       "round": 9,
       "part": 0,
       "role": "look-fix",
@@ -244,15 +244,15 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-14T17:48:31.576Z",
+      "run": "wf_8150ab69-7ec",
+      "started": "2026-12-15T00:23:58.642Z",
+      "progress": "2026-12-15T02:09:24.012Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the harness: its gates examined nothing, for what the game declares and the harness cannot read",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -264,7 +264,8 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-13T08:58:09.447Z",
-        "cost": null
+        "cost": null,
+        "read": 0
       },
       "listed": {
         "bands": [],
@@ -286,10 +287,78 @@
         "advisories": [
           "content.player-cause (1)"
         ]
+      },
+      "measured": {
+        "full": null,
+        "reads": [
+          {
+            "round": 9,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 53,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 53,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 124,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 4,
+                "stood": 0,
+                "why": "the engine changed (ce92965b03927564 to bb65e7cfdb8d698c)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ],
+        "carried": []
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 10,
       "part": 0,
       "role": "following",
@@ -298,9 +367,9 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T17:48:52.739Z",
+      "run": "wf_6e148294-f21",
+      "started": "2026-12-15T00:23:58.642Z",
+      "progress": "2026-12-15T00:23:58.642Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1464,9 +1533,23 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": null,
-  "messages": [],
-  "outbox": [],
+  "halt": {
+    "reason": "machine",
+    "stage": "T5",
+    "round": 9,
+    "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
+    "at": "2026-12-15T04:15:31.256Z"
+  },
+  "messages": [
+    "halt|machine|T5|r9|2026-12-15T04:15:31.256Z"
+  ],
+  "outbox": [
+    {
+      "key": "halt|machine|T5|r9|2026-12-15T04:15:31.256Z",
+      "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
+      "at": "2026-12-15T04:15:31.256Z"
+    }
+  ],
   "finished": null,
   "sentBack": [
     {
