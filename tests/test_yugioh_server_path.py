@@ -10,6 +10,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
+import pydantic
+import pytest
+
 from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON, MAGIC_CYLINDER, RING_OF_DESTRUCTION
 from src.cards.yugioh.ygo_optimized import (
     BOTTOMLESS_TRAP_HOLE, BRAIN_CONTROL, GIANT_GERM, JUST_DESSERTS, LAVA_GOLEM, MYSTIC_TOMATO,
@@ -718,14 +721,24 @@ def test_giant_germ_destroyed_by_dark_hole_burns_nothing():
 
 
 def test_a_special_summon_request_is_not_part_of_this_game():
+    """The request model refuses the type, so the move route answers 422 before any game
+    (SRV-3). A request built in the server's own process skips that check; the session maps
+    the type to no game (MTG-9 took it out of ``_YGO_ACTION_TYPES``), so it is refused, nothing
+    moves and no line is written."""
+    with pytest.raises(pydantic.ValidationError):
+        PlayerActionRequest(player_id="p", action_type="YGO_SPECIAL_SUMMON")
+
     async def run():
         async with _persons_turn() as (session, human, _bot, _loop):
             card = _place(session.game, human, LUSTER_DRAGON, ZoneType.HAND)
-            answer, lines = await _send(session, human, action_type="YGO_SPECIAL_SUMMON", card_id=card.id)
-            return answer, lines, card.zone
+            before = len(session._game_log)
+            request = PlayerActionRequest.model_construct(
+                player_id=human, action_type="YGO_SPECIAL_SUMMON", card_id=card.id, targets=[])
+            answer = await session.handle_action(request)
+            return answer, [entry.text for entry in session._game_log[before:]], card.zone
 
     answer, lines, zone = _run(run())
-    assert answer == (False, "That move is not part of this game.")
+    assert answer[0] is False and answer[1]
     assert zone == ZoneType.HAND and lines == []
 
 
