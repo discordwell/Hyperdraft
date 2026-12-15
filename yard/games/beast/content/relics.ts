@@ -29,7 +29,9 @@ const health = (n: number): string => `${n} health`;
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // 3.1, 8.4: change which maker is best.
   indoor: { name: "Indoor Voice", says: "Cards of Loud 1 make no noise.", rarity: "uncommon" },
-  bullhorn: { name: "The Bullhorn", says: `Your first loud card each turn is Loud ${t.bullhorn} more.`, rarity: "uncommon" },
+  // T5 r9 (looker-rules finding 3; LN139, LN297): on the first loud card of any size it lifted the starter's own Surprise!
+  // every turn for no place; it now lifts the first big card, which a deck drafts.
+  bullhorn: { name: "The Bullhorn", says: `Your first card of Loud ${t.bigLoud} or more each turn is Loud ${t.bullhorn} more.`, rarity: "uncommon" },
   // 8.4: lift a limit of the cage, keeping a price (L21).
   earplugs: { name: "Earplugs", says: "Your noise never reaches what is in the cage.", rarity: "rare" },
   padlock: { name: "The Old Padlock", says: "The first door you shut each fight takes only the bars it needs.", rarity: "uncommon" },

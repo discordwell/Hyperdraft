@@ -179,14 +179,17 @@ export const cage: Mechanic = {
     turnStart: (es: EncSim, s: Json): void => turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn),
     turnEnd: (es: EncSim, s: Json, end): void => void endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es)),
   },
-  // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days needs a thing in the cage; Last One In a
-  // loose thing at half its nerve or more.
+  // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;
+  // Last One In a loose thing at half its nerve or more.
   canPlay: (es: EncSim, s: Json, _card: CardUid, face: CardFace): string | null => {
     const evs = cageOps(face.effect).map((o) => o.ev);
-    if (!evs.includes("lockOne") && !evs.includes("runNow")) return null;
+    if (!evs.includes("lockOne") && !evs.includes("runNow") && !evs.includes("barsByPush")) return null;
     const port = cagePort(es, null);
     const ctx = ruleCtx(es);
     if (evs.includes("lockOne") && pickLock(cageOf(s), port, ctx) === null) return REFUSED.lockEmpty();
+    // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
+    // S6), so it is refused as A Hundred Days is.
+    if (evs.includes("barsByPush") && cageOf(s).inCage.length === 0) return REFUSED.pushEmpty();
     if (evs.includes("runNow") && pickRunner(cageOf(s), port, ctx) === null) return REFUSED.runNone();
     return null;
   },

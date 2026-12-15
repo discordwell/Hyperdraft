@@ -88,8 +88,12 @@ const economy: Economy = {
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
-  // Ruth reads one card its page at a Rest room (story 6.4; 12.3).
-  studyUpgrades: 1,
+  // Ruth reads three cards their pages at a Rest room (story 6.4; 12.3). T5 r9 (looker-rules finding 5; LN319, LN77): at
+  // one, the strongest player read on 4 of 352 days off, for on Hard nothing heals between fights and a rest's three
+  // tenths beat one better face at every health; forced to read, it won 32.5 points fewer runs. At three it reads on
+  // 40 of 354, when its health can spare it, and wins +2.5 [+0.7, +4.3] points more runs than at one (at two, 24 and
+  // +1.0 [-0.2, +2.2]): a choice with two answers.
+  studyUpgrades: 3,
   hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
 };
 
@@ -174,6 +178,9 @@ const content: Content = {
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,
+  // The Beast's lines in a scene are his words, under his name, as the intro and the rooms draw them; no line of the
+  // plan's scenes is narration (T5 r9, looker-screen S3, looker-first-timer F6: "Ruth! You came back." read as hers).
+  narration: "marked",
 };
 
 /**
@@ -202,7 +209,7 @@ const words: Partial<Words> = {
   junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
   // T5 r7, looker-first-timer F8: "read" beside "rest" did not say it makes a card better, as the map's stop says.
-  dayOffAction: { rest: "rest", study: "read: make a card better", fence: "shop" },
+  dayOffAction: { rest: "rest", study: "read: make three cards better", fence: "shop" },
   // Said as what SKIP does on the Read page (the looker-screen, T7 r6, 2026-12-12: its tooltip said "Close the book").
   finishUpgrades: "leave without making a card better",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).
@@ -237,6 +244,9 @@ const words: Partial<Words> = {
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
   // (T5 r8, looker-rules 10, looker-screen S7, looker-first-timer F4; ask T5-used-up-pile, answered by Words.exhaust).
   exhaust: "Used up",
+  // Where the turn can end two ways (a short cage: hold the door, or let it burst), the forecast holds for the burst, and
+  // Incoming says so (T5 r9, looker-screen S1; ask T4-incoming-hold, the text's half answered by Words.plainEnd).
+  plainEnd: "if you let the cage burst",
 };
 
 /**

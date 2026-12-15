@@ -96,17 +96,17 @@ function walk(game: Game, atEnd: (s: GameState, ends: readonly string[], r: () =
 
 // ---- promise 1 -----------------------------------------------------------------------------------------------------
 
-/** A moth frightened far past its nerve (three Hello, Everybody!: Loud 4 each) stays on the board until the end of the turn; the shut door cages it; the check is clean. */
+/** A moth frightened far past its nerve (three Lights Out: Loud 5 each) stays on the board until the end of the turn; the shut door cages it; the check is clean. */
 function promise1(game: Game): void {
-  const s0 = edit(fightOf("moth", ["hello", "hello", "hello", "hello", "hello"], { game }), (_es, c) => void (c.bars = 30), game);
+  const s0 = edit(fightOf("moth", ["lights_out", "lights_out", "lights_out", "lights_out", "lights_out"], { game }), (_es, c) => void (c.bars = 30), game);
   const moth = thingAt(s0, 0, game);
   const standing = (x: GameState): boolean => x.screen.screen === "encounter" && read(x, game).enc.enemies.some((e) => e.uid === moth);
   let s = s0;
   for (let i = 0; i < 3; i++) {
-    s = play(s, inHand(s, "hello", game)[0]!, null, game).state;
+    s = play(s, inHand(s, "lights_out", game)[0]!, null, game).state;
     expect(standing(s)).toBe(true);
   }
-  expect(frightOf(s, moth, game)).toBe(12);
+  expect(frightOf(s, moth, game)).toBe(15);
   expect(cageIn(s, game).inCage).toEqual([moth]);
   const { state, events } = endTurn(s, "press", game);
   expect(won(state)).toBe(true);

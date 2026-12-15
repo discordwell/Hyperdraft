@@ -112,13 +112,14 @@ describe("T5 r7: the screen's defects the lookers found", () => {
 
   // S3: a trophy changed a number and no line named it.
   it("S3: each trophy that changes a number names itself where it changes it", () => {
-    expect(playKind(handOf(packFight(STARTER, { relics: ["bullhorn"] }), ["hello"]), "hello").lines).toContain(`The Bullhorn: this card is Loud ${4 + CAGE_TUNING.bullhorn}.`);
+    // T5 r9: The Bullhorn lifts the first big card (looker-rules finding 3): Jump Scare's 3.
+    expect(playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"] }), ["jump_scare"]), "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
     expect(playKind(handOf(packFight(STARTER, { relics: ["indoor"] }), ["surprise"]), "surprise").lines).toContain("Indoor Voice: a card of Loud 1 makes no noise.");
     const confetti = ed(handOf(packFight([...STARTER, "cool_down"], { relics: ["confetti"] }), ["cool_down"]), (_es, c) => void (c.hype = 7));
     expect(playKind(confetti, "cool_down").lines).toEqual(expect.arrayContaining(["You spend 3 Hype.", "Confetti Cannon keeps 4 Hype."]));
     expect(playKind(handOf(packFight([...STARTER, "last_to_leave", "unboxing"], { relics: ["pleaser"] }), ["last_to_leave"]), "last_to_leave").lines).toContain(`Crowd Pleaser: you gain ${CAGE_TUNING.pleaser} Hype, to ${CAGE_TUNING.pleaser}.`);
     expect(told(mothIn(20, [...STARTER, "unboxing"], ["ring_light"]), (k) => k === "endTurn:press").lines).toContain(`Ring Light: you gain ${CAGE_TUNING.ringLight} Hype, to ${CAGE_TUNING.ringLight}.`);
-    expect(playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["hello"]), "hello").lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
+    expect(playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["popper"] }), ["jump_scare"]), "jump_scare").lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
   });
 
   // S4: "You lose 4 health." then "You hold the door, and lose 4 health.": the price told twice, the loss first.
@@ -231,6 +232,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
 
   // F8: the Rest stop's actions were "rest" and "read", and nothing tied "read" to making a card better.
   it("F8: the Rest stop's second action says it makes a card better", () => {
-    expect(pack.words?.dayOffAction?.study).toMatch(/make a card better/);
+    // T5 r9 (looker-rules finding 5): Ruth reads three pages a Rest.
+    expect(pack.words?.dayOffAction?.study).toMatch(/make three cards better/);
   });
 });

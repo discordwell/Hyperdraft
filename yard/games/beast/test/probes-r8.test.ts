@@ -84,8 +84,11 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(pack.content.relics[trophyId("popper")]!.says).toBe("Your first card of Loud 3 or more each turn draws a card.");
     const surprise = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise"]), "surprise");
     expect(surprise.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
+    // T5 r9 (looker-rules finding 2): nor the kept Hello, Everybody!, now Loud 2; a big card a deck drafts draws.
     const hello = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["hello"]), "hello");
-    expect(hello.lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
+    expect(hello.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
+    const scare = playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["popper"] }), ["jump_scare"]), "jump_scare");
+    expect(scare.lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
   });
 
   // Looker-rules 10, looker-screen S7, looker-first-timer F4: the pile line said "Exhausted" beside "Used up." (LN356).

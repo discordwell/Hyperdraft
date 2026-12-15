@@ -154,7 +154,8 @@ function starterFaces(game: Game): CardFace[] {
  */
 export function undoBounds(game: Game): { readonly fright: number; readonly bars: number } {
   const faces = starterFaces(game);
-  const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);
+  // A Fright on every loose thing lands on the one too (T5 r9: Hello, Everybody! frightens every loose thing 2).
+  const onOne = faces.map((f) => cageOps(f.effect).reduce((n, o) => n + (o.ev === "scare" || o.ev === "scareLoose" || o.ev === "loud" ? Math.max(0, o.n) : 0), 0)).sort((a, b) => b - a);
   const hand = game.content.tuning.draw ?? 5;
   return {
     fright: onOne.slice(0, hand).reduce((a, b) => a + b, 0),

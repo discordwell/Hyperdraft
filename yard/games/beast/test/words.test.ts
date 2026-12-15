@@ -73,7 +73,8 @@ describe("a card's words, read from its operations", () => {
       surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
       duck: ["Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.", "Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet."],
-      hello: ["Loud 4.", "Loud 6."],
+      // T5 r9 (looker-rules finding 2): its Loud under the big line at its base face; its better face is big.
+      hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2. Loud 4."],
     };
     for (const [k, [base, up]] of Object.entries(want)) expect([k, textAt(k as KindKey, 0), textAt(k as KindKey, 1)]).toEqual([k, base, up]);
   });
@@ -97,7 +98,7 @@ describe("a card's words, read from its operations", () => {
   });
 
   it("an aimed card names its thing once: the first aimed word says a thing, the words after it say it", () => {
-    expect(textAt("selfie", 0)).toBe("Frighten a thing 4. It is Starstruck: its next attack is a quarter softer. Quiet.");
+    expect(textAt("selfie", 0)).toBe("Frighten a thing 4. It is Starstruck: its hits next turn are a quarter softer. Quiet.");
     expect(textAt("creepy_mask", 1)).toBe("Frighten a thing 6. It is Spooked: every Loud number lands on it twice. Loud 1.");
     expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
     expect(textAt("double_take", 0)).toBe("Pick a thing and double its Fright. Loud 1.");
@@ -121,18 +122,19 @@ describe("a card's words, read from its operations", () => {
 
   it("core's operations on a card are said in core's words, and another module's word in that module's", () => {
     expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile. Quiet.");
-    expect(textAt("take_cover", 1)).toBe("Gain 14 Block. Quiet.");
+    // T5 r9 (looker-rules finding 7): Take Cover 8, its better face 12.
+    expect(textAt("take_cover", 1)).toBe("Gain 12 Block. Quiet.");
     expect(textAt("last_to_leave", 0)).toBe("Dare: the next door shuts on 2 or more. Put up 10 bars. Used up. Quiet.");
     expect(textAt("double_dare", 0)).toBe("Dare: the next door shuts on 2 or more. Gain 4 Hype. Used up. Loud 2.");
   });
 
   it("Starstruck says how much softer by the game's deals-less factor", () => {
     const plain = { ...game, content: { ...game.content, tuning: scaffold.content.tuning } } as Game;
-    expect(textAt("selfie", 0, plain)).toBe("Frighten a thing 4. It is Starstruck: its next attack is a third softer. Quiet.");
+    expect(textAt("selfie", 0, plain)).toBe("Frighten a thing 4. It is Starstruck: its hits next turn are a third softer. Quiet.");
   });
 
   it("A Hundred Days says the owner's hundred from the tuning (LN7), and that the bars stay up (LN249)", () => {
-    expect(textAt("hundred_days", 0)).toBe(`Shut the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with ${CAGE_TUNING.hundred} days on its door. The bars stay up. Used up. Quiet.`);
+    expect(textAt("hundred_days", 0)).toBe(`Shut the thing in the cage that pushes hardest in a cell of its own for ${CAGE_TUNING.hundred} days, whatever the bars. The bars stay up. Used up. Quiet.`);
   });
 
   it("every word the cage's cards carry has words of its own; an unknown one is said as its name", () => {
@@ -230,7 +232,7 @@ describe("the narration's lines and the end-turn control's names", () => {
     expect(cageLine("shut", 3, ["Chair 1", "Chair 2", "Night Guard 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Night Guard 3.");
     expect(cageLine("burst", 2, ["Hall Moth 1", "Chair 2"])).toBe("The cage bursts, and Hall Moth 1 and Chair 2 get out.");
     expect(cageLine("cut", 2, ["Night Guard 2"])).toBe("Night Guard 2 cuts 2 bars off the cage.");
-    expect(cageLine("locked", 100, ["The Counting Man"])).toBe("The Counting Man is shut in a cell of its own, with 100 days on the door.");
+    expect(cageLine("locked", 100, ["The Counting Man"])).toBe("The Counting Man is shut in a cell of its own for one hundred days.");
   });
 
   it("the control says what the end of the turn does (LN17, LN24): off a fight, and on each forecast", () => {
@@ -304,7 +306,7 @@ function cageWith(o: Partial<CageState>): CageState {
   return {
     bars: 0, inCage: [], panic: {}, hype: 0, noise: 0, louder: false, megaphone: false,
     powers: { scaffold: false, echo: 0, wild: 0, amp: false },
-    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, popperCount: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
+    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, bigPlayed: 0, popperCount: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
     spent: { padlock: false, padded: false }, written: 1, arrived: {}, called: [],
     ...o,
   };
@@ -382,7 +384,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
-    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
+    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
     picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [] };
@@ -406,7 +408,7 @@ describe("the text game's lines for the view", () => {
       "Cage: empty, 6 bars up.",
       "  End of turn: the cage is empty, and its bars stay up.",
       "  Hype: 3.",
-      "  Big noise this turn: 0.",
+      "  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.",
       "  For the rest of the fight: a shut door takes only the bars it needs.",
       "  This turn: every Loud number counts twice.",
       "  Last One In would run Hall Moth 1 into the cage.",

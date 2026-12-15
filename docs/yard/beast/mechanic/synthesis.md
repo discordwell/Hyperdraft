@@ -120,8 +120,11 @@ deck, which round 4 turned down, come back by a card. So a plain card that draws
 **Read Me the Rules draws two, and then one card of his hand goes back on top of the draw pile**, where it is the
 first card of his next hand (core's `topdeck`; the reference's own free draws put a card back too). He still plays
 five, chosen from six, and holds one for the turn it is wanted. A card that draws one replaces itself and no more
-(Turn It Up, Encore). What makes a turn bigger is arranged: Head Count, Check the Locks, Previously On and the Party
-Popper each read a count.
+(Encore). What makes a turn bigger is arranged: Head Count, Check the Locks, Previously On, Turn It Up and the Party
+Popper each read a count. Turn It Up draws a card for every 4 Hype, so it draws none at a fight's start and more as the
+Show's Hype grows (T5 r8, LN250). The Party Popper reads the big cards a deck drafts: the starter holds none, for
+Hello, Everybody! frightens every loose thing 2 and is Loud 2 (T5 r9, looker-rules finding 2: at Loud 4 the kept card
+fed the Popper on half the turns, LN297).
 
 A deck that grows thins its five, as the reference's does. A small deck is stronger than a large one, which is how a
 deckbuilder plays (LN75). What lessens a larger deck's cost is cards that draw, and Nan taking a card off his hands
@@ -245,18 +248,24 @@ how many the cage takes.
 | Reads it | Never Seen Anything Like It; Head Count | Check the Locks |
 
 **The price ordinary cards pay** is Loud: it is on 26 of the 53 kinds and on 2 of the starter's 4. Each loud card
-lands twice on a Spooked thing and pushes on the cage after a run-in, which is the order every turn asks. The eight
-kinds of Loud 3 or more (Hello, Everybody!, Jump Scare, Lights Out, Hype Man, Encore, Slam the Door, You Won a House!,
-I Bet I Can) feed the Volume's readers, as Exhaust's bearers feed its readers in the reference.
+lands twice on a Spooked thing and pushes on the cage after a run-in, which is the order every turn asks. The seven
+kinds of Loud 3 or more (Jump Scare, Lights Out, Hype Man, Encore, Slam the Door, You Won a House!, I Bet I Can), and
+Hello, Everybody!'s better face, feed the Volume's readers, as Exhaust's bearers feed its readers in the reference. The
+starter's own Hello, Everybody! frightens every loose thing 2 and is Loud 2, under the line (T5 r9, LN297: a reader pays
+for no card a deck starts with; as Loud 2 alone it cost every opening 5 to 26 points of runs won, so its Fright on what
+is loose stays 4).
 
 **Trophies that change how it plays** (Q-depth-6): Indoor Voice (cards of Loud 1 are quiet: aimed makers beat spread
-ones), The Bullhorn (his first loud card each turn is Loud 3 more: spread beats aimed), Earplugs (noise does not reach
+ones), The Bullhorn (his first card of Loud 3 or more each turn is Loud 3 more: big beats small; T5 r9, looker-rules
+finding 3: on the first loud card of any size it made the starter's Surprise! Loud 4 every turn, a big card for the
+Popper, and with the Popper and no card taken a run won 164 of 200), Earplugs (noise does not reach
 the cage), The Old Padlock (the first door each fight takes only the bars it needs), Spare Key (holding the door costs
 1 health a bar), The Padded Cage (the first burst each fight leaves nothing Cornered), The Stick of Chalk (a door shut
 on two or more gives every loose thing 3 Fright with his next card; T5 r6: at the door, a door at the turn's end raised
 Fright by the turn), Party Popper (the first card of Loud 3 or more each turn draws a card; T5 r8: at the first loud
 card of any size it drew a card every turn from the starter's own Surprise!, and won 153 runs of 200 against The Old
-Padlock's 123; at the first big card, 126 to 123).
+Padlock's 123; at the first big card, 126 to 123; T5 r9: its lead in the bare starter, +9.0 points over the Padlock,
+was the kept Hello, Everybody!, which is now under the line).
 
 ### 3.2 The show: Hype
 
@@ -327,7 +336,7 @@ list under the table.
 | Surprise! ×4 | the host's jump at the camera | Frighten one thing 5 | 1 |
 | Put Up Bars ×3 (kept) | the build before the challenge | Bars 6 | quiet |
 | Duck ×2 (kept) | | Block 5. Calm the cage | quiet |
-| Hello, Everybody! (kept)† | the host's opening shout | nothing but the noise | 4 |
+| Hello, Everybody! (kept)† | the host's opening shout | Frighten every loose thing 2 (T5 r9) | 2 (better face 4) |
 
 **The pool** (49 kinds).
 
@@ -336,13 +345,13 @@ list under the table.
 | Plain | Found You! | hide and seek | Frighten one thing 9; it finds a hider | 2 |
 | Plain | Jump Scare | the jump scare | Frighten one thing 12 | 3 |
 | Plain | Steel Bars | the cheap against the dear | Bars 10 | quiet |
-| Plain | Take Cover | | Block 9 | quiet |
+| Plain | Take Cover | | Block 8 (T5 r9: 9 led Jump Scare by 8.5 points in the bare starter) | quiet |
 | Plain | Read Me the Rules† | the rules, read to camera | Draw 2. Then put a card from his hand on top of the draw pile | quiet |
 | Plain | Previously On* | the recap | Draw 1, and 1 more for each card a card has drawn him this turn (L26) | quiet |
 | Plain | Lights Out | hide and seek at scale | nothing but the noise | 5 |
-| Plain | Lean on It | his back against the door | Block 5, bars 4 | quiet |
+| Plain | Lean on It | his back against the door | Block 4, bars 4 (T5 r9: Block 5 led Jump Scare by 7.5 points) | quiet |
 | Plain | Hold Still | last to move | Calm the cage. Bars 4 | quiet |
-| Plain | Selfie | the fan photo | Frighten one thing 4; it is Starstruck (its next attack a quarter softer) | quiet |
+| Plain | Selfie | the fan photo | Frighten one thing 4; it is Starstruck (its hits next turn a quarter softer; T5 r9) | quiet |
 | The scare | Bump in the Night | the overnight challenge | Frighten every loose thing 3 | quiet |
 | The scare | Double Take* | the second look | Double one thing's Fright | 1 |
 | The scare | Creepy Mask | the costume reveal | Frighten one thing 4; it is Spooked (every Loud number lands on it twice) | 1 |
@@ -437,7 +446,10 @@ that may still move on evidence are its rarity and whether it is used up.
 - **A day** is a record and no count in a fight. A cell on the block carries a chalk mark for each row of the plan he
   has climbed since he shut it (the story's day is the plan's row, story 6.1). A cell shut by A Hundred Days starts at
   a hundred. Days are drawn on the block between fights and on the run line ("cells 9"), and they pay nothing (L76).
-  Nothing on the fight's screen is called a day, so the word means one thing (story 12).
+  Nothing on the fight's screen is called a day, so the word means one thing (story 12). As built (T5 r9, looker-first-timer
+  F2), the card says it shuts the thing in "for 100 days" and its line says so as it shuts ("... is shut in a cell of its
+  own for one hundred days."): the days are how long it is shut in, told as the owner told it, and no count; the block
+  and the run line do not draw them yet (ask T5-block-job, A4).
 - **L75.** Nothing counts down and no rule fires on an announced turn or count. The variant round 3 built beside the
   lock is not needed: there is no lock.
 
@@ -482,7 +494,7 @@ The simulation does not play dares (16.8).
 | System | What grows | Where it is made | How it multiplies the others |
 |---|---|---|---|
 | **The deck** | a route's makers, readers and multipliers | rewards after fights; Nan's stock | carries the cards every other system lifts |
-| **Ruth's pages** | a card's better face (the chassis's tier) | a Rest room's study (story 6.4) | a raised maker feeds every reader after it: Turn It Up at Hype 4 is a third more of what The Unboxing and Crowd Barrier add all fight |
+| **Ruth's pages** | three cards' better faces (the chassis's tier; T5 r9: at one, the strongest player read on 4 days off of 352, and at three on 40 of 354, +2.5 points of runs won) | a Rest room's study (story 6.4) | a raised maker feeds every reader after it: Turn It Up at Hype 4 is a third more of what The Unboxing and Crowd Barrier add all fight |
 | **Trophies** | relics | Hard rooms, Stores, boss rooms, Nan's three | change which maker is best, or lift a limit of the cage (8.4) |
 | **The block** | cells, each with its head count | each won fight (`run.close`) | pays prize money by the square of each cell's head count, which Nan turns into cards, trophies and take-outs |
 
@@ -572,16 +584,16 @@ Bars, Found You!, two Jump Scares).
 
 - **Readers.** Air Horn and Wall of Sound (in the route's deck): each reads the big noise this turn. Make Some
   Noise! doubles every Loud number of 3 or more for the fight.
-- **Makers.** The big loud cards: Encore and Jump Scare (in the route's deck), Lights Out, Hello, Everybody!, Hype
-  Man, I Bet I Can; and Louder!.
+- **Makers.** The big loud cards: Encore and Jump Scare (in the route's deck), Lights Out, Hype Man, I Bet I Can,
+  Hello, Everybody!'s better face; and Louder!.
 - **What the player arranges.** One hand with two or three big loud cards, Air Horn after them, and Wall of Sound
   last and quiet: the noise that sent the room in becomes the bars that hold it.
 - **What it gives that plain cards do not.** The whole room in one cell, and the gate. Over Act 2 its deck clears 16
   (14) acts of 40 where the best plain decks clear 10 (8) and 3 (11). At Act 3's sizes it beats the boss 21 (16)
   times in 40 where no plain deck beats him more than 3 (4) times, and clears 7 (7) acts where no plain deck clears
   more than 1 (2).
-- **How it breaks the game a little.** Make Some Noise!, then Lights Out and Hello, Everybody!: big noise 18. Air
-  Horn puts 75 on everything loose, and Wall of Sound is 60 bars.
+- **How it breaks the game a little.** Make Some Noise!, then Lights Out and Encore: big noise 16. Air Horn puts 67
+  on everything loose, and Wall of Sound is 54 bars.
 - **Its own cost (P1).** The noise is panic on everything already in the cage, so the order must be exact, and a hand
   with the noise and no Wall of Sound is a burst or a dear door. Its careless player wins 59.4% of Act 3's fights and
   1 boss of 20 where its search wins 95.0% and 12: it punishes a wrong order more than any deck.
@@ -591,7 +603,9 @@ Bars, Found You!, two Jump Scares).
 - **The count it reads** (LN141; round 4's referee, finding T4). In round 4 Air Horn and Wall of Sound read every
   Loud played in the turn, the starter's four Surprise! among it, so the noise that had frightened the room was paid
   a second time by cards any deck holds. They now read only the noise of cards of Loud 3 or more, of which the
-  starter holds one. Read both ways on round 5's cards: with round 4's count the deck clears 14 (9) acts of 40 and
+  starter holds none since T5 r9 (Hello, Everybody! is Loud 2 beside a Fright of 2 on what is loose: the kept card fed
+  every reader, LN297). Read both ways
+  on round 5's cards, with Hello at 4: with round 4's count the deck clears 14 (9) acts of 40 and
   beats 16 (13) bosses; with the big noise 16 (14) and 20 (15). The narrower count costs the route nothing and asks
   for its makers.
 - **Where it is thin.** On confirm seeds its 14 acts stand three over the best plain deck's 11, inside what 40 seeds
@@ -645,7 +659,9 @@ down half the bars and frightens every loose thing that much, as Behind the Bars
 - **Variety** (L28): *Mixed Bag*: a cell of two classes or more pays double at home. Trophies push one count; this,
   Mixed Company and Never Seen Anything Like It pay for mixing.
 - **Nan's three things** (story 6.4; the run's first choice, LN125): The Biscuit Tin, Party Popper and The Old Padlock:
-  the Show, the Volume and the cage.
+  the Show, the Volume and the cage. T5 r9: forced on the strongest player's natural runs they win 115, 116 and 121 of
+  200, no pair apart past the noise. The cage prices the Padlock with the holds and bursts its spared bars save (3.4 a
+  fight, the Popper 3.1), so the player opens with it, where on the bars alone (1.5) it took the Popper in every run.
 - **The Biscuit Tin with Megaphone** (round 4's referee, finding T9; LN139). With Megaphone a power, the Tin lifted
   each of the starter's four Surprise! from 5 to 8 for a whole fight for one card that then left the deck. With
   Megaphone lasting a turn, the lift is the aimed cards of the hand it is drawn in, and it holds a place every time
@@ -939,7 +955,7 @@ over the floor's plan.
 | `hard` | Hard fight | `fight`, tier `elite`, its own pool (the act's three hard pieces); walked past, it sets its `passed` flag | 16, held to three by `counts` | the story's rows 7 to 9; never two in a row |
 | `unknown` | Unknown | `fight`, tier `normal`, its own pool (the act's Unknown rooms); `hidden: true`, `dealt: "entered"` | 5 | the story's rows 2 to 9 |
 | `stores` | Stores | `prize`, a choice of two trophies, one taken or both left (`relics: 2`; T5 r8: one at no cost was no choice, LN319) | 2 | the story's rows 4, 5 and 7 to 9; never two in a row |
-| `rest` | Rest | `either` of `rest` and `study`: he sleeps, or Ruth reads a card its page (LN125) | 3 | the story's rows 4, 5 and 7 to 9, and the whole Rest row; never two in a row |
+| `rest` | Rest | `either` of `rest` and `study`: he sleeps, or Ruth reads three cards their pages (LN125; T5 r9) | 3 | the story's rows 4, 5 and 7 to 9, and the whole Rest row; never two in a row |
 | `shop` | Shop | `fence`: Nan's hatch | 3 | the story's rows 4, 5 and 7 to 9; never two in a row |
 | `open` | Fight | its own pool, the act's cold opens | spine | the story's row 1 |
 | `middle` | Fight | its own pool of one, the midpoint; `named: true` | spine | the story's row 6 |
@@ -1829,7 +1845,7 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 14 | Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why. | A run played to a shop: no last copy of the three is on the take-out list, and the page's line is there. A deck of the kept cards alone frightens and cages a room of moths |
 | 15 | A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it. | Lights Out: still hidden. Surprise! on it: shown, and it stays shown |
 | 16 | Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up. | Ten turns with no Hype card: Hype as it was. Megaphone played at Hype 5: Surprise! frightens its target 5 more this turn and Put Up Bars frightens nothing; next turn Surprise! frightens 5, and Megaphone is in the discard pile |
-| 17 | A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud (T5 r7). | Rattle the Bars on 20 bars: every loose thing takes 10, bars 10. Behind the Bars on 20: Block 10, bars 10. The Big Reveal and Cool Down at Hype 6: Hype 0. The Unboxing at Hype 0 frightens 6 and Crowd Barrier puts up 6 bars. Air Horn after four Surprise! reads no big noise: its own act is 3 on every loose thing; after Hello, Everybody! its act is 19. Every route reader at no count: The Unboxing, Crowd Barrier, Air Horn and Wall of Sound do their floor of 6; The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing but their Loud |
+| 17 | A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud (T5 r7). | Rattle the Bars on 20 bars: every loose thing takes 10, bars 10. Behind the Bars on 20: Block 10, bars 10. The Big Reveal and Cool Down at Hype 6: Hype 0. The Unboxing at Hype 0 frightens 6 and Crowd Barrier puts up 6 bars. Air Horn after four Surprise! and Hello, Everybody! reads no big noise: its own act is 3 on every loose thing; after Lights Out its act is 23 (T5 r9: the kept card is under the big line). Every route reader at no count: The Unboxing, Crowd Barrier, Air Horn and Wall of Sound do their floor of 6; The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing but their Loud |
 | 18 | A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another. | A Keter and a moth in the cage with no bars: the Keter is caged, the cell reads a hundred days, and the moth is still in the cage. With bars up, the bars stand as they were. With the cage empty: `cannotPlay`. Last One In with a moth at half its nerve and the boss under half: the moth runs in, and the card names no thing. `cage.check` on the pack |
 | 19 | A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health. | Nine fights: a dare met by a shut; one met by a held door; one lost to a burst; one met as the room clears at the turn's end; one missed as it clears, whose forfeit is the first thing the next fight does; one met by Slam the Door on three in the middle of the turn, where the end of turn's door then shuts on one; one taken after Slam the Door in the same turn, which that door does not judge; one lost to A Hundred Days' cell of one; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged as the fight closes, before the case pays. Slam the Door on an empty cage judges nothing. A dare open over three turns with an empty cage is still open |
 | 20 | Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up. | Three dares in one turn: their forfeits rise by the step, and all three are open. A deck with one Last to Leave, played ten turns behind a held room: one bet taken |

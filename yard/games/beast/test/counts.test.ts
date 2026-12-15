@@ -200,15 +200,15 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const burst = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     expect(on(endTurn(burst, "press").state, "cornered", 0)).toBe(1);
     // The big noise: a card of Loud 3 or more raises it while a card in his hand reads it; the next turn's start lowers it.
-    const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["hello", "air_horn"]);
-    const after = play(noisy, inHand(noisy, "hello")[0]!).state;
+    const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn", "lights_out"]), ["lights_out", "air_horn"]);
+    const after = play(noisy, inHand(noisy, "lights_out")[0]!).state;
     expect(count(after, "noise")).toBeGreaterThan(0);
     expect(count(endTurn(after, "press").state, "noise")).toBe(0);
     // In a deck with no card that reads it, the screen shows no big noise; nor with the reader in the draw pile (T5 r6).
-    const quiet = handOf(fightOf("moths", STARTER_DECK), ["hello"]);
-    expect(count(play(quiet, inHand(quiet, "hello")[0]!).state, "noise")).toBe(0);
-    const drawn = handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["hello"]);
-    const helloed = play(drawn, inHand(drawn, "hello")[0]!).state;
+    const quiet = handOf(fightOf("moths", [...STARTER_DECK, "lights_out"]), ["lights_out"]);
+    expect(count(play(quiet, inHand(quiet, "lights_out")[0]!).state, "noise")).toBe(0);
+    const drawn = handOf(fightOf("moths", [...STARTER_DECK, "air_horn", "lights_out"]), ["lights_out"]);
+    const helloed = play(drawn, inHand(drawn, "lights_out")[0]!).state;
     expect(cageIn(helloed).noise).toBeGreaterThan(0);
     expect(count(helloed, "noise")).toBe(0);
   });
@@ -228,7 +228,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -238,11 +238,12 @@ describe("the cage's counts: one for each count a fight shows", () => {
     }
     step1("push", "card", panicky, playOf(panicky, "duck"));
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
-    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["hello", "air_horn"]);
-    for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "hello"), 1);
-    step1("push", "card", inside, playOf(inside, "hello"));
-    step1("noise", "card", inside, playOf(inside, "hello"));
-    const loud = playOf(inside, "hello");
+    // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
+    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
+    for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "lights_out"), 1);
+    step1("push", "card", inside, playOf(inside, "lights_out"));
+    step1("noise", "card", inside, playOf(inside, "lights_out"));
+    const loud = playOf(inside, "lights_out");
     step1("noise", "turn", loud, endTurn(loud, "press").state);
     const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
     step1("bars", "card", bars, playOf(bars, "put_up_bars"));

@@ -117,8 +117,9 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "spook":
       return `${a ? "make a thing Spooked" : "it is Spooked"}: every Loud number lands on it twice`;
     case "star":
-      // T5 r7, looker-first-timer F12: it softens every hit of the thing's next attack, not its first hit alone.
-      return `${a ? "make a thing Starstruck" : "it is Starstruck"}: its next attack is ${said.softer === null ? "softer" : `${said.softer} softer`}`;
+      // T5 r7, looker-first-timer F12: it softens every hit of the thing's next attack, not its first hit alone. T5 r9,
+      // looker-screen S4: it lasts the thing's next turn, whatever it does then, so a move lost to a prize spends it.
+      return `${a ? "make a thing Starstruck" : "it is Starstruck"}: its hits next turn are ${said.softer === null ? "softer" : `${said.softer} softer`}`;
     case "prize":
       return `give ${who} a prize: it loses its next move`;
     case "scareByHype":
@@ -191,7 +192,9 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "shutNow":
       return "if the bars hold, shut the door now: a new cage stands";
     case "lockOne":
-      return `shut the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with ${said.hundred} days on its door. The bars stay up`;
+      // T5 r9, looker-first-timer F2 (LN171): "with 100 days on its door" read as a count no screen showed; the days are
+      // how long it is shut in, said as the owner said it (LN7), and its line says them as it shuts.
+      return `shut the thing in the cage that pushes hardest in a cell of its own for ${said.hundred} days, whatever the bars. The bars stay up`;
     default:
       return ev;
   }
@@ -334,7 +337,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "burst":
       return n === 0 ? "The cage bursts." : `The cage bursts, and ${who ?? numberWord(n)} ${n === 1 && one ? "gets" : "get"} out.`;
     case "locked":
-      return `${it} ${verb("is", "are")} shut in a cell of ${verb("its", "their")} own${n > 1 ? `, with ${n} days on the door` : ""}.`;
+      return `${it} ${verb("is", "are")} shut in a cell of ${verb("its", "their")} own${n > 1 ? ` for ${numberWord(n)} days` : ""}.`;
     case "calmed":
       return who === null ? "The cage calms: everything in it falls back to its nerve." : `${who} ${verb("calms", "calm")} back down to ${verb("its", "their")} nerve.`;
     case "cut":
@@ -393,6 +396,15 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return `Confetti Cannon keeps ${n} Hype.`;
     case "popper":
       return `Party Popper: ${popperRule({ popperLoud: n, popperNth: CAGE_TUNING.popperNth }).replace("each turn", "this turn")}.`;
+    // T5 r9, looker-screen S5: four more effects name themselves where they change a number.
+    case "earplugs":
+      return "Earplugs: the noise does not reach the cage.";
+    case "wildHype":
+      return `The Crowd Goes Wild: you gain ${n} Hype.`;
+    case "megaphoneHit":
+      return `Megaphone: ${who ?? "it"} ${verb("takes", "take")} your ${n} Hype as Fright.`;
+    case "spareKey":
+      return `Spare Key: holding the door costs ${n} health a bar.`;
     default:
       return null;
   }
@@ -406,6 +418,8 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   fewBars: "Too few bars are up to draw a card.",
   noBars: "No bars are up: there are none to take down or double.",
   noHype: "You have no Hype to read.",
+  // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): Turn It Up below its Hype said there was none.
+  fewHype: "Too little Hype to draw a card.",
   noCard: "There is no card left to draw.",
   noStatus: "It is not Cornered, Spooked or Starstruck and holds no prize, so it takes no Fright for one.",
   noFright: "It has no Fright to double.",
@@ -461,7 +475,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
 }
 
 /** The events that tell a gain of Hype. */
-const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype"]);
+const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype"]);
 
 // ---- the end-turn control ------------------------------------------------------------------------------------------
 
@@ -536,6 +550,7 @@ export const REFUSED = {
     `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
   // A card's refusal is said after "cannot play:", lower case as core's are (T5 r7, looker-screen S11).
   lockEmpty: (): string => "the cage is empty: there is nothing to shut in a cell of its own",
+  pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is at half its nerve or more",
   /**
    * A bare "End turn" typed where the control offers two ends, a burst and a hold (T5 r7, looker-screen S1: it played the
@@ -595,6 +610,10 @@ export type CageView = {
    * rule for Last One In, read from the hand. T5 r7: shown with a reader in hand, 31 and 15.
    */
   readonly noise: number | null;
+  /** The Loud a card has to be to add to the big noise (T5 r9, looker-first-timer F3: the line never said what makes it). */
+  readonly bigLoud: number;
+  /** Holding the door's price a bar under Spare Key, null without it (T5 r9, looker-screen S5). */
+  readonly spareKey: number | null;
   /** The powers down for the fight, and this turn's, each in a card's words. */
   readonly fight: readonly string[];
   readonly turn: readonly string[];
@@ -685,6 +704,8 @@ export function cageView(things: readonly ThingView[], names: ReadonlyMap<number
     door: doorForecast(s, port, ctx),
     hype: hypeShown(deck) ? s.hype : null,
     noise: noiseUsable(s, things, port, ctx, hand) ? s.noise : null,
+    bigLoud: ctx.t.bigLoud,
+    spareKey: ctx.r.spare_key ? ctx.t.spareKey : null,
     fight,
     turn,
     padlock: ctx.r.padlock && !s.spent.padlock,
@@ -737,7 +758,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   ];
   const takes = (n: number): string => (n === 0 ? "" : n === v.bars ? `, and the cell takes every bar` : `, and the cell takes ${n} ${barsNoun(n)}`);
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
-  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock ? " (The Old Padlock leaves the bars it does not need)" : ""}.`);
+  // The Old Padlock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
+  // Padlock leaves the bars it does not need)" where the push met the bars).
+  else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < v.bars ? " (The Old Padlock leaves the bars it does not need)" : ""}.`);
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
@@ -745,10 +768,13 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const gone = v.bars === 0 ? "" : `, and every bar goes`;
     const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at half ${one ? "its" : "their"} nerve, ${v.padded ? "uncornered by The Padded Cage" : "Cornered"}${gone}`;
     const off = v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
-    lines.push(`  End of turn: ${v.door.hold === null ? burst : `hold the door (take ${v.door.hold}), or ${burst}`}${off}.`);
+    // Spare Key named where it sets the price (T5 r9, looker-screen S5).
+    const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;
+    lines.push(`  End of turn: ${v.door.hold === null ? burst : `hold the door (take ${v.door.hold}${key}), or ${burst}`}${off}.`);
   }
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
-  if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}.`);
+  // What makes it, said beside it (T5 r9, looker-first-timer F3; LN172).
+  if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);
   if (v.fight.length > 0) lines.push(`  For the rest of the fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);

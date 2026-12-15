@@ -234,8 +234,11 @@ export type CageState = {
   found: number[];
   /** Cards a card has drawn him this turn (Previously On). */
   drawn: number;
-  /** Loud cards played this turn: The Bullhorn reads the first. */
-  loudPlayed: number;
+  /**
+   * Cards of the big noise's size played this turn, by their printed Loud: The Bullhorn reads the first (T5 r9,
+   * looker-rules finding 3: it read the first loud card of any size, so the starter's own Surprise! was Loud 4 every turn).
+   */
+  bigPlayed: number;
   /** Cards played this turn whose Loud landed at Party Popper's size or more (`popperLoud`): it draws at the `popperNth`. */
   popperCount: number;
   /**
@@ -334,12 +337,14 @@ export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
   | "taken" | "broken" | "paid" | "paidMixed" | "idle"
-  | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper";
+  | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
+  | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey";
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "broken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
+  "earplugs", "wildHype", "megaphoneHit", "spareKey",
 ];
 
 /**
@@ -347,7 +352,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
  * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
-export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "fewBars", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort"] as const;
+export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "fewBars", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype"] as const;
 export type IdleWhy = (typeof IDLE_WHY)[number];
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */

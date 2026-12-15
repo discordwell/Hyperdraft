@@ -31,7 +31,7 @@ export function emptyCage(written: number, hype: number): CageState {
     cornered: {},
     found: [],
     drawn: 0,
-    loudPlayed: 0,
+    bigPlayed: 0,
     popperCount: 0,
     chalk: { ready: 0, pending: 0 },
     marks: [],
@@ -166,16 +166,16 @@ function runIn(s: CageState, port: CagePort): void {
 
 /**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2): none for a card of Loud 1 under Indoor Voice; The Bullhorn's more
- * on the first loud card of the turn; twice for a card of the big noise's size under Make Some Noise!; twice under
+ * on the first card of the turn that is big as printed; twice for a card of the big noise's size under Make Some Noise!; twice under
  * Louder!, its own card's Loud among them (the words: "the rest of this turn"; `sim.py` left Louder!'s own out). It
  * lands on everything not shut in, twice on a Spooked thing wherever it stands (the card's words: "every Loud number
  * lands on it twice"; `sim.py` doubled it on a loose thing only), and not in the cage under Earplugs. A card whose Loud
  * is the big noise's size adds what landed to the big noise. Party Popper draws at the first card each turn whose Loud lands at
  * its size (`popperLoud`, the big noise's 3; T5 r8: at the first loud card of any size it drew every turn).
  *
- * A card's Loud is the Loud it has as it lands: The Bullhorn's card is "Loud 3 more", so a Found You! (Loud 2) under it
- * is a card of Loud 5, big under Make Some Noise! and counted in the big noise (T5 r5 triage F3: the big noise read the
- * printed Loud, so Found You! at Loud 5 added nothing while Encore at 6 added 6).
+ * A card's Loud is the Loud it has as it lands: The Bullhorn's card is "Loud 3 more", so an Encore (Loud 3) under it
+ * is a card of Loud 6, counted in the big noise at 6 and twice under Make Some Noise! (T5 r5 triage F3: the big noise
+ * read the printed Loud). The Bullhorn itself reads the printed Loud, so it lifts only a card a deck drafts as big.
  */
 function noise(s: CageState, port: CagePort, n: number, ctx: RuleCtx): void {
   if (n <= 0) return;
@@ -183,20 +183,25 @@ function noise(s: CageState, port: CagePort, n: number, ctx: RuleCtx): void {
     port.emit("indoor", 0);
     return;
   }
-  const first = s.loudPlayed === 0;
-  const loud = first && ctx.r.bullhorn ? n + ctx.t.bullhorn : n;
+  // The Bullhorn lifts the first card each turn that is big as printed (T5 r9, looker-rules finding 3; LN139, LN297): on
+  // the first loud card of any size it made the starter's Surprise! Loud 4 every turn, a big card for Party Popper and
+  // the big noise, and won 82% of runs with Popper and no card taken.
+  const lift = ctx.r.bullhorn && s.bigPlayed === 0 && n >= ctx.t.bigLoud;
+  if (n >= ctx.t.bigLoud) s.bigPlayed += 1;
+  const loud = lift ? n + ctx.t.bullhorn : n;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (loud !== n) port.emit("bullhorn", loud);
   const big = loud >= ctx.t.bigLoud;
   let landed = loud;
   if (big && s.powers.amp) landed *= 2;
   if (s.louder) landed *= 2;
+  // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
+  if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
   for (const th of port.things()) {
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     frighten(s, port, th.uid, s.spooked.includes(th.uid) ? landed * 2 : landed);
   }
   if (big) s.noise += landed;
-  s.loudPlayed += 1;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     s.popperCount += 1;
     if (s.popperCount === ctx.t.popperNth) {
@@ -251,7 +256,8 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last
   // thing closes the fight inside `cage` (G3, LN248).
   const one = views[0];
-  if (how.hundred && one !== undefined) port.emit("locked", 1, one.uid);
+  // Its line says the days it is shut in for (T5 r9, looker-first-timer F2: it said 1, so the days showed nowhere).
+  if (how.hundred && one !== undefined) port.emit("locked", ctx.t.hundred, one.uid);
   else port.emit("shut", views.length);
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
@@ -260,7 +266,11 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
     s.hype += ctx.t.ringLight;
     port.emit("ringHype", ctx.t.ringLight);
   }
-  if (s.powers.wild > 0) addHype(s, port, s.powers.wild * views.length);
+  // The Crowd Goes Wild names itself where it pays (T5 r9, looker-screen S5: a bare "You gain 1 Hype.").
+  if (s.powers.wild > 0 && views.length > 0) {
+    s.hype += s.powers.wild * views.length;
+    port.emit("wildHype", s.powers.wild * views.length);
+  }
   // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is done.
   if (ctx.r.chalk && views.length >= 2) {
     if (how.mid) s.chalk.pending += ctx.t.chalk;
@@ -366,6 +376,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.found.push(aim.uid);
         port.emit("found", 0, aim.uid);
       }
+      // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5).
+      if (s.megaphone && s.hype > 0) port.emit("megaphoneHit", s.hype, aim.uid);
       if (s.megaphone) frighten(s, port, aim.uid, s.hype);
       if (ctx.t.hypeRule === "aimed") frighten(s, port, aim.uid, s.hype);
       return;
@@ -509,7 +521,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "drawByHype":
       // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
-      if (n > 0 && s.hype < n) idle(port, "noHype");
+      // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
+      if (n > 0 && s.hype < n) idle(port, s.hype === 0 ? "noHype" : "fewHype");
       if (n > 0) draw(s, port, Math.floor(s.hype / n));
       return;
     case "drawByBars":
@@ -608,6 +621,8 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was
     // told twice, the loss before the hold).
     const paid = holdPrice(s, port, ctx);
+    // Spare Key names itself where it sets the price (T5 r9, looker-screen S5).
+    if (ctx.r.spare_key) port.emit("spareKey", ctx.t.spareKey);
     port.emit("held", paid);
     port.hurt(paid);
     return { mark: door(s, port, who, { held: true, mid: false, hundred: false }, ctx), shut: who, out: [], paid };
@@ -629,7 +644,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = false;
   s.megaphone = false;
   s.drawn = 0;
-  s.loudPlayed = 0;
+  s.bigPlayed = 0;
   s.popperCount = 0;
   s.marks = [];
   s.prized = [];

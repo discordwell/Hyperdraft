@@ -655,7 +655,9 @@ describe("the dare's view, its words and its run line", () => {
 
   it("a forfeit booked is told until it lands, and the Stunt Mat is told only while a dare is open or a forfeit due", () => {
     const words = wordsOf(fixture);
-    expect(dareNarrate({ open: [], due: [7], mat: false } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn."]);
+    expect(dareNarrate({ open: [], due: [7], mat: null } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn."]);
+    // T5 r9, looker-first-timer F5: spent, the Stunt Mat says so while a forfeit can land.
+    expect(dareNarrate({ open: [], due: [7], mat: false } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn.", "The Stunt Mat is spent: it took this fight's first forfeit."]);
     expect(dareNarrate({ open: [], due: [], mat: true } satisfies DareView as unknown as Json, words)).toEqual([]);
   });
 
@@ -667,7 +669,7 @@ describe("the dare's view, its words and its run line", () => {
       "Dare lost: a forfeit of 7 health lands at the start of next turn.",
       "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
       "The forfeit lands.",
-      "The Stunt Mat takes the forfeit of 7 health.",
+      "The Stunt Mat takes the forfeit of 7 health, and is spent for this fight.",
     ]);
     expect(dareTell({ by: CAGE, ev: "shut", n: 2 })).toBeNull();
     const twice = turn(herd(withHand(fight("last", { relics: [DOUBLE] }), [LAST_TO_LEAVE]), 2), [LAST_TO_LEAVE], "press");

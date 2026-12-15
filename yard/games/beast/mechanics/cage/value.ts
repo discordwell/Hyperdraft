@@ -223,14 +223,17 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
   const f = A_FIGHT;
   const hype = (n: number): number => n * f.perHype * FOE_HP * f.drawn * f.reader;
   const worth: Readonly<Record<Exclude<TrophyKey, "stunt_mat" | "double">, number>> = {
-    // Louder by `bullhorn` once a turn on everything not shut in: a loose thing's Fright, the cage's panic against it.
-    bullhorn: t.bullhorn * FOE_HP * f.turns * Math.max(0, f.loose - 1) + t.bullhorn * FOE_HP * f.turns * 0.5,
+    // Louder by `bullhorn` on everything not shut in, on each turn a hand holds a big card (T5 r9: it lifts the first
+    // big card, which the starter holds none of): a loose thing's Fright, the cage's panic against it.
+    bullhorn: bigTurns(game, t.bigLoud, 1) * (t.bullhorn * FOE_HP * f.turns * Math.max(0, f.loose - 1) + t.bullhorn * FOE_HP * f.turns * 0.5),
     // A Loud 1 card is silent: the starter's four Surprise! no longer panic the cage, nor frighten what is loose.
     indoor: f.loudInCage * BAR * f.turns * 0.5,
     // Noise never reaches the cage: the panic of the loud cards after a run-in, at a bar's price.
     earplugs: f.loudInCage * f.card * BAR * f.turns * 0.25,
-    // The first door keeps the bars past its push, standing for what is loose.
-    padlock: f.card * BAR * LATER,
+    // The first door keeps the bars past its push, standing for what is loose, and those bars spare a later door's hold
+    // and a burst (T5 r9, LN323: priced on the bars alone at 1.5, under the Popper's 3.1, the strongest player took the
+    // Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121, and a deck with no big card 77 to 88).
+    padlock: f.card * BAR * LATER + LATER * (f.holds * Math.min(f.short, f.card) * t.doorPrice + f.hit * (t.cornerBps / BPS_FULL) * f.bursts),
     // A held door at the key's price a bar short in place of the door's.
     spare_key: (t.doorPrice - t.spareKey) * f.short * f.holds,
     // The first burst corners nothing: Cornered's half again on the hit it lets out.
@@ -268,17 +271,22 @@ function handHolds(size: number, k: number, hand: number, least: number): number
 }
 
 /**
- * The share of turns Party Popper draws (T5 r8): a hand holding its `popperNth` card of Loud `popperLoud` or more, in the
- * starter, and in the share of decks that build for the big noise (`A_FIGHT.reader`), with two more such cards.
+ * The share of turns a hand holds `least` cards of Loud `loud` or more: in the starter, and in the share of decks that
+ * build for the big noise (`A_FIGHT.reader`), with two more such cards (T5 r8; T5 r9: the starter holds none).
  */
+function bigTurns(game: Game, loud: number, least: number): number {
+  const starter = game.content.starterDeck.map((id) => game.content.cards[id]).filter((d) => d !== undefined && d.type !== "junk");
+  const k = starter.filter((d) => (cageOps(d!.base.effect).find((o) => o.ev === "loud")?.n ?? 0) >= loud).length;
+  const hand = game.content.tuning.draw;
+  const plain = handHolds(starter.length, k, hand, least);
+  const built = handHolds(starter.length + 2, k + 2, hand, least);
+  return (1 - A_FIGHT.reader) * plain + A_FIGHT.reader * built;
+}
+
+/** The share of turns Party Popper draws (T5 r8): a hand holding its `popperNth` card of Loud `popperLoud` or more. */
 function popperTurns(game: Game): number {
   const t = cageTuning(game);
-  const starter = game.content.starterDeck.map((id) => game.content.cards[id]).filter((d) => d !== undefined && d.type !== "junk");
-  const k = starter.filter((d) => (cageOps(d!.base.effect).find((o) => o.ev === "loud")?.n ?? 0) >= t.popperLoud).length;
-  const hand = game.content.tuning.draw;
-  const plain = handHolds(starter.length, k, hand, t.popperNth);
-  const built = handHolds(starter.length + 2, k + 2, hand, t.popperNth);
-  return (1 - A_FIGHT.reader) * plain + A_FIGHT.reader * built;
+  return bigTurns(game, t.popperLoud, t.popperNth);
 }
 
 // ---- what one play of a card is worth (core `Mechanic.cardWorth`) ----------------------------------------------------

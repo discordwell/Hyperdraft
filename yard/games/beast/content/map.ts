@@ -98,7 +98,7 @@ export const PLAN: MapRules = {
     // A store room: a choice of two trophies, one taken or both left, and no fight. T5 r8, looker-first-timer F6: one
     // trophy at no cost was a choice no player leaves (LN319); two ask which fits the deck.
     stores: { does: { does: "prize", relics: 2 }, word: "Stores", weight: 2 },
-    // The bunk room: he sleeps, or Ruth reads a card its page, one or the other (story 6.4). The board waits on the
+    // The bunk room: he sleeps, or Ruth reads three cards their pages, one or the other (story 6.4; T5 r9: three pages). The board waits on the
     // choice before the next row (core `StopDoes` either).
     // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in
     // place of two kinds under one word".

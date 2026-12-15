@@ -72,18 +72,28 @@ export const KINDS = {
   surprise: { name: "Surprise!", group: "starter", aimed: true, rarity: "starter", base: face(1, c("scare", 5)), upgraded: face(1, c("scare", up(5))) },
   put_up_bars: { name: "Put Up Bars", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(0, c("bars", 6)), upgraded: face(0, c("bars", up(6))) },
   duck: { name: "Duck", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(0, block(5), c("calm")), upgraded: face(0, block(up(5)), c("calm")) },
-  hello: { name: "Hello, Everybody!", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(4), upgraded: face(6) },
+  // T5 r9 (looker-rules finding 2; LN297, LN139): its Loud is under the big line, its Fright on what is loose as it was
+  // (2 and Loud 2, where it was Loud 4). At Loud 4 the kept card was the starter's one big card, so Party Popper drew from
+  // it on half the turns and the Volume's readers paid for it, a count every deck holds (bare, Popper over The Old
+  // Padlock +9.0 points of runs won; ignoring Hello, -10.5). As Loud 2 alone it took a quarter of the starter's Fright and
+  // cost every opening 5 to 26 points of runs won. Its better face, louder by two, is big: Ruth's page makes it the Volume's.
+  hello: { name: "Hello, Everybody!", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(2, c("scareLoose", 2)), upgraded: face(4, c("scareLoose", 2)) },
 
   // ---- plain finds ----
   found_you: { name: "Found You!", group: "plain", aimed: true, rarity: "common", base: face(2, c("scare", 9)), upgraded: face(2, c("scare", up(9))) },
   jump_scare: { name: "Jump Scare", group: "plain", aimed: true, rarity: "common", base: face(3, c("scare", 12)), upgraded: face(3, c("scare", up(12))) },
   steel_bars: { name: "Steel Bars", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 10)), upgraded: face(0, c("bars", up(10))) },
-  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, block(9)), upgraded: face(0, block(up(9))) },
+  // T5 r9 (looker-rules finding 7; LN253, LN141): a quiet Block card costs only its place, so its number is its price.
+  // In the bare starter, where the census reads it, Take Cover at 9 led Jump Scare by +8.5 [+2.2, +14.8] points of runs
+  // won and Lean on It at 5 and 4 by +7.5 [+1.1, +13.9]; at 8, and at 4 and 4, each reads level with it (-0.5, -3.0).
+  // Lean In Hard read level as it was (-1.0). A point lower overshot (Take Cover 7 -17 under round 9's first arm; Lean
+  // on It 4 and 3 -6.5 under Jump Scare).
+  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, block(8)), upgraded: face(0, block(up(8))) },
   // 2.2, round 5: a plain draw of two puts a card back on the draw pile (core `topdeck`), so a turn stays five cards.
   read_rules: { name: "Read Me the Rules", group: "plain", aimed: false, rarity: "common", base: face(0, c("draw", 2), topdeck(1)), upgraded: face(0, c("draw", up(2)), topdeck(1)) },
   previously_on: { name: "Previously On", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("drawByDrawn", 1)), upgraded: face(0, c("drawByDrawn", up(1))) },
   lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7) },
-  lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, block(5), c("bars", 4)), upgraded: face(0, block(up(5)), c("bars", 4)) },
+  lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, block(4), c("bars", 4)), upgraded: face(0, block(up(4)), c("bars", 4)) },
   hold_still: { name: "Hold Still", group: "plain", aimed: false, rarity: "common", base: face(0, c("calm"), c("bars", 4)), upgraded: face(0, c("calm"), c("bars", up(4))) },
   selfie: { name: "Selfie", group: "plain", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("star")), upgraded: face(0, c("scare", up(4)), c("star")) },
 

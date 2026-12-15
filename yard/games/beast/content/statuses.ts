@@ -45,8 +45,9 @@ const OWN: readonly StatusDef[] = [
     ticks: "sideEnd",
     cap: 1,
     name: "Starstruck",
-    // T5 r7, looker-first-timer F12: it softens every hit of the next attack.
-    note: `Starstruck: its next attack is ${share(10000 - STARSTRUCK_BPS)} softer`,
+    // T5 r7, looker-first-timer F12: it softens every hit of the next attack. T5 r9, looker-screen S4: it lasts the
+    // thing's next turn whatever it does then (a move lost to a prize spends it), so the note says its turn.
+    note: `Starstruck: its hits next turn are ${share(10000 - STARSTRUCK_BPS)} softer`,
   },
   // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles).
   { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: "Counted: every hit lands harder by the count, which never comes down" },

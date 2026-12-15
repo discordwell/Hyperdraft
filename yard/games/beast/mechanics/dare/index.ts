@@ -358,6 +358,9 @@ export function dareNarrate(view: Json, words: Words): readonly string[] {
   for (const n of v.due) lines.push(`A forfeit of ${n} health ${lands}.`);
   // Said only while a dare is open or a forfeit is due (T5 r3, S20: it stood on fights whose deck held no dare).
   if (v.mat === true && v.open.length + v.due.length > 0) lines.push("The Stunt Mat takes the first forfeit this fight.");
+  // Spent, it says so while a forfeit can still land (T5 r9, looker-first-timer F5: a carried forfeit spent it, and the
+  // fight's own dares then read as if it were still there).
+  if (v.mat === false && v.open.length + v.due.length > 0) lines.push("The Stunt Mat is spent: it took this fight's first forfeit.");
   return lines;
 }
 
@@ -371,7 +374,7 @@ const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   last: (n) => `Dare lost as the last room clears: its forfeit of ${n} health lands now.`,
   // The chassis says the health it costs on the next line (T5 r3, S14).
   forfeit: () => "The forfeit lands.",
-  mat: (n) => `The Stunt Mat takes the forfeit of ${n} health.`,
+  mat: (n) => `The Stunt Mat takes the forfeit of ${n} health, and is spent for this fight.`,
 };
 
 /** The dare's line for one of its events. */
