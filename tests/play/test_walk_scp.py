@@ -53,10 +53,11 @@ class SCPWalk:
                 for e in state["scp"]["legal"]]
 
     async def settle(self, session) -> None:
-        """End Turn leaves the bot's turn running as a task; the person decides once it is done."""
-        task = scp_mode.bot_turn(session)
-        if task is not None and not task.done():
-            await task
+        """End Turn leaves the bot's turn running as a task; the person decides once it is done, or once it
+        waits on the person's answer (a rez its run met). No clock: it yields to the task until one holds."""
+        while (task := scp_mode.bot_turn(session)) is not None and not task.done() \
+                and not scp_mode.waits_on_person(session):
+            await asyncio.sleep(0)
 
     def weight(self, offer: Offer) -> float:
         return WEIGHTS.get(offer.body["action_type"], 1.0)

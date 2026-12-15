@@ -2,7 +2,8 @@
 
 Each session is made through the match route's ``create_match``. End Turn answers before the bot's
 first action and the bot's turn runs after it, one action at a time; each decision is asked of the
-seat that owns it, a person's seat answered by its stand-in bot until the client asks the person.
+seat that owns it: a bot's of its bot, a person's of the person, by request (but a person's break,
+which a stand-in answers until SCP-8).
 """
 from __future__ import annotations
 
@@ -13,7 +14,6 @@ from collections import Counter
 import pytest
 from fastapi import BackgroundTasks
 
-from src.ai.core.fork import fork
 from src.ai.scp_adapter import SCPAIAdapter
 from src.cards.scp import foundation as F
 from src.cards.scp import insurgency as I
@@ -53,14 +53,30 @@ async def new_session(seed=2024, difficulty="medium", mode="human_vs_bot"):
 
 
 async def settle(session):
-    """Wait for the bot turn the server left in flight, if any."""
-    task = scp_mode.bot_turn(session) if hasattr(scp_mode, "bot_turn") else None
-    if task is not None:
-        await task
+    """Return once the person decides: the bot's turn the server left in flight is done, or it waits on
+    the person's answer. No clock: it yields to the bot's task until one of the two holds."""
+    waits = getattr(scp_mode, "waits_on_person", lambda _session: False)  # the base has no prompt
+    while (task := scp_mode.bot_turn(session)) is not None and not task.done() and not waits(session):
+        await asyncio.sleep(0)
 
 
 def request(**fields):
     return PlayerActionRequest(**fields)
+
+
+async def answer_prompts(session, person, choose):
+    """Let the bot's turn run to its end, answering each prompt it waits on with ``choose(legal)``."""
+    await settle(session)
+    while not scp_mode.bot_turn(session).done():
+        legal = session.get_client_state(person).scp["legal"]
+        ok, msg = await session.handle_action(request(player_id=person, **choose(legal)["request"]))
+        assert ok, msg
+        await settle(session)
+
+
+def rez_all(legal):
+    """Rez every layer asked about; at a sentry's choice, the oldest breaker (offered first)."""
+    return next((e for e in legal if e["kind"] == "rez"), legal[0])
 
 
 def rec(session, pid):
@@ -131,81 +147,90 @@ def test_a_watched_bot_turn_pauses_before_each_action(monkeypatch):
     asyncio.run(run())
 
 
-class _RezSpy(SCPAIAdapter):
-    """A stand-in whose rez policy records each layer it is asked about and declines."""
+def _a_bot_run_will_meet_the_persons_door(session, human, bot):
+    """The person's Sentient Lockbox at heat 3 behind an unrezzed Blast Door, 10 Funding to rez it; the
+    bot's rig of three breakers of two types and 10 Cells. Whatever it draws, the medium Insurgency
+    skips building its rig and strikes the heat-3 cell (scp_adapter.py, steps 2 and 4)."""
+    game = session.game
+    fr, ir = rec(session, human), rec(session, bot)
+    fr.update(ap=50, credits=50)
+    ir.update(ap=50, credits=50)
+    anomaly = give(game, human, F.SENTIENT_LOCKBOX)
+    assert scp.play_card(game, human, anomaly.id, target=("new",))[0]
+    door = give(game, human, F.BLAST_DOOR)
+    assert scp.play_card(game, human, door.id, target=("cell", anomaly.state.scp_cell))[0]
+    anomaly.state.scp_advancement = 3
+    for cd in (I.INFILTRATOR, I.GHOST, I.GHOST):
+        assert scp.play_card(game, bot, give(game, bot, cd).id)[0]
+    fr["credits"], ir["credits"] = 10, 10
+    return anomaly, door
 
-    def __init__(self):
-        super().__init__("medium")
-        self.asked = []
 
-    def rez_policy(self, game, runner):
-        def policy(frec, layer):
-            self.asked.append(layer.id)
-            return False
-        return policy
-
-
-def test_the_foundation_seats_adapter_is_asked_its_rez():
+@pytest.mark.parametrize("answer", ["rez", "decline"])
+def test_a_bot_run_that_meets_the_persons_layer_asks_the_person_to_rez_it(answer):
+    """Regression (PLAN §3.1, the person decides their rez): the person's stand-in answered it."""
     async def run():
         session, human, bot = await new_session()
         game = session.game
-        fr, ir = rec(session, human), rec(session, bot)
-        fr.update(ap=50, credits=50)
-        ir.update(ap=50, credits=50)
-        anomaly = give(game, human, F.SENTIENT_LOCKBOX)
-        assert scp.play_card(game, human, anomaly.id)[0]
-        door = give(game, human, F.BLAST_DOOR)
-        assert scp.play_card(game, human, door.id, cell_id=anomaly.state.scp_cell)[0]
-        anomaly.state.scp_advancement = 3
-        # Three breakers of two types and 10 Cells: whatever it draws, the medium Insurgency skips
-        # building its rig and strikes the heat-3 cell (scp_adapter.py, steps 2 and 4).
-        for cd in (I.INFILTRATOR, I.GHOST, I.GHOST):
-            assert scp.play_card(game, bot, give(game, bot, cd).id)[0]
-        fr["credits"], ir["credits"] = 10, 10
-        spy = _RezSpy()
-        scp_mode.seat_bots(session)[human] = spy  # at the base one adapter plays both seats: no lookup
+        anomaly, door = _a_bot_run_will_meet_the_persons_door(session, human, bot)
         ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
-        assert ok, msg
+        assert (ok, msg) == (True, "Turn ended")
         await settle(session)
-        assert spy.asked == [door.id]
-        assert not door.state.scp_rezzed
+        assert not scp_mode.bot_turn(session).done(), "the bot's turn stops at the person's rez"
+        assert anomaly.zone == ZoneType.BATTLEFIELD, "before the run ends"
+        view = session.get_client_state(human).scp
+        assert [e["label"] for e in view["legal"]] == ["Rez Blast Door for 4", "Leave Blast Door unrezzed"]
+        assert view["your_turn"] is False
+        assert session.get_client_state(bot).scp["legal"] == []
+        offer = next(e for e in view["legal"] if e["kind"] == answer)
+        assert offer["request"] == {"action_type": "SCP_ACTIVATE", "ability_id": f"{answer}:{door.id}"}
+        ok, msg = await session.handle_action(request(player_id=human, **offer["request"]))
+        assert (ok, msg) == (True, "Action accepted")
+        if answer == "rez":
+            assert door.state.scp_rezzed and rec(session, human)["credits"] == 10 - F.BLAST_DOOR.scp_rez == 6
+        else:
+            assert door.state.scp_facedown and not door.state.scp_rezzed and rec(session, human)["credits"] == 10
+        await answer_prompts(session, human, lambda legal: next(e for e in legal if e["kind"] != "rez"))
+        assert scp_mode.bot_turn(session).done(), "the bot's turn went on to its end"
+        assert scp_mode.A.decision(game) == scp_mode.SCPDecision(human, "main")
+        assert session.get_client_state(human).scp["your_turn"] is True
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
 
 
-def test_a_persons_discard_is_the_stand_ins_choice_never_a_random_card(monkeypatch):
-    # The bot does nothing on its turn, so only the person's own end-of-turn discards move cards.
-    async def idle_turn(self, player_id, state, game):  # the base's server plays take_turn
-        return []
-
-    monkeypatch.setattr(SCPAIAdapter, "act", lambda self, game, player_id, **kwargs: (False, []), raising=False)
-    monkeypatch.setattr(SCPAIAdapter, "take_turn", idle_turn)
+def test_a_person_over_the_hand_limit_chooses_each_discard(monkeypatch):
+    """Regression (scp.play.md break 6, as SCP-4 left it): the stand-in chose the person's discards."""
+    # The bot does nothing on its turn, so only the person's discards move cards.
+    monkeypatch.setattr(SCPAIAdapter, "act", lambda self, game, player_id, **kwargs: (False, []))
 
     async def run():
-        seen = set()
-        for k in range(6):
-            session, human, _bot = await new_session(seed=7)
-            game = session.game
-            limit = scp.hand_limit(game.state, human)
-            deck = scp.deck_ids(game.state, human)
-            while len(scp.hand_ids(game.state, human)) < limit + 2:
-                scp._relocate(game, game.state.objects[deck.pop()], ZoneType.HAND)
-            hand = scp.hand_ids(game.state, human)
-            copy, stand_in, answers = fork(game), SCPAIAdapter("medium"), []
-            for _ in range(2 if hasattr(stand_in, "discard") else 0):  # the base's bot has no discard
-                answers.append(stand_in.discard(copy, human))
-                scp.discard_card(copy, human, answers[-1])
-            random.seed(1000 + k)
-            ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
-            assert ok, msg
-            gone = sorted(o for o in hand if game.state.objects[o].zone == ZoneType.GRAVEYARD)
-            seen.add(tuple(sorted(game.state.objects[o].name for o in gone)))
-            assert gone == sorted(answers) or not answers, k
-            await settle(session)
-            await session_manager.remove_session(session.id)
-        assert len(seen) == 1, f"{len(seen)} different discards over 6 global seeds: {sorted(seen)}"
-        assert len(next(iter(seen))) == 2
+        session, human, bot = await new_session(seed=7)
+        game = session.game
+        limit = scp.hand_limit(game.state, human)
+        deck = scp.deck_ids(game.state, human)
+        while len(scp.hand_ids(game.state, human)) < limit + 2:
+            scp._relocate(game, game.state.objects[deck.pop()], ZoneType.HAND)
+        hand = list(scp.hand_ids(game.state, human))
+        ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
+        assert (ok, msg) == (True, "Turn ended")
+        assert scp.hand_ids(game.state, human) == hand, "no card leaves the hand unasked"
+        assert scp_mode.bot_turn(session) is None, "the bot's turn waits for the discards"
+        legal = session.get_client_state(human).scp["legal"]
+        assert [e["id"] for e in legal] == [f"discard:{oid}" for oid in hand]
+        chosen = [hand[3], hand[0]]
+        for k, oid in enumerate(chosen):
+            offer = next(e for e in session.get_client_state(human).scp["legal"] if e["id"] == f"discard:{oid}")
+            ok, msg = await session.handle_action(request(player_id=human, **offer["request"]))
+            assert (ok, msg) == (True, "Action accepted")
+            assert game.state.objects[oid].zone == ZoneType.GRAVEYARD
+            if k == 0:
+                assert scp_mode.bot_turn(session) is None, "the bot's turn starts after the last discard, not before"
+        assert scp_mode.bot_turn(session) is not None and game.state.active_player == bot
+        await settle(session)
+        gone = [o for o in hand if game.state.objects[o].zone == ZoneType.GRAVEYARD]
+        assert sorted(gone) == sorted(chosen)
+        await session_manager.remove_session(session.id)
 
     asyncio.run(run())
 
@@ -325,12 +350,11 @@ def test_the_bots_turn_is_logged_a_line_per_action_and_per_run_step(monkeypatch)
         for cd in (I.INFILTRATOR, I.GHOST, I.GHOST):
             assert scp.play_card(game, bot, give(game, bot, cd).id)[0]
         fr["credits"], ir["credits"] = 10, 10
-        scp_mode.seat_bots(session)[human] = _RezAll()
         session.get_client_state(human)  # the person's own turn is logged up to here
         lines_before, events_before = len(session._game_log), len(state.event_log)
         ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
         assert ok, msg
-        await settle(session)
+        await answer_prompts(session, human, rez_all)  # the person rezzes both layers
         session.get_client_state(human)
         bot_turn_no = state.turn_number - 1
         lines = [e for e in session._game_log[lines_before:] if e.turn == bot_turn_no]
@@ -386,7 +410,9 @@ def test_legal_lists_the_persons_offered_actions_and_each_request_sends_its_acti
             assert session.get_client_state(bot).scp["legal"] == []
             assert scp_mode.SCPModeAdapter().client_fields(session, game.state, None)["scp"]["legal"] == []
             legal = view["legal"]
-            assert view["your_turn"] and legal, "the person decides at every pushed state of its turn"
+            # The person decides at every state it is sent: its turn, or a prompt during the bot's.
+            prompt = {e["kind"] for e in legal} <= {"rez", "decline", "neutralize"}
+            assert legal and (view["your_turn"] or prompt), view["your_turn"]
             decisions += 1
             for entry in legal:
                 assert entry["label"] and set(entry) == {"id", "kind", "label", "disabled_reason", "request"}

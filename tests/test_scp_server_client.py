@@ -196,3 +196,214 @@ def test_run_names_the_target_and_the_layer_at_a_rez_stop_and_is_null_after_the_
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
+
+
+# --- Step 2: a person's decisions wait for the person ------------------------------------------
+
+
+def request(**fields):
+    from src.server.models import PlayerActionRequest
+    return PlayerActionRequest(**fields)
+
+
+def offer(session, person, offer_id):
+    """The person's ``scp.legal`` entry of that id; it fails when the server offers none."""
+    legal = session.get_client_state(person).scp["legal"]
+    found = [e for e in legal if e["id"] == offer_id]
+    assert found, (offer_id, [e["id"] for e in legal])
+    return found[0]
+
+
+async def send(session, person, entry):
+    """Send an offer's request as the client does: as the server wrote it, with the person's id."""
+    return await session.handle_action(request(player_id=person, **entry["request"]))
+
+
+async def settle(session):
+    """Return once the person decides: the bot's turn is done, or it waits on the person's answer."""
+    while (task := scp_mode.bot_turn(session)) is not None and not task.done() \
+            and not scp_mode.waits_on_person(session):
+        await asyncio.sleep(0)
+
+
+def digest(session) -> tuple:
+    from tests.test_scp_actions import scp_digest
+    return scp_digest(session.game), len(session._game_log)
+
+
+def test_the_person_picks_the_breaker_a_sentry_they_rezzed_trashes():
+    async def run():
+        session, human, bot = await new_session()
+        game = session.game
+        rec(session, human).update(ap=50, credits=50)
+        anomaly = install(session, human, F.SENTIENT_LOCKBOX, ("new",))
+        cell = anomaly.state.scp_cell
+        team = install(session, human, F.RESPONSE_TEAM, ("cell", cell))
+        end_persons_turn(session, human)
+        rec(session, bot).update(ap=50, credits=50)
+        from src.cards.scp import insurgency as I
+        oldest, newest = install(session, bot, I.INFILTRATOR), install(session, bot, I.GHOST)
+        ok, reason, _events = A.apply(game, A.SCPAction(bot, "infiltrate", place=("cell", cell)))
+        assert ok, reason
+        assert await send(session, human, offer(session, human, f"rez:{team.id}")) == (True, "Action accepted")
+        assert team.state.scp_rezzed
+        legal = session.get_client_state(human).scp["legal"]
+        assert [(e["id"], e["label"]) for e in legal] == [
+            (f"neutralize:{oldest.id}", f"Trash {oldest.name}"), (f"neutralize:{newest.id}", f"Trash {newest.name}")]
+        assert all(scp_mode.to_action(game.state, request(player_id=human, **e["request"])).id == e["id"] for e in legal)
+        assert session.get_client_state(human).scp["run"]["pending"] == "neutralize"
+        assert await send(session, human, legal[1]) == (True, "Action accepted")
+        assert (oldest.zone, newest.zone) == (ZoneType.BATTLEFIELD, ZoneType.GRAVEYARD), "the one the person named"
+        assert session.get_client_state(human).scp["run"] is None
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_layer_goes_where_the_person_plays_it_and_a_layer_with_no_place_is_refused():
+    async def run():
+        session, human, _bot = await new_session()
+        game = session.game
+        rec(session, human).update(ap=50, credits=50)
+        door = give(game, human, F.BLAST_DOOR)
+        assert await send(session, human, offer(session, human, f"play:{door.id}:central/hq")) == \
+            (True, "Action accepted")
+        assert rec(session, human)["centrals"]["hq"] == [door.id] and rec(session, human)["cells"] == []
+
+        # Regression: SCP-4's stopgap put a layer with no place on the newest cell, or a new one.
+        bulkhead = give(game, human, F.REINFORCED_BULKHEAD)
+        before = digest(session)
+        ok, msg = await session.handle_action(request(action_type="SCP_PLAY", player_id=human, card_id=bulkhead.id))
+        assert (ok, msg) == (False, "Choose where it goes")
+        assert digest(session) == before and bulkhead.zone == ZoneType.HAND
+
+        # An anomaly to an empty walled cell lands there; the offer names the cell.
+        first = install(session, human, F.SENTIENT_LOCKBOX, ("new",))
+        cell = first.state.scp_cell
+        install(session, human, F.CONTAINMENT_FIELD, ("cell", cell))
+        first.state.scp_advancement = F.SENTIENT_LOCKBOX.scp_threshold
+        assert scp.contain(game, human, first.id)[0]
+        vault = give(game, human, F.SEALED_VAULT)
+        places = sorted(e["id"] for e in session.get_client_state(human).scp["legal"]
+                        if e["id"].startswith(f"play:{vault.id}:"))
+        assert places == [f"play:{vault.id}:cell/{cell}", f"play:{vault.id}:new"]
+        assert await send(session, human, offer(session, human, f"play:{vault.id}:cell/{cell}")) == \
+            (True, "Action accepted")
+        assert vault.state.scp_cell == cell and len(rec(session, human)["cells"]) == 1
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_the_person_activates_site_director_from_its_offer():
+    async def run():
+        session, human, _bot = await new_session()
+        game = session.game
+        r = rec(session, human)
+        r.update(ap=4, credits=5)
+        director = install(session, human, F.SITE_DIRECTOR)
+        r.update(ap=4, credits=5)
+        hand = len(scp.hand_ids(game.state, human))
+        entry = offer(session, human, f"activate:{director.id}")
+        assert entry["request"] == {"action_type": "SCP_ACTIVATE", "card_id": director.id}
+        assert entry["disabled_reason"] is None
+        assert await send(session, human, entry) == (True, "Action accepted")
+        assert (len(scp.hand_ids(game.state, human)), r["ap"], r["credits"]) == (hand + 1, 3, 4)
+        r["credits"] = 0
+        assert offer(session, human, f"activate:{director.id}")["disabled_reason"] == "Insufficient credits"
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_request_from_a_seat_that_is_not_deciding_is_refused_and_changes_nothing():
+    async def run():
+        session, human, bot = await new_session()
+        game = session.game
+        rec(session, human).update(ap=50, credits=50)
+        anomaly = install(session, human, F.SENTIENT_LOCKBOX, ("new",))
+        cell = anomaly.state.scp_cell
+        door = install(session, human, F.BLAST_DOOR, ("cell", cell))
+        before = digest(session)
+        assert await session.handle_action(request(action_type="SCP_GAIN", player_id=bot)) == \
+            (False, "Not your turn to act")
+        assert digest(session) == before
+
+        end_persons_turn(session, human)
+        rec(session, bot).update(ap=50, credits=50)
+        ok, reason, _events = A.apply(game, A.SCPAction(bot, "infiltrate", place=("cell", cell)))
+        assert ok, reason
+        before = digest(session)
+        assert await session.handle_action(request(action_type="SCP_GAIN", player_id=human)) == \
+            (False, "A run is in progress")
+        assert await session.handle_action(request(action_type="SCP_DRAW", player_id=bot)) == \
+            (False, "Not your turn to act")
+        assert await session.handle_action(request(action_type="SCP_ACTIVATE", player_id=human,
+                                                   ability_id=f"rez:{anomaly.id}")) == \
+            (False, "Not the layer being met")
+        assert digest(session) == before and A.decision(game) == A.SCPDecision(human, scp.REZ)
+        assert await send(session, human, offer(session, human, f"decline:{door.id}")) == (True, "Action accepted")
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_match_finished_during_a_prompt_ends_the_bot_turn(monkeypatch):
+    from src.cards.scp import insurgency as I
+    from src.server.routes.match import concede_match
+
+    monkeypatch.setattr(scp_mode, "PERSON_RECHECK_S", 0.05)
+
+    async def run():
+        session, human, bot = await new_session()
+        rec(session, human).update(ap=50, credits=50)
+        rec(session, bot).update(ap=50, credits=50)
+        anomaly = install(session, human, F.SENTIENT_LOCKBOX, ("new",))
+        install(session, human, F.BLAST_DOOR, ("cell", anomaly.state.scp_cell))
+        anomaly.state.scp_advancement = 3
+        for cd in (I.INFILTRATOR, I.GHOST, I.GHOST):
+            install(session, bot, cd)
+        rec(session, human)["credits"], rec(session, bot)["credits"] = 10, 10
+        assert await session.handle_action(request(action_type="SCP_END_TURN", player_id=human)) == \
+            (True, "Turn ended")
+        await settle(session)
+        task = scp_mode.bot_turn(session)
+        assert not task.done() and scp_mode.waits_on_person(session)
+        await concede_match(session.id, human)
+        await asyncio.wait_for(task, 5)
+        assert session.is_finished and task.exception() is None
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_every_offer_at_every_decision_kind_maps_back_to_its_id():
+    """Seeded matches of seeded random offers, the person answering each prompt the bot's turn brings:
+    seed 11 meets two rez prompts, and seed 1 with Draw weighted up meets end-of-turn discards."""
+    async def walk(seed, draw_weight):
+        session, human, _bot = await new_session(seed=seed)
+        game = session.game
+        rng = random.Random(seed)
+        kinds = set()
+        for _ in range(400):
+            if game.is_game_over():
+                break
+            d = A.decision(game)
+            assert d.seat == human, d
+            kinds.add(d.kind)
+            legal = session.get_client_state(human).scp["legal"]
+            for entry in legal:
+                action = scp_mode.to_action(game.state, request(player_id=human, **entry["request"]))
+                assert action.id == entry["id"], entry
+            enabled = [e for e in legal if not e["disabled_reason"]]
+            weights = [0.5 if e["kind"] == "end_turn" else 20 if e["kind"] == "contain"
+                       else draw_weight if e["kind"] == "draw" else 1 for e in enabled]
+            ok, msg = await send(session, human, rng.choices(enabled, weights)[0])
+            assert ok, msg
+            await settle(session)
+        assert game.is_game_over()
+        await session_manager.remove_session(session.id)
+        return kinds
+
+    kinds = asyncio.run(walk(11, 1)) | asyncio.run(walk(1, 8))
+    assert kinds == {A.MAIN, scp.REZ, A.DISCARD}, kinds
