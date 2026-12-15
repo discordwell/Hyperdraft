@@ -118,10 +118,13 @@ class YugiohModeAdapter(ModeAdapter):
         # Build YGO action dict matching yugioh_turn.py expectations
         action_dict: dict
 
-        if request.action_type == "YGO_NORMAL_SUMMON":
-            action_dict = {"action_type": "normal_summon", "card_id": request.card_id}
-        elif request.action_type == "YGO_SET_MONSTER":
-            action_dict = {"action_type": "set_monster", "card_id": request.card_id}
+        if request.action_type in ("YGO_NORMAL_SUMMON", "YGO_SET_MONSTER"):
+            # A summon or Set names its tributes in targets[0].
+            action_dict = {
+                "action_type": "normal_summon" if request.action_type == "YGO_NORMAL_SUMMON" else "set_monster",
+                "card_id": request.card_id,
+                "tribute_ids": list(request.targets[0]) if request.targets else [],
+            }
         elif request.action_type == "YGO_FLIP_SUMMON":
             action_dict = {"action_type": "flip_summon", "card_id": request.card_id}
         elif request.action_type == "YGO_CHANGE_POSITION":
@@ -191,6 +194,8 @@ class YugiohModeAdapter(ModeAdapter):
             return [_line(session, f"{player_name} set a card.", "set", pid)]
         if action in ("YGO_NORMAL_SUMMON", "YGO_FLIP_SUMMON", "YGO_SPECIAL_SUMMON"):
             how = {"YGO_NORMAL_SUMMON": "Normal", "YGO_FLIP_SUMMON": "Flip", "YGO_SPECIAL_SUMMON": "Special"}[action]
+            if action_dict.get("tribute_ids"):
+                how = "Tribute"
             card_name = card_obj.name if card_obj else "a monster"
             return [_line(session, f"{player_name} {how} Summoned {card_name}!", "summon", pid,
                           card_ids=[request.card_id])]

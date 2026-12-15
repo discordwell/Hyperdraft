@@ -10,13 +10,15 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
+from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
+from src.cards.yugioh.ygo_optimized import SANGAN, ZABORG_THE_THUNDER_MONARCH
 from src.cards.yugioh.ygo_starter import LUSTER_DRAGON, MIRROR_FORCE
 from src.engine.types import ZoneType
 from src.engine.yugioh_types import YGOPhase
 from src.server.models import PlayerActionRequest
 from src.server.session import session_manager
 from tests.server.test_mode_loop import new_match, wait_for_human_turn
-from tests.test_yugioh_battle import _place
+from tests.test_yugioh_battle import _game, _place
 
 
 @contextlib.asynccontextmanager
@@ -157,3 +159,83 @@ def test_a_set_in_the_battle_phase_is_refused():
     assert answer == (False, "You can only attack in the Battle Phase.")
     assert zone == ZoneType.HAND
     assert lines == []
+
+
+# --- Step 3: tributes ----------------------------------------------------------------------------
+
+
+def test_a_person_tribute_summons_with_the_tribute_in_targets():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            g = session.game
+            tribute = _place(g, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+            zaborg = _place(g, human, ZABORG_THE_THUNDER_MONARCH, ZoneType.HAND)
+            answer, lines = await _send(session, human, action_type="YGO_NORMAL_SUMMON",
+                                        card_id=zaborg.id, targets=[[tribute.id]])
+            graveyard = g.state.zones[f"graveyard_{human}"].objects
+            return answer, lines, zaborg.zone, tribute.id in graveyard
+
+    answer, lines, zone, tribute_in_graveyard = _run(run())
+    assert answer == (True, "")
+    assert zone == ZoneType.MONSTER_ZONE and tribute_in_graveyard
+    assert lines == ["Human Tribute Summoned Zaborg the Thunder Monarch!"]
+
+
+def test_a_tribute_summon_with_no_tribute_says_how_many():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            g = session.game
+            _place(g, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+            zaborg = _place(g, human, ZABORG_THE_THUNDER_MONARCH, ZoneType.HAND)
+            answer, lines = await _send(session, human, action_type="YGO_NORMAL_SUMMON",
+                                        card_id=zaborg.id)
+            return answer, lines, zaborg.zone
+
+    answer, lines, zone = _run(run())
+    assert answer == (False, "Tribute 1 monster to summon Zaborg the Thunder Monarch.")
+    assert zone == ZoneType.HAND and lines == []
+
+
+def _refused_summon(build):
+    """``build(g, a, b)`` places the cards and returns (the monster, its tribute ids, the cards
+    that must not move); the summon is sent through ``_execute_action``."""
+    g, a, b = _game()
+    monster, tributes, watched = build(g, a, b)
+    zones = {o.id: o.zone for o in watched}
+    events = g.turn_manager._execute_action(a.id, {"action_type": "normal_summon",
+                                                   "card_id": monster.id, "tribute_ids": tributes})
+    return (events, g.turn_manager.last_refusal, monster.zone,
+            {o.id: o.zone for o in watched} == zones, g.turn_manager.ygo_turn_state.normal_summon_used)
+
+
+def test_a_tribute_from_the_opponents_field_is_refused():
+    def build(g, a, b):
+        zaborg = _place(g, a.id, ZABORG_THE_THUNDER_MONARCH, ZoneType.HAND)
+        theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+        return zaborg, [theirs.id], [theirs]
+
+    events, reason, zone, unmoved, used = _refused_summon(build)
+    assert (events, reason) == ([], "Tribute only monsters you control.")
+    assert zone == ZoneType.HAND and unmoved and not used
+
+
+def test_a_tribute_from_the_hand_is_refused():
+    def build(g, a, b):
+        zaborg = _place(g, a.id, ZABORG_THE_THUNDER_MONARCH, ZoneType.HAND)
+        in_hand = _place(g, a.id, SANGAN, ZoneType.HAND)
+        return zaborg, [in_hand.id], [in_hand]
+
+    events, reason, zone, unmoved, used = _refused_summon(build)
+    assert (events, reason) == ([], "Tribute only monsters you control.")
+    assert zone == ZoneType.HAND and unmoved and not used
+
+
+def test_one_monster_named_twice_is_not_two_tributes():
+    def build(g, a, b):
+        dragon = _place(g, a.id, BLUE_EYES_WHITE_DRAGON, ZoneType.HAND)
+        mine = _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+        return dragon, [mine.id, mine.id], [mine]
+
+    events, reason, zone, unmoved, used = _refused_summon(build)
+    assert (events, reason) == ([], "Tribute 2 different monsters.")
+    assert zone == ZoneType.HAND and unmoved and not used

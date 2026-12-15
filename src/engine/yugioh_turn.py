@@ -485,7 +485,8 @@ class YugiohTurnManager(TurnManager):
         name = player.name if player else "AI"
 
         if action_type == 'normal_summon':
-            cb(f"{name} Normal Summoned {card_name or 'a monster'}!", "summon", player_id)
+            how = "Tribute" if any(e.type == EventType.YGO_TRIBUTE_SUMMON for e in events) else "Normal"
+            cb(f"{name} {how} Summoned {card_name or 'a monster'}!", "summon", player_id)
         elif action_type == 'set_monster':
             cb(f"{name} set a monster.", "set", player_id)
         elif action_type == 'flip_summon':
@@ -504,61 +505,57 @@ class YugiohTurnManager(TurnManager):
     # === Normal Summon / Tribute Summon ===
 
     def _do_normal_summon(self, player_id: str, action: dict) -> list[Event]:
-        """Normal Summon (or Tribute Summon for level 5+)."""
-        events = []
-        card_id = action.get('card_id')
+        """Normal Summon a monster from the hand, face-up in Attack Position; a Level 5 or
+        higher one is Tribute Summoned with the ``tribute_ids`` the action names."""
+        return self._normal_place(player_id, action, face_down=False)
 
+    def _do_set_monster(self, player_id: str, action: dict) -> list[Event]:
+        """Set a monster from the hand face-down in Defense Position, with its tributes."""
+        return self._normal_place(player_id, action, face_down=True)
+
+    def _normal_place(self, player_id: str, action: dict, *, face_down: bool) -> list[Event]:
+        """The turn's Normal Summon or Set: every check first, then the tributes (so a full
+        Monster Zone has room), then the monster."""
+        card_id = action.get('card_id')
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        refusal = self._summon_refusal(player_id, obj)
+        tribute_ids = list(action.get('tribute_ids') or [])
+        refusal = self._summon_refusal(player_id, obj) or self._tribute_refusal(player_id, obj, tribute_ids)
         if refusal:
             return self._refuse(refusal)
+        if not tribute_ids and self._find_empty_monster_slot(player_id) is None:
+            return self._refuse("Your Monster Zone is full.")
 
-        card_def = obj.card_def
-        level = getattr(card_def, 'level', 0) or 0
-
-        # Check tributes needed
-        tributes_needed = 0
-        if level >= 5:
-            tributes_needed = 1
-        if level >= 7:
-            tributes_needed = 2
-
-        # Perform tributes
-        tribute_ids = action.get('tribute_ids', [])
-        if len(tribute_ids) < tributes_needed:
-            return self._refuse(self._tributes_wanted(obj, tributes_needed))
-
-        events.extend(self._tribute(player_id, tribute_ids))
-
-        # Move from hand to monster zone
+        events = self._tribute(player_id, tribute_ids)
         slot = self._find_empty_monster_slot(player_id)
         if slot is None:
-            return events or self._refuse("Your Monster Zone is full.")
+            return events  # a tribute was prevented and kept its slot
 
         self._move_to_monster_zone(card_id, player_id, slot)
-        obj.state.ygo_position = 'face_up_atk'
-        obj.state.face_down = False
+        obj.state.face_down = face_down
+        obj.state.ygo_position = 'face_down_def' if face_down else 'face_up_atk'
+        if face_down:
+            obj.state.turns_set = 0
 
         self.ygo_turn_state.normal_summon_used = True
         player = self.state.players.get(player_id)
         if player:
             player.normal_summon_used = True
 
-        event_type = EventType.YGO_TRIBUTE_SUMMON if tributes_needed > 0 else EventType.YGO_NORMAL_SUMMON
-        events.append(Event(
-            type=event_type,
-            payload={
-                'player': player_id,
-                'card_id': card_id,
-                'card_name': obj.name,
-                'tributes': tribute_ids,
-            },
-            source=card_id,
-            controller=player_id,
-        ))
-
+        if face_down:
+            events.append(Event(
+                type=EventType.YGO_SET_MONSTER,
+                payload={'player': player_id, 'card_id': card_id},
+                source=card_id, controller=player_id,
+            ))
+        else:
+            events.append(Event(
+                type=EventType.YGO_TRIBUTE_SUMMON if tribute_ids else EventType.YGO_NORMAL_SUMMON,
+                payload={'player': player_id, 'card_id': card_id, 'card_name': obj.name,
+                         'tributes': tribute_ids},
+                source=card_id, controller=player_id,
+            ))
         return events
 
     def _tribute(self, player_id: str, tribute_ids: list[str]) -> list[Event]:
@@ -584,71 +581,29 @@ class YugiohTurnManager(TurnManager):
             return "Only a monster can be summoned."
         return None
 
-    @staticmethod
-    def _tributes_wanted(obj, count: int) -> str:
-        return f"Tribute {count} monster{'s' if count > 1 else ''} to summon {obj.name}."
+    def _tribute_refusal(self, player_id: str, obj, tribute_ids: list[str]) -> Optional[str]:
+        """Why ``tribute_ids`` are not ``obj``'s tributes: a Level 5 or 6 monster takes exactly
+        1 and a Level 7 or higher exactly 2, distinct monsters in ``player_id``'s Monster Zone
+        under their control (face-down ones too); a Level 4 or lower one takes none."""
+        level = getattr(obj.card_def, 'level', 0) or 0
+        needed = 2 if level >= 7 else 1 if level >= 5 else 0
+        if not needed:
+            return f"{obj.name} needs no Tribute." if tribute_ids else None
+        if len(tribute_ids) != needed:
+            return f"Tribute {needed} monster{'s' if needed > 1 else ''} to summon {obj.name}."
+        if len(set(tribute_ids)) != needed:
+            return "Tribute 2 different monsters."
+        for tid in tribute_ids:
+            tribute = self.state.objects.get(tid)
+            if tribute is None or not self._in_own_monster_zone(player_id, tribute):
+                return "Tribute only monsters you control."
+        return None
 
     def _zone_key_of(self, card_id: str) -> Optional[str]:
         for key, zone in self.state.zones.items():
             if card_id in zone.objects:
                 return key
         return None
-
-    # === Set Monster ===
-
-    def _do_set_monster(self, player_id: str, action: dict) -> list[Event]:
-        """Set a monster face-down in Defense Position."""
-        events = []
-        card_id = action.get('card_id')
-
-        obj = self.state.objects.get(card_id)
-        if not obj:
-            return self._refuse("That card is not in this game.")
-        refusal = self._summon_refusal(player_id, obj)
-        if refusal:
-            return self._refuse(refusal)
-
-        card_def = obj.card_def
-        level = getattr(card_def, 'level', 0) or 0
-
-        # Tribute for level 5+
-        tributes_needed = 0
-        if level >= 5:
-            tributes_needed = 1
-        if level >= 7:
-            tributes_needed = 2
-
-        tribute_ids = action.get('tribute_ids', [])
-        if len(tribute_ids) < tributes_needed:
-            return self._refuse(self._tributes_wanted(obj, tributes_needed))
-
-        events.extend(self._tribute(player_id, tribute_ids))
-
-        slot = self._find_empty_monster_slot(player_id)
-        if slot is None:
-            return events or self._refuse("Your Monster Zone is full.")
-
-        self._move_to_monster_zone(card_id, player_id, slot)
-        obj.state.ygo_position = 'face_down_def'
-        obj.state.face_down = True
-        obj.state.turns_set = 0
-
-        self.ygo_turn_state.normal_summon_used = True
-        player = self.state.players.get(player_id)
-        if player:
-            player.normal_summon_used = True
-
-        events.append(Event(
-            type=EventType.YGO_SET_MONSTER,
-            payload={
-                'player': player_id,
-                'card_id': card_id,
-            },
-            source=card_id,
-            controller=player_id,
-        ))
-
-        return events
 
     # === Flip Summon ===
 
