@@ -1,4 +1,4 @@
-# last-train: launches printed
+# last-train: waiting
 
 Play now: the text game, `pnpm yard play --game last-train --text`; the screen comes with the slice (T7).
 
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | ready | 2 | fix |  |  | - 2026-12-14T06:54:18Z Ran the six checks that read no lab file: content.act-seams fails (gate), cou |
-| T7 | ready | 1 | first |  |  |  |
+| T5 | running | 2 | fix |  |  | - 2026-12-14T06:54:18Z Ran the six checks that read no lab file: content.act-seams fails (gate), cou |
+| T7 | running | 1 | first |  |  |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
