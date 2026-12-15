@@ -230,7 +230,15 @@ export const HALTS: Readonly<Record<HaltReason, string>> = {
   machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree",
 };
 
-export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string };
+/**
+ * `alone`: the machine refused one stage's gate (its measure, its records, a process in its lane, a test that is not the
+ * game's). That stage holds at its gate and the rest of the run goes on (brief 5.47, LN384 to LN386; harness unit IC).
+ * Absent in a state written before it existed: such a halt stops the run, as it did.
+ */
+export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string; alone?: boolean };
+
+/** Whether the run's halt stops the whole run: every halt but a machine's that holds one stage alone at its gate. */
+export const haltsRun = (s: RunState): boolean => s.halt !== null && !(s.halt.alone === true && s.halt.reason === "machine" && s.halt.stage !== null);
 
 export type Trust = { closed: false } | { closed: true; since: StageId; round: number; why: string; at: string };
 
@@ -814,14 +822,21 @@ function premiseRound(s: RunState, tx: Tx, id: StageId, cause: string): void {
   nextRound(s, tx, id, "premise", `a premise attack: ${cause}`);
 }
 
-/** `then`: how the run carries on, when it is not the owner's answer and `--resume` (a machine's halt reads its gate again). */
-export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true, then: string | null = null): void {
+/**
+ * `then`: how the run carries on, when it is not the owner's answer and `--resume` (a machine's halt reads its gate again).
+ * `alone`: a machine's halt for stage `id`'s own gate, which holds that stage and lets the rest of the run go on
+ * (`haltsRun`). It never takes the place of a halt that stops the run: that one stays, and the stage keeps its hold.
+ */
+export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true, then: string | null = null, alone = false): void {
   const round = id === null ? 0 : s.stages[id]!.round;
   if (id !== null && failStage) s.stages[id]!.status = "failed";
   const moving = STAGES.filter((x) => ["running", "gating"].includes(s.stages[x.id]!.status)).map((x) => x.id);
   const carry = then ?? `To carry on, answer this, then the session runs \`pnpm yard advance --game ${s.game} --resume "<what you said>"\`.`;
-  const message = `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} ${carry}`;
-  s.halt = { reason, stage: id, round, message, at: tx.at };
+  const held = alone && reason === "machine" && id !== null;
+  const message = held
+    ? `The run of ${s.game} holds ${id} at its gate and goes on without it: ${HALTS[reason]} at ${id} round ${round}. ${detail}${moving.length > 1 ? ` Still moving: ${moving.filter((x) => x !== id).join(", ")}.` : ""} ${carry}`
+    : `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} ${carry}`;
+  if (!(held && haltsRun(s))) s.halt = { reason, stage: id, round, message, at: tx.at, ...(held ? { alone: true } : {}) };
   const key = `halt|${reason}|${id ?? "-"}|r${round}|${tx.at}`;
   tx.log("halt", key, { stage: id ?? undefined, round, reason, why: HALTS[reason], detail });
   sendMessage(s, tx, key, message);
@@ -1262,6 +1277,10 @@ export const TEST_HOLD = "a test that is not the game's: its end was refused for
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
 export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD || hold === MEASURES_FAILED_HOLD || hold === TEST_HOLD;
 
+/** Whether a stage waits at its gate for one command (`--regate`): held there for the machine's or the harness's sake, and
+ * not by the machine's own refusal of its end, which the next advance reads again by itself (MACHINE_HOLD). */
+export const heldAtGate = (st: StageState): boolean => st.status === "gating" && atGate(st.hold) && st.hold !== MACHINE_HOLD;
+
 // ---- after a gate ------------------------------------------------------------------------------------------------
 
 export type GateInput = {
@@ -1409,12 +1428,12 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     const unreadBy = (code: string) => [...new Set(reading.unexamined.filter((u) => u.code === code).map((u) => u.why.replace(/^nothing examined: /, "")))].join("; ");
     if (reading.unexamined.every((u) => u.code === HARNESS_UNREAD)) {
       st.hold = HARNESS_HOLD;
-      return haltRun(s, tx, "machine", id, `Its gates met what the game declares and the harness cannot read: ${unreadBy(HARNESS_UNREAD)}. No fix round is opened, since no lane can mend a reading the harness lacks.`, false, `Once the harness reads it, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the harness>"\`.`);
+      return haltRun(s, tx, "machine", id, `Its gates met what the game declares and the harness cannot read: ${unreadBy(HARNESS_UNREAD)}. No fix round is opened, since no lane can mend a reading the harness lacks.`, false, `Once the harness reads it, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the harness>"\`.`, true);
     }
     st.hold = RECORDS_HOLD;
     const records = unreadBy(NOTHING_EXAMINED);
     const harness = unreadBy(HARNESS_UNREAD);
-    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${records}.${harness === "" ? "" : ` And the harness cannot read what the game declares: ${harness}.`} No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
+    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${records}.${harness === "" ? "" : ` And the harness cannot read what the game declares: ${harness}.`} No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`, true);
   }
 
   // A gate that fails and does not hold the game (LN385): one fix round for the stage at its first reading, no more;
@@ -1739,7 +1758,7 @@ const BUSY: readonly Status[] = ["ready", "running", "gating"];
 
 /** Pending stages whose needs are done: ready when their lanes are free and no stop holds them, else held. */
 export function readyStages(s: RunState): readonly StageId[] {
-  if (s.halt !== null) return [];
+  if (haltsRun(s)) return [];
   const out: StageId[] = [];
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
@@ -1773,12 +1792,14 @@ export function readyStages(s: RunState): readonly StageId[] {
 
 export type Standing = "launches printed" | "waiting" | "at a stop" | "halted" | "finished";
 
+/** A halt that holds one stage alone is "halted" only once nothing else in the run moves: until then the run goes on. */
 export function standingOf(s: RunState): Standing {
-  if (s.halt !== null) return "halted";
+  if (haltsRun(s)) return "halted";
   if (s.finished !== null) return "finished";
   if (STAGES.some((g) => s.stages[g.id]!.status === "ready")) return "launches printed";
-  if (STAGES.some((g) => ["running", "gating"].includes(s.stages[g.id]!.status))) return "waiting";
+  if (STAGES.some((g) => ["running", "gating"].includes(s.stages[g.id]!.status) && !heldAtGate(s.stages[g.id]!))) return "waiting";
   if (([1, 2, 3] as const).some((n) => s.stops[`${n}`].reached !== null && s.stops[`${n}`].left === null)) return "at a stop";
+  if (s.halt !== null) return "halted";
   return "waiting";
 }
 
@@ -1788,7 +1809,7 @@ export type Grade = { grade: "tuned" | "complete, untuned" | "not done"; why: st
 
 /** The grade so far. A proposed number never decides it: † targets are advisory and never reach a band. */
 export function gradeOf(s: RunState): Grade {
-  if (s.halt !== null) return { grade: "not done", why: [`halted: ${HALTS[s.halt.reason]} at ${s.halt.stage ?? "the run"}`] };
+  if (s.halt !== null) return { grade: "not done", why: [`${haltsRun(s) ? "halted" : "held at its gate"}: ${HALTS[s.halt.reason]} at ${s.halt.stage ?? "the run"}`] };
   const red = STAGES.filter((g) => s.stages[g.id]!.status === "failed").map((g) => g.id);
   if (red.length > 0) return { grade: "not done", why: [`a gate is red at ${red.join(", ")}`] };
   const why: string[] = [];
