@@ -5,7 +5,10 @@ import random
 from collections import Counter
 
 from src.ai.clankers import combat as C
-from src.ai.clankers.port import PORT
+from src.ai.clankers.port import PORT, ClankersGame
+from src.ai.core.fork import fork_for_seat
+from src.ai.core.port import Decision
+from src.ai.core.seeds import bot_rng
 from src.engine import clankers_core as core
 from tests.ai.clankers.seeded import enabled, game
 from tests.cards.clankers.core_setup import build, seat
@@ -159,3 +162,145 @@ def test_an_attack_triggers_numbers_and_an_unblocked_hit_reach_the_core():
     model, real = model_and_core(pos, [pos["Heavy Assembly"]], [])
     # 5 + Bracer 1 + Drone 3 power, then the Bracer's +1 power and the Drone's +1 combat damage when it attacks.
     assert model == real and dict(model.cores)["p2"] == 20 - 11
+
+
+# ── the block solver and the attack chooser ──────────────────────────────────
+
+
+def blocking(p1: dict, p2: dict, attackers: list[str]):
+    """A position at p2's block decision: p1 attacked with `attackers` (labels) on turn 5."""
+    pos = build(p1, p2, turn=5, phase=core.ATTACK)
+    g = ClankersGame(pos.state)
+    for label in attackers:
+        assert PORT.apply(g, next(a for a in PORT.legal(g, PORT.decision(g)) if a.source == pos[label])).ok
+    assert PORT.apply(g, next(a for a in PORT.legal(g, PORT.decision(g)) if a.kind == "confirm_attack")).ok
+    assert PORT.decision(g) == Decision("p2", "block")
+    return pos, g
+
+
+def blocks_by_label(pos, blocks) -> dict:
+    label = {oid: name for name, oid in pos.ids.items()}
+    return {label[b]: label[a] for b, a in blocks}
+
+
+def test_a_free_kill_is_blocked():
+    pos, g = blocking(seat(floor=[{"card": "Ironclad Foreman", "damage": 2}]),
+                      seat("ETHOS-7", floor=["Bulwark Frame", "Heuristic Sentry"], integrity=18), ["Ironclad Foreman"])
+    assert blocks_by_label(pos, C.best_blocks(C.snapshot(g.state), "p2")) == {"Bulwark Frame": "Ironclad Foreman"}
+
+
+def test_a_loaded_chassis_does_not_chump_out_of_lethal_range():
+    pos, g = blocking(seat(floor=["Apex Hulk"]),
+                      seat("ETHOS-7", floor=[{"card": "Bulwark Frame", "parts": ["Logic Lance"]}], integrity=18),
+                      ["Apex Hulk"])
+    ranked = C.rank_blocks(C.snapshot(g.state), "p2")
+    assert ranked[0].blocks == () and ranked[1].score.chump == 6  # the Frame (4) and its Lance (2) would go
+
+
+def test_at_lethal_the_cheapest_chump_is_chosen():
+    pos, g = blocking(seat(floor=["Apex Hulk"]),
+                      seat("ETHOS-7", floor=[{"card": "Bulwark Frame", "parts": ["Logic Lance"]}, "Decoder Spike"],
+                           integrity=6), ["Apex Hulk"])
+    best = C.rank_blocks(C.snapshot(g.state), "p2")[0]
+    assert blocks_by_label(pos, best.blocks) == {"Decoder Spike": "Apex Hulk"}
+    assert best.score.survives and best.score.chump == 1
+
+
+def test_an_attack_triggers_numbers_are_counted_foundry_bracer_makes_lethal():
+    """Heavy Assembly with Foundry Bracer is 6 power on the board and 7 once it attacks: lethal into 7."""
+    pos = build(seat(floor=[{"card": "Heavy Assembly", "parts": ["Foundry Bracer"]}]),
+                seat("ETHOS-7", integrity=7), turn=5, phase=core.ATTACK)
+    snap = C.snapshot(pos.state)
+    assert snap.unit(pos["Heavy Assembly"]).power == 6 and snap.unit(pos["Heavy Assembly"]).attack_power == 1
+    best = C.best_attack(snap, "p1")
+    assert best.wins and best.attackers == (pos["Heavy Assembly"],)
+
+
+def test_armor_that_exhausts_is_counted_thick_hides_host_does_not_block_a_5():
+    """Workshop Prototype with Thick Hide is 2/6, but its armor exhausts on a 5-power hit and leaves it a 2/3 with
+    3 damage: a chump, so out of lethal range it does not block."""
+    pos, g = blocking(seat(floor=["Heavy Assembly"]),
+                      seat("ETHOS-7", floor=[{"card": "Workshop Prototype", "parts": ["Thick Hide"]}], integrity=20),
+                      ["Heavy Assembly"])
+    snap = C.snapshot(g.state)
+    prototype = snap.unit(pos["Workshop Prototype"])
+    assert prototype.integrity == 6 and prototype.armor == (C.Armor(pos["Thick Hide"], 2, 3),)
+    ranked = C.rank_blocks(snap, "p2")
+    assert ranked[0].blocks == () and ranked[1].score.chump == prototype.value
+
+
+def test_the_block_solver_steps_through_its_declaration_and_confirms():
+    pos, g = blocking(seat(floor=[{"card": "Ironclad Foreman", "damage": 2}, "Apex Hulk"]),
+                      seat("ETHOS-7", floor=["Bulwark Frame", "Heuristic Sentry"], integrity=7),
+                      ["Ironclad Foreman", "Apex Hulk"])
+    steps = []
+    while True:
+        d = PORT.decision(g)
+        a = C.block_solver(g, d, PORT)
+        steps.append(a.label)
+        assert PORT.apply(g, a).ok
+        if a.kind == "confirm_blocks":
+            break
+    # 11 incoming at 7: the Frame kills the damaged Foreman, the Sentry chumps the Hulk.
+    assert steps == ["Block Ironclad Foreman with Bulwark Frame", "Block Apex Hulk with Heuristic Sentry",
+                     "Confirm the blocks"]
+
+
+def test_the_clone_confirmation_never_changed_the_models_pick_on_the_differentials_block_positions():
+    before = C.CONFIRMATIONS.copy()
+    positions = 0
+    for i in range(24):
+        g = game(i)
+        rng = random.Random(10_000 + i)
+        while (d := PORT.decision(g)) is not None:
+            if d.kind == "block":
+                snap = C.snapshot(g.state)
+                attackers, blockers = C._open(snap, d.seat)
+                if attackers and blockers:
+                    ranked = C.rank_blocks(snap, d.seat, top=C.CONFIRM)
+                    assert C.confirm_blocks(g.state, snap, d.seat, ranked) is ranked[0]
+                    positions += 1
+            assert PORT.apply(g, rng.choice(enabled(g, d))).ok
+    done = C.CONFIRMATIONS - before
+    print(f"\nclone confirmation: {done['decisions']} block positions confirmed, the pick changed {done['changed']}")
+    assert positions > 100 and done["decisions"] == positions and done["changed"] == 0
+
+
+def test_same_view_same_choice_after_a_redeal_with_another_seed():
+    """CORE-3's test (e): 50 attack and 50 block decisions; a world redealt with another seed gives the same view
+    and the same solver action."""
+    seen = Counter()
+    i = 0
+    while min(seen["attack"], seen["block"]) < 50:
+        g = game(100 + i)
+        rng = random.Random(100 + i)
+        i += 1
+        while (d := PORT.decision(g)) is not None:
+            if d.kind in ("attack", "block") and seen[d.kind] < 50:
+                solver = C.attack_solver if d.kind == "attack" else C.block_solver
+                one = fork_for_seat(g, d.seat, PORT, bot_rng(1))
+                two = fork_for_seat(g, d.seat, PORT, bot_rng(2))
+                assert PORT.view(one, d.seat) == PORT.view(two, d.seat) == PORT.view(g, d.seat)
+                assert solver(one, d, PORT).id == solver(two, d, PORT).id == solver(g, d, PORT).id
+                seen[d.kind] += 1
+            assert PORT.apply(g, rng.choice(enabled(g, d))).ok
+    assert seen == {"attack": 50, "block": 50}
+
+
+def test_the_solvers_draw_no_random_number(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("a solver drew a random number")
+
+    g = game(7)
+    rng = random.Random(7)
+    asked = Counter()
+    while (d := PORT.decision(g)) is not None and sum(asked.values()) < 40:
+        if d.kind in ("attack", "block"):
+            with monkeypatch.context() as m:
+                for name in ("random", "randint", "randrange", "choice", "shuffle", "sample", "getrandbits"):
+                    m.setattr(random.Random, name, refuse)
+                    m.setattr(random, name, refuse)
+                (C.attack_solver if d.kind == "attack" else C.block_solver)(g, d, PORT)
+            asked[d.kind] += 1
+        assert PORT.apply(g, rng.choice(enabled(g, d))).ok
+    assert asked["attack"] > 0 and asked["block"] > 0
