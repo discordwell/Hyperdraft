@@ -97,57 +97,57 @@
      "id": "fallen:1",
      "art": "fallen/dclass",
      "faces": "right",
-     "kind": "bystander",
+     "kind": "down",
      "weight": "heavy",
      "dark": false,
-     "height": 123,
+     "height": 83,
      "feet": {
-      "x": 469,
-      "y": 566
+      "x": 851,
+      "y": 446
      },
      "box": {
-      "x": 412,
-      "y": 453,
-      "w": 113,
-      "h": 113
+      "x": 813,
+      "y": 370,
+      "w": 76,
+      "h": 76
      }
     },
     {
      "id": "fallen:2",
      "art": "fallen/scientist",
      "faces": "left",
-     "kind": "bystander",
+     "kind": "down",
      "weight": "heavy",
      "dark": false,
-     "height": 123,
+     "height": 83,
      "feet": {
-      "x": 1042,
-      "y": 566
+      "x": 1119,
+      "y": 446
      },
      "box": {
-      "x": 985,
-      "y": 453,
-      "w": 113,
-      "h": 113
+      "x": 1081,
+      "y": 370,
+      "w": 76,
+      "h": 76
      }
     },
     {
      "id": "fallen:3",
      "art": "fallen/scientist",
      "faces": "right",
-     "kind": "bystander",
+     "kind": "down",
      "weight": "heavy",
      "dark": false,
-     "height": 123,
+     "height": 83,
      "feet": {
-      "x": 1278,
-      "y": 566
+      "x": 1323,
+      "y": 446
      },
      "box": {
-      "x": 1221,
-      "y": 453,
-      "w": 113,
-      "h": 113
+      "x": 1285,
+      "y": 370,
+      "w": 76,
+      "h": 76
      }
     }
    ]
@@ -247,57 +247,57 @@
      "id": "fallen:1",
      "art": "fallen/dclass",
      "faces": "right",
-     "kind": "bystander",
+     "kind": "down",
      "weight": "heavy",
      "dark": false,
-     "height": 94,
+     "height": 63,
      "feet": {
-      "x": 346,
-      "y": 443
+      "x": 604,
+      "y": 352
      },
      "box": {
-      "x": 303,
-      "y": 357,
-      "w": 86,
-      "h": 86
+      "x": 575,
+      "y": 294,
+      "w": 58,
+      "h": 58
      }
     },
     {
      "id": "fallen:2",
      "art": "fallen/scientist",
      "faces": "left",
-     "kind": "bystander",
+     "kind": "down",
      "weight": "heavy",
      "dark": false,
-     "height": 94,
+     "height": 63,
      "feet": {
-      "x": 740,
-      "y": 443
+      "x": 794,
+      "y": 352
      },
      "box": {
-      "x": 697,
-      "y": 357,
-      "w": 86,
-      "h": 86
+      "x": 765,
+      "y": 294,
+      "w": 58,
+      "h": 58
      }
     },
     {
      "id": "fallen:3",
      "art": "fallen/scientist",
      "faces": "right",
-     "kind": "bystander",
+     "kind": "down",
      "weight": "heavy",
      "dark": false,
-     "height": 94,
+     "height": 63,
      "feet": {
-      "x": 896,
-      "y": 443
+      "x": 932,
+      "y": 352
      },
      "box": {
-      "x": 853,
-      "y": 357,
-      "w": 86,
-      "h": 86
+      "x": 903,
+      "y": 294,
+      "w": 58,
+      "h": 58
      }
     }
    ]

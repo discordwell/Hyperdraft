@@ -6,6 +6,18 @@
 // No identifier here carries the title or the hook (LN12): the modules are `cage` and `dare`. Round 1's pen plan is
 // under the tag beast-v0.5 (LN186).
 //
+// T5 r5 settled the cage's seven forks (bible/forks.json `settled`; the run's results/T5/r5/p1/triage.md). All seven
+// closed on the arm the pack already plays, so no promise changes and no variant stays open: door-price two-a-bar
+// (promise 6's price), cell-bars every (promise 5: the cell takes every bar), hype-rule named (promise 16), push third,
+// left nothing (promise 8: only a burst corners a thing), draw-back put-back (promise 12) and gate as decided. Two closed
+// against a line of their own direction, each written in its `why`: cell-bars, whose every raises the reference player's
+// health lost a won fight by 2.0, and gate, where no arm lets a route clear three acts of Act 2 in ten.
+//
+// T5 r7's fixer read gate again on the reference the gate trusts (players/forks.ts `REFERENCE`) and closed it on
+// boss-as-rooms: an act's boss grows as his rooms (players/sizes.ts), the one arm at which a route clears three acts of
+// Act 2 in ten (the Show 13 of 40) and two routes clear acts (the Volume 5), the best plain deck 2. No promise changes:
+// the boss still counts, twice his own from Act 2.
+//
 // Counts are what the plan itself promises, and the probe pack's sizes (21, "What a check counts"), which
 // test/plan.test.ts holds equal to the pack. The game's pool, relics and encounters are A3's and A4's to write here when
 // they write them (LN246: the pack's 53 kinds and 15 trophies are the floor, not the game's pool). The harness's
@@ -20,6 +32,11 @@ import { story } from "./story.ts";
  * standing, and promise 19 says which door judges a dare when two shut in one turn and that a door in the middle of a
  * turn that clears the room judges it as the fight closes, before the case pays (LN248, LN249; the T3 r5 referee's G3 and T7). Promise 6
  * names the door's price as the tuning's (`doorPrice`), which fork door-price reads, in place of 20.2's draft 2.
+ *
+ * T5 r5's fixer worded two more on its findings (results/T5/r5/p1/fixer.md): promise 19's forfeit lost in the run's last
+ * fight lands as that fight closes (F2: it was owed at a fight that never came), and promise 14 keeps the last copy of
+ * each kept card (F11, LN255: the remover could thin only the four Surprise!). T5 r7's fixer worded promise 17 with the
+ * four readers synthesis 8.0 names as having no floor (results/T5/r7/p0/fixer.md; the looker-rules' finding 7).
  */
 export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
@@ -35,12 +52,13 @@ export const PROMISES = [
   "The fight is won only when the last thing is shut in.",
   "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
   "The first hand of a fight holds a quiet Block card when the deck has one.",
-  "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes them out, and her page says why.",
+  "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
   "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
-  "A converter spends what it reads, and a reader has a floor.",
+  // T5 r7 (looker-rules finding 7): four readers have no floor, as synthesis 8.0 and 17 say, so the promise names them.
+  "A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud.",
   "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
-  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
   "`dare` writes none of `cage`'s state.",
   "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
@@ -56,7 +74,7 @@ export const PROMISES = [
  * none; Slam the Door's "if the bars hold" says none), and a scaler says its own at every tier.
  */
 const SCALES_SAID = {
-  "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b/i,
+  "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
   "the big noise this turn": /\bfor each point of big noise\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
@@ -64,7 +82,8 @@ const SCALES_SAID = {
   "things in the cage": "for each thing in the cage",
   "classes in the cage": "for each different class in the cage",
   "panic in the cage": "the panic in the cage",
-  "statuses on it": "for each different status on it",
+  // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
+  "statuses on it": "for each of these on it: Cornered, Spooked, Starstruck, a prize",
   "its Fright": /\bdouble its Fright\b/i,
   "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
 } as const;
@@ -77,8 +96,9 @@ export const plan: Plan = {
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 2,
-    // Every card the cage's `scales` gives a count: 8.7's eighteen, Go Viral, Double Take and Previously On.
-    scalers: 21,
+    // Every card the cage's `scales` gives a count: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up
+    // (T5 r8, LN250: its draw reads Hype).
+    scalers: 22,
     growth: 4,
     promises: PROMISES.length,
     forks: 7,

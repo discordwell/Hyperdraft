@@ -6486,5 +6486,50 @@
       "example": "every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
     },
     "proposed": []
+  },
+  {
+    "id": "LN384",
+    "date": "2026-12-15",
+    "quote": "The problem is you keep making builds and then throwing them the fuck away because of some stupid gate.",
+    "rule": "A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players and T7's lookers read their stage's result against it, row by row",
+      "told": "A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN385",
+    "date": "2026-12-15",
+    "quote": "Be less excessive about the gates.",
+    "rule": "A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, T7's lookers, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN386",
+    "date": "2026-12-15",
+    "quote": "And the beast was playable.",
+    "rule": "A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it."
+    },
+    "proposed": []
   }
 ]

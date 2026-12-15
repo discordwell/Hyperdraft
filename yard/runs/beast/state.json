@@ -236,7 +236,7 @@
       }
     },
     "T5": {
-      "status": "gating",
+      "status": "done",
       "round": 9,
       "part": 0,
       "role": "look-fix",
@@ -246,13 +246,13 @@
       ],
       "run": "wf_8150ab69-7ec",
       "started": "2026-12-15T00:23:58.642Z",
-      "progress": "2026-12-15T02:09:24.012Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-15T05:37:50.804Z",
+      "merged": "cae4eae73783f335e57941b4de8fdbf2be4335b4",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the harness: its gates examined nothing, for what the game declares and the harness cannot read",
+      "hold": null,
       "loop": {
         "fix": 1,
         "premise": false,
@@ -268,24 +268,30 @@
         "read": 0
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "fights.safe-wait: no change may be made from its reading, carried to A6"
+        ],
         "defects": [
-          "The Volume has no lead of its own: 5 acts of 40 at the closed gate arm, 1 without Encore, 2 with Encore's draw read from the big noise (LN250's Volume half). (waits on ask T5-second-route)",
-          "Fork door-price is open as the named variant No Holding the Door: the reference clears 28 acts of 40 with a held door at 2 a bar and 40 with none, because it takes holds it does not need (3.9 health a fight). (waits on ask T5-held-door-search)",
-          "Most offered cards lower the starter once a place's cost is counted (LN77, LN252). (waits on ask T5-larger-deck)",
-          "On 18 maps of 300 every route meets a Hard fight (looker-first-timer F2; B5.24-harder-offered, LN22). (waits on ask T5-hard-route)",
+          "Round 7's four small points, kept as data as rounds 5, 7 and 8 kept them: a prize told after the move it takes, one count told two ways, Cornered's number moving with a line that does not say why, and better faces that only lower their Loud.",
+          "The Volume has no lead of its own: round 8 read 5 acts of 40 at the closed gate arm, and 1 without Encore. Only A3's second route can mend it. (waits on ask T5-second-route)",
+          "Fork door-price is open as the variant no-held-door: the forks' reference player takes held doors it does not need. (waits on ask T5-held-door-search)",
+          "Nan's removal is never taken, even at 5 prize money (0 of every shop visit in 200 runs). The cause: a Surprise! is the starter's own Fright, so removing it is worth only +5.5, inside the noise, even with no price. That is the starter's strength beside the pool (LN77). (waits on ask T5-larger-deck)",
+          "Most offered cards lower the starter (LN77, LN252). (waits on ask T5-larger-deck)",
+          "On 18 maps of 300, every route meets a Hard fight. (waits on ask T5-hard-route)",
+          "The Bullhorn now lifts only a drafted big card, and that lift is small: +1.5 points, inside the noise, at Loud 3 or 5 more, with The Old Padlock in natural runs. No check reads a trophy against its rivals. (waits on ask T5-trophy-strength)",
+          "The strongest player takes the same one of Nan's three in every run; that is now the Padlock, which wins as often or more. The check that would read this cannot read beast. (waits on ask T5-offers-chassis)",
           "The boss tier of fights.safe-wait is unread (LN254). (waits on ask T5-wait-boss-read)",
-          "No check reads a trophy against its rivals. (waits on ask T5-trophy-strength)",
-          "A typed bare 'End turn' is echoed and logged by its key, 'endTurn:end' (S6). (waits on ask T5-typed-end-name)",
-          "The text game's shop does not say a buy or a removal ends the visit (S8). (waits on ask T5-shop-text-ends)",
-          "Twins are numbered by uid, so a fight shows Hall Moth 2 and 3 and no 1 (S9). (waits on ask T5-twin-numbers)",
-          "The chassis's words: 'Surprise!.', 'Choose a trophy:' on a leavable offer, the Read page's upgrade words, show --all's Relics and Exhausted (S10). (waits on ask T5-chassis-words)",
-          "The map says the last boss pays a card. (waits on ask T5-boss-map-pay)",
-          "The run line's block has no job. (waits on ask T5-block-job)"
+          "S7: the person's text game opens on the pack's internal name, 'beast-probe'. (waits on ask T5-text-title)",
+          "F7: the text game's hand header carries one card's reason ('Hand (it needs a target, ...)'). (waits on ask T5-hand-header)",
+          "Lines of the chassis seen again on the text game: twins numbered by uid, a target named by its slot, a shop visit that ends with no line, the map's 'Boss, a card', a card's number never shown in the hand, an offer naming a count no screen has shown, Nan's order, and the chassis's own words. (waits on ask T5-chassis-words, T5-twin-numbers, T5-target-slot, T5-shop-text-ends, T5-boss-map-pay, T5-card-now, T5-offer-gloss, T4-nan-order)",
+          "The census does not see the cage's first-hand deal (promise 13). (waits on ask T5-first-hand-seen)",
+          "The run line's block has no job a player can find. (waits on ask T5-block-job)"
         ],
         "pictures": [],
         "advisories": [
-          "content.player-cause (1)"
+          "content.player-cause (1)",
+          "content.pool-seen-census (1)",
+          "players.growth-use"
         ]
       },
       "measured": {
@@ -354,7 +360,32 @@
             ]
           }
         ],
-        "carried": []
+        "carried": [
+          {
+            "check": "fights.safe-wait",
+            "cls": "band",
+            "round": 9,
+            "what": "20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the waiter loses 44.4 and wins 58; waiting 4 turns costs 19.0 in the middle fight (35.2 ±8.8 on average): waiting costs; elite fights (5 the plain player won, 3 it lost left out): the plain player loses 15.8 a fight and wins 5; the waiter loses 53.6 and wins 3; waiting 4 turns costs 12.0 in the middle fight (37.8 ±35.8 on average): undecided, its average within its noise of 4; boss fights (1 the plain player won, 5 it lost left out): the plain player loses 38.0 a fight and wins 1; the waiter loses 132.0 and wins 0; waiting 4 turns costs 94.0 in the middle fight (94.0 ±0.0 on average): unread, under 5 fights",
+            "to": "A6",
+            "note": "LN388"
+          },
+          {
+            "check": "content.pool-seen-census",
+            "cls": "advisory",
+            "round": 9,
+            "what": "# What a run shows of its pool: beast\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.54 revives a run), fights closed at turn 60 (0 a run). Ends: won 300.\n\nThe reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md). The line: a player cannot count on a given uncommon, rare or relic, shown in at most 67% of runs (pool.count-on-line†); commons are read only.\n\n| Group | Pool | Offers a run | Different a run | Chance a given one is shown | Even draw | Least to most | By the end of Act 1 | Offers that repeat | Runs shown one twice | Two runs alike | Pool for the line / the reference |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| common | 18 (18 to 20) | 16.21 | 10.97 | **61%** (92% to 94%) | 60% | 57% to 66% | 61% (58% to 62%) | 31% (63% to 66%) | 99% | 44% (86% to 90%) | - / 7 |\n| uncommon | 22 (33 to 36) | 9.44 | 7.84 | **36%** (62% to 65%) | 35% | 31% to 40% | 36% (28% to 30%) | 16% (35% to 38%) | 76% | 22% (45% to 49%) | 10 / 10 |\n| rare | 9 (16 to 19) | 1.5 | 1.42 | **16%** (44% to 50%) | 15% | 14% to 19% | 16% (22% to 26%) | 3% (20% to 23%) | 8% | 13% (29% to 34%) | 2 / 3 |\n| relic | 14 (106 to 108) | 4.05 | 3.75 | **27%** (15%) | 25% | 21% to 34% | 27% | 6% (0%) | 27% | 16% | 5 / 26 |\n\nOffers a run by source:\n\n- common: elite 0.77, normal 12.07, shop 3.37\n- uncommon: elite 0.7, normal 6.74, shop 2\n- rare: elite 0.25, normal 0.98, shop 0.27\n- relics: eliteRelic 1.15, prizeRelic 0.65, shop 2.25\n\nThe played chance is within three points of an even draw's in every group.\n\nNamed slots (the same stated list in every run), read apart: opening (relics The Biscuit Tin, Party Popper, The Old Padlock) in 100% of runs.\n\nA player can count on: the named slot opening (The Biscuit Tin, Party Popper, The Old Padlock, 100% of runs).\n\n",
+            "to": "F3",
+            "note": "LN389"
+          },
+          {
+            "check": "players.growth-use",
+            "cls": "advisory",
+            "round": 9,
+            "what": "untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)",
+            "to": "A6",
+            "note": "LN390"
+          }
+        ]
       }
     },
     "T7": {
@@ -625,7 +656,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1533,29 +1564,13 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": {
-    "reason": "machine",
-    "stage": "T5",
-    "round": 9,
-    "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
-    "at": "2026-12-15T04:26:03.351Z"
-  },
+  "halt": null,
   "messages": [
     "halt|machine|T5|r9|2026-12-15T04:15:31.256Z",
-    "halt|machine|T5|r9|2026-12-15T04:26:03.351Z"
+    "halt|machine|T5|r9|2026-12-15T04:26:03.351Z",
+    "halt|machine|T5|r9|2026-12-15T05:15:20.839Z"
   ],
-  "outbox": [
-    {
-      "key": "halt|machine|T5|r9|2026-12-15T04:15:31.256Z",
-      "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
-      "at": "2026-12-15T04:15:31.256Z"
-    },
-    {
-      "key": "halt|machine|T5|r9|2026-12-15T04:26:03.351Z",
-      "message": "The run of beast halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 9. Its gates met what the game declares and the harness cannot read: the harness cannot read the reading of fights that cannot end: its gate's measures job did not make it for this tree, and advance makes no measure in line. No fix round is opened, since no lane can mend a reading the harness lacks. Still moving: T5, T7. Once the harness reads it, the session reads the gate again: `pnpm yard advance --game beast --regate T5 --why \"<what mended the harness>\"`.",
-      "at": "2026-12-15T04:26:03.351Z"
-    }
-  ],
+  "outbox": [],
   "finished": null,
   "sentBack": [
     {

@@ -46,7 +46,7 @@ function planted(o: { readonly cardText?: NonNullable<Mechanic["cardText"]>; rea
   return { ...g, rules: { ...g.rules, mechanics: { ...g.rules.mechanics, defining } } };
 }
 
-/** Section 8.7's `scales` and the three the architect added (Go Viral, Double Take, Previously On): 21 scalers; every other kind, nothing. */
+/** Section 8.7's `scales`, the three the architect added (Go Viral, Double Take, Previously On) and Turn It Up (T5 r8): 22 scalers; every other kind, nothing. */
 const GROWS: Readonly<Partial<Record<KindKey, readonly ScalesCount[]>>> = {
   unboxing: ["your Hype"],
   crowd_barrier: ["your Hype"],
@@ -69,6 +69,7 @@ const GROWS: Readonly<Partial<Record<KindKey, readonly ScalesCount[]>>> = {
   never_seen: ["statuses on it"],
   double_take: ["its Fright"],
   previously_on: ["cards drawn this turn"],
+  turn_it_up: ["your Hype"],
 };
 
 /** A card's words at every tier of the game, as every screen reads them. */
@@ -107,7 +108,7 @@ function disagreements(g: Game): string[] {
 }
 
 describe("scales: what each cage card grows with (LN14)", () => {
-  it("the 53 kinds: the 21 scalers state their counts, every other kind nothing, and the plan counts 21", () => {
+  it("the 53 kinds: the 22 scalers state their counts, every other kind nothing, and the plan counts 22", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
@@ -136,7 +137,7 @@ describe("scales: what each cage card grows with (LN14)", () => {
 
   it("the adders say what they add and never a count: Hype, bars and Fright put on as a number", () => {
     const g = wordsGame();
-    const adders: readonly KindKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "lean_in_hard", "surprise", "bump"];
+    const adders: readonly KindKey[] = ["hype_man", "wait_for_it", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "lean_in_hard", "surprise", "bump"];
     for (const k of adders) {
       const words = wordsAt(g, g.content.cards[kindId(k)]!);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
