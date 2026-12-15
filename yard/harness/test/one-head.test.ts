@@ -201,6 +201,6 @@ describe("jobs.one-head", () => {
       expect(v.state).toBe("fail");
       expect(codes(v)).toEqual([...want]);
       // A loop red at one head holds the stage (LN385); a job not run, stale or refused gets one fix round and is carried.
-      expect(holdsStage(oneHead, v)).toBe(want.includes("jobs.red"));
+      expect(holdsStage(oneHead, v)).toBe((want as readonly string[]).includes("jobs.red"));
     });
 });
