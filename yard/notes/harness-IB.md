@@ -215,6 +215,8 @@ Run on the box from this branch with the lane's games/delve and sim turn-search.
   owner-runs.test.ts (timeouts); the intake tests' bind.test.ts (a hook timeout) and story.test.ts (the art run is LFS
   pointers); the art check tests (no PIL). None is in discover, the census, growth, the targets or the ledger; the
   census and growth checks' tests passed among the harness tests' 96 files.
+- The trace gate again on the quieter box (load about 2): stopped at its two timeouts once more (TestTimeoutError at
+  2,400 s and 600 s), not at a difference. It cannot end on the box in its time at one worker; nothing it loads changed.
 
 ## Report
 
