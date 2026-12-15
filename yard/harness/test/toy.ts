@@ -49,17 +49,11 @@ export type CheckSpec = {
   readonly stages?: readonly string[];
   readonly least?: number;
   readonly reads?: readonly string[];
-  /** Its holding fact (LN385). The default: a gate holds as a red loop would, a band or a census holds nothing. */
-  readonly holds?: { readonly stage: boolean; readonly for?: string; readonly why?: string; readonly only?: readonly string[] };
+  /** Whether its failure holds its stage (LN385, the registry's `holds`): by default a gate's does; null states none. */
+  readonly holds?: boolean | null;
   /** The body of `run(game, ctx)`. The default passes, having examined 5 things. */
   readonly run?: string;
 };
-
-/** A toy check's holding fact: the spec's, else a gate holds (as a red loop) and a band or a census does not. */
-export function holdsOf(s: Pick<CheckSpec, "cls" | "holds">): object {
-  const h = s.holds ?? { stage: (s.cls ?? "gate") === "gate" };
-  return h.stage ? { for: "loop", why: "a toy gate", ...h } : { why: "a toy check", ...h };
-}
 
 /** A check file's source: plain JavaScript inside a .ts file, so it imports nothing. */
 export function checkSource(s: CheckSpec): string {
@@ -68,12 +62,12 @@ export function checkSource(s: CheckSpec): string {
     rows: s.rows ?? ["T1"],
     level: "data",
     cls: s.cls ?? "gate",
-    holds: holdsOf(s),
     stages: s.stages ?? ["A1"],
     plants: s.plants ?? [s.id],
     ...(s.target === undefined ? {} : { target: s.target }),
     ...(s.on === undefined ? {} : { on: s.on }),
     ...(s.reads === undefined ? {} : { reads: s.reads }),
+    ...(s.holds === null ? {} : (s.holds ?? (s.cls ?? "gate") === "gate") ? { holds: { stage: true, for: "loop", why: "a toy check that holds" } } : { holds: { stage: false, why: "a toy check that leaves the game playable" } }),
   };
   const least = s.least === undefined ? "" : `least: () => ${s.least},`;
   const run = s.run ?? `return { check: "${s.id}", state: "pass", examined: 5, stamp: ctx.stamp, evidence: "a toy check looked at five things" };`;

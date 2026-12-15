@@ -30,14 +30,8 @@ fallback for a file with no map (a gate holds) stands.
 - B exports from `checks/registry.ts`: `holdsStage(check: Check, verdict: Verdict): boolean`, whether this verdict, a
   failure, holds its stage (false for a pass). A's `cmd/check.ts` writes `holds: Record<CheckId, boolean>` into the
   verdict file beside `classes`, one entry a verdict, from `holdsStage(check, v)`.
-- The test fixtures that write check files (B's): `test/toy.ts checkSource` gives a gate `holds: { stage: true, for:
-  "loop" }` and a band or advisory `{ stage: false }` unless the spec says (`CheckSpec.holds`). The dry run's registry
-  (`test/dryrun/registry.ts`) does the same, so today's scenarios read as before; `scriptedHarness(without, extra,
-  { carried })` takes the check ids that do not hold, and `ExtraCheck.holds?: boolean`. A: plant a gate that does not
-  hold through those, not by editing `source()`.
-- A's stand-in for a verdict file with no `holds` map (written before this unit): every gate holds, as today. Agreed.
-- Non-check blockers keep holding, as A wrote (gate job failed, refused check, UNREAD, open ask). The synthetic
-  `records.unbuilt` gate (the client does not build with the trunk merged) holds: it is the build, a loop.
+- The test fixtures that write check files: B took A's versions of `test/toy.ts` (`CheckSpec.holds?: boolean | null`)
+  and `test/dryrun/registry.ts` (`ExtraCheck.holds?: boolean`) byte for byte, so the two branches agree on them.
 
 ### 2. The play side (LN386)
 

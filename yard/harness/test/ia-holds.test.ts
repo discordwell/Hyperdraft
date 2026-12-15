@@ -59,13 +59,17 @@ describe("the holding fact", () => {
   });
 
   it("is refused when a check states none, holds for a reason LN385 does not name, or names a clause and holds nothing", async () => {
-    const bare = checkFiles({ id: "t.bare" });
-    bare["checks/t/bare.check.ts"] = bare["checks/t/bare.check.ts"]!.replace(/"holds":\{[^}]*\},/, "");
+    /** A toy check's files with this holding fact written into its record. */
+    const stating = (id: string, holds: unknown): Record<string, string> => {
+      const files = checkFiles({ id, holds: null });
+      const file = `checks/${id.replace(".", "/")}.check.ts`;
+      return { ...files, [file]: files[file]!.replace("export default { ", `export default { holds: ${JSON.stringify(holds)}, `) };
+    };
     toy = toyHarness([row("T1")], {
-      ...bare,
-      ...checkFiles({ id: "t.taste", holds: { stage: true, for: "quality", why: "a page could be prettier" } }),
-      ...checkFiles({ id: "t.both", holds: { stage: false, for: "loop", why: "a toy" } }),
-      ...checkFiles({ id: "t.ok", holds: { stage: true, for: "fight-ends", why: "a fight that cannot end", only: ["t.never-ends"] } }),
+      ...checkFiles({ id: "t.bare", holds: null }),
+      ...stating("t.taste", { stage: true, for: "quality", why: "a page could be prettier" }),
+      ...stating("t.both", { stage: false, for: "loop", why: "a toy" }),
+      ...stating("t.ok", { stage: true, for: "fight-ends", why: "a fight that cannot end", only: ["t.never-ends"] }),
     });
     const r = (await openHarness(toy.dir)).registry;
     const reasons = (id: string) => r.refused.filter((x) => x.id === id).map((x) => x.reason);
