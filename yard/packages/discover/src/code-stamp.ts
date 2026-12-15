@@ -9,7 +9,7 @@
 //   loads (another game's module, a measure's own reader such as sim's fight-ends-read.ts) changes no chunk;
 // - **the data its players read by path**: the sim's run policy tables (packages/sim/policy), which the players read
 //   by name and which no hash named before (a refit there left every chunk and result standing);
-// - **as a run reads them**: a file's TypeScript types and its comments are not run, so a change to a doc comment or a
+// - **as a run reads them**: a file's TypeScript types and its comments are not run, so a change to a comment or a
 //   type alone changes no chunk. White space is read as one space, or one line break where it holds one (a line
 //   break can end a statement).
 //
