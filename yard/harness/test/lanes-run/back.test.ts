@@ -355,7 +355,8 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     const j = readJournal(dir);
     expect(j.some((x) => x.event === "result" && x.stage === "T7" && x.round === caught!.round && x["part"] === 0)).toBe(true);
     expect(j.some((x) => x.event === "merge" && x.stage === "T7" && x.round === caught!.round)).toBe(true);
-    expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
+    // The trunk holds what that round's workflow left in the lane, its build read and merged, not thrown away.
+    expect(git(lanes.repo, ["show", `main:${path}`])).toBe(`T7 round ${caught!.round} part 0\n`);
     expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
     if (process.env["YARD_BACK_REPORT"]) writeFileSync(process.env["YARD_BACK_REPORT"], report.join("\n"));
   });
@@ -386,6 +387,6 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     expect(out.standing).toBe("at a stop");
     expect(readState(dir).stages["T6"]).toMatchObject({ status: "done", round: t6 + 1, role: "again" });
     expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
-    expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
+    expect(git(lanes.repo, ["show", `main:${path}`])).toBe(`T7 round ${caught!.round} part 0\n`);
   });
 });
