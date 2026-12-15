@@ -30,6 +30,7 @@ from copy import deepcopy
 from typing import Callable, Iterator, NamedTuple
 
 import cloudpickle
+import pytest
 
 from src.ai.core.fork import fork
 
@@ -153,6 +154,16 @@ def assert_fork_is_cheap(cost: ForkCost) -> None:
     """No slower than a deep copy of the same game, and within PLAN §5's 15 ms of CPU on the reference machine."""
     assert cost.fork_per_deep_copy <= 1, cost
     assert cost.fork_reference_ms <= FORK_LIMIT_MS, cost
+
+
+DEEP_COPY_CLAUSE_WAIVED = pytest.mark.xfail(strict=True, reason=(
+    "PLAN §4.13's waiver under §1.3 (2026-12-15): at turn 8 this game's fork is slower than a deep copy, the first "
+    "clause of assert_fork_is_cheap, because the core's pickler copies every card closure by value where a deep "
+    "copy shares them. The game's own test holds the 15 ms clause. CORE-4 makes the fork cheap and removes this "
+    "mark."))
+"""The one waiver of ``assert_fork_is_cheap``'s first clause, on Finance's and Depths' turn-8 gate tests (PLAN
+§4.13). Strict: when the fork becomes cheap the test passes, the pass fails the suite, and CORE-4 deletes the
+mark and this name."""
 
 
 if __name__ == "__main__":

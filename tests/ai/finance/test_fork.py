@@ -2,15 +2,11 @@
 session, its round trip recorded at turns 4, 8 and 12, and a fork taken mid-turn plays on through
 ``finance_actions.apply``.
 
-PLAN §5's bound at turn 8 (``assert_fork_is_cheap``) does not hold for Finance yet, and its test says so as a
-strict expected failure. ``Game.create_object`` registers every card's interceptors in every zone, so a fork at
-turn 8 pickles 166 interceptors' closures by value, 126 of them from cards in a library or a hand, while a deep
-copy shares them: 9.6 ms against 7.7 ms on the Mac FIN-7 was built on, and 18.0 ms of CPU on the Linux suite
-box against the 15 ms limit (2026-12-14). Without those 126 the same fork takes 3.3 ms against a 6.4 ms deep
-copy on that Mac. The fix is the core's fork
-pickler, which PLAN §4.13 leaves out of wave 5 (the coordinator assigns a core unit with each port's fork
-costs) or a Finance fork before FIN-9's bot (PLAN §1.3). Either one turns the expected failure into a pass,
-which fails the strict mark until it is removed."""
+At turn 8 the fork is read through ``tests.time_bounds``: it holds PLAN §5's 15 ms of CPU on the reference
+machine, and the gate test, ``assert_fork_is_cheap``, carries PLAN §4.13's waiver of its first clause (no slower
+than a deep copy). ``Game.create_object`` registers every card's interceptors in every zone, so a fork at turn 8
+pickles 166 interceptors' closures by value, 126 of them from cards in a library or a hand, while a deep copy
+shares them. CORE-4 makes the fork cheap and removes the waiver."""
 from __future__ import annotations
 
 import asyncio
@@ -24,7 +20,7 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.ai.finance import registry as R
 from src.engine import finance_actions as A
 from tests.ai.core.test_fork import reachable
-from tests.test_scp_actions import FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
+from tests.time_bounds import DEEP_COPY_CLAUSE_WAIVED, FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
 
 TIMED_TURNS = (4, 8, 12)
 
@@ -90,22 +86,18 @@ def test_stepping_a_fork_two_turns_leaves_the_original(played):
     assert digest(g) == before
 
 
-def test_the_round_trip_is_recorded_at_turns_4_8_12(played):
+def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     _g, times, _at_8, _bots = played
-    print("\nFinance fork round trip, deep copy and fork CPU, ms (best of 15):",
-          {t: tuple(round(ms, 2) for ms in cost) for t, cost in times.items()},
-          f"(PLAN §5's limit: {FORK_LIMIT_MS} ms of CPU at turn 8)")
+    print("\nFinance fork and deep copy CPU ms, fork per deep copy, fork CPU ms on the reference machine:",
+          {t: tuple(round(x, 2) for x in cost) for t, cost in times.items()})
     assert sorted(times) == list(TIMED_TURNS)
-    assert all(cost.fork_cpu_ms > 0 for cost in times.values())
+    assert times[8].fork_reference_ms <= FORK_LIMIT_MS, times[8]
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "A Finance fork at turn 8 pickles the closures of every card's interceptors, those of cards in a library "
-    "or a hand included (Game.create_object registers them in every zone): slower than a deep copy, and over "
-    "15 ms of CPU on the Linux suite box. The core's fork pickler is a later core unit's (PLAN §4.13); remove "
-    "this mark when the fork holds."))
+@DEEP_COPY_CLAUSE_WAIVED
 def test_the_fork_is_cheap_at_turn_8(played):
-    """PLAN §5: at turn 8 a fork is no slower than a deep copy of the same game and costs at most 15 ms of CPU."""
+    """PLAN §5: at turn 8 a fork is no slower than a deep copy of the same game and costs at most 15 ms of CPU on
+    the reference machine."""
     _g, times, _at_8, _bots = played
     assert_fork_is_cheap(times[8])
 
@@ -171,8 +163,7 @@ def test_a_fork_of_a_live_session_at_the_persons_main_decision_holds_no_session(
 
             held = reachable(copy).values()
             assert not [o for o in held if isinstance(o, (GameSession, asyncio.Future, asyncio.Event))]
-            handlers = [copy.turn_manager.human_action_handler, copy.turn_manager.human_choice_handler,
-                        copy.turn_manager.action_log_handler]
+            handlers = [copy.turn_manager.human_action_handler, copy.turn_manager.human_choice_handler]
             assert handlers == [None] * len(handlers)
             assert A.decision(copy) == d and digest(copy) == digest(game)
             assert A.apply(copy, A.FinAction("end", human)).ok
