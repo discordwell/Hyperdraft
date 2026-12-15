@@ -10,8 +10,10 @@ import type { CensusJob } from "../src/index.ts";
 /** A pool that plays `left` census chunks and then stops, as a start stopped at its wall budget; it names what it played. */
 class StoppingPool extends Pool {
   readonly played: string[] = [];
-  constructor(private left: number) {
+  private left: number;
+  constructor(left: number) {
     super(0);
+    this.left = left;
   }
   override run<K extends Parameters<Pool["run"]>[0]>(kind: K, input: Parameters<Pool["run"]>[1]): ReturnType<Pool["run"]> {
     if (this.left <= 0) return Promise.reject(new Error("stopped: the wall budget")) as ReturnType<Pool["run"]>;

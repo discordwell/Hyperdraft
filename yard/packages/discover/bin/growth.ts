@@ -19,7 +19,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
-import { ArmStander, Budget, budgetLine, packStamped, DiskCache, GROWTH_SIZES, Pool, censusDeck, censusJobOf, contentParts, growthAgainst, measureGrowth, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, renderGrowth, rewardPool, runsPlayed, startOf, wasOf } from "../src/index.ts";
+import { ArmStander, MeasureBudget, budgetLine, packStamped, DiskCache, GROWTH_SIZES, Pool, censusDeck, censusJobOf, contentParts, growthAgainst, measureGrowth, measureOn, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, renderGrowth, rewardPool, runsPlayed, startOf, wasOf } from "../src/index.ts";
 import type { BudgetRead, CensusMeasured, GrowthMeasured, Sampled } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import { chunk, progressPath, seedsOf } from "@yard/sim";
@@ -94,7 +94,7 @@ if (estimating) {
   process.exit(0);
 }
 const t0 = performance.now();
-log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${first} runs an arm first, up to ${runs} on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); act ${act}'s boss read; table: ${tableSaid}; ${workers} workers; budget ${limit === null ? "none" : `${(limit / 3600).toFixed(2)} thread-hours (${(Budget.spentOf(budgetFile, key) / 3600).toFixed(2)} spent by earlier starts)`}`);
+log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${first} runs an arm first, up to ${runs} on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); act ${act}'s boss read; table: ${tableSaid}; ${workers} workers; budget ${limit === null ? "none" : `${(limit / 3600).toFixed(2)} thread-hours (${(MeasureBudget.spentOf(budgetFile, key) / 3600).toFixed(2)} spent by earlier starts)`}`);
 const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
 // An earlier result made before changed-only measures names nothing it rests on: its content is given (`--was`), or
 // looked for in the checkout's history (bin/was.ts), so its arms are stamped from it and not all made again.
@@ -134,7 +134,7 @@ const write = (arms: readonly Sampled[], read: BudgetRead): void => {
   writeWhole(out.replace(/\.json$/, ".md"), renderGrowth(result, judged));
   if (summary !== undefined) writeWhole(summary, `${JSON.stringify({ tool: "discover:growth", file: out, threadHours: result.spent.threadHours, pays: !judged.fails, beats: judged.drafters.filter((d) => d.beats).map((d) => d.drafter), open: judged.open, making, budget: read })}\n`);
 };
-const budget = limit === null ? null : new Budget(has("--no-cache") ? null : budgetFile, key, limit);
+const budget = limit === null ? null : new MeasureBudget(has("--no-cache") ? null : budgetFile, key, limit);
 pool.onPlayed = (_kind, ms) => budget?.charge(ms);
 let last: BudgetRead | null = null;
 await measureOn(pool, measureGrowth({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards, stand, first, budget, player: strongest!, table, live, act, log, onPass: (arms, read) => {

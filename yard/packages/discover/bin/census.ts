@@ -35,7 +35,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { chunk, progressPath, seedsOf } from "@yard/sim";
-import { ArmStander, Budget, budgetLine, packStamped, DiskCache, Pool, censusAgainst, censusDeck, contentParts, measureOn, gameRefOf, judge as judgeRoutes, loadGame, moduleScalesOf, rewardPool, runsPlayed, scalersOf, startOf, statedRoutesOf, wasOf } from "../src/index.ts";
+import { ArmStander, MeasureBudget, budgetLine, packStamped, DiskCache, Pool, censusAgainst, censusDeck, contentParts, measureOn, gameRefOf, judge as judgeRoutes, loadGame, moduleScalesOf, rewardPool, runsPlayed, scalersOf, startOf, statedRoutesOf, wasOf } from "../src/index.ts";
 import type { BudgetRead, RoutesMeasured, Sampled } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import type { CensusPart, CensusParts } from "../src/census.ts";
@@ -100,7 +100,7 @@ if (found !== null) log(`census: the earlier result's content ${earlier!.content
 else if (unstamped && !has("--was")) log(`census: the earlier result's content ${earlier!.contentHash} was not found in the last commits of the game's folder: every arm is made again`);
 const was = has("--was") ? await loadGame(gameRefOf(flag("--was")!)) : (found?.game ?? null);
 const stand = new ArmStander({ tool: "census", mode: has("--full") ? "full" : "changed", parts: parts_, engine, players: players_, was: earlier, ...(was === null ? {} : { wasParts: contentParts(was) }), against: censusAgainst, now: new Date().toISOString() });
-log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${first} runs an arm first, up to ${runs} on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers; budget ${limit === null ? "none" : `${(limit / 3600).toFixed(2)} thread-hours (${(Budget.spentOf(budgetFile, key) / 3600).toFixed(2)} spent by earlier starts)`}`);
+log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${first} runs an arm first, up to ${runs} on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers; budget ${limit === null ? "none" : `${(limit / 3600).toFixed(2)} thread-hours (${(MeasureBudget.spentOf(budgetFile, key) / 3600).toFixed(2)} spent by earlier starts)`}`);
 const engineCards = engineOf(game, starter);
 // The parts the game states for a card that does not pay.
 const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
@@ -167,7 +167,7 @@ const write = (arms: readonly Sampled[], read: BudgetRead): void => {
   // The selective drafter's table (the sim's LiftTable), beside the result: lift.json beside census.json.
   writeWhole(liftOut, `${JSON.stringify(liftTable(result))}\n`);
 };
-const budget = limit === null ? null : new Budget(has("--no-cache") ? null : budgetFile, key, limit);
+const budget = limit === null ? null : new MeasureBudget(has("--no-cache") ? null : budgetFile, key, limit);
 pool.onPlayed = (_kind, ms) => budget?.charge(ms);
 let last: BudgetRead | null = null;
 await measureOn(pool, measureCensus({ ...input, budget, onPass: (arms, read) => {

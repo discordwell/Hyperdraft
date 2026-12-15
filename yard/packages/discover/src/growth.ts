@@ -21,7 +21,7 @@ import { CENSUS_DEAD, pairBy, scoreBy, scoreOf, wonOf } from "./census.ts";
 import type { CensusInput, CensusPlayer } from "./census-read.ts";
 import { armId, censusJobOf } from "./census-read.ts";
 import type { StampedArm } from "./arm-standing.ts";
-import type { BudgetRead, Reading, Sampled } from "./breadth.ts";
+import type { BudgetRead, ArmReading, Sampled } from "./breadth.ts";
 import { budgetLine, readArm, sampleArms, spreadsOf } from "./breadth.ts";
 import type { Making } from "./standing.ts";
 import type { Est } from "./stats.ts";
@@ -74,7 +74,7 @@ export function liveCards(pool: readonly string[], seed: number, n: number): str
  * read act's end, at zero (it beats taking none, or it does not); the next cards' cost against taking none, at zero.
  * Taking none is read only as their reference.
  */
-export function growthReading(act: number): (id: string) => Reading | null {
+export function growthReading(act: number): (id: string) => ArmReading | null {
   return (id) => {
     const m = /^([^:]+):(draft:(?!none$)[^:]+|dead:\d+|live:\d+)$/.exec(id);
     if (m === null) return null;

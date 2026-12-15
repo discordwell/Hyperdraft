@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { GameRef } from "@yard/sim";
 import type { ContentParts } from "../src/standing.ts";
-import { Budget, armContent, censusCodeStamp } from "../src/index.ts";
+import { MeasureBudget, armContent, censusCodeStamp } from "../src/index.ts";
 import type { Pool } from "../src/index.ts";
 import type { CensusJob } from "../src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
@@ -62,7 +62,7 @@ export function budgetKey(parts: { readonly tool: string; readonly salt: string;
  * chunks the cache lacks alone, or null where the cache holds none to price them by.
  */
 export function estimate(x: { readonly budget: number | null; readonly file: string; readonly key: string; readonly cacheDir: string; readonly pool: Pool; readonly jobs: readonly CensusJob[] }): { readonly threadSeconds: number | null; readonly source: string } {
-  const before = Budget.spentOf(x.file, x.key);
+  const before = MeasureBudget.spentOf(x.file, x.key);
   const left = x.budget === null ? null : Math.max(0, x.budget - before);
   const lacks = x.jobs.filter((j) => !x.pool.isCached("census", j)).length;
   const rows = join(x.cacheDir, "cache.jsonl");

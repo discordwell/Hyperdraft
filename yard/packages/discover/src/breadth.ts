@@ -44,7 +44,7 @@ export type Settled = "above" | "below" | "open";
  * (the census: a card that wins more runs beyond the noise pays, whatever its score). `scale` names the readings that
  * share one spread.
  */
-export type Reading = {
+export type ArmReading = {
   readonly against: string | null;
   readonly what: string;
   readonly scale: string;
@@ -111,7 +111,7 @@ export function settleEst(ds: readonly number[], spread: number): Est {
 export const settledAt = (e: Est, line: number): Settled => (e.n >= 2 && e.lo > line ? "above" : e.n >= 2 && e.hi <= line ? "below" : "open");
 
 /** The spreads of a measure's readings, by scale: each from every reading of that scale the arms given can make. */
-export function spreadsOf(byId: ReadonlyMap<string, ArmResult>, readingOf: (id: string) => Reading | null): ReadonlyMap<string, number> {
+export function spreadsOf(byId: ReadonlyMap<string, ArmResult>, readingOf: (id: string) => ArmReading | null): ReadonlyMap<string, number> {
   const by = new Map<string, number[][]>();
   const add = (scale: string, ds: number[]): void => void by.set(scale, [...(by.get(scale) ?? []), ds]);
   for (const id of byId.keys()) {
@@ -127,7 +127,7 @@ export function spreadsOf(byId: ReadonlyMap<string, ArmResult>, readingOf: (id: 
 }
 
 /** An arm's reading: its interval at its line and where it lies (the second reading can settle it above). */
-export function readArm(byId: ReadonlyMap<string, ArmResult>, id: string, r: Reading, spreads: ReadonlyMap<string, number>): { readonly est: Est; readonly settled: Settled } {
+export function readArm(byId: ReadonlyMap<string, ArmResult>, id: string, r: ArmReading, spreads: ReadonlyMap<string, number>): { readonly est: Est; readonly settled: Settled } {
   const a = byId.get(id);
   const ref = r.against === null ? null : (byId.get(r.against) ?? null);
   if (a === undefined || (r.against !== null && ref === null)) return { est: settleEst([], 0), settled: "open" };
@@ -167,7 +167,7 @@ type Ledger = { readonly version: 1; readonly measures: Readonly<Record<string, 
  * the measure's chunks rest on: a measure asked again on the same content, engine and players goes on from what its
  * earlier starts spent; one asked on anything else has its whole budget.
  */
-export class Budget {
+export class MeasureBudget {
   readonly limit: number;
   readonly before: number;
   private now = 0;
@@ -178,7 +178,7 @@ export class Budget {
     this.file = file;
     this.key = key;
     this.limit = limitSeconds;
-    const was = file === null ? undefined : Budget.read(file).measures[key];
+    const was = file === null ? undefined : MeasureBudget.read(file).measures[key];
     this.before = was?.seconds ?? 0;
     this.flush(1);
   }
@@ -194,7 +194,7 @@ export class Budget {
 
   /** What `file` says a measure under `key` spent before, in thread-seconds. */
   static spentOf(file: string, key: string): number {
-    return existsSync(file) ? (Budget.read(file).measures[key]?.seconds ?? 0) : 0;
+    return existsSync(file) ? (MeasureBudget.read(file).measures[key]?.seconds ?? 0) : 0;
   }
 
   charge(ms: number): void {
@@ -214,7 +214,7 @@ export class Budget {
 
   private flush(start: number): void {
     if (this.file === null) return;
-    const l = Budget.read(this.file);
+    const l = MeasureBudget.read(this.file);
     const was = l.measures[this.key];
     const next: Ledger = { version: 1, measures: { ...l.measures, [this.key]: { seconds: Math.round((this.before + this.now) * 1000) / 1000, starts: (was?.starts ?? 0) + start, at: new Date().toISOString() } } };
     mkdirSync(dirname(this.file), { recursive: true });
@@ -248,12 +248,12 @@ export type SampleIn = {
   readonly jobOf: (w: Want, seeds: readonly number[]) => CensusJob;
   /** The arms the measure wants, given the arms read so far: a measure adds arms as its readings come in. */
   readonly wants: (read: ReadonlyMap<string, ArmResult>) => readonly Want[];
-  readonly reading: (id: string) => Reading | null;
+  readonly reading: (id: string) => ArmReading | null;
   /** An arm whose sample follows another's though nothing reads it against that one (the census's base follows its dead card). */
   readonly follows?: (id: string) => string | null;
   /** Each new arm kept from the measure's earlier result, or started empty. */
   readonly stand: (wants: readonly Want[]) => Promise<readonly Stood[]>;
-  readonly budget: Budget | null;
+  readonly budget: MeasureBudget | null;
   /** Told the arms after every pass, and once at the end with how the passes ended. */
   readonly onPass?: (arms: readonly Sampled[], read: BudgetRead) => void;
   readonly log: (line: string) => void;

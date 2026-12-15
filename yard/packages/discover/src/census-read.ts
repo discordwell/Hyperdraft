@@ -20,7 +20,7 @@ import { modulesOf } from "@yard/core";
 import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
 import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreBy, scoreOf, wonOf } from "./census.ts";
 import type { ArmStander, StampedArm } from "./arm-standing.ts";
-import type { Budget, BudgetRead, Reading, Sampled } from "./breadth.ts";
+import type { MeasureBudget, BudgetRead, ArmReading, Sampled } from "./breadth.ts";
 import { budgetLine, differences, readArm, sampleArms, settleEst, settledAt, spreadsOf } from "./breadth.ts";
 import type { Making } from "./standing.ts";
 import type { Pool } from "./pool.ts";
@@ -102,7 +102,7 @@ export type CensusInput = {
   /** The first pass's runs an arm (breadth.ts; LIMITS `measure.first-pass`); absent, every arm is played to `runs` at once. */
   readonly first?: number;
   /** The measure's budget of thread-seconds (breadth.ts); absent, no budget. */
-  readonly budget?: Budget | null;
+  readonly budget?: MeasureBudget | null;
   /** Told the arms after every pass and at the end, with what the budget read. */
   readonly onPass?: (arms: readonly Sampled[], read: BudgetRead) => void;
   readonly log: (line: string) => void;
@@ -152,13 +152,13 @@ const plain = (player: string, what: string, added: readonly string[]): CensusAr
  * line; a card dealt as any other and an offer rule, at zero. The base, the dead card, the grown deck's dead card and a
  * route's deck are read only as the others' references.
  */
-export function censusReading(firstPlayer: string, payLine: number): (id: string) => Reading | null {
+export function censusReading(firstPlayer: string, payLine: number): (id: string) => ArmReading | null {
   return (id) => {
     const m = /^([^:]+):(.+)$/.exec(id);
     if (m === null) return null;
     const p = m[1]!;
     const rest = m[2]!;
-    const score = (against: string, what: string, line: number, flip = false): Reading => ({ against: armId(p, against), what, scale: `score:${p}`, by: scoreOf, line, ...(flip ? { flip: true as const } : {}) });
+    const score = (against: string, what: string, line: number, flip = false): ArmReading => ({ against: armId(p, against), what, scale: `score:${p}`, by: scoreOf, line, ...(flip ? { flip: true as const } : {}) });
     if (/^card:[^:]+$/.test(rest)) return p === firstPlayer ? { ...score("dead", "pay in fights a run", payLine), orAbove: { scale: `won:${p}`, by: wonOf, line: 0 } } : score("dead", "pay in fights a run", 0);
     if (p !== firstPlayer) return null;
     let x: RegExpExecArray | null;
@@ -449,7 +449,7 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
   const firstName = m.players[0]?.name ?? "";
   const readingOf = censusReading(firstName, line.pay);
   const spreads = spreadsOf(byId, readingOf);
-  const settledEst = (id: string, r: Reading | null = readingOf(id)): Est | null => (r === null || !byId.has(id) ? null : readArm(byId, id, r, spreads).est);
+  const settledEst = (id: string, r: ArmReading | null = readingOf(id)): Est | null => (r === null || !byId.has(id) ? null : readArm(byId, id, r, spreads).est);
   // A census made on a budget wants a failing card's grown deck: one not read is not read, never a deck that pays nothing.
   const grownWanted = m.budget !== undefined;
   const players = m.players.flatMap((p) => {
