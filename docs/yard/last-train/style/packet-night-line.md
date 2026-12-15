@@ -1,8 +1,16 @@
-# The Last Train Out of Hell: the style packet, `night-line`
+# Last Train: the style packet, `night-line`
 
 Stage T6 (style) of `last-train`, round 1, the synthesis, 2026-12-13. The kept style. It is draft-1's *Night Line*
-with what the three judges took from the other two drafts. It is painted. The art tool reads the blocks at the end of
-this file (`yard/tools/art/packets.ts`); the pictures it asks for are in `yard/games/last-train/art/tables.ts`.
+with what the three judges took from the other two drafts. It is painted. The game's title is Last Train (LN311).
+
+Mended by the slice (T7, 2026-12-14 and 2026-12-15; LN279, from the T6 referee's findings 1 to 5, 7 and 8, and LN290,
+LN328, LN357, LN375), in words only, with no picture changed: the chart runs from the bottom right to the top left; a
+card's rarity is marked in inks that are none of the paints; the fifth paint, ash; ten flatcars; every foe at one
+height, and the Devil riding above it; the Devil's new black coat from Act 2's close; no rose in Act 1's sky or the
+cab; each card's picture shows its car; every card's car in the pose plan; and the stage's `renderer` slot. The
+pictures these words change are Codex's to paint (LN374): the art tables say which, and `pnpm art:handoff` hands them
+on. The art tool reads the blocks at the end of this file (`yard/tools/art/packets.ts`); the pictures it asks for are
+in `yard/games/last-train/art/tables.ts`.
 
 ## On one page
 
@@ -15,13 +23,14 @@ this file (`yard/tools/art/packets.ts`); the pictures it asks for are in `yard/g
 - **Light and clothes are different hues (L58).** The night's colour stays in the sky, the smoke and the far country.
   Figures stand in a clear light that keeps their own colours.
 - **Raspberry is the Devil's.** His hatband, his waistcoat, his brand, a mark on each of his hands and machines, and
-  the driving wheels of his engine. Nothing of Daisy's is raspberry. Lemon, azure, jade and bone white are her cars'.
+  the driving wheels of his engine. Nothing of Daisy's is raspberry, and no light of Act 1 or of the cab is rose, so
+  the hue is his alone (L58). Lemon, azure, jade, bone white and ash are her cars'.
 - **The train is the hero of a fight (LN221, LN222).** His engine, side-on and whole, heads screen-left with her cars
   behind it, one painted car a card, the caboose last. Daisy stands whole on the engine's open footplate.
 - **The chase runs one way.** The train heads left, so a foe alongside or aboard, facing left as every enemy does,
   runs with it. The rear car is the one nearest the pursuers.
 - **The run is the Devil's chart (B5.27).** His printed chart of the line pinned in the cab, climbing from the yards
-  at the bottom to the boss at the top.
+  at the bottom right to the boss at the top left, the way the train heads.
 - **The controls in the game's character (L61).** Energy is the boiler's pressure gauge. End turn is the engine's
   whistle on a disc, with its plain words under it. Panels are flat.
 
@@ -35,7 +44,7 @@ colours read true. Iron is slate, steel is pale, cloth is bone. Shapes are big a
 
 | Role | Colour | Where it is |
 |---|---|---|
-| Act 1's night | violet, rose at the horizon | the Low Country's sky, smoke and far pens |
+| Act 1's night | violet, a cold pale blue at the horizon | the Low Country's sky, smoke and far pens |
 | Act 2's night | iron blue, white steam | the Steerworks' sky, works and slag |
 | Act 3's night | bottle green, rose and lemon on the far rim | the high range's sky and smoke |
 | The moon | lime | small and up in the sky in Act 1, on the horizon in Act 2, below the line in Act 3 |
@@ -43,14 +52,15 @@ colours read true. Iron is slate, steel is pale, cloth is bone. Shapes are big a
 | Lamps, sparks, the heart of a fire | lemon and white | headlamps, the firebox, embers, the trestles burning |
 | Brimstone and furnaces | pale blue | the branding fires, the furnace mouths, the brand hand's iron |
 | The Devil's own | raspberry, a cool bluish pink | his hatband, waistcoat and tie, his tally book, his brand, his engine's driving wheels, a band or a collar on each of his hands, machines and hounds |
-| Iron | slate, never black | the engine, the cars' frames, Model One, his hat and boots |
+| Iron | slate, never black | the engine, the cars' frames, Model One, his hat and boots, his new coat |
 | Steel | pale steel grey | rods, wheels, bands, the cowcatcher |
 | The hero | cream and a cool cocoa, a lemon ear tag | Daisy, and only Daisy, wears the lemon tag |
-| Her cars | lemon, azure, jade, bone white | by what a card does: section 4 |
+| Her cars | lemon, azure, jade, bone white, ash (smoke lilac, #BCA2FA) | by what a card does: section 3 |
+| A card's rarity | steel (uncommon), the moon's lime (rare) | the frame's line and its corner mark: never a paint and never raspberry (section 5) |
 | The line round every shape | deep plum | every picture; code-drawn parts use the same plum |
 
 The Devil's black is drawn as charcoal slate. The story asks that he and his horse be the only near-black shapes of
-Act 3; here they are the darkest, and still not near black.
+Act 3; here they are the darkest, and still not near black. His new coat is what makes him so (section 2).
 
 ### Each place
 
@@ -60,10 +70,13 @@ hues on a screen, both the sky's. The Low Country was painted three times for it
 
 | Act | Sky | Far country | Ground | The moon |
 |---|---|---|---|---|
-| 1, *The Low Country* | violet dusk, a wide band of rose at the horizon | pens and fences, dead trees, blue branding fires, the Drovers as enormous riders in the smoke | sage-green dead grass with bone-pale dust, shading to plum | small, a third of the way down the sky |
+| 1, *The Low Country* | violet dusk, paling to a cold pale blue at the horizon, the branding fires' light; no rose | pens and fences, dead trees, blue branding fires, the Drovers as enormous riders in the smoke | sage-green dead grass with bone-pale dust, shading to plum | small, a third of the way down the sky |
 | 2, *The Steerworks* | iron blue, white steam | foundries, cranes, chimneys, blue-white furnace mouths, the Company Town rolling far off | pale sea-green slag, cinder ruts, shading to iron blue | on the horizon, behind the works |
 | 3, *Over the Moon* | bottle green, rose and lemon on the far rim | violet canyon rims, a trestle burning, the Drovers in green smoke | ash-grey grass, violet rock, shading to bottle green; the line crosses on a low timber trestle | below the line: a lime glow from under the ground, seen between the trestle's timbers |
-| Home | the cab | firebox, gauges, throttle, whistle cord, the chart, his coat on its hook | pale ash planks | |
+| Home | the cab: slate walls lined in pale steel, its windows on the act's night, no rose | firebox, gauges, throttle, whistle cord, the chart, his old coat on its hook, charcoal and wholly in the picture | pale ash planks | |
+
+Each fight has a place of its own (`bg.case.<id>`, 14): its act's place, with one thing of that fight's on the
+horizon, from the story's scene (the art tables' `places`).
 
 ## 2. The cast, by silhouette
 
@@ -73,20 +86,23 @@ One face, one person: every pose is painted from the figure's own sheet or idle,
 |---|---|---|---|
 | Daisy | `player` | a lean dairy cow side-on, square hips, ears out, no horns | a sheet; idle, attack, hit, facing left |
 | The Devil | `villain` | a very tall narrow gentleman, a flat wide hat with two horns through it | idle |
-| The Devil riding | `devil_rider` | the same man on a huge lean horse at a gallop, as tall as the engine | idle, attack, hit |
+| The Devil riding | `devil` (the boss), `devil_rider` (the style's sample) | the same man in a new black coat on a huge lean horse at a gallop, the tallest figure of a fight | idle, attack, hit; the boss's contact |
+| The Hangman Express, the Hook Car, the Company Town | `hangman`, `hook_car`, `company_town` | a Gothic rival engine with its driver in the cab; a crane car with a hook, never a noose; three sheds on great wheels | idle, attack, hit, contact; painted as vehicles |
 | Clinker | `stoker` | a knee-high round imp leaning on a shovel taller than he is | idle |
 | The herd aboard | `herd` | three cows in a row, ears blown back | idle |
 | A brand hand (Act 1) | `brand_hand` | a tall stooped imp in a long ragged coat and wide hat, with a long iron | idle, attack, hit |
 | Model One (Act 2) | `model_one` | a fat riveted boiler on four rail wheels with two long crane arms | idle, attack, hit |
 | A hound (Act 3) | `hound` | a huge lean greyhound, long jaws, whip tail, running | idle, attack, hit |
 | The engine and tender | `engine` | a long side-on 19th-century locomotive: cowcatcher, square headlamp, flared stack, four drivers and a rod, an open footplate under a roof on four posts, a tender heaped with coal | idle |
-| The cars | `car_*` | one length each, two trucks; what sits on each is its card's machine | at rest, ten of them; four also firing |
+| The cars | `car_*` | one length each, two trucks; what sits on each is its card's machine | at rest, one a card; at work, each card's car that fires |
 
 Model One's front end is a plain boiler dome: its gauge is on its side, and nothing on it reads as a face (the first painting's gauge over a grate did, and was set aside). The engine has no face and no legs.
 
 - **Daisy** is a cow on four legs, never upright, never a mascot. She never smiles.
-- **The Devil** is a man's size on foot through Acts 1 and 2 and as tall as the engine when he rides in Act 3 (story
-  13). He is in his shirtsleeves: his coat left with the engine and hangs in the cab.
+- **The Devil** is a man's size until Act 3's opening and as tall as the engine from there (story 13). He is in his
+  shirtsleeves through Act 1 and the seam after it, since his coat left with the engine and hangs in the cab. From
+  Act 2's close he wears a new black coat (story 8.3): a long frock coat of charcoal slate, open over the raspberry
+  waistcoat, its tails flying. In Act 3 it makes him the darkest shape on the screen (T6 referee finding 2).
 
 ## 3. The fight
 
@@ -98,18 +114,30 @@ where a foe alongside stands, nearer and larger.
 | The rail, under every wheel | 39% of the screen's height: row 0.39 of every plate (`compose/plates.py`) |
 | The hand's band | the bottom 214 design px, as the client template's: from 72% at 1024 x 768, from 76% at 2560 x 1440 |
 | A foe alongside: its feet | 28 design px above the hand's band: 68.5% at 1024 x 768, 73% at 2560 x 1440 |
-| A foe alongside: its height at rest | 21.2% of the screen's height, whatever the train's length: over half the art check's figure band, the least the figure gate asks |
+| Every foe: its height at rest | 21.2% of the screen's height wherever it stands, alongside, ahead or aboard, and whatever the train's length, a boss as any other: over half the art check's figure band, the least the figure gate asks |
+| The Devil riding (the Act 3 boss) | 1.5 times a foe's height, the one foe who breaks it |
 
 The train stands above the rows the art check reads as the figure band (39.8% to 81.5%), and the foes stand in them.
 So the band holds the open ground, the foes and their plates, and stays quiet however long the train grows.
+
+Every foe is drawn at one height, never at the train's scale (T6 referee finding 1): the train alone never reaches the
+figure gate's line, and two trouble marks of three (Ahead, Aboard) can field a fight with no foe alongside, so a foe
+ahead or aboard stands as tall as one alongside.
+
+One foe breaks that height: the Devil riding, in Act 3 (T6 referee finding 3). The story makes him a man's size until
+Act 3's opening and then as tall as the engine. Beside foes all drawn at one height, a rider 1.12 times a standing imp
+read smaller than a man; at 1.5 times he is the tallest thing on the screen, and his size reads at a glance as the
+turn it is. Every other boss, the Hangman Express and the Company Town included, keeps the one height. The client's
+layout draws it (`yard/games/last-train/client/layout.tsx`), and the share moves only on what the screens show: an
+overprint or a clipped head.
 
 - **The train heads left.** The engine is at the left, then the tender, then each installed card's car in firing
   order, then the caboose at the right. Firing runs from the locomotive to the caboose, which is the reading order.
 - **Daisy** stands on the engine's open footplate, whole, facing forward. She is her own figure, stood on the engine
   by her feet: her attack and her hit are her own pictures.
 - **A foe alongside** runs on the open ground, facing left, with the train. **A foe aboard** stands on a car's roof
-  or deck at the train's scale, facing the cab. **A foe ahead** stands on the line past the cowcatcher and faces the
-  train. The Devil riding is alongside, as tall as the engine.
+  or deck, at the one foe height, facing the cab. **A foe ahead** stands on the line past the cowcatcher and faces the
+  train. The Devil riding is alongside, half again as tall as any other foe.
 - **Plates and intents.** A figure's plate is under its feet. A foe's intent is over its head, a glyph and a number.
   An intent that names a carriage puts lemon brackets round that carriage.
 - **A beaten foe is left behind.** The train never stops, so a foe that falls slides off the right edge of the
@@ -120,7 +148,7 @@ So the band holds the open ground, the foes and their plates, and stays quiet ho
 Every car is drawn at one length, coupler to coupler: 0.42 of the engine and tender. The engine and tender, the cars
 and the caboose are coupled in a row with a coupling's gap between them. The row keeps its largest size until it would
 pass the screen's edges, and then every vehicle shrinks by the same share so that the row fits the width with a
-margin at each end. A foe alongside does not shrink with it.
+margin at each end. No foe shrinks with it. Up to ten flatcars and the caboose fit (Long Siding makes ten, LN290).
 
 At its largest the engine is 20% of the screen's height. As composed (`screens/train.fit.json`):
 
@@ -132,8 +160,9 @@ At its largest the engine is 20% of the screen's height. As composed (`screens/t
 | Eight cars and the caboose | 66 px (8.6%), 86 px | 165 px (11.5%), 215 px |
 
 At eight cars on the smallest screen Daisy stands about 20 px tall on her footplate and a car's chip is as wide as
-its car. The train still reads as a train and each car by its paint; the cow does not read as a cow. A foe alongside
-is 163 px at that size, as at every other.
+its car. The train still reads as a train and each car by its paint; the cow does not read as a cow. A foe is 163 px
+at that size, as at every other. Ten flatcars shrink every vehicle by one share more by the same rule; the chip over
+each car carries its card where the car is too small to read (LN290).
 
 ### How an installed card is seen (LN222)
 
@@ -148,20 +177,28 @@ By its own outline and by one paint.
 | lemon | makes Heat |
 | azure | strikes |
 | jade | brings cards and energy |
-| bone white | works the train itself |
+| bone white | works the train itself, or guards |
+| ash (smoke lilac, #BCA2FA; Codex's pick, LN375) | reads the Cinders |
 
 - A free carriage is a bare flatcar.
 - A number under each car gives its place in the firing order, 1 nearest the locomotive. Over each car a chip says
   what it will do when its turn comes, a glyph and a number. The next to fire is ringed in lemon.
 - A car at work is its own picture: the hammer down, the coal blazing, the shed's door flung open, the windows bright.
   It is the car's attack pose.
+- Every card's car is painted at rest, and every card whose car fires has its car at work too (the pose plan's
+  `pieces`, section 7). The first ten cars are the style's, on their own bodies; the rest stand their machine on the
+  bare flatcar, its rail in the card's paint (Codex's first pass, LN375).
+- A junk card laid as a dead car (the Cinder, the Ear Tag) is the bare flatcar left unpainted, with its load: dead
+  cinders, or her ear tag lashed down. It has no picture at work.
 
-The roles are stand-ins until T3 names what cards do.
+The paints are the mechanic's (`yard/games/last-train/mechanics/types.ts` `Paint`): each card's train data names its
+own. A paint means one thing on a card: its rarity is never marked in a paint (section 5).
 
 ## 4. The run: the Devil's chart (B5.27-run-page)
 
 His printed chart of the act's line, pinned on the cab wall: plum ink on bone paper. The line climbs the sheet from
-the yards at the bottom left to the boss at the top right, since the way out of Cow Hell is up.
+the yards at the bottom right to the boss at the top left, since the way out of Cow Hell is up and the train heads
+left (the synthesis's decision 11; `compose/chart.py` and both chart screens run so; T6 referee finding 5).
 
 | What a glance must say | How it is drawn |
 |---|---|
@@ -181,9 +218,26 @@ Station names stand clear of the line. The trouble marks wait on ask `T2-trouble
 - **Energy** is the boiler's pressure gauge: a needle and the count.
 - **End turn** is the engine's whistle on a flat disc, with "End turn" under it.
 - **A card's cost** is a small gauge on its corner.
-- **A card** is flat and plum, whole in the hand, its words readable. Its rarity is its frame's line and rivets:
-  steel, jade, lemon. A coupling mark on its foot says it can be installed.
+- **A card** is flat and plum, whole in the hand, its words readable. Its rarity is its frame's line and its corner
+  mark, in inks that are none of the five paints and not raspberry: a plain bone line for a starter and a common,
+  steel for an uncommon, the moon's lime for a rare (T6 referee finding 7: steel, jade and lemon made lemon and jade
+  each mean two things on one card). A coupling mark on its foot says it can be installed.
+- **A card's picture shows its car**, side-on and large, as the train carries it, over an act's night (T6 referee
+  finding 8). Coal Shovel's, Steam Hammer's, Dining Car's and Runaway Boiler's, carried from draft-1, showed no car,
+  and the Dining Car's had a cow at every window where nobody rides shut in: each is to be painted again from the art
+  tables' words.
 - Panels are flat.
+
+**The marks** (LN305, LN311 to LN313). Each is a transit agency's wordmark in its own lettering and its own mark,
+heavy slanted capitals on a deep plum outline and shadow, copying neither Caltrain's artwork nor Caltrans's:
+
+| Mark | Key | Lettering | Its mark |
+|---|---|---|---|
+| The title | `logo.last_train` | LAST TRAIN, lemon | a lightning bolt |
+| The railway | `logo.cowtrain` | COWTRAIN, cream | a cow's head with two short horns and speed lines |
+| The authority | `logo.cowtrans` | COWTRANS, mint jade | a shield holding a T whose crossbar curves up like horns |
+
+Their sources are `yard/games/last-train/art/marks/`.
 
 ## 6. Drawn in code
 
@@ -202,6 +256,11 @@ wheels and rods turning, a figure stood on another figure's deck, and a blow tha
 a car (asks `T6-moving-ground`, `T6-train-stage`). Until then the train stands on a still plate with its smoke
 streaming.
 
+The stage. The volumetric stage Codex builds (a Theatre, LN328, LN368) plugs into the stage table's `renderer` slot
+(`yard/games/last-train/client/art.tsx`) once its commit is named and merged. The slice keeps that slot open and draws
+the 2D stage with the painted poses; the 2D stage stays as the fallback, without WebGL2 or with `?nowebgl`, and is what
+the screen checks read.
+
 ## 7. Motion: the pose plan
 
 `yard/games/last-train/style/poses.json`.
@@ -214,7 +273,11 @@ streaming.
 | Recover | code `recover` | the hit eased back | the car settles |
 | Defeat | code `left_behind` | slides off the right edge, left behind | a destroyed car is uncoupled and left behind; the train closes up |
 | Couple | code `couple` | | an installed card's car slides in from the right and couples on |
-| Contact (bosses) | painted | the Hangman's hook on the back car; the Town's newest model; the Devil's hand on the footplate | |
+| Contact (bosses) | painted | the Hangman pointing at the car he means to take; the Hook Car's hook on the back car; the Town's newest model rolling out; the Devil's hand on the footplate | |
+
+The plan's `pieces` ask a picture of each card's car (LN357): `char.car_<id>.idle` for every card, and
+`char.car_<id>.attack` for each card whose car fires, which is every card but the junk. A new or tuned card that fires
+is added there by its id; the art catalog notes one that is missing.
 
 ## 8. The asked step and one step beyond (L138)
 
@@ -259,7 +322,7 @@ Only the yard's own, in `yard/tools/art`. No new pipeline.
 |---|---|
 | The jobs, from this packet and the art tables | `pnpm art:catalog --game last-train` |
 | The pictures | `python3 yard/tools/art/codex_image.py batch <jobs file>` |
-| The places' horizon, ground shade, roadbed and rail | `python3 art-runs/yard-last-train/style/night-line/compose/plates.py`, from `raw/night-line/painted/` into `raw/night-line/` |
+| The places' horizon, ground shade, roadbed and rail | `python3 art-runs/yard-last-train/style/night-line/compose/plates.py`, from `raw/night-line/painted/` into `raw/night-line/`; it holds a row for each of the three acts' places, and a fight's place has none yet |
 | The finals and their manifest | `pnpm art:finals --game last-train` |
 | The composed screens | `python3 art-runs/yard-last-train/style/night-line/compose/screens.py` |
 | The references | `node art-runs/yard-last-train/style/night-line/compose/refs.mts` |
@@ -326,7 +389,7 @@ Everything in the picture is far away, calm and softly painted, in big simple sh
 ### Stage line, Act 1 (backgrounds)
 
 ```
-A wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is a violet dusk that never ends: the sky is deep violet at the top and glows rose along the horizon, lit from below, and the smoke in it is violet.
+A wide background for a side-on game scene, seen side-on at eye level. The horizon is high and dead level, two fifths of the way down the picture, straight from edge to edge. The night here is a violet dusk that never ends: the sky is deep violet at the top and pales to a clear cold blue along the horizon, lit from below by the branding fires, and the smoke in it is violet; nothing in the sky is pink or rose.
 ```
 
 ### Stage line, Act 2 (backgrounds)
@@ -375,7 +438,7 @@ The picture fills the whole frame edge to edge: no border, no frame, no panel li
 
 - **Daisy**: Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it.
 - **The Devil**: His face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, with pale steel buttons, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, so dark it reads as black but never pure black. His two short horns are pale bone. His thick tally book is bound in raspberry cloth.
-- **The Devil riding**: His face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, never pure black. His two short horns are pale bone. His horse is a glossy deep charcoal slate that reads as black and is never pure black, with long pale steel-grey highlights, small pale lemon eyes, and a raspberry saddle blanket under a charcoal saddle.
+- **The Devil riding**: His face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His new long frock coat is a deep charcoal slate, so dark it reads as black but never pure black, worn open over a white shirt. His waistcoat is a deep cool raspberry pink, a bluish crimson-pink, never scarlet and never orange-red, and a thin raspberry string tie hangs at his collar. His hat is a deep charcoal slate with a raspberry band; his trousers and tall riding boots are the same charcoal, never pure black. His two short horns are pale bone. His horse is a glossy deep charcoal slate that reads as black and is never pure black, with long pale steel-grey highlights, small pale lemon eyes, and a raspberry saddle blanket under a charcoal saddle.
 - **Clinker**: His whole body is a deep charcoal-grey soot, so dark it reads as black but never pure black, with ash-grey smudges, his big round eyes lemon-white, the inside of his mouth soft greyish pink. His neckerchief is jade green. His shovel's blade is pale steel and its long handle pale ash wood.
 - **The herd aboard**: One is black and white, one a pale dun, one a soft grey.
 - **The brand hand**: His skin is grey-green like dead grass, his long dust coat pale bone, his wide hat bone grey with a deep raspberry-pink band, his neckerchief the same raspberry pink, a cool bluish pink and never scarlet, his shirt and trousers a dark neutral grey, his gloves and boots ash grey. The end of his long iron burns with a clean pale blue flame like a gas jet.
