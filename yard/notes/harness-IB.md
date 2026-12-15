@@ -157,3 +157,31 @@ deck), the rest open. Then a second start on the same budget plays nothing and w
    plays breadth first on 4 thread-hours by default; its cache goes cold once (the key changed), and the 1,799 rows under
    the old key are dead and may be deleted. `pnpm discover:census --game delve --estimate` prints what a start would
    spend.
+
+## Step 5 read: delve's census on its A3 lane's pack, on a budget of 2 thread-hours at 2 workers
+
+Run on the box from this branch with the lane's games/delve and sim turn-search.ts laid over the scratch checkout
+(8220ab6d2), on a fresh copy of delve's lab (its 1,799 cached rows are under the old key, so all cold), and put back.
+
+- 196 arms wanted (two players, 96 cards). The first start took 4,354 s of wall time and spent 2.386 thread-hours, 19%
+  over its 2: the last two chunks in flight ran 600 and 745 s. A chunk cost 296 s on the mean there (8,588 s over 29),
+  at a load of 5 to 8, against 68 s on the Mac's cache of 2026-12-14.
+- It read 29 arms at 10 runs: both players' base and dead card and 25 of the strongest player's 96 cards; 167 arms at 0
+  runs, the expert's cards among them; none widened. Of the 25 cards: 11 settled above the line (Lode +5.70 [3.92,
+  7.47], Prop, Temper, Cairn, Swing, Hone, Guide, Muffle, Grain, Sledge, Dazzle), 14 not settled, none below, no dud: no
+  card settles below at 10 runs here (Light the Room -2.09 [-4.45, +0.26]), and no grown deck was read, which a dud
+  needs. After the pass a rule dealing cards first was found (18 arms wanted, none read).
+- The second start on the same key: 16 s, nothing played, the 29 arms kept exactly and played again on 10 runs for the
+  proof (both base arms, read from the cache), budget.json 8,588 s over two starts: one budget.
+- Where the theory was wrong: a chunk cost three times what I took (296 s, not 100), so 25 cards were read, not 66; a
+  larger share settled above (11 of 25, not a third), none below (not a few).
+- Faults the run showed, mended after it (each in test/ib-breadth.test.ts or the census tests): 27 cards meant for a
+  route read `unread`, a fault, on no runs at all (now only once their pay is below the line); the second start's
+  result said "0 passes" (the count is this start's, and says so); arms with no runs before were "kept reading not
+  found"; the second start dropped the 18 dealt-any arms (it now asks its wants again after keeping arms); and the
+  expert's first pass, 98 chunks that decide no fault, would have run before the strongest player's grown decks (the
+  arms that decide a fault now go first).
+- What 4 thread-hours buy on the Mac at 4 workers (inferred from the cache's 68 s a chunk): about 210 chunks, an hour:
+  the strongest player's first pass (100 chunks with its references), then the grown decks of the cards that read
+  below the line and the dealt-first arms, then widening; the expert's cards come only after. On the box at 2 workers
+  the same budget buys about 49 chunks.
