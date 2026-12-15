@@ -78,7 +78,7 @@ describe("a play preview", () => {
     expect(previewOutside({ pid, command: `node play-server.mjs --dir ${dir}`, where: "" }, [gameplay])).toBe(dir);
     // Run again: the same server, nothing started.
     const again = play();
-    expect(again.stdout).toContain(`${url}, stop 1's play copy, built at 0123456789ab by T7's end, served already`);
+    expect(again.stdout).toMatch(new RegExp(`${url.replace(/[.]/g, "\\.")}, the copy T7's end built at 0123456789ab, of 2026-12-12, \\d+ days old, served already`));
     expect(again.stdout).toContain(`\`kill ${pid}\` stops it`);
     // The stage's work ends with the preview still serving.
     writeFileSync(join(gameplay, "yard/packages/sim/src/pool-a3.ts"), "export const a3 = 1;\n");
