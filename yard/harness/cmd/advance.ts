@@ -102,6 +102,8 @@ import {
   freshWork,
   gradeOf,
   haltRun,
+  haltsRun,
+  heldAtGate,
   markSent,
   parseResult,
   readRun,
@@ -424,6 +426,25 @@ const regateLine = (game: string, id: StageId, freed = "what freed the machine")
 /** What a regate after a process no stage started says was done. */
 const PROCESS_FREED = "what stopped the process";
 
+/** What frees a stage the machine holds at its gate, by its hold, and the one command that reads the gate again. */
+function regateWhen(game: string, id: StageId, hold: string | null): string {
+  switch (hold) {
+    case RECORDS_HOLD:
+      return `Once the records can be made: ${regateLine(game, id, "what mended the records")}`;
+    case PROCESS_HOLD:
+      return `Once that process is stopped: ${regateLine(game, id, PROCESS_FREED)}`;
+    case HARNESS_HOLD:
+      return `Once the harness reads it: ${regateLine(game, id, "what mended the harness")}`;
+    case TEST_HOLD:
+      return `Once the trunk mends the test: ${regateLine(game, id, "what mended the test")}`;
+    case STUCK_HOLD:
+    case MEASURES_FAILED_HOLD:
+      return `Once the measure is mended: ${regateLine(game, id, "what mended the measure")}`;
+    default:
+      return `Once the machine is free: ${regateLine(game, id)}`;
+  }
+}
+
 /** `--regate <stage> --why "<what was fixed in the harness>"`. */
 export type Regate = { readonly stage: StageId; readonly why: string };
 
@@ -462,8 +483,10 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   if (st === undefined) throw new Error(`--regate ${id}: no such stage`);
   const record = readRegated(dir, id);
   if (record.some((x) => x.why === r.why)) return null; // read again for this reason already: the line was run twice
-  // A stage the machine's halt keeps at its gate (state.ts MACHINE_HOLD): no fix round was opened, so none is given back.
-  const machine = (s.halt?.reason === "machine" && s.halt.stage === id) || (st.status === "gating" && st.hold === MACHINE_HOLD);
+  // A stage the machine's halt keeps at its gate, or the machine holds there (state.ts `atGate`), whether or not the
+  // run's one halt still names it: no fix round was opened, so none is given back.
+  const named = s.halt?.reason === "machine" && s.halt.stage === id;
+  const machine = named || (st.status === "gating" && atGate(st.hold));
   const g = stageOf(id);
   const L = st.loop;
   let round: number;
@@ -525,9 +548,10 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   if (judgedAlone && readJudged(dir, id, round)?.verdict === "fail")
     renameSync(judgedFile(dir, id, round), join(dir, "judged", `${id}.r${round}.withdrawn-${withdrawnJudged(dir, id, round).length + 1}.json`));
   if (machine) {
-    // The halt is lifted and the gate read again: the work was never at fault, and its round is still its own.
+    // The halt is lifted and the gate read again: the work was never at fault, and its round is still its own. A halt
+    // that names another stage stays.
     st.hold = null;
-    s.halt = null;
+    if (named) s.halt = null;
     t.log("resume", `resume|machine|${id}|r${round}|${n}`, { stage: id, round, said: r.why });
     t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} gate again at the trunk ${trunk.slice(0, 12)}, after the machine's halt and with no round spent: ${r.why}` });
     t.decide(id, "runner", `Read ${id}'s round ${round} gate again by hand, after the machine refused its end: ${r.why}`, "a fix round of the stage's own", relative(dir, regatedFile(dir, id)), "resume the halt instead: advance --resume", `regate|${id}|r${round}|${n}`);
@@ -577,7 +601,7 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   commit(again);
   const after = s.stages[id]!;
   if (after.status === "done") return `regated ${id}: round ${round}'s gate read again (${r.why}); ${id} is done (${after.outcome}), with no round spent`;
-  if (s.halt?.reason === "machine" && s.halt.stage === id) return `regated ${id}: round ${round}'s gate read again (${r.why}), and the machine refused its end again; the run is halted`;
+  if (heldAtGate(after)) return `regated ${id}: round ${round}'s gate read again (${r.why}), and the machine refused its end again; ${haltsRun(s) ? "the run is halted" : `${id} holds at its gate, and the rest of the run goes on`}`;
   if (after.status === "gating" && after.hold === MACHINE_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}), and the machine refused its end again; it holds at its gate, and the next advance reads its end again by itself, with no round spent`;
   if (after.status === "gating" && after.hold === JUDGE_HOLD) return `regated ${id}: the session's judgment of round ${round}'s gate is withdrawn (${r.why}); the gate waits for the session's judgment again, with no round spent`;
   if (after.status === "gating" && after.hold === MEASURES_HOLD) return `regated ${id}: round ${round}'s gate is read again (${r.why}); its measures run first as a job in its lane, and its checks run at the first advance after the job ends, with no round spent. ${waitLine(o.game)}`;
@@ -836,7 +860,7 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
     play,
     "",
     `Grade so far: ${grade.grade}${grade.why.length ? ` (${grade.why.join("; ")})` : ""}`,
-    ...(s.halt ? ["", `HALTED: ${s.halt.message}`] : []),
+    ...(s.halt ? ["", `${haltsRun(s) ? "HALTED" : "HELD"}: ${s.halt.message}`] : []),
     `Stops: ${run.stops.length ? run.stops.join(", ") : "none"}. ${nextStop === undefined ? "Every stop passed." : `Next: stop ${nextStop}${expected ? `, expected by ${expected}` : ""}.`}`,
     run.restartJob
       ? "Restart job: installed."
@@ -965,7 +989,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
 
   const regated = o.regate ? await regate(o, dir, run, s, journal, commit, o.regate, await lineReader()) : null;
 
-  for (let pass = 0; pass < 10_000 && s.halt === null; pass++) {
+  // A machine's halt for one stage's gate holds that stage alone: the rest of the run goes on (state.ts `haltsRun`).
+  for (let pass = 0; pass < 10_000 && !haltsRun(s); pass++) {
     let moved = false;
 
     // 1. Collect.
@@ -1045,19 +1070,20 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       bill(s, run, journal, commit, tx, g.id);
       moved = true;
     }
-    if (s.halt !== null) break;
+    if (haltsRun(s)) break;
 
-    // 2. Gate. The last stage does not close while a late-note row is owed: no round is left to read it.
+    // 2. Gate. The last stage does not close while a late-note row is owed: no round is left to read it. A stage held at
+    // its gate for one command is read again by that command (`--regate`, or `--resume` of the halt that names it).
     for (const g of STAGES) {
       const st = s.stages[g.id]!;
-      if (st.status !== "gating") continue;
+      if (st.status !== "gating" || heldAtGate(st)) continue;
       if (g.id === LAST && owedRows(dir, journal).length > 0) continue;
       const t = tx();
       if (await gate(o, dir, run, s, t, g.id, await lineReader())) moved = true;
       commit(t);
-      if (s.halt !== null) break;
+      if (haltsRun(s)) break;
     }
-    if (s.halt !== null) break;
+    if (haltsRun(s)) break;
 
     // 3. Notes: each late-note row a result took, and each nobody took in one cycle (DESIGN 1.4).
     {
@@ -1107,7 +1133,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   const merges = tx();
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
-    if (st.status !== "ready" || s.halt !== null) continue;
+    if (st.status !== "ready" || haltsRun(s)) continue;
     let folder: string | null = null;
     if (g.lanes.length > 0) {
       const lane = startInLane(o, s, g.id);
@@ -1155,7 +1181,9 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : s.stages[s.halt.stage]!.hold === TEST_HOLD ? `Once the trunk mends the test: ${regateLine(o.game, s.halt.stage, "what mended the test")}` : s.stages[s.halt.stage]!.hold === STUCK_HOLD || s.stages[s.halt.stage]!.hold === MEASURES_FAILED_HOLD ? `Once the measure is mended: ${regateLine(o.game, s.halt.stage, "what mended the measure")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${haltsRun(s) ? "" : `Only ${s.halt.stage} waits; the rest of the run goes on. `}${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : regateWhen(o.game, s.halt.stage, s.stages[s.halt.stage]!.hold)}`);
+  // A stage still held at its gate after another halt took the run's one halt is named with its command too.
+  for (const g of STAGES) if (heldAtGate(s.stages[g.id]!) && s.halt?.stage !== g.id) lines.push(`${g.id} waits at its gate (${s.stages[g.id]!.hold}). ${regateWhen(o.game, g.id, s.stages[g.id]!.hold)}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
@@ -1165,7 +1193,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     const said = st.status === "gating" && st.hold === STATED_HOLD ? statedLine(dir, o.game, g.id, st.round) : null;
     if (said !== null) lines.push(said);
     if (st.status === "gating" && st.hold === ASKS_HOLD && st.waitsOn) lines.push(asksWaitLine(g.id, st.waitsOn, stillOpen(dir, st.waitsOn.asks), o.game));
-    const machine = st.status === "gating" && st.hold === MACHINE_HOLD && s.halt === null ? machineLine(dir, o.game, g.id, st.round) : null;
+    const machine = st.status === "gating" && st.hold === MACHINE_HOLD && !haltsRun(s) ? machineLine(dir, o.game, g.id, st.round) : null;
     if (machine !== null) lines.push(machine);
   }
   const judge = STAGES.flatMap((g) => {
@@ -1189,7 +1217,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
  */
 export async function artDiskAtLaunch(s: RunState, t: Tx, run: RunConfig, read: ArtDisk): Promise<readonly StageId[]> {
   const disk = run.disk;
-  if (disk === undefined || s.halt !== null) return [];
+  if (disk === undefined || haltsRun(s)) return [];
   const out: StageId[] = [];
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
@@ -1641,7 +1669,7 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
     if (stuck.length > 0) {
       st.hold = STUCK_HOLD;
       t.log("gate", `stuck|${id}|r${st.round}|${key}`, { stage: id, round: st.round, lines: stuck });
-      haltRun(s, t, "machine", id, `Its gate's measures stopped on a chunk far past its fellows, so no check reads them: ${stuck.join(" ")} No fix round is opened, since the work was not at fault.`, false, `Once the measure is mended, the session reads the gate again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
+      haltRun(s, t, "machine", id, `Its gate's measures stopped on a chunk far past its fellows, so no check reads them: ${stuck.join(" ")} No fix round is opened, since the work was not at fault.`, false, `Once the measure is mended, the session reads the gate again: \`${regateLine(o.game, id, "what mended the measure")}\`.`, true);
       return "stuck";
     }
     // A start that ran past its wall budget stopped itself with its chunks kept, and says to start it again: it is
@@ -1718,7 +1746,7 @@ function measuresFailed(o: AdvanceOptions, s: RunState, t: Tx, id: StageId, key:
   const tail = logTail(log, 3).map(scrubber(o));
   t.log("gate", `measures-failed|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, log: shown, last: tail, pastBudget: past });
   const why = said !== null ? said : starts === 0 ? "its job could not be started" : past ? `its job ran past its wall budget ${starts} times` : `its job ended with no result ${starts} times`;
-  haltRun(s, t, "machine", id, `Its gate's measures were not made: ${why} (its log: ${shown}${tail.length > 0 ? `; it ends: ${tail.join(" / ")}` : ""}). No check makes them in line, and no fix round is opened, since the gate has read nothing.`, false, `Once the measure is mended, the session starts its job again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
+  haltRun(s, t, "machine", id, `Its gate's measures were not made: ${why} (its log: ${shown}${tail.length > 0 ? `; it ends: ${tail.join(" / ")}` : ""}). No check makes them in line, and no fix round is opened, since the gate has read nothing.`, false, `Once the measure is mended, the session starts its job again: \`${regateLine(o.game, id, "what mended the measure")}\`.`, true);
   return "stuck";
 }
 
@@ -1798,8 +1826,8 @@ function statedLine(dir: string, game: string, id: StageId, round: number): stri
  * loaded machine, the worker lock that granted too little or too late, a test worker killed by a signal again when run
  * alone, a lane that did not install) hold the stage at its gate with the reason, and the next advance reads its end
  * again by itself, with no round spent and nothing halted (harness unit HX, gap 1: the sixth game's T3 end was read again
- * by hand five times). A process no stage started, or a failing test that is not the game's, halts the run with the one
- * command that reads the gate again once it is stopped or mended, as before.
+ * by hand five times). A process no stage started, or a failing test that is not the game's, holds the stage alone, its
+ * halt naming the one command that reads the gate again once it is stopped or mended.
  */
 function machineRefused(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: StageId, e: EndOut): boolean {
   const st = s.stages[id]!;
@@ -1811,8 +1839,8 @@ function machineRefused(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: 
   const tests = e.faults.every((f) => f.code === "harness.test-failing");
   st.hold = process ? PROCESS_HOLD : tests ? TEST_HOLD : MACHINE_HOLD;
   t.log("gate", `machine|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, faults: e.faults.map((f) => f.code), evidence: relative(dir, join(dir, "results", id, `r${st.round}`, "stage-end.log")) });
-  if (process) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a process in its lane that no stage started: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once it is stopped, the session reads the gate again: \`${regateLine(o.game, id, PROCESS_FREED)}\`.`);
-  else if (tests) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a failing test that is not ${o.game}'s: ${why}. No fix round is opened, since no round of this game mends it.`, false, `Once the trunk mends it, the session reads the gate again: \`${regateLine(o.game, id, "what mended the test")}\`.`);
+  if (process) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a process in its lane that no stage started: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once it is stopped, the session reads the gate again: \`${regateLine(o.game, id, PROCESS_FREED)}\`.`, true);
+  else if (tests) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a failing test that is not ${o.game}'s: ${why}. No fix round is opened, since no round of this game mends it.`, false, `Once the trunk mends it, the session reads the gate again: \`${regateLine(o.game, id, "what mended the test")}\`.`, true);
   else {
     writeFileSync(heldFile(dir, id, st.round, "machine"), `${JSON.stringify({ head: sha(whereStage({ repo: o.repo, game: o.game, stage: id }), "HEAD"), faults: e.faults.map((f) => ({ code: f.code, path: scrub(f.path), message: scrub(f.message) })), at: t.at }, null, 2)}\n`);
     t.log("gate", `machine-hold|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, why, then: "no round: its end is read again at the next advance by itself" });

@@ -5,50 +5,53 @@ Play now: the text game, `pnpm yard play --game beast --text`; the screen comes 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 71 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 76.8 of 250 agent-hours planned; 97 model runs (not planned); most: T7 31.4 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 121 rows; 100 taken, 21 placed, 0 open, 0 red.
+Late notes: 121 rows; 110 taken, 11 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 
-| Stage | Status | Round | Role | Age | Waits on | Last notes line |
-|---|---|---|---|---|---|---|
-| T0 | done, passed | 1 | first |  |  |  |
-| T1 | done, passed | 3 | again |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
-| T2 | done, passed | 5 | following |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
-| T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
-| T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
-| T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | done, listed | 9 | look-fix |  |  | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | running | 10 | following | 5.3 h (over 3 h) |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
-| T8 | pending | 1 | first |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8 |  |
-| A2 | pending | 1 | first |  | needs A1 |  |
-| A3 | pending | 1 | first |  | needs A2 |  |
-| A4 | pending | 1 | first |  | needs A3 |  |
-| A5 | pending | 1 | first |  | needs A4 |  |
-| A6 | pending | 1 | first |  | needs A5, A4 |  |
-| A7 | pending | 1 | first |  | needs A6 |  |
-| G1 | pending | 1 | first |  | needs T8 |  |
-| G2 | pending | 1 | first |  | needs G1, A1 |  |
-| G3 | pending | 1 | first |  | needs G1, A4 |  |
-| G4 | pending | 1 | first |  | needs G2, G3 |  |
-| G5 | pending | 1 | first |  | needs A1 |  |
-| W1 | pending | 1 | first |  | needs A4 |  |
-| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
-| J2 | pending | 1 | first |  | needs J1 |  |
-| F1 | pending | 1 | first |  | needs J2 |  |
-| F2 | pending | 1 | first |  | needs F1 |  |
-| F3 | pending | 1 | first |  | needs F2 |  |
-| F4 | pending | 1 | first |  | needs F3 |  |
-| F5 | pending | 1 | first |  | needs F3 |  |
-| F6 | pending | 1 | first |  | needs F4, F5 |  |
-| F7 | pending | 1 | first |  | needs F6 |  |
-| F8 | pending | 1 | first |  | needs F7 |  |
+| Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
+|---|---|---|---|---|---|---|---|
+| T0 | done, passed | 1 | first |  |  |  |  |
+| T1 | done, passed | 3 | again |  |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
+| T2 | done, passed | 5 | following |  |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
+| T6 | done, passed | 3 | following |  |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
+| T3 | done, passed | 5 | revise |  |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
+| T4 | done, passed | 2 | following |  |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
+| T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
+| T7 | running | 10 | following | 14.2 h (over 3 h) |  |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T8 | pending | 1 | first |  | needs T7 |  |  |
+| A1 | pending | 1 | first |  | needs T8 |  |  |
+| A2 | pending | 1 | first |  | needs A1 |  |  |
+| A3 | pending | 1 | first |  | needs A2 |  |  |
+| A4 | pending | 1 | first |  | needs A3 |  |  |
+| A5 | pending | 1 | first |  | needs A4 |  |  |
+| A6 | pending | 1 | first |  | needs A5, A4 |  |  |
+| A7 | pending | 1 | first |  | needs A6 |  |  |
+| G1 | pending | 1 | first |  | needs T8 |  |  |
+| G2 | pending | 1 | first |  | needs G1, A1 |  |  |
+| G3 | pending | 1 | first |  | needs G1, A4 |  |  |
+| G4 | pending | 1 | first |  | needs G2, G3 |  |  |
+| G5 | pending | 1 | first |  | needs A1 |  |  |
+| W1 | pending | 1 | first |  | needs A4 |  |  |
+| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |  |
+| J2 | pending | 1 | first |  | needs J1 |  |  |
+| F1 | pending | 1 | first |  | needs J2 |  |  |
+| F2 | pending | 1 | first |  | needs F1 |  |  |
+| F3 | pending | 1 | first |  | needs F2 |  |  |
+| F4 | pending | 1 | first |  | needs F3 |  |  |
+| F5 | pending | 1 | first |  | needs F3 |  |  |
+| F6 | pending | 1 | first |  | needs F4, F5 |  |  |
+| F7 | pending | 1 | first |  | needs F6 |  |  |
+| F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measured gates and open tuning carried
+## Measured gates
 
 - T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
+
+## Carried, open: what a stage passed with, and the step backs the runner did not take
+
 - T5 carried fights.safe-wait (band, round 9) to A6 as late note LN388: 20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the w
 - T5 carried content.pool-seen-census (advisory, round 9) to F3 as late note LN389: # What a run shows of its pool: beast 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops an
 - T5 carried players.growth-use (advisory, round 9) to A6 as late note LN390: untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's f

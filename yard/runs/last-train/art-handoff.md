@@ -1,6 +1,6 @@
 # Last Train: the art handoff
 
-Written 2026-12-15 at commit `9e8fb33ca`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-15 at commit `a7c251fd7`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,7 +9,7 @@ Written 2026-12-15 at commit `9e8fb33ca`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-last-train/raw/night-line/` as `<file>.png` on the canvas below; `pnpm art:finals --game last-train` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/last-train/art/tables.ts (artTables). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-15 (`../scratch/T7/r1/p0/integrator/art-handoff.architect.json`, commit `e063f71d3`)
+## What changed since the handoff of 2026-12-15 (`../scratch/T7/r1/p0/fixer/art-handoff.architect.json`, commit `e063f71d3`)
 
 - Added: `char.car_armour_plate.attack`, `char.car_armour_plate.idle`, `char.car_ash_hopper.attack`, `char.car_ash_hopper.idle`, `char.car_bellows.attack`, `char.car_bellows.idle`, `char.car_blowdown.attack`, `char.car_blowdown.idle`, `char.car_brace.attack`, `char.car_brace.idle`, `char.car_cinder.idle`, `char.car_clinkers_rake.attack`, `char.car_clinkers_rake.idle`, `char.car_coupling_rod.attack`, `char.car_cowcatcher.attack`, `char.car_cowcatcher.idle`, `char.car_cut_loose.attack`, `char.car_cut_loose.idle`, `char.car_dead_mans_switch.attack`, `char.car_double_shift.attack`, `char.car_ear_tag.idle`, `char.car_firebox_blast.attack`, `char.car_firebox_blast.idle`, `char.car_flywheel.attack`, `char.car_flywheel.idle`, `char.car_headbutt.attack`, `char.car_headbutt.idle`, `char.car_hot_box.attack`, `char.car_hot_box.idle`, `char.car_mail_car.attack`, `char.car_mail_car.idle`, `char.car_open_her_up.attack`, `char.car_open_her_up.idle`, `char.car_pressure_valve.attack`, `char.car_pressure_valve.idle`, `char.car_ram.attack`, `char.car_ram.idle`, `char.car_rivet_gun.attack`, `char.car_rivet_gun.idle`, `char.car_runaway_boiler.attack`, `char.car_scalding_jet.attack`, `char.car_scalding_jet.idle`, `char.car_semaphore.attack`, `char.car_semaphore.idle`, `char.car_spark_shower.attack`, `char.car_spark_shower.idle`, `char.car_stokers_pride.attack`, `char.car_stokers_pride.idle`, `char.car_whistle_stop.attack`, `char.car_whistle_stop.idle`, `logo.cowtrain`, `logo.cowtrans`, `logo.last_train`, `panel.a1_close`, `panel.a2_close`
 - Dropped: none

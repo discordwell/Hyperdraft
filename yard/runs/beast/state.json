@@ -359,48 +359,48 @@
               }
             ]
           }
-        ],
-        "carried": [
-          {
-            "check": "fights.safe-wait",
-            "cls": "band",
-            "round": 9,
-            "what": "20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the waiter loses 44.4 and wins 58; waiting 4 turns costs 19.0 in the middle fight (35.2 ±8.8 on average): waiting costs; elite fights (5 the plain player won, 3 it lost left out): the plain player loses 15.8 a fight and wins 5; the waiter loses 53.6 and wins 3; waiting 4 turns costs 12.0 in the middle fight (37.8 ±35.8 on average): undecided, its average within its noise of 4; boss fights (1 the plain player won, 5 it lost left out): the plain player loses 38.0 a fight and wins 1; the waiter loses 132.0 and wins 0; waiting 4 turns costs 94.0 in the middle fight (94.0 ±0.0 on average): unread, under 5 fights",
-            "to": "A6",
-            "note": "LN388"
-          },
-          {
-            "check": "content.pool-seen-census",
-            "cls": "advisory",
-            "round": 9,
-            "what": "# What a run shows of its pool: beast\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.54 revives a run), fights closed at turn 60 (0 a run). Ends: won 300.\n\nThe reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md). The line: a player cannot count on a given uncommon, rare or relic, shown in at most 67% of runs (pool.count-on-line†); commons are read only.\n\n| Group | Pool | Offers a run | Different a run | Chance a given one is shown | Even draw | Least to most | By the end of Act 1 | Offers that repeat | Runs shown one twice | Two runs alike | Pool for the line / the reference |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| common | 18 (18 to 20) | 16.21 | 10.97 | **61%** (92% to 94%) | 60% | 57% to 66% | 61% (58% to 62%) | 31% (63% to 66%) | 99% | 44% (86% to 90%) | - / 7 |\n| uncommon | 22 (33 to 36) | 9.44 | 7.84 | **36%** (62% to 65%) | 35% | 31% to 40% | 36% (28% to 30%) | 16% (35% to 38%) | 76% | 22% (45% to 49%) | 10 / 10 |\n| rare | 9 (16 to 19) | 1.5 | 1.42 | **16%** (44% to 50%) | 15% | 14% to 19% | 16% (22% to 26%) | 3% (20% to 23%) | 8% | 13% (29% to 34%) | 2 / 3 |\n| relic | 14 (106 to 108) | 4.05 | 3.75 | **27%** (15%) | 25% | 21% to 34% | 27% | 6% (0%) | 27% | 16% | 5 / 26 |\n\nOffers a run by source:\n\n- common: elite 0.77, normal 12.07, shop 3.37\n- uncommon: elite 0.7, normal 6.74, shop 2\n- rare: elite 0.25, normal 0.98, shop 0.27\n- relics: eliteRelic 1.15, prizeRelic 0.65, shop 2.25\n\nThe played chance is within three points of an even draw's in every group.\n\nNamed slots (the same stated list in every run), read apart: opening (relics The Biscuit Tin, Party Popper, The Old Padlock) in 100% of runs.\n\nA player can count on: the named slot opening (The Biscuit Tin, Party Popper, The Old Padlock, 100% of runs).\n\n",
-            "to": "F3",
-            "note": "LN389"
-          },
-          {
-            "check": "players.growth-use",
-            "cls": "advisory",
-            "round": 9,
-            "what": "untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)",
-            "to": "A6",
-            "note": "LN390"
-          }
         ]
-      }
+      },
+      "carried": [
+        {
+          "check": "fights.safe-wait",
+          "cls": "band",
+          "round": 9,
+          "what": "20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the waiter loses 44.4 and wins 58; waiting 4 turns costs 19.0 in the middle fight (35.2 ±8.8 on average): waiting costs; elite fights (5 the plain player won, 3 it lost left out): the plain player loses 15.8 a fight and wins 5; the waiter loses 53.6 and wins 3; waiting 4 turns costs 12.0 in the middle fight (37.8 ±35.8 on average): undecided, its average within its noise of 4; boss fights (1 the plain player won, 5 it lost left out): the plain player loses 38.0 a fight and wins 1; the waiter loses 132.0 and wins 0; waiting 4 turns costs 94.0 in the middle fight (94.0 ±0.0 on average): unread, under 5 fights",
+          "to": "A6",
+          "note": "LN388"
+        },
+        {
+          "check": "content.pool-seen-census",
+          "cls": "advisory",
+          "round": 9,
+          "what": "# What a run shows of its pool: beast\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.54 revives a run), fights closed at turn 60 (0 a run). Ends: won 300.\n\nThe reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md). The line: a player cannot count on a given uncommon, rare or relic, shown in at most 67% of runs (pool.count-on-line†); commons are read only.\n\n| Group | Pool | Offers a run | Different a run | Chance a given one is shown | Even draw | Least to most | By the end of Act 1 | Offers that repeat | Runs shown one twice | Two runs alike | Pool for the line / the reference |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| common | 18 (18 to 20) | 16.21 | 10.97 | **61%** (92% to 94%) | 60% | 57% to 66% | 61% (58% to 62%) | 31% (63% to 66%) | 99% | 44% (86% to 90%) | - / 7 |\n| uncommon | 22 (33 to 36) | 9.44 | 7.84 | **36%** (62% to 65%) | 35% | 31% to 40% | 36% (28% to 30%) | 16% (35% to 38%) | 76% | 22% (45% to 49%) | 10 / 10 |\n| rare | 9 (16 to 19) | 1.5 | 1.42 | **16%** (44% to 50%) | 15% | 14% to 19% | 16% (22% to 26%) | 3% (20% to 23%) | 8% | 13% (29% to 34%) | 2 / 3 |\n| relic | 14 (106 to 108) | 4.05 | 3.75 | **27%** (15%) | 25% | 21% to 34% | 27% | 6% (0%) | 27% | 16% | 5 / 26 |\n\nOffers a run by source:\n\n- common: elite 0.77, normal 12.07, shop 3.37\n- uncommon: elite 0.7, normal 6.74, shop 2\n- rare: elite 0.25, normal 0.98, shop 0.27\n- relics: eliteRelic 1.15, prizeRelic 0.65, shop 2.25\n\nThe played chance is within three points of an even draw's in every group.\n\nNamed slots (the same stated list in every run), read apart: opening (relics The Biscuit Tin, Party Popper, The Old Padlock) in 100% of runs.\n\nA player can count on: the named slot opening (The Biscuit Tin, Party Popper, The Old Padlock, 100% of runs).\n\n",
+          "to": "F3",
+          "note": "LN389"
+        },
+        {
+          "check": "players.growth-use",
+          "cls": "advisory",
+          "round": 9,
+          "what": "untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)",
+          "to": "A6",
+          "note": "LN390"
+        }
+      ]
     },
     "T7": {
       "status": "running",
       "round": 10,
-      "part": 0,
+      "part": 1,
       "role": "following",
       "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
         "build",
         "look-fix"
       ],
-      "run": "wf_6e148294-f21",
+      "run": "wf_7eb12cc3-55b",
       "started": "2026-12-15T00:23:58.642Z",
-      "progress": "2026-12-15T00:23:58.642Z",
+      "progress": "2026-12-15T14:37:00.192Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -418,7 +418,7 @@
         "flat": 0,
         "gap": null,
         "since": null,
-        "cost": null
+        "cost": "due"
       },
       "listed": {
         "bands": [],
