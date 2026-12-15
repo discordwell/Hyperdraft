@@ -2,7 +2,8 @@
 Server-side Yu-Gi-Oh! mode adapter.
 
 Encapsulates the YGO game loop, human-action handling, action dispatch,
-action logging/validation, and YGO-specific card serialization.
+action logging, the End Phase discard choice and YGO-specific card serialization;
+the engine checks every move and says why it refuses one.
 """
 
 from __future__ import annotations
