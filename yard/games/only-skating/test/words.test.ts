@@ -28,6 +28,12 @@ import { fixture, withLine, withTuning } from "./helpers/fixture.ts";
 const YARD = new URL("../../..", import.meta.url).pathname;
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
 const ctx: Ctx = { gameId: "only-skating", plan, root: YARD, stamp, workers: 1, plant: null };
+/**
+ * A root whose manifest names no client (ask T7-lookalike-fixture): with the slice's client named, page.look-alike's
+ * sweep drew the line's fixture game through the client's engine, which observes with the real pack and threw on the
+ * fixture's foes. The fixture's words are read off the engine alone.
+ */
+const noClient: Ctx = { ...ctx, root: new URL("./fixtures/no-client", import.meta.url).pathname };
 
 /** `g` with one path of its content set (core `setPath`, as a fork's arm sets it). */
 const withPath = (g: Game, path: string, value: unknown): Game => ({ ...g, content: setPath(g.content, path.split("."), value) as Game["content"] });
@@ -61,8 +67,8 @@ const WORDS: Readonly<Partial<Record<CardKey, readonly [string, string]>>> = {
   kick_turn: ["+3 to the line. A spin of a half turn. Gain 3 Block.", "+6 to the line. A spin of a half turn. Gain 3 Block."],
   three_sixty: ["+4 to the line. A spin of two half turns.", "+7 to the line. A spin of two half turns."],
   five_forty: ["+5 to the line. A spin of three half turns.", "+8 to the line. A spin of three half turns."],
-  wind_up: ["If the line holds a spin trick when it lands, it turns a half turn more.", "If the line holds a spin trick when it lands, it turns a half turn more. Draw 1 card."],
-  owe_it: ["+3 to the line, and 4 more for each gift of the gods you hold.", "+6 to the line, and 5 more for each gift of the gods you hold."],
+  wind_up: ["If the line has a spin trick when it lands, it turns a half turn more.", "If the line has a spin trick when it lands, it turns a half turn more. Draw 1 card."],
+  owe_it: ["+3 to the line, and 4 more for each gift of the gods you have.", "+6 to the line, and 5 more for each gift of the gods you have."],
   ask_them: ["You owe one more debt. Gain 2 energy. Draw 2 cards.", "You owe one more debt. Gain 2 energy. Draw 3 cards."],
   borrowed_air: ["+3 to the line. A spin of two half turns. You owe one more debt.", "+6 to the line. A spin of two half turns. You owe one more debt."],
   everybody_falls: ["+10 to the line, and 10 more if your line has bailed this fight.", "+13 to the line, and 11 more if your line has bailed this fight."],
@@ -151,7 +157,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
     for (const tier of [0, 1]) expect(wordsAlike(seen(game, tier))).toEqual([]);
     // Past the game's own form ("+N to the line."), the flips all open "A flip.": alike, and none leaves.
     expect(textAt("kickflip", 0).split(". ")[1]).toBe(textAt("heelflip", 0).split(". ")[1]);
-    const v = await lookAlike.run(game, ctx);
+    const v = await lookAlike.run(game, noClient);
     expect(v.state, v.evidence).toBe("pass");
   });
 
@@ -160,7 +166,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
     expect(textAt("heelflip", 0, exhausts)).toBe("+3 to the line. A flip. Exhaust.");
     const pairs = wordsAlike(seen(exhausts, 0));
     expect(pairs.some((p) => p.includes("Kickflip and Heelflip open alike") && p.includes('"A flip."'))).toBe(true);
-    const v = await lookAlike.run(exhausts, ctx);
+    const v = await lookAlike.run(exhausts, noClient);
     expect(v.state).toBe("fail");
     expect((v.entries ?? []).map((e) => e.path).filter((p) => p.includes("Kickflip and Heelflip"))).toEqual([
       'words: Kickflip and Heelflip open alike ("A flip."), and once its turn has ended Kickflip is at discard and Heelflip at exhausted',
@@ -181,7 +187,7 @@ describe("the parts' words", () => {
       "A landing with all four kinds of trick in it deals a quarter more.",
       "A bail keeps a third of the line.",
       "The first bail each fight does not happen.",
-      "Every trick adds 1 more for each gift of the gods you hold.",
+      "Every trick adds 1 more for each gift of the gods you have.",
       "A Bailiff comes in at half his health.",
       "While a Bailiff stands, every trick adds 2 more.",
     ]);

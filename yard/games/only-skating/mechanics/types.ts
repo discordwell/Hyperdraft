@@ -80,7 +80,7 @@ export const SCALE_COUNTS: Readonly<Record<LineCount, string>> = {
   spinning: "spin in the line",
   kinds: "kinds of trick in the line",
   bails: "bails this fight",
-  gifts: "gifts you hold",
+  gifts: "gifts you have",
 };
 export type ScaleCount = (typeof SCALE_COUNTS)[LineCount];
 
@@ -89,7 +89,7 @@ export type Reader = { readonly count: LineCount; readonly per: ByTier<number> }
 
 /**
  * What a card does to the line or the debt beside its trick and its core operations (section 8):
- * - `windUp`: "If the line holds a spin trick when it lands, it turns a half turn more";
+ * - `windUp`: "If the line has a spin trick when it lands, it turns a half turn more";
  * - `bailOut`: "Take half the line out as Block" (needs a line: `canPlay`);
  * - `scout`: "Look at the top 3 of your draw pile, take the best. If you scouted already this turn, take all 3" (L26,
  *   fork scout-twice);
@@ -131,10 +131,11 @@ export type CardLine = {
  * - `eat` (the Teeming): the spot is closed for the fight;
  * - `seize` (the Wrights): a trick of her discard pile is held by that Wright until he falls;
  * - `penance` (the Sisters): this act hits `n` more for each trick she played last turn (its intent shows the sum);
- * - `load` (the Pay Wagon): `n` of her coin into its strongbox, and its cannon 1 more for each 5 in it.
+ * - `load` (the Pay Wagon): `n` of her coin into its strongbox, and its cannon 1 more for each 5 in it;
+ * - `wages` (the Pay Wagon): it pays `n` of its own health for each foe its act called in (core `loseHp`).
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "mark" | "fee" | "heave" | "sand" | "eat" | "seize" | "penance" | "load" | "squeeze";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "mark", "fee", "heave", "sand", "eat", "seize", "penance", "load", "squeeze"];
+export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "mark" | "fee" | "heave" | "sand" | "eat" | "seize" | "penance" | "load" | "squeeze" | "wages";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "mark", "fee", "heave", "sand", "eat", "seize", "penance", "load", "squeeze", "wages"];
 
 /**
  * A foe's word to the debt (`debt/fight.ts` `enemyOp`):

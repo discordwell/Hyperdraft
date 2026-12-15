@@ -23,9 +23,13 @@
 //   it passes on.
 // - A squeeze (the Cook's pot, 4.1: 22 if she is grabbed, 8 otherwise) is a hit of its own, `n`, dealt only while she
 //   is Grabbed by that foe, so an all-cover turn under his grab costs her and a landing on him spares it (integrator).
+// - Wages (the Pay Wagon, T5 r4): it pays `n` of its own health for each foe the same act called in at this moment
+//   (core `loseHp`, which Block does not stop), so a Trooper it calls is its own health come out to fight and felling
+//   him is felling the wagon. Before, every round's call brought 13 more health, and a deck that felled each Trooper
+//   lost the fight with the Trooper's health coming back every round (fights.every-fight-ends, LN154).
 
 import type { CardUid, EncSim, EnemyId, EnemyUid, Game, IncomingHit, MechFault, StatusDef } from "../../../../packages/core/src/index.ts";
-import { changeStacks, dealHit, defOf, emitMech, enemyDef, gainGold, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { changeStacks, dealHit, defOf, emitMech, enemyDef, gainGold, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { HitFlag, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardLineOf, foeLineOf } from "./data.ts";
@@ -72,6 +76,8 @@ export const FOE_EV = {
   seized: "seized",
   /** A fallen foe let go of what it held; n: tricks back to the discard pile. */
   freed: "freed",
+  /** The Pay Wagon paid for those it called; n: the health it paid. */
+  wages: "wages",
 } as const;
 
 const isFoeEv = (ev: string): ev is LineFoeEv => (LINE_FOE_EVS as readonly string[]).includes(ev);
@@ -130,6 +136,9 @@ export const lineEnemyOp = {
       case "squeeze":
         if (by !== null && s.grabbedBy === by && k > 0) dealHit(es, { src: "enemy", enemy: by }, { unit: "enemy", uid: by }, { unit: "player" }, k, true);
         break;
+      case "wages":
+        if (by !== null) wages(es, k, by);
+        break;
     }
     settleFoes(es, s);
   },
@@ -163,6 +172,8 @@ export const lineEnemyOp = {
         return `loads up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it takes`;
       case "squeeze":
         return `hits ${n} more if it has you grabbed`;
+      case "wages":
+        return `pays ${n} of its own health for each`;
     }
   },
 };
@@ -223,13 +234,22 @@ export function netMark(es: EncSim): number {
 /**
  * What the foes' words need of the game, for the line's `check`: a foe that loads a strongbox in a game whose status
  * table lacks it; and a load said before a hit of the same act, which would deal more than its intent shows (an
- * intent's hit is read as its actor comes to act, before the load's stacks: promises 3 and 30).
+ * intent's hit is read as its actor comes to act, before the load's stacks: promises 3 and 30); and wages said in an
+ * act that calls no one, or before its call, which pay for nothing.
  */
 export function foesCheck(game: Game): readonly MechFault[] {
   const out: MechFault[] = [];
   const stated = statusKit(statusTableOf(game)).byId.has(STRONGBOX);
   for (const e of Object.values(game.content.enemies)) {
-    if (e === undefined || !saysToLine(game, e.id, "load")) continue;
+    if (e === undefined) continue;
+    for (const a of e.pattern.actions) {
+      const ops = flatOps(a.effect);
+      const pay = ops.findIndex((o) => o.op === "mech" && o.id === LINE && o.ev === "wages");
+      if (pay >= 0 && !ops.slice(0, pay).some((o) => o.op === "summon")) {
+        out.push({ code: "line.wages-no-call", path: `enemies.${e.id}.${a.id}`, message: `${e.name}'s ${a.name} pays wages with no call before them in the act, so it pays for no one: say the wages after the summon` });
+      }
+    }
+    if (!saysToLine(game, e.id, "load")) continue;
     const path = `enemies.${e.id}`;
     if (!stated) out.push({ code: "line.strongbox", path, message: `${e.name} loads a strongbox, but the game's statuses do not state ${STRONGBOX} (line/foes.ts STRONGBOX_STATUS)` });
     for (const a of e.pattern.actions) {
@@ -326,6 +346,26 @@ function load(es: EncSim, k: number, by: EnemyUid): void {
   const took = takeCoin(es, k, (t) => `${t} of your coin into the strongbox.`);
   const stacks = Math.floor(took / STRONGBOX_PER);
   if (stacks > 0) changeStacks(es, { unit: "enemy", uid: by }, STRONGBOX, stacks);
+}
+
+/**
+ * The Pay Wagon's wages: `k` of its own health for each foe the act it is doing called in at this moment (the enemies
+ * its intent's `summon`s name, arrived now: core `arrivalOrigin`'s stem), lost as no hit (core `loseHp`). A call that
+ * brought no one (its cap stood full) costs nothing.
+ */
+function wages(es: EncSim, k: number, by: EnemyUid): void {
+  const payer = es.enc.enemies.find((e) => e.uid === by);
+  if (payer === undefined || k <= 0 || payer.intent === null) return;
+  const act = payer.intent.action;
+  const action = enemyDef(es.game.content, payer.enemy).pattern.actions.find((a) => a.id === act);
+  const kinds = new Set(flatOps(action?.effect ?? []).flatMap((o) => (o.op === "summon" ? [String((o as { readonly enemy?: unknown }).enemy)] : [])));
+  const now = momentOf(es.enc);
+  const called = es.enc.enemies.filter((e) => e.uid !== by && kinds.has(String(e.enemy)) && String(e.origin).startsWith(`${now}/${String(e.enemy)}#`)).length;
+  if (called === 0) return;
+  const paid = Math.min(payer.hp, k * called);
+  const name = payer.cast ?? enemyDef(es.game.content, payer.enemy).name;
+  loseHp(es, { unit: "enemy", uid: by }, k * called);
+  emitMech(es, LINE, FOE_EV.wages, paid, () => `${name} pays ${paid} of its own health for ${called === 1 ? "the one it called" : `the ${called} it called`}.`);
 }
 
 /** Takes up to `k` of her coin, never below 0; returns what it took. */

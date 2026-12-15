@@ -145,7 +145,7 @@ export const lineCardOp = {
       case "trick":
         return `+${said(() => "")} to the line`;
       case "windUp":
-        return "if the line holds a spin trick when it lands, it turns a half turn more";
+        return "if the line has a spin trick when it lands, it turns a half turn more";
       case "bailOut":
         return "take half the line out as Block";
       case "scout":

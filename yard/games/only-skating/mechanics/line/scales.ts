@@ -1,5 +1,5 @@
 // What a card the line fires grows with (unit line-words; HJ `scales`; 13.7): for a reader, its count in
-// `SCALE_COUNTS`'s words; for every other card, none. Owe It's "gifts you hold" is the line's to state (11.2).
+// `SCALE_COUNTS`'s words; for every other card, none. Owe It's "gifts you have" is the line's to state (11.2).
 //
 // A reader's count, its words and its step at a tier are read here once (`readerAt`), under the game's tuning, so the
 // statement (`lineScales`) and the card's words (`line/words.ts`) cannot say two things: fork quick-line's `seven` arm
@@ -24,7 +24,7 @@ export const SAID: Readonly<Record<LineCount, string>> = {
   spinning: "if the line is spinning",
   kinds: "for each kind of trick in the line",
   bails: "if your line has bailed this fight",
-  gifts: "for each gift of the gods you hold",
+  gifts: "for each gift of the gods you have",
 };
 
 /** What a reader reads under the game's tuning: its count as `scales` states it, the words its text says it with, its step at the tier, and whether it pays once (`READS_IF`). */

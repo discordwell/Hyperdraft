@@ -79,7 +79,8 @@ const ACTS: readonly CardAct[] = ["windUp", "bailOut", "scout", "drawIfRidden", 
 function actWords(t: LineTuning, act: CardAct, n: number): string {
   switch (act) {
     case "windUp":
-      return "If the line holds a spin trick when it lands, it turns a half turn more.";
+      // T5 r4 (ask T7-hold-word): "has", so "hold" on a card means the line's Hold alone.
+      return "If the line has a spin trick when it lands, it turns a half turn more.";
     case "bailOut":
       return "Take half the line out as Block.";
     case "scout":
@@ -145,7 +146,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING, debt: DebtT
     case "marble_bearings":
       return "The first bail each fight does not happen.";
     case "cracked_deck":
-      return `Every trick adds ${p.crackedDeck} more for each gift of the gods you hold.`;
+      return `Every trick adds ${p.crackedDeck} more for each gift of the gods you have.`;
     case "bailiffs_receipt":
       return `A Bailiff comes in at ${shareWord(debt.receipt) === "half" ? "half" : `${shareWord(debt.receipt)} of`} his health.`;
     case "hook_bearings":

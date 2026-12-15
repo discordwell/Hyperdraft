@@ -64,7 +64,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.spinning]: "if the line is spinning",
   [SCALE_COUNTS.kinds]: "for each kind of trick in the line",
   [SCALE_COUNTS.bails]: "if your line has bailed this fight",
-  [SCALE_COUNTS.gifts]: "for each gift of the gods you hold",
+  [SCALE_COUNTS.gifts]: "for each gift of the gods you have",
 };
 
 /**

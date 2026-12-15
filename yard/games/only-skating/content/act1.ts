@@ -105,10 +105,15 @@ function wagonRound(cannon: Move): Move[] {
   return [WAGON.armour, cannon, WAGON.load, WAGON.call, cannon];
 }
 const cannon = (round: number): Move => move("Cannon", "gun", hit(10 + 2 * (round - 1)));
+/** A Trooper's health: the Levy's foot soldier, and what the Pay Wagon pays for each it calls. */
+const TROOPER_HP = 13;
 const WAGON = {
   armour: move("Armour Plates", "gun", block(16), hit(4)),
   load: move("Load the Strongbox", "club", hit(5), line("load", 10)),
-  call: move("Call a Trooper", "gun", { call: "trooper", upTo: 3 }, hit(4)),
+  // T5 r4 (fights.every-fight-ends, LN154): the wagon pays each Trooper it calls his health out of its own (line/foes.ts
+  // `wages`), so a call moves health onto the board and never adds it. Before, each round's call brought 13 more, and
+  // the first-time player's thin decks felled a Trooper every round and lost with his health coming back each time.
+  call: move("Call a Trooper", "gun", { call: "trooper", upTo: 3 }, line("wages", TROOPER_HP), hit(4)),
 };
 /** Its rounds written out (the header), each cannon by its round. */
 const WAGON_ROUNDS = 8;
@@ -159,7 +164,7 @@ export const LEVY = (of: string): TraitDef => ({ id: "levy", name: "The Levy", s
 /** Act 1's foes, and the Bailiff. Each is `sim7.py`'s by its `sim` key (keys.ts). */
 export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // sim `trooper`: 13 health; hit 5 (it takes coin), hit 7.
-  trooper: { name: "Trooper", hp: 13, traits: [LEVY("Trooper")], cycle: [move("Bayonet", "knife", hit(perStanding(4, "trooper"), "loot")), move("Rifle Butt", "club", hit(perStanding(6, "trooper")))] },
+  trooper: { name: "Trooper", hp: TROOPER_HP, traits: [LEVY("Trooper")], cycle: [move("Bayonet", "knife", hit(perStanding(4, "trooper"), "loot")), move("Rifle Butt", "club", hit(perStanding(6, "trooper")))] },
   // sim `sergeant`: 28 health; hit 6 (it takes coin), Block 8, hit 9.
   sergeant: { name: "Sergeant", hp: 28, traits: [{ id: "levy", name: "The Levy", says: "Its hits are 1 more for each Trooper standing." }], cycle: [move("Shakedown", "fist", hit(perStanding(6, "trooper"), "loot")), move("Fall In", null, block(8)), move("Rifle Butt", "club", hit(perStanding(9, "trooper")))] },
   // sim `provost`: 34 health; the whistle with a hit of 6, a pistol of 11; a bail in front of him costs more.
@@ -212,7 +217,10 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     hp: 120,
     first: CANNONS.slice(0, WAGON_ROUNDS).flatMap(wagonRound),
     cycle: wagonRound(CANNONS[WAGON_ROUNDS]!) as unknown as NonEmpty<Move>,
-    traits: [{ id: "gun_crew", name: "Gun Crew", says: "Its cannon fires twice a round of five moves, and hits 2 more each round." }],
+    traits: [
+      { id: "gun_crew", name: "Gun Crew", says: "Its cannon fires twice a round of five moves, and hits 2 more each round." },
+      { id: "paymaster", name: "Paymaster", says: `It pays each Trooper it calls ${TROOPER_HP} of its own health.` },
+    ],
   },
   // 2.5: the dark gods' collector, Act 1's size; the debt sizes him for the act and what she owes as he comes in.
   bailiff: { name: "Bailiff", hp: BAILIFF_HP, cycle: [move("Hook", "hook", hit(BAILIFF_HIT))] },

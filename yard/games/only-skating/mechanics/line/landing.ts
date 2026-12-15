@@ -45,8 +45,8 @@ export function landingHalf(s: LineState): number {
 }
 
 /**
- * The gifts of the gods she holds (Owe It, "for each gift of the gods you hold"; Cracked Deck, "for each gift of the gods
- * you hold"): let off for good, or owed with its debt, a gift whose Bailiff stands among them (2.5: while he stands his
+ * The gifts of the gods she holds (Owe It, "for each gift of the gods you have"; Cracked Deck, "for each gift of the gods
+ * you have"): let off for good, or owed with its debt, a gift whose Bailiff stands among them (2.5: while he stands his
  * gift does not work, and it is hers until he is beaten). The T4 verifier's finding 6: the count left those out, where
  * the cards' words and the page say hold.
  */
