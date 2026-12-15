@@ -103,7 +103,22 @@ describe('useMinecraftGame', () => {
     useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: { ...state(false), mode_state: sent } });
     const { result } = renderHook(() => useMinecraftGame());
 
-    expect(result.current.modeState).toEqual({ ...sent, avatar: {} });
+    expect(result.current.modeState).toEqual({ ...sent, avatar: {}, targets: {} });
+  });
+
+  it('sends a play with its target and no column', async () => {
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: state(false) });
+    api.submitAction.mockResolvedValue({ success: true, message: 'Action resolved' });
+    const { result } = renderHook(() => useMinecraftGame());
+
+    await act(async () => { result.current.playCard('c', undefined, 't'); });
+
+    expect(api.submitAction).toHaveBeenCalledTimes(1);
+    const [, body] = api.submitAction.mock.calls[0];
+    expect(body.action_type).toBe('MC_PLAY_CARD');
+    expect(body.card_id).toBe('c');
+    expect(body.targets).toEqual([['t']]);
+    expect(body.target_column).toBeUndefined();
   });
 
   it("keeps a refused move's reason, not the store's error, and clears it when the next move starts", async () => {

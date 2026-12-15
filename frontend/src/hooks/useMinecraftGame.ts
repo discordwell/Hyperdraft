@@ -8,14 +8,21 @@ import type { ActionType, CardData, GameState, PlayerData } from '../types';
 /**
  * The numbers the server sends in `mode_state` (`src/server/modes/mc.py`
  * client_fields): oil counters by seat and the count that loses, each mob's
- * ATK now (what it deals in combat, attacking or blocking), and each avatar's
- * hit and armor. `oil_to_lose` is null when the state carries none.
+ * ATK now (what it deals in combat, attacking or blocking), each avatar's
+ * hit and armor, and what each hand card may target. `oil_to_lose` is null
+ * when the state carries none.
  */
 export interface MinecraftModeState {
   oil: Record<string, number>;
   oil_to_lose: number | null;
   attack: Record<string, number>;
   avatar: Record<string, { attack: number; armor: number }>;
+  /**
+   * For each card in your hand that names a target, the ids it may target
+   * now (a card or a seat's avatar). A card absent takes no target; an empty
+   * list means it cannot be played now.
+   */
+  targets: Record<string, string[]>;
 }
 
 /** `mode_state` narrowed, with empty maps for any key the state lacks. */
@@ -26,6 +33,7 @@ export function readMinecraftModeState(gameState: GameState | null): MinecraftMo
     oil_to_lose: sent.oil_to_lose ?? null,
     attack: sent.attack ?? {},
     avatar: sent.avatar ?? {},
+    targets: sent.targets ?? {},
   };
 }
 
@@ -162,12 +170,13 @@ export function useMinecraftGame() {
     && !card.mc_exhausted
   ), [playerId]);
 
+  // A card that names a target sends it with the play; no play sends a column.
   const playCard = useCallback((
     cardId: string,
     cell?: { x: number; y: number },
-    targetColumn?: number,
+    targetId?: string,
   ) => {
-    sendMCAction('MC_PLAY_CARD', { cardId, cell, targetColumn });
+    sendMCAction('MC_PLAY_CARD', { cardId, cell, targets: targetId ? [[targetId]] : undefined });
   }, [sendMCAction]);
 
   const mineWithWorker = useCallback((workerId: string, biomeIndex: number) => {
