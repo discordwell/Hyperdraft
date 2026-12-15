@@ -48,6 +48,20 @@ export type Stage = {
    * passed its gate, and its end failed on 115 client tests its lane could not write).
    */
   readonly clientFollows?: true;
+  /**
+   * Needs whose own rounds send this stage round only when they change the core mechanic: the plan's promises or the
+   * modules' contract (LN381, 2026-12-14: "If you are changing a core mechanic, like in the Beast, you would have to
+   * change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for
+   * those cards"). A step back to a stage before them sends it round as any later stage (`dependentsOf`); their own
+   * round does so only when its end finds the contract changed (cmd/advance.ts, `contractFollows`).
+   */
+  readonly onContract?: readonly StageId[];
+  /**
+   * The one folder of the game's documents a theme stage writes when it runs beside another theme stage (T7 beside T5,
+   * LN381): it amends the rest only for a finding, as a stage after the theme does (run/lanes.ts), so the two never
+   * write one document at once.
+   */
+  readonly docs?: string;
 };
 
 const FIX: readonly string[] = Array.from({ length: LIMITS["rounds.fix"].value }, () => "fix");
@@ -70,8 +84,11 @@ export const STAGES: readonly Stage[] = [
   stage({ id: "T6", title: "style", phase: "theme", lanes: GRAPHICS, needs: ["T2"], work: ["several", "job"], gate: "the art checks of 7.3, floors included; the treatments differ in dominant hue", fix: AMEND }),
   stage({ id: "T3", title: "mechanic", phase: "theme", lanes: GAMEPLAY, needs: ["T2", "T6"], work: ["several"], gate: "the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them", fix: ["revise", "revise", "new-drafts"] }),
   stage({ id: "T4", title: "mechanic in text", phase: "theme", lanes: GAMEPLAY, needs: ["T3"], work: ["build"], gate: "mechanic.contract (the plan in bible/plan.ts and the two modules fit the contract; L9, L62); pnpm game; tier 0; an example for every promise; every deliberate break caught", back: { to: "T3", bound: 1 }, clientFollows: true }),
-  stage({ id: "T5", title: "probes", phase: "theme", lanes: GAMEPLAY, needs: ["T4"], work: ["job", "play"], gate: "each fork has a named measure and direction; at most two forks stay open", back: { to: "T3", bound: 1 }, clientFollows: true }),
-  stage({ id: "T7", title: "the slice", phase: "theme", lanes: GRAPHICS, needs: ["T5", "T6"], work: ["build", "look-fix"], gate: "pnpm gfx on the slice; the screen checks of 7.4", fix: LOOK }),
+  // The probes tune the content the slice draws, so the slice does not wait on them (LN381): T5 holds the gameplay lane
+  // while T7 holds the graphics lane, and Act 1's first stage needs both. A probe that changes the core mechanic is a
+  // step back to T3, which sends the slice round; a tuned or new card reaches the screen as content.
+  stage({ id: "T5", title: "probes", phase: "theme", lanes: GAMEPLAY, needs: ["T4"], work: ["job", "play"], gate: "each fork has a named measure and direction; at most two forks stay open", back: { to: "T3", bound: 1 } }),
+  stage({ id: "T7", title: "the slice", phase: "theme", lanes: GRAPHICS, needs: ["T4", "T6"], work: ["build", "look-fix"], gate: "pnpm gfx on the slice; the screen checks of 7.4", fix: LOOK, onContract: ["T4"], docs: "style" }),
   stage({ id: "T8", title: "page", phase: "theme", lanes: [], needs: ["T7"], work: ["page"], gate: "the page's links resolve and the play copy serves", stop: 1 }),
 
   // ---- ACT 1: three lanes side by side -------------------------------------------------------------------------
@@ -132,14 +149,17 @@ export const PHASES: readonly Phase[] = ["theme", "act1", "finish"];
 /** The stop that ends each phase, and the phase each stop's leaving opens. */
 export const STOP_OF: Readonly<Record<Phase, 1 | 2 | 3>> = { theme: 1, act1: 2, finish: 3 };
 
-/** Every stage that needs `id`, directly or through others, in graph order. */
+/**
+ * Every stage that needs `id`, directly or through others, in graph order. A stage that follows `id` only on a change of
+ * the contract (`onContract`) is not among them; one reached through a stage before it is.
+ */
 export function dependentsOf(id: StageId): readonly StageId[] {
   const out = new Set<StageId>();
   let grew = true;
   while (grew) {
     grew = false;
     for (const s of STAGES)
-      if (!out.has(s.id) && s.needs.some((n) => n === id || out.has(n))) {
+      if (!out.has(s.id) && s.needs.some((n) => (n === id && !(s.onContract ?? []).includes(n)) || out.has(n))) {
         out.add(s.id);
         grew = true;
       }

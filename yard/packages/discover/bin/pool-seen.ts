@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import type { Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { parseFlags, progressPath, seedsOf } from "@yard/sim";
-import { DiskCache, Pool, gameRefOf, loadGame, measureOn, readSeen } from "../src/index.ts";
+import { DiskCache, Pool, contentParts, gameRefOf, loadGame, measureOn, readSeen, wholeMaking, wholeWasOf } from "../src/index.ts";
 import type { SeenJob, SeenRun } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import { playerHash } from "../src/census.ts";
@@ -58,7 +58,14 @@ const seeds = seedsOf(seedPool, runs, from);
 console.log(`pool-seen: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} whole runs on ${seedPool} seeds from ${from} by the ${botName} rung, carried at ${floor} of its top, fights closed at turn ${fightTurns}; ${workers} workers`);
 const chunks: SeenJob[] = [];
 for (let i = 0; i < seeds.length; i += per) chunks.push({ game: ref, bot, difficulty, seeds: seeds.slice(i, i + per), floor, fightTurns });
+const gameName = isId ? gameArg : `${ref.module}#${ref.export}`;
+const was = wholeWasOf(out, "discover:pool-seen", gameName);
 const played: SeenRun[] = (await measureOn(pool, pool.all("seen", chunks))).flat();
+// Changed only (harness unit HZ-b; src/standing.ts): its runs draft from every card, so it is kept whole only while
+// nothing changed (its chunks read from the cache) and made whole again otherwise; `making` says which, and why.
+const parts = contentParts(game);
+const making = wholeMaking("pool-seen", "run", [`${runs} runs`], argv.includes("--full") ? "full" : "changed", was, { parts, engine, players });
+for (const l of making.lines) console.log(l);
 const line = LIMITS["pool.count-on-line"].value;
 const upper = (x: readonly [number, number]): number => x[1];
 const result = readSeen(
@@ -66,7 +73,7 @@ const result = readSeen(
   played,
   {
     tool: "discover:pool-seen",
-    game: isId ? gameArg : `${ref.module}#${ref.export}`,
+    game: gameName,
     contentHash: hash,
     engineHash: engine,
     playerHash: players,
@@ -84,10 +91,10 @@ const result = readSeen(
   },
 );
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(result)}\n`);
+writeFileSync(out, `${JSON.stringify({ ...result, print: parts.print, making, at: new Date().toISOString() })}\n`);
 writeFileSync(out.replace(/\.json$/, ".md"), renderPoolSeen(result, line));
 const summary = flag("--summary");
-if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:pool-seen", file: out, threadHours: result.spent.threadHours, whole: result.whole })}\n`);
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:pool-seen", file: out, threadHours: result.spent.threadHours, whole: result.whole, making })}\n`);
 console.log(`pool-seen: wrote ${out} and its .md; ${result.whole} whole runs of ${played.length}, ${result.spent.threadHours} thread-hours, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 await pool.close();
 process.exit(0);

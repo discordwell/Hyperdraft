@@ -7,7 +7,7 @@
 // Every board the walk meets is read for:
 //
 // - **One way and nothing else**: its legal actions are a single way on (a lead's route, a walk into a street case, a
-//   stop of a map) and nothing more: a page with one choice (WORDS.md rule 8), with the rule that forced the day.
+//   stop of a map) and nothing more, with the rule that forced the day: counted, and fine (LN379).
 // - **A harder way beside a plain one**: a way to a fight of the elite tier (its lead's kind, its case's tier, its map
 //   stop's kind) offered with a plain way on the same board, so a player chooses the harder fight.
 //

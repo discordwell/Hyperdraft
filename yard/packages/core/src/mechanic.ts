@@ -8,7 +8,7 @@
 // `riskWrote`'s comparison of the defining module's JSON before and after.
 
 import type { Action } from "./actions.ts";
-import type { CardDef, CardFace } from "./content.ts";
+import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
@@ -30,7 +30,17 @@ export type MechanicRole = "defining" | "risk";
  * enemy, flies the card from its place and moves the place's numbers on the event's own cue; the narration names none
  * of it (the module's `tell` and `say` word it).
  */
-export type MechAbout = { readonly card?: CardUid; readonly block?: number; readonly foe?: EnemyUid };
+export type MechAbout = {
+  readonly card?: CardUid;
+  readonly block?: number;
+  readonly foe?: EnemyUid;
+  /**
+   * The cards that made what the event lands, each by its share (ask only-skating T5-strength-credit: a line's landing
+   * deals damage at the turn's end that no card's play holds). The measures credit the damage that follows the event in
+   * its step to these cards by share; a module that lands damage on its own event names them here.
+   */
+  readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
+};
 
 /**
  * A public event a module emits: logged as `{ e: "mech" }`, and heard by the risk module when the defining module emits
@@ -349,6 +359,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
   /**
+   * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
+   * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
+   */
+  readonly relicText?: (game: Game, relic: RelicDef) => string | null;
+  /**
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
    * screen, the text game and the wiki). Absent: a card is marked "+" for each tier above the game's starting tier. It
@@ -371,6 +386,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * module pays that fight nothing more. The game's own test holds that the close pays what this says.
    */
   readonly pays?: (game: Game, caseId: string) => readonly ModulePay[];
+  /**
+   * What winning a fight of a tier carries into the run, as health the act's last fight costs less (delve's ore, which
+   * raises the deck; priced as `value` prices the resource at `runWorth`). The sim's route planner counts it at a fight
+   * stop, so a fight is weighed against a rest with what it carries (ask delve A1-route-carry: the planner took the
+   * house's stops over fights, 1,092 fights in 200 runs where the lead board met 2,316). Absent: a fight carries nothing.
+   */
+  readonly carry?: (game: Game, tier: "normal" | "elite") => number;
   /**
    * Every count it keeps on a fight's screen (BRIEF 5.33; rows LN172, LN174, LN177): what a person sees and must be
    * able to explain after a run. The harness reads each in play (sim counts.ts): what raises it, and what it does,
@@ -814,6 +836,12 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined): 
 export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
+}
+
+/** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */
+export function moduleRelicText(game: Game, relic: RelicDef): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return defining.relicText?.(game, relic) ?? risk?.relicText?.(game, relic) ?? null;
 }
 
 /** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */

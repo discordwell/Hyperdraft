@@ -118,8 +118,9 @@ const content: Content = {
   acts: [{ act: 1, name: "Scaffold", coldOpens: [caseId(id("first"))], boss: { variants: [], fallback: caseId(id("last")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [leadId(id("second")), leadId(id("third"))], street: [leadId(id("street"))] }],
   starterDeck: ["strike", "strike", "strike", "strike", "strike", "guard", "guard", "guard", "guard", "guard"].map((k) => cardId(id(k))),
   hardJunk: cardId(id("junk")),
-  // A day with one way on and nothing else goes straight on to its fight, as a boss's day does: a page with one
-  // choice is no choice (core content.ts `oneWay`; `content.board-ways`, row B5.21-one-way-board).
+  // A day with one way on and nothing else goes straight on to its fight, as a boss's day does: one way on is fine
+  // (LN379), and a page that draws it as a choice is a page with one choice (core content.ts `oneWay`;
+  // `screen.harder-way`, row B5.21-one-way-board).
   oneWay: "on",
   // The run's introduction (L109, the owner 2026-12-06: "The game needs an intro"), in the pack, so the shell draws it
   // over a new run's first page (client/intro.ts reads it here) and the text game prints it before its first screen

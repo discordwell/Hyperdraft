@@ -289,7 +289,7 @@
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "ready",
       "round": 10,
       "part": 0,
       "role": "following",
@@ -306,7 +306,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -325,6 +325,180 @@
         "defects": [],
         "pictures": [],
         "advisories": []
+      },
+      "contract": {
+        "stamp": "4d0ea711830e",
+        "parts": {
+          "promises": [
+            "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
+            "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
+            "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+            "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+            "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
+            "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
+            "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+            "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
+            "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+            "What the screen shows before the end of the turn is what the end of the turn does.",
+            "The fight is won only when the last thing is shut in.",
+            "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+            "The first hand of a fight holds a quiet Block card when the deck has one.",
+            "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes them out, and her page says why.",
+            "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
+            "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+            "A converter spends what it reads, and a reader has a floor.",
+            "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+            "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+            "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
+            "`dare` writes none of `cage`'s state.",
+            "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
+            "`progress` never falls.",
+            "No fight is left that he can neither win nor lose.",
+            "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number."
+          ],
+          "mechanics": {
+            "defining": "cage",
+            "risk": "dare"
+          },
+          "modules": {
+            "defining": {
+              "id": "cage",
+              "role": "defining",
+              "secondWay": false,
+              "writes": [
+                "arrivals",
+                "cage",
+                "defeated",
+                "enemies",
+                "hand",
+                "health",
+                "intents",
+                "statuses"
+              ],
+              "members": [
+                "atZero",
+                "canPlay",
+                "cardOp",
+                "cardText",
+                "check",
+                "counts",
+                "endTurn",
+                "enemyOp",
+                "hooks",
+                "id",
+                "init",
+                "intentHidden",
+                "narrate",
+                "observe",
+                "progress",
+                "role",
+                "rules",
+                "run",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "cage.big-noise",
+                "cage.cornered",
+                "cage.door",
+                "cage.hand",
+                "cage.hider",
+                "cage.hype",
+                "cage.loud",
+                "cage.nerve",
+                "cage.panic",
+                "cage.push",
+                "cage.run-in",
+                "cage.short",
+                "cage.their-turn",
+                "cage.win"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "endTurn": [
+                  "cards",
+                  "menu",
+                  "name",
+                  "none",
+                  "problem",
+                  "read",
+                  "search"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ]
+              }
+            },
+            "risk": {
+              "id": "dare",
+              "role": "risk",
+              "secondWay": false,
+              "writes": [
+                "dare"
+              ],
+              "members": [
+                "cardOp",
+                "cardText",
+                "check",
+                "counts",
+                "hooks",
+                "id",
+                "init",
+                "narrate",
+                "observe",
+                "role",
+                "rules",
+                "run",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "dare.bet",
+                "dare.burst",
+                "dare.cage",
+                "dare.cleared",
+                "dare.door",
+                "dare.lost",
+                "dare.step",
+                "dare.won"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "T8": {

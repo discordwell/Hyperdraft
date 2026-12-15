@@ -46,8 +46,8 @@ import { WAITS_ENV, aloneMs, grantFactor, waitedMs } from "../../packages/lock/s
 import { KIND_ENV } from "../../packages/lock/src/index.ts";
 import { CLIENT_CHECK, carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, startedDir } from "./reap.ts";
-import { clientImports, copyCommand, hasClient, makeCopy, stopAfter } from "./play-copy.ts";
-import { type VerdictFile, verdictDir } from "./verdict.ts";
+import { clientImports, copyCommand, hasClient, makeCopy, newestCopyStop, stopAfter } from "./play-copy.ts";
+import { NO_INLINE_MEASURE, type VerdictFile, verdictDir } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
 
@@ -445,7 +445,8 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   const args = ["harness/bin/yard.ts", "check", ...what, "--game", a.game, "--runs", a.runs, "--workers", String(a.workers), ...(a.harness ? ["--harness", a.harness] : [])];
   const file = leftFile(a, "gating");
   const stopped = await stopLeft(file, ["harness/bin/yard.ts check"], `the gate of ${a.stage}`);
-  const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000);
+  // No check makes a long measure in line here, inside `advance` (NO_INLINE_MEASURE): the gate's job made them first.
+  const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000, WAIT_CAP_MS, { [NO_INLINE_MEASURE]: "1" });
   const code = r.hung || r.code === null ? 2 : r.code;
   const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.sha(a.repo, c.trunk));
   return { code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}${client.map((l) => `\n${l}`).join("")}` };
@@ -508,7 +509,7 @@ export const LOOP_MACHINE_EXIT = 75;
  * worker lock (packages/lock/src/waits.ts) is not counted, up to `capMs`: `waited` is that time, and `waitedAll` the
  * whole wait, which past the cap is the machine's other jobs and not the loop.
  */
-async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number; readonly alone: number }> {
+async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS, env: Readonly<Record<string, string>> = {}): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number; readonly alone: number }> {
   mkdirSync(dirname(file), { recursive: true });
   const waits = `${file}.waits`;
   rmSync(waits, { force: true });
@@ -522,7 +523,7 @@ async function runRecorded(file: string, cmd: readonly string[], cwd: string, li
   const alone = (): number => Math.min(limitMs * ALONE_TIMES, aloneMs(text(), Date.now()));
   try {
     // The loop's claims on the worker lock are a stage end's: served before any measure's (packages/lock shares.ts).
-    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits, [KIND_ENV]: "stage-end" }, () => waited() + limitMs * (thin() - 1) + alone());
+    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, ...env, [WAITS_ENV]: waits, [KIND_ENV]: "stage-end" }, () => waited() + limitMs * (thin() - 1) + alone());
     return { ...r, waited: waited(), waitedAll: waitedMs(text(), Date.now()), thin: thin(), alone: alone() };
   } finally {
     rmSync(file, { force: true });
@@ -1149,7 +1150,7 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   // 4. The lanes follow the trunk; the play copy of a stop, built while the lane holds the merged tree; reap; the
   // branch is done.
   for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", merged]);
-  await afterMerge(a, c, lanes, merged, runDir, lines, began);
+  await afterMerge(a, c, lanes, merged, runDir, lines, began, held.base);
   L.git(wt, ["branch", "-d", held.branch]);
   for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: { stage: a.stage, game: a.game, merged, ended: now } });
   return out("merged", merged, pushed, fault ? [fault] : [], r1.checkFiles);
@@ -1172,8 +1173,8 @@ async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Pr
  * a stop's page needs (the slice, the join, the shelf) leaves that stop's play copy (play-copy.ts), built in the lane
  * that holds the graphics lane's cones, or in its first lane with them added when its client imports what that lane
  * lacks. */
-async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, runDir: string | null, lines: string[], began: number): Promise<void> {
-  lines.push(...(await copyInLane(a, c, L.primaryOf(lanes), merged, runDir)));
+async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, runDir: string | null, lines: string[], began: number, base: string): Promise<void> {
+  lines.push(...(await copyInLane(a, c, L.primaryOf(lanes), merged, runDir, base)));
   const roots = lanes.map((l) => c.worktrees[l]);
   const left = processesUnder(roots, standingOf(c), began).filter((p) => previewOutside(p, roots) === null);
   if (left.length > 0) {
@@ -1186,18 +1187,27 @@ async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], m
 /**
  * The play copy of the stop whose page needs this stage, built in `lane` at `merged` (play-copy.ts): a lane whose cones
  * lack what the game's client imports takes the graphics lane's first. A game with no client yet has no copy: its stop
- * plays the text game. No lines for a stage no stop's page needs.
+ * plays the text game. Any other stage whose merge changed the game's own files (since `base`, where its branch began)
+ * builds the newest recorded copy again, so the game is played as it stands without waiting on the next stop's gate
+ * (LN382, 2026-12-14: "getting to a playable game quickly and then continuing to iterate"); a lane that lacks what the
+ * client imports is not widened for it, and the line names `--build`. No lines for a stage that changed nothing played.
  */
-async function copyInLane(a: StageArgs, c: L.LaneConfig & { readonly worktrees: Readonly<Record<Lane, string>> }, lane: Lane, merged: string, runDir: string | null): Promise<readonly string[]> {
-  const stop = stopAfter(a.stage);
-  if (stop === null) return [];
+async function copyInLane(a: StageArgs, c: L.LaneConfig & { readonly worktrees: Readonly<Record<Lane, string>> }, lane: Lane, merged: string, runDir: string | null, base: string | null = null): Promise<readonly string[]> {
   const worktree = c.worktrees[lane];
-  if (!hasClient(worktree, a.game)) return [`no play copy for stop ${stop}: ${a.game} has no client yet, and the stop plays the text game`];
-  const widen = clientImports(worktree, a.game).missing.length > 0 ? holdCones(worktree, a.game, "graphics") : null;
+  const own = stopAfter(a.stage);
+  const stop = own ?? (base !== null && runDir !== null && playedChanged(worktree, a.game, base, merged) ? newestCopyStop(runDir) : null);
+  if (stop === null) return [];
+  if (!hasClient(worktree, a.game)) return own === null ? [] : [`no play copy for stop ${stop}: ${a.game} has no client yet, and the stop plays the text game`];
+  const lacks = clientImports(worktree, a.game).missing;
+  if (own === null && lacks.length > 0) return [`the play copy for stop ${stop} is not built again: the ${lane} lane lacks ${lacks.join(", ")}, which ${a.game}'s client imports; \`pnpm yard play --game ${a.game} --build\` builds the trunk's client as it stands`];
+  const widen = lacks.length > 0 ? holdCones(worktree, a.game, "graphics") : null;
   if (widen !== null) return [`the play copy for stop ${stop} is not built: ${widen.message}`];
   const made = await makeCopy({ repo: a.repo, game: a.game, stage: a.stage, stop, lane, worktree, commit: merged, runDir, cmd: copyCommand(c), started: startedDir(L.yardDir(a.repo), a.game, a.stage), now: a.now ?? new Date().toISOString(), limitMs: 30 * 60_000 }, a.repo);
   return made.lines;
 }
+
+/** Whether the commits from `base` to `merged` change a file of the game's own folder: what is played. */
+const playedChanged = (wt: string, game: string, base: string, merged: string): boolean => L.gitTry(wt, ["diff", "--name-only", base, merged, "--", `${L.gameDir(game)}/`]).out.trim() !== "";
 
 /**
  * `stage copy`: the stop's play copy made again for a stage that ended (its end's build failed, or the copy was removed),

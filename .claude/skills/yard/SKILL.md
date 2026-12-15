@@ -48,6 +48,8 @@ Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line i
 | `halted: ...` | Tell the owner what halted. Their answer goes in with `--resume "<what they said>"`. |
 | `advance: waiting` | A `judge` line above waits on you, or something is out: run advance again when it returns. |
 | `advance: finished` | The third page is written. It is the one thing the owner must read. |
+| STATUS.md's first line, `Play now: ...` | When the owner asks to play, run what it names: the newest copy a stage's end left, the trunk's client with `--build`, or the text game. The game is playable at any stage; no gate holds it. |
+| STATUS.md's `Measured gates and open tuning carried` | Nothing to do. A gate that reads measures is measured in full once; after its one fix round what still fails, but a gate check, is carried as a late note to the tuning stage that owns it, and the stage passes. Never regate a stage to measure it again. |
 
 When anything returns, run advance again. Between stops, that and note intake are your whole job. Advance keeps
 `yard/runs/<id>/` up to date; leave the files it writes as it leaves them.

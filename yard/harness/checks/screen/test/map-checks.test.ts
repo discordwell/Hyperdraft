@@ -170,3 +170,29 @@ describe("screen.map-shows-ahead, a stop hidden", () => {
     expect(new Set(faultsOf(v).map((f) => f.split(" ")[0]))).toEqual(new Set(["screen.map-kind-hidden"]));
   });
 });
+
+// Regression (harness unit HZ check, LN379, 2026-12-14: "One way on is fine. Look at the Slay the Spire maps"): a map
+// whose stretch has one way on draws that one stop on the map, as the map game the owner named does, and the check read
+// the page as a page with one choice. A single way drawn as a choice off a map is still one (harder-way.test.ts).
+describe("screen.harder-way on a map with one way on", () => {
+  /** The map's first row taken: the one stop of the next row is all that is open. */
+  function oneAhead(): BaseFrame<FrameFactsV2> {
+    const f = mapPage({ mark: true, pay: true }) as Mutable<BaseFrame<FrameFactsV2>>;
+    f.id = "plant/map-one-ahead";
+    for (const size of GRID_NAMES) {
+      const page = f.pages[size] as Mutable<FrameFactsV2>;
+      const one = page.controls.find((c) => c.attrs["action-key"] === "travel:1a")! as Control;
+      const last: Control = { ...one, id: "stop-2a", aria: "Go to the Last fight", attrs: { ...one.attrs, tip: "Last fight", "action-key": "travel:2a", control: "stop-2a", stop: "2a", "stop-kind": "last" } };
+      page.controls = [...page.controls.filter((c) => !c.attrs["action-key"]?.startsWith("travel:")), last] as Mutable<FrameFactsV2>["controls"];
+      (page as unknown as { legal: string[] }).legal = ["travel:2a"];
+      const game = page.game as unknown as { map: Record<string, unknown> };
+      game.map = { ...game.map, at: "1a", next: ["2a"] };
+    }
+    return f as BaseFrame<FrameFactsV2>;
+  }
+
+  it("passes the map's one stop ahead: one way on is the map's, not a page with one choice", async () => {
+    const v = await harderWay.run(map, plantRoot(t.ctx, "map-one-ahead", [oneAhead()]));
+    expect(faultsOf(v).filter((x) => x.startsWith("screen.one-way"))).toEqual([]);
+  });
+});

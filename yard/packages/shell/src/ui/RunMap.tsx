@@ -17,7 +17,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { ActionKey } from "../engine.ts";
-import type { MapFacts, MapStopFacts } from "../page.ts";
+import type { MapFacts, MapShut, MapStopFacts } from "../page.ts";
+import { ATTR } from "../page.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
@@ -182,6 +183,7 @@ export function RunMap(props: RunMapProps) {
   const [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
+  const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
   const ink: MapInks = { ...MAP_INKS, ...props.inks };
   const next = new Set(map.next ?? Object.keys(props.open));
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
@@ -200,9 +202,11 @@ export function RunMap(props: RunMapProps) {
         {map.paths.map(([a, b]) => {
           const p = px(a);
           const q = px(b);
+          // A road closed, or one into or out of a stop taken off the map, is drawn as one behind: no route takes it.
+          const closed = shut.has(`${a}>${b}`) || byId.get(a)?.lifted !== undefined || byId.get(b)?.lifted !== undefined;
           const walked = taken.has(a) && taken.has(b);
           const onNow = a === map.at && next.has(b);
-          const behind = byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
+          const behind = closed || byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
           const look = walked
             ? { stroke: ink.taken, width: 6, dash: undefined, opacity: 1 }
             : onNow
@@ -213,7 +217,7 @@ export function RunMap(props: RunMapProps) {
           return (
             <g key={`${a}>${b}`}>
               <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={look.stroke} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
-              {onCourse(a, b) && !walked && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ink.course} strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
+              {onCourse(a, b) && !walked && !closed && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ink.course} strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
             </g>
           );
         })}
@@ -221,6 +225,12 @@ export function RunMap(props: RunMapProps) {
       {map.stops.map((s) => {
         const p = px(s.id);
         return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} />;
+      })}
+      {/* A road closed: its word drawn across the middle of it, which says what it means when pointed at. */}
+      {(map.shut ?? []).map((r) => {
+        const p = px(r.from);
+        const q = px(r.to);
+        return <ShutMark key={`${r.from}>${r.to}`} road={r} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2} turn={Math.atan2(q.y - p.y, q.x - p.x)} size={stop} />;
       })}
       {/* What a route left behind, drawn beside the stops, never faded with a stop walked past (BRIEF 5.27). */}
       {map.stops.flatMap((s) => {
@@ -299,6 +309,27 @@ function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits
   );
 }
 
+/**
+ * A road closed (page.ts `ATTR.pathShut`): the game's word for it across the road's middle, turned along it but never
+ * upside down, saying what it means when pointed at.
+ */
+function ShutMark(props: { readonly road: MapShut; readonly x: number; readonly y: number; readonly turn: number; readonly size: number }) {
+  const tip = useTip({ title: props.road.says, line: "" }, { focusable: false });
+  const upright = props.turn > Math.PI / 2 ? props.turn - Math.PI : props.turn < -Math.PI / 2 ? props.turn + Math.PI : props.turn;
+  return (
+    <span
+      {...tip}
+      role="img"
+      aria-label={props.road.says}
+      {...{ [ATTR.pathShut]: `${props.road.from}>${props.road.to}` }}
+      className="display"
+      style={{ position: "absolute", left: props.x, top: props.y, transform: `translate(-50%, -50%) rotate(${upright}rad)`, padding: "1px 8px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-hair) solid var(--line)", fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", letterSpacing: "0.06em" }}
+    >
+      {props.road.mark}
+    </span>
+  );
+}
+
 function KeyItem(props: { readonly glyph: string; readonly word: string }): ReactNode {
   return (
     <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
@@ -327,6 +358,7 @@ function Stop(props: {
 }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
+  if (s.lifted !== undefined) return <LiftedStop stop={s} word={word} x={props.x} y={props.y} size={props.size} />;
   const open = props.actionKey !== undefined;
   // A stop ahead may be pressed to plot the course through it; one behind the player is only looked at.
   const ahead = !open && s.been === undefined && !props.here;
@@ -387,5 +419,21 @@ function Stop(props: {
       )}
       {marker}
     </>
+  );
+}
+
+/** A stop taken off the map (page.ts `ATTR.stopLifted`): a square hole where it stood, never pressed, saying what became of it. */
+function LiftedStop(props: { readonly stop: MapStopFacts; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
+  const says = props.stop.lifted!.says;
+  const tip = useTip({ title: props.word, line: says }, { focusable: false });
+  const size = props.size * 0.8;
+  return (
+    <div
+      {...tip}
+      role="img"
+      aria-label={`${props.word}: ${says}`}
+      {...{ [ATTR.stop]: props.stop.id, [ATTR.stopKind]: props.stop.kind, [ATTR.stopLifted]: "" }}
+      style={{ position: "absolute", left: props.x - size / 2, top: props.y - size / 2, width: size, height: size, borderRadius: 3, background: "var(--ink)", border: "var(--stroke-hair) dashed var(--line)", boxShadow: "inset 0 0 0 4px var(--ink)" }}
+    />
   );
 }

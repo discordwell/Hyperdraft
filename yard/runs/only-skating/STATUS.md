@@ -1,4 +1,4 @@
-# only-skating: waiting
+# only-skating: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | gating | 2 | look-fix | 1.3 h | its gate's measures: a job makes them before its checks read them | - Report written: run/results/T5/r2/p0/looker-screen.md (13 findings S1..S13). Lane clean at 78c6c75 |
+| T5 | ready | 3 | look-fix |  |  | - Report written: run/results/T5/r2/p0/looker-screen.md (13 findings S1..S13). Lane clean at 78c6c75 |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -43,11 +43,6 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
-
-## Measures running
-
-- T5's gate's measures (round 2) (process 24491, since 2026-12-14T16:13:41.469Z; its log jobs/T5/r2/gate/cb4804badf7a.log)
-  no progress file yet
 
 ## Open asks: 20 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
 
