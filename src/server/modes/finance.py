@@ -13,6 +13,7 @@ no event names it (a person's ability activation).
 from __future__ import annotations
 
 import asyncio
+import random
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
@@ -45,6 +46,7 @@ class FinanceModeAdapter(ModeAdapter):
         difficulty = str(difficulty).strip().lower()
 
         tm = session.game.turn_manager
+        rng_seed = getattr(session.game.state, "rng_seed", None)
 
         # Register AI handlers per AI player. Skip ultra-AI players — those are
         # driven externally via /action (an external Claude Code agent).
@@ -54,7 +56,13 @@ class FinanceModeAdapter(ModeAdapter):
                 continue
             profile = session.ai_profiles_by_player.get(pid) or {}
             player_diff = profile.get("difficulty", difficulty)
-            adapter = FinanceAIAdapter(difficulty=str(player_diff).strip().lower())
+            # A seeded game seeds each bot apart from the game's own RNG, so
+            # the deal does not move; a string seed is the same under any
+            # PYTHONHASHSEED.
+            rng = None
+            if rng_seed is not None:
+                rng = random.Random(f"finance-bot:{rng_seed}:{session.player_ids.index(pid)}")
+            adapter = FinanceAIAdapter(difficulty=str(player_diff).strip().lower(), rng=rng)
             if hasattr(tm, "set_ai_handler"):
                 tm.set_ai_handler(pid, adapter)
 
@@ -143,7 +151,8 @@ class FinanceModeAdapter(ModeAdapter):
             action_dict = {
                 "action_type": "FIN_ACTIVATE_ABILITY",
                 "source_id": request.source_id,
-                "ability_index": request.ability_index if hasattr(request, "ability_index") else 0,
+                # As sent: an int, or None, which the engine reads as 0.
+                "ability_index": request.ability_index,
                 "targets": [target_id] if target_id else [],
             }
             # No engine event names an activation, so the move writes its line.
@@ -226,8 +235,19 @@ class FinanceModeAdapter(ModeAdapter):
     # --- Client state -------------------------------------------------------
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Phase, dark pool, derivative desks, the priority stack, an open
-        response window, and in ``mode_state`` an open block prompt and the
-        attached Derivatives' hosts."""
+        response window, and in ``mode_state``:
+
+        - ``finance_combat``: this turn's attack, while it has attackers;
+        - ``finance_attachments``: each attached Derivative's host;
+        - ``finance_hand``: the viewer's hand cards' prices and refusals;
+        - ``finance_attackers``: at the viewer's Trading Session decision,
+          each of their Traders and why it cannot attack (None if it can);
+        - ``finance_abilities``: the activated abilities of the viewer's
+          permanents;
+        - ``finance_end``: once the game is over, the winner and the cause.
+
+        Every read here is read-only: no event is emitted and no RNG drawn.
+        """
         tm = session.game.turn_manager
         finance_phase = tm.fin_turn_state.phase.name if hasattr(tm, "fin_turn_state") else None
         turn_data: dict = {}
@@ -267,13 +287,20 @@ class FinanceModeAdapter(ModeAdapter):
             "finance_stack": stack,
             "finance_pending_response": pending_response,
         }
-        mode_state: dict[str, Any] = {}
-        combat = _block_prompt(tm)
-        if combat is not None:
-            mode_state["finance_combat"] = combat
-        attachments = _attachments(game_state)
-        if attachments:
-            mode_state["finance_attachments"] = attachments
+        seat = viewer_id if viewer_id in game_state.players else None
+        mode_state: dict[str, Any] = {
+            "finance_combat": _combat(tm),
+            "finance_attachments": _attachments(game_state),
+        }
+        if seat is not None:
+            waiting = _waiting(session, tm, seat)
+            mode_state["finance_hand"] = _hand(session, tm, seat, waiting)
+            if waiting is None and tm.fin_turn_state.phase.name == "TRADING_SESSION":
+                mode_state["finance_attackers"] = _attackers(session, tm, seat)
+            mode_state["finance_abilities"] = _abilities(session, seat)
+        if session.is_finished:
+            mode_state["finance_end"] = _end(session)
+        mode_state = {key: value for key, value in mode_state.items() if value}
         if mode_state:
             fields["mode_state"] = mode_state
         return fields
@@ -576,17 +603,149 @@ def _attachments(game_state: Any) -> dict[str, str]:
     return hosts
 
 
-def _block_prompt(tm: Any) -> Optional[dict[str, Any]]:
-    """The block prompt the board draws while the engine waits on a person's
-    blocks: the attacking and defending seats and each declared attacker that
-    is on the battlefield and attacking. None while no block is asked."""
+def _combat(tm: Any) -> Optional[dict[str, Any]]:
+    """This turn's attack, sent to both seats while the turn has attackers:
+    the active seat's stored declaration before combat, then the attackers
+    the combat manager took, until the turn ends. ``phase`` is
+    ``"declare_blockers"`` only while the engine waits on the defender's
+    blocks, and then lists the attackers still attacking."""
     turn_state = tm.fin_turn_state
     defender = turn_state.awaiting_blocks_from
-    if defender is None:
+    if defender is not None:
+        return {
+            "phase": "declare_blockers",
+            "attacking_player": turn_state.active_player_id,
+            "defending_player": defender,
+            "attackers": [{"attacker_id": aid} for aid in tm.attacking_now(turn_state.attackers_declared)],
+        }
+    battlefield = tm.state.zones.get("battlefield")
+    on_field = set(battlefield.objects) if battlefield else set()
+    attackers = [aid for aid in turn_state.attackers_declared if aid in on_field]
+    if not attackers or turn_state.active_player_id is None:
         return None
     return {
-        "phase": "declare_blockers",
+        "phase": "declared",
         "attacking_player": turn_state.active_player_id,
-        "defending_player": defender,
-        "attackers": [{"attacker_id": aid} for aid in tm.attacking_now(turn_state.attackers_declared)],
+        "defending_player": tm._get_opponent(turn_state.active_player_id),
+        "attackers": [{"attacker_id": aid} for aid in attackers],
     }
+
+
+_RESPONSE = "response"
+
+
+def _waiting(session: "GameSession", tm: Any, viewer: str) -> Optional[str]:
+    """None while ``viewer`` owes a main decision (their Trading Session or
+    Settlement, nothing else open); ``_RESPONSE`` while their response window
+    is open; otherwise why they cannot play now, as a person says it."""
+    turn_state = tm.fin_turn_state
+    choice = session.game.state.pending_choice
+    if session.is_finished or session.game.is_game_over():
+        return "The game is over"
+    if choice is not None and choice.player == viewer:
+        return "Finish your choice first"
+    if turn_state.awaiting_blocks_from == viewer:
+        return "Choose your blocks first"
+    if turn_state.pending_response_player == viewer:
+        return _RESPONSE
+    if turn_state.active_player_id != viewer:
+        return "Not your turn"
+    if choice is not None or turn_state.pending_response_player or turn_state.awaiting_blocks_from:
+        opponent = tm._get_opponent(viewer)
+        return f"Wait for {_seat(session, opponent)}"
+    if turn_state.phase.name not in ("TRADING_SESSION", "SETTLEMENT"):
+        return "Cards are played in your Trading Session or Settlement"
+    return None
+
+
+def _hand(session: "GameSession", tm: Any, viewer: str, waiting: Optional[str]) -> dict[str, dict[str, Any]]:
+    """Each of ``viewer``'s hand cards: its price now (``_price``) and why it
+    cannot be played (None when it can): the engine's ``_play_cost`` at a main
+    decision, ``_response_cost`` in their response window, else ``waiting``."""
+    entries: dict[str, dict[str, Any]] = {}
+    for obj in session.game.get_hand(viewer):
+        if waiting is None:
+            reason = tm._play_cost(viewer, obj.id)[1]
+        elif waiting == _RESPONSE:
+            reason = tm._response_cost(viewer, obj.id)[1]
+        else:
+            reason = waiting
+        entries[obj.id] = {"cost": tm._price(viewer, obj), "reason": reason}
+    return entries
+
+
+def _attackers(session: "GameSession", tm: Any, viewer: str) -> dict[str, Optional[str]]:
+    """Each of ``viewer``'s Traders on the battlefield: None when it can attack
+    now, else the engine's reason."""
+    from src.engine.types import CardType
+
+    legal = set(tm.finance_combat_manager.get_legal_attackers(viewer))
+    return {
+        obj.id: None if obj.id in legal else tm._trader_refusal(obj.id, viewer, attacking=True)
+        for obj in session.game.get_battlefield()
+        if obj.controller == viewer and CardType.FIN_TRADER in obj.characteristics.types
+    }
+
+
+def _abilities(session: "GameSession", viewer: str) -> dict[str, list[dict[str, Any]]]:
+    """The activated abilities of each permanent ``viewer`` controls, in index order."""
+    return {
+        obj.id: [
+            {
+                "index": index,
+                "cost": ability.cost_text,
+                "text": ability.description,
+                "targets": ability.targets_required,
+                "target_kind": ability.target_kind,
+            }
+            for index, ability in enumerate(obj.state.activated_abilities)
+        ]
+        for obj in session.game.get_battlefield()
+        if obj.controller == viewer and obj.state.activated_abilities
+    }
+
+
+def _end(session: "GameSession") -> dict[str, Any]:
+    """Who won and why, read from the players and the event log.
+
+    A seat at 0 Capital went bankrupt, or ran out of cards when its last
+    Capital loss was an empty deck's damage; else the winner's last
+    ``PLAYER_WINS`` reason, or the loser's last ``PLAYER_LOSES`` reason. A
+    match that finished with no one losing was conceded (or abandoned, with
+    no winner and no cause)."""
+    from src.engine.types import EventStatus, EventType
+
+    state = session.game.state
+    winner = session.winner_id
+    losers = [pid for pid, p in state.players.items() if p.has_lost]
+    events = [e for e in state.event_log if e.status == EventStatus.RESOLVED]
+    broke = [pid for pid in losers if state.players[pid].life <= 0]
+    if broke:
+        return {"winner": winner, "cause": "fatigue" if _ran_out(events, broke[0]) else "bankruptcy"}
+    won = next((e for e in reversed(events) if e.type == EventType.PLAYER_WINS
+                and e.payload.get("player") == winner), None)
+    lost = next((e for e in reversed(events) if e.type == EventType.PLAYER_LOSES
+                 and e.payload.get("player") in losers), None)
+    if won is not None:
+        return {"winner": winner, "cause": won.payload.get("reason")}
+    if lost is not None:
+        return {"winner": winner, "cause": lost.payload.get("reason")}
+    return {"winner": winner, "cause": "conceded" if winner is not None else None}
+
+
+def _ran_out(events: list, player: str) -> bool:
+    """True when ``player``'s last Capital loss was an empty deck's damage
+    (``FATIGUE_DAMAGE``, then the ``LIFE_CHANGE`` that charges it)."""
+    from src.engine.types import EventType
+
+    for index in range(len(events) - 1, -1, -1):
+        event, payload = events[index], events[index].payload or {}
+        if event.type == EventType.FATIGUE_DAMAGE and payload.get("player") == player:
+            return True
+        if event.type == EventType.LIFE_CHANGE and payload.get("player") == player and (payload.get("amount") or 0) < 0:
+            before = events[index - 1] if index else None
+            return (before is not None and before.type == EventType.FATIGUE_DAMAGE
+                    and before.payload.get("player") == player)
+        if event.type == EventType.DAMAGE and payload.get("target") == player and (payload.get("amount") or 0) > 0:
+            return False
+    return False
