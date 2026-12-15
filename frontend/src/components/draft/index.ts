@@ -3,7 +3,7 @@
  * counter is `src/test/wordsAtRest.ts`; the introduction's check is `./checkIntro`, for tests only.
  */
 
-export { ActionLog, LOG_ICONS, appendedCount } from './ActionLog';
+export { ActionLog, LOG_ICONS, LOG_LINES_AT_REST, appendedCount } from './ActionLog';
 export type { ActionLogProps, LogEntry, LogIconKey } from './ActionLog';
 export { EndScreen } from './EndScreen';
 export type { EndNumber, EndScreenProps, Outcome } from './EndScreen';
