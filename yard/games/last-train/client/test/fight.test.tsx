@@ -14,7 +14,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
 import { createCard, createLog, encSim, legalAction, newRun, observe, payloadForecast, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
-import { CINDER } from "../../content/keys.ts";
+import type { CardKey } from "../../content/keys.ts";
+import { CINDER, card } from "../../content/keys.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape, Legal } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
@@ -563,6 +564,51 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     expect(line).toMatch(/laid couple on and fire once, then the foes act\./);
     expect(line).toMatch(/whole train runs as your next turn starts/);
     expect(line).not.toMatch(/fire in order.*then the foes act/);
+  });
+});
+
+describe("a car's words where it stands (verifier r4 finding 1)", () => {
+  /** The first turn with the hand's first cards made the kinds given, in hand order. */
+  function dealt(kinds: readonly CardKey[]): { readonly g: GameState; readonly uids: readonly number[] } {
+    const g = structuredClone(first);
+    const uids = hand0(g).slice(0, kinds.length);
+    if (uids.length < kinds.length) throw new Error("the first hand is too small");
+    uids.forEach((uid, i) => ((g.run.deck as Record<number, { card: unknown }>)[uid]!.card = card(kinds[i]!)));
+    return { g, uids };
+  }
+  /** The marked chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, and the cars after it. */
+  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly marked: string; readonly coupled: string; readonly cars: Readonly<Record<string, number>>; readonly uids: readonly number[] } {
+    const { g, uids } = dealt(kinds);
+    const lays = uids.map((card, i) => ({ card, flatcar: at[i]! }));
+    const els = elements(drawn(storeOf({ inner: g, lays, seam: [] }), boxes[2]!.box));
+    const marked = select(els, `[data-action-key="${liftKey(uids[at.indexOf(flatcar)]!)}"]`)[0]?.attrs["data-tip-line"] ?? "";
+    const l = legalAction(game, g, endKey(lays, false));
+    if (l === null) throw new Error("the lays are not legal");
+    const r = step(game, g, l.action);
+    if (!r.ok) throw new Error("the whistle was refused");
+    // The Yard Bull's Drag sits the rear cars out and their chips say so; with it cleared each says what it does.
+    const clear = structuredClone(r.state);
+    (trainOf(clear) as { drag: number }).drag = 0;
+    const after = elements(drawn(storeOf({ inner: clear, lays: [], seam: [] }), boxes[2]!.box));
+    const coupled = select(after, `[data-card-zone="${ZONE.car(flatcar)}"]`)[0]?.parent?.attrs["data-tip-line"] ?? "";
+    return { marked, coupled, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
+  }
+
+  it("Coupling Rod on the front car says it swaps nothing and activates the car behind, and the whistle does that", () => {
+    const r = laid(["coupling_rod", "brace"], [1, 2], 1);
+    const does = "No carriage ahead of it, so nothing swaps. Activate car 2.";
+    expect(r.marked).toContain(`Once coupled: ${does}`);
+    expect(r.coupled).toContain(does);
+    expect(r.coupled).not.toContain("Swap two carriages");
+    expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1] });
+  });
+
+  it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them", () => {
+    const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
+    expect(r.marked).toContain("Once coupled: Swap cars 1 and 3. Activate both.");
+    expect(r.cars).toEqual({ "1": r.uids[2], "2": r.uids[1], "3": r.uids[0] });
+    // After the swap it stands between the same two flatcars, and says so.
+    expect(r.coupled).toContain("Swap cars 1 and 3. Activate both.");
   });
 });
 

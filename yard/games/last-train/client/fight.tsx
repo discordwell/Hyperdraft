@@ -288,10 +288,20 @@ function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard
   );
 }
 
+/**
+ * A marked card's tooltip: where it couples, what its car does there once the whistle has coupled every marked card
+ * (the train's words read where it will stand: table.tsx `flatcarCards`), and how to take it back. Regression (early
+ * slice, verifier r4 finding 1): Coupling Rod marked on flatcar 1 beside Brace on 2 said only where it couples while
+ * its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2 alone.
+ */
+export function markedLine(flatcar: number, does: string): string {
+  return `Couples on flatcar ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} Press it to take it back.`;
+}
+
 /** A card marked to lay on its flatcar at the whistle: its small face, which takes it back to the hand when pressed. */
 function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null }; readonly rect: Rect }) {
   const { f, card } = props;
-  const tip = useTip({ title: card.name, line: `Couples on flatcar ${f.flatcar} when you end the turn. Press it to take it back.` });
+  const tip = useTip({ title: card.name, line: markedLine(f.flatcar, card.line) });
   return (
     <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)" }}>
       <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} />

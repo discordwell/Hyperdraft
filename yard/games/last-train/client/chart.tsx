@@ -151,6 +151,18 @@ function fightStop(act: number, day: number, name: string, hard: boolean, troubl
   return stop({ kind: hard ? "hard" : "fight", act, day, name, trouble, pays, tip: { title: `${name}${mark}${pays === null ? "" : `: ${pays}`}`, line: `${hard ? "A harder fight." : "A fight."}${where}` } });
 }
 
+/**
+ * A fight open today, how long it waits: by the day it must be fought, where the board's view of the act ahead fixes
+ * one for it (a midpoint, Hard's first harder fight), else the last day its lead stays open. Regression (early slice,
+ * verifier r4 finding 2): on day 3 of a Hard run the Brand Inspector's stop gave no last day, and day 4 went straight
+ * into it after a water stop; only the day ahead's own station said so.
+ */
+function lastDayLine(board: { readonly ahead?: { readonly days: readonly { readonly day: number; readonly kind: string; readonly name: string }[] } } | null, names: readonly string[], lastDay: number | null): string {
+  const by = board?.ahead?.days.find((d) => (d.kind === "midpoint" || d.kind === "harder") && names.includes(d.name));
+  if (by !== undefined) return ` It must be fought by day ${by.day}.`;
+  return lastDay === null ? "" : ` Open till day ${lastDay}.`;
+}
+
 /** A way open today (a legal action of the board), as a stop of the chart; null for an action that is no way on. */
 export function wayOf(o: Observation, a: Action): Stop | null {
   const act = o.run.act;
@@ -161,7 +173,8 @@ export function wayOf(o: Observation, a: Action): Stop | null {
       const lead = board?.leads.find((l) => l.lead === a.lead);
       const c = caseOfLead(a.lead);
       const name = lead?.title ?? c?.name ?? "A fight";
-      return fightStop(act, day, name, lead?.harder === true || c?.tier === "elite", troubleOfCase(c), lead === undefined || lead.reward === "" ? null : lead.reward);
+      const s = fightStop(act, day, name, lead?.harder === true || c?.tier === "elite", troubleOfCase(c), lead === undefined || lead.reward === "" ? null : lead.reward);
+      return { ...s, tip: { ...s.tip, line: `${s.tip.line}${lastDayLine(board, [name, c?.name ?? name], lead?.lastDay ?? null)}` } };
     }
     case "offDuty":
       if (a.what === "rest") {

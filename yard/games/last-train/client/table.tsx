@@ -9,6 +9,7 @@ import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateMo
 import { game } from "../content/index.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import type { FlatcarView } from "../mechanics/train/words.ts";
+import { carWords } from "../mechanics/train/words.ts";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
@@ -136,7 +137,8 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine"
     const bottom = l.rail + DROP_UNDER;
     return { x: left, y: top, w: Math.max(8, right - left), h: bottom - top };
   }
-  const y = Math.max(top, l.rail + DROP_UNDER + 1);
+  // From under the rail, whatever its intent: an intent under the row of plates (layout.tsx) stands over the figure.
+  const y = l.rail + DROP_UNDER + 1;
   const along = l.foes.filter((x) => x.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
   const i = along.indexOf(f);
   const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
@@ -285,6 +287,9 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
+  // The flatcars coupled once the whistle couples the marked lays: where a marked card's car is read (its line).
+  const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];
+  const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   return Array.from({ length: n }, (_, i) => {
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
@@ -292,7 +297,9 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
-    const marked = lay === null ? null : { ...card(lay.card), line: "", sits: null, lift };
+    const laid = lay === null ? null : card(lay.card);
+    const line = laid === null || laid.kind === null ? "" : (carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
+    const marked = laid === null ? null : { ...laid, line, sits: null, lift };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }

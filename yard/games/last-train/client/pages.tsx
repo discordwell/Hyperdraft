@@ -27,7 +27,7 @@ import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, Chart, TrainBar, berthLayout, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
-import type { LtObs, Model, Shape, Won } from "./shape.tsx";
+import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
 import { CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { DRAWER_GAP, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
@@ -565,14 +565,21 @@ export const REST_OVER = "rest";
 /** The note's box over the fight: under the bar, over the open ground between the train and the hand. */
 const REST_NOTE = { w: 560, h: 210 } as const;
 
+/** Why a water stop ran straight into its fight, as the note says it under Clinker's line. */
+export function straightLine(s: Straight): string {
+  return s.why === "one" ? `${s.fight} is the one way on today, so the train runs straight to it.` : `${s.fight} can't wait past today, so the train runs straight to it.`;
+}
+
 /**
  * A water stop that ran straight into a fight (the next day's fight fixed): what the water tower healed and Clinker's
  * line, over the fight until the player goes on. Regression (early slice, verifier r3 finding 3): on Hard, the water
  * tower taken on day 3 went straight into the Brand Inspector on day 4, and the rest's note was never drawn; the heal
- * showed only on Daisy's plate.
+ * showed only on Daisy's plate. Under Clinker's line, the fight it ran into and why (verifier r4 finding 2: why was said
+ * only in the screen reader's region).
  */
 function RestOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0;
+  const straight = props.model.rest?.straight ?? null;
   const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
   const { w } = props.box.size;
   return (
@@ -582,7 +589,12 @@ function RestOver(props: Props) {
         <span>+{heal}</span>
       </span>
       <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
-      <TipButton words={{ title: "Continue", line: "On to the fight." }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
+      {straight !== null && (
+        <span data-words="straight" style={{ textAlign: "center", fontSize: "var(--fs-md)" }}>
+          {straightLine(straight)}
+        </span>
+      )}
+      <TipButton words={{ title: "Continue", line: straight === null ? "On to the fight." : `On to ${straight.fight}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
         CONTINUE
       </TipButton>
     </div>

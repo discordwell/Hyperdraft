@@ -24,6 +24,7 @@
 import type { CardDef, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { Act, AshTuning, CardData, CarName, Hears, Paint, Tally, TrainState, TrainTuning } from "../types.ts";
+import { carNamed } from "../types.ts";
 import { CINDER } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
 import { cardData, dataOf } from "./data.ts";
@@ -94,12 +95,26 @@ function andList(cs: readonly string[]): string {
 }
 
 /** Acts as one lower-case run with no stop, for the inside of a sentence ("draw 2 cards and gain 1 energy"). */
-function inner(acts: readonly Act[], face: Face, t: TrainTuning): string {
-  return andList(partsOf(acts, face, t).map((p) => (p.alone ? p.sentences.join(" and ") : p.clause)));
+function inner(acts: readonly Act[], face: Face, t: TrainTuning, place?: Place): string {
+  return andList(partsOf(acts, face, t, place).map((p) => (p.alone ? p.sentences.join(" and ") : p.clause)));
 }
 
+/**
+ * Where a coupled car stands as its words are read: its flatcar, and every flatcar coupled then, its own among them. A
+ * Coupled face read at a place names by number the cars its acts reach, and says where there is none, by the rule the
+ * acts read (types.ts `carNamed`). Regression (early slice, verifier r4 finding 1): Coupling Rod on flatcar 1 with
+ * Brace on 2 said "Swap two carriages. Activate both." on its car, and swapped nothing and activated car 2 alone.
+ */
+export type Place = { readonly flatcar: number; readonly coupled: readonly number[] };
+
+/** Where a car name looks from a car, as a sentence says it. */
+const SIDE: Readonly<Record<CarName, string>> = { ahead: "ahead of it", behind: "behind it", front: "at the front", rear: "at the rear" };
+
+/** The car a name reaches from a place, or null. */
+const reach = (name: CarName, p: Place): number | null => carNamed(p.coupled, name, p.flatcar);
+
 /** The parts of a face's acts, in order. A hit followed by a per-count hit on the same foes reads as one clause. */
-function partsOf(acts: readonly Act[], face: Face, t: TrainTuning): Part[] {
+function partsOf(acts: readonly Act[], face: Face, t: TrainTuning, place?: Place): Part[] {
   const out: Part[] = [];
   for (let i = 0; i < acts.length; i++) {
     const a = acts[i]!;
@@ -109,9 +124,42 @@ function partsOf(acts: readonly Act[], face: Face, t: TrainTuning): Part[] {
       i++;
       continue;
     }
-    out.push(partOf(a, face, t, acts[i - 1] ?? null));
+    const placed = face === "coupled" && place !== undefined ? placedPart(a, t, place) : null;
+    out.push(placed ?? partOf(a, face, t, acts[i - 1] ?? null));
   }
   return out;
+}
+
+/** A Coupled act's words where its car stands, naming the cars it reaches; null for an act that reaches no car. */
+function placedPart(a: Act, t: TrainTuning, p: Place): Part | null {
+  switch (a.do) {
+    case "fire": {
+      const f = reach(a.car, p);
+      return f === null ? alone(`no carriage ${SIDE[a.car]} to activate`) : clause(`activate car ${f}${a.car === "ahead" ? " again" : ""}`);
+    }
+    case "swap": {
+      const x = a.which === "ends" ? reach("front", p) : reach("ahead", p);
+      const y = a.which === "ends" ? reach("rear", p) : reach("behind", p);
+      if (x !== null && y !== null && x !== y) return a.fire ? alone(`swap cars ${x} and ${y}`, "activate both") : alone(`swap cars ${x} and ${y}`);
+      // The ends of a train of one car are that car: nothing swaps, and a Coupling Rod fires no Coupling Rod.
+      const one = a.which === "ends" ? null : (x ?? y);
+      const why = a.which === "ends" ? "no other carriage" : one === null ? "no carriage either side of it" : `no carriage ${x === null ? SIDE.ahead : SIDE.behind}`;
+      if (one === null || !a.fire) return alone(`${why}, so nothing swaps${a.fire ? " or activates" : ""}`);
+      return alone(`${why}, so nothing swaps`, `activate car ${one}`);
+    }
+    case "loose": {
+      const f = reach(a.car, p);
+      return f === null ? alone(`no carriage ${SIDE[a.car]} to knock loose`) : clause(`knock car ${f} loose`);
+    }
+    case "uncouple": {
+      const f = reach(a.car, p);
+      if (f === null) return alone(`no carriage ${SIDE[a.car]} to uncouple`);
+      const off = `uncouple car ${f} to your ${a.to === "hand" ? "hand" : "discard pile"}`;
+      return a.then === undefined ? clause(off) : alone(off, inner(a.then, "coupled", t, p));
+    }
+    default:
+      return null;
+  }
 }
 
 /** One act's words on a face. `prev`: the act before it on the face. */
@@ -189,15 +237,18 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
 /** A sentence from a lower-case run: its first letter up, a stop at the end. */
 const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? "" : "."}`;
 
-/** A face's words: its acts' sentences, clauses beside each other joined with "and". "Nothing." for a face with no act. */
-export function faceWords(acts: readonly Act[], face: Face, t: TrainTuning = TRAIN_TUNING): string {
+/**
+ * A face's words: its acts' sentences, clauses beside each other joined with "and". "Nothing." for a face with no act.
+ * `place`: where a Coupled face's car stands, for its words there (a car's chip); a card's own face has none.
+ */
+export function faceWords(acts: readonly Act[], face: Face, t: TrainTuning = TRAIN_TUNING, place?: Place): string {
   const out: string[] = [];
   let run: string[] = [];
   const flush = (): void => {
     if (run.length > 0) out.push(sentence(andList(run)));
     run = [];
   };
-  for (const p of partsOf(acts, face, t)) {
+  for (const p of partsOf(acts, face, t, place)) {
     if (!p.alone) {
       run.push(p.clause);
       continue;
@@ -387,11 +438,20 @@ function dragged(s: TrainState): ReadonlySet<number> {
 /** A coupled or hooked card as the view names it: its name, kind and tier. */
 export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
 
+/** What a card's car does where it stands: its Coupled face at its tier, read at the place; null for a card with no train data (a dead car). */
+export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
+  const d = dataOf(game)(key);
+  return d === null ? null : faceWords(d.coupled[at(tier)], "coupled", trainTuning(game), place);
+}
+
 /** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. */
 export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>): Json {
   const data = dataOf(game);
   const t = trainTuning(game);
   const drag = dragged(s);
+  const coupled = Object.keys(s.cars)
+    .map(Number)
+    .filter((f) => s.cars[String(f)] !== undefined);
   const flatcars: FlatcarView[] = [];
   for (let f = 1; f <= s.flatcars; f++) {
     const uid = s.cars[String(f)];
@@ -403,7 +463,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const c = cards[String(uid)];
     const d = c === undefined ? null : data(c.key);
     const sits = boarded ? "boarder" : drag.has(f) ? "drag" : null;
-    const does = d === null || c === undefined ? "A dead car." : faceWords(d.coupled[at(c.tier)], "coupled", t);
+    const does = d === null || c === undefined ? "A dead car." : faceWords(d.coupled[at(c.tier)], "coupled", t, { flatcar: f, coupled });
     const chip = sits === "boarder" ? "Sits out: a foe stands on it." : sits === "drag" ? "Sits out: Drag." : does;
     flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: d?.paint ?? null }, boarded, sits, chip, last: s.lastRun[String(f)] ?? 0 });
   }

@@ -137,7 +137,7 @@ export type Local = {
    * A water stop just taken: what it healed, shown on its own page until the next step, or over the fight it ran
    * straight into (the next day's fight fixed) until the player goes on (`restSeen`).
    */
-  readonly rest: { readonly heal: number } | null;
+  readonly rest: Rest | null;
   /** The pictures of the seam the last step played that the player has gone on from (views `over`). */
   readonly seamAt: number;
   readonly taken: readonly Taken[];
@@ -148,6 +148,14 @@ export type Local = {
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
   readonly berthed?: BerthSet;
 };
+
+/**
+ * A water stop just taken: what it healed, and the fight the run went straight on to from it, or null. That fight and
+ * why, from the step's own log (core `leadGone` with `straightOn`): `wait`, it could not wait past the day (rules 120,
+ * 132); `one`, it was the day's one way on.
+ */
+export type Rest = { readonly heal: number; readonly straight: Straight | null };
+export type Straight = { readonly fight: string; readonly why: "wait" | "one" };
 
 /** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
 export type BerthSet = { readonly flatcar: number; readonly name: string };
@@ -188,7 +196,7 @@ export type Lost = { readonly flatcar: number; readonly card: number | null; rea
  */
 export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly pickUp: number | null };
 
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "seam" } | { readonly t: "won"; readonly won: Won } | { readonly t: "berthed"; readonly berthed: BerthSet };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly rest: Rest } | { readonly t: "restSeen" } | { readonly t: "seam" } | { readonly t: "won"; readonly won: Won } | { readonly t: "berthed"; readonly berthed: BerthSet };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -196,7 +204,7 @@ export type Model = {
   readonly view: LtView | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
-  readonly rest: { readonly heal: number } | null;
+  readonly rest: Rest | null;
   readonly seamAt: number;
   readonly taken: readonly Taken[];
   readonly won?: Won;

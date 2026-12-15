@@ -20,7 +20,7 @@ import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { RunPage } from "../chart.tsx";
-import { Ending, REST_OVER, Rest, Reward, Shed, Shop, fitCards, over, panelKey, route } from "../pages.tsx";
+import { Ending, REST_OVER, Rest, Reward, Shed, Shop, fitCards, over, panelKey, route, straightLine } from "../pages.tsx";
 import { BERTH_FACE } from "../chart.tsx";
 import { engine } from "../engine.tsx";
 import { slice } from "../slice.tsx";
@@ -103,7 +103,7 @@ type Seen = {
   shed?: GameState;
   rest?: { readonly before: GameState; readonly after: GameState };
   /** A water stop that runs straight into a fight: the next day's fight fixed (verifier r3 finding 3). */
-  restIntoFight?: { readonly before: GameState; readonly after: GameState };
+  restIntoFight?: { readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
   seam?: { readonly after: GameState; readonly panels: EndingPanel[] };
   won?: GameState;
   encounter?: GameState;
@@ -142,8 +142,8 @@ function walk(n: number): Seen {
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
       if (drink !== undefined && seen.restIntoFight === undefined) {
         const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
-        const r = step(game, before, drink.action, { events: false });
-        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight = { before, after: r.state };
+        const r = step(game, before, drink.action);
+        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight = { before, after: r.state, events: r.events };
       }
       const hard = legal.find((l) => l.action.t === "follow" && o.screen.view === "board" && o.screen.leads.find((x) => x.lead === (l.action as { lead: string }).lead)?.harder === true);
       const pick = (what: "fence" | "study" | "rest") => (tried.has(what) ? undefined : find("offDuty", (x) => x.t === "offDuty" && x.what === what));
@@ -233,7 +233,7 @@ describe("the pages between fights", () => {
     const { before, after } = seen.rest!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
-    const m = modelOf(after, { rest: { heal } });
+    const m = modelOf(after, { rest: { heal, straight: null } });
     expect(route(m)).toEqual({ view: "rest" });
     const html = draw(m, Rest);
     expectPage(m, html);
@@ -247,7 +247,7 @@ describe("the pages between fights", () => {
   it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
     const shop = draw(modelOf(seen.shop!), Shop);
     const { after, before } = seen.rest!;
-    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp } }), Rest);
+    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp, straight: null } }), Rest);
     for (const html of [shop, rest]) {
       const caps = captionsOf(html);
       expect(caps.length).toBeGreaterThan(0);
@@ -345,12 +345,12 @@ describe("a page's deck as the window is dragged", () => {
 
 describe("a water stop that runs straight into a fight (verifier r3 finding 3)", () => {
   it("draws its note over the fight, what it healed and Clinker's line, until the player goes on", () => {
-    const { before, after } = seen.restIntoFight!;
+    const { before, after, events } = seen.restIntoFight!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
     // The slice keeps what the drink healed on the step that took it, and the page the step lands on is the fight.
-    const local = slice.onStep!({ before: { inner: observe(game, before) }, after: { inner: observe(game, after) }, action: { t: "inner", action: { t: "offDuty", what: "rest" } }, shown: [] } as never, slice.init());
-    expect(local.rest).toEqual({ heal });
+    const local = slice.onStep!({ before: { inner: observe(game, before) }, after: { inner: observe(game, after) }, action: { t: "inner", action: { t: "offDuty", what: "rest" } }, shown: events } as never, slice.init());
+    expect(local.rest?.heal).toBe(heal);
     const m = modelOf(after, { rest: local.rest });
     expect(route(m)).toEqual({ view: "fight" });
     const o = over(m);
@@ -359,6 +359,18 @@ describe("a water stop that runs straight into a fight (verifier r3 finding 3)",
     expect(html).toContain(`+${heal}`);
     saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
     expect(html).toContain('data-control="rest-continue"');
+    // Verifier r4 finding 2: the note says, drawn, which fight the stop ran into and why, as the engine's step says it.
+    const all: GameEvent[] = [];
+    const walk = (xs: readonly LogEntry[]): void => {
+      for (const x of xs) if ("children" in x) walk((x as EventBlock).children);
+      else all.push(x as GameEvent);
+    };
+    walk(events as readonly LogEntry[]);
+    const gone = all.find((e): e is Extract<GameEvent, { e: "leadGone" }> => e.e === "leadGone" && e.straightOn !== undefined);
+    expect(gone, "the step went straight on to a fight").toBeDefined();
+    expect(local.rest?.straight).toEqual({ fight: gone!.title, why: gone!.straightOn === "one" ? "one" : "wait" });
+    expect(html.replace(/<!-- -->/g, "")).toContain(`<span data-words="straight"`);
+    expect(html.replace(/<!-- -->/g, "")).toContain(straightLine(local.rest!.straight!).replace(/'/g, "&#x27;"));
     // CONTINUE lets it go, and the fight is the player's.
     const seenIt = slice.update(local, { t: "restSeen" }, null);
     expect(over(modelOf(after, { rest: seenIt.rest }))).toBeNull();

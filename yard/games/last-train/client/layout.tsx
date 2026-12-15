@@ -39,10 +39,16 @@ export const FEET_OVER_BAND = 96;
 export const ALONG_FROM = 0.42;
 /**
  * The least of its own width a foe alongside shows clear of the one before it: where the ground from ALONG_FROM is too
- * short for that, the foes take the ground further left, as far as the engine's end. Regression (early slice, verifier
- * r3 finding 6): two Heelers stood one plate's width apart, each 416 px wide, and showed little more than one dog.
+ * short for that, the foes take the ground further left, as far as Daisy's plate. Regression (early slice, verifier r3
+ * finding 6): two Heelers stood one plate's width apart, each 416 px wide, and showed little more than one dog.
  */
 export const ALONG_SEEN = 0.8;
+/**
+ * Where foes alongside want more ground than the engine's end leaves them, Daisy's plate stands as far left as keeps
+ * this much of it past her feet, so the ground reaches further left (early slice, verifier r4 finding 4: at 1024 by 768
+ * two Heelers overlapped by half, the ground stopping at the engine's end with open ground under the engine).
+ */
+export const HERO_HOLD = 24;
 /** The most of the width the foes ahead take before they stand closer, one in front of another. */
 export const AHEAD_MOST = 0.36;
 /** Between two foes ahead, and between the last of them and the cowcatcher; the least each stands clear of the one before. */
@@ -177,33 +183,6 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 
-  // ---- foes alongside: side by side over the open ground's right part, each plate under its feet. The figures spread
-  // over the ground so each shows ALONG_SEEN of itself clear of the one before, the ground reaching left of ALONG_FROM
-  // where it must, never past the engine's end; one foe stands over the middle of its plate's place.
-  const feetAlong = bandTop - FEET_OVER_BAND;
-  const to = W - EDGE;
-  const alongW = alongside.map((f) => f.h * wide(f.art));
-  const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
-  const from = alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(engine.box.x + engine.box.w + PLATE_GAP, to - alongWant));
-  const nAlong = Math.max(1, alongside.length);
-  const alongPlateW = Math.min(PLATE.w, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
-  /**
-   * Each foe alongside's middle: its figure's, from the ground's left to its right, the steps between them equal; where
-   * the figures are too wide for that to keep a plate's step between them, one plate's step apart in the ground's middle.
-   */
-  const alongCentres: number[] = (() => {
-    if (alongside.length < 2) return [from + (to - from) / 2];
-    const first = from + alongW[0]! / 2;
-    const last = to - alongW.at(-1)! / 2;
-    const step = (last - first) / (alongside.length - 1);
-    const plateStep = alongPlateW + PLATE_GAP;
-    if (step >= plateStep) return alongW.map((_, i) => first + step * i);
-    const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
-    return alongW.map((_, i) => left + plateStep * i);
-  })();
-  // Each plate under its foe's middle, held inside the ground and clear of the next.
-  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), from, to, PLATE_GAP);
-
   // ---- a car's chip: a small face of its card, as wide as a share of the car's length
   const chipW = Math.max(CHIP.least, Math.min(CHIP.most, Cl * CHIP.share));
   const chipH = Math.round(chipW * CHIP.ratio);
@@ -215,13 +194,22 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const plateWish = (centre: number, w: number) => ({ centre, w: Math.max(PLATE.least, Math.min(PLATE.w, w)) });
   const carCentre = (n: number): number => carSpots[n - 1]!.spot.feet.x;
   const rowFoes = foes.filter((f) => f.place.at !== "alongside");
+  // Foes alongside share the ground right of Daisy's plate. Where two or more want more of it than the engine's end
+  // leaves them, her plate stands left, still under her, as far as HERO_HOLD past her feet.
+  const feetAlong = bandTop - FEET_OVER_BAND;
+  const to = W - EDGE;
+  const alongW = alongside.map((f) => f.h * wide(f.art));
+  const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
+  const crowded = alongside.length >= 2 && to - (engine.box.x + engine.box.w + PLATE_GAP) < alongWant;
+  const hero = plateWish(engine.feet.x, El * 0.8);
+  const heroWish = crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(EDGE + hero.w / 2, heroFeet.x + HERO_HOLD - hero.w / 2)) } : hero;
   // A boarder's plate and its car's chip share the car's length where they can, so the chip stands under its own car.
   // Regression (early slice, verifier r1 finding 7): the plate took the car's whole length, which pushed the chip of car
   // 1 out under the tender, beside Daisy's plate, where it read as hers.
   const boarderW = plateWish(0, Cl - chipW - PLATE_GAP).w;
   const row = spread(
     [
-      plateWish(engine.feet.x, El * 0.8),
+      heroWish,
       ...rowFoes.map((f) => {
         const p = f.place;
         // A boarder's plate beside its car's chip, the two together under the car.
@@ -241,6 +229,29 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     const r = row[1 + rowFoes.length + i]!;
     return [n, { x: r.x + (r.w - Math.min(r.w, chipW)) / 2, y: rowY, w: Math.min(r.w, chipW), h: Math.round(Math.min(r.w, chipW) * CHIP.ratio) } satisfies Rect];
   }));
+
+  // ---- foes alongside: side by side over the open ground's right part, each plate under its feet. The figures spread
+  // over the ground so each shows ALONG_SEEN of itself clear of the one before, the ground reaching left of ALONG_FROM
+  // where it must, never past Daisy's plate; one foe stands over the middle of its plate's place.
+  const from = alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroPlate.x + heroPlate.w + PLATE_GAP, to - alongWant));
+  const nAlong = Math.max(1, alongside.length);
+  const alongPlateW = Math.min(PLATE.w, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
+  /**
+   * Each foe alongside's middle: its figure's, from the ground's left to its right, the steps between them equal; where
+   * the figures are too wide for that to keep a plate's step between them, one plate's step apart in the ground's middle.
+   */
+  const alongCentres: number[] = (() => {
+    if (alongside.length < 2) return [from + (to - from) / 2];
+    const first = from + alongW[0]! / 2;
+    const last = to - alongW.at(-1)! / 2;
+    const step = (last - first) / (alongside.length - 1);
+    const plateStep = alongPlateW + PLATE_GAP;
+    if (step >= plateStep) return alongW.map((_, i) => first + step * i);
+    const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
+    return alongW.map((_, i) => left + plateStep * i);
+  })();
+  // Each plate under its foe's middle, held inside the ground and clear of the next.
+  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), from, to, PLATE_GAP);
 
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
   const intentAt = (x: number, bottom: number): Rect => ({ x: x - INTENT.w / 2, y: bottom - INTENT.h, w: INTENT.w, h: INTENT.h });
@@ -266,9 +277,11 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       // Over its plate, held whole inside the box (a wide one stands a little in from its plate's middle).
       const feet = { x: inside(at, w), y: feetAlong };
       const x = inside(feet.x, INTENT.w);
-      // Its intent over its head; lifted over the row under the rail where a plate there would stand under it.
-      let bottom = feet.y - f.h - INTENT.gap;
-      if (rowPlates.some((r) => meets(r, intentAt(x, bottom)))) bottom = Math.min(bottom, rowY - 4);
+      // Its intent over its head, and never over the train: where the room under the rail is short (a box under 894
+      // tall), on the top of its head, under the rail; under the row of plates where one there would stand over it.
+      // Regression (early slice, verifier r4 finding 4): at 1024 by 768 a Heeler's intent stood over flatcar 2's car.
+      let bottom = Math.max(feet.y - f.h - INTENT.gap, rail + INTENT.gap / 2 + INTENT.h);
+      if (rowPlates.some((r) => meets(r, intentAt(x, bottom)))) bottom = rowY + PLATE.h + INTENT.gap / 2 + INTENT.h;
       return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: { x: plate.x, y: feet.y + PLATE.gap, w: plate.w, h: PLATE.h }, intent: { x, y: bottom } };
     }
     // On the line past the cowcatcher, its feet on the rail.

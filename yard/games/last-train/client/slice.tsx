@@ -7,7 +7,7 @@
 import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { BerthSet, Local, Lost, LtEvent, Shape, Taken, Won } from "./shape.tsx";
+import type { BerthSet, Local, Lost, LtEvent, Shape, Straight, Taken, Won } from "./shape.tsx";
 import { berthOfPayload } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0, taken: [] };
@@ -64,6 +64,20 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
 }
 
 /**
+ * The fight a step went straight on to, and why, from its log (core `leadGone` with `straightOn`); null for a step that
+ * went on to none. Regression (early slice, verifier r4 finding 2): a water stop on day 3 of a Hard run ran into the
+ * Brand Inspector, and why was said only in the screen reader's region.
+ */
+export function straightBy(shown: Log<LtEvent>): Straight | null {
+  for (const e of events(shown)) {
+    if (e.e !== "leadGone") continue;
+    const g = e as Extract<GameEvent, { e: "leadGone" }>;
+    if (g.straightOn !== undefined) return { fight: g.title, why: g.straightOn === "one" ? "one" : "wait" };
+  }
+  return null;
+}
+
+/**
  * The cars a step took off the train, with the foe that did it (early slice, verifier r1 finding 7: a boarded or hooked
  * car went with no cause on screen, only in the screen reader's log).
  */
@@ -106,7 +120,7 @@ export const slice: Slice<Shape> = {
       case "drop":
         return { ...local, aim: null };
       case "rested":
-        return { ...local, rest: { heal: msg.heal } };
+        return { ...local, rest: msg.rest };
       case "restSeen":
         return { ...local, rest: null };
       case "seam":
@@ -131,7 +145,7 @@ export const slice: Slice<Shape> = {
     const whistle = a !== null && a.t === "endTurn";
     const lost = step.after.inner.screen.view !== "encounter" ? [] : fresh.length > 0 || whistle ? fresh : (local.lost ?? []);
     const berthed = berthSetBy(a, step.after);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, taken: [...local.taken, ...took], ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }) };
+    return { aim: null, rest: healed === null ? null : { heal: healed, straight: straightBy(step.shown) }, seamAt: 0, taken: [...local.taken, ...took], ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }) };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === local.aim) ? local : { ...local, aim: null }),
   cancel,

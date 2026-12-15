@@ -33,8 +33,8 @@
 // and `hook` (a car left to the discard pile, the hand, the hook; n 0), or `pull` for the Devil's. `whistle.ts` emits
 // `couple`, `boiler`, `highball` and `throw`; `foes.ts` emits `drag`, `board`, `drop`, `build` and `sendOff`.
 
-import type { CardData, RunTally, TrainCtx, TurnTally } from "../types.ts";
-import { at } from "../types.ts";
+import type { CardData, CarName, RunTally, TrainCtx, TurnTally } from "../types.ts";
+import { at, carNamed } from "../types.ts";
 import { doActs, hear } from "./acts.ts";
 
 /** Where a fire stands to Drag: the turn's run (Drag holds), a highball, or anything outside a run (a coupling's first fire, a played card, a loss). */
@@ -197,19 +197,9 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   return uid;
 }
 
-/** The flatcar a car name means from a car (`ahead`, `behind`) or for the train (`rear`, `front`), or null when there is none: the next car, not the next flatcar. */
-export function carAt(ctx: TrainCtx, name: "ahead" | "behind" | "rear" | "front", from: number | null): number | null {
-  const fs = coupledFlatcars(ctx);
-  switch (name) {
-    case "front":
-      return fs[0] ?? null;
-    case "rear":
-      return fs[fs.length - 1] ?? null;
-    case "ahead":
-      return from === null ? null : (fs.filter((f) => f < from).pop() ?? null);
-    case "behind":
-      return from === null ? null : (fs.find((f) => f > from) ?? null);
-  }
+/** The flatcar a car name means from a car (`ahead`, `behind`) or for the train (`rear`, `front`), or null when there is none: the next car, not the next flatcar (types.ts `carNamed`). */
+export function carAt(ctx: TrainCtx, name: CarName, from: number | null): number | null {
+  return carNamed(coupledFlatcars(ctx), name, from);
 }
 
 /** The last flatcar a run visits: the train's, or a car standing past it. */

@@ -269,6 +269,24 @@ describe("what the player sees of the train", () => {
     expect(clear.flatcars[1]!.chip).toBe("Spend 2 Heat to deal 16 damage.");
   });
 
+  // Early slice, verifier r4 finding 1: Coupling Rod on flatcar 1 beside Brace on 2 said "Swap two carriages. Activate
+  // both." on its car, and at the whistle swapped nothing and activated car 2 alone. A car's chip is what it will do
+  // where it stands: the cars its acts reach by number, and none where there is none.
+  it("a car's chip names the cars it reaches from where it stands, and says so where there is none", () => {
+    const named = { "21": { name: "Coupling Rod", key: "coupling_rod", tier: 0 }, "22": { name: "Brace", key: "brace", tier: 0 }, "23": { name: "Headbutt", key: "headbutt", tier: 0 }, "24": { name: "Double Shift", key: "double_shift", tier: 0 }, "25": { name: "Open Her Up", key: "open_her_up", tier: 0 }, "26": { name: "Cut Loose", key: "cut_loose", tier: 0 } };
+    const chips = (cars: Record<string, number>): readonly string[] => (trainObserve(game, { ...state(), drag: 0, boarders: {}, hook: [], cars }, named) as unknown as TrainView).flatcars.map((f) => f.chip);
+    expect(chips({ "1": 21, "2": 22 })[0]).toBe("No carriage ahead of it, so nothing swaps. Activate car 2.");
+    expect(chips({ "1": 22, "2": 21, "4": 23 })[1]).toBe("Swap cars 1 and 4. Activate both.");
+    expect(chips({ "3": 21 })[2]).toBe("No carriage either side of it, so nothing swaps or activates.");
+    expect(chips({ "1": 24, "3": 22 })[0]).toBe("No carriage ahead of it to activate.");
+    expect(chips({ "1": 22, "3": 24 })[2]).toBe("Activate car 1 again.");
+    expect(chips({ "1": 22, "4": 25 })[3]).toBe("No carriage behind it to activate. Throw 1 Cinder onto your next draw.");
+    expect(chips({ "2": 25, "3": 22 })[1]).toBe("Activate car 3 and throw 1 Cinder onto your next draw.");
+    expect(chips({ "1": 26, "3": 22 })[0]).toBe("Uncouple car 3 to your hand.");
+    // A card's own face keeps the owner's words (promise 14): only its car, where it stands, names the cars.
+    expect(faceWords(KINDS.coupling_rod.coupled[0], "coupled")).toBe("Swap two carriages. Activate both.");
+  });
+
   it("the text game's lines for the view", () => {
     expect(trainNarrate(trainObserve(game, state(), cards), CHASSIS_WORDS)).toEqual([
       "Train: Heat 4, Drag 1, 1 of 4 flatcars free.",

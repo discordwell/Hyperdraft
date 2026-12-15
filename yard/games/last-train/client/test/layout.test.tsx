@@ -13,7 +13,7 @@ import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { aspectOf } from "../art.tsx";
-import { ALONG_FROM, ALONG_SEEN, BAND, EDGE, FEET_OVER_BAND, FLATCARS_MOST, intentRect, spread, trainLayout } from "../layout.tsx";
+import { ALONG_FROM, ALONG_SEEN, BAND, EDGE, FEET_OVER_BAND, FLATCARS_MOST, HERO_HOLD, intentRect, spread, trainLayout } from "../layout.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG } from "../shape.tsx";
 import { dropsOf } from "../table.tsx";
@@ -112,6 +112,10 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
     if (meet(c.rect, l.bar)) out.push(`${c.id}'s chip stands over the bar`);
   }
   for (const t of intents) if (meet(t.rect, l.bar)) out.push(`${t.id}'s intent stands over the bar`);
+  // Early slice, verifier r4 finding 4: at 1024 by 768 a Heeler's intent stood over flatcar 2's car. A foe alongside's
+  // intent never stands over the train.
+  for (const f of l.foes)
+    if (f.place.at === "alongside") for (const v of [l.engine, l.caboose, ...l.cars]) if (meet(intentRect(f.intent), v.box)) out.push(`${f.id}'s intent stands over ${v.id}`);
   for (const d of drops) {
     if (d.rect.w < 8 || d.rect.h < 8) out.push(`drop ${d.name} is ${d.rect.w} by ${d.rect.h}`);
     // The stage takes a card dropped where nothing else does: its open ground at the left, over the band.
@@ -184,7 +188,9 @@ describe("the train's layout", () => {
 
   // Early slice, verifier r3 finding 6: two Heelers alongside stood one plate's step apart and showed little more than
   // one dog. Each foe alongside stands clear of the one before by ALONG_SEEN of its width, or by as much as the ground
-  // holds: from ALONG_FROM of the width, or the engine's end where that is nearer, to the right edge.
+  // holds: from ALONG_FROM of the width, or Daisy's plate where that is nearer, to the right edge. Verifier r4 finding
+  // 4: at 1024 by 768 the ground stopped at the engine's end and two Heelers overlapped by half; Daisy's plate stands
+  // as far left as keeps it under her, so the ground reaches it.
   it("stands foes alongside apart, each as clear of the one before as the ground lets it", () => {
     for (const { name, box } of boxes)
       for (const kinds of [["heeler", "heeler"], ["heeler", "heeler", "heeler"], ["outrider", "committee_man"]]) {
@@ -192,7 +198,10 @@ describe("the train's layout", () => {
         const l = trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf);
         const along = l.foes.filter((f) => f.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
         const W = box.size.w;
-        const ground = W - EDGE - Math.min(ALONG_FROM * W, l.engine.box.x + l.engine.box.w + 8);
+        expect(l.hero.feet.x, `${name}: Daisy's plate stands under her`).toBeGreaterThanOrEqual(l.hero.plate.x);
+        expect(l.hero.feet.x, `${name}: Daisy's plate stands under her`).toBeLessThanOrEqual(l.hero.plate.x + l.hero.plate.w);
+        const plate = Math.max(EDGE, l.hero.feet.x + HERO_HOLD - l.hero.plate.w);
+        const ground = W - EDGE - Math.min(ALONG_FROM * W, plate + l.hero.plate.w + 8);
         const widest = Math.max(...along.map((f) => f.box.w));
         const room = (ground - widest) / (along.length - 1);
         for (let i = 1; i < along.length; i++) {

@@ -82,7 +82,7 @@ describe("the ways taken and the stops", () => {
     expect(local.taken.every((t) => ["follow", "offDuty", "walkBeat", "travel", "mech"].includes(t.action.t))).toBe(true);
     const rest = commit(run.state, "offDuty:rest" as ActionKey);
     local = slice.onStep!(rest.step, local);
-    expect(local.rest).toEqual({ heal: rest.step.after.inner.run.hp - rest.step.before.inner.run.hp });
+    expect(local.rest).toEqual({ heal: rest.step.after.inner.run.hp - rest.step.before.inner.run.hp, straight: null });
     expect(local.taken.at(-1)).toEqual({ act: rest.step.before.inner.run.act, day: rest.step.before.inner.run.day, action: { t: "offDuty", what: "rest" } });
     const next = engine.observe(rest.state).legal[0]!;
     expect(slice.onStep!(commit(rest.state, next.key).step, local).rest).toBeNull();
@@ -111,8 +111,8 @@ describe("the act seam", () => {
   it("hands the views what a player may see and what the slice holds", () => {
     const s = start();
     const o = engine.observe(s);
-    const local: Local = { aim: 5, rest: { heal: 4 }, seamAt: 1, taken: [] };
+    const local: Local = { aim: 5, rest: { heal: 4, straight: null }, seamAt: 1, taken: [] };
     const shell = {} as ShellState;
-    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4 }, seamAt: 1, taken: [], shell });
+    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4, straight: null }, seamAt: 1, taken: [], shell });
   });
 });

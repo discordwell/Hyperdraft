@@ -93,6 +93,27 @@ describe("the run page's view of the act ahead", () => {
   });
 });
 
+describe("a fight's way, how long it waits (verifier r4 finding 2)", () => {
+  // On day 3 of a Hard run the Brand Inspector's way gave no last day; a water stop taken that day ran into it on day 4,
+  // and only day 4's own station said it must be fought by then.
+  it("says on today's way the day a fight fixed ahead must be fought by, and on every other its lead's last day", () => {
+    const m = modelOf(boardWhere("hard", (o) => o.screen.view === "board" && (o.screen.ahead?.days ?? []).some((d) => d.kind === "harder" && d.day > o.run.day) && o.screen.leads.some((l) => l.harder === true)));
+    const o = m.obs!.inner;
+    if (o.screen.view !== "board") throw new Error("no board");
+    const harder = o.screen.ahead!.days.find((d) => d.kind === "harder")!;
+    const ways = layerOf(m).open.filter((w) => w.place.kind === "fight" || w.place.kind === "hard");
+    const hard = ways.find((w) => w.place.name === harder.name);
+    expect(hard, `today's ways name ${harder.name}`).toBeDefined();
+    expect(hard!.place.tip.line).toContain(`It must be fought by day ${harder.day}.`);
+    for (const w of ways.filter((x) => x !== hard)) {
+      const lead = o.screen.leads.find((l) => l.title === w.place.name)!;
+      expect(w.place.tip.line).toContain(`Open till day ${lead.lastDay}.`);
+    }
+    // Drawn so on the way's own control.
+    expect(draw(m)).toContain(`It must be fought by day ${harder.day}.`);
+  });
+});
+
 describe("a way on the run page", () => {
   // The HU check on the template's run page: the elite's cell said "A hard fight" and nothing of the game's word for an
   // elite or what it pays, and every game made from the template failed its slice's first gate on it.

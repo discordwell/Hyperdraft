@@ -23,8 +23,8 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
 import { INTRO } from "./intro.ts";
-import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
-import { berthSetBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
+import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Straight, Won } from "./shape.tsx";
+import { berthSetBy, straightBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -431,7 +431,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         const t = l === undefined ? null : go(g, from, l.action);
         if (t === null) continue;
         // A water stop that runs straight into a fight (the next day's fixed) is its own frame: its note over the fight.
-        push(what === "rest" && t.s.screen.screen === "encounter" ? "rest-fight" : id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`] : []);
+        const straight = what === "rest" ? straightBy(t.events as Log<LtEvent>) : null;
+        push(what === "rest" && t.s.screen.screen === "encounter" ? "rest-fight" : id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`, ...(straight === null ? [] : [straightTag(straight)])] : []);
       }
       // The chart with a Berth's card to pick under it (the Second Berth held, no card in it yet).
       if (!has("run-berth")) push("run-berth", lt(own(withBerth(s))));
@@ -545,6 +546,15 @@ function berthOfTag(v: string | undefined): BerthSet | null {
   return m === null ? null : { flatcar: Number(m[1]), name: decodeURIComponent(m[2]!) };
 }
 
+/** The fight a water stop went straight on to, as a frame's tag (`straight:<why>:<the fight>`), which `frames.place` opens. */
+const straightTag = (s: Straight): string => `straight:${s.why}:${encodeURIComponent(s.fight)}`;
+
+/** A `straight` tag's value read back, or null. */
+function straightOfTag(v: string | undefined): Straight | null {
+  const m = v === undefined ? null : /^(wait|one):(.*)$/.exec(v);
+  return m === null ? null : { why: m[1] as Straight["why"], fight: decodeURIComponent(m[2]!) };
+}
+
 /** A tag's value (`rest:7` → "7"), or undefined. */
 const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
@@ -557,7 +567,7 @@ export const frames: FrameSource<Shape> = {
   // card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set.
   place: (tags, send) => {
     const rest = tagValue(tags, "rest");
-    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest) } });
+    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", rest: { heal: Number(rest), straight: straightOfTag(tagValue(tags, "straight")) } } });
     for (let k = Number(tagValue(tags, "seam") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "seam" } });
     const aim = tagValue(tags, "aim");
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });
