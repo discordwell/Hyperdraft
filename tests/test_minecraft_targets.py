@@ -356,3 +356,20 @@ def test_a_play_carries_no_column():
     assert answer == (False, "Pick a target for Disfigure")
     assert wall.state.damage == 0
     assert card.zone == ZoneType.HAND
+
+
+# ---------------------------------------------------------------------------
+# Scout New Biome writes its explore once
+# ---------------------------------------------------------------------------
+
+def test_scout_new_biome_emits_one_explore_event():
+    game, me, _ = _new_game()
+    logged_from = len(game.state.event_log)
+
+    _, (ok, msg, _) = _play(game, me.id, "Scout New Biome")
+
+    assert ok, msg
+    logged = [e.type for e in game.state.event_log[logged_from:]]
+    assert logged.count(EventType.MC_EXPLORE_BIOME) == 1
+    assert game.state.minecraft_biomes[me.id][0]["name"] == "Old Growth Forest"
+    assert game.state.players[me.id].mc_avatar_action_used

@@ -145,14 +145,14 @@ def explore_with_avatar_action(obj, state, target_id=None):
     """Explore the controller's first upgradable biome as the avatar action
     (Scout New Biome); nothing if that action is used.
 
-    ``mc.explore_biome`` emits MC_EXPLORE_BIOME itself, and this hook returns
-    that event too, so play_card emits it a second time.
+    ``mc.explore_biome`` emits MC_EXPLORE_BIOME itself, so this hook returns
+    no events: play_card emits whatever a hook returns.
     """
     player = state.players.get(obj.controller)
     if not player or player.mc_avatar_action_used:
         return []
     for i, biome in enumerate(state.minecraft_biomes.get(obj.controller, []) or []):
         if mc.BIOME_UPGRADES.get(biome.get("name")):
-            ok, _msg, events = mc.explore_biome(state._game, obj.controller, i)
-            return events if ok else []
+            mc.explore_biome(state._game, obj.controller, i)
+            return []
     return []
