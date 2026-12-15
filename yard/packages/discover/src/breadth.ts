@@ -148,8 +148,11 @@ export type BudgetRead = {
   readonly spent: number;
   readonly before: number;
   readonly passes: number;
-  /** Every arm settled; every arm not settled at the full sample; or the budget spent with arms below it. */
-  readonly ended: "settled" | "full" | "budget";
+  /**
+   * Every arm settled; every arm not settled at the full sample; the budget spent with arms below it; or, written
+   * inside a pass (every `writeEvery`), still running.
+   */
+  readonly ended: "settled" | "full" | "budget" | "running";
   readonly first: number;
   readonly full: number;
   /** The arms not settled, read as far as their sample goes: listed for tuning, faulted nowhere. */
@@ -158,6 +161,7 @@ export type BudgetRead = {
 
 /** How far a measure went, in a sentence. */
 export function budgetLine(b: BudgetRead): string {
+  if (b.ended === "running") return `${b.passes} passes done and one under way, ${b.first} runs an arm first and up to ${b.full}; ${b.spent} of ${b.threadHours} thread-hours spent so far${b.before > 0 ? ` (${b.before} by earlier starts)` : ""}; ${b.open.length} arms not settled yet.`;
   const ended = b.ended === "settled" ? "every arm settled" : b.ended === "full" ? `the full sample, ${b.open.length} arms not settled at it` : `the budget, ${b.open.length} arms not settled: read as far as their runs go, listed for tuning and faulted nowhere`;
   return `${b.passes} passes, ${b.first} runs an arm first and up to ${b.full}; ${b.spent} of ${b.threadHours} thread-hours spent${b.before > 0 ? ` (${b.before} by earlier starts)` : ""}; it ended at ${ended}.`;
 }
@@ -256,10 +260,17 @@ export type SampleIn = {
   /** Each new arm kept from the measure's earlier result, or started empty. */
   readonly stand: (wants: readonly Want[]) => Promise<readonly Stood[]>;
   readonly budget: MeasureBudget | null;
-  /** Told the arms after every pass, and once at the end with how the passes ended. */
+  /** Told the arms after every pass, every `writeEvery` inside one, and once at the end with how the passes ended. */
   readonly onPass?: (arms: readonly Sampled[], read: BudgetRead) => void;
+  /**
+   * Milliseconds between writes inside a pass (default WRITE_EVERY): delve's first pass is 196 chunks of three minutes
+   * each on the second machine, and a start stopped inside it is read as far as it went.
+   */
+  readonly writeEvery?: number;
   readonly log: (line: string) => void;
 };
+
+export const WRITE_EVERY = 120_000;
 
 type Slot = { readonly want: Want; runs: CensusRun[]; agg: ArmAgg; readonly widen: boolean; readonly stood: Stood; order: number; live: boolean };
 
@@ -281,7 +292,7 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
     const reading = r === null || got === null ? null : { against: r.against, what: r.what, line: r.line, est: sampleEst(got.est), settled: got.settled };
     return { runs: s.runs.length, full: fullBlocks * per, reading };
   };
-  const out = (): { arms: Sampled[]; read: BudgetRead } => {
+  const out = (running = false): { arms: Sampled[]; read: BudgetRead } => {
     const byId = asRead();
     // The spreads of every arm read, as the judgement reads the result: the same readings, the same spreads.
     const spreads = spreadsOf(byId, x.reading);
@@ -302,7 +313,7 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
         spent: b === null ? 0 : Math.round((b.spent() / 3600) * 1000) / 1000,
         before: b === null ? 0 : Math.round((b.before / 3600) * 1000) / 1000,
         passes,
-        ended: open.length === 0 ? "settled" : atFull ? "full" : "budget",
+        ended: running ? "running" : open.length === 0 ? "settled" : atFull ? "full" : "budget",
         first: firstBlocks * per,
         full: fullBlocks * per,
         open,
@@ -380,18 +391,29 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
     for (let k = 0; k < most; k++) for (const id of ids) if (blocks(slots.get(id)!) + k < target.get(id)!) queue.push({ id, block: blocks(slots.get(id)!) + k });
     if (queue.length === 0) break;
 
-    const got = await playQueue(x, queue, (id) => slots.get(id)!.want, blockSeeds);
+    // Each chunk joins its arm as it lands, in block order, so a write inside the pass reads every arm's first seeds.
     let gained = 0;
-    for (const [id, s] of slots) {
-      const mine = got.get(id);
-      if (mine === undefined) continue;
+    const pending = new Map<string, Map<number, CensusChunk>>();
+    let wrote = Date.now();
+    const land = (id: string, block: number, c: CensusChunk): void => {
+      const s = slots.get(id)!;
+      let mine = pending.get(id);
+      if (mine === undefined) pending.set(id, (mine = new Map()));
+      mine.set(block, c);
       for (let b = blocks(s); mine.has(b); b++) {
-        const c = mine.get(b)!;
-        s.runs = [...s.runs, ...c.runs];
-        s.agg = mergeAgg(s.agg, c.agg);
+        const next = mine.get(b)!;
+        mine.delete(b);
+        s.runs = [...s.runs, ...next.runs];
+        s.agg = mergeAgg(s.agg, next.agg);
         gained++;
       }
-    }
+      if (x.onPass !== undefined && Date.now() - wrote >= (x.writeEvery ?? WRITE_EVERY)) {
+        wrote = Date.now();
+        const o = out(true);
+        x.onPass(o.arms, o.read);
+      }
+    };
+    await playQueue(x, queue, (id) => slots.get(id)!.want, blockSeeds, land);
     // Nothing gained: the budget is spent and the cache holds none of the chunks still wanted.
     if (gained === 0) break;
     passes++;
@@ -405,12 +427,11 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
 }
 
 /**
- * Plays a pass's chunks in order, as many at once as the pool has workers: a chunk the cache holds is read at once and
- * costs nothing; one that is not is played while the budget lasts. An arm's chunks are taken in order, and one missed
- * ends that arm's pass, so every arm holds its sample's first seeds.
+ * Plays a pass's chunks in order, as many at once as the pool has workers, each handed to `land` as it ends: a chunk the
+ * cache holds is read at once and costs nothing; one that is not is played while the budget lasts. An arm's chunks are
+ * asked in order, and one missed ends that arm's pass, so every arm holds its sample's first seeds.
  */
-async function playQueue(x: SampleIn, queue: readonly { readonly id: string; readonly block: number }[], wantOf: (id: string) => Want, blockSeeds: (b: number) => readonly number[]): Promise<Map<string, Map<number, CensusChunk>>> {
-  const got = new Map<string, Map<number, CensusChunk>>();
+async function playQueue(x: SampleIn, queue: readonly { readonly id: string; readonly block: number }[], wantOf: (id: string) => Want, blockSeeds: (b: number) => readonly number[], land: (id: string, block: number, c: CensusChunk) => void): Promise<void> {
   const ended = new Set<string>();
   const inflight = new Set<Promise<void>>();
   const cap = Math.max(1, x.pool.workers);
@@ -432,14 +453,11 @@ async function playQueue(x: SampleIn, queue: readonly { readonly id: string; rea
         played++;
         playedMs += r.ms;
       }
-      let m = got.get(q.id);
-      if (m === undefined) got.set(q.id, (m = new Map()));
-      m.set(q.block, r.result as CensusChunk);
+      land(q.id, q.block, r.result as CensusChunk);
     });
     const tracked = p.finally(() => inflight.delete(tracked));
     inflight.add(tracked);
     if (free) await tracked;
   }
   await Promise.all(inflight);
-  return got;
 }

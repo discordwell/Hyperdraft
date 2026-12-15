@@ -103,8 +103,9 @@ export type CensusInput = {
   readonly first?: number;
   /** The measure's budget of thread-seconds (breadth.ts); absent, no budget. */
   readonly budget?: MeasureBudget | null;
-  /** Told the arms after every pass and at the end, with what the budget read. */
+  /** Told the arms after every pass, every `writeEvery` milliseconds inside one, and at the end, with what the budget read. */
   readonly onPass?: (arms: readonly Sampled[], read: BudgetRead) => void;
+  readonly writeEvery?: number;
   readonly log: (line: string) => void;
 };
 
@@ -270,6 +271,7 @@ export async function measureCensus(x: CensusInput): Promise<Sampled[]> {
     stand: stand === undefined ? async (ws) => ws.map(() => ({ kept: null, widen: true })) : (ws) => stand.stand(x, ws),
     budget: x.budget ?? null,
     ...(x.onPass === undefined ? {} : { onPass: x.onPass }),
+    ...(x.writeEvery === undefined ? {} : { writeEvery: x.writeEvery }),
     log: x.log,
   });
   return [...arms];

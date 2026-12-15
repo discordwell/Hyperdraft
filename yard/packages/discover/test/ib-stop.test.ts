@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { Pool, knownGame, measureCensus, packStamped, unpackStamped } from "../src/index.ts";
-import type { CensusJob, Sampled } from "../src/index.ts";
+import type { BudgetRead, CensusJob, Sampled } from "../src/index.ts";
 
 /** A pool that plays `left` census chunks and then stops, as a start stopped at its wall budget; it names what it played. */
 class StoppingPool extends Pool {
@@ -43,6 +43,26 @@ describe("a census stopped part way", () => {
       ["strongest:dead", 3],
       ["strongest:card:scaffold_look", 3],
       ["strongest:card:scaffold_heavy", 3],
+    ]);
+  });
+
+  it("is read as far as it went when it stops inside a pass: the arms played, each with its runs, the rest with none", async () => {
+    const ref = { module: "test:ib-stop-inside", export: "game" };
+    knownGame(ref, scaffold);
+    const pool = new StoppingPool(2);
+    const players = [{ name: "strongest", what: "the greedy player", spec: { bot: "greedy" as const } }];
+    const cards = ["scaffold_look", "scaffold_heavy"];
+    let last: { text: string; read: BudgetRead } | null = null;
+    await measureCensus({ pool, ref, game: scaffold, difficulty: "hard", players, cards, runs: 12, first: 3, seedPool: "dev", from: 0, per: 3, engine: [], payLine: 0, log: () => {}, writeEvery: 0, onPass: (arms, read) => void (last = { text: JSON.stringify(packStamped(arms)), read }) }).catch(() => null);
+    await pool.close();
+    // A pass of four chunks stopped after two: written after each, the reference arms first.
+    const got = last as { text: string; read: BudgetRead } | null;
+    expect(got?.read.ended).toBe("running");
+    expect((unpackStamped(JSON.parse(got!.text)) as Sampled[]).map((a) => [a.arm.id, a.runs.length])).toEqual([
+      ["strongest:base", 3],
+      ["strongest:dead", 3],
+      ["strongest:card:scaffold_look", 0],
+      ["strongest:card:scaffold_heavy", 0],
     ]);
   });
 });
