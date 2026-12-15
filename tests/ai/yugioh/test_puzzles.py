@@ -316,7 +316,7 @@ def test_dark_hole_takes_the_bots_own_luster_dragon():
     assert _monsters(built, "p1") == [] and _monsters(built, "p2") == []
 
 
-@pytest.mark.parametrize("trap", ["bottomless", "mirror"])
+@pytest.mark.parametrize("trap", ["mirror"])
 def test_the_traps_at_a_face_down_monster_hit_nothing(trap):
     built = _trial(build(_position("yugioh-traps-at-a-face-down-monster")))
     _apply(built, {"kind": "activate_trap", "source": trap})

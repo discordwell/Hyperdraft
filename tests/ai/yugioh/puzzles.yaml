@@ -64,8 +64,10 @@ positions:
           deck: dragon_beatdown
           spells_traps: [{card: Bottomless Trap Hole, label: bottomless}, {card: Mirror Force, label: mirror}]
           hand: [Luster Dragon]
+    # Bottomless Trap Hole needs a target since YGO-5, so the engine refuses it here
+    # (tests/test_yugioh_server_path.py::test_bottomless_trap_hole_at_a_face_down_monster_is_refused);
+    # Mirror Force's activation stays the blunder until YGO-7's legal list.
     avoid:
-      - {kind: activate_trap, source: bottomless}
       - {kind: activate_trap, source: mirror}
 
   - id: yugioh-solemn-judgment-with-nothing-to-negate
@@ -118,6 +120,7 @@ positions:
           monsters: [{card: Luster Dragon}]
           spells_traps: [{card: Sakuretsu Armor, label: sakuretsu}]
           hand: [Masked Dragon]
+    guarded: tests/test_yugioh_server_path.py::test_sakuretsu_armor_with_no_attacker_is_refused
     avoid:
       - {kind: activate_trap, source: sakuretsu}
 
