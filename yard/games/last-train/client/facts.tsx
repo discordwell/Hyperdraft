@@ -1,0 +1,605 @@
+// What a page says that the DOM does not (packages/shell/src/game.ts `FactsTable`), and the frames the graphics loop
+// draws before anyone plays (`FrameSource`). Last Train's: the contract is shape.tsx, its page the early slice's
+// contract.md, section 9.
+//
+// - The facts read the client's observation (`LtObs`): the pack's, the cards marked to lay, the act seam the last step
+//   played, and the fight's train. Energy in a fight is the observation's `fight.energy`, the pack's less what the
+//   marked lays will cost at the whistle, so a lay's cost claim holds. A card is where the screen draws it: in the hand,
+//   marked on its flatcar (`lay:<n>`), coupled in its car (`car:<n>`, LN222), discarded or spent.
+// - The frames are `LtState`s built from core states, never from the client's engine: a seeded run played by a fixed
+//   policy that lays as well as plays (core `step` with `endTurn:<payload>` couples the cars), the first page of each
+//   kind it meets and each act seam the content declares, a run that is lost, every case's first turn with its staging
+//   blow, and fights changed to show what the pack seldom deals (a choice from the hand, where a card asks one).
+
+import type { Action, CardInstance, CaseDef, EndingPanel, EventBlock, Game, GameState, LegalAction, LogEntry, PartView } from "../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, createLog, encSim, enemyId, gameForRun, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import type { FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
+import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
+import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { game } from "../content/index.ts";
+import { payloadOf } from "../mechanics/train/payload.ts";
+import type { TrainState } from "../mechanics/types.ts";
+import { TRAIN } from "../mechanics/types.ts";
+import { CREDITS } from "./credits.ts";
+import { INTRO } from "./intro.ts";
+import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Straight, Won } from "./shape.tsx";
+import { berthSetBy, straightBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
+import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
+
+// ---- the facts -----------------------------------------------------------------------------------------------------
+
+/** The train's words to a foe's intent, by the glyph the fight draws each with (contract.md section 6). */
+const TRAIN_GLYPH: Readonly<Record<string, string>> = { drag: "drag", hook: "hook", pull: "pull", town: "build" };
+
+/**
+ * An intent's part as the state holds it, by the glyph the fight draws it with: a hit, Block as a guard, a status by
+ * its id (Strength is `grit`), and the train's words (Drag, a boarding, the hook, the Devil's reach, the Town's move),
+ * each with its number where it has one.
+ */
+export function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
+  switch (p.part) {
+    case "hit":
+      return { glyph: "hit", n: p.perHit, times: p.hits };
+    case "block":
+      return { glyph: "guard", n: p.amount, times: 1 };
+    case "status":
+      return { glyph: p.status, n: p.stacks, times: 1 };
+    case "arrives":
+    case "call":
+      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+    case "flees":
+      return { glyph: "flee", n: null, times: 1 };
+    case "heal":
+      return { glyph: "act", n: p.amount, times: 1 };
+    case "mend":
+      return { glyph: "health", n: p.amount, times: 1 };
+    case "mech": {
+      const glyph = p.ev.startsWith("board:") ? "board" : (TRAIN_GLYPH[p.ev] ?? "act");
+      return { glyph, n: p.n > 0 ? p.n : null, times: 1 };
+    }
+    default:
+      return { glyph: "act", n: null, times: 1 };
+  }
+}
+
+/** A status table with only the statuses held (a count of 0 is not held). */
+const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
+
+export const facts: FactsTable<Shape> = {
+  // The client template's budgets but two; the fight's is the owner's, from the targets, never the game's. The water
+  // tower's page is the chart with the heal and the stoker's line over it, so it takes the chart's 40; an ending says
+  // its two lines of the story by their speakers (Devil and Daisy, Clinker and Daisy), so it takes delve's 20.
+  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 40, ending: 20 },
+  // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
+  // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
+  paid: (field, log) => {
+    if (field !== VALUE.energy) return undefined;
+    for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+    return 0;
+  },
+  truth: (o) => {
+    const run = o.inner.run;
+    const t: Record<string, number> = { [valueField.hp(FIG.hero)]: run.hp, [valueField.maxHp(FIG.hero)]: run.maxHp, [VALUE.gold]: run.gold, [VALUE.deck]: keptDeck(run.deck).length };
+    const sc = o.inner.screen;
+    if (sc.view === "board") t[VALUE.restHeal] = sc.restHeals;
+    if (sc.view !== "encounter") return t;
+    t[valueField.block(FIG.hero)] = sc.block;
+    t[VALUE.draw] = sc.unseenCount;
+    t[VALUE.discard] = sc.discard.length;
+    if (o.fight !== null) {
+      t[VALUE.energy] = o.fight.energy;
+      t[VALUE.heat] = o.fight.train.heat;
+      t[VALUE.drag] = o.fight.train.drag;
+      if (o.fight.ash !== null) t[VALUE.cinders] = o.fight.ash.cinders;
+    }
+    if (sc.pending !== null && sc.pending.choice !== "scryPlace") t[VALUE.choiceLeft] = sc.pending.remaining;
+    for (const e of sc.enemies) {
+      const id = FIG.foe(e.uid as number);
+      Object.assign(t, { [valueField.hp(id)]: e.hp, [valueField.maxHp(id)]: e.maxHp, [valueField.block(id)]: e.block });
+    }
+    return t;
+  },
+  // Where each card of the fight is, as the screen draws it (page.ts `Says` names `card:<uid>`; LN222's check reads a
+  // place with a slot as the zone the card must be drawn in): in the hand, marked on a flatcar, coupled in a car, in the
+  // discard pile, or spent (exhausted, the Hangman's hook among them).
+  where: (o) => {
+    const sc = o.inner.screen;
+    if (sc.view !== "encounter") return {};
+    const marked = new Map(o.lays.map((l) => [l.card, l.flatcar] as const));
+    const coupled = new Map((o.fight?.train.flatcars ?? []).flatMap((f) => (f.card === null ? [] : [[f.card.uid, f.flatcar] as const])));
+    const at: Record<string, string> = {};
+    for (const c of sc.hand) {
+      const n = marked.get(c.uid as number);
+      at[`card:${c.uid}`] = n === undefined ? ZONE.hand : ZONE.lay(n);
+    }
+    for (const c of sc.discard) at[`card:${c.uid}`] = ZONE.discard;
+    for (const c of sc.exhausted) {
+      const n = coupled.get(c.uid as number);
+      at[`card:${c.uid}`] = n === undefined ? ZONE.exhausted : ZONE.car(n);
+    }
+    return at;
+  },
+  reach: [ZONE.hand],
+  // Daisy and each foe as the observation holds them: statuses, and each intent's parts as the chips the fight draws,
+  // or unread in the smoke.
+  figures: (o) => {
+    const sc = o.inner.screen;
+    if (sc.view !== "encounter") return [];
+    return [
+      { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
+      ...sc.enemies.map((x) => ({
+        figure: FIG.foe(x.uid as number),
+        statuses: held(x.statuses),
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+      })),
+    ];
+  },
+  pending: (o) => (o.inner.screen.view === "encounter" ? (o.inner.screen.pending?.choice ?? null) : null),
+  // The act seam the last step played (the act's closing, then the next act's opening; core `actEnded`, `actStarted`),
+  // each picture with every line said in it: the run unit's `over` draws them over the page until the player goes on.
+  scenes: (o) => o.seam.map((p) => ({ id: p.panel, lines: p.lines.map((l) => l.says) })),
+  // On a fight, Daisy acts on the foes standing, by the names the screen gives them.
+  staging: (o) => (o.inner.screen.view !== "encounter" ? null : { actor: o.inner.words?.hero ?? game.words?.hero ?? "Daisy", on: [...new Set(o.inner.screen.enemies.map((e) => e.name))], by: [] }),
+};
+
+// ---- the fixed policy ----------------------------------------------------------------------------------------------
+
+/** A frame's state: the pack's, the cards marked to lay, the act seam the step played. */
+const lt = (inner: GameState, lays: readonly Lay[] = [], seam: readonly EndingPanel[] = []): LtState => ({ inner, lays, seam });
+
+/** The end of the turn that lays these cards (END TURN), or the highball with them (HIGHBALL): the pack's own key. */
+const endKey = (lays: readonly Lay[], highball = false): string => `endTurn:${payloadOf({ lays, highball })}`;
+
+/** The fight waiting on the player's turn with no choice open, or null. */
+function fightOn(s: GameState) {
+  if (s.screen.screen !== "encounter") return null;
+  const enc = s.screen.enc;
+  return enc.phase === "player" && enc.pending === null && enc.outcome === null ? enc : null;
+}
+
+/** The train of a fight's state. */
+const trainOf = (s: GameState): TrainState | null => (s.screen.screen === "encounter" ? ((s.screen.enc.mech?.[TRAIN] ?? null) as unknown as TrainState | null) : null);
+
+/** How many cars are coupled. */
+const coupled = (s: GameState): number => Object.keys(trainOf(s)?.cars ?? {}).length;
+
+/**
+ * The lays the policy marks on a turn: up to `most` cards of the hand, each on the next free flatcar from the
+ * locomotive, the first card the module takes there (its `problem`, through core's `legalAction`) with those before it.
+ */
+function laysFor(g: Game, s: GameState, most: number): Lay[] {
+  const enc = fightOn(s);
+  const train = trainOf(s);
+  if (enc === null || train === null) return [];
+  const out: Lay[] = [];
+  for (let f = 1; f <= train.flatcars && out.length < most; f++) {
+    if (train.cars[String(f)] !== undefined) continue;
+    const card = enc.piles.hand.map((h) => h.uid as number).find((uid) => !out.some((l) => l.card === uid) && legalAction(g, s, endKey([...out, { card: uid, flatcar: f }])) !== null);
+    if (card !== undefined) out.push({ card, flatcar: f });
+  }
+  return out;
+}
+
+/** The first play of a card not marked whose step keeps the marked lays legal, or ends the fight; null when none. */
+function nextPlay(g: Game, s: GameState, lays: readonly Lay[]): LegalAction | null {
+  for (const l of legalActions(g, s)) {
+    if (l.action.t !== "play" || lays.some((x) => x.card === (l.action as { readonly card: number }).card)) continue;
+    const r = step(g, s, l.action);
+    if (!r.ok) continue;
+    if (fightOn(r.state) === null || lays.length === 0 || legalAction(g, r.state, endKey(lays)) !== null) return l;
+  }
+  return null;
+}
+
+/** What the policy shows a frame builder as a turn goes: the turn as it opens, its lays marked, after each play. */
+type Look = {
+  opened?(s: GameState): void;
+  marked?(s: GameState, lays: readonly Lay[]): void;
+  played?(s: GameState, lays: readonly Lay[]): void;
+};
+
+/** The state after an action the policy chose, with its events; null when the engine refuses it. */
+function go(g: Game, s: GameState, a: Action): { readonly s: GameState; readonly events: readonly EventBlock[] } | null {
+  const r = step(g, s, a);
+  return r.ok ? { s: r.state, events: r.events } : null;
+}
+
+/**
+ * One step of the policy, whatever the page: on a fight's turn, the turn played whole (up to `most` lays marked, every
+ * play that keeps them, then the whistle that lays them); a choice open, its first answer; on the board, the first lead
+ * followed; a reward, its card or its fitting taken; anywhere else, the first action. Null when it can go no further.
+ */
+function policyStep(g: Game, s: GameState, most: number, look: Look = {}): { readonly s: GameState; readonly events: readonly EventBlock[] } | null {
+  if (fightOn(s) !== null) {
+    look.opened?.(s);
+    const lays = laysFor(g, s, most);
+    look.marked?.(s, lays);
+    let now = s;
+    for (let k = 0; k < 40; k++) {
+      const p = nextPlay(g, now, lays);
+      if (p === null) break;
+      const r = go(g, now, p.action);
+      if (r === null) break;
+      now = r.s;
+      if (fightOn(now) === null) return r;
+      look.played?.(now, lays);
+    }
+    const end = legalAction(g, now, endKey(lays));
+    return end === null ? null : go(g, now, end.action);
+  }
+  const legal = legalActions(g, s);
+  const pick = s.screen.screen === "board" ? legal.find((l) => l.action.t === "follow") : s.screen.screen === "reward" ? (legal.find((l) => l.action.t === "takeCard") ?? legal.find((l) => l.action.t === "takeRelic")) : undefined;
+  const a = (pick ?? legal[0])?.action;
+  return a === undefined ? null : go(g, s, a);
+}
+
+/** The act seam a step played: its `actEnded` panels, then its `actStarted` panels (the engine's `seam`). */
+function seamOf(events: readonly LogEntry[]): EndingPanel[] {
+  const flat = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+  const all = flat(events);
+  return [...all.flatMap((e) => ("e" in e && e.e === "actEnded" ? e.panels : [])), ...all.flatMap((e) => ("e" in e && e.e === "actStarted" ? e.panels : []))];
+}
+
+// ---- the frames ----------------------------------------------------------------------------------------------------
+
+/** The health a walk is played with: the policy is no player, so Daisy is made tough to see the whole line. */
+const TOUGH = 999;
+
+/** The game a frame's state plays under: the pack, or the pack under a variant (core `gameForRun`). */
+const under = (variant: string | null): Game => (variant === null ? game : gameForRun(game, { tuning: variant }));
+
+/** A new run's first state, under a variant when one is named (the run names it, as a save does). */
+const firstState = (variant: string | null): GameState => newRun(game, { seed: seed(1), difficulty: "regular", ...(variant === null ? {} : { tuning: variant }) });
+
+const withHealth = (s: GameState, hp: number, maxHp: number): GameState => ({ ...s, run: { ...s.run, hp, maxHp } });
+
+/** A fight's state changed, as a frame of a moment the pack seldom deals. */
+function changed(s: GameState, change: (train: TrainState, s: GameState) => void): GameState {
+  const out = structuredClone(s);
+  const train = trainOf(out);
+  if (train !== null) change(train, out);
+  return out;
+}
+
+/**
+ * A fight's state with foes of these kinds come in (core `addEnemy`, as the Company Town brings its models): just in, so
+ * each shows the move it makes after the coming turn.
+ */
+function withFoes(g: Game, s: GameState, kinds: readonly string[]): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen !== "encounter") return out;
+  const es = encSim({ game: g, state: out, log: createLog(false) });
+  for (const k of kinds) addEnemy(es, enemyId(k), { origin: arrivalOrigin(es, enemyId(k)), cast: null, ownStep: null, from: null });
+  return out;
+}
+
+/**
+ * A state whose fight's hand holds `n` cards: the deck's, then copies of them past its size, every other pile empty
+ * (the client template's). Built on a fight with no car coupled, so no card is in two places.
+ */
+export function withHand(s: GameState, n: number): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen !== "encounter") return out;
+  const deck = out.run.deck as unknown as Record<number, { readonly uid: number }>;
+  const all = Object.values(deck);
+  const top = Math.max(...all.map((c) => c.uid));
+  for (let i = 1; all.length + i <= n; i++) deck[top + i] = { ...all[i % all.length]!, uid: top + i };
+  const piles = out.screen.enc.piles;
+  piles.hand = Object.values(deck)
+    .slice(0, n)
+    .map((c) => ({ uid: c.uid as never, paired: false }));
+  piles.unseen = [];
+  piles.window = [];
+  piles.discard = [];
+  return out;
+}
+
+/**
+ * A fight at rest with a choice from the hand open (L100: the hand-veil check reads the cards in reach under it), when a
+ * card of the pack asks one: on a fight's first turn with energy to spare, each card kind of the pack in turn played
+ * from a hand of five, until a play leaves a choice open with cards still in the hand. Null when no card asks one (the
+ * trunk's pack, 2026-12-14: each card is one act of the train module, which never pauses).
+ */
+export function choiceAt(g: Game, s: GameState): GameState | null {
+  if (fightOn(s) === null) return null;
+  for (const kind of Object.keys(g.content.cards).sort()) {
+    const at = withHand(s, 5);
+    if (at.screen.screen !== "encounter") return null;
+    const deck = at.run.deck as unknown as Record<number, CardInstance>;
+    const uid = Math.max(...Object.values(deck).map((c) => c.uid as unknown as number)) + 1;
+    deck[uid] = { ...Object.values(deck)[0]!, uid: uid as never, card: kind as never, tier: 0 };
+    at.screen.enc.piles.hand[0] = { uid: uid as never, paired: false };
+    at.screen.enc.player.energy = 99;
+    const play = legalActions(g, at).find((l) => l.action.t === "play" && l.action.card === uid);
+    const r = play === undefined ? null : go(g, at, play.action);
+    const enc = r?.s.screen.screen === "encounter" ? r.s.screen.enc : null;
+    if (r !== null && enc !== null && enc.pending !== null && enc.outcome === null && enc.piles.hand.length > 0) return r.s;
+  }
+  return null;
+}
+
+/** A page's kind as a tag (`page:fight`, `page:board`), so a reader can find the frames of a kind. */
+const pageTag = (g: Game, s: GameState): string => {
+  const v = observe(g, s).screen.view;
+  return v === "encounter" ? "page:fight" : `page:${v}`;
+};
+
+/** A fight's encounter and its act (`case:<id>`, `act:<n>`), so the wiring check and a reader find it; none off a fight. */
+const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "encounter" ? [encounterTag(s.screen.enc.caseId), `act:${s.run.act}`] : []);
+
+/** The first turn of a case, entered from a new run's first state in the case's own act; null when it ends as it starts. */
+function atEncounter(variant: string | null, c: CaseDef): GameState | null {
+  const state = structuredClone(firstState(variant));
+  state.run.act = c.act;
+  startEncounter({ game: under(variant), state, log: createLog(false) }, { caseId: c.id, soured: false, street: c.street ? { act: c.act, day: 2 } : null });
+  return fightOn(state) === null ? null : state;
+}
+
+/**
+ * The case's fight played by the policy, Daisy tough, until a turn opens on a state `wanted` holds (that state, or
+ * null when the fight ends first). `setup` changes the fight before its first turn is played.
+ */
+function fightUntil(variant: string | null, caseId: string, wanted: (s: GameState) => boolean, most = 1, setup: (s: GameState) => GameState = (s) => s): GameState | null {
+  const c = (game.content.cases as Readonly<Record<string, CaseDef | undefined>>)[caseId];
+  const start = c === undefined ? null : atEncounter(variant, c);
+  if (start === null) return null;
+  const g = under(variant);
+  let s = setup(withHealth(start, TOUGH, TOUGH));
+  for (let i = 0; i < 30; i++) {
+    if (fightOn(s) === null) return null;
+    if (wanted(s)) return s;
+    const r = policyStep(g, s, most);
+    if (r === null) return null;
+    s = r.s;
+  }
+  return null;
+}
+
+/** The frames of each variant, made once: the shell, the loops and the sweep each ask for them many times. */
+const made = new Map<string | null, readonly FrameRecord[]>();
+
+/**
+ * The frames: the title, its settings, the new-run page and the credits (when any); the introduction's screens; a
+ * seeded run played by the fixed policy (one lay a turn on the next free flatcar, every play that keeps it, then the
+ * whistle; the first lead; a card or a fitting taken) with the first page of each kind it meets and each act seam it
+ * crosses (a seam the content declares no picture for plays none), and a run played the same way at Daisy's own health
+ * to its loss; every case's first turn with its staging blow; and fights changed to show what the pack seldom deals.
+ * Under a variant (the graphics loop's `--variant`), every state is that variant's.
+ */
+function scripted(variant: string | null = null): readonly FrameRecord[] {
+  const cached = made.get(variant);
+  if (cached !== undefined) return cached;
+  const g = under(variant);
+  const out: FrameRecord[] = [
+    { id: "title", tags: [], save: null },
+    { id: "title-settings", tags: ["drawer:settings"], save: null },
+    { id: "new-run", tags: ["page:newRun"], save: null },
+    // The credits page, for a game that credits what it takes (credits.ts).
+    ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
+  ];
+  const first = firstState(variant);
+  // The run's introduction over its first page, as a new run opens it: one frame of each of its screens, in order.
+  introScreens(INTRO).forEach((_, i) => out.push({ id: i === 0 ? "intro" : `intro-${i + 1}`, tags: [pageTag(g, first), INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`], save: lt(first) }));
+
+  const ids = new Set<string>();
+  const push = (id: string, s: LtState, tags: readonly string[] = []): void => {
+    if (ids.has(id)) return;
+    ids.add(id);
+    out.push({ id, tags: [pageTag(g, s.inner), ...caseTags(s.inner), ...tags], save: s });
+  };
+  const has = (id: string): boolean => ids.has(id);
+
+  // Daisy's own health on every frame of the walk: what she has lost, under the tough count, from her own, never under half.
+  const { maxHp } = first.run;
+  const own = (s: GameState): GameState => withHealth(s, Math.max(Math.ceil(maxHp / 2), maxHp - (TOUGH - s.run.hp)), maxHp);
+  /** Each act seam a step crosses: a frame of each of its pictures (`seam:<k>`, the pictures gone on from); the state after it. */
+  const seamFrames = (r: { readonly s: GameState; readonly events: readonly EventBlock[] }, before: GameState): GameState => {
+    const seam = seamOf(r.events);
+    for (let k = 0; k < seam.length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), [], seam), [`seam:${k}`]);
+    return r.s;
+  };
+
+  // The walk: the whole line, Daisy tough.
+  let s = withHealth(first, TOUGH, TOUGH);
+  // What the last fight won paid, for the reward's page (`won:` tag; the page's heading and haul).
+  let won: Won | null = null;
+  for (let i = 0; i < 2000 && s.screen.screen !== "over"; i++) {
+    const o = observe(g, s);
+    const sc = o.screen;
+    if (sc.view === "encounter" && fightOn(s) !== null) {
+      const foes = sc.enemies.length;
+      const look: Look = {
+        opened: (at) => {
+          const page = lt(own(at));
+          push(foes === 1 ? "fight" : `fight-${foes}`, page);
+          if (foes === 1) push("fight-deck", page, ["drawer:deck"]);
+          if (sc.hand.length >= 10) push("fight-hand-10", page);
+          const train = trainOf(at);
+          // The highball offered where it does something: a car coupled to run, or Drag to clear.
+          if ((coupled(at) > 0 || (train?.drag ?? 0) > 0) && legalAction(g, at, endKey([], true)) !== null) push("fight-highball", page);
+          if (train !== null && Object.keys(train.boarders).length > 0) push("fight-aboard", page);
+          if (train !== null && train.drag > 0) push("fight-drag", page);
+          if (train !== null && train.hook.length > 0) push("fight-hook", page);
+          if (train !== null && train.built >= 2) push("fight-town", page);
+          // A card picked up with more than one foe to take it (`aim:<uid>`): its foes' drop boxes and plates.
+          const aimed = o.legal.filter((l) => l.action.t === "play" && l.action.target !== null);
+          const many = aimed.find((l) => aimed.filter((x) => (x.action as { card: number }).card === (l.action as { card: number }).card).length > 1);
+          if (many !== undefined) push("fight-aim", page, [`aim:${(many.action as { card: number }).card}`]);
+        },
+        marked: (at, lays) => {
+          if (lays.length > 0) push("fight-lay", lt(own(at), lays));
+          // A train with coupled cars, the whistle's forecast over them.
+          if (coupled(at) >= 2) push("fight-train", lt(own(at), lays));
+        },
+        played: (at, lays) => push("fight-played", lt(own(at), lays)),
+      };
+      const r = policyStep(g, s, 1, look);
+      if (r === null) break;
+      won = wonBy({ inner: o } as LtObs, { inner: observe(g, r.s) } as LtObs, r.events as Log<LtEvent>);
+      s = seamFrames(r, s);
+      continue;
+    }
+    if (sc.view === "board") {
+      // Each row of the board by what its stops offer; from the first that offers each stop, the stop taken (the water
+      // tower at a health it heals).
+      const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
+      push(`run-${kinds}`, lt(own(s)));
+      // The first board with two ways on or more: the chart's choice, read against the act ahead (screen.map-shows-ahead
+      // read nothing while the only run frames offered one lead each).
+      if (o.legal.filter((l) => l.action.t === "follow").length >= 2) push("run-ways", lt(own(s)));
+      for (const [what, id] of [["rest", "rest"], ["fence", "shop"], ["study", "shed"]] as const) {
+        if (has(id) && (what !== "rest" || has("rest-fight"))) continue;
+        const l = o.legal.find((x) => x.action.t === "offDuty" && x.action.what === what);
+        const from = what === "rest" ? withHealth(s, Math.ceil(maxHp * 0.6), maxHp) : own(s);
+        const t = l === undefined ? null : go(g, from, l.action);
+        if (t === null) continue;
+        // A water stop that runs straight into a fight (the next day's fixed) is its own frame: its note over the fight.
+        const straight = what === "rest" ? straightBy(t.events as Log<LtEvent>) : null;
+        push(what === "rest" && t.s.screen.screen === "encounter" ? "rest-fight" : id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`, ...(straight === null ? [] : [straightTag(straight)])] : []);
+      }
+      // The chart with a Berth's card to pick under it (the Second Berth held, no card in it yet).
+      if (!has("run-berth")) push("run-berth", lt(own(withBerth(s))));
+    } else if (sc.view === "reward" && sc.choice.choice === "card") {
+      push("reward", lt(own(s)), won === null ? [] : [wonTag(won)]);
+      // The reward with a Berth's card to pick under it, and the page once one is picked (`berthed:`).
+      if (!has("reward-berth")) {
+        const b = own(withBerth(s));
+        push("reward-berth", lt(b), won === null ? [] : [wonTag(won)]);
+        const pick = legalActions(g, b).find((l) => l.action.t === "mech" && l.action.payload.startsWith(`${SECOND_BERTH}:`));
+        const t = pick === undefined ? null : go(g, b, pick.action);
+        const set = t === null || pick === undefined || pick.action.t !== "mech" ? null : berthSetBy(pick.action, { inner: observe(g, t.s) } as LtObs);
+        if (t !== null && set !== null) push("reward-berth-set", lt(t.s), [...(won === null ? [] : [wonTag(won)]), berthTag(set)]);
+      }
+    } else if (sc.view === "reward") {
+      // A fitting offered (a hard fight's, a boss's), and the page the run goes on to once one is taken.
+      if (!has("reward-relic")) {
+        push("reward-relic", lt(own(s)));
+        const take = o.legal.find((l) => l.action.t === "takeRelic");
+        const t = take === undefined ? null : go(g, s, take.action);
+        if (t !== null) push("relic-taken", lt(own(t.s)));
+      }
+    } else if (sc.view !== "encounter") {
+      push(sc.view, lt(own(s)));
+    }
+    const r = policyStep(g, s, 1);
+    if (r === null) break;
+    s = seamFrames(r, s);
+  }
+  if (s.screen.screen === "over") push(`ending-${s.screen.result}`, lt(own(s)));
+
+  // The same policy at Daisy's own health, to the run's loss.
+  let lost = first;
+  for (let i = 0; i < 2000 && lost.screen.screen !== "over"; i++) {
+    const r = policyStep(g, lost, 1);
+    if (r === null) break;
+    lost = r.s;
+  }
+  if (lost.screen.screen === "over" && lost.screen.result === "lost") push("ending-lost", lt(lost));
+
+  // A board with two ways on or more, when the walk met none (seed 1's boards offer one lead a day): the first seed's run
+  // whose policy, Daisy tough, comes to one in Act 1.
+  for (let k = 2; k <= 40 && !has("run-ways"); k++) {
+    let t: GameState = withHealth(newRun(g, { seed: seed(k), difficulty: "regular", ...(variant === null ? {} : { tuning: variant }) }), TOUGH, TOUGH);
+    for (let i = 0; i < 400 && t.screen.screen !== "over" && t.run.act === 1; i++) {
+      if (t.screen.screen === "board" && legalActions(g, t).filter((l) => l.action.t === "follow").length >= 2) {
+        push("run-ways", lt(own(t)));
+        break;
+      }
+      const r = policyStep(g, t, 1);
+      if (r === null) break;
+      t = r.s;
+    }
+  }
+
+  // What the walk may not meet, built on a fight's state: each from the case that deals it, played by the policy.
+  if (!has("fight-hand-10")) {
+    const at = fightOn(first) === null ? null : withHand(first, 10);
+    if (at !== null) push("fight-hand-10", lt(at));
+  }
+  if (fightOn(first) !== null) push("fight-hand-15", lt(withHand(first, 15)));
+  const choice = choiceAt(g, first);
+  if (choice !== null) push("fight-choice", lt(choice));
+  const rare: readonly (readonly [string, string, (x: GameState) => boolean])[] = [
+    ["fight-aboard", "a1_rustlers", (x) => Object.keys(trainOf(x)?.boarders ?? {}).length > 0],
+    ["fight-drag", "a1_gate", (x) => (trainOf(x)?.drag ?? 0) > 0],
+    ["fight-hook", "a1_hangman", (x) => (trainOf(x)?.hook.length ?? 0) > 0],
+    ["fight-town", "a2_town", (x) => (trainOf(x)?.built ?? 0) >= 2],
+  ];
+  for (const [id, caseId, wanted] of rare) {
+    if (has(id)) continue;
+    const at = fightUntil(variant, caseId, wanted);
+    if (at !== null) push(id, lt(own(at)));
+  }
+  // A foe in each place the line has (LN219; the stage scene Codex draws by, LN342): one aboard a car, one ahead on the
+  // line, one alongside, the last two brought in on the aboard fight.
+  const aboard = out.find((f) => f.id === "fight-aboard")?.save as LtState | undefined;
+  if (aboard !== undefined) push("fight-three-places", lt(withFoes(g, aboard.inner, ["yard_bull", "heeler"])));
+  // Ten flatcars (Long Siding, LN290), the policy laying all it can on each turn of a long fight until most are coupled.
+  const long = fightUntil(variant, "a2_gang", (x) => coupled(x) >= 6, 3, (x) => changed(x, (train) => void (train.flatcars = 10)));
+  if (long !== null) push("fight-ten-flatcars", lt(own(long)));
+
+  // Every case of the pack, by act: its first turn, entered in its own act. Its staging (page.ts STAGING_TAG): the
+  // turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a frame at rest shows nobody acting.
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const c of cases) {
+    const at = atEncounter(variant, c);
+    if (at === null) continue;
+    push(`encounter-${c.id}`, lt(at));
+    const blow = legalActions(g, at).find((l) => l.action.t === "play" && l.action.target !== null);
+    if (blow !== undefined) for (const level of ["light", "off", "lively"]) push(`encounter-${c.id}-blow-${level}`, lt(at), [STAGING_TAG, `${MOMENT_TAG}:${blow.key}`, `${MOTION_TAG}:${level}`]);
+  }
+  made.set(variant, out);
+  return out;
+}
+
+/** The Second Berth (content keys.ts `BERTHS`): the frames' Berth, held with no card in it yet. */
+const SECOND_BERTH = "berth_2";
+
+/** The state with the Second Berth bolted on and no card in it: the train's hub then offers it each card of the deck. */
+function withBerth(s: GameState): GameState {
+  const b = structuredClone(s);
+  if (!b.run.relics.includes(SECOND_BERTH as never)) b.run.relics.push(SECOND_BERTH as never);
+  return b;
+}
+
+/** A Berth's card just set, as a frame's tag (`berthed:<flatcar>:<the card's name>`), which `frames.place` opens. */
+const berthTag = (b: BerthSet): string => `berthed:${b.flatcar}:${encodeURIComponent(b.name)}`;
+
+/** A `berthed` tag's value read back, or null. */
+function berthOfTag(v: string | undefined): BerthSet | null {
+  const m = v === undefined ? null : /^(\d+):(.*)$/.exec(v);
+  return m === null ? null : { flatcar: Number(m[1]), name: decodeURIComponent(m[2]!) };
+}
+
+/** The fight a water stop went straight on to, as a frame's tag (`straight:<why>:<the fight>`), which `frames.place` opens. */
+const straightTag = (s: Straight): string => `straight:${s.why}:${encodeURIComponent(s.fight)}`;
+
+/** A `straight` tag's value read back, or null. */
+function straightOfTag(v: string | undefined): Straight | null {
+  const m = v === undefined ? null : /^(wait|one):(.*)$/.exec(v);
+  return m === null ? null : { why: m[1] as Straight["why"], fight: decodeURIComponent(m[2]!) };
+}
+
+/** A tag's value (`rest:7` → "7"), or undefined. */
+const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
+
+export const frames: FrameSource<Shape> = {
+  scripted,
+  vocabulary: [],
+  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
+  // `rest:<n>` opens the water tower's page a stop that healed n opens (its note over the fight, where the stop ran
+  // straight into one); `seam:<n>` goes on from n pictures of the act seam the step played; `aim:<uid>` picks up that
+  // card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set.
+  place: (tags, send) => {
+    const rest = tagValue(tags, "rest");
+    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", rest: { heal: Number(rest), straight: straightOfTag(tagValue(tags, "straight")) } } });
+    for (let k = Number(tagValue(tags, "seam") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "seam" } });
+    const aim = tagValue(tags, "aim");
+    if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });
+    const won = wonOfTag(tagValue(tags, "won"));
+    if (won !== null) send({ kind: "local", msg: { t: "won", won } });
+    const berthed = berthOfTag(tagValue(tags, "berthed"));
+    if (berthed !== null) send({ kind: "local", msg: { t: "berthed", berthed } });
+  },
+};
