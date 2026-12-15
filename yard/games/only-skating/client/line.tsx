@@ -200,11 +200,15 @@ function Claim(props: { readonly says: Says }) {
   return <span hidden {...saysAttrs(props.says)} />;
 }
 
-/** The claims of one end of the turn: each foe's health it takes, and the health and coin their turn then takes off her. */
+/**
+ * The claims of one end of the turn: the health it takes off each foe left standing, and the health and coin their turn
+ * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it; the tooltip says
+ * he falls.
+ */
 export function claimsOf(end: End): readonly Says[] {
   const on = [end.key as string];
   return [
-    ...end.took.filter((t) => t.hp > 0).map((t): Says => ({ what: "hits", of: valueField.hp(FIG.foe(t.uid)), n: t.hp, on })),
+    ...end.took.filter((t) => t.hp > 0 && !t.falls).map((t): Says => ({ what: "hits", of: valueField.hp(FIG.foe(t.uid)), n: t.hp, on })),
     ...(end.after === null || end.after.takes === 0 ? [] : [{ what: "costs", of: valueField.hp(FIG.hero), n: end.after.takes, on } satisfies Says]),
     ...(end.after === null || end.after.coin === 0 ? [] : [{ what: "costs", of: VALUE.gold, n: end.after.coin, on } satisfies Says]),
   ];

@@ -69,6 +69,8 @@ function exampleTurnOne(): GameState {
 /** Three troopers of the Levy on the stairs: the hand dealt, and the same with two Ollies in the line. */
 const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER);
 const troopersWithALine = (): GameState => lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"]);
+/** The same with three Ollies in the line, enough to fell the trooper it lands on and carry on to the next. */
+const troopersFelled = (): GameState => lay(troopers(), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]);
 
 /** A Greedygut on his second turn: she is Grabbed; three Ollies in the line. */
 function grabbed(): GameState {
@@ -188,7 +190,8 @@ describe("the fight's gestures", () => {
 
 describe("a landing mark", () => {
   it("claims what the engine's own step does, on every foe it takes from and on her health", () => {
-    const states = [exampleTurnOne(), troopersWithALine(), grabbed()];
+    const states = [exampleTurnOne(), troopersWithALine(), grabbed(), troopersFelled()];
+    expect(turnOf(troopersFelled())!.ends.some((e) => e.took.some((t) => t.falls))).toBe(true);
     let held = 0;
     for (const s of states) {
       const before = engine.observe(s);
@@ -199,7 +202,9 @@ describe("a landing mark", () => {
           const r = engine.step(s, key as never);
           if (!r.ok) throw new Error(`${key}: ${r.reason}`);
           const v = heldTo(client, c, before, engine.observe(r.state));
-          if (v !== null && typeof v === "object") continue;
+          // Every claim is read (the integrator, 2026-12-14): a foe a landing fells leaves the fight, so a `hits` claim on
+          // it was left unread by page.says-true (466 claims at the gate's sweep, on 30 felled foes).
+          expect(typeof v === "object" && v !== null ? v.unread : null, `${c.what} ${c.n} of ${c.of} on ${key}`).toBeNull();
           expect(v, `${c.what} ${c.n} of ${c.of} on ${key}`).toBeNull();
           held++;
         }
