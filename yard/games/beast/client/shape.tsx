@@ -281,8 +281,9 @@ export const GLYPHS = [
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
   "loud", "quiet", "block", "bars", "scare",
-  // the cage: the cage, the push, the bars short, Hype, the big noise, the Stick of Chalk, the powers down, the ends
-  "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst",
+  // the cage: the cage, the push, the bars short, Hype, the big noise, the Stick of Chalk, the powers down, the ends, and
+  // the calm (Duck, Hold Still: everything in the cage falls back to its nerve; LN153's answer, asked by the look unit)
+  "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
   "nerve", "panic", "safe", "euclid", "keter", "runs", "pick",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's

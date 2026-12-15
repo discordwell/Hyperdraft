@@ -127,9 +127,8 @@ const extentOf = (root: THREE.Object3D): THREE.Box3 => new THREE.Box3().setFromO
 // ---- the tests ----------------------------------------------------------------------------------------------------------
 
 describe("the glyphs", () => {
-  // The cage's calm is drawn beside the shape's closed list (glyphs.tsx `DrawnGlyph`; LN153: the answer to a thing too
-  // scared is shown on the screen).
-  const DRAWN = [...GLYPHS, "calm"] as const;
+  // The cage's calm is in the shape's closed list (LN153: the answer to a thing too scared is shown on the screen).
+  const DRAWN = GLYPHS;
 
   it("draws every glyph the client names, and the calm, each its own picture with a name in words", () => {
     expect(Object.keys(glyphs).sort()).toEqual([...DRAWN].sort());

@@ -622,8 +622,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   drawByBars: { glyph: "draw", bare: true },
   drawByHeads: { glyph: "draw", per: "cage" },
   drawByDrawn: { glyph: "draw" },
-  // Duck's calm has no number, and is the answer the owner asked to see (LN153): its glyph alone, the nerve it falls back to.
-  calm: { glyph: "nerve", bare: true },
+  // Duck's calm has no number, and is the answer the owner asked to see (LN153): its own glyph alone.
+  calm: { glyph: "calm", bare: true },
   spook: { glyph: "spooked", bare: true },
   star: { glyph: "starstruck", bare: true },
   prize: { glyph: "gift", bare: true },

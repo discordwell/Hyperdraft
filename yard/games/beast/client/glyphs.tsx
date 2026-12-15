@@ -47,15 +47,7 @@ const QUESTION = "M8.6 8.6c0-2.6 1.6-4.1 3.6-4.1 2.1 0 3.6 1.4 3.6 3.3 0 2.7-3.4
 const DOOR = "M5 3h14v18H5Z";
 const PERSON = (x: number, s: number): string => `${ellipse(x, 8.2 * s + (1 - s) * 12, 2.3 * s, 2.3 * s)}M${x - 3.6 * s} ${12 + 8 * s}v${-3.2 * s}a${3.6 * s} ${3.6 * s} 0 0 1 ${7.2 * s} 0v${3.2 * s}Z`;
 
-/**
- * The cage's calm (Duck, Hold Still; the `calmed` beat): everything in the cage falls back to its nerve. It is the answer
- * the owner asked to see on the screen for a thing too scared (LN153), so it keeps its own glyph, though shape.tsx's
- * closed list left it out: this file draws it under `calm` until the list names it (asked in the look unit's report,
- * T7 r10).
- */
-export type DrawnGlyph = GlyphName | "calm";
-
-export const glyphs: Readonly<Record<DrawnGlyph, { readonly svg: string; readonly title: string }>> = {
+export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the run bar and the piles ----
   health: { svg: inked("M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z", PALETTE.green), title: "Health" },
   prize: { svg: [17.2, 12.6, 8].map((y) => inked(ellipse(12, y, 8, 3.2), PALETTE.steel)).join(""), title: "Prize money" },

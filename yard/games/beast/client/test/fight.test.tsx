@@ -412,7 +412,7 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("duck"))).toBe("block");
     expect(cardGlyph(o, face("hello"))).toBe("loud");
     expect(cardGlyph(o, face("hundred_days"))).toBe("cell");
-    expect(cardNumbers(o, face("duck")).map((x) => x.glyph)).toEqual(["block", "nerve"]);
+    expect(cardNumbers(o, face("duck")).map((x) => x.glyph)).toEqual(["block", "calm"]);
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
   });
 

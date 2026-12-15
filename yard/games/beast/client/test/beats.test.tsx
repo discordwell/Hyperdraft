@@ -235,7 +235,7 @@ describe("beast's cue table on the cage", () => {
     f.act("Surprise!", thing);
     f.act("Put Up Bars");
     const duck = f.act("Duck");
-    expect(beatsOf(cageCue(duck.laid, "calmed"), "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "nerve", delta: 1 }]);
+    expect(beatsOf(cageCue(duck.laid, "calmed"), "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "calm", delta: 1 }]);
     const { laid } = f.act("press");
     const slam = cageCue(laid, "shut");
     expect(beatsOf(slam, "pose")).toEqual([{ beat: "pose", who: HERO, pose: "attack" }]);

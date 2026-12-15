@@ -72,7 +72,10 @@ export function Cover(props: ViewProps<Shape>) {
         <div style={{ position: "absolute", left: Math.round(centre - boxW / 2), top: Math.round(H * FEET) - him, width: boxW, height: him }}>
           <Art artKey={`char/${HERO_ART}/idle`} w={boxW} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
         </div>
-        <Broadcast still={levelOf(snap.shell.settings.motion) === "off"} />
+        {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
+            open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
+            differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
+        <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
       </div>
       <div data-region="cover" className="col" style={{ position: "absolute", left: edge, bottom: Math.round(H * 0.06), width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
         {/* On one line: the display face's capitals run about 0.6 of their size wide. */}
