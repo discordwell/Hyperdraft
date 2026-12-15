@@ -286,6 +286,30 @@ def test_a_card_the_engine_refuses_carries_the_engines_reason():
     _play(setup, body)
 
 
+def test_a_choice_the_bot_left_open_does_not_hold_the_persons_turn():
+    """A bot's library search (Dark Inventory Position) can stay in
+    state.pending_choice while the engine asks the person to act; the
+    person's hand is priced as at any main decision, as the engine plays it."""
+    from src.engine.types import PendingChoice
+
+    cards: dict = {}
+
+    def setup(session, human, bot):
+        session.game.turn_manager.set_ai_handler(bot, Scripted())
+        cards["cheap"] = _put(session, human, _card("Cheap Desk", CardType.FIN_TRADER, "{1}", 1, 1), ZoneType.HAND)
+
+    async def body(session, human, bot, loop_task):
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        session.game.state.players[human].mana_crystals_available = 1
+        session.game.state.pending_choice = PendingChoice(
+            choice_type="library_search", player=bot, prompt="You may search your library", options=[], source_id="x",
+        )
+        assert _mode_state(session, human)["finance_hand"][cards["cheap"].id] == {"cost": 1, "reason": None}
+        assert await _act(session, human, "FIN_PLAY_CARD", card_id=cards["cheap"].id) == (True, "")
+
+    _play(setup, body)
+
+
 def test_on_the_bots_turn_the_persons_hand_says_why_and_the_bots_hand_is_not_priced():
     cards: dict = {}
     seen: dict = {}
