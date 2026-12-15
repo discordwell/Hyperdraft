@@ -298,7 +298,7 @@ which draws the Unbending Sentry, `knight`), a Greedygut (`brute`), an Attendant
 | Wright, The Walking Cathedral | the Wrights | a verdigris hooded robe, lemon hands, a smoking censer, a shrine of hung wheels on a pole; the Cathedral a chapel with a spire on robed bearers' legs, hung with wheels |
 | Unbending Captain | the Unbending | the pillar under a bell, taller, a ring on the helm's crown, a bigger bell on the hammer |
 | Crater Attendant, Gallery Attendant, Lord Alabaster | the Attendants | silver skulls of plates with a seam, rivets and a bolted jaw, plum coats with lemon buttons, paper gloves; a velvet rope on a lemon post, a polishing cloth; the lord bare-headed and taller, a white cravat, a lens on a chain, sand thrown in a blow |
-| Gristle the Cook | the Greedyguts | the round green body, letterbox jaw and bib, a cook's toque and a ladle |
+| Suet the Cook | the Greedyguts | the round green body, letterbox jaw and bib, a cook's toque and a ladle |
 | Crawler, Gorged Crawler | the Teeming | a heap of pale crawling things; the Gorged one a grub rearing out of it |
 | Owing Skater | the Owing | a skater who cannot stop, her board a hand off the ground on a violet line, cracks of the gods' light through her |
 | Licensed Privateer | the Licensed | a long coat, a wide plain hat, a lemon seal on a ribbon, the licence waved |
