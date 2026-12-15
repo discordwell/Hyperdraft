@@ -23,3 +23,7 @@
 - gfx-1 running (waits on the machine's browser slot behind other games' loops).
 - gfx-1 (build of this tree): typechecks, shell tests, client suite (226 s) pass; frames 1 of 120 fail, fight-hand-7
   at 1440 (the two five-word names, T7-name-five), as the integrator's; facts 26/26 plants. Next: look at the fallen.
+- Shots (scratch shots-after, both stages, 1440 and 1024): bodies out of the cage, at the back row over the moths in
+  3D and 2D; pick-hundred at 1024 shows A Hundred Days whole in its slot. The frozen 2D fallback draws a wide stand-in
+  at half its height's width (bodies ~40 px), pre-existing in the shell: ask T7-standin-wide (harness).
+- Next: gfx:input (input-1.log).
