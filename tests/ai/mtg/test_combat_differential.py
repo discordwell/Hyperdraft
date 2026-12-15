@@ -319,7 +319,7 @@ def _creature(rng: random.Random, served: tuple, taken: set) -> Spec:
             damage = rng.randint(0, toughness - 1) if rng.random() < 0.3 else 0
             return Spec(card=name, damage=damage, tapped=tapped, sick=sick)
     toughness = rng.randint(1, 6)
-    keywords = tuple(sorted(k for k in KEYWORDS if rng.random() < 0.12))
+    keywords = tuple(k for k in sorted(KEYWORDS) if rng.random() < 0.12)  # sorted: a set's order follows the hash seed
     keywords += tuple(k for k in OTHER_KEYWORDS if rng.random() < 0.05)
     return Spec(power=rng.randint(0, 6), toughness=toughness, keywords=keywords, mana_value=rng.randint(0, 6),
                 damage=rng.randint(0, toughness - 1) if rng.random() < 0.3 else 0, tapped=tapped, sick=sick)
@@ -447,6 +447,12 @@ TABLE = {
     "a planeswalker dead after first strike takes nothing more, and its lifelink attacker gains nothing": (
         Position((_s(2, 2, "first_strike"), _s(3, 3, "lifelink")), (), loyalty=2), [(0, "walker"), (1, "walker")], [],
         "dies ['Vivien Reid']; life A 20 D 20"),
+    "a planeswalker a hit takes to 0 dies at once: the next attacker's lifelink hit on it is lost": (
+        Position((_s(3, 3), _s(2, 2, "lifelink")), (), loyalty=3), [(0, "walker"), (1, "walker")], [],
+        "dies ['Vivien Reid']; life A 20 D 20"),
+    "declared first, the lifelink hit lands before the planeswalker dies": (
+        Position((_s(3, 3), _s(2, 2, "lifelink")), (), loyalty=3), [(1, "walker"), (0, "walker")], [],
+        "dies ['Vivien Reid']; life A 22 D 20"),
     "a trampler's excess goes to the planeswalker it attacks": (
         Position((_s(5, 5, "trample"),), (_s(2, 2),), loyalty=4), [(0, "walker")], [(0, 0)],
         "dies ['2/2']; life A 20 D 20; loyalty 1"),

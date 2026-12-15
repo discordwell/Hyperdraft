@@ -31,9 +31,9 @@ in (``CombatManager._deal_combat_damage``). ``resolve`` takes legal declarations
    - a blocker deals its power to its attacker if that attacker is alive.
 
    Damage to a player lowers life. Damage to a planeswalker lowers loyalty, to
-   no less than 0, while it is on the battlefield; to one that died it does
-   nothing. Damage to a creature is marked; from a deathtouch source the mark
-   is raised to the creature's toughness. Lifelink gains the source's
+   no less than 0, and a planeswalker at 0 dies at once; damage to one that
+   died does nothing. Damage to a creature is marked; from a deathtouch source
+   the mark is raised to the creature's toughness. Lifelink gains the source's
    controller the damage dealt to a player, a live planeswalker or a creature.
 2. The state-based check: a player at 0 life or less has lost (for good, even
    if lifelink raises the life later); a creature with toughness 0 or less
@@ -57,6 +57,12 @@ engine (a change to the engine then shows in the differential test):
   damage is dealt (``pipeline/handlers/damage.py``), so the creature dies at the
   next check as a lethal-damage death. CR 704.5h destroys it as a deathtouch
   death; an indestructible creature survives both ways.
+- A planeswalker dies the moment a hit takes it to 0 loyalty (``planeswalker.py``'s
+  zero-loyalty interceptor, on ``COUNTER_REMOVED``), not at the check after the
+  step, so a later attacker's damage to it in that step, and that damage's
+  lifelink, are lost. CR 704.5i makes it a state-based action, after all
+  combat damage is dealt at once. The order of attackers then matters, and
+  the model keeps declaration order.
 - A creature with shadow may block a creature without it (``_block_refusal``
   checks only the attacker's shadow); CR 702.28b forbids it. The model allows it.
 - ``CombatManager.check_blocks`` takes a creature declared as the blocker of
@@ -422,12 +428,18 @@ def _trample(attacker: Unit, blockers: list, units: list, damage: list) -> list:
     return out
 
 
-def _compose(snapshot: Snapshot, fights: list, also_dead: tuple = (), boost: int = 0) -> Outcome:
-    """The whole combat from its fights, each ``(fight, ids by position, target)``: the steps'
-    changes added up, with the checks before, between and after them.
+def _compose(snapshot: Snapshot, fights: list, also_dead: tuple = (), boost: int = 0,
+             optimistic: bool = False) -> Outcome:
+    """The whole combat from its fights, each ``(fight, ids by position, target)``, in declaration
+    order: the steps' changes added up, with the checks before, between and after them.
 
-    The block solver's bound passes ``also_dead`` (attackers not yet assigned, counted dead) and
-    ``boost`` (life the defender could still gain, given before the first step)."""
+    A planeswalker dies the moment a hit takes it to 0 loyalty, as the engine's planeswalker
+    interceptor destroys it, so a later attacker's damage to it in the same step does nothing.
+
+    The block solver's bound passes ``optimistic`` with ``also_dead`` (attackers not yet assigned,
+    counted dead) and ``boost`` (life the defender could still gain, given before the first step);
+    the attacker then gains no lifelink from damage to a planeswalker, which an attacker not yet
+    assigned could have made land on a dead one."""
     life = dict(snapshot.life)
     lost = {p for p, total in life.items() if total <= 0}
     if boost:
@@ -453,7 +465,10 @@ def _compose(snapshot: Snapshot, fights: list, also_dead: tuple = (), boost: int
                 life[seat] += d2 if step else d1
             if walkers and target in alive and fight.walker[step]:
                 loyalty[target] = max(0, loyalty[target] - fight.walker[step])
-                life[snapshot.by_id[ids[0]].seat] += fight.walker_link[step]
+                if not optimistic:
+                    life[snapshot.by_id[ids[0]].seat] += fight.walker_link[step]
+                if not loyalty[target]:
+                    alive.discard(target)
         if step or first:
             for p, total in life.items():
                 if total <= 0:
@@ -622,7 +637,8 @@ class _BlockSolver:
         canon = [[g for g in self._candidates(a, t, allowed) if chumps or not g.chump] for a, t in dfs_order]
         # Attackers that are not blocked here (the cut) fight unblocked in every assignment.
         in_search = {a for a, _ in relevant}
-        unblocked = [self._open(a, t) for a, t in attacks if a in by_id and a not in in_search]
+        unblocked_by = {a: self._open(a, t) for a, t in attacks if a in by_id and a not in in_search}
+        declared = [a for a, _ in attacks]
 
         # A large search looks at each attacker's best groups first (by that fight alone) and
         # drops a branch whose best possible end scores below the best found.
@@ -637,17 +653,18 @@ class _BlockSolver:
         counts = {"leaves": 0, "stopped": False}
 
         def assigned(upto: int) -> tuple:
+            """The fights so far, in declaration order (the order the engine deals damage in)."""
             taken = dict.fromkeys(instances, 0)
-            fights, pairs, used = list(unblocked), {}, 0
+            by_attacker, pairs, used = dict(unblocked_by), {}, 0
             for (a, t), (_j, g) in zip(dfs_order[:upto], chosen[:upto]):
                 ids = []
                 for k in g.types:
                     ids.append(instances[k][taken[k]])
                     taken[k] += 1
-                fights.append((g.fight, (a, *ids), t))
+                by_attacker[a] = (g.fight, (a, *ids), t)
                 pairs[a] = ids
                 used += len(ids)
-            return fights, pairs, used
+            return [by_attacker[a] for a in declared if a in by_attacker], pairs, used
 
         def leaf() -> None:
             counts["leaves"] += 1
@@ -666,7 +683,8 @@ class _BlockSolver:
             and would lose the tie (it already uses more blockers, or as many with a later key)."""
             fights, _pairs, used = assigned(i)
             boost = sum(remaining[k] * link[k] for k in remaining)
-            bound = score(_compose(snapshot, fights, tuple(a for a, _ in dfs_order[i:]), boost), snapshot.defender)
+            bound = score(_compose(snapshot, fights, tuple(a for a, _ in dfs_order[i:]), boost, optimistic=True),
+                          snapshot.defender)
             if not _close(bound, best[0]):
                 return bound < best[0]
             if value_only:
