@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: the text game, `pnpm yard play --game beast --text`; the screen comes with the slice (T7).
 
@@ -20,7 +20,7 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 | T3 | done, passed | 5 | revise |  |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | ready | 10 | following |  |  |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T7 | running | 10 | following | 14.2 h (over 3 h) |  |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
