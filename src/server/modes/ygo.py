@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.engine.yugioh_types import YGOPhase
 from src.server.models import GameLogEntry
 
 from .base import ModeAdapter, log_entry, zone_entry
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 # Each Yu-Gi-Oh! log line's icon, by its event type (the engine's callback
 # writes summon, set, activate, position, attack, damage and turn_start).
 _ICONS = {
-    "turn_start": "turn", "turn_end": "turn", "summon": "play", "set": "set",
+    "turn_start": "turn", "turn_end": "turn", "phase": "turn", "summon": "play", "set": "set",
     "activate": "cast", "attack": "attack", "damage": "damage",
 }
 
@@ -174,6 +175,14 @@ class YugiohModeAdapter(ModeAdapter):
         pid = request.player_id
         card_obj = objects.get(request.card_id) if request.card_id else None
 
+        if action == "YGO_END_PHASE":
+            # End Phase moves one phase on from the one the person is in.
+            yts = session.game.turn_manager.ygo_turn_state
+            if yts.phase == YGOPhase.MAIN1:
+                to = "Main Phase 2" if yts.game_turn_count == 1 else "the Battle Phase"
+                return [_line(session, f"{player_name} moved to {to}.", "phase", pid)]
+            if yts.phase != YGOPhase.MAIN2:
+                return [_line(session, f"{player_name} moved to Main Phase 2.", "phase", pid)]
         if action in ("YGO_END_TURN", "YGO_END_PHASE"):
             return [_line(session, f"{player_name} ended their turn.", "turn_end", pid)]
         if action == "YGO_SET_MONSTER":

@@ -10,8 +10,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
-from src.cards.yugioh.ygo_starter import LUSTER_DRAGON
+from src.cards.yugioh.ygo_starter import LUSTER_DRAGON, MIRROR_FORCE
 from src.engine.types import ZoneType
+from src.engine.yugioh_types import YGOPhase
 from src.server.models import PlayerActionRequest
 from src.server.session import session_manager
 from tests.server.test_mode_loop import new_match, wait_for_human_turn
@@ -106,3 +107,53 @@ def test_an_accepted_normal_summon_answers_ok_and_writes_its_line():
     assert answer[0] is True, answer
     assert zone == ZoneType.MONSTER_ZONE
     assert lines == ["Human Normal Summoned Luster Dragon!"]
+
+
+# --- Step 2: each phase takes its own moves; the End Phase line says what happened ----------------
+
+
+def test_an_attack_in_main_phase_1_is_refused():
+    async def run():
+        async with _persons_turn() as (session, human, bot, _loop):
+            monster = _place(session.game, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+            answer, lines = await _send(session, human, action_type="YGO_DIRECT_ATTACK",
+                                        source_id=monster.id)
+            return answer, lines, session.game.state.players[bot].lp
+
+    answer, lines, bot_lp = _run(run())
+    assert answer == (False, "Attacks happen in the Battle Phase.")
+    assert bot_lp == 8000
+    assert lines == []
+
+
+def test_end_phase_moves_to_the_battle_phase_and_then_to_main_phase_2():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            phases = []
+            first = await _send(session, human, action_type="YGO_END_PHASE")
+            phases.append(session.game.turn_manager.ygo_turn_state.phase)
+            second = await _send(session, human, action_type="YGO_END_PHASE")
+            phases.append(session.game.turn_manager.ygo_turn_state.phase)
+            return first, second, phases
+
+    first, second, phases = _run(run())
+    assert first == ((True, ""), ["Human moved to the Battle Phase."])
+    assert phases[0] == YGOPhase.BATTLE_STEP
+    assert second == ((True, ""), ["Human moved to Main Phase 2."])
+    assert phases[1] == YGOPhase.MAIN2
+
+
+def test_a_set_in_the_battle_phase_is_refused():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            card = _place(session.game, human, MIRROR_FORCE, ZoneType.HAND)
+            moved = await _send(session, human, action_type="YGO_END_PHASE")
+            assert moved[0][0] is True, moved
+            answer, lines = await _send(session, human, action_type="YGO_SET_SPELL_TRAP",
+                                        card_id=card.id)
+            return answer, lines, card.zone
+
+    answer, lines, zone = _run(run())
+    assert answer == (False, "You can only attack in the Battle Phase.")
+    assert zone == ZoneType.HAND
+    assert lines == []

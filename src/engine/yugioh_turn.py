@@ -448,6 +448,10 @@ class YugiohTurnManager(TurnManager):
             raw = self._do_set_spell_trap(player_id, action)
         elif action_type == 'activate_monster_effect':
             raw = self._do_activate_monster_effect(player_id, action)
+        elif action_type == 'declare_attack':
+            raw = self._refuse("No attacks on the first turn."
+                               if self.ygo_turn_state.game_turn_count == 1
+                               else "Attacks happen in the Battle Phase.")
         else:
             raw = self._refuse("That move is not part of this game.")
 
