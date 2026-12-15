@@ -74,3 +74,14 @@ writes only at the end. Started again with the salt's engine part changed, every
   census.ts: both red): the players' stamp left out packages/sim/policy, whose tables the players read; the chunk key
   read the sim's index and so every sim file. The old key also missed packages/protocol/src, which the players load
   through sim runlog.ts (protocol's narrate.ts and text.ts changed at both merges); the new closure reads it.
+
+## Theory before step 5 (written before running it)
+
+Delve's census on the box, a scratch copy of its lab (its cache's 1,799 rows are under the old key, so all cold), 2
+workers, a budget of 2 thread-hours. A chunk of 10 runs cost 34 s at the median and 68 s on the mean on the Mac; the
+box plays about 0.8 of the Mac's speed a worker and is loaded, so about 100 s a chunk: some 70 chunks, an hour of wall
+time. The first pass goes the strongest player's base and dead card, the expert's, then the strongest player's 96
+cards: it ends inside those cards, about 66 of them read at 10 runs, none widened, no expert card read, no grown deck
+(made once every card has its first pass), so no card is a dud. Of the cards read, by the 83 read whole on 2026-12-14
+and the spread's floor: about a third settled above, a few below the line by their pay (open for want of their grown
+deck), the rest open. Then a second start on the same budget plays nothing and writes the same result.
