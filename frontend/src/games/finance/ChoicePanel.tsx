@@ -10,7 +10,7 @@
 
 import { useState } from 'react';
 import type { CardData, PendingChoice } from '../../types';
-import { HandFace, PermanentTile, TraderTile } from '../finance';
+import { HandFace, PermanentTile, TraderTile, pressable } from './faces';
 
 /** One option of a choice, as a card the client holds. */
 export interface ChoiceCard {
@@ -87,17 +87,29 @@ export function FinanceChoicePanel({ choice, options, viewerId, onSubmit, isLoad
                 />
               );
             }
+            if (!inHand) {
+              return (
+                <PermanentTile
+                  key={card.id}
+                  card={card}
+                  isMe={card.controller === viewerId}
+                  selected={selected}
+                  selectable
+                  onClick={() => toggle(card.id)}
+                />
+              );
+            }
             return (
-              <button
+              <div
                 key={card.id}
-                type="button"
+                data-card={card.id}
+                {...pressable(true, () => toggle(card.id))}
                 aria-pressed={selected}
-                onClick={() => toggle(card.id)}
-                className={`border-2 text-left transition hover:brightness-125 ${selected ? 'border-yellow-300' : 'border-transparent'}`}
-                style={inHand ? { minWidth: 120, maxWidth: 160, background: '#050d1a' } : undefined}
+                title={card.text || undefined}
+                className={`relative h-[76px] w-[104px] overflow-hidden border-2 bg-[#050d1a] text-left transition hover:brightness-125 ${selected ? 'border-yellow-300' : 'border-transparent'}`}
               >
-                {inHand ? <HandFace card={card} /> : <PermanentTile card={card} isMe={card.controller === viewerId} />}
-              </button>
+                <HandFace card={card} />
+              </div>
             );
           })}
         </div>

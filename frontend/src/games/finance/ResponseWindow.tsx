@@ -1,54 +1,32 @@
 /**
- * ResponseWindow — overlay shown when the engine is awaiting a
- * response from this player. Displays:
- *   - Top-of-stack card name and controller
- *   - Countdown timer bar (auto-passes when expired)
- *   - List of playable Orders from hand (with target = top card)
- *   - PASS button
+ * The response window: the engine waits for this player's answer to the
+ * Order or Strategy on top of the stack. It shows that card, each Order in
+ * hand (playable exactly when the server's `finance_hand` gives it no reason;
+ * a refused one shows the reason on hover), Pass, and a countdown that passes
+ * for you when the settings give one.
  *
- * Visible iff `gameState.finance_pending_response.prompted_player_id`
- * matches the current player's id.
+ * Visible iff `gameState.finance_pending_response.prompted_player_id` is this
+ * player.
  */
 
 import { useEffect, useRef, useState } from "react";
 import type { CardData, GameState } from "../../types/game";
+import { DisabledReason } from "../../components/draft";
 import { useResponseTimer } from "./SettingsPopover";
+import { CostChip, type FinanceHandEntry } from "./faces";
 
 interface Props {
   gameState: GameState | null;
   playerId: string | null;
   myHand: CardData[];
-  myLiquidity: number;
+  /** `finance_hand`: each hand card's price and why it cannot be cast now. */
+  hand?: Record<string, FinanceHandEntry>;
   onPlayResponse: (cardId: string, targetStackCardId: string) => void;
   onPassResponse: () => void;
 }
 
-function _parseCost(card: CardData): number {
-  const raw = card.mana_cost;
-  if (!raw) return 0;
-  const matches = raw.match(/\{(\d+)\}/g) || [];
-  let total = 0;
-  for (const m of matches) {
-    const n = Number(m.replace(/[{}]/g, ""));
-    if (Number.isFinite(n)) total += n;
-  }
-  return total;
-}
-
-function _isOrder(card: CardData): boolean {
-  return (card.types || []).some((t) => t === "FIN_ORDER");
-}
-
-export function FinanceResponseWindow({
-  gameState,
-  playerId,
-  myHand,
-  myLiquidity,
-  onPlayResponse,
-  onPassResponse,
-}: Props) {
+export function FinanceResponseWindow({ gameState, playerId, myHand, hand, onPlayResponse, onPassResponse }: Props) {
   const pending = gameState?.finance_pending_response;
-  const stack = gameState?.finance_stack || [];
   const isMyResponse = !!pending && pending.prompted_player_id === playerId;
   const timerSec = useResponseTimer();
 
@@ -86,157 +64,57 @@ export function FinanceResponseWindow({
 
   if (!isMyResponse || !pending) return null;
 
-  const playableOrders = myHand.filter((card) => {
-    if (!_isOrder(card)) return false;
-    if (_parseCost(card) > myLiquidity) return false;
-    return true;
-  });
-
-  const timerPct = timerSec > 0 ? Math.max(0, (secondsLeft / timerSec) * 100) : 0;
+  const orders = myHand.filter((card) => (card.types || []).includes("FIN_ORDER"));
+  const send = (act: () => void) => {
+    if (submitted.current) return;
+    submitted.current = true;
+    act();
+  };
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center"
-      style={{ background: "rgba(3, 8, 15, 0.85)" }}
-    >
+    <div className="fixed inset-x-0 top-24 z-40 flex justify-center px-4">
       <div
-        className="border p-6"
-        style={{
-          background: "#03080f",
-          borderColor: "#FFD700",
-          minWidth: "420px",
-          maxWidth: "560px",
-          boxShadow: "0 0 32px rgba(255, 215, 0, 0.35)",
-        }}
+        role="dialog"
+        aria-label="Respond"
+        data-testid="finance-response"
+        className="w-full max-w-md border border-amber-400 bg-[#03080f] p-3 font-mono shadow-[0_0_24px_rgba(255,215,0,0.3)]"
       >
-        {/* Header */}
-        <div
-          className="font-mono uppercase text-xs mb-3 pb-2 border-b"
-          style={{ color: "#FFD700", borderColor: "#1a2a1a" }}
-        >
-          ▲ Response Window — Top of Stack
-        </div>
-
-        {/* Stack snapshot */}
-        <div className="mb-4">
-          <div className="font-mono text-[10px] mb-1" style={{ color: "#888" }}>
-            Stack ({stack.length} item{stack.length !== 1 ? "s" : ""}, top first)
-          </div>
-          <div className="space-y-1">
-            {[...stack].reverse().map((item, idx) => {
-              const isTop = idx === 0;
-              return (
-                <div
-                  key={item.card_id}
-                  className="font-mono text-xs px-2 py-1 border flex items-center justify-between"
-                  style={{
-                    borderColor: isTop ? "#FFD700" : "#1a2a1a",
-                    color: isTop ? "#FFD700" : "#888",
-                    background: isTop ? "rgba(255, 215, 0, 0.05)" : "transparent",
-                  }}
-                >
-                  <span>
-                    {item.is_response ? "↳ " : ""}
-                    {item.name || item.card_id}
-                    {item.countered ? " (COUNTERED)" : ""}
-                  </span>
-                  <span className="text-[10px]" style={{ color: "#555" }}>
-                    {item.controller === playerId ? "YOU" : "OPP"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Timer bar */}
-        {timerSec > 0 && (
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-1">
-              <span
-                className="font-mono uppercase text-[10px]"
-                style={{ color: "#888" }}
-              >
-                Auto-pass in
-              </span>
-              <span
-                className="font-mono text-xs"
-                style={{ color: "#FFD700" }}
-              >
-                {secondsLeft}s
-              </span>
-            </div>
-            <div
-              className="h-1 w-full"
-              style={{ background: "#1a2a1a" }}
-            >
-              <div
-                className="h-1 transition-all"
-                style={{
-                  width: `${timerPct}%`,
-                  background: "#FFD700",
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Order picker */}
-        <div className="mb-4">
-          <div
-            className="font-mono uppercase text-[10px] mb-2"
-            style={{ color: "#888" }}
-          >
-            Playable Orders ({playableOrders.length})
-          </div>
-          {playableOrders.length === 0 ? (
-            <div
-              className="font-mono text-xs italic"
-              style={{ color: "#555" }}
-            >
-              No Orders affordable in your hand.
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {playableOrders.map((card) => (
-                <button
-                  key={card.id}
-                  onClick={() => {
-                    if (submitted.current) return;
-                    submitted.current = true;
-                    onPlayResponse(card.id, pending.top_card_id);
-                  }}
-                  className="font-mono text-xs px-3 py-2 border w-full text-left transition-colors"
-                  style={{
-                    borderColor: "#00FF88",
-                    color: "#00FF88",
-                    background: "rgba(0, 255, 136, 0.05)",
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span>{card.name}</span>
-                    <span style={{ color: "#888" }}>
-                      {card.mana_cost || "{0}"}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
+        <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+          <span className="font-bold text-amber-200">{pending.top_card_name || "An Order"}</span>
+          {timerSec > 0 && (
+            <span className="tabular-nums text-xs text-amber-300" title="Passes for you when it runs out">
+              ⏱ {secondsLeft}
+            </span>
           )}
         </div>
-
-        {/* Pass button */}
-        <button
-          onClick={() => {
-            if (submitted.current) return;
-            submitted.current = true;
-            onPassResponse();
-          }}
-          className="font-mono uppercase text-xs px-4 py-2 border w-full transition-colors hover:bg-gray-800"
-          style={{ borderColor: "#888", color: "#888" }}
-        >
-          Pass — Let It Resolve
-        </button>
+        <div className="flex flex-wrap gap-1.5">
+          {orders.map((card) => {
+            const entry = hand?.[card.id];
+            const reason = entry ? entry.reason : "Cannot respond right now";
+            return (
+              <DisabledReason key={card.id} reason={reason}>
+                <button
+                  type="button"
+                  disabled={reason !== null}
+                  onClick={() => send(() => onPlayResponse(card.id, pending.top_card_id))}
+                  title={card.text || undefined}
+                  className="flex items-center gap-2 border border-emerald-500 px-2 py-1 text-xs text-emerald-200 hover:bg-emerald-900 disabled:border-slate-700 disabled:text-slate-500"
+                >
+                  {card.name}
+                  <CostChip cost={entry?.cost ?? 0} affordable={reason === null} />
+                </button>
+              </DisabledReason>
+            );
+          })}
+          <button
+            type="button"
+            data-primary-action=""
+            onClick={() => send(onPassResponse)}
+            className="ml-auto border border-slate-500 px-3 py-1 text-xs font-bold text-slate-200 hover:bg-slate-800"
+          >
+            Pass
+          </button>
+        </div>
       </div>
     </div>
   );
