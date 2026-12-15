@@ -218,6 +218,10 @@ Run on the box from this branch with the lane's games/delve and sim turn-search.
   census and growth checks' tests passed among the harness tests' 96 files.
 - The trace gate again on the quieter box (load about 2): stopped at its two timeouts once more (TestTimeoutError at
   2,400 s and 600 s), not at a difference. It cannot end on the box in its time at one worker; nothing it loads changed.
+- After merging the trunk again (it brought unit IA, which bound LN385 to harness/checks/registry.ts and marked the
+  census and growth checks as holding no stage), at d17b32f2a: typecheck 45 projects clean; ledger check ok; test/ib-*,
+  standing and census tests 26 of 26; the harness's dud-census, growth-pays, growth-table, route-unread, no-cruise,
+  hz-measured, registry and ledger tests 74 of 74.
 
 ## Report
 
