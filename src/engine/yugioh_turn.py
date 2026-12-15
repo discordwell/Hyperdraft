@@ -78,9 +78,10 @@ class YugiohTurnState:
     # Per-turn tracking
     normal_summon_used: bool = False
     battle_phase_entered: bool = False
-    # monster_id -> True for every monster whose battle position its controller can no longer
-    # change this turn: it changed position once, was Summoned or Set this turn (any summon,
-    # a card effect's too), or declared an attack. Cleared as each turn starts.
+    # monster_id -> why its controller can no longer change its battle position this turn:
+    # "arrived" (Summoned or Set this turn, by any summon, a card effect's too), "changed" (it
+    # changed position once) or True (it declared an attack; ``attacks_declared`` says so too).
+    # Every reader tests the value's truth. Cleared as each turn starts.
     position_changes: dict = field(default_factory=dict)
     attacks_declared: dict = field(default_factory=dict)  # monster_id -> int
 
@@ -298,7 +299,7 @@ class YugiohTurnManager(TurnManager):
         for event in events:
             card_id = event.payload.get('card_id')
             if event.type in _ARRIVALS and event.status != EventStatus.PREVENTED and card_id:
-                self.ygo_turn_state.position_changes[card_id] = True
+                self.ygo_turn_state.position_changes[card_id] = "arrived"
 
     def _enter_phase(self, player_id: str, phase: YGOPhase) -> list[Event]:
         """Begin ``phase``: set it first, so a trigger reads the phase it hears, then emit
@@ -703,12 +704,17 @@ class YugiohTurnManager(TurnManager):
         old_position = obj.state.ygo_position
         if old_position not in ('face_up_atk', 'face_up_def'):
             return self._refuse("Flip Summon a face-down monster instead.")
-        if self.ygo_turn_state.position_changes.get(card_id):
-            return self._refuse("That monster already changed position this turn.")
+        if self.ygo_turn_state.attacks_declared.get(card_id):
+            return self._refuse(f"{obj.name} attacked this turn.")
+        locked = self.ygo_turn_state.position_changes.get(card_id)
+        if locked == "arrived":
+            return self._refuse(f"{obj.name} was summoned this turn.")
+        if locked:
+            return self._refuse(f"{obj.name} already changed position this turn.")
 
         obj.state.ygo_position = 'face_up_def' if old_position == 'face_up_atk' else 'face_up_atk'
 
-        self.ygo_turn_state.position_changes[card_id] = True
+        self.ygo_turn_state.position_changes[card_id] = "changed"
 
         events.append(Event(
             type=EventType.YGO_POSITION_CHANGE,

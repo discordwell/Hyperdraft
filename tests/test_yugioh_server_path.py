@@ -499,3 +499,52 @@ def test_bottomless_trap_hole_at_a_face_down_monster_is_refused():
                                                        "targets": targets})
         assert events == [], targets
     assert g.state.objects[trap].state.face_down
+
+
+# --- Step 6: the position refusal names its cause -----------------------------------------------
+
+
+def test_a_monster_summoned_this_turn_keeps_its_position():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            dragon = _place(session.game, human, LUSTER_DRAGON, ZoneType.HAND)
+            summoned = await _send(session, human, action_type="YGO_NORMAL_SUMMON", card_id=dragon.id)
+            assert summoned[0][0] is True, summoned
+            return await _send(session, human, action_type="YGO_CHANGE_POSITION", card_id=dragon.id)
+
+    answer, lines = _run(run())
+    assert answer == (False, "Luster Dragon was summoned this turn.")
+    assert lines == []
+
+
+def test_a_monster_that_attacked_this_turn_keeps_its_position():
+    async def run():
+        async with _persons_turn() as (session, human, bot, _loop):
+            g = session.game
+            for oid in [o for o in g.state.zones[f"monster_zone_{bot}"].objects if o]:
+                g.turn_manager._send_to_graveyard(oid, g.state.objects[oid].owner)
+            dragon = _place(g, human, BLUE_EYES_WHITE_DRAGON, ZoneType.MONSTER_ZONE)
+            for request in ({"action_type": "YGO_END_PHASE"},
+                            {"action_type": "YGO_DIRECT_ATTACK", "source_id": dragon.id},
+                            {"action_type": "YGO_END_PHASE"}):
+                done = await _send(session, human, **request)
+                assert done[0][0] is True, (request, done)
+            return await _send(session, human, action_type="YGO_CHANGE_POSITION", card_id=dragon.id)
+
+    answer, lines = _run(run())
+    assert answer == (False, "Blue-Eyes White Dragon attacked this turn.")
+    assert lines == []
+
+
+def test_a_monster_changes_position_once_a_turn():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            dragon = _place(session.game, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+            first = await _send(session, human, action_type="YGO_CHANGE_POSITION", card_id=dragon.id)
+            second = await _send(session, human, action_type="YGO_CHANGE_POSITION", card_id=dragon.id)
+            return first, second, dragon.state.ygo_position
+
+    first, second, position = _run(run())
+    assert first[0][0] is True and first[1] == ["Human changed Luster Dragon's position."]
+    assert second == ((False, "Luster Dragon already changed position this turn."), [])
+    assert position == "face_up_def"
