@@ -39,7 +39,7 @@ from src.cards.hearthstone.hunter import ANIMAL_COMPANION, HOUNDMASTER
 from src.cards.hearthstone.paladin import DIVINE_FAVOR, BLESSING_OF_KINGS
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -11,7 +11,9 @@
 #                hearthstone, pokemon, yugioh, cats, clankers, depths,
 #                finance, minecraft, scp; or deckbuilder, shared), which
 #                runs exactly that domain's test files; or full (the
-#                default), which runs `pytest -q`.
+#                default), which runs every file. Either way a test marked
+#                slow (over five minutes, pytest.ini) is deselected; the
+#                whole suite (`pytest -q`) runs it.
 #   --base <ref> where the change list starts: every path that differs from
 #                `git merge-base HEAD <ref>`, committed or not, plus untracked
 #                files. Default origin/main. A branch far ahead of origin/main
@@ -115,7 +117,7 @@ if [[ "$DOMAIN" != "full" && -n "$SHARED_CHANGE" ]]; then
     DOMAIN="full"
 fi
 
-PYTEST_ARGS=(-q)
+PYTEST_ARGS=(-q -m "not slow")
 NFILES=0
 if [[ "$DOMAIN" != "full" ]]; then
     FILES=$("$PY" -c 'import sys; from tests.conftest import domain_files; print("\n".join(domain_files(sys.argv[1])))' "$DOMAIN")

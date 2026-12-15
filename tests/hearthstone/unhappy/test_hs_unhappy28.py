@@ -34,7 +34,7 @@ from src.cards.hearthstone.mage import ETHEREAL_ARCANIST, FROSTBOLT, MIRROR_ENTI
 from src.cards.hearthstone.paladin import CONSECRATION
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

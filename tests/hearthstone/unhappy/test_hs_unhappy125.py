@@ -37,7 +37,7 @@ from src.cards.hearthstone.shaman import LIGHTNING_STORM
 from src.cards.hearthstone.druid import SWIPE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 def new_hs_game(p1_class="Mage", p2_class="Warrior"):

@@ -61,7 +61,7 @@ from src.cards.hearthstone.druid import MOONFIRE
 from src.cards.hearthstone.warrior import ARMORSMITH
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

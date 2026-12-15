@@ -56,7 +56,7 @@ def _power_target(game, player_id):
     targets, _ = _named(game.state, power)
     return targets[0] if targets else None
 
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 def new_hs_game(p1_class="Warrior", p2_class="Mage"):
     game = Game(mode='hearthstone')

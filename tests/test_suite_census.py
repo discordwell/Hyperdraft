@@ -205,6 +205,9 @@ STUBS = {
     "tests/test_deckbuilder_stub.py": "deckbuilder",
     "tests/server/test_server_stub.py": "shared",
 }
+# ci_quick.sh's pytest arguments before the files: quiet, and no test marked slow.
+QUICK = ("-q", "-m", "not slow")
+QUICK_ARGS = " ".join(QUICK)
 SOURCES = ("src/engine/game.py", "src/engine/types.py", "src/engine/cats.py", "frontend/src/main.ts")
 GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
@@ -263,7 +266,7 @@ def test_ci_quick_plan_lists_exactly_each_domains_files(ci_repo):
         files = sorted(rel for rel, owner in STUBS.items() if owner == domain)
         assert files == domain_files(domain, ci_repo / "tests")
 
-        assert plan(ci_repo, domain) == {"domain": domain, "pytest": " ".join(["-q", *files]), "frontend": "skip"}
+        assert plan(ci_repo, domain) == {"domain": domain, "pytest": " ".join([*QUICK, *files]), "frontend": "skip"}
 
 
 def test_a_committed_change_to_shared_code_escalates_to_full(ci_repo):
@@ -290,12 +293,27 @@ def test_ci_quick_runs_the_interpreter_it_is_given_not_python3_from_path(ci_repo
     path = f"{wrong}{os.pathsep}{os.environ['PATH']}"
 
     assert plan(ci_repo, "cats", path=path) == {
-        "domain": "cats", "pytest": "-q tests/test_cats_stub.py", "frontend": "skip"}
+        "domain": "cats", "pytest": f"{QUICK_ARGS} tests/test_cats_stub.py", "frontend": "skip"}
     run = ci_quick(ci_repo, "cats", path=path)
 
     assert run.returncode == 0, run.stdout + run.stderr
     assert "1 passed" in run.stdout
     assert "wrong interpreter" not in run.stdout + run.stderr
+
+
+def test_ci_quick_deselects_a_slow_test_and_the_whole_suite_runs_it(ci_repo):
+    put(ci_repo / "tests/test_cats_slow_stub.py",
+        "import pytest\n\n\n@pytest.mark.slow\ndef test_minutes():\n    pass\n")
+    commit(ci_repo, "a slow Cats test")
+
+    quick = ci_quick(ci_repo, "--base", "HEAD", "cats")
+    whole = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_cats_stub.py",
+                            "tests/test_cats_slow_stub.py"], cwd=ci_repo, capture_output=True, text=True, timeout=300)
+
+    assert quick.returncode == 0, quick.stdout + quick.stderr
+    assert "1 passed, 1 deselected" in quick.stdout
+    assert whole.returncode == 0, whole.stdout + whole.stderr
+    assert "2 passed" in whole.stdout
 
 
 def test_escalation_counts_every_change_since_the_merge_base(ci_repo):
@@ -315,7 +333,7 @@ def test_escalation_counts_every_change_since_the_merge_base(ci_repo):
     commit(ci_repo, "a shared change")
     assert plan(ci_repo, "cats")["domain"] == "full"
     assert plan(ci_repo, "--base", "HEAD", "cats") == {
-        "domain": "cats", "pytest": "-q tests/test_cats_stub.py", "frontend": "skip"}
+        "domain": "cats", "pytest": f"{QUICK_ARGS} tests/test_cats_stub.py", "frontend": "skip"}
 
 
 def test_a_frontend_change_plans_vitest_and_the_build(ci_repo):
@@ -323,13 +341,13 @@ def test_a_frontend_change_plans_vitest_and_the_build(ci_repo):
     commit(ci_repo, "a client change")
 
     assert plan(ci_repo, "cats") == {
-        "domain": "cats", "pytest": "-q tests/test_cats_stub.py", "frontend": "vitest and build"}
+        "domain": "cats", "pytest": f"{QUICK_ARGS} tests/test_cats_stub.py", "frontend": "vitest and build"}
 
 
 def test_an_unknown_domain_runs_everything_and_names_the_tables_domains(ci_repo):
     run = ci_quick(ci_repo, "--plan", "chess")
 
-    assert "domain: full\npytest: -q\n" in run.stdout
+    assert f"domain: full\npytest: {QUICK_ARGS}\n" in run.stdout
     assert f"(Known: full {' '.join(DOMAINS)}.)" in run.stderr
 
 

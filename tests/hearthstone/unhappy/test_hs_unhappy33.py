@@ -35,7 +35,7 @@ from src.cards.hearthstone.hunter import TIMBER_WOLF, STARVING_BUZZARD
 from src.cards.hearthstone.priest import NORTHSHIRE_CLERIC, AUCHENAI_SOULPRIEST
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -29,7 +29,7 @@ from src.cards.hearthstone.basic import (
 from src.cards.hearthstone.druid import FORCE_OF_NATURE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -978,7 +978,6 @@ def fuzz(games: int) -> tuple[Counter, list[int], list[int], int]:
 NEVER_FIRES: dict[str, str] = {}
 
 
-@pytest.mark.slow
 def test_fuzz_400_random_games_hold_the_invariants_and_every_effect_fires():
     fired, turns, actions, draws = fuzz(200)
     assert len(turns) == 400
@@ -1025,7 +1024,6 @@ def ethos_fuzz(games: int) -> SimpleNamespace:
     return out
 
 
-@pytest.mark.slow
 def test_ethos_fuzz_600_random_games_hold_the_invariants_every_effect_fires_and_the_draw_cards_draw():
     found = ethos_fuzz(200)
     assert [len(v) for v in found.turns.values()] == [200, 200, 200]

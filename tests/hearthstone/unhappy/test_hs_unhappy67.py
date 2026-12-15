@@ -41,7 +41,7 @@ from src.cards.hearthstone.mage import BLIZZARD, ARCANE_EXPLOSION
 from src.cards.hearthstone.druid import SWIPE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -48,7 +48,7 @@ from src.cards.hearthstone.classic import ABOMINATION, ALEXSTRASZA
 from src.cards.hearthstone.hunter import EXPLOSIVE_TRAP
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
