@@ -171,3 +171,28 @@ describe("a measure usable at any point, on a budget", () => {
     expect(settledAt(settleEst(Array.from({ length: 200 }, () => 0), 2.6), LINE)).toBe("below");
   });
 });
+
+describe("the job's estimate for a measure on a budget (harness unit IB, item 4)", () => {
+  it("is the budget, less what earlier starts spent, or less again where the cache holds most of the full sample", async () => {
+    const { estimate } = await import("../bin/budgeted.ts");
+    const { DiskCache, Pool, censusJobOf, knownGame } = await import("../src/index.ts");
+    const ref2 = { module: "test:ib-estimate", export: "game" };
+    knownGame(ref2, scaffold);
+    const cacheDir = join(root, "estimate-cache");
+    const pool = new Pool(0, new DiskCache(cacheDir), "census|e");
+    const arm = { id: "p:base", player: "p", added: [], draft: "none" as const, dealAny: [] };
+    const jobs = seedsOf("dev", 4, 0).map((s) => censusJobOf({ ref: ref2, difficulty: "hard", engine: [] }, { arm, bot: { bot: "greedy" as const } }, [s]));
+    const file = join(root, "estimate.json");
+    // Nothing kept, nothing spent: the budget.
+    expect(estimate({ budget: 3600, file, key: "k", cacheDir, pool, jobs }).threadSeconds).toBe(3600);
+    // An earlier start spent 1,000 thread-seconds on the same measure: the rest of the budget.
+    new MeasureBudget(file, "k", 3600).charge(1_000_000);
+    expect(estimate({ budget: 3600, file, key: "k", cacheDir, pool, jobs }).threadSeconds).toBe(2600);
+    // The cache holds three of the four chunks: the fourth, at what the kept ones cost, is less than the budget left.
+    for (const j of jobs.slice(0, 3)) await pool.costed("census", j);
+    await pool.close();
+    const e = estimate({ budget: 3600, file, key: "k", cacheDir, pool: new Pool(0, new DiskCache(cacheDir), "census|e"), jobs });
+    expect(e.threadSeconds).toBeLessThan(60);
+    expect(e.source).toMatch(/its cache holds 3 of the full sample's 4 chunks/);
+  });
+});
