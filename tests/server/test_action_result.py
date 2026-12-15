@@ -7,6 +7,12 @@ engine decided. A turn manager that reports defines ``human_action_result``
 and stores ``(ok, reason)`` after it applies each move. These tests give a
 real Pokemon session such a turn manager (its turn replaced by one that only
 asks for moves and stores a set answer) and submit an attack.
+
+Pokemon writes its lines from the engine's events (PKM-6), and the stub
+applies no move, so an attack sent the person's way writes no line in any
+case. The rule for a mode that passes its lines with the move (Minecraft,
+Yu-Gi-Oh!, a Finance ability) is held by handing ``submit_human_action`` a
+line on the same stub.
 """
 
 from __future__ import annotations
@@ -17,6 +23,7 @@ import pytest
 from fastapi import BackgroundTasks
 
 from src.server.models import CreateMatchRequest, PlayerActionRequest
+from src.server.modes.base import log_entry
 from src.server.routes.match import create_match, submit_action
 from src.server.session import session_manager
 
@@ -71,17 +78,37 @@ def _attack_lines(session):
     return [entry for entry in session._game_log if entry.event_type == "attack"]
 
 
-@pytest.mark.parametrize("stored,answer,logged", [
+CASES = [
     ((False, "Needs 2 Energy"), (False, "Needs 2 Energy"), False),
     ((True, ""), (True, ""), True),
     (None, (False, "The game did not take the move"), False),
     (ABSENT, (True, "Action accepted"), True),
-], ids=["refused", "taken", "defined-but-empty", "not-reporting"])
+]
+CASE_IDS = ["refused", "taken", "defined-but-empty", "not-reporting"]
+
+
+@pytest.mark.parametrize("stored,answer,logged", CASES, ids=CASE_IDS)
 def test_the_answer_is_the_engines(stored, answer, logged):
     async def run():
         session, human, loop_task = await _reporting_session(stored)
         try:
             assert await session.handle_action(_attack(human)) == answer
+            assert _attack_lines(session) == []
+        finally:
+            loop_task.cancel()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("stored,answer,logged", CASES, ids=CASE_IDS)
+def test_a_line_passed_with_the_move_is_written_only_when_the_engine_takes_it(stored, answer, logged):
+    async def run():
+        session, human, loop_task = await _reporting_session(stored)
+        try:
+            line = log_entry(session, "Human attacked.", "attack", human)
+            sent = await session.mode_adapter.submit_human_action(
+                session, _attack(human), {"action_type": "PKM_ATTACK", "attack_index": 0}, [line])
+            assert sent == answer
             assert bool(_attack_lines(session)) == logged
         finally:
             loop_task.cancel()

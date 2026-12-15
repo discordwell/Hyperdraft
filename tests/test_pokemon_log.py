@@ -12,8 +12,8 @@ Every test drives a real session made by the match route (seeded) and reads
 ``get_client_state(person).game_log``. The template tests append events built
 to the engine's event contract (the PKM-5 and PKM-6 briefs) to the session's
 ``state.event_log``; the end-to-end tests play moves, script the bot's turn
-and answer choices through the ``submit_choice`` route. The strict xfails need
-events only PKM-5 puts into the event log.
+and answer choices through the ``submit_choice`` route. The tests at the end
+read events PKM-5 puts into the event log.
 """
 
 from __future__ import annotations
@@ -58,11 +58,6 @@ from tests.server.test_mode_loop import new_match, wait_for_human_turn
 # words with each).
 SEAT_NAMES = ("Human", "AI Opponent", "Claude Ultra A")
 TURN = 41  # the turn the template tests stamp, far from the real game's
-
-
-def _pkm5(kind: str):
-    return pytest.mark.xfail(raises=AssertionError, strict=True,
-                             reason=f"PKM-5 puts {kind} in the game's event log (wave 5)")
 
 
 def _words(text: str) -> int:
@@ -877,7 +872,7 @@ def test_a_persons_attack_says_what_the_engine_did(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# The merged head: events PKM-5 puts into the event log
+# Events PKM-5 puts into the event log
 # ---------------------------------------------------------------------------
 
 
@@ -918,7 +913,7 @@ BOT_MOVES = {"energy": (_bot_attach, "PKM_ATTACH_ENERGY"), "basic": (_bot_basic,
              "evolution": (_bot_evolve, "PKM_EVOLVE from the hand"), "retreat": (_bot_retreat, "PKM_RETREAT")}
 
 
-@pytest.mark.parametrize("move", [pytest.param(name, marks=_pkm5(kind)) for name, (_, kind) in BOT_MOVES.items()])
+@pytest.mark.parametrize("move", list(BOT_MOVES))
 def test_the_bots_move_writes_its_line(monkeypatch, move):
     moves = _scripted_bot(monkeypatch)
 
@@ -978,7 +973,7 @@ PERSON_MOVES = {"energy": (_person_attach, "PKM_ATTACH_ENERGY"),
                 "retreat": (_person_retreat, "PKM_RETREAT")}
 
 
-@pytest.mark.parametrize("move", [pytest.param(name, marks=_pkm5(kind)) for name, (_, kind) in PERSON_MOVES.items()])
+@pytest.mark.parametrize("move", list(PERSON_MOVES))
 def test_the_persons_move_writes_its_line_once(move):
     async def test(t):
         request, done, (event_type, icon, card_ids, text) = PERSON_MOVES[move][0](t)
@@ -1007,7 +1002,6 @@ async def _knock_out_the_bots_ex(t):
     return turn, benched
 
 
-@_pkm5("PKM_TAKE_PRIZE")
 def test_the_prizes_after_a_knockout_are_one_line(monkeypatch):
     _scripted_bot(monkeypatch)  # the bot's turn after it does nothing
 
@@ -1020,7 +1014,6 @@ def test_the_prizes_after_a_knockout_are_one_line(monkeypatch):
     _on_table(test)
 
 
-@_pkm5("a bot's PKM_PROMOTE_ACTIVE")
 def test_the_bots_promotion_writes_its_line(monkeypatch):
     _scripted_bot(monkeypatch)  # the bot's turn after it does nothing
 
@@ -1036,7 +1029,6 @@ def test_the_bots_promotion_writes_its_line(monkeypatch):
     _on_table(test)
 
 
-@_pkm5("the opening's PKM_PROMOTE_ACTIVE")
 def test_the_opening_is_one_line_per_seat_after_both_chose(monkeypatch):
     # At this seed the person holds three Basics, so the opening is asked.
     monkeypatch.setattr(mode_loop, "SEED", 8)
@@ -1061,7 +1053,6 @@ def test_the_opening_is_one_line_per_seat_after_both_chose(monkeypatch):
     asyncio.run(run())
 
 
-@_pkm5("PKM_SETUP")
 def test_the_first_player_is_one_line():
     async def test(t):
         first = t.game.turn_manager.pkm_turn_state.first_player_id
@@ -1072,7 +1063,6 @@ def test_the_first_player_is_one_line():
     _on_table(test)
 
 
-@_pkm5("Ultra Ball's PKM_REVEAL results")
 def test_ultra_balls_discards_and_search_write_their_lines():
     async def test(t):
         t.clear(t.human, "hand", "library")
@@ -1093,7 +1083,6 @@ def test_ultra_balls_discards_and_search_write_their_lines():
     _on_table(test)
 
 
-@_pkm5("Super Rod's PKM_REVEAL")
 def test_super_rods_answer_writes_its_line():
     async def test(t):
         t.clear(t.human, "hand", "graveyard")
