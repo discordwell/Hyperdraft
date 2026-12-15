@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 25.9 of 250 agent-hours planned; 124 model runs (not planned); most: T7 9.5 of 8.9, T5 5.4 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 57 rows; 54 taken, 3 placed, 0 open, 0 red.
+Late notes: 58 rows; 54 taken, 4 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | gating | 2 | fix | 11.1 h | its gate's measures: a job makes them before its checks read them |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
-| T7 | running | 1 | first | 11.1 h (over 3 h) |  |  | - Report finished. Late notes at last read: 56 rows, LN209 to LN387, unchanged. |
+| T5 | gating | 2 | fix | 13.4 h | its gate's measures: a job makes them before its checks read them |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
+| T7 | running | 1 | first | 13.4 h (over 3 h) |  |  | - Filed ask T7-tab-commit (harness). Report written: run/results/T7/r1/p1/looker-screen.md. Late not |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -48,13 +48,15 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 
 ## Measures running
 
-- T5's gate's measures (round 2) (process 34103, since 2026-12-15T16:18:04.152Z; its log jobs/T5/r2/gate/1b0103571953.log)
-  job:T5: 0 of 8 chunks done; oldest running player-cause (player-cause, seed 0) for 14 s
+- T5's gate's measures (round 2) (process 56161, since 2026-12-15T18:30:59.512Z; its log jobs/T5/r2/gate/1b0103571953.log)
+  job:T5: 3 of 8 chunks done; oldest running census (census, seed 0) for 34 min; STOPPED WITHOUT A WORD: process 34103 is gone, last heard 17 min ago
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    sim:cause: 0 of 40 chunks done; oldest running runs 0 (runs, seeds 1000003 to 1000031) for 14 s
-      no stuck fence yet: 0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
+    discover:census: 111 of 1200 chunks done; oldest running census 111 (strongest:card:double_shift, seeds 1000773 to 1000836) for 19 min; STOPPED WITHOUT A WORD: process 16219 is gone, last heard 17 min ago
+      a chunk is stuck past 109 s (the fence over 111 finished chunks, Q3 36 s), and stopped past 12 min
+      STUCK: chunk census 111 (strongest:card:double_shift, seeds 1000773 to 1000836) running 19 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/census.chunks/mxp0r05k-uquu6e.json
+      STUCK: chunk census 112 (strongest:card:double_shift, seeds 1000843 to 1000906) running 19 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/census.chunks/mxp0r4mj-46qwro.json
 
-## Open asks: 22 to the harness, 0 a stage must close, 10 with no stage named, 0 to the owner
+## Open asks: 23 to the harness, 0 a stage must close, 10 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
@@ -79,6 +81,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-handoff-card-words (to harness, about yard/tools/art/handoff.ts): pnpm art:handoff reads a card's words only from art/subjects/cards.json, and lists 'Its words changed' by a key's subject alone. la
 - T7-case-plates (to harness, about art-runs/yard-last-train/style/night-line/compose/plates.py): The art tool does not put a place's horizon on a given row nor draw its roadbed and rail (T6 referee fin
 - T7-play-named (to harness, about yard/harness/cmd/advance.ts): Row LN386 asks that a game's last playable build is kept, served and named as how to play it until a newer one replaces it. last-train's 
+- T7-tab-commit (to harness, about yard/packages/shell/src/app/variant.ts): The browser tab of a shell game reads its build's commit: Last Train's served build shows 'Last Train · a7c251fd-dirty' (T7 r1
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga

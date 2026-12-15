@@ -315,3 +315,6 @@
 {"at":"2026-12-15T16:18:04.152Z","key":"note-taken|LN381","event":"note","row":"LN381","state":"taken","by":["T7 r1 p0"]}
 {"at":"2026-12-15T16:18:04.152Z","key":"note-taken|LN387","event":"note","row":"LN387","state":"taken","by":["T7 r1 p0"]}
 {"at":"2026-12-15T16:18:21.468Z","key":"started|T7|r1|p1|wf_aa6c6a9f-647","event":"started","stage":"T7","round":1,"part":1,"work":"look-fix","run":"wf_aa6c6a9f-647"}
+{"at":"2026-12-15T16:18:23.056Z","key":"note|LN395","event":"note","row":"LN395","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-15T18:30:59.512Z","key":"trunk|T5|r2|gate","event":"trunk","stage":"T5","round":2,"when":"gate","from":"0f340733926db60786a778928b7fec0dbe0f552c","to":"aa0a9312c0dc9be4f50e28fa49452a3456f082e1"}
+{"at":"2026-12-15T18:30:59.512Z","key":"measures|T5|r2|1b0103571953|2","event":"gate","stage":"T5","round":2,"pid":56161,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
