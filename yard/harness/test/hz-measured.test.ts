@@ -123,7 +123,7 @@ describe("a stage already past its first full measure when this landed", () => {
     expect(firstRead({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null })).toBeNull();
     const st = await gate(2, 8, undefined);
     expect([st.status, st.outcome, st.round]).toEqual(["done", "listed", 8]);
-    expect(st.measured?.carried.map((c) => [c.check, c.cls, c.to])).toEqual([
+    expect(st.carried?.map((c) => [c.check, c.cls, c.to])).toEqual([
       ["balance.no-cruise", "band", "A6"],
       ["content.player-cause", "advisory", "A6"],
     ]);

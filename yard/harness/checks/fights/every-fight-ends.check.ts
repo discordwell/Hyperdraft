@@ -274,6 +274,7 @@ const check: Check = {
   rows: [ROW, SOFT],
   level: "lab",
   cls: "gate",
+  holds: { stage: true, for: "fight-ends", why: "a fight that cannot end", only: ["fights.never-ends", "fights.soft-lock"] },
   stages: ["T5", "A1", "A3", "A4", "A6", "A7", "F1", "F3", "F4", "F6"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["fights.both-block", "fights.only-wide-ends", "fights.taunt-lock"],

@@ -35,6 +35,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "advisory",
+  holds: { stage: false, why: "a reading of card strength" },
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "strength.far-stronger",

@@ -1,7 +1,7 @@
 // The registry (DESIGN 3.1 to 3.4; BUILD.md H1). It finds every `checks/<group>/<name>.check.ts` and
 // `plants/<group>/<name>.plant.ts` under a harness folder by name, imports each, and registers it or refuses it.
 //
-// Refused: a check with no plant; a gate bound to a loose row; a gate or band whose target is `ledger†`, `invented`,
+// Refused: a check with no plant; a check that does not state whether its failure holds a stage; a gate bound to a loose row; a gate or band whose target is `ledger†`, `invented`,
 // inferred, or a reference figure read on another population; a band with no target; a screen check registered for a
 // stage that holds no graphics lane (it reads frames only that lane records); a record that does not fit its type. A refused check never runs, and `yard check` and `yard ledger check` both fail while one is refused.
 
@@ -12,7 +12,7 @@ import { STAGES } from "../graph.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import { parseRows } from "../ledger/schema.ts";
 import type { Limit, On, Target } from "../targets.ts";
-import type { Check, CheckId, CheckOn, Plant, PlantId } from "./types.ts";
+import type { Check, CheckId, CheckOn, HoldsFor, Plant, PlantId, Verdict } from "./types.ts";
 
 export type Refusal = { readonly file: string; readonly id: string; readonly reason: string };
 
@@ -33,6 +33,7 @@ export type RegistryInput = {
 
 const LEVELS = ["data", "engine", "lab", "reference", "reader"];
 const CLASSES = ["gate", "band", "advisory"];
+const HOLDS_FOR: readonly HoldsFor[] = ["loop", "fight-ends", "way-on", "run-ends", "screen-loads", "control", "secret", "maker", "licence", "pin"];
 const RECORDS = ["facts", "resize", "whole", "screens"];
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -78,6 +79,32 @@ function plantShape(v: unknown, id: string): string | null {
   return null;
 }
 
+/**
+ * Why a value is not a check's holding fact (types.ts `Holds`), or null. Every check states whether its failure holds a
+ * stage (LN385), so a check added later cannot hold one by being a gate: it says so, with the clause it falls under.
+ */
+function holdsShape(h: unknown): string | null {
+  const said = "a check states whether its failure holds a stage (holds: { stage, why }, LN385)";
+  if (!isObject(h)) return `has no holding fact: ${said}`;
+  if (typeof h["stage"] !== "boolean") return `holds.stage is not true or false: ${said}`;
+  if (typeof h["why"] !== "string" || h["why"].trim() === "") return "holds.why is empty: say why in a few words";
+  if (h["stage"] === false) return h["for"] === undefined && h["only"] === undefined ? null : "holds names a clause or fault codes for a failure that holds no stage";
+  if (!HOLDS_FOR.includes(h["for"] as HoldsFor)) return `holds.for '${String(h["for"])}' is not one of ${HOLDS_FOR.join(", ")}: a failure holds a stage only for what leaves the game unplayable or must never reach the public (LN385)`;
+  if (h["only"] !== undefined && !(isStrings(h["only"]) && h["only"].length > 0)) return "holds.only is not a list of fault codes";
+  return null;
+}
+
+/**
+ * Whether this verdict of `check`, a failure, holds its stage (LN385): its check holds, and where it names the fault
+ * codes that hold (`only`), the verdict carries one of them. A pass holds nothing. Every other failure gets at most one
+ * fix round and is carried (run/state.ts). `yard check` writes it into the verdict file for each verdict.
+ */
+export function holdsStage(check: Pick<Check, "holds">, verdict: Pick<Verdict, "state" | "faults">): boolean {
+  if (verdict.state === "pass" || !check.holds.stage) return false;
+  const only = check.holds.only;
+  return only === undefined || (verdict.faults ?? []).some((f) => only.includes(f.code));
+}
+
 /** Why a value is not a Check with this id, or null. */
 function checkShape(v: unknown, id: string): string | null {
   if (!isObject(v)) return "has no default export of a check record";
@@ -85,6 +112,8 @@ function checkShape(v: unknown, id: string): string | null {
   if (!isStrings(v["rows"])) return "rows is not a list of row ids";
   if (!LEVELS.includes(v["level"] as string)) return `level '${String(v["level"])}' is not one of ${LEVELS.join(", ")}`;
   if (!CLASSES.includes(v["cls"] as string)) return `cls '${String(v["cls"])}' is not one of ${CLASSES.join(", ")}`;
+  const holds = holdsShape(v["holds"]);
+  if (holds !== null) return holds;
   if (!isStrings(v["stages"])) return "stages is not a list of stage ids";
   if (!isStrings(v["plants"])) return "plants is not a list of plant ids";
   if (typeof v["run"] !== "function") return "run is not a function";

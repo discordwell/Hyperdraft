@@ -12,7 +12,7 @@ import { openHarness } from "../checks/registry.ts";
 import { type Lane, type Shape, type StageId, needsOf, stageOf } from "../graph.ts";
 import { type LedgerRow, parseThen } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
-import { backSection } from "./back.ts";
+import { backSection, followSection } from "./back.ts";
 import { readLateNotes } from "./late-notes.ts";
 import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
@@ -471,6 +471,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.",
     "",
     ...asksToClose(input),
+    ...followSection(input),
     ...backSection(input),
     "## Inputs",
     "",
