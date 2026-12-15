@@ -98,9 +98,108 @@ stops it reset; `pnpm yard withdraw` restores from it (a row written before it e
 - Red first: `harness/test/ia-rounds.test.ts` at commit "test(IA): reproduce ..." failed 3 of 4 on the old runner (the
   slice's result marked unread, the asked step back taken at once, a non-holding gate sent round its whole ladder).
 - Built: (1) reopen leaves a stage at work with `follow` owed, folded into its next round or opened after its end;
-  (2) asked / ladder / flat step backs carried unless holding or undoing nothing; (3) one fix round for every stage,
+  (2) asked and flat-game step backs carried unless they undo nothing (a ladder's end is reached only by a holding
+  failure, and is taken); (3) one fix round for every stage,
   then carried (`st.carried`, notes by run/carry.ts `fileCarried`); (5) `yard withdraw` (run/withdraw.ts).
 - Green: ia-rounds (10), ia-withdraw (3), back.test (15) locally one file at a time; typecheck clean and
   lanes-run/ia-follow.test.ts (3, the dry run through real lanes) on the second machine.
 - Withdraw on a scratch copy of the live only-skating folder (copied, then deleted): T3 back to r2 done, T4 r1 done,
   T5 r3 gating with wf_ce63b729-e72, T7 r1 running with wf_5064ef57-6f1, the bound given back; run twice, nothing.
+
+# Report (builder A)
+
+## Built, item by item
+
+- (1) No build is thrown away. `run/state.ts`: `reopen` leaves a stage at work (ready between parts, running, gating)
+  with `follow` owed and logs a `follow|...` row, never `orphan`; `nextRound` folds an owed follow into whatever round
+  the stage opens next (its why says so); `followOwed` opens a following round once a stage that owes one has ended
+  (cmd/advance.ts `gate` runs it after the end's carries). A stage that had finished goes round "following" (was
+  "rerun"). The stage that stepped back is not "at work" (its gate was read). Only the owner's send-back naming a stage
+  "again" still writes "its result will not be read". `brief/cast.ts`: "following" of every shape is the fix seats with
+  the new `mend` duty (brief/roles.ts); `brief/back.ts followSection` tells the round what changed and that its own
+  last result is its base. `cmd/back.ts` no longer checkpoints a following stage at work, and says it goes on.
+- (2) The runner sends no game back by itself when that undoes work. `undoneBy(s, from, to)`: the stages after the
+  target that have run, besides the asking stage and the stages it needs. A result's ask and the flat-game return are
+  taken only when that is empty; else `carryBack` puts a `CarriedBack` on the stage's row (`backs`), the gate reads on
+  as if it had not asked, `run/carry.ts fileCarried` files a late note at `backOwner` (the first stage after the next
+  stop that owns the work: to T3 or a rules stage, the first later `clientFollows` stage, A1 from the theme), the stop
+  page asks it (stop/read.ts `carriedBackQuestions`, first among the questions) with `pnpm yard back --game <g> --to
+  <stage> --note <your row>`, STATUS.md's new "Open, carried" column and "Carried, open" section name it, page.md's open
+  list too. The owner's send-back over its target closes it. A fix ladder's end is reached only by a holding failure:
+  its step back is taken, and (1) keeps the work it reopens.
+- (3) The rounds. Every check's failure holds or not: the verdict file's new `holds` map (cmd/check.ts writes it from
+  the registry, per verdict, honouring B's `only` fault codes), else the registry now (an old file read again), else a
+  gate holds. `readVerdicts` puts a non-holding gate in `soft`, a holding band in `blocking`. Every stage: `loop.read`
+  is its first gate reading; at it, failures that do not hold open one round (`softRound`: the ladder's first rung
+  that keeps the work, no premise, no fresh drafts), as do bands (one band round) and lookers' defects (one look round);
+  past it everything that still fails and does not hold is carried (`endCarried`, `st.carried`, a note at
+  `checkOwner`: the first later stage whose gate reads it; a measured gate's bands and advisories to its tuning stage
+  as HZ did) and the stage passes, listed. A holding failure keeps the whole ladder. The session's judgment names gate
+  words, never a holding check (`holds: false`): one round, then carried. A getting-good stage whose certificate does
+  not hold gets one round, then the loop's end. A tuning stage keeps its loop and carries such gates at its end. A loop
+  written before IA whose stage has run a round is past its first reading (the third game's slice at round 10).
+- (4), the runner's side: `run/keep.ts keepPlayable` asks B's `keepPlayable` before the owner's send-back (cmd/back.ts)
+  and after a step back the runner takes (cmd/advance.ts `gate`); nothing while B's export is absent.
+- (5) `pnpm yard withdraw --game <id> --from <stage> --why "<line>" [--dry]` (cmd/withdraw.ts, run/withdraw.ts): the
+  runner's last step back from the stage, restored from its journal row's new `was` (every row it moved, the stops), or
+  read back from the journal for an older row; the target back to the round it passed, the stages it reopened to their
+  round and status (a workflow set aside is its stage's again, its run id restored), the stepping stage at its gate,
+  the bounds given back; with a repository it parks whoever holds the stepping stage's lane and gives the lane back.
+  It refuses when a stage it reopened has since launched a round; the target's own launched round is set aside, said.
+
+## Where it differs from the maintainer's shape, and why
+
+- The asked step back is carried whatever else the gate finds; the "a failing check holds" clause applies to the fix
+  ladder's end, the only step back a holding failure reaches. The maintainer's expected outcome for only-skating (its
+  T5 round 3 also failed fights.every-fight-ends) needs this reading.
+- "No stage after the target has run" counts neither the asking stage nor the stages it needs: otherwise every step
+  back from a stage that has run would undo work, and the clause would never be true.
+- A follow is folded into whatever round the stage opens next (a fix round included) instead of a separate round after
+  it: one round, not two, and that round starts from its own result as a following round does.
+- Look rounds and band rounds are "fix rounds" too: one each at the first reading. The art redo loop is set aside.
+- Carried checks moved from `measured.carried` (HZ) to the stage's own `carried`, one list for one job; `readState`
+  moves an old row's.
+
+## For the checker
+
+- Merge with B: replace cmd/advance.ts `playNowLine` with B's (`playNowLine(dir, repo, game, now)`, writeStatus has
+  `now`); test/hz-play-now.test.ts imports it from run/play-copy.ts. run/verdict.ts `holdsStageOf` is the stand-in for
+  B's `holdsStage(check, verdict)`: same reading (stage, only); either may stay, one should go. test/toy.ts and
+  test/dryrun/registry.ts give their checks a `holds` fact (B's shape); B's registry test of a check with none can pass
+  `holds: null` to toy's `checkFiles`.
+- Rows: LN384 bound in ledger/rows.json (default, harness/run/state.ts). LN385 and LN386 are B's to bind (B's notes).
+  intake/carry.json still lists LN384 to LN386 (harmless for a default-held row; HZ removed its own): drop them there.
+- DESIGN 3.1 (the check record's `holds`) is B's to write.
+- Claims and what holds each: a stage at work keeps its round and follows: test/ia-rounds.test.ts ("a stage caught
+  running", "the round caught at work"), test/back.test.ts (two LN384 cases), test/lanes-run/ia-follow.test.ts (the
+  dry run through real lanes: T7 held building while T5 fails a holding gate past its ladder and steps back to T3; T7's
+  result is read, its gate read, it merges at r1, and r2 "following" launches after T4 merges again). An asked step back
+  is carried: ia-rounds ("a result that asks", "a step back carried"), ia-follow (stop 1's page and STATUS.md). One fix
+  round then carried: ia-rounds ("a failing check that does not hold", "a stage at work when this landed"),
+  ia-follow (T3, a scripted soft gate), dryrun.test ("a judged fail opens one fix round"; ceilings). A holding failure
+  keeps the ladder: ia-rounds ("one that holds"), dryrun.test ("fresh drafts start once a gate that holds"). Withdraw:
+  test/ia-withdraw.test.ts (an old-format row as only-skating's, refusal, a new-format row round trip).
+- Red before: ia-rounds.test.ts at its own commit failed 3 of 4 on the old runner.
+
+## The first game's records
+
+No file under yard/packages, yard/games, yard/loops or yard/tools differs from the trunk (`git diff --stat
+origin/yard-trunk HEAD -- yard/packages yard/games yard/loops yard/tools` is empty): its trace and text digest cannot
+move from this unit.
+
+## Not built
+
+- The art redo loop's rounds (set aside above). Prior-reading look rounds of a legacy stage are not given back.
+- The withdraw does not restore lane records beyond parking the lane's holder and starting the stepping stage; a
+  parked target with a process left in its lane is said, and the session stops it.
+- B's play copy, registration and "Play now" line (B's).
+
+## Live games (commands: yard/notes/harness-IA.commands.sh)
+
+- only-skating: `pnpm yard withdraw --game only-skating --from T5 --why "..."`, then advance: T3 back to r2, T4 r1, T7
+  r1 running with wf_5064ef57-6f1, T5 r3 at its gate, read in its lane under the new rules; its ask carried to A1 and
+  asked on stop 1's page.
+- beast: T5 r9 already passed (regate5). T7 r10 (wf_6e148294-f21) is past its first reading: read when it returns,
+  passes with what does not hold carried. `pnpm yard play --game beast --register beast-v0.5` (B's) serves v0.5.
+- last-train: T5 r2 past its first reading: carried and passes unless a fight never ends; T7 r1 gets one look round.
+- delve: A3 r1 gets one critics-revision round for what does not hold, then carries and passes.
