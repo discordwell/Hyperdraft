@@ -207,6 +207,14 @@ Run on the box from this branch with the lane's games/delve and sim turn-search.
   98 s at the base (66d8d122d): the sampler is no slower. The brief tests pass (8 files, 91 tests). The intake tests
   pass but stop/test/story.test.ts's "read from the head's tree where the checkout does not hold the art run" (it reads
   the art run, which the box has as LFS pointers).
+- `pnpm game --game four-dollars --workers 2` again on a quieter box (load 1 to 3), 2,750 s, exit 1. Ok: every
+  typecheck, the ledger check, the wiki check, and every step the loop ran again alone after a timeout under load
+  (play-server, briefs, screen checks, story checks, art tool, audio report, four-dollars art). Failed, each the box's
+  own: the fast tests' lock.test.ts "a folder it cannot write" (the box runs as root, so every folder is writable) and a
+  sim runlog-read timeout; the harness tests' research.test.ts (no PIL for its Python tools), runs.test.ts and
+  owner-runs.test.ts (timeouts); the intake tests' bind.test.ts (a hook timeout) and story.test.ts (the art run is LFS
+  pointers); the art check tests (no PIL). None is in discover, the census, growth, the targets or the ledger; the
+  census and growth checks' tests passed among the harness tests' 96 files.
 
 ## Report
 
