@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: the text game, `pnpm yard play --game only-skating --text`; the screen comes with the slice (T7).
 
@@ -19,8 +19,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | running | 4 | fix |  |  | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6 | - Report written: run/results/T5/r3/p0/looker-screen.md (11 findings S1..S11). Lane clean at 75273ad |
-| T7 | ready | 1 | first |  |  |  | - Report written: run/results/T7/r1/p0/verifier.md. M22 counted as a real gap (page obs vs newest le |
+| T5 | running | 4 | fix | 0 h |  | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6 | - Report written: run/results/T5/r3/p0/looker-screen.md (11 findings S1..S11). Lane clean at 75273ad |
+| T7 | running | 1 | first | 14.2 h (over 3 h) |  |  | - Report written: run/results/T7/r1/p0/verifier.md. M22 counted as a real gap (page obs vs newest le |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |

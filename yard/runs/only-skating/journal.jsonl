@@ -455,3 +455,4 @@
 {"at":"2026-12-15T14:33:23.477Z","key":"ready|T5|r4|p0","event":"ready","stage":"T5","round":4,"part":0,"work":"play","role":"fix"}
 {"at":"2026-12-15T14:33:23.477Z","key":"trunk|T5|r4|p0|launch","event":"trunk","stage":"T5","round":4,"part":0,"when":"launch","from":"8239d2da3759bf3272ae389912099bfd73c0fa56","to":"a22b19c590f5f761c17c38fa5764bd76090d5767"}
 {"at":"2026-12-15T14:36:17.779Z","key":"started|T5|r4|p0|wf_46585d74-9a8","event":"started","stage":"T5","round":4,"part":0,"work":"play","run":"wf_46585d74-9a8"}
+{"at":"2026-12-15T14:36:19.054Z","key":"started|T7|r1|p1|wf_0922170a-751","event":"started","stage":"T7","round":1,"part":1,"work":"look-fix","run":"wf_0922170a-751"}
