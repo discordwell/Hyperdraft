@@ -287,8 +287,12 @@ def play_card(
     card_id: str,
     cell: Any = None,
     target_id: Optional[str] = None,
-    target_column: Optional[int] = None,
 ) -> tuple[bool, str, list[Event]]:
+    """Play ``card_id`` from ``player_id``'s hand: a Structure or Block onto
+    ``cell`` of its grid, a Tool onto the avatar, a mob into the battle row,
+    an action from hand to graveyard. ``target_id`` is the card's target, one
+    of ``target_choices``; a play whose target the card's rule does not allow
+    is refused (``target_refusal``) before the cost is paid."""
     state = game.state
     ensure_player_state(state, player_id)
     obj = state.objects.get(card_id)
@@ -297,12 +301,9 @@ def play_card(
         return False, "Card is not in hand", []
     if obj.controller != player_id:
         return False, "You do not control that card", []
-
-    # If frontend passed a column for an action card's target, resolve it.
-    if isinstance(target_column, int) and not target_id:
-        opponent = next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
-        if opponent:
-            target_id = column_target(state, opponent, target_column) or opponent
+    refusal = target_refusal(state, player_id, obj, target_id)
+    if refusal:
+        return False, refusal, []
 
     types = obj.characteristics.types
     if CardType.MC_STRUCTURE in types or CardType.MC_BLOCK in types:
@@ -769,6 +770,22 @@ def target_choices(state: GameState, player_id: str, card: GameObject) -> Option
     if not choices and CardType.MC_ACTION not in card.characteristics.types:
         return None
     return choices
+
+
+def target_refusal(state: GameState, player_id: str, card: GameObject, target_id: Optional[str]) -> Optional[str]:
+    """Why ``player_id`` cannot play ``card`` at ``target_id`` (None for no
+    target) now, or None when it can."""
+    choices = target_choices(state, player_id, card)
+    if choices is None:
+        return f"{card.name} takes no target" if target_id else None
+    if not choices:
+        return f"No legal target for {card.name}"
+    if not target_id:
+        return f"Pick a target for {card.name}"
+    if target_id not in choices:
+        named = state.objects.get(target_id) or state.players.get(target_id)
+        return f"{card.name} cannot target {named.name if named else 'that'}"
+    return None
 
 
 def _reached(state: GameState, rule: TargetRule, reach: Reach, side: str) -> list[str]:

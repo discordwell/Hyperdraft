@@ -185,6 +185,8 @@ def _reanimate(obj, state, target_id=None):
 @mc.targets(mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_ACTION, untargeted=True))
 def _yawgmoths_will(obj, state, target_id=None):
     """Cast an action from your graveyard for free (replay)."""
+    # The replay calls the card's hook with no target, so the rule lists only
+    # actions that take none (until MC-7 lets the replay carry a target).
     if not target_id:
         return []
     graveyard = state.zones.get(f"graveyard_{obj.controller}")

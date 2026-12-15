@@ -78,7 +78,6 @@ class MinecraftModeAdapter(ModeAdapter):
                 "card_id": request.card_id,
                 "cell": request.cell,
                 "target_id": target_id,
-                "target_column": request.target_column,
             }
         elif request.action_type == "MC_ASSIGN_WORKER":
             action_dict = {

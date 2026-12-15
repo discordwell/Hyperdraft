@@ -198,3 +198,161 @@ def test_the_bot_keeps_putrefy_when_no_enemy_mob_is_in_play():
     assert zombie_card.zone == ZoneType.BATTLEFIELD
     assert own.zone == ZoneType.BATTLEFIELD
     assert game.state.players[bot.id].mc_materials["iron"] == 1
+
+
+# ---------------------------------------------------------------------------
+# A play takes its target with it, and a wrong one is refused
+# ---------------------------------------------------------------------------
+
+def _play(game, player_id, name, **kwargs):
+    card = _object(game, player_id, name, ZoneType.HAND)
+    return card, mc.play_card(game, player_id, card.id, **kwargs)
+
+
+def _materials(game, player_id):
+    return dict(game.state.players[player_id].mc_materials)
+
+
+def _execute(game, player_id, action):
+    import asyncio
+
+    ok, message, _ = asyncio.run(game.turn_manager.execute_action(player_id, action))
+    return ok, message
+
+
+def test_putrefy_destroys_a_chosen_mob():
+    game, me, them = _new_game()
+    zombie = _object(game, them.id, "Zombie")
+
+    _, (ok, msg, _) = _play(game, me.id, "Putrefy", target_id=zombie.id)
+
+    assert ok, msg
+    assert zombie.zone == ZoneType.GRAVEYARD
+
+
+def test_putrefy_aimed_at_a_bed_or_an_avatar_is_refused_and_spends_nothing():
+    game, me, them = _new_game()
+    bed = _on_grid(game, them.id, "Bed", 1, 2)
+    _object(game, them.id, "Zombie")
+    before = _materials(game, me.id)
+
+    card, answer = _play(game, me.id, "Putrefy", target_id=bed.id)
+    assert answer == (False, "Putrefy cannot target Bed", [])
+    assert mc.play_card(game, me.id, card.id, target_id=them.id) == (False, "Putrefy cannot target D", [])
+
+    assert bed.zone == ZoneType.BATTLEFIELD
+    assert card.zone == ZoneType.HAND
+    assert _materials(game, me.id) == before
+
+
+def test_a_play_with_no_legal_target_is_refused_with_a_reason():
+    game, me, _ = _new_game()
+    before = _materials(game, me.id)
+
+    card, answer = _play(game, me.id, "Putrefy")
+
+    assert answer == (False, "No legal target for Putrefy", [])
+    assert card.zone == ZoneType.HAND
+    assert _materials(game, me.id) == before
+
+
+def test_fog_roll_grants_only_to_your_own_mob():
+    game, me, them = _new_game()
+    theirs = _object(game, them.id, "Zombie")
+    mine = _object(game, me.id, "Zombie")
+
+    card, answer = _play(game, me.id, "Fog Roll", target_id=theirs.id)
+    assert answer == (False, "Fog Roll cannot target Zombie", [])
+    assert "climb" not in mc.mc_keywords_of(theirs)
+
+    ok, msg, _ = mc.play_card(game, me.id, card.id, target_id=mine.id)
+    assert ok, msg
+    assert "climb" in mc.mc_keywords_of(mine)
+
+
+def test_disfigure_targets_a_mob_as_printed():
+    game, me, them = _new_game()
+    zombie = _object(game, them.id, "Zombie")
+    wall = _on_grid(game, them.id, "Cobblestone Wall", 0, 2)
+
+    card, answer = _play(game, me.id, "Disfigure", target_id=wall.id)
+    assert answer == (False, "Disfigure cannot target Cobblestone Wall", [])
+    assert wall.state.damage == 0
+
+    ok, msg, _ = mc.play_card(game, me.id, card.id, target_id=zombie.id)
+    assert ok, msg
+    assert zombie.state.damage == 3
+
+
+def test_a_deal_n_card_may_hit_an_enemy_mob_and_nothing_on_its_own_side():
+    b = _board()
+    game, me = b["game"], b["me"]
+    assert b["z_enemy"] in _choices(b, "TNT Blast")
+
+    _, (ok, msg, _) = _play(game, me, "TNT Blast", target_id=b["z_enemy"])
+    assert ok, msg
+    assert game.state.objects[b["z_enemy"]].zone == ZoneType.GRAVEYARD
+
+    _, answer = _play(game, me, "TNT Blast", target_id=b["z_mine"])
+    assert answer == (False, "TNT Blast cannot target Zombie", [])
+    assert game.state.objects[b["z_mine"]].state.damage == 0
+
+
+def test_a_play_that_needs_a_target_and_names_none_is_refused_and_opens_no_prompt():
+    game, me, them = _new_game()
+    game.set_ai_player(them.id)
+    _on_grid(game, them.id, "Cobblestone Wall", 0, 2)
+    card = _object(game, me.id, "TNT Blast", ZoneType.HAND)
+
+    answer = _execute(game, me.id, {"action_type": "MC_PLAY_CARD", "card_id": card.id})
+
+    assert answer == (False, "Pick a target for TNT Blast")
+    assert game.state.pending_choice is None
+    assert card.zone == ZoneType.HAND
+
+
+def test_a_target_named_for_a_card_that_takes_none_is_refused():
+    game, me, them = _new_game()
+    theirs = _object(game, them.id, "Zombie")
+
+    card, answer = _play(game, me.id, "Zombie", target_id=theirs.id)
+
+    assert answer == (False, "Zombie takes no target", [])
+    assert card.zone == ZoneType.HAND
+
+
+def test_a_mob_with_no_legal_target_is_played_without_one():
+    game, me, _ = _new_game()
+
+    card, (ok, msg, events) = _play(game, me.id, "Skinwalker, Wearer of Faces")
+
+    assert ok, msg
+    assert card.zone == ZoneType.BATTLEFIELD
+    assert not [e for e in events if e.type == EventType.GRANT_ABILITY]
+    assert card.characteristics.subtypes == MINECRAFT_CARDS["Skinwalker, Wearer of Faces"].characteristics.subtypes
+
+
+def test_drag_to_the_dark_cannot_target_a_mob_with_more_than_3_hp_left():
+    game, me, them = _new_game()
+    golem = _object(game, them.id, "Iron Golem")
+    _object(game, them.id, "Zombie")  # 2 HP left: a legal target
+
+    card, answer = _play(game, me.id, "Drag to the Dark", target_id=golem.id)
+
+    assert answer == (False, "Drag to the Dark cannot target Iron Golem", [])
+    assert golem.zone == ZoneType.BATTLEFIELD
+    assert card.zone == ZoneType.HAND
+
+
+def test_a_play_carries_no_column():
+    game, me, them = _new_game()
+    game.set_ai_player(them.id)
+    _object(game, them.id, "Zombie")
+    wall = _on_grid(game, them.id, "Cobblestone Wall", 1, 2)
+    card = _object(game, me.id, "Disfigure", ZoneType.HAND)
+
+    answer = _execute(game, me.id, {"action_type": "MC_PLAY_CARD", "card_id": card.id, "target_column": 1})
+
+    assert answer == (False, "Pick a target for Disfigure")
+    assert wall.state.damage == 0
+    assert card.zone == ZoneType.HAND

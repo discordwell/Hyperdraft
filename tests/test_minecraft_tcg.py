@@ -1234,11 +1234,14 @@ def test_phyrexian_glistening_oil_rejects_high_hp_mob():
     iron.controller = p2.id
 
     oil = _hand_card(game, p1.id, MINECRAFT_CARDS["Glistening Oil"])
-    ok, _msg, _ = mc.play_card(game, p1.id, oil.id, target_id=iron.id)
-    # Played but conversion failed; Iron Golem (HP 6) too tough.
-    assert ok
+    ok, msg, _ = mc.play_card(game, p1.id, oil.id, target_id=iron.id)
+    # Refused before it is paid for: Iron Golem has 4 HP left, over the cap
+    # of 2, and no other enemy mob is in play.
+    assert (ok, msg) == (False, "No legal target for Glistening Oil")
     assert iron.controller == p2.id
     assert "Compleated" not in iron.characteristics.subtypes
+    assert oil.zone == ZoneType.HAND
+    assert p1.mc_materials["redstone"] == 5
 
 
 def test_phyrexian_herobrine_destroys_target_mob():
@@ -1678,7 +1681,8 @@ def test_horror_drag_to_the_dark_only_kills_low_hp():
     assert ok
     assert helper.zone == ZoneType.GRAVEYARD
 
-    # Iron Golem (HP 6) ignores it.
+    # Iron Golem (4 HP left), now the only mob, cannot be its target: refused
+    # before it is paid for.
     p1.mc_materials.update({"wood": 5, "redstone": 5})
     iron = game.create_object(
         name=MINECRAFT_CARDS["Iron Golem"].name,
@@ -1688,9 +1692,11 @@ def test_horror_drag_to_the_dark_only_kills_low_hp():
     )
     iron.controller = p2.id
     drag2 = _hand_card(game, p1.id, MINECRAFT_CARDS["Drag to the Dark"])
-    ok, _msg, _ = mc.play_card(game, p1.id, drag2.id, target_id=iron.id)
-    assert ok
+    ok, msg, _ = mc.play_card(game, p1.id, drag2.id, target_id=iron.id)
+    assert (ok, msg) == (False, "No legal target for Drag to the Dark")
     assert iron.zone == ZoneType.BATTLEFIELD
+    assert drag2.zone == ZoneType.HAND
+    assert (p1.mc_materials["wood"], p1.mc_materials["redstone"]) == (5, 5)
 
 
 def test_horror_possession_steals_low_hp_mob():

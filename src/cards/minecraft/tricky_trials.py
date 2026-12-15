@@ -22,11 +22,10 @@ Supported mechanics in this module:
   - Voyage: End/Aerial/diamond-ramp cards that reward premium resources.
 
 All mechanics are approximations that the current simulator can execute.
-A "deal N" card with no target named in the play asks its controller to pick
-one of the opponent's frontmost grid cards or the avatar (effects.damage_target);
-with nothing on the opponent's grid it hits the avatar, and a bot seat takes
-the first frontmost card. Every other effect uses the target named in the play
-(Piston Push, Wardens Warning; with none they do nothing) or picks for itself.
+A card that names a target ("deal N", Piston Push, Wardens Warning) declares
+its rule, and the engine checks the play's target against it before the card
+is paid for (mc.target_choices); the effect hits the target the play named.
+Every other effect picks for itself.
 """
 
 from __future__ import annotations
