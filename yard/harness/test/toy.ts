@@ -49,9 +49,17 @@ export type CheckSpec = {
   readonly stages?: readonly string[];
   readonly least?: number;
   readonly reads?: readonly string[];
+  /** Its holding fact (LN385). The default: a gate holds as a red loop would, a band or a census holds nothing. */
+  readonly holds?: { readonly stage: boolean; readonly for?: string; readonly why?: string; readonly only?: readonly string[] };
   /** The body of `run(game, ctx)`. The default passes, having examined 5 things. */
   readonly run?: string;
 };
+
+/** A toy check's holding fact: the spec's, else a gate holds (as a red loop) and a band or a census does not. */
+export function holdsOf(s: Pick<CheckSpec, "cls" | "holds">): object {
+  const h = s.holds ?? { stage: (s.cls ?? "gate") === "gate" };
+  return h.stage ? { for: "loop", why: "a toy gate", ...h } : { why: "a toy check", ...h };
+}
 
 /** A check file's source: plain JavaScript inside a .ts file, so it imports nothing. */
 export function checkSource(s: CheckSpec): string {
@@ -60,6 +68,7 @@ export function checkSource(s: CheckSpec): string {
     rows: s.rows ?? ["T1"],
     level: "data",
     cls: s.cls ?? "gate",
+    holds: holdsOf(s),
     stages: s.stages ?? ["A1"],
     plants: s.plants ?? [s.id],
     ...(s.target === undefined ? {} : { target: s.target }),

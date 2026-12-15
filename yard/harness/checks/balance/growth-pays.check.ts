@@ -23,6 +23,7 @@ const check: Check = {
   rows: [ROW, "LN75"],
   level: "lab",
   cls: "band",
+  holds: { stage: false, why: "a balance measure; tuning takes it" },
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "growth.pays",

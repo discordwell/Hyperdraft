@@ -141,6 +141,7 @@ const check: Check = {
   rows: [...ROWS],
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "loop", why: "a loop red at one head of the trunk", only: ["jobs.red"] },
   stages: [...ONE_HEAD_STAGES],
   plants: ["jobs.one-head-red", "jobs.one-head-unrun", "jobs.one-head-two-heads", "jobs.one-head-refused", "jobs.one-head-variant-stalls", "jobs.one-head-stale", "jobs.one-head-unsigned"],
   least: () => 1,

@@ -61,6 +61,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "screen-loads", why: "the stop's play copy does not serve", only: ["stop.no-copy", "stop.copy"] },
   stages: ["T8", "J2", "F8"],
   plants: ["stop.wordy-first-screen", "stop.copy-gone", "stop.link-out"],
   async run(_game, ctx): Promise<Verdict> {
