@@ -23,6 +23,35 @@ from src.engine.yugioh_helpers import (
     make_ygo_summon_trigger,
     make_ygo_ignition_effect,
 )
+from src.engine.yugioh_turn import YgoTarget
+
+
+# =============================================================================
+# What the targeted cards may target (YgoTarget.legal: state, the player choosing, a candidate)
+# =============================================================================
+
+def has_monster_room(state, player_id: str) -> bool:
+    """``player_id``'s Monster Zone has a free slot."""
+    zone = state.zones.get(f"monster_zone_{player_id}")
+    return bool(zone) and any(i >= len(zone.objects) or zone.objects[i] is None for i in range(5))
+
+
+def graveyard_monster_with_room(state, player_id: str, obj) -> bool:
+    """A monster in either Graveyard, while ``player_id`` has a free Monster Zone slot."""
+    return (obj.zone == ZoneType.GRAVEYARD and CardType.YGO_MONSTER in obj.characteristics.types
+            and has_monster_room(state, player_id))
+
+
+def spell_or_trap_on_field(state, player_id: str, obj) -> bool:
+    """A Spell or Trap on either side of the field, the Field Zone included."""
+    return (obj.zone in (ZoneType.SPELL_TRAP_ZONE, ZoneType.FIELD_SPELL_ZONE)
+            and bool({CardType.YGO_SPELL, CardType.YGO_TRAP} & set(obj.characteristics.types)))
+
+
+def opponents_attack_position_monster(state, player_id: str, obj) -> bool:
+    """A face-up Attack Position monster ``player_id``'s opponent controls."""
+    return (obj.zone == ZoneType.MONSTER_ZONE and obj.controller != player_id
+            and getattr(obj.state, 'ygo_position', None) == 'face_up_atk')
 
 
 # =============================================================================
@@ -338,6 +367,7 @@ MYSTICAL_SPACE_TYPHOON = make_ygo_spell(
     resolve=_mst_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/5318639.jpg",
 )
+MYSTICAL_SPACE_TYPHOON.target_requirements = [YgoTarget("a Spell or Trap on the field", spell_or_trap_on_field)]
 
 def _swords_resolve(event, state):
     """Flip all opponent's face-down monsters face-up."""
@@ -393,6 +423,8 @@ MONSTER_REBORN = make_ygo_spell(
     resolve=_monster_reborn_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83764719.jpg",
 )
+MONSTER_REBORN.target_requirements = [
+    YgoTarget("a monster in either Graveyard, with room on your field", graveyard_monster_with_room)]
 
 # Ritual Spell
 def _ritual_resolve(event, state):
@@ -451,6 +483,8 @@ SAKURETSU_ARMOR = make_ygo_trap(
     resolve=_sakuretsu_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/56120475.jpg",
 )
+SAKURETSU_ARMOR.target_requirements = [
+    YgoTarget("a face-up Attack Position monster your opponent controls", opponents_attack_position_monster)]
 
 CALL_OF_THE_HAUNTED = make_ygo_trap(
     "Call of the Haunted", ygo_trap_type="Continuous",

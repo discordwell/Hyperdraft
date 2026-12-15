@@ -10,17 +10,20 @@ from __future__ import annotations
 import asyncio
 import contextlib
 
-from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
+from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON, MAGIC_CYLINDER, RING_OF_DESTRUCTION
 from src.cards.yugioh.ygo_optimized import (
-    JUST_DESSERTS, SANGAN, TRIBE_INFECTING_VIRUS, ZABORG_THE_THUNDER_MONARCH,
+    BOTTOMLESS_TRAP_HOLE, BRAIN_CONTROL, JUST_DESSERTS, MYSTIC_TOMATO, NOBLEMAN_OF_CROSSOUT, SANGAN,
+    STEALTH_BIRD, TRIBE_INFECTING_VIRUS, ZABORG_THE_THUNDER_MONARCH,
 )
 from src.cards.yugioh.ygo_starter import (
-    DARK_HOLE, LUSTER_DRAGON, MIRROR_FORCE, MYSTICAL_SPACE_TYPHOON, SWORDS_OF_REVEALING_LIGHT,
+    DARK_HOLE, LUSTER_DRAGON, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON, SAKURETSU_ARMOR,
+    SWORDS_OF_REVEALING_LIGHT,
 )
 from src.engine.types import ZoneType
 from src.engine.yugioh_types import YGOPhase
 from src.server.models import PlayerActionRequest
 from src.server.session import session_manager
+from tests.ai.yugioh.puzzle_setup import build, load_document
 from tests.server.test_mode_loop import new_match, wait_for_human_turn
 from tests.test_yugioh_battle import _game, _place
 
@@ -371,3 +374,128 @@ def test_a_trap_set_on_an_earlier_turn_still_activates_by_the_bot_path():
     desserts = _set_card(g, a.id, JUST_DESSERTS)
     events, _ = _activate(g, a.id, "activate_trap", desserts)
     assert events and b.lp == 7500 and desserts.zone == ZoneType.GRAVEYARD
+
+
+# --- Step 5: targets ----------------------------------------------------------------------------
+
+
+def test_monster_reborn_with_no_target_is_refused():
+    async def run():
+        async with _persons_turn() as (session, human, _bot, _loop):
+            g = session.game
+            reborn = _place(g, human, MONSTER_REBORN, ZoneType.HAND)
+            dead = _place(g, human, LUSTER_DRAGON, ZoneType.GRAVEYARD)
+            answer, lines = await _send(session, human, action_type="YGO_ACTIVATE", card_id=reborn.id)
+            return answer, lines, reborn.zone, dead.zone
+
+    answer, lines, reborn_zone, dead_zone = _run(run())
+    assert answer == (False, "Choose a target for Monster Reborn: "
+                             "a monster in either Graveyard, with room on your field.")
+    assert reborn_zone == ZoneType.HAND and dead_zone == ZoneType.GRAVEYARD and lines == []
+
+
+def test_monster_reborn_with_its_target_revives_it():
+    g, a, b = _game()
+    reborn = _place(g, a.id, MONSTER_REBORN, ZoneType.HAND)
+    dead = _place(g, b.id, LUSTER_DRAGON, ZoneType.GRAVEYARD)
+    events, _ = _activate(g, a.id, "activate_spell", reborn, [dead.id])
+    assert events and dead.zone == ZoneType.MONSTER_ZONE and dead.controller == a.id
+
+
+def _set_trap_refused(trap_def, target_side, target_def, position="face_up_atk", atk_bonus=0):
+    """A trap of A's, set on an earlier turn, sent at a monster on ``target_side`` ('A' or 'B')."""
+    g, a, b = _game()
+    trap = _set_card(g, a.id, trap_def)
+    owner = a if target_side == "A" else b
+    target = _place(g, owner.id, target_def, ZoneType.MONSTER_ZONE, position=position)
+    lp = (a.lp, b.lp)
+    events, reason = _activate(g, a.id, "activate_trap", trap, [target.id])
+    return events, reason, trap, target, lp == (a.lp, b.lp)
+
+
+def test_magic_cylinder_at_its_owners_own_monster_is_refused():
+    events, reason, trap, target, lp_same = _set_trap_refused(MAGIC_CYLINDER, "A", STEALTH_BIRD)
+    assert (events, reason) == ([], "Magic Cylinder targets a face-up Attack Position monster "
+                                    "your opponent controls.")
+    assert trap.zone == ZoneType.SPELL_TRAP_ZONE and trap.state.face_down and lp_same
+
+
+def test_ring_of_destruction_at_a_face_down_monster_is_refused():
+    events, reason, trap, target, lp_same = _set_trap_refused(
+        RING_OF_DESTRUCTION, "B", LUSTER_DRAGON, position="face_down_def")
+    assert (events, reason) == ([], "Ring of Destruction targets a face-up monster on the field.")
+    assert target.zone == ZoneType.MONSTER_ZONE and trap.state.face_down and lp_same
+
+
+def test_sakuretsu_armor_at_its_owners_own_monster_is_refused():
+    events, reason, trap, target, lp_same = _set_trap_refused(SAKURETSU_ARMOR, "A", LUSTER_DRAGON)
+    assert (events, reason) == ([], "Sakuretsu Armor targets a face-up Attack Position monster "
+                                    "your opponent controls.")
+    assert target.zone == ZoneType.MONSTER_ZONE and trap.state.face_down
+
+
+def test_bottomless_trap_hole_at_a_1400_atk_monster_is_refused():
+    events, reason, trap, target, lp_same = _set_trap_refused(BOTTOMLESS_TRAP_HOLE, "B", MYSTIC_TOMATO)
+    assert (events, reason) == ([], "Bottomless Trap Hole targets a face-up monster with 1500 or more ATK.")
+    assert target.zone == ZoneType.MONSTER_ZONE and trap.state.face_down
+
+
+def test_ring_of_destruction_at_a_face_up_monster_still_hits_both_players():
+    g, a, b = _game()
+    ring = _set_card(g, a.id, RING_OF_DESTRUCTION)
+    target = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    events, _ = _activate(g, a.id, "activate_trap", ring, [target.id])
+    assert events and target.zone == ZoneType.GRAVEYARD and (a.lp, b.lp) == (6100, 6100)
+
+
+def test_brain_control_with_no_target_is_refused_before_its_cost():
+    g, a, b = _game()
+    brain = _place(g, a.id, BRAIN_CONTROL, ZoneType.HAND)
+    theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    events, reason = _activate(g, a.id, "activate_spell", brain)
+    assert (events, reason) == ([], "Choose a target for Brain Control: "
+                                    "a face-up monster your opponent controls.")
+    assert a.lp == 8000 and brain.zone == ZoneType.HAND and theirs.controller == b.id
+
+
+def test_nobleman_of_crossout_with_no_target_is_refused():
+    g, a, b = _game()
+    nobleman = _place(g, a.id, NOBLEMAN_OF_CROSSOUT, ZoneType.HAND)
+    theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def")
+    events, reason = _activate(g, a.id, "activate_spell", nobleman)
+    assert (events, reason) == ([], "Choose a target for Nobleman of Crossout: "
+                                    "a face-down monster on the field.")
+    assert nobleman.zone == ZoneType.HAND and theirs.zone == ZoneType.MONSTER_ZONE
+
+
+def _position_board(position_id):
+    """The puzzle position's board, built by the puzzle loader."""
+    position = next(p for p in load_document()["positions"] if p["id"] == position_id)
+    return build(position)
+
+
+def test_sakuretsu_armor_with_no_attacker_is_refused():
+    """Guards puzzle ``yugioh-sakuretsu-armor-on-own-turn``: on its board the engine refuses the
+    activation, with no target and at each monster on the field."""
+    built = _position_board("yugioh-sakuretsu-armor-on-own-turn")
+    g, seat, trap = built.game, built.seat, built.labels["sakuretsu"]
+    monsters = [o for key in g.state.zones if key.startswith("monster_zone_")
+                for o in g.state.zones[key].objects if o]
+    for targets in [[]] + [[m] for m in monsters]:
+        events = g.turn_manager._execute_action(seat, {"action_type": "activate_trap", "card_id": trap,
+                                                       "targets": targets})
+        assert events == [], targets
+    assert g.state.objects[trap].state.face_down
+
+
+def test_bottomless_trap_hole_at_a_face_down_monster_is_refused():
+    """Guards the Bottomless Trap Hole line of puzzle ``yugioh-traps-at-a-face-down-monster``."""
+    built = _position_board("yugioh-traps-at-a-face-down-monster")
+    g, seat, trap = built.game, built.seat, built.labels["bottomless"]
+    tomato = next(o for key in g.state.zones if key.startswith("monster_zone_")
+                  for o in g.state.zones[key].objects if o)
+    for targets in ([], [tomato]):
+        events = g.turn_manager._execute_action(seat, {"action_type": "activate_trap", "card_id": trap,
+                                                       "targets": targets})
+        assert events == [], targets
+    assert g.state.objects[trap].state.face_down

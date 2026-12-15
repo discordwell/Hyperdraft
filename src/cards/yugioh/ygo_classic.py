@@ -9,7 +9,7 @@ Two 40-card decks: YUGI_DECK and KAIBA_DECK
 
 from src.cards.yugioh.ygo_starter import (
     DARK_HOLE, GIANT_SOLDIER, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON,
-    SUMMONED_SKULL, SWORDS_OF_REVEALING_LIGHT,
+    SUMMONED_SKULL, SWORDS_OF_REVEALING_LIGHT, opponents_attack_position_monster,
 )
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import (
@@ -17,6 +17,7 @@ from src.engine.types import (
     Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, new_id,
 )
 from src.engine.yugioh_helpers import emit_lp_change
+from src.engine.yugioh_turn import YgoTarget
 
 
 # =============================================================================
@@ -265,6 +266,8 @@ MAGIC_CYLINDER = make_ygo_trap(
     resolve=_magic_cylinder_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/62279055.jpg",
 )
+MAGIC_CYLINDER.target_requirements = [
+    YgoTarget("a face-up Attack Position monster your opponent controls", opponents_attack_position_monster)]
 
 # =============================================================================
 # Kaiba's Spells
@@ -407,6 +410,13 @@ RING_OF_DESTRUCTION = make_ygo_trap(
     resolve=_ring_of_destruction_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83555666.jpg",
 )
+
+
+def _face_up_monster_on_field(state, player_id, obj) -> bool:
+    return obj.zone == ZoneType.MONSTER_ZONE and not obj.state.face_down
+
+
+RING_OF_DESTRUCTION.target_requirements = [YgoTarget("a face-up monster on the field", _face_up_monster_on_field)]
 
 def _crush_card_resolve(event, state):
     """Tribute cost is paid via TARGET selection (cost-card_id), then destroy all opp 1500+ ATK monsters.
