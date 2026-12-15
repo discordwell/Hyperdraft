@@ -490,11 +490,12 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
       const above = (e: Est): boolean => settledAt(e, line.pay) === "above";
       const below = (e: Est): boolean => settledAt(e, line.pay) === "below";
       // A first player's card is a dud only where every reading it rests on is below the line: its pay, every deck of a
-      // route that holds it, and its grown deck where the census wanted one. Another player's card is read for the flips.
+      // route that holds it, and its grown deck where the census wanted one. One meant for a route no deck holds is
+      // unread only once its pay in the starter is below the line. Another player's card is read for the flips.
       const firstOne = p.name === firstName;
       const settledBelow = below(pay) && routes.every((x) => below(x.pay)) && (grown === null ? !(grownWanted && firstOne) : below(grown));
       const verdict: CardRead["verdict"] =
-        above(pay) || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((x) => above(x.pay)) ? "partners" : grown !== null && above(grown) ? "grown" : meantFor ? "unread" : settledBelow ? "dud" : "open";
+        above(pay) || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((x) => above(x.pay)) ? "partners" : grown !== null && above(grown) ? "grown" : meantFor && below(pay) ? "unread" : settledBelow && !meantFor ? "dud" : "open";
       const asAny = byId.get(armId(p.name, `card:${card}:dealt-any`)) ?? null;
       const stated: Partial<Record<CensusPart, ArmResult>> = {};
       for (const part of ["beside", "silent"] as const) {

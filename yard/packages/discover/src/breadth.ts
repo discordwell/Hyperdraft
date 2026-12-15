@@ -147,6 +147,7 @@ export type BudgetRead = {
   /** Spent on this measure's stamps by every start, this one's included, and of it by earlier starts. */
   readonly spent: number;
   readonly before: number;
+  /** The passes this start played (a start after a stop goes on from the arms as read). */
   readonly passes: number;
   /**
    * Every arm settled; every arm not settled at the full sample; the budget spent with arms below it; or, written
@@ -161,9 +162,9 @@ export type BudgetRead = {
 
 /** How far a measure went, in a sentence. */
 export function budgetLine(b: BudgetRead): string {
-  if (b.ended === "running") return `${b.passes} passes done and one under way, ${b.first} runs an arm first and up to ${b.full}; ${b.spent} of ${b.threadHours} thread-hours spent so far${b.before > 0 ? ` (${b.before} by earlier starts)` : ""}; ${b.open.length} arms not settled yet.`;
+  if (b.ended === "running") return `${b.passes} passes done this start and one under way, ${b.first} runs an arm first and up to ${b.full}; ${b.spent} of ${b.threadHours} thread-hours spent so far${b.before > 0 ? ` (${b.before} by earlier starts)` : ""}; ${b.open.length} arms not settled yet.`;
   const ended = b.ended === "settled" ? "every arm settled" : b.ended === "full" ? `the full sample, ${b.open.length} arms not settled at it` : `the budget, ${b.open.length} arms not settled: read as far as their runs go, listed for tuning and faulted nowhere`;
-  return `${b.passes} passes, ${b.first} runs an arm first and up to ${b.full}; ${b.spent} of ${b.threadHours} thread-hours spent${b.before > 0 ? ` (${b.before} by earlier starts)` : ""}; it ended at ${ended}.`;
+  return `${b.passes} passes this start, ${b.first} runs an arm first and up to ${b.full}; ${b.spent} of ${b.threadHours} thread-hours spent${b.before > 0 ? ` (${b.before} by earlier starts)` : ""}; it ended at ${ended}.`;
 }
 
 type Ledger = { readonly version: 1; readonly measures: Readonly<Record<string, { readonly seconds: number; readonly starts: number; readonly at: string }>> };
@@ -322,10 +323,10 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
   };
 
   for (;;) {
-    // The arms wanted now; each new one kept from the earlier result or started empty.
-    const wanted = x.wants(asRead());
-    const fresh = wanted.filter((w) => !slots.has(w.arm.id));
-    if (fresh.length > 0) {
+    // The arms wanted now; each new one kept from the earlier result or started empty. Arms kept with their runs can
+    // ask for more (a card a rule dealt first, a card that does not pay): asked again until none is new.
+    let wanted = x.wants(asRead());
+    for (let fresh = wanted.filter((w) => !slots.has(w.arm.id)); fresh.length > 0; wanted = x.wants(asRead()), fresh = wanted.filter((w) => !slots.has(w.arm.id))) {
       const stood = await x.stand(fresh);
       fresh.forEach((w, i) => {
         const st = stood[i]!;
@@ -376,6 +377,26 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
       const a = x.reading(id)?.against;
       return a == null ? [] : [a];
     }));
+    // An arm decides when its reading decides a check's fault, or when a live arm that decides is read against it (or
+    // follows it). While any arm that decides has runs to get, a pass plays only those: the arms only listed (the
+    // expert's cards for the flips, a card's parts) wait until the deciding arms are settled or at the full sample. On
+    // delve the expert's first pass alone is 98 chunks, a third of the census's budget at the Mac's speed.
+    const decides = new Set([...slots.keys()].filter((id) => slots.get(id)!.live && x.reading(id)?.decides === true));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const id of [...decides]) {
+        const a = x.reading(id)?.against;
+        if (a == null || decides.has(a)) continue;
+        decides.add(a);
+        grew = true;
+      }
+      for (const id of slots.keys()) {
+        const f = x.follows?.(id) ?? null;
+        if (f === null || !decides.has(f) || decides.has(id)) continue;
+        decides.add(id);
+        grew = true;
+      }
+    }
     // The chunks of this pass, block by block: each reference before the arms read against it, then the arms not yet
     // read in the measure's order, then the arms whose reading decides a fault before those only listed, each set
     // nearest to settling first, so a budget spent mid-pass settles the most of what the checks read.
@@ -385,7 +406,9 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
       if (blocks(s) < firstBlocks) return s.order;
       return (x.reading(id)?.decides === true ? 1e9 : 2e9) - Math.min(1e5, closeness.get(id) ?? 0) * 1e3;
     };
-    const ids = [...slots.keys()].filter((id) => (target.get(id) ?? 0) > blocks(slots.get(id)!)).sort((a, b) => rank(a) - rank(b));
+    const wanting = [...slots.keys()].filter((id) => (target.get(id) ?? 0) > blocks(slots.get(id)!));
+    const deciding = wanting.filter((id) => decides.has(id));
+    const ids = (deciding.length > 0 ? deciding : wanting).sort((a, b) => rank(a) - rank(b));
     const most = Math.max(0, ...ids.map((id) => target.get(id)! - blocks(slots.get(id)!)));
     const queue: { readonly id: string; readonly block: number }[] = [];
     for (let k = 0; k < most; k++) for (const id of ids) if (blocks(slots.get(id)!) + k < target.get(id)!) queue.push({ id, block: blocks(slots.get(id)!) + k });

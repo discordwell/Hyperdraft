@@ -155,7 +155,8 @@ export class ArmStander {
         // A reading standing on changed shared content keeps its old stamp, so the next round weighs it again.
         return { kept: { ...kept, rests: was[i]!, read: kept.read ?? { on: this.s.was!.contentHash, at: "" } }, widen: f.kind === "same", rests: rests[i]!, read };
       }
-      this.made.push({ id: w.arm.id, why: f.kind === "make" ? f.why : f.kind === "shared" ? (this.s.mode === "full" ? "what every run meets changed, and the measure was asked in full" : "what every run meets changed past the noise") : "kept reading not found" });
+      const why = kept !== undefined && kept.runs.length === 0 && f.kind !== "make" ? "not read before: the earlier start's budget ended first" : f.kind === "make" ? f.why : f.kind === "shared" ? (this.s.mode === "full" ? "what every run meets changed, and the measure was asked in full" : "what every run meets changed past the noise") : "kept reading not found";
+      this.made.push({ id: w.arm.id, why });
       return { kept: null, widen: true, rests: rests[i]!, read };
     });
   }

@@ -162,6 +162,20 @@ describe("a measure usable at any point, on a budget", () => {
     expect(new MeasureBudget(file, "other", 20 * 100).before).toBe(0);
   });
 
+  it("plays the arms that decide a fault before the arms only listed: a second player's cards wait", async () => {
+    const pool = new PlantPool();
+    const two = [...players, { name: "q", what: "a second planted player", spec: { bot: "t2" as const } }];
+    const budget = new MeasureBudget(join(root, "two.json"), "k", 20 * 100);
+    pool.onPlayed = (_k, ms) => budget.charge(ms);
+    const arms = await measureCensus({ pool: pool as unknown as Pool, ref, game: scaffold, difficulty: "hard", players: two, cards: CARDS, runs: FULL, first: 10, seedPool: "dev", from: 0, per: 10, engine: [], payLine: LINE, budget, log: () => {} });
+    // The first player's card at the line is widened past its first pass while the second player's arms wait.
+    expect(runsOf(arms, "p:card:line")).toBeGreaterThan(10);
+    expect(arms.filter((a) => a.arm.player === "q").map((a) => a.runs.length)).toEqual([0, 0, 0, 0, 0]);
+    // With no budget the deciding arms end, settled or at the full sample, and then every arm of the second player is read.
+    const all = await measureCensus({ pool: new PlantPool() as unknown as Pool, ref, game: scaffold, difficulty: "hard", players: two, cards: CARDS, runs: FULL, first: 10, seedPool: "dev", from: 0, per: 10, engine: [], payLine: LINE, log: () => {} });
+    expect(all.filter((a) => a.arm.player === "q").every((a) => a.runs.length >= 10)).toBe(true);
+  });
+
   it("does not settle a card on a sample in which it changed no run", () => {
     // Twenty runs alike: the plain interval is [0, 0], below the line; read with the measure's own spread, it is open.
     const none = Array.from({ length: 20 }, () => 0);
