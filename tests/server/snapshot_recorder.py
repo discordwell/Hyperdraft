@@ -500,11 +500,26 @@ def _clankers_candidates(session, human):
 
 
 def _scp_candidates(session, human):
-    state = session.game.state
-    turn_key = getattr(state, "turn_number", None)
-    plays = [_request(action_type="SCP_PLAY", player_id=human, card_id=cid)
-             for cid in _hand_ids(session, human)]
-    return turn_key, plays + [_request(action_type="SCP_END_TURN", player_id=human)]
+    """At the person's main decision, each hand card's first offered play (with its place), then End
+    Turn; at any other decision of theirs (a rez, a sentry's choice, a discard), the first enabled offer."""
+    from src.engine import scp_actions
+    from src.server.modes.scp import _legal
+
+    game = session.game
+    legal = _legal(game, human)
+    decision = scp_actions.decision(game)
+    if decision is not None and decision.kind != scp_actions.MAIN:
+        enabled = [entry for entry in legal if not entry["disabled_reason"]]
+        # Each answer is a decision of its own: none is skipped as tried.
+        return ("answer", len(game.state.event_log)), [
+            _request(player_id=human, **entry["request"]) for entry in enabled[:1]]
+    plays = {}
+    for entry in legal:
+        if entry["kind"] == "play":
+            plays.setdefault(entry["request"]["card_id"], entry["request"])
+    requests = [_request(player_id=human, **plays[cid]) for cid in _hand_ids(session, human) if cid in plays]
+    return getattr(game.state, "turn_number", None), requests + [
+        _request(action_type="SCP_END_TURN", player_id=human)]
 
 
 _TRANSACTIONAL_MOVES = {
@@ -637,12 +652,12 @@ async def _play_future_mode(mode, session, human, recorder) -> None:
 
 
 async def _scp_bot_turn(session) -> None:
-    """Wait for the SCP bot turn that End Turn leaves running, so the next decision is the human's."""
-    from src.server.modes.scp import bot_turn
+    """Return once the person decides: the SCP bot turn End Turn left running is done, or it waits on the
+    person's answer (a rez its run met). No clock: it yields to the task until one of the two holds."""
+    from src.server.modes.scp import bot_turn, waits_on_person
 
-    task = bot_turn(session)
-    if task is not None and not task.done():
-        await task
+    while (task := bot_turn(session)) is not None and not task.done() and not waits_on_person(session):
+        await asyncio.sleep(0)
 
 
 async def _play_transactional_mode(mode, session, human, recorder) -> None:
