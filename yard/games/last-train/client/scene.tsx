@@ -1,0 +1,45 @@
+// What the stage stands on a fight (packages/shell/src/game.ts `Views.stage`): the act's line under its night, the train
+// heading left on its rail (the engine and tender, each flatcar's car in firing order, the caboose), Daisy on the
+// footplate, and every foe still standing, where it stands now. One id per thing, stable while the fight stands
+// (LN330): `engine`, `car:<n>` (its art the coupled card's car, `car_<kind>`, or a bare flatcar, `car_empty`),
+// `caboose`, `hero`, `e<uid>`. Every figure faces left, as its picture is painted (nothing is mirrored), so each walks
+// in from the right. The stage moves by beats alone (beats.tsx); this says only where each stands at rest.
+
+import type { DesignBox, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
+import { aspectOf } from "./art.tsx";
+import type { Aspect, LayoutInput, Model, Spot, TrainLayout } from "./shape.tsx";
+import { pageObs } from "./shape.tsx";
+import { layoutInputOf, weightOf } from "./table.tsx";
+import { trainLayout } from "./layout.tsx";
+
+/** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
+export const BACKDROPS: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
+
+/** The act's backdrop; an act past the last stands in the last's place. */
+export const backdropOf = (act: number): string => BACKDROPS[Math.max(1, Math.min(3, act))]!;
+
+const figure = (s: Spot, weight: Weight): StageFigure => ({ id: s.id, art: s.art, faces: "left", feet: s.feet, height: s.height, weight, kind: "fighter", dark: false });
+
+/** The figures a layout stands: the train from the engine to the caboose, Daisy, then each foe, its weight by its kind. */
+export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"]): StageFigure[] {
+  const kinds = new Map(foes.map((f) => [f.uid, f.kind]));
+  return [
+    figure(l.engine, "heavy"),
+    ...l.cars.map((c) => figure(c, "medium")),
+    figure(l.caboose, "medium"),
+    figure(l.hero, "medium"),
+    ...l.foes.map((f) => figure(f, weightOf(kinds.get(f.uid) ?? ""))),
+  ];
+}
+
+/** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
+export function sceneOf(m: Pick<Model, "obs" | "shown" | "view">, box: DesignBox, aspect: Aspect): StageScene | null {
+  const input = layoutInputOf(m);
+  if (input === null || m.view?.inner.encounter == null) return null;
+  const l = trainLayout(box, input, aspect);
+  return { rect: l.stage, backdrop: backdropOf(pageObs(m)!.inner.run.act), figures: figuresOf(l, input.foes), acting: null, bandTop: l.bandTop };
+}
+
+export function stageScene(m: Model, box: DesignBox): StageScene | null {
+  return sceneOf(m, box, aspectOf);
+}
