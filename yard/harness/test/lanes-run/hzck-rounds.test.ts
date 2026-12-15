@@ -159,7 +159,8 @@ describe("the probes beside the slice, a band and a gate check failing at the fi
       const notes = readLateNotes(run.dir).filter((n) => n.placed === "A6" && n.rule.includes("content.dud-census"));
       expect(notes.length).toBe(1);
       const status = readFileSync(join(run.dir, "STATUS.md"), "utf8");
-      expect(status).toContain("## Measured gates and open tuning carried");
+      expect(status).toContain("## Measured gates");
+      expect(status).toContain("## Carried, open: what a stage passed with, and the step backs the runner did not take");
       expect(status).toMatch(/T5 carried content\.dud-census \(band, round 3\) to A6 as late note/);
       // The stop page's open list reads the row's listed bands (stop/read.ts), each saying where it was carried.
       expect(t5.listed.bands).toEqual([expect.stringMatching(/^content\.dud-census: .*carried to A6$/)]);

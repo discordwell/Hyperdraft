@@ -795,7 +795,7 @@ function measuresPart(dir: string, s: RunState, now: string): string[] {
   return lines.length === 0 ? [] : ["## Measures running", "", ...lines, ""];
 }
 
-/** How each measured gate was measured, and the open tuning carried from it (LN377). */
+/** How each measured gate was measured (LN377), and what every stage carried and each step back carried, open (LN385, LN384). */
 function measuredPart(s: RunState): string[] {
   const lines = measuredLines(s);
   const carried = carriedLines(s);
