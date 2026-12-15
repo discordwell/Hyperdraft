@@ -68,7 +68,7 @@ describe('FinanceChoicePanel', () => {
   it('draws a Trader with its current numbers and other cards with their faces', () => {
     panel(choice({ options: [{ id: 'e' }, { id: 'f' }] }), [theirs, fund], []);
     expect(screen.getByTitle('Aggression 4 · Defense 1 of 4')).toHaveTextContent(/^4\/1$/);
-    expect(within(screen.getByRole('button', { name: /Seed Fund/ })).getByText('ASSET')).toBeInTheDocument();
+    expect(within(screen.getByRole('button', { name: /Seed Fund/ })).getByRole('img', { name: 'Asset' })).toBeInTheDocument();
   });
 
   it('moves a single choice to the card clicked last', () => {

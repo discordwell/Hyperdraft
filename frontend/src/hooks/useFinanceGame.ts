@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
-import { playRefusal } from '../games/finance';
+import { financeModeState } from '../games/finance/faces';
 import type { ActionType, CardData, PlayerData } from '../types';
 
 export function useFinanceGame() {
@@ -24,7 +24,7 @@ export function useFinanceGame() {
       targets?: string[][];
       attackers?: { attacker_id: string; target_id?: string }[];
       blockers?: { attacker_id: string; blocker_id: string }[];
-      abilityId?: string;
+      abilityIndex?: number;
     } = {},
   ) => {
     if (!playerId || !matchId) return;
@@ -36,7 +36,7 @@ export function useFinanceGame() {
       targets: opts.targets || [],
       attackers: opts.attackers || [],
       blockers: opts.blockers || [],
-      ability_id: opts.abilityId,
+      ability_index: opts.abilityIndex,
     };
     try {
       const result = await matchAPI.submitAction(matchId, request);
@@ -134,19 +134,22 @@ export function useFinanceGame() {
 
   // ---- Capability helpers ----------------------------------------------
 
+  // What the server says: a hand card is playable when finance_hand gives it
+  // no reason, a Trader can attack when finance_attackers does, and can block
+  // when finance_blockers does.
   const canPlayCard = useCallback(
-    (card: CardData) => playRefusal(card, isMyTurn(), myLiquidity) === null,
-    [isMyTurn, myLiquidity],
+    (card: CardData) => financeModeState(gameState).finance_hand?.[card.id]?.reason === null,
+    [gameState],
   );
 
   const canAttack = useCallback(
-    (card: CardData) => isMyTurn() && card.controller === playerId && !card.tapped && !card.summoning_sickness && card.types.some((t) => t === 'FIN_TRADER'),
-    [isMyTurn, playerId],
+    (card: CardData) => financeModeState(gameState).finance_attackers?.[card.id] === null,
+    [gameState],
   );
 
   const canBlock = useCallback(
-    (card: CardData) => card.controller === playerId && !card.tapped && card.types.some((t) => t === 'FIN_TRADER'),
-    [playerId],
+    (card: CardData) => financeModeState(gameState).finance_blockers?.[card.id] === null,
+    [gameState],
   );
 
   // ---- Actions ---------------------------------------------------------
@@ -156,9 +159,7 @@ export function useFinanceGame() {
   }, [sendFinanceAction]);
 
   const declareAttackers = useCallback(
-    (attackers: { attacker_id: string; target_id?: string }[]) => {
-      sendFinanceAction('FIN_DECLARE_ATTACKERS', { attackers });
-    },
+    (attackers: { attacker_id: string }[]) => sendFinanceAction('FIN_DECLARE_ATTACKERS', { attackers }),
     [sendFinanceAction],
   );
 
@@ -169,8 +170,9 @@ export function useFinanceGame() {
     [sendFinanceAction],
   );
 
-  const activateAbility = useCallback((sourceId: string, abilityId?: string) => {
-    sendFinanceAction('FIN_ACTIVATE_ABILITY', { sourceId, abilityId });
+  // The ability's index on its permanent (finance_abilities), and its target, if it takes one.
+  const activateAbility = useCallback((sourceId: string, abilityIndex: number, targets: string[] = []) => {
+    sendFinanceAction('FIN_ACTIVATE_ABILITY', { sourceId, abilityIndex, targets: targets.map((t) => [t]) });
   }, [sendFinanceAction]);
 
   const endTurn = useCallback(() => sendFinanceAction('FIN_END_TURN'), [sendFinanceAction]);
