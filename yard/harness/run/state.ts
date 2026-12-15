@@ -682,8 +682,8 @@ export type Reading = {
  * Whether a check's failure holds its stage (LN385): the verdict file's own record of it, else what the registry says now
  * (`registry`, for a file written before the record existed), else a gate holds and nothing else does, as before.
  */
-export function holdsIn(file: VerdictFile | null, check: string, cls: Cls, registry?: (check: string) => boolean | undefined): boolean {
-  return file?.holds?.[check] ?? registry?.(check) ?? cls === "gate";
+export function holdsIn(file: VerdictFile | null, v: Verdict, cls: Cls, registry?: (check: string, v: Verdict) => boolean | undefined): boolean {
+  return file?.holds?.[v.check] ?? registry?.(v.check, v) ?? cls === "gate";
 }
 
 /**
@@ -691,7 +691,7 @@ export function holdsIn(file: VerdictFile | null, check: string, cls: Cls, regis
  * holds the stage only when its failure holds the game (`holdsIn`); one that does not is `soft`. A band whose failure
  * holds the game holds the stage too.
  */
-export function readVerdicts(file: VerdictFile | null, gateError: string | null, asks: readonly string[], lineOf: (check: string) => Line, registry?: (check: string) => boolean | undefined): Reading {
+export function readVerdicts(file: VerdictFile | null, gateError: string | null, asks: readonly string[], lineOf: (check: string) => Line, registry?: (check: string, v: Verdict) => boolean | undefined): Reading {
   const out: Reading = { cells: [], blocking: [], soft: [], bands: [], blindBands: [], frozen: [], advisories: [], untrustedGates: [], unexamined: [], go: null, gaps: [] };
   if (gateError !== null || file === null) out.blocking.push({ check: "yard check", state: "fail", why: gateError ?? "no verdict file" });
   // A gate that ran no check has looked at nothing, and a gate that looked at nothing has not passed (2.6).
@@ -713,7 +713,7 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
       out.unexamined.push({ check: v.check, why: unread.message, code: unread.code });
       continue;
     }
-    const holds = holdsIn(file, v.check, cls, registry);
+    const holds = holdsIn(file, v, cls, registry);
     if (cls === "gate" && v.state !== "pass" && !holds) out.soft.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
     else if (cls === "gate" && v.state !== "pass") {
       out.blocking.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
@@ -1293,7 +1293,7 @@ export type GateInput = {
    */
   readonly ownerOf?: (check: string) => StageId | null;
   /** Whether a check's failure holds its stage, as the registry says now, for a verdict file that does not say (`holdsIn`). */
-  readonly holdsOf?: (check: string) => boolean | undefined;
+  readonly holdsOf?: (check: string, v?: Verdict) => boolean | undefined;
 };
 
 /**
@@ -1660,7 +1660,7 @@ async function gettingGood(s: RunState, tx: Tx, input: GateInput, reading: Readi
     const why = `the flat-game check finds no depth: ${flat.evidence}`;
     // The return to the pool undoes the work after it unless the flat game holds the game (LN384, LN385): carried then.
     const undoes = undoneBy(s, id, to);
-    const holds = input.holdsOf?.(PLAYER_CHECKS.flatGame) ?? false;
+    const holds = input.holdsOf?.(PLAYER_CHECKS.flatGame, flat) ?? false;
     if (undoes.length > 0 && !holds) carryBack(s, tx, { from: id, to, why, cause: "flat", undoes });
     else if (stepBack(s, tx, id, to, why, "bold-lens", input.evidence)) return;
   }

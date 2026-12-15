@@ -1434,9 +1434,9 @@ async function gateOwners(o: AdvanceOptions, s: RunState, id: StageId): Promise<
   const checksAt = (stage: StageId): readonly string[] => (index.checks[stage] ?? []).map((c) => c.id);
   const done = (x: StageId): boolean => s.stages[x]!.status === "done";
   const registry = (await openHarness(o.harness)).registry;
-  const holdsOf = (check: string): boolean | undefined => {
+  const holdsOf = (check: string, v?: Verdict): boolean | undefined => {
     const c = registry.checks.get(check);
-    return c === undefined ? undefined : holdsStageOf(c);
+    return c === undefined ? undefined : holdsStageOf(c, v);
   };
   const measured = measuresFor(checksAt(id)).length > 0 ? { measured: { ownerOf: (check: string) => tuningOwner(id, check, checksAt, done) } } : {};
   return { ...measured, ownerOf: (check: string) => checkOwner(id, check, checksAt, done), holdsOf };

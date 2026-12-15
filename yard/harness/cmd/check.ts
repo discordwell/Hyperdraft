@@ -151,7 +151,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     plan,
     classes: { ...Object.fromEntries(selected.map((c) => [c.id, c.cls])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: "gate" as const }) },
     // A client that does not build holds its stage: it is the build (LN385).
-    holds: { ...Object.fromEntries(selected.map((c) => [c.id, holdsStageOf(c)])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: true }) },
+    holds: { ...Object.fromEntries(selected.map((c, i) => [c.id, holdsStageOf(c, verdicts[i])])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: true }) },
     verdicts,
     refused: registry.refused,
     blocking,

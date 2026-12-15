@@ -6496,9 +6496,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players and T7's lookers read their stage's result against it, row by row",
-      "told": "A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round."
+      "kind": "default",
+      "path": "harness/run/state.ts",
+      "example": "a stage at work when a stage before it changes keeps its round: its result is read and its gate is read, and the next round it opens starts from that result and mends it on what changed; a step back the runner would take by itself over work already done is carried as a late note and an ask on the next stop page, and pnpm yard withdraw takes back a step back already taken (harness/test/ia-rounds.test.ts, harness/test/ia-withdraw.test.ts, harness/test/lanes-run/ia-follow.test.ts)"
     },
     "proposed": []
   },
