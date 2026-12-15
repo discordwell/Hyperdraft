@@ -2,7 +2,9 @@
 
 Play now: the text game, `pnpm yard play --game only-skating --text`; the screen comes with the slice (T7).
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (held at its gate: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5)
+
+HELD: The run of only-skating holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 4. Its checks passed and its end was refused for a failing test that is not only-skating's: harness.test-failing: pnpm game failed at the merged head on 6 tests that are not only-skating's, outside its folders and its lanes' paths: yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > the rerun completes the stage; a note appended mid-stage shows as taken in its result (harness shapes and briefs); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > a row nobody takes is open while its cycle is out, then turns advance red; placing it clears the red (harness shapes and briefs); and 2 more. It is mended on the trunk, not in this stage (FAIL intake, stop page, restart job (56.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL harness tests (140.3 s): Test Files 1 failed | 103 passed (104); Tests 1 failed | 695 passed (696); FAIL harness shapes and briefs (258.8 s): Test Files 1 failed | 8 passed (9); Tests 2 failed | 95 passed (97); FAIL fast tests (270.3 s): Test Files 1 failed | 460 passed (461); Tests 1 failed | 6569 passed | 2 expected fail | 24 skipped | 2 todo (6598) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T5.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Still moving: T7. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game only-skating --regate T5 --why "<what mended the test>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 24.5 of 250 agent-hours planned; 96 model runs (not planned); most: T7 5.6 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
@@ -19,8 +21,8 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | done, passed | 2 | revise |  |  |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | gating | 4 | fix | 0.6 h | its gate's measures: a job makes them before its checks read them | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6 | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
-| T7 | running | 1 | first | 14.8 h (over 3 h) |  |  |   - Title and new-run are the shell's bare default pages (no game picture or ink). |
+| T5 | gating | 4 | fix | 2.8 h | a test that is not the game's: its end was refused for a failing test of the harness or of another game | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6 | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
+| T7 | running | 1 | first | 17 h (over 3 h) |  |  | - 11:56 Got the slot (session 2). focus.ts hovered with the intro still drawn over the first fight ( |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -46,14 +48,9 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
-
-- T5's gate's measures (round 4) (process 230, since 2026-12-15T15:13:02.394Z; its log jobs/T5/r4/gate/69b6e20982b6.log)
-  no progress file yet
-
 ## Measured gates
 
-- T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood)
+- T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 4 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 107 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 

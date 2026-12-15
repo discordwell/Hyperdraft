@@ -77,7 +77,7 @@ const measuresRows = (j: readonly JournalRow[]) => j.filter((r) => r.event === "
 const launched = (o: { readonly launches: readonly { readonly stage: string; readonly round: number; readonly part: number; readonly work: string }[] }) => o.launches.map((l) => `${l.stage} r${l.round} p${l.part} ${l.work}`);
 const REGATE = 'pnpm yard advance --game probe --regate T5 --why "<what mended the measure>"';
 
-describe("a stuck measure at one stage's gate (the last-train run, 2026-12-15)", () => {
+describe("a stuck measure at one stage's gate (a live run stood so on 2026-12-15: the comment above)", () => {
   it("holds that stage alone: the slice's look round launches, the disk floor still stops every launch, and the regate reads the gate again", async () => {
     const run = new DryRun({ name: "T5's measure stuck while the slice waits for its look round", stops: [], verdicts: {}, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T5" }] });
     made.push(run);

@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     root: fileURLToPath(new URL(".", import.meta.url)),
     include: ["*.test.ts"],
+    // Its own worker-lock folder, never the machine's: own-lock.ts says why.
+    setupFiles: [fileURLToPath(new URL("../own-lock.ts", import.meta.url))],
     testTimeout: 120_000,
     // One file at a time: the tests leave processes and read the machine's process table.
     fileParallelism: false,
