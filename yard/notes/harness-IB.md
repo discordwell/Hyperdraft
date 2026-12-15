@@ -48,3 +48,29 @@ writes only at the end. Started again with the salt's engine part changed, every
 - Plants (test/ib-breadth.test.ts, a pool that plays no game): dud a dud from pass 2; strong card one chunk; card at
   the line open at the budget's end, 20 or 40 runs, faulted nowhere; every pass's result parses and judges the same;
   a stop after 7 chunks and a new start play 20 chunks on a budget of 20, the ledger 2,000 s, not 2,700.
+
+## 2026-12-15: item 3, what a chunk rests on (src/code-stamp.ts, arm-standing.ts armContent)
+
+- The chunk key is now the tool, the code a census run loads read as a run reads it (types and comments out), the job,
+  and the content its arm plays (`base` and the arm's own cards, standing.ts's split). The result's stamps (engine and
+  players, which the checks compare) are unchanged but for the defect below.
+- The code a census run loads: the closure of runtime imports from census.ts (which now imports the sim's files by path,
+  not its index), the pack's mechanics, the parts file, the files the players' specs name, and packages/sim/policy. For
+  delve: 207 files (core 101, mechanics 22, sim 23 of 67, discover 5, delve's mechanics and its run-policy.json), where
+  the old key read 522 through the sim's index and the game's whole players folder (forks.ts, runs.ts and the other
+  measuring tools, which import harness/jobs/T5.job.ts and every sim file).
+- A first cut put the pack's content files in the code stamp: over the trunk's last 150 commits the new key went cold 32
+  times to the old's 29. The pack's own folder is content, keyed arm by arm: outside its mechanics it is no code here.
+  After: the old key cold 33 times in 150 trunk commits, the new 27; of the old key's colds the new kept, 18 were
+  content (each arm whose own cards and shared content stand keeps its chunks), 3 files no census run loads, 1 a change
+  of comments or types only.
+- Delve's two lane merges, replayed (scratch lane-keys.mjs): 23:59Z still cold under the new key (core observe.ts,
+  render.ts, mechanic.ts, days.ts, off-duty.ts; census.ts; sim drafter.ts, policy.ts, task.ts, offers.ts; protocol
+  narrate.ts, text.ts), with content.ts and state.ts changed only in comments and types; 06:55Z still cold (core
+  observe.ts, fence.ts; protocol narrate.ts, text.ts), with content.ts and words.ts only comments and types, and sim
+  fight-ends-read.ts and soft-lock.ts no longer read. Not narrowed: code a run loads and executes changed in both, and
+  whether it changes a run is known only by playing it (128 of 128 came out the same).
+- Defects found and mended, each with a test red before and green after (test/ib-stamp.test.ts, run at f5006fdb2's
+  census.ts: both red): the players' stamp left out packages/sim/policy, whose tables the players read; the chunk key
+  read the sim's index and so every sim file. The old key also missed packages/protocol/src, which the players load
+  through sim runlog.ts (protocol's narrate.ts and text.ts changed at both merges); the new closure reads it.
