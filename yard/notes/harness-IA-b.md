@@ -356,6 +356,9 @@ git worktree remove ../../yard-beast-v05
   pointers on the box), the base's.
 - `pnpm game --game four-dollars --workers 2` at 6e8fbb6bd (the merged head): the reds were load timeouts (screen,
   story and art tool tests passed run again alone), the pixel-reading art check tests, intake's story test above, the
-  harness tests above (research.test.ts alone when run again), and the fast tests (see below).
+  harness tests above (research.test.ts alone when run again), and the fast tests: run again on two workers, 6,514 of
+  6,516, the reds packages/lock/test/lock.test.ts ("a folder it cannot write": the box's permissions) and
+  packages/sim/test/runlog-read.test.ts (a 60 s test past its time under the shared load), neither a file this unit or
+  the trunk's merge into it touched in the harness.
 - Not run on the box: a test that reads a picture's pixels (the art checks, the art tool's finals, intake's composed
   screens); this unit changed none of them.
