@@ -91,7 +91,7 @@ const PILE = { territory: 'Territory', nap: 'Nap', snack: 'Snack', attention: 'A
 
 describe('the Cats corpus', () => {
   it('holds states to draw', () => {
-    expect(CORPORA.map((c) => c.seed)).toEqual([0, 1]);
+    expect(CORPORA.map((c) => c.seed)).toEqual([0, 3]);
     expect(ALL.length).toBeGreaterThan(20);
     expect(ALL.every((s) => s.view !== null)).toBe(true);
   });
