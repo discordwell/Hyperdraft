@@ -271,3 +271,12 @@
 {"at":"2026-12-15T05:09:19.843Z","key":"ready|T7|r1|p0","event":"ready","stage":"T7","round":1,"part":0,"work":"build","role":"first"}
 {"at":"2026-12-15T05:09:51.414Z","key":"started|T5|r2|p0|wf_71c3bf77-f5c","event":"started","stage":"T5","round":2,"part":0,"work":"play","run":"wf_71c3bf77-f5c"}
 {"at":"2026-12-15T05:09:51.414Z","key":"started|T7|r1|p0|wf_14c63637-552","event":"started","stage":"T7","round":1,"part":0,"work":"build","run":"wf_14c63637-552"}
+{"at":"2026-12-15T07:11:40.651Z","key":"ask|T7-early-firing|closed","event":"ask","ask":"T7-early-firing","to":"gameplay","status":"closed","by":"T5 r2 fix","how":"games/last-train/mechanics/train/run.ts fireCar emits a quiet train event 'firing' (n 0, about { card, flatcar }) before the car's acts, then 'fire' after them as before; words.ts TRAIN_TELLS.firing says no line, and protocol narrate.ts prints no line for a module event told as the empty string. Test: games/last-train/test/firing.test.ts (red without the event: 2 points of a car's hits credited to no card). Lands with T5 r2's commit."}
+{"at":"2026-12-15T08:29:26.607Z","key":"result|T5|r2|p0","event":"result","stage":"T5","round":2,"part":0,"work":"play","result":"results/T5/r2/p0.json"}
+{"at":"2026-12-15T08:29:26.607Z","key":"hours|T5|r2|p0","event":"agent-hours","stage":"T5","round":2,"hours":3.3118202777777777,"from":"the workflow's wall time"}
+{"at":"2026-12-15T08:29:26.607Z","key":"measures|T5|r2|3c354ec625cd|1","event":"gate","stage":"T5","round":2,"pid":53014,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-15T08:29:26.607Z","key":"note-taken|LN377","event":"note","row":"LN377","state":"taken","by":["T5 r2 p0"]}
+{"at":"2026-12-15T08:29:26.607Z","key":"note-taken|LN378","event":"note","row":"LN378","state":"taken","by":["T5 r2 p0"]}
+{"at":"2026-12-15T08:29:26.607Z","key":"note-taken|LN379","event":"note","row":"LN379","state":"taken","by":["T5 r2 p0"]}
+{"at":"2026-12-15T08:29:26.607Z","key":"note-taken|LN380","event":"note","row":"LN380","state":"taken","by":["T5 r2 p0"]}
+{"at":"2026-12-15T08:29:26.607Z","key":"note-taken|LN382","event":"note","row":"LN382","state":"taken","by":["T5 r2 p0"]}
