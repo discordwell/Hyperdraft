@@ -1,4 +1,4 @@
-"""ABYS Thermals archetype: vent-ramp midrange.
+"""ABYS Thermals: vent-ramp midrange.
 
 Thermal decks use Sonar to dive, then Vent triggers refund charges once their
 fleet reaches DEEP/CRUSH. Costing follows the Depths curve: 1-cost 2/1 or
