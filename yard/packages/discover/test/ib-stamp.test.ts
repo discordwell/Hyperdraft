@@ -2,7 +2,7 @@
 // trunk twice between starts and every chunk went cold; 128 of them, played again under the new code, came out the
 // same. A chunk's key rests on the files its runs load, read as a run reads them:
 // - a doc comment or a type changed alone leaves it; code a run loads changed does not;
-// - a file no census run loads (a measure's own reader in the sim) leaves it;
+// - a file no census run loads (the judgement, a bin, a game's own measuring tools) leaves it;
 // - the run policy tables the players read by name are read (a defect: no stamp named them, so a refit left every
 //   result and chunk standing).
 
@@ -27,8 +27,10 @@ describe("what a census chunk rests on of the code", () => {
   const rel = files.map((f) => relative(YARD, f));
 
   it("reads the files a census run loads and the tables its players read, and no other", () => {
-    for (const f of ["packages/discover/src/census.ts", "packages/discover/src/harvest.ts", "packages/sim/src/task.ts", "packages/core/src/observe.ts", "packages/core/src/run/fence.ts", "packages/mechanics/src/index.ts", "packages/sim/policy/run-policy.json", "packages/sim/policy/prior.json"]) expect(rel).toContain(f);
-    for (const f of ["packages/sim/src/fight-ends-read.ts", "packages/sim/src/soft-lock.ts", "packages/sim/src/progress.ts", "packages/discover/src/boss.ts", "packages/discover/src/census-read.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
+    // The worker that plays a chunk loads every job's module and the sim's whole index.
+    for (const f of ["packages/discover/src/worker.ts", "packages/discover/src/census.ts", "packages/discover/src/harvest.ts", "packages/sim/src/task.ts", "packages/sim/src/fight-ends-read.ts", "packages/core/src/observe.ts", "packages/core/src/run/fence.ts", "packages/mechanics/src/index.ts", "packages/sim/policy/run-policy.json", "packages/sim/policy/prior.json"]) expect(rel).toContain(f);
+    // Not the judgement, the measures' own code, the bins, the sim's progress file, or the pack's content.
+    for (const f of ["packages/discover/src/census-read.ts", "packages/discover/src/breadth.ts", "packages/discover/bin/census.ts", "packages/sim/bin/cause.ts", "packages/sim/src/progress.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
   });
 
   it("is left by a doc comment or a type changed alone, and moved by code a run loads", () => {
@@ -62,8 +64,9 @@ describe("what a census chunk rests on of the code", () => {
 
   it("is left by a change to a file no census run loads", () => {
     const was = censusCodeStamp(YARD, code);
-    expect(censusCodeStamp(YARD, code, editing("packages/sim/src/fight-ends-read.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
-    expect(censusCodeStamp(YARD, code, editing("packages/sim/src/soft-lock.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
+    // How a result is judged is read again from the runs at every check: a change there leaves every chunk.
+    expect(censusCodeStamp(YARD, code, editing("packages/discover/src/census-read.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
+    expect(censusCodeStamp(YARD, code, editing("packages/sim/bin/cause.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
   });
 
   it("reads every source file it hashes without its comments, and each still parses as a module", () => {
