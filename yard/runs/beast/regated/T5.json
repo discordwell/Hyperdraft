@@ -16,5 +16,11 @@
     "why": "the gate's measures job now gives the reading of fights that cannot end the runs people and lookers played (harness/jobs/ends-chunk.ts)",
     "at": "2026-12-15T04:26:03.351Z",
     "trunk": "f13d7d90776558943135493bf3e2c4f5782b0484"
+  },
+  {
+    "round": 9,
+    "why": "advance now has a finished gate job make its reading of fights that cannot end again when it lacks the runs people and lookers played (harness/cmd/advance.ts, recorded-remake.test.ts)",
+    "at": "2026-12-15T05:13:54.875Z",
+    "trunk": "69ca56a152ce14a7bf84b79dc5c137bdd744b4a2"
   }
 ]
