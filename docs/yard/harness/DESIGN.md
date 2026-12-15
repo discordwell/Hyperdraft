@@ -1211,7 +1211,13 @@ or other confirmed action; or a gate whose checks examined nothing for records
 it could not make (2.6). That opens no fix round, since the work was not at
 fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
---regate <stage> --why "<what freed the machine>"`. A stage's end refused by the
+--regate <stage> --why "<what freed the machine>"`. Such a halt raised for one
+stage's gate (records it could not make, what the game declares that the
+harness cannot read, its measure stuck or never made, a process in its lane
+that no stage started, a failing test that is not the game's) holds that stage
+alone: every other stage goes on, its result read, its gate read, the next
+launched, a stop reached and left (harness unit IC). Every other halt stops the
+whole run. A stage's end refused by the
 machine alone (a loop past its budget while the bench reads the machine as
 loaded at its cap, or twice on a thin grant; a worker that died with no failing
 test; past the wait for the worker lock a budget forgives; a lane whose packages

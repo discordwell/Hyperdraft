@@ -33,3 +33,39 @@
 - `pnpm gfx` on the input fix: green (93 frames, 109 pictures, 0 failing; facts 505 files, 26 of 26 plants), 3447 s
   under a load average near 40 from other projects. `pnpm gfx:input` follows on the same build.
 - Late notes re-read: 56 rows, unchanged.
+- `pnpm gfx:input` on the same build (51 min under load): 39 pass, 10 fail. The four I fixed pass (drag, hand x2,
+  stage-contract). wide-card (T7-early-chip-text) and start.spec at 1440 (T7-early-hero-entry, and "frames of the
+  fight: 0") as before. New, each a timeout or a timing under a load average of 30 to 43: build-file (title's commit
+  not within 5 s), fan (180 s), play's runs (1200 s), resize (600 s), start at 1024 motion off. Running those five
+  specs again alone (`--workers=1`).
+- Late notes re-read: 56 rows, unchanged.
+- The five run again alone (`--workers=1`), same build: build-file, fan, play (both tests: the runs from the title by
+  the page's own controls, and the recorded run), resize and start at motion off pass. start.spec at light and lively
+  fails "the hero comes in from the left" x4 (ask T7-early-hero-entry). With wide-card (T7-early-chip-text), the input
+  loop's only failures are the two open harness asks.
+- Next: the gate.
+- Gate (`yard check`, no records made): 26 of 29 pass. screen.clipping (gate) fails on Cowcatcher's name at 1024x768
+  in rest-fight and fight-hook only: the fight unit's 1.08 px reading, ask T7-name-slack (harness), left as the
+  architect said, not papered over. art.screens read nothing (no stamp of the build): running the gate again with
+  `--record`, which composes the screens from this build. words.cold-read-list waits on the cold read.
+- Late notes re-read: 56 rows, unchanged.
+- Gate with `--record` (screens composed from build 1465dae1432a): 25 of 29 pass. Blocking gate: screen.clipping
+  (Cowcatcher, T7-name-slack). Band art.screens fails 25: fights in Acts 1 and 3 hold 3.2 to 3.6 hues against the
+  carried 3.83 (the kept style's own fights hold 3.86 to 4.89, so the fault is ours); over-the-moon and steerworks
+  busier in the figure band at 1280, 1920, 2560; the intro's two scenes 1.76 to 2.31 against 2.40; home at 1920 and
+  2560 3.77, 3.80.
+- Probes for the band round (scratch): 15 candidate fight frames composed at 1280 and 1920; no Act 1 or Act 3 frame
+  reaches 3.83 (3.1 to 3.5), Act 2's town 4.15 and the ten flatcars 3.84. Violet leads 54 to 65% where the kept
+  style's fights lead 37 to 45%. The band's plum cleared: +0.1 to +0.15 in Acts 1 and 3. What remains is the page's
+  plum ground round the stage (the band's area and the window's margins), where the kept style's screens drew the
+  act's ground to the edges. Carried to the band round, not chased here.
+- Late notes re-read: 56 rows, unchanged.
+- Checkpoint "composed screens" 229c7bbed: the 51 screens and scenes the gate made from build 1465dae1432a.
+- Cold read, first run: claude-opus, codex and claude-sonnet seated; 120 lines asked of each, 98 left; 13 lines fail
+  by rule first. Running it again for the 98.
+- Report written: run/results/T7/r1/p0/integrator.md (the cold read's line still to fill).
+- Late notes re-read: 56 rows, unchanged.
+- Cold read, second run: ok, 360 answers on file. `words.cold-read-list` lists 142 lines (78 cut, 51 not cold, 13 by
+  rule; the place names B5.22 keeps among the 13). Readers' cache committed: checkpoint "cold read" a7c251fd7.
+- Handoff and stage sample stand (no content change since; the sample was written after the input fix).
+- Report final: run/results/T7/r1/p0/integrator.md. Late notes read before finishing: 56 rows, unchanged.

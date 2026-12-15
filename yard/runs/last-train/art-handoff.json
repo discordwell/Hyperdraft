@@ -1,8 +1,8 @@
 {
  "game": "last-train",
  "title": "Last Train",
- "at": "2026-12-15T06:06:22.628Z",
- "commit": "9e8fb33ca",
+ "at": "2026-12-15T11:56:53.971Z",
+ "commit": "a7c251fd7",
  "style": "night-line",
  "packet": "docs/yard/last-train/style/packet-night-line.md",
  "finals": "art-runs/yard-last-train/final/night-line",
@@ -4852,9 +4852,9 @@
    "id": "last_train",
    "pose": null,
    "name": "Last Train",
-   "subject": "the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple lightning-bolt mark in the same lemon and plum, in the look of a transit agency's wordmark: its own lettering and its own mark",
+   "subject": "the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple mark in the same lemon and plum: a locomotive's front seen head-on, round smokebox door and headlamp, with a pair of short curved cow's horns on its smokebox, in the look of a transit agency's wordmark: its own lettering and its own mark",
    "waiting": null,
-   "prompt": "A logo for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, one mark and its lettering on their own, centred, filling about 80% of a wide canvas: the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple lightning-bolt mark in the same lemon and plum, in the look of a transit agency's wordmark: its own lettering and its own mark.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+   "prompt": "A logo for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, one mark and its lettering on their own, centred, filling about 80% of a wide canvas: the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple mark in the same lemon and plum: a locomotive's front seen head-on, round smokebox door and headlamp, with a pair of short curved cow's horns on its smokebox, in the look of a transit agency's wordmark: its own lettering and its own mark.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
    "named": [
     "tables"
    ],
@@ -5464,7 +5464,7 @@
  "unclaimed": [],
  "since": {
   "from": {
-   "file": "../scratch/T7/r1/p0/integrator/art-handoff.architect.json",
+   "file": "../scratch/T7/r1/p0/fixer/art-handoff.architect.json",
    "at": "2026-12-15T05:16:29.194Z",
    "commit": "e063f71d3"
   },

@@ -458,3 +458,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T7's first agent starts the slice from the branch last-train-early-slice (head 8134389e3, on origin), which holds an early slice built by hand and already played through Act 1: in the slice's lane it takes from that branch's head every file in the slice's own paths (the client, the game's art and audio folders, its art run, docs/yard/last-train/style), runs the drawing loop on it, keeps what works and builds nothing of it again, and files each other part of that branch (mechanics, core, sim, content, players, bible, tests of those, and the eleven asks in docs/yard/last-train/early-slice-asks.jsonl) as an ask to gameplay or the harness naming the commit, never merging it into the graphics lane.
 - placed: T7
+
+## LN394
+
+- at: 2026-12-15T15:21:38.976Z
+- by: maintainer
+- rule: The cause measure's stuck chunk (seeds 1001053 to 1001081) is slow, not looping: played alone it ended in 43 minutes, and 37 decisions of the searching player took 40 of them, the worst 624 s on one turn of the Devil's fight (a3_devil turn 7, hand 6; also 268 s and 270 s on turns 4 and 5), so the player's search needs a bound on one decision's work before this measure is made again.
+- placed: T5
