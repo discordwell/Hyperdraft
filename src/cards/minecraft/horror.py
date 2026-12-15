@@ -31,7 +31,6 @@ from src.engine.types import (
     ZoneType,
 )
 from src.engine import minecraft as mc
-from src.engine.queries import get_toughness
 from .alpha import (
     make_mob,
     make_structure,
@@ -49,7 +48,6 @@ from .effects import (
     gain,
     grant_keyword,
     heal,
-    opponent,
     summon_token,
 )
 
@@ -77,7 +75,7 @@ def _opp_discard(count: int):
     collide on the same card.
     """
     def effect(obj, state, target_id=None):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         hand = state.zones.get(f"hand_{opp}")
@@ -94,7 +92,7 @@ def _opp_discard(count: int):
 def _opp_mill(count: int):
     """Move the top `count` cards of opp's library to opp's graveyard."""
     def effect(obj, state, target_id=None):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         library = state.zones.get(f"library_{opp}")
@@ -115,34 +113,33 @@ def _wither_storm_play(obj, state, target_id=None):
 
 
 def _destroy_low_hp_mob(threshold: int):
-    """Destroy a target mob iff its remaining toughness is <= threshold.
+    """Destroy a target mob, either side's, with ``threshold`` HP left or less.
     Wither-style "drag the wounded into the dark" removal.
     """
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
-        remaining = max(0, int(get_toughness(target, state) or 0) - int(target.state.damage or 0))
-        if remaining > threshold:
+        if mc.hp_left(target, state) > threshold:
             return []
         return [Event(
             type=EventType.OBJECT_DESTROYED,
             payload={"object_id": target.id, "reason": "horror_drag"},
             source=obj.id,
         )]
-    return effect
+    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold))(effect)
 
 
 def _possess_low_hp_mob(threshold: int):
-    """Convert a wounded enemy mob to your side, tagging it Horror."""
+    """Convert an enemy mob with ``threshold`` HP left or less to your side,
+    tagging it Horror."""
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
         if target.controller == obj.controller:
             return []
-        remaining = max(0, int(get_toughness(target, state) or 0) - int(target.state.damage or 0))
-        if remaining > threshold:
+        if mc.hp_left(target, state) > threshold:
             return []
         target.controller = obj.controller
         target.characteristics.subtypes.add("Horror")
@@ -154,9 +151,10 @@ def _possess_low_hp_mob(threshold: int):
             payload={"player": obj.controller, "card_id": obj.id, "kind": "possess", "converted": target.id},
             source=obj.id,
         )]
-    return effect
+    return mc.targets(mc.TargetRule(("mob",), max_hp=threshold))(effect)
 
 
+@mc.targets(mc.ENEMY_MOB)
 def _mimic_target_play(obj, state, target_id=None):
     """The Mimicer: gain X/+X where X = power of the target enemy mob."""
     target = state.objects.get(target_id) if target_id else None
@@ -170,6 +168,7 @@ def _mimic_target_play(obj, state, target_id=None):
     return []
 
 
+@mc.targets(mc.ENEMY_MOB)
 def _skinwalker_play(obj, state, target_id=None):
     """Skinwalker: copy the target enemy mob's keywords (aerial / climb /
     ranged etc.) onto this Skinwalker object and steal one of its subtypes
@@ -196,7 +195,7 @@ def _skinwalker_play(obj, state, target_id=None):
 
 def _on_attack_discard(count: int):
     def hook(obj, state, target_id):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         hand = state.zones.get(f"hand_{opp}")

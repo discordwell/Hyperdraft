@@ -10,6 +10,9 @@ Available card hooks (all optional, attached via _attach):
     mc_keywords          printed set of: aerial, climb, siege, ranged, reach, infect
                          (grants go on the object; read with mc.mc_keywords_of)
     mc_on_play(obj, state, target_id)            -> list[Event]
+    mc_target       = mc.TargetRule | None   what the play names as its target
+                      (mc.target_choices lists it); _attach copies it from
+                      mc_on_play's own rule (mc.targets)
     mc_on_attack(obj, state, target_id)          -> list[Event]
     mc_on_block(obj, state, attacker_id)         -> list[Event]
     mc_on_death(obj, state)                      -> list[Event]
@@ -44,7 +47,6 @@ from .effects import (
     explore_free,
     gain,
     heal,
-    opponent,
     summon_token,
 )
 
@@ -62,6 +64,8 @@ def _attach(card: CardDefinition, **attrs) -> CardDefinition:
         if value is None:
             continue
         setattr(card, key, value)
+        if key == "mc_on_play":
+            card.mc_target = getattr(value, "mc_target", None)
     return card
 
 
@@ -276,7 +280,7 @@ def _enchant_weapon(obj, state, target_id=None):
 
 def _ender_dragon_etb(obj, state, target_id=None):
     """Ender Dragon: deal 2x diamond-cost permanents you control to opponent."""
-    opp = opponent(state, obj.controller)
+    opp = mc.opponent(state, obj.controller)
     if not opp:
         return []
     n = 0
@@ -302,7 +306,7 @@ def _ender_dragon_etb(obj, state, target_id=None):
 
 def _wither_etb(obj, state, target_id=None):
     """Wither: deal damage = 2x hostile count to opponent's avatar."""
-    opp = opponent(state, obj.controller)
+    opp = mc.opponent(state, obj.controller)
     if not opp:
         return []
     n = 0
@@ -327,7 +331,7 @@ def _wither_etb(obj, state, target_id=None):
 
 def _iron_golem_etb(obj, state, target_id=None):
     """Iron Golem: deal damage = 2x worker count to opponent's avatar."""
-    opp = opponent(state, obj.controller)
+    opp = mc.opponent(state, obj.controller)
     if not opp:
         return []
     n = 0
@@ -425,7 +429,7 @@ def _on_death_column_blast(amount: int):
     """Deal damage to whatever is now frontmost in the column this mob last attacked."""
     def hook(obj, state):
         column = obj.state.mc_last_attack_column
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if column is None or opp is None:
             # Fallback: hit attacker that killed us if we were blocking
             target = obj.state.mc_last_blocked_attacker
@@ -440,7 +444,7 @@ def _on_death_column_blast(amount: int):
 def _on_death_avatar_blast(amount: int):
     """Deal damage to opponent's avatar (TNT Trap going off)."""
     def hook(obj, state):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         return [Event(type=EventType.DAMAGE, payload={"target": opp, "amount": amount, "source": obj.id, "is_combat": False}, source=obj.id)]

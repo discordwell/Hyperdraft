@@ -44,7 +44,6 @@ from .effects import (
     gain,
     grant_keyword,
     heal,
-    opponent,
 )
 
 
@@ -56,7 +55,7 @@ def _drain(amount: int):
     """Deal `amount` to opponent's avatar; heal that much to you. The
     LIFE_CHANGE pipeline handler respects the mode's life_cap."""
     def effect(obj, state, target_id=None):
-        opp = opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         return [
@@ -111,6 +110,7 @@ def _sweep_destroy_mobs():
     return effect
 
 
+@mc.targets(mc.TargetRule(("mob",), max_hp=2))
 def _glistening_oil(obj, state, target_id=None):
     """Convert opponent mob with HP <= 2 to your side as Compleated."""
     if not target_id:
@@ -120,6 +120,7 @@ def _glistening_oil(obj, state, target_id=None):
     return []
 
 
+@mc.targets(mc.OWN_MOB)
 def _compleat_target(obj, state, target_id=None):
     """Add Compleated subtype to one of your mobs (and +1 ATK via the lord
     pattern on the card itself)."""
@@ -146,6 +147,7 @@ def _mass_compleat(obj, state, target_id=None):
     return []
 
 
+@mc.targets(mc.ANY_MOB)
 def _destroy_mob(obj, state, target_id=None):
     """Single-target mob removal (Herobrine, Putrefy, Disfigure-ish)."""
     target = state.objects.get(target_id) if target_id else None
@@ -156,6 +158,7 @@ def _destroy_mob(obj, state, target_id=None):
     return [Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": target_id, "reason": "removal"}, source=obj.id)]
 
 
+@mc.targets(mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_MOB, subtype="Compleated"))
 def _reanimate(obj, state, target_id=None):
     """Move a Compleated mob from your graveyard to the battlefield."""
     if not target_id:
@@ -179,6 +182,7 @@ def _reanimate(obj, state, target_id=None):
     )]
 
 
+@mc.targets(mc.TargetRule(("graveyard",), side="own", card_type=CardType.MC_ACTION, untargeted=True))
 def _yawgmoths_will(obj, state, target_id=None):
     """Cast an action from your graveyard for free (replay)."""
     if not target_id:
@@ -225,6 +229,7 @@ def _vorinclex_play(obj, state, target_id=None):
     return [mc.gain_materials(state, obj.controller, {m: 1 for m in mc.MATERIALS})]
 
 
+@mc.targets(mc.ANY_MOB)
 def _herobrine_play(obj, state, target_id=None):
     """Destroy any 1 mob (target). 'This is _my_ world.'"""
     return _destroy_mob(obj, state, target_id)
@@ -473,8 +478,8 @@ _cards = [
                    "Block. Deathrattle: opponent gains 1 oil counter.",
                    is_block=True,
                    on_death=lambda obj, state: (
-                       [Event(type=EventType.DAMAGE, payload={"target": opponent(state, obj.controller), "amount": 0, "infect_counters": 1}, source=obj.id)]
-                       if (opp := opponent(state, obj.controller)) and (state.players[opp].__setattr__("mc_oil_counters", (getattr(state.players[opp], "mc_oil_counters", 0) or 0) + 1) or True)
+                       [Event(type=EventType.DAMAGE, payload={"target": mc.opponent(state, obj.controller), "amount": 0, "infect_counters": 1}, source=obj.id)]
+                       if (opp := mc.opponent(state, obj.controller)) and (state.players[opp].__setattr__("mc_oil_counters", (getattr(state.players[opp], "mc_oil_counters", 0) or 0) + 1) or True)
                        else []
                    )),
     make_structure("Mycosynth Wellspring", 3, _cost(redstone=1),
@@ -539,7 +544,7 @@ _cards = [
                 draw(1)),  # simplified — just card draw flavor
     make_action("Disfigure", _cost(wood=1),
                 "Deal 3 damage to a target mob.",
-                damage_target(3)),
+                damage_target(3, rule=mc.ANY_MOB)),
     make_action("Toxic Deluge", _cost(stone=1, redstone=1, iron=1),
                 "Pay 3 HP. Deal 3 to every mob.",
                 _toxic_deluge(3)),

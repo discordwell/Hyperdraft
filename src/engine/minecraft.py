@@ -8,7 +8,8 @@ grids, avatar gear, and a compact attackers/blockers combat resolver.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any, Literal, Optional
 
 from .types import (
     CardDefinition,
@@ -499,13 +500,13 @@ def avatar_attack(
         return False, "Player not found", []
     if player.mc_avatar_action_used:
         return False, "Avatar action already used", []
-    opponent = next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
-    if not opponent:
+    defender = opponent(state, player_id)
+    if not defender:
         return False, "No opponent", []
     weapon_id = player.mc_avatar_gear.get("weapon")
     weapon = state.objects.get(weapon_id) if weapon_id else None
     amount = avatar_hit(state, player_id)
-    resolved = column_target(state, opponent, target_column, mc_keywords_of(weapon)) or opponent
+    resolved = column_target(state, defender, target_column, mc_keywords_of(weapon)) or defender
     player.mc_avatar_action_used = True
     player.mc_avatar_exhausted = True
     damage = Event(type=EventType.DAMAGE, payload={"target": resolved, "amount": amount, "source": weapon_id or player_id}, source=weapon_id)
@@ -548,8 +549,7 @@ def glistening_oil_convert(state: GameState, controller: str, target_id: str) ->
         return False
     if CardType.MC_MOB not in target.characteristics.types:
         return False
-    remaining = max(0, int(target.characteristics.toughness or 0) - int(target.state.damage or 0))
-    if remaining > 2:
+    if hp_left(target, state) > 2:
         return False
     target.controller = controller
     target.characteristics.subtypes.add("Compleated")
@@ -667,6 +667,135 @@ def column_target(
             continue
         return oid
     return None
+
+
+# ---------------------------------------------------------------------------
+# Card targets
+# ---------------------------------------------------------------------------
+
+def opponent(state: GameState, player_id: str) -> Optional[str]:
+    """The first player other than ``player_id`` who has not lost."""
+    return next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
+
+
+def battle_row(state: GameState, player_id: str) -> list[GameObject]:
+    """``player_id``'s mobs in the battle row: on the battlefield and on no
+    grid cell, in battlefield order."""
+    battlefield = state.zones.get("battlefield")
+    mobs = (state.objects.get(oid) for oid in (battlefield.objects if battlefield else []))
+    return [
+        obj for obj in mobs
+        if obj and obj.controller == player_id
+        and CardType.MC_MOB in obj.characteristics.types
+        and obj.state.mc_grid_x is None
+    ]
+
+
+def hp_left(obj: GameObject, state: GameState) -> int:
+    """A mob's HP left: its toughness now (pumps included) less the damage
+    marked on it."""
+    return max(0, int(get_toughness(obj, state) or 0) - int(obj.state.damage or 0))
+
+
+Reach = Literal["mob", "front", "avatar", "graveyard"]
+Side = Literal["enemy", "own", "either"]
+
+
+@dataclass(frozen=True)
+class TargetRule:
+    """What a card names as its target when it is played. It is data: the
+    engine checks a play against it, the board lights what it lists, and
+    rules text can be read from it.
+
+    ``reaches`` says where the target may be, in the order ``target_choices``
+    lists them: ``"mob"`` a mob in the battle row (``battle_row``),
+    ``"front"`` the front card of a column (``column_target`` with no
+    keywords), ``"avatar"`` the player, ``"graveyard"`` a card in the
+    graveyard. ``side`` says whose: the opponent's, your own, or either
+    (the opponent's first). The other fields narrow the list: at most
+    ``max_hp`` HP left (``hp_left``), a card of ``card_type``, a card with
+    ``subtype``, and with ``untargeted`` a card that has no rule itself.
+    """
+
+    reaches: tuple[Reach, ...]
+    side: Side = "enemy"
+    max_hp: Optional[int] = None
+    card_type: Optional[CardType] = None
+    subtype: Optional[str] = None
+    untargeted: bool = False
+
+
+ENEMY_TARGET = TargetRule(("mob", "front", "avatar"))  # "a target", "Deal N"
+ANY_MOB = TargetRule(("mob",), side="either")          # "a target mob", "any 1 mob"
+ENEMY_MOB = TargetRule(("mob",))                        # "a target enemy mob"
+OWN_MOB = TargetRule(("mob",), side="own")              # "one of your mobs"
+
+
+def targets(rule: TargetRule):
+    """Mark a card hook as one that reads its target under ``rule``. The card
+    factories copy a play hook's rule onto the card as ``mc_target``."""
+    def mark(hook):
+        hook.mc_target = rule
+        return hook
+    return mark
+
+
+def target_rule(card: GameObject) -> Optional[TargetRule]:
+    """The card's ``TargetRule``, or None for a card that names no target."""
+    return getattr(card.card_def, "mc_target", None) if card.card_def else None
+
+
+def target_choices(state: GameState, player_id: str, card: GameObject) -> Optional[list[str]]:
+    """What ``player_id`` may name as ``card``'s target if it plays the card
+    now, in the order of the card's ``TargetRule``; None when the play names
+    no target.
+
+    None for a card with no rule. An action's list may be empty: the action
+    cannot be played now. A mob with nothing to target is played with no
+    target (None), and its "when played" effect does nothing. A mob or card
+    is named by its object id, an avatar by its player's id.
+    """
+    rule = target_rule(card)
+    if rule is None:
+        return None
+    sides = {"enemy": [opponent(state, player_id)], "own": [player_id],
+             "either": [opponent(state, player_id), player_id]}[rule.side]
+    choices = [
+        oid
+        for reach in rule.reaches
+        for side in sides if side is not None
+        for oid in _reached(state, rule, reach, side)
+    ]
+    if not choices and CardType.MC_ACTION not in card.characteristics.types:
+        return None
+    return choices
+
+
+def _reached(state: GameState, rule: TargetRule, reach: Reach, side: str) -> list[str]:
+    """What ``rule`` lists in one place on ``side``'s part of the board."""
+    if reach == "avatar":
+        return [side]
+    if reach == "front":
+        fronts = (column_target(state, side, column) for column in range(GRID_SIZE))
+        return [oid for oid in fronts if oid and _fits(state.objects[oid], rule)]
+    if reach == "mob":
+        # HP left is read only for a rule that caps it: each read is a query.
+        return [
+            obj.id for obj in battle_row(state, side)
+            if _fits(obj, rule) and (rule.max_hp is None or hp_left(obj, state) <= rule.max_hp)
+        ]
+    graveyard = state.zones.get(f"graveyard_{side}")
+    cards = (state.objects.get(oid) for oid in (graveyard.objects if graveyard else []))
+    return [obj.id for obj in cards if obj and _fits(obj, rule)]
+
+
+def _fits(obj: GameObject, rule: TargetRule) -> bool:
+    types, subtypes = obj.characteristics.types, obj.characteristics.subtypes
+    if rule.card_type is not None and rule.card_type not in types:
+        return False
+    if rule.subtype is not None and rule.subtype not in subtypes:
+        return False
+    return not (rule.untargeted and target_rule(obj) is not None)
 
 
 def exposed_grid_targets(state: GameState, player_id: str) -> list[str]:
