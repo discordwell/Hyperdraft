@@ -900,15 +900,17 @@ export function undoneBy(s: RunState, from: StageId, to: StageId): readonly Stag
 /**
  * Where a carried step back's late note goes (LN384): the first stage after the game's next stop that owns the kind of
  * work the step back named, not yet done. A step back to the mechanic (or to a stage that changes the rules) is the first
- * later stage that changes the rules (graph.ts `clientFollows`); any other, the first later stage in its target's lane.
- * Null when none is left: the stop page asks alone.
+ * later stage that changes the rules (graph.ts `clientFollows`), or, after the last of those, the first later stage in
+ * its target's lane; any other, the first later stage in its target's lane. Null when none is left: the stop page asks
+ * alone.
  */
 export function backOwner(s: RunState, from: StageId, to: StageId): StageId | null {
   const page = STAGES.findIndex((g) => g.work.includes("page") && g.stop === STOP_OF[stageOf(from).phase]);
   const rules = to === "T3" || stageOf(to).clientFollows === true;
   const lanes = stageOf(to).lanes;
   const later = STAGES.slice(page + 1).filter((g) => s.stages[g.id]!.status !== "done" && g.lanes.length > 0 && !g.work.includes("page"));
-  return (rules ? later.find((g) => g.clientFollows === true) : later.find((g) => g.lanes.some((l) => lanes.includes(l))))?.id ?? null;
+  const inLane = later.find((g) => g.lanes.some((l) => lanes.includes(l)));
+  return ((rules ? later.find((g) => g.clientFollows === true) : undefined) ?? inLane)?.id ?? null;
 }
 
 /**
@@ -1379,7 +1381,10 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
       }
       return gettingGood(s, tx, input, reading, `the certificate fails: ${blocking.map((b) => `${b.check} ${b.state}`).join(", ")}`);
     }
-    const soft = reading.soft.length > 0 ? `; besides, failing and not holding the game: ${reading.soft.map((b) => b.check).join(", ")}` : "";
+    // Past the stage's one fix round (LN385): what still fails and does not hold the game is carried now, as late notes
+    // to the stages that own it, and the rounds the holding failure opens are that failure's alone.
+    const open = past ? carryOpen(s, tx, input, reading, input.measured?.ownerOf ?? input.ownerOf ?? (() => null)) : [];
+    const soft = open.length > 0 ? `; carried, not this round's work: ${open.join(", ")}` : reading.soft.length > 0 ? `; besides, failing and not holding the game: ${reading.soft.map((b) => b.check).join(", ")}` : "";
     return fixLoop(s, tx, input, `the gate failed: ${blocking.map((b) => `${b.check} (${b.state}: ${b.why})`).join("; ")}${soft}`);
   }
 
@@ -1539,18 +1544,46 @@ const failedAdvisories = (file: VerdictFile | null): readonly { readonly check: 
   (file?.verdicts ?? []).filter((v) => file?.classes[v.check] === "advisory" && v.state !== "pass").map((v) => ({ check: v.check, what: v.faults?.[0]?.message ?? v.evidence }));
 
 /**
+ * Adds to a stage's carried checks each one this loop has not carried yet (from its first reading on), and returns those
+ * added: a check carried once is one late note, however many readings it still fails at.
+ */
+function addCarried(st: StageState, checks: readonly CarriedCheck[]): CarriedCheck[] {
+  const since = st.loop.read ?? st.round;
+  const had = new Set((st.carried ?? []).filter((c) => c.round >= since).map((c) => c.check));
+  const fresh = checks.filter((c) => !had.has(c.check));
+  st.carried = [...(st.carried ?? []), ...fresh];
+  return fresh;
+}
+
+/**
+ * Past the stage's one fix round while a failure that holds the game keeps it in rounds (LN385): each gate that does not
+ * hold and each band whose failure does not hold, still failing, is carried now. Returns every check carried in this loop
+ * that still fails, for the round's why.
+ */
+function carryOpen(s: RunState, tx: Tx, input: GateInput, reading: Reading, ownerOf: (check: string) => StageId | null): readonly string[] {
+  const st = s.stages[input.id]!;
+  const holding = new Set(reading.blocking.map((b) => b.check));
+  const checks: CarriedCheck[] = [
+    ...reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: (input.ownerOf ?? ownerOf)(c.check), note: null })),
+    ...reading.bands.filter((b) => !holding.has(b.check)).map((b): CarriedCheck => ({ check: b.check, cls: "band", round: st.round, what: input.file?.verdicts.find((v) => v.check === b.check)?.faults?.[0]?.message ?? b.check, to: ownerOf(b.check), note: null })),
+  ];
+  const fresh = addCarried(st, checks);
+  if (fresh.length > 0) tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: fresh.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why: "its one fix round is spent (LN385): what still fails and does not hold the game is carried to the stage that owns it, while a failure that holds keeps the stage in rounds" });
+  return checks.map((c) => c.check);
+}
+
+/** A tuning stage's gates that do not hold the game, carried at its loop's end (LN385). */
+function carrySoft(s: RunState, tx: Tx, input: GateInput, reading: Reading, ownerOf: (check: string) => StageId | null): void {
+  const st = s.stages[input.id]!;
+  const checks = addCarried(st, reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: ownerOf(c.check), note: null })));
+  tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: checks.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why: "its tuning loop ended and these gates do not hold the game (LN385): each is carried to the stage that owns it" });
+}
+
+/**
  * A stage past its one fix round (LN377, LN385): each gate that does not hold the game and each band still failing (a
  * measured gate's failing advisories too) is carried, a late note at the stage that owns it (`ownerOf`; run/carry.ts
  * `fileCarried` files the notes once the stage merges), listed on the stage's row as open, and the stage ends.
  */
-/** A tuning stage's gates that do not hold the game, carried at its loop's end (LN385). */
-function carrySoft(s: RunState, tx: Tx, input: GateInput, reading: Reading, ownerOf: (check: string) => StageId | null): void {
-  const st = s.stages[input.id]!;
-  const checks = reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: ownerOf(c.check), note: null }));
-  st.carried = [...(st.carried ?? []).filter((c) => c.round !== st.round), ...checks];
-  tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: checks.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why: "its tuning loop ended and these gates do not hold the game (LN385): each is carried to the stage that owns it" });
-}
-
 function endCarried(s: RunState, tx: Tx, input: GateInput, reading: Reading, banded: readonly OpenItem[], ownerOf: (check: string) => StageId | null): void {
   const st = s.stages[input.id]!;
   const verdict = (c: string) => input.file?.verdicts.find((v) => v.check === c);
@@ -1562,7 +1595,7 @@ function endCarried(s: RunState, tx: Tx, input: GateInput, reading: Reading, ban
     ...bands.map((c): CarriedCheck => ({ check: c, cls: "band", round: st.round, what: `${said(c)}${fixersOn(c, banded)}`, to: ownerOf(c), note: null })),
     ...(input.measured === undefined ? [] : failedAdvisories(input.file).map((a): CarriedCheck => ({ check: a.check, cls: "advisory", round: st.round, what: a.what, to: ownerOf(a.check), note: null }))),
   ];
-  st.carried = [...(st.carried ?? []).filter((c) => c.round !== st.round), ...checks];
+  addCarried(st, checks);
   const why = input.measured !== undefined ? "its measured gate's fix round is spent (LN377): what is still open is the tuning stages' work, and the stage passes" : "its one fix round is spent and nothing still failing holds the game (LN385): each is carried to the stage that owns it, and the stage passes";
   tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: checks.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why });
   if (reading.bands.length > 0 || reading.frozen.length > 0) {

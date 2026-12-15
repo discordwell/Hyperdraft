@@ -808,7 +808,8 @@ function measuredPart(s: RunState): string[] {
  */
 export function openCell(st: RunState["stages"][string]): string {
   const backs = (st.backs ?? []).filter((b) => b.closed === null).map((b) => `would have sent the game back to ${b.to} (${b.cause === "asked" ? "asked" : "flat game"}): an ask on the next stop page`);
-  const carried = (st.carried ?? []).filter((c) => c.round === st.round || st.status === "done");
+  // What this loop carried (from its first reading on), named while a failure that holds keeps the stage in rounds.
+  const carried = (st.carried ?? []).filter((c) => c.round >= (st.loop.read ?? st.round) || st.status === "done");
   const checks = carried.length === 0 ? [] : [`carried ${carried.map((c) => `${c.check} to ${c.to ?? "the page"}`).join(", ")}`];
   const follow = st.follow ? [`follows what changed before it once round ${st.follow.round} is read`] : [];
   return [...backs, ...checks, ...follow].join("; ");
