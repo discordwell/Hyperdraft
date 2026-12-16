@@ -11,9 +11,12 @@ Yu-Gi-Oh! Generic Starter Set
 Two 40-card decks: WARRIOR_DECK and SPELLCASTER_DECK
 """
 
+from dataclasses import dataclass
+from typing import Callable, Optional
+
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import (
-    Event, EventType, ZoneType, CardType,
+    Event, EventType, ZoneType, CardType, GameObject, GameState,
     Interceptor, InterceptorPriority, InterceptorAction,
     InterceptorResult, new_id,
 )
@@ -24,6 +27,89 @@ from src.engine.yugioh_helpers import (
     make_ygo_ignition_effect,
 )
 from src.engine.yugioh_turn import YgoTarget
+
+
+# =============================================================================
+# How an activation takes its picks when a list of YgoTargets cannot say it
+# =============================================================================
+
+@dataclass(frozen=True)
+class YgoActivation:
+    """How a card's activation takes its picks when a list of YgoTargets cannot say it: a cost
+    paid with a card its controller chooses (Armed Dragon, Tribe-Infecting Virus), or a choice
+    of modes (Enemy Controller). Set as ``card_def.ygo_activation``; read by name by the engine
+    (yugioh_turn.py, yugioh_legal_actions.py) and the server (modes/ygo.py). A card that has one
+    declares no YgoTarget in ``target_requirements``.
+
+    The picks travel in the activation's ``targets``, cost picks first, then the effect's own
+    targets. Both functions are pure and module-level, so a fork or a pickle keeps them."""
+    options: Callable[[GameState, str, GameObject], list[list[str]]]
+    # Every `targets` list the activation takes now, for the player choosing and the card, in a
+    # stable order (by card name, then zone and slot; never by id); [] when none is legal now.
+    refusal: Callable[[GameState, str, GameObject, list[str]], Optional[str]]
+    # Why this activation with these `targets` cannot be made now, in at most 10 words a person
+    # reads ("Armed Dragon LV5 needs a monster in your hand."); None when it can. An empty
+    # `targets` is taken when `options` is not empty: the card then pays with `options(...)[0]`
+    # (the legacy bot sends no picks; a person's client always sends one).
+
+
+def activation_picks(state, player_id: str, card, targets) -> Optional[list[str]]:
+    """The picks ``card``'s activation by ``player_id`` resolves with: ``targets``, or the first of
+    its ``options`` when none were sent; ``None`` when its own ``refusal`` refuses them, and the
+    card then does nothing. The engine does not call ``refusal`` before this resolves (YGO-7's)."""
+    activation = card.card_def.ygo_activation
+    picks = list(targets or [])
+    if not picks:
+        options = activation.options(state, player_id, card)
+        picks = list(options[0]) if options else []
+    if activation.refusal(state, player_id, card, picks) is not None:
+        return None
+    return picks
+
+
+def hand_options(state, player_id: str, card, card_type=None) -> list[list[str]]:
+    """One pick per card in ``player_id``'s hand (only those of ``card_type`` when given), by name
+    and then by slot; never ``card`` itself."""
+    hand = state.zones.get(f"hand_{player_id}")
+    found = []
+    for slot, cid in enumerate(hand.objects if hand else []):
+        obj = state.objects.get(cid)
+        if obj is None or cid == card.id:
+            continue
+        if card_type is not None and card_type not in obj.characteristics.types:
+            continue
+        found.append((obj.name, slot, cid))
+    return [[cid] for _name, _slot, cid in sorted(found)]
+
+
+def discard_for_cost(state, player_id: str, card_id: str) -> Event:
+    """``player_id`` sends ``card_id`` from their hand to the Graveyard to pay a cost."""
+    return Event(type=EventType.YGO_SEND_TO_GY,
+                 payload={'card_id': card_id, 'from_zone': f"hand_{player_id}", 'reason': 'cost',
+                          'player': player_id})
+
+
+def picked_ignition_effect(obj, effect) -> Interceptor:
+    """A monster's Ignition effect whose activation carries picks (``card_def.ygo_activation``).
+
+    It hears what ``make_ygo_ignition_effect`` hears, the monster's
+    ``YGO_ACTIVATE_MONSTER_EFFECT``, and calls ``effect(obj, state, player_id, picks)`` with the
+    activation's picks (``activation_picks``); a refused list does nothing."""
+    def _filter(event, state):
+        return (event.type == EventType.YGO_ACTIVATE_MONSTER_EFFECT
+                and event.payload.get('monster_id') == obj.id)
+
+    def _handler(event, state):
+        player_id = event.payload.get('player') or obj.controller
+        picks = activation_picks(state, player_id, obj, event.payload.get('targets'))
+        events = effect(obj, state, player_id, picks) if picks is not None else []
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+        duration='until_leaves',
+    )
 
 
 # =============================================================================

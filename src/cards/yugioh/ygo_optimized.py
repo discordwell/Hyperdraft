@@ -20,7 +20,8 @@ from src.cards.yugioh.ygo_starter import (
     BREAKER_THE_MAGICAL_WARRIOR, CALL_OF_THE_HAUNTED, DARK_HOLE, LUSTER_DRAGON, MAGICIAN_OF_FAITH,
     MAN_EATER_BUG, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON, SAKURETSU_ARMOR,
     SOLEMN_JUDGMENT, SPEAR_DRAGON, SWORDS_OF_REVEALING_LIGHT, MOUNTAIN_FIELD as MOUNTAIN,
-    has_monster_room, opponents_attack_position_monster, sent_from_field_to_graveyard,
+    YgoActivation, discard_for_cost, hand_options, has_monster_room,
+    opponents_attack_position_monster, picked_ignition_effect, sent_from_field_to_graveyard,
     spell_or_trap_on_field,
 )
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
@@ -31,7 +32,6 @@ from src.engine.yugioh_helpers import (
     make_ygo_summon_trigger,
     make_ygo_standby_trigger, make_ygo_battle_damage_trigger,
     emit_lp_change,
-    make_ygo_ignition_effect,
     get_ygo_atk,
 )
 from src.engine.yugioh_turn import YgoTarget
@@ -95,19 +95,6 @@ def _all_field_spell_traps(state) -> list[str]:
                 if oid is not None:
                     ids.append(oid)
     return ids
-
-
-def _discard_random_from_hand(state, controller: str, reason: str = "cost") -> tuple[str | None, list[Event]]:
-    """Send the top card of controller's hand to the GY via the pipeline event.
-    Returns (discarded_card_id, [YGO_SEND_TO_GY event])."""
-    hand = state.zones.get(f"hand_{controller}")
-    if not hand or not hand.objects:
-        return None, []
-    cid = hand.objects[0]
-    return cid, [Event(
-        type=EventType.YGO_SEND_TO_GY,
-        payload={'card_id': cid, 'from_zone': f"hand_{controller}", 'reason': reason},
-    )]
 
 
 # =============================================================================
@@ -459,48 +446,52 @@ AIRKNIGHT_PARSHATH = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/18036057.jpg",
 )
 
-def _tribe_infecting_virus_setup(obj, state):
-    """Ignition Effect: Discard 1 card; declare a Type; destroy all face-up monsters of that Type.
+def _virus_options(state, player_id, card) -> list[list[str]]:
+    """Tribe-Infecting Virus discards any card in its controller's hand."""
+    return hand_options(state, player_id, card)
 
-    Simplification: declared type = most populous subtype on the opponent's
-    face-up monsters (greedy pick that maximises board clear).
-    """
-    def effect_fn(o, st):
-        events: list[Event] = []
-        # Pay cost: send the first card in hand to GY via the pipeline event.
-        cid, cost_evts = _discard_random_from_hand(st, o.controller, reason='cost')
-        if cid is None:
-            return []  # No card to discard — effect fizzles
-        events.extend(cost_evts)
-        # Pick declared Type = most common subtype among opponent's face-up monsters.
-        counts: dict[str, int] = {}
-        opp_monsters = _opp_monster_ids(st, o.controller)
-        for mid in opp_monsters:
-            mobj = st.objects.get(mid)
-            if not mobj or mobj.state.face_down or not mobj.card_def:
-                continue
-            for sub in (mobj.card_def.characteristics.subtypes or set()):
-                counts[sub] = counts.get(sub, 0) + 1
-        if not counts:
-            return events
-        declared = max(counts.items(), key=lambda kv: kv[1])[0]
-        # Destroy all face-up monsters (both sides) of that Type.
-        targets: list[str] = []
-        for mid in _all_field_monsters(st):
-            mobj = st.objects.get(mid)
-            if not mobj or mobj.state.face_down or not mobj.card_def:
-                continue
-            if declared in (mobj.card_def.characteristics.subtypes or set()):
-                targets.append(mid)
-        if targets:
-            events.append(Event(
-                type=EventType.YGO_DESTROY,
-                payload={'target_ids': targets, 'source_id': o.id,
-                         'reason': 'effect', 'declared_type': declared},
-            ))
+
+def _virus_refusal(state, player_id, card, targets) -> str | None:
+    options = _virus_options(state, player_id, card)
+    if not options:
+        return "Tribe-Infecting Virus needs a card in your hand."
+    if targets and list(targets) not in options:
+        return "Tribe-Infecting Virus discards a card from your hand."
+    return None
+
+
+def _virus_effect(o, st, player_id, picks) -> list[Event]:
+    """Discard the picked card; declare the Type the opponent's face-up monsters hold most (ties
+    by name; the card's own pick); destroy every face-up monster of that Type, on both sides."""
+    events = [discard_for_cost(st, player_id, picks[0])]
+    counts: dict[str, int] = {}
+    for mid in _opp_monster_ids(st, player_id):
+        mobj = st.objects.get(mid)
+        if not mobj or mobj.state.face_down or not mobj.card_def:
+            continue
+        for sub in (mobj.card_def.characteristics.subtypes or set()):
+            counts[sub] = counts.get(sub, 0) + 1
+    if not counts:
         return events
+    declared = min(counts, key=lambda sub: (-counts[sub], sub))
+    targets: list[str] = []
+    for mid in _all_field_monsters(st):
+        mobj = st.objects.get(mid)
+        if not mobj or mobj.state.face_down or not mobj.card_def:
+            continue
+        if declared in (mobj.card_def.characteristics.subtypes or set()):
+            targets.append(mid)
+    if targets:
+        events.append(Event(
+            type=EventType.YGO_DESTROY,
+            payload={'target_ids': targets, 'source_id': o.id,
+                     'reason': 'effect', 'declared_type': declared},
+        ))
+    return events
 
-    return [make_ygo_ignition_effect(obj, effect_fn)]
+
+def _tribe_infecting_virus_setup(obj, state):
+    return [picked_ignition_effect(obj, _virus_effect)]
 
 
 TRIBE_INFECTING_VIRUS = make_ygo_monster(
@@ -511,6 +502,7 @@ TRIBE_INFECTING_VIRUS = make_ygo_monster(
     setup_interceptors=_tribe_infecting_virus_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/33184167.jpg",
 )
+TRIBE_INFECTING_VIRUS.ygo_activation = YgoActivation(_virus_options, _virus_refusal)
 
 SINISTER_SERPENT = make_ygo_monster(
     "Sinister Serpent", atk=300, def_val=250, level=1,
@@ -1588,99 +1580,87 @@ RED_EYES_BLACK_DRAGON = make_ygo_monster(
 )
 
 
-def _first_monster_in_hand(state, controller: str) -> tuple[str | None, int]:
-    """Find the first YGO_MONSTER in controller's hand. Returns (card_id, atk) or (None, 0)."""
-    hand = state.zones.get(f"hand_{controller}")
-    if not hand:
-        return (None, 0)
-    for cid in hand.objects:
-        cobj = state.objects.get(cid)
-        if not cobj or not cobj.card_def:
+def _armed_dragon_options(state, player_id, card) -> list[list[str]]:
+    """Armed Dragon LV5 and LV7 discard a monster from their controller's hand."""
+    return hand_options(state, player_id, card, CardType.YGO_MONSTER)
+
+
+def _armed_dragon_refusal(state, player_id, card, targets) -> str | None:
+    options = _armed_dragon_options(state, player_id, card)
+    if not options:
+        return f"{card.name} needs a monster in your hand."
+    if targets and list(targets) not in options:
+        return f"{card.name} discards a monster from your hand."
+    return None
+
+
+def _destroyable_by_discard(st, player_id, picks) -> tuple[list[Event], list[str]]:
+    """Discard the picked monster; return that cost and the face-up monsters ``player_id``'s
+    opponent controls whose ATK now is at most the discarded monster's, strongest first."""
+    discarded = st.objects[picks[0]]
+    limit = getattr(discarded.card_def, 'atk', 0) or 0
+    hit = []
+    for pid in st.players:
+        if pid == player_id:
             continue
-        if CardType.YGO_MONSTER in cobj.card_def.characteristics.types:
-            return (cid, getattr(cobj.card_def, 'atk', 0) or 0)
-    return (None, 0)
+        for slot, mid in enumerate(st.zones[f"monster_zone_{pid}"].objects):
+            mobj = st.objects.get(mid) if mid else None
+            if not mobj or mobj.state.face_down or not mobj.card_def:
+                continue
+            atk = get_ygo_atk(mobj, st)
+            if atk <= limit:
+                hit.append((-atk, mobj.name, slot, mid))
+    return [discard_for_cost(st, player_id, picks[0])], [mid for *_key, mid in sorted(hit)]
+
+
+def _armed_dragon_lv5_effect(o, st, player_id, picks) -> list[Event]:
+    """Discard the picked monster; destroy the strongest face-up monster the opponent controls
+    whose ATK is at most the discarded monster's (the card's own pick)."""
+    events, hit = _destroyable_by_discard(st, player_id, picks)
+    if hit:
+        events.append(Event(type=EventType.YGO_DESTROY,
+                            payload={'target_ids': hit[:1], 'source_id': o.id, 'reason': 'effect'}))
+    return events
+
+
+def _armed_dragon_lv7_effect(o, st, player_id, picks) -> list[Event]:
+    """Discard the picked monster; destroy every face-up monster the opponent controls whose
+    ATK is at most the discarded monster's."""
+    events, hit = _destroyable_by_discard(st, player_id, picks)
+    if hit:
+        events.append(Event(type=EventType.YGO_DESTROY,
+                            payload={'target_ids': hit, 'source_id': o.id, 'reason': 'effect'}))
+    return events
 
 
 def _armed_dragon_lv5_setup(obj, state):
-    """Ignition: Discard 1 monster; destroy 1 face-up opp monster with ATK <= discarded ATK."""
-    def effect_fn(o, st):
-        cid, discarded_atk = _first_monster_in_hand(st, o.controller)
-        if cid is None:
-            return []
-        events: list[Event] = [Event(
-            type=EventType.YGO_SEND_TO_GY,
-            payload={'card_id': cid, 'from_zone': f"hand_{o.controller}", 'reason': 'cost'},
-        )]
-        # Find best target: opponent's face-up monster with ATK <= discarded_atk
-        best_target: str | None = None
-        best_atk = -1
-        for mid in _opp_monster_ids(st, o.controller):
-            mobj = st.objects.get(mid)
-            if not mobj or mobj.state.face_down or not mobj.card_def:
-                continue
-            target_atk = getattr(mobj.card_def, 'atk', 0) or 0
-            if target_atk <= discarded_atk and target_atk > best_atk:
-                best_target = mid
-                best_atk = target_atk
-        if best_target is not None:
-            events.append(Event(
-                type=EventType.YGO_DESTROY,
-                payload={'target_ids': [best_target], 'source_id': o.id,
-                         'reason': 'effect'},
-            ))
-        return events
+    return [picked_ignition_effect(obj, _armed_dragon_lv5_effect)]
 
-    return [make_ygo_ignition_effect(obj, effect_fn)]
+
+def _armed_dragon_lv7_setup(obj, state):
+    return [picked_ignition_effect(obj, _armed_dragon_lv7_effect)]
 
 
 ARMED_DRAGON_LV5 = make_ygo_monster(
     "Armed Dragon LV5", atk=2400, def_val=1700, level=5,
     attribute="WIND", ygo_monster_type="Effect",
     subtypes={"Dragon"},
-    text="Discard 1 monster; destroy 1 face-up monster with ATK <= discarded monster's ATK.",
+    text="Discard 1 monster; destroy 1 face-up monster your opponent controls with ATK <= discarded monster's ATK.",
     setup_interceptors=_armed_dragon_lv5_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/46384672.jpg",
 )
-
-
-def _armed_dragon_lv7_setup(obj, state):
-    """Ignition: Discard 1 monster; destroy ALL face-up opp monsters with ATK <= discarded ATK."""
-    def effect_fn(o, st):
-        cid, discarded_atk = _first_monster_in_hand(st, o.controller)
-        if cid is None:
-            return []
-        events: list[Event] = [Event(
-            type=EventType.YGO_SEND_TO_GY,
-            payload={'card_id': cid, 'from_zone': f"hand_{o.controller}", 'reason': 'cost'},
-        )]
-        targets: list[str] = []
-        for mid in _opp_monster_ids(st, o.controller):
-            mobj = st.objects.get(mid)
-            if not mobj or mobj.state.face_down or not mobj.card_def:
-                continue
-            target_atk = getattr(mobj.card_def, 'atk', 0) or 0
-            if target_atk <= discarded_atk:
-                targets.append(mid)
-        if targets:
-            events.append(Event(
-                type=EventType.YGO_DESTROY,
-                payload={'target_ids': targets, 'source_id': o.id,
-                         'reason': 'effect'},
-            ))
-        return events
-
-    return [make_ygo_ignition_effect(obj, effect_fn)]
+ARMED_DRAGON_LV5.ygo_activation = YgoActivation(_armed_dragon_options, _armed_dragon_refusal)
 
 
 ARMED_DRAGON_LV7 = make_ygo_monster(
     "Armed Dragon LV7", atk=2800, def_val=1000, level=7,
     attribute="WIND", ygo_monster_type="Effect",
     subtypes={"Dragon"},
-    text="Discard 1 monster; destroy all face-up monsters with ATK <= discarded monster's ATK.",
+    text="Discard 1 monster; destroy all face-up monsters your opponent controls with ATK <= discarded monster's ATK.",
     setup_interceptors=_armed_dragon_lv7_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/73879377.jpg",
 )
+ARMED_DRAGON_LV7.ygo_activation = YgoActivation(_armed_dragon_options, _armed_dragon_refusal)
 
 def _masked_dragon_setup(obj, state):
     """When destroyed by battle: SS 1 Dragon with 1500 or less ATK from Deck."""
