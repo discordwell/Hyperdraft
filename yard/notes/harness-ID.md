@@ -40,3 +40,27 @@ rounds), twice with the probes (rank and the kill probe), plus a `short` replay 
 a hand of 6 and a long enemy turn the grown payloads multiply. The step counter (`SearchCounter.steps`, engine calls)
 counts this work; a decision that took 624 s will show a step count orders of magnitude over a 1 s one. The chunk at
 the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker: about 3,200 s.
+- Item 4, the replay (box, the lane's head 6d35bfcb2 with a counting patch kept in the scratch folder, not committed):
+  the slow decisions are fight decisions of the watched player. Per slow decision the patch printed engine steps of the
+  player's own search and, beside them, the work of the wider re-search too. Seed 1001067, a3_devil turn 4, hand 6:
+  495.8 s; the player's own search 464,560 steps; with the wider re-search 11,538 leaf values, 921,398 end-of-turn
+  payloads scored (each one enemy turn), 1,728 nodes, 144 chance sub-searches. Ordinary slow decisions (3 to 20 s):
+  5,000 to 35,000 steps. The enemy turns took 49 s of the 496: the time is the payload growth (every leaf grows its
+  rows round after round, up to 2,678 payloads a leaf) under each chance play's three sub-searches of 12 nodes. Steps
+  run about 1,000 a second of decision on the box.
+- Item 4's mechanism built (416f1a3dc): `T2Params.maxSteps`, a decision's counter capped (`decisionCounter`); past
+  the cap the search expands no node and grows no payload and returns its best plan so far; the wider player's cap is
+  `width` times its own; `--max-steps N`. Off unless a spec states it. Its value and the rung's flag wait on the
+  strength measure.
+- Item 3 built (106e29178 and after): discover src/cause.ts and bin/cause.ts (`pnpm sim:cause` now runs it; sim's
+  bin and `readRunsCause` deleted), breadth.ts generalised to a chunk kind (`cause` beside `census`) and a reading's
+  `least` spread; the sim's judgement reads each reading's sample (full: as before; fewer runs: only a settled
+  interval fails; not settled: verdict "open", said, faulted nowhere); harness readers take "open". Plants:
+  packages/discover/test/id-cause.test.ts (5) and harness/test/id-cause-open.test.ts (1), green on the box.
+- Item 6 (in order after item 3's proof, built early): harness/test/lanes-run/id-trunk.test.ts red ("expected
+  [ { ...(8) } ] to deeply equal []": the lane took the trunk between starts), green after advance.ts keeps the lane's
+  tree once a round's measures have started. The slots: through away.ts every chunk command passes {workers} and the
+  env sets YARD_LOCK_SLOTS, so the chunks ran on the workers given; but sim `defaultWorkers()` (any sim tool or pool
+  given no count), a job's over-slots watch and the bench read `machineSlots()` and ignored YARD_LOCK_SLOTS: on the
+  box (availableParallelism 4) one worker. Mended to `capacity()`; packages/sim/test/id-slots.test.ts red at the base
+  on the box ("expected 1 to be 3"), green after.
