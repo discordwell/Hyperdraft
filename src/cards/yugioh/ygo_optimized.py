@@ -23,6 +23,7 @@ from src.cards.yugioh.ygo_starter import (
     YgoActivation, discard_for_cost, equip_link, give_back, hand_options, has_monster_room,
     opponents_attack_position_monster, own_graveyard_monster_with_room, picked_ignition_effect,
     put_in_monster_zone, sent_from_field_to_graveyard, spell_or_trap_on_field,
+    take_control_until_end_phase,
 )
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import (
@@ -1144,40 +1145,15 @@ SOUL_EXCHANGE = make_ygo_spell(
 )
 
 def _brain_control_resolve(event, state):
-    """Pay 800 LP; take control of the targeted face-up monster the opponent controls.
-
-    The control swap is approximated by setting ``obj.controller``; it does not end at the
-    End Phase (left to future work)."""
-    events = []
-    pid = event.payload.get('player')
-    if not pid:
-        return events
-    # Pay 800 LP first.
-    events.extend(emit_lp_change(pid, -800, "Brain Control"))
-    target_id = (event.payload.get('targets') or [None])[0]
-    target = state.objects.get(target_id) if target_id else None
-    if not target:
-        return events
-    # Move monster to controller's monster zone.
-    src_zone = state.zones.get(f"monster_zone_{target.controller}")
-    dst_zone = state.zones.get(f"monster_zone_{pid}")
-    if src_zone and dst_zone:
-        for i, oid in enumerate(src_zone.objects):
-            if oid == target_id:
-                src_zone.objects[i] = None
-                break
-        slot = None
-        for k in range(5):
-            if k >= len(dst_zone.objects) or dst_zone.objects[k] is None:
-                slot = k
-                break
-        if slot is None and len(dst_zone.objects) < 5:
-            slot = len(dst_zone.objects)
-        if slot is not None:
-            while len(dst_zone.objects) <= slot:
-                dst_zone.objects.append(None)
-            dst_zone.objects[slot] = target_id
-            target.controller = pid
+    """Pay 800 LP; take control of the target until the End Phase, when it goes back to the
+    player who controlled it (``take_control_until_end_phase``)."""
+    player_id = event.payload.get('player')
+    target = state.objects.get((event.payload.get('targets') or [None])[0] or '')
+    if not player_id:
+        return []
+    events = emit_lp_change(player_id, -800, "Brain Control")
+    if target is not None and _opponents_face_up_monster_with_room(state, player_id, target):
+        take_control_until_end_phase(state, event.payload.get('card_id'), target.id, player_id)
     return events
 
 
@@ -1187,14 +1163,8 @@ BRAIN_CONTROL = make_ygo_spell(
     resolve=_brain_control_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/87910978.jpg",
 )
-
-
-def _opponents_face_up_monster(state, player_id, obj) -> bool:
-    return obj.zone == ZoneType.MONSTER_ZONE and obj.controller != player_id and not obj.state.face_down
-
-
 BRAIN_CONTROL.target_requirements = [
-    YgoTarget("a face-up monster your opponent controls", _opponents_face_up_monster)]
+    YgoTarget("a face-up monster your opponent controls, with room", _opponents_face_up_monster_with_room)]
 
 # Tribute fodder
 CYBER_DRAGON = make_ygo_monster(
@@ -1732,25 +1702,33 @@ CAVE_DRAGON = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/93220472.jpg",
 )
 
+def _controls_a_face_up_dragon(state, player_id) -> bool:
+    zone = state.zones.get(f"monster_zone_{player_id}")
+    for oid in (zone.objects if zone else []):
+        monster = state.objects.get(oid) if oid else None
+        if (monster is not None and monster.controller == player_id and not monster.state.face_down
+                and "Dragon" in (monster.characteristics.subtypes or set())):
+            return True
+    return False
+
+
+def _spell_or_trap_while_you_control_a_dragon(state, player_id, obj) -> bool:
+    """A Spell or Trap on the field, while ``player_id`` controls a face-up Dragon."""
+    return spell_or_trap_on_field(state, player_id, obj) and _controls_a_face_up_dragon(state, player_id)
+
+
 def _stamping_destruction_resolve(event, state):
-    """Destroy 1 S/T and inflict 500 damage (if you control a Dragon)."""
-    events = []
+    """Destroy the target Spell or Trap; the opponent takes 500 damage."""
     target_id = (event.payload.get('targets') or [None])[0]
-    pid = event.payload.get('player')
-    if target_id:
-        events.extend(destroy_spell_trap(state, target_id))
-    if pid:
-        for opp_id in state.players:
-            if opp_id != pid:
-                player = state.players.get(opp_id)
-                if player:
-                    player.lp = max(0, player.lp - 500)
-                    events.append(Event(type=EventType.YGO_LP_CHANGE,
-                                        payload={'player': opp_id, 'amount': -500,
-                                                 'source': 'Stamping Destruction'}))
-                    if player.lp <= 0:
-                        player.has_lost = True
+    player_id = event.payload.get('player')
+    if not (target_id and player_id):
+        return []
+    events = destroy_spell_trap(state, target_id)
+    for opponent in state.players:
+        if opponent != player_id:
+            events.extend(emit_lp_change(opponent, -500, "Stamping Destruction"))
     return events
+
 
 STAMPING_DESTRUCTION = make_ygo_spell(
     "Stamping Destruction", ygo_spell_type="Normal",
@@ -1758,7 +1736,8 @@ STAMPING_DESTRUCTION = make_ygo_spell(
     resolve=_stamping_destruction_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/81385346.jpg",
 )
-STAMPING_DESTRUCTION.target_requirements = [YgoTarget("a Spell or Trap on the field", spell_or_trap_on_field)]
+STAMPING_DESTRUCTION.target_requirements = [
+    YgoTarget("a Spell or Trap; you need a Dragon", _spell_or_trap_while_you_control_a_dragon)]
 
 DRAGON_BEATDOWN_DECK = (
     # Dragons (20)

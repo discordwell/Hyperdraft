@@ -14,7 +14,9 @@ from src.ai.core.fork import closure_census, fork
 from src.cards.yugioh.ygo_classic import (
     BOOK_OF_MOON, ENEMY_CONTROLLER, FERAL_IMP, INTERDIMENSIONAL_MATTER_TRANSPORTER,
 )
-from src.cards.yugioh.ygo_optimized import SNATCH_STEAL
+from src.cards.yugioh.ygo_optimized import (
+    ARMED_DRAGON_LV5, ARMED_DRAGON_LV7, BRAIN_CONTROL, SNATCH_STEAL, TRIBE_INFECTING_VIRUS,
+)
 from src.cards.yugioh.ygo_starter import (
     BATTLE_OX, CALL_OF_THE_HAUNTED, DARK_BLADE, DARK_HOLE, LUSTER_DRAGON, MYSTICAL_SPACE_TYPHOON,
     SWORD_OF_DARK_DESTRUCTION,
@@ -295,8 +297,9 @@ def test_interdimensional_matter_transporter_with_no_room_at_the_end_phase_sends
 
 def _board_with_every_link():
     """A game holding each card this unit changed, mid-turn: Snatch Steal and Sword of Dark
-    Destruction equipped, Call of the Haunted's monster revived, a monster Enemy Controller took
-    and one Interdimensional Matter Transporter banished, both due back at the End Phase."""
+    Destruction equipped, Call of the Haunted's monster revived, a monster Enemy Controller took,
+    one Brain Control took and one Interdimensional Matter Transporter banished, each due back at
+    the End Phase, and Armed Dragon LV5 and LV7 and Tribe-Infecting Virus on the field."""
     g, a, b = _game()
     stolen = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
     act(g, a.id, "activate_spell", _place(g, a.id, SNATCH_STEAL, ZoneType.HAND), [stolen.id])
@@ -309,7 +312,12 @@ def _board_with_every_link():
     act(g, a.id, "activate_spell", _place(g, a.id, ENEMY_CONTROLLER, ZoneType.HAND), [tribute.id, taken.id])
     away = _place(g, b.id, DARK_BLADE, ZoneType.MONSTER_ZONE)
     act(g, b.id, "activate_trap", set_card(g, b.id, INTERDIMENSIONAL_MATTER_TRANSPORTER), [away.id])
-    return g, a, b, {"stolen": stolen.id, "blade": blade.id, "taken": taken.id, "away": away.id}
+    controlled = _place(g, b.id, BATTLE_OX, ZoneType.MONSTER_ZONE)
+    act(g, a.id, "activate_spell", _place(g, a.id, BRAIN_CONTROL, ZoneType.HAND), [controlled.id])
+    for monster in (ARMED_DRAGON_LV5, ARMED_DRAGON_LV7, TRIBE_INFECTING_VIRUS):
+        _place(g, b.id, monster, ZoneType.MONSTER_ZONE)
+    return g, a, b, {"stolen": stolen.id, "blade": blade.id, "taken": taken.id, "away": away.id,
+                     "controlled": controlled.id}
 
 
 def _where(g, ids):
@@ -329,8 +337,7 @@ def test_a_fork_between_the_activations_and_the_end_phase_points_only_at_itself(
     copy.turn_manager._enter_phase(a.id, YGOPhase.END)
     assert _where(g, ids) == before
     after = _where(copy, ids)
-    assert after["taken"] == (f"monster_zone_{b.id}", b.id)
-    assert after["away"] == (f"monster_zone_{b.id}", b.id)
+    assert after["taken"] == after["away"] == after["controlled"] == (f"monster_zone_{b.id}", b.id)
     assert get_ygo_atk(copy.state.objects[ids["blade"]], copy.state) == 2200
 
 
@@ -346,6 +353,15 @@ def test_a_pickled_game_keeps_each_card_and_its_pending_returns():
     copy.turn_manager._enter_phase(a.id, YGOPhase.END)
 
     assert _where(g, ids) == before
-    assert _where(copy, ids)["taken"] == (f"monster_zone_{b.id}", b.id)
-    assert _where(copy, ids)["away"] == (f"monster_zone_{b.id}", b.id)
-    assert _where(copy, ids)["stolen"] == (f"monster_zone_{a.id}", a.id)  # Snatch Steal stays
+    after = _where(copy, ids)
+    assert after["taken"] == after["away"] == after["controlled"] == (f"monster_zone_{b.id}", b.id)
+    assert after["stolen"] == (f"monster_zone_{a.id}", a.id)  # Snatch Steal stays
+
+    # The copy's Tribe-Infecting Virus discards the card its player picks, in the copy only.
+    virus = next(o for o in copy.state.objects.values()
+                 if o.name == "Tribe-Infecting Virus" and o.zone == ZoneType.MONSTER_ZONE)
+    pick = _place(copy, b.id, DARK_HOLE, ZoneType.HAND)
+    _place(copy, b.id, BATTLE_OX, ZoneType.HAND)
+    act(copy, b.id, "activate_monster_effect", virus, [pick.id])
+    assert pick.zone == ZoneType.GRAVEYARD
+    assert getattr(g.state.objects[virus.id].state, "ignition_used_turn", None) is None
