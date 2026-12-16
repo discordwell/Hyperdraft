@@ -517,7 +517,7 @@
         "advisories": []
       },
       "contract": {
-        "stamp": "dc3f1523ab91",
+        "stamp": "31995f1501a3",
         "parts": {
           "promises": [
             "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
@@ -525,11 +525,11 @@
             "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
             "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
             "A reader is never of the kind it counts, and no card counts a card the starter holds.",
-            "A landing that fells its foe carries on to the next foe standing, through its Block.",
+            "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
             "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
             "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
             "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
-            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and Hold ends with the line.",
+            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
             "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
             "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
             "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
@@ -571,11 +571,13 @@
                 "statuses"
               ],
               "members": [
+                "afterHit",
                 "amountNow",
                 "beforeBlock",
                 "canPlay",
                 "cardOp",
                 "cardText",
+                "cardWorth",
                 "cause",
                 "check",
                 "counts",
@@ -659,6 +661,7 @@
               ],
               "members": [
                 "cardOp",
+                "cardWorth",
                 "cause",
                 "check",
                 "cleared",
