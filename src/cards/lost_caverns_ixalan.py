@@ -39,6 +39,7 @@ from src.cards.interceptor_helpers import (
     make_equipment_setup,
     # Card helpers shared by the real sets
     counter_unless_paid,
+    map_token,
     target_ids,
     topmost_spell,
 )
@@ -2152,7 +2153,9 @@ def pit_of_offerings_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
 def get_lost_resolve(targets: list, state: GameState) -> list[Event]:
     """Destroy target creature, enchantment, or planeswalker. Its controller
-    creates two Map tokens.
+    creates two Map tokens (``map_token``: artifacts with "{1}, {T}, Sacrifice
+    this token: Target creature you control explores. Activate only as a
+    sorcery.").
 
     The target was chosen as Get Lost was cast, and the stack checked it as it
     resolves: with no legal target the stack counters Get Lost, so no Maps are
@@ -2162,20 +2165,8 @@ def get_lost_resolve(targets: list, state: GameState) -> list[Event]:
     target = state.objects.get(ids[0]) if ids else None
     if spell is None or target is None:
         return []
-    events = [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target.id}, source=spell.id)]
-    for _ in range(2):
-        events.append(Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Map Token',
-                'controller': target.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Map'],
-                'colors': []
-            },
-            source=spell.id
-        ))
-    return events
+    return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target.id}, source=spell.id),
+            map_token(target.controller, spell.id), map_token(target.controller, spell.id)]
 
 
 def _cosmium_blast_execute(choice, selected, state: GameState) -> list[Event]:

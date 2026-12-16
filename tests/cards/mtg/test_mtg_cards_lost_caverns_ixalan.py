@@ -68,3 +68,38 @@ def test_bitter_triumph_pays_its_cost_as_it_is_cast_and_destroys_its_target():
     t.answer(cost("life"))
     t.resolve()
     assert (theirs.zone, t.life()) == (ZoneType.GRAVEYARD, 17)
+
+
+@card_test(LCI, "Get Lost", text_sha="0c27ff2b12352d3174239785f59e5d6dd8958b7dde11a62dc9a3c74a74348ede")
+@covers('Its controller creates two Map tokens. (They\'re artifacts with "{1}, {T}, Sacrifice this token: Target '
+        'creature you control explores. Activate only as a sorcery.")')
+def test_get_losts_maps_are_tokens_whose_ability_makes_a_creature_explore():
+    from src.engine.types import CardType
+
+    t = Table()
+    theirs = t.card(FDN, "Bear Cub", owner=t.opp)
+    t.lands("Plains", 2)
+    t.cast(t.card(LCI, "Get Lost", ZoneType.HAND), [theirs.id])
+    with play(t.game):
+        t.resolve()
+    maps = [o for o in t.battlefield() if o.name == "Map"]
+    assert len(maps) == 2 and all(m.controller == t.opp.id and m.state.is_token for m in maps)
+    assert all(CardType.ARTIFACT in m.characteristics.types and m.characteristics.subtypes == {"Map"} for m in maps)
+    assert [la for m in maps for la in t.offered(m, player=t.opp)] == []  # not on your turn: a sorcery's timing
+
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    scout = t.card(FDN, "Bear Cub", owner=t.opp)
+    plains = t.lands("Plains", 2, owner=t.opp)
+    forest = t.any_card("Forest", ZoneType.LIBRARY, t.opp)  # a land on top: to the hand
+    t.activate(maps[0], "explores", [scout.id], player=t.opp)
+    assert maps[0].zone == ZoneType.GRAVEYARD and maps[0].state.tapped and plains[0].state.tapped
+    t.resolve()
+    assert forest.zone == ZoneType.HAND and not scout.state.counters.get("+1/+1")
+
+    shock = t.any_card("Shock", ZoneType.LIBRARY, t.opp)  # a nonland on top: a counter, and it may go
+    t.activate(maps[1], "explores", [scout.id], player=t.opp)
+    asked = []
+    t.resolve(answers=[lambda c: asked.append((c.player, [o["id"] for o in c.options])) or ["graveyard"]])
+    assert asked == [(t.opp.id, ["top", "graveyard"])]
+    assert scout.state.counters.get("+1/+1") == 1 and shock.zone == ZoneType.GRAVEYARD

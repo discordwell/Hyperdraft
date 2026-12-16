@@ -6211,6 +6211,89 @@ def treasure_token(controller: str, source_id: Optional[str]) -> Event:
     }, source=source_id, controller=controller)
 
 
+MAP_TEXT = "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery."
+
+
+def explore(creature: GameObject, state: GameState, *, source_id: str) -> list[Event]:
+    """``creature`` explores (CR 701.44): its controller reveals the top card
+    of their library. A land goes to their hand. Otherwise the creature gets a
+    +1/+1 counter, and they choose whether to put the card into their
+    graveyard (a bot leaves it on top); with an empty library the creature
+    gets the counter. The EXPLORE event that follows names the creature and
+    the card revealed, for what triggers on an explore; no handler moves a
+    card on it."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    controller = creature.controller
+    library = state.zones[f"library_{controller}"].objects
+    top = state.objects.get(library[0]) if library else None
+    explored = Event(type=EventType.EXPLORE,
+                     payload={'object_id': creature.id, 'player': controller, 'revealed': top.id if top else None},
+                     source=source_id, controller=controller)
+    if top is not None and CardType.LAND in top.characteristics.types:
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': top.id, 'from_zone_type': ZoneType.LIBRARY,
+                               'to_zone_type': ZoneType.HAND},
+                      source=source_id, controller=controller), explored]
+    events = [Event(type=EventType.COUNTER_ADDED,
+                    payload={'object_id': creature.id, 'counter_type': '+1/+1', 'amount': 1},
+                    source=source_id, controller=controller)]
+    if top is None:
+        return events + [explored]
+
+    def answered(choice, selected, st: GameState) -> list[Event]:
+        pick = selected[0] if selected else None
+        if (pick.get('id') if isinstance(pick, dict) else pick) != "graveyard":
+            return []
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': top.id, 'from_zone_type': ZoneType.LIBRARY,
+                               'to_zone_type': ZoneType.GRAVEYARD},
+                      source=source_id, controller=controller)]
+
+    return events + create_choice_and_resolve(
+        state, choice_type="explore", player_id=controller,
+        prompt=f"{creature.name} explores: {top.name} is on top of your library",
+        options=[{"id": "top", "label": f"Leave {top.name} on top"},
+                 {"id": "graveyard", "label": f"Put {top.name} into your graveyard"}],
+        source_id=source_id, handler=answered, heuristic_pick=["top"],
+    ) + [explored]
+
+
+def _map_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    """A Map token's rules text and its ability, run as the token is created."""
+    from src.engine import CardDefinition, Characteristics
+    from src.engine.targeting import target_creature
+    token.card_def = CardDefinition(
+        name="Map", mana_cost="", text=MAP_TEXT,
+        characteristics=Characteristics(types={CardType.ARTIFACT}, subtypes={"Map"}),
+    )
+
+    def target_explores(map_token: GameObject, st: GameState, targets: list) -> list[Event]:
+        ids = target_ids(targets)
+        creature = st.objects.get(ids[0]) if ids else None
+        if creature is None or creature.zone != ZoneType.BATTLEFIELD:
+            return []
+        return explore(creature, st, source_id=map_token.id)
+
+    make_activated_ability(
+        token, "{1}, {T}, Sacrifice this token", target_explores,
+        description="{1}, {T}, Sacrifice this token: Target creature you control explores.",
+        sorcery_speed=True, target_requirements=[target_creature(controller='you')],
+    )
+    return []
+
+
+def map_token(controller: str, source_id: Optional[str]) -> Event:
+    """Create a Map token for ``controller``: an artifact with "{1}, {T},
+    Sacrifice this token: Target creature you control explores. Activate only
+    as a sorcery." (Get Lost)."""
+    return Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': controller, 'name': 'Map',
+        'token_data': {'name': 'Map', 'types': {CardType.ARTIFACT}, 'subtypes': {'Map'},
+                       'colors': set(), 'mana_cost': '', 'is_token': True, 'text': MAP_TEXT,
+                       'setup_interceptors': _map_rules},
+    }, source=source_id, controller=controller)
+
+
 def exile_cards_named(state: GameState, *, chooser: str, player: str, name: str,
                       source_id: str, label: str) -> list[Event]:
     """Search ``player``'s graveyard, hand and library for any number of cards
