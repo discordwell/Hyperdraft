@@ -30,7 +30,7 @@ Step 6 adds no commit of its own: its guard is in the first commit's test file, 
 13  20  src/cards/hearthstone/druid.py
  6   2  src/cards/hearthstone/stormrift.py
 11  16  src/cards/hearthstone/warrior.py
- 9   1  src/engine/hearthstone_targets.py
+ 8   1  src/engine/hearthstone_targets.py
 57  12  src/engine/pipeline/handlers/misc.py
  6   5  tests/hearthstone/test_hs7_census.py
  1   0  tests/hearthstone/test_hs7_spec.py
