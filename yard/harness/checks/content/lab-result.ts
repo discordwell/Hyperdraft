@@ -277,15 +277,47 @@ export function trustedState(readFaults: number, faults: number, enough: boolean
   return faults > 0 ? "fail" : "pass";
 }
 
+/** The upper end of Wilson's 95% interval for the share `won` of `runs`. */
+const shareHigh = (won: number, runs: number): number => {
+  const z = 1.96;
+  const p = won / runs;
+  return (p + (z * z) / (2 * runs) + z * Math.sqrt((p * (1 - p)) / runs + (z * z) / (4 * runs * runs))) / (1 + (z * z) / runs);
+};
+
+/**
+ * Whether the measuring player's `won` of the `runs` a measure read shows it wins under `measure.least-wins` of the
+ * measure's `full` sample: the runs it read and how far that goes, or null. On the full sample (or more) the limit is
+ * a count, as set. On fewer runs, a measure on a budget (harness unit ID; the IB check, refuted claim 5) the limit is
+ * the same share of the full sample, and a sample says the player wins under it only when the top of the share's 95%
+ * interval is under it: delve's budgeted census read its starter win 1 of 20 where its full sample reads 7 of 200, and
+ * 1 of 20 cannot tell a share of 3.5% from one of 1%.
+ */
+export function fewWins(won: number, runs: number, full: number = runs): string | null {
+  const least = LIMITS["measure.least-wins"].value;
+  if (runs >= full) return won >= least ? null : `${won} of ${runs} runs`;
+  if (runs === 0) return null;
+  const hi = shareHigh(won, runs);
+  const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
+  return hi >= least / full ? null : `${won} of ${runs} runs (at most ${pct(hi)} by the share's 95% interval, under ${least} of the full ${full}, ${pct(least / full)})`;
+}
+
+/** What a reader says of a sample too small to say whether its measuring player wins enough, or null when it can. */
+export function winsUnsettled(won: number, runs: number, full: number): string | null {
+  const least = LIMITS["measure.least-wins"].value;
+  return runs >= full || fewWins(won, runs, full) !== null ? null : `the measuring player wins ${won} of ${runs} runs, a sample of the full ${full} too small to say it wins under ${least} of ${full} (measure.least-wins): faulted nowhere`;
+}
+
 /**
  * Why a measure read where its measuring player wins too little is untrusted, or null (the HT check's "Not held" 3: on
  * the second game's build every player lost every run by act 2, and every measure was still read and printed): `won` of
- * `runs` at the measure's own point (a run's end for the census, the act's boss it reads for the growth measure). Under
- * `measure.least-wins` every arm loses there, and no difference it reads is the card's or the way of growing's.
+ * `runs` at the measure's own point (a run's end for the census, the act's boss it reads for the growth measure), of a
+ * measure whose full sample is `full` runs (`fewWins`). Under `measure.least-wins` every arm loses there, and no
+ * difference it reads is the card's or the way of growing's.
  */
-export function nobodyWins(won: number, runs: number, point: string): string | null {
+export function nobodyWins(won: number, runs: number, point: string, full: number = runs): string | null {
   const least = LIMITS["measure.least-wins"].value;
-  return won >= least ? null : `untrusted: the measuring player wins ${won} of ${runs} runs ${point}, under the ${least} a measure is read on (measure.least-wins): every arm loses there, so no difference it reads is a card's or a way of growing's; a player must win through the acts the game has (players.wins-through)`;
+  const few = fewWins(won, runs, full);
+  return few === null ? null : `untrusted: the measuring player wins ${few} ${point}, under the ${least} a measure is read on (measure.least-wins): every arm loses there, so no difference it reads is a card's or a way of growing's; a player must win through the acts the game has (players.wins-through)`;
 }
 
 /** The player's reading in a line for a verdict's evidence. */

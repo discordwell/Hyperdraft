@@ -18,6 +18,7 @@
 // BUDGET_MARGIN times its estimate there, at least BUDGET_FLOOR_S, once any chunk is priced from an earlier run; with
 // none, the spec's own.
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { lastTiming } from "../../packages/discover/src/timing.ts";
@@ -35,7 +36,7 @@ export type ChunkEstimate = {
   /** May run on another machine (JobChunk `measure`). */
   readonly measure: boolean;
   readonly threadSeconds: number;
-  readonly from: "timing" | "progress" | "chunk" | "flat";
+  readonly from: "timing" | "progress" | "chunk" | "flat" | "budget";
   readonly source: string;
 };
 
@@ -102,11 +103,34 @@ export function earlierChunks(jobs: string, id: string, skip: string | null): re
   return found.sort((a, b) => b.at.localeCompare(a.at));
 }
 
+/** The lab tools that play on a budget and print what a start would spend with `--estimate` (harness unit IB, item 4). */
+export const BUDGETED_LABS: ReadonlySet<string> = new Set(["census", "growth", "player-cause"]);
+
+/**
+ * What a budgeted tool's chunk would spend if started now, in thread-seconds, as its own bin says (`--estimate`: its
+ * budget less what earlier starts spent on this content, engine and players, or less where its cache holds most of the
+ * full sample), run in `cwd`, the folder the job runs its chunks in, whose code makes the key the spend is kept under;
+ * or null where the bin says nothing.
+ */
+export function budgetedEstimate(cmd: readonly string[], cwd: string): { readonly threadSeconds: number; readonly source: string } | null {
+  const argv = [...cmd.slice(1).map((a) => a.replace("{workers}", "1").replace("{out}", "/dev/null")), "--estimate"];
+  const r = spawnSync(process.execPath, argv, { cwd, encoding: "utf8", timeout: 600_000 });
+  if (r.status !== 0) return null;
+  try {
+    const e = JSON.parse(r.stdout.trim().split("\n").at(-1) ?? "null") as { readonly threadSeconds?: unknown; readonly source?: unknown } | null;
+    return e !== null && typeof e.threadSeconds === "number" && typeof e.source === "string" ? { threadSeconds: e.threadSeconds, source: e.source } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Each chunk's estimate for `game`, its lab folder and earlier jobs read from `runs` (null: none read, every chunk at
- * the spec's flat figure). `speedOf` gives a named machine's speed a worker against this one's.
+ * the spec's flat figure). `speedOf` gives a named machine's speed a worker against this one's. `cwd`, the folder the
+ * job runs its chunks in: a budgeted tool's chunk there is priced at the least of its bin's estimate and its last
+ * finished run (a budget is a ceiling: a small game's whole measure may cost less); null asks no bin.
  */
-export function estimateChunks(spec: JobSpec, game: string, runs: string | null, ownChunks: string | null, speedOf: (machine: string) => { readonly factor: number; readonly measured: boolean }): readonly ChunkEstimate[] {
+export function estimateChunks(spec: JobSpec, game: string, runs: string | null, ownChunks: string | null, speedOf: (machine: string) => { readonly factor: number; readonly measured: boolean }, cwd: string | null = null): readonly ChunkEstimate[] {
   const flat = (c: JobSpec["chunks"][number]): ChunkEstimate => ({ id: c.id, measure: c.measure === true, threadSeconds: spec.chunkThreadSeconds, from: "flat", source: `no earlier run: the job's flat ${Math.round(spec.chunkThreadSeconds)} thread-seconds` });
   const scaled = (machine: string): { readonly k: number; readonly said: string } => {
     if (machine === "here") return { k: 1, said: "" };
@@ -117,10 +141,10 @@ export function estimateChunks(spec: JobSpec, game: string, runs: string | null,
     if (runs === null) return flat(c);
     if (c.lab !== undefined) {
       const t = lastTiming(join(runs, game, "lab"), c.lab);
-      if (t !== null) {
-        const { k, said } = scaled(t.timing.machine);
-        return { id: c.id, measure: c.measure === true, threadSeconds: t.timing.perChunk.mean * t.timing.chunks.total * k, from: t.from, source: `from ${t.source}${said}; priced as if no chunk is answered from its cache` };
-      }
+      const last: ChunkEstimate | null = t === null ? null : { id: c.id, measure: c.measure === true, threadSeconds: t.timing.perChunk.mean * t.timing.chunks.total * scaled(t.timing.machine).k, from: t.from, source: `from ${t.source}${scaled(t.timing.machine).said}; priced as if no chunk is answered from its cache` };
+      const b = cwd !== null && BUDGETED_LABS.has(c.lab) ? budgetedEstimate(c.cmd ?? spec.cmd ?? [], cwd) : null;
+      if (b !== null && (last === null || b.threadSeconds < last.threadSeconds)) return { id: c.id, measure: c.measure === true, threadSeconds: b.threadSeconds, from: "budget", source: `${b.source} (its tool asked with --estimate)` };
+      if (last !== null) return last;
     }
     const prior = earlierChunks(join(runs, game, "jobs"), c.id, ownChunks)[0];
     if (prior !== undefined) {
