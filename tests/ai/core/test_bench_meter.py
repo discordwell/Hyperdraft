@@ -206,3 +206,12 @@ def test_the_meter_calibrates_at_its_first_call_and_again_once_its_interval_of_c
             thread.spend(bench.RECALIBRATE_MS * 0.4)
 
     assert before_call == [1, 4, 7, 10]  # 0.4 of the interval a call: the third call after one reaches it
+
+
+def test_a_run_of_short_games_calibrates_once_not_once_a_game(thread, monkeypatch):
+    """A calibration costs a hundred random-legal calls; a run's meters share one."""
+    calibrations: list[float] = []
+    monkeypatch.setattr(bench, "calibration", lambda: (calibrations.append(thread.now), thread.spend(CAL)))
+    result = bench.run(PileRegistry, "random", "random", 10)
+
+    assert len(result["games"]) == 20 and len(calibrations) == 1

@@ -50,9 +50,10 @@ one-sided sign test that A is worse with it, and Holm over the served decks at
 
 Time. ``Meter`` alone reads a clock, for the report: each bot call's CPU time in
 its thread (``time.thread_time``), converted to the reference machine (PLAN §4.2)
-through ``src.ai.core.calibration``. A meter calibrates in the call's thread at
-its first call and again once ``RECALIBRATE_MS`` of that thread's CPU time has
-passed since its last calibration, and each call reads through the latest one.
+through ``src.ai.core.calibration``. A run's meters share one calibration in
+the run's thread, taken at its first bot call and again once ``RECALIBRATE_MS``
+of the thread's CPU time has passed since, and each call reads through the
+latest one.
 A driver that passes each call's decision kind and turn (``meter.call(seat,
 kind, turn)``, as ``play_port`` does) also gets a seat's whole turn: its ``main``
 calls of one turn summed. The numbers sit under the result's ``timing`` key and
@@ -86,6 +87,7 @@ import importlib
 import itertools
 import math
 import random
+import threading
 import time
 import traceback
 from collections import Counter, defaultdict
@@ -127,18 +129,41 @@ class Played:
 
 
 RECALIBRATE_MS = 250.0
-"""A meter calibrates again once this much of its thread's CPU time has passed since its last calibration. One
-calibration costs 1.71 ms on the reference machine, so this is under 1% of a long run, and a thread whose speed
-changes is followed within a quarter second of its work."""
+"""A calibration is taken again once this much of its thread's CPU time has passed since the last, so a thread whose
+speed changes is followed within a quarter second of its work. One calibration costs 1.71 ms on the reference machine
+and as many times more as the thread is slower, so the calibrations cost 1-4% of a run's CPU (CORE-4 measured 3% on
+a Cats Hard run whose thread ran 4.6 times slower than the reference machine); they sit outside every call's
+reading."""
+
+
+class _Calibration:
+    """The latest calibration in one thread: reference ms per ms of CPU here, and the thread's CPU time then."""
+
+    def __init__(self) -> None:
+        self._thread: Optional[int] = None
+        self._per_cpu_ms = 0.0
+        self._at = 0.0
+
+    def calibrate(self) -> None:
+        self._per_cpu_ms = REFERENCE_CALIBRATION_MS / cpu_ms(calibration)
+        self._thread, self._at = threading.get_ident(), time.thread_time()
+
+    def per_cpu_ms(self) -> float:
+        """The latest calibration's factor, after a new calibration when none is fresh in this thread."""
+        if self._thread != threading.get_ident() or (time.thread_time() - self._at) * 1000 >= RECALIBRATE_MS:
+            self.calibrate()
+        return self._per_cpu_ms
 
 
 class Timings(defaultdict):
     """What one run's meters write: ``timings[label]`` lists each call's reference ms, and ``decisions`` holds
-    ``(game, seat, label, kind, turn, ms)`` for each call whose driver gave its kind and turn."""
+    ``(game, seat, label, kind, turn, ms)`` for each call whose driver gave its kind and turn. The run's meters
+    share one calibration, so a run of short games calibrates once, not once a game."""
 
     def __init__(self) -> None:
         super().__init__(list)
         self.decisions: list[tuple[int, int, str, str, int, float]] = []
+        self.calibration = _Calibration()
         self._games = itertools.count()
 
     def new_game(self) -> int:
@@ -147,28 +172,24 @@ class Timings(defaultdict):
 
 class Meter:
     """Times each bot call of one game, in ms of CPU time on the reference machine per bot label. The only clock
-    the bench reads (see the module docstring's "Time.")."""
+    the bench reads (see the module docstring's "Time."). A meter on a run's ``Timings`` shares the run's
+    calibration; one on any other sink keeps its own."""
 
     def __init__(self, labels: Sequence[str], sink: dict[str, list[float]]):
         self._labels = labels
         self._sink = sink
-        self._game = sink.new_game() if isinstance(sink, Timings) else None
-        self._per_cpu_ms: Optional[float] = None  # reference ms per ms of CPU here, from the latest calibration
-        self._calibrated_at = 0.0  # the thread's CPU time then, in s
-
-    def _calibrate(self) -> None:
-        self._per_cpu_ms = REFERENCE_CALIBRATION_MS / cpu_ms(calibration)
-        self._calibrated_at = time.thread_time()
+        run = isinstance(sink, Timings)
+        self._game = sink.new_game() if run else None
+        self._calibration = sink.calibration if run else _Calibration()
 
     @contextmanager
     def call(self, seat: int, kind: Optional[str] = None, turn: Optional[int] = None) -> Iterator[None]:
-        if self._per_cpu_ms is None or (time.thread_time() - self._calibrated_at) * 1000 >= RECALIBRATE_MS:
-            self._calibrate()
+        per_cpu_ms = self._calibration.per_cpu_ms()
         start = time.thread_time()
         try:
             yield
         finally:
-            ms = (time.thread_time() - start) * 1000 * self._per_cpu_ms
+            ms = (time.thread_time() - start) * 1000 * per_cpu_ms
             label = self._labels[seat]
             self._sink[label].append(ms)
             if self._game is not None and kind is not None and turn is not None:
