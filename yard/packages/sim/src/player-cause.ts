@@ -20,7 +20,7 @@ import type { PublicModel } from "./model.ts";
 import { mix } from "./model.ts";
 import type { BotSpec } from "./task.ts";
 import type { Plan, T2Params } from "./turn-search.ts";
-import { T2_DEFAULTS, searchTurn } from "./turn-search.ts";
+import { T2_DEFAULTS, decisionCounter, searchTurn } from "./turn-search.ts";
 
 /** The lines a reading is judged by. */
 export type PlayerCauseLimits = {
@@ -126,11 +126,11 @@ export const DRAFTS_BELOW = 5;
 // ---------------------------------------------------------------------------
 // The wider player, and the arm's player watched by it
 
-/** The player searching `width` times as wide: its beam and node cap, in the play tree and in the payload growth. */
+/** The player searching `width` times as wide: its beam, node cap and steps a decision, in the play tree and in the payload growth. */
 export function widerSpec(spec: BotSpec, width: number): BotSpec {
   const t2 = { ...T2_DEFAULTS, ...spec.t2 };
   const { watch: _, ...own } = spec;
-  return { ...own, t2: { ...spec.t2, beam: t2.beam * width, maxNodes: t2.maxNodes * width } };
+  return { ...own, t2: { ...spec.t2, beam: t2.beam * width, maxNodes: t2.maxNodes * width, ...(t2.maxSteps === undefined ? {} : { maxSteps: t2.maxSteps * width }) } };
 }
 
 /** A beaten turn as the watching bot keeps it; the runner adds the run's seed. */
@@ -205,7 +205,7 @@ export class WatchedBot implements Bot {
     const made = this.inner.last;
     if (d.search === null || !d.search.turnStart || made === null) return d;
     if (this.every > 1 && mix(model.key, 0x5eed) % this.every !== 0) return d;
-    const best = searchTurn(this.game, sample, this.wider, { steps: 0 }).plans[0]!;
+    const best = searchTurn(this.game, sample, this.wider, decisionCounter(this.wider)).plans[0]!;
     if (best.chance) {
       this.chance++;
       return d;
