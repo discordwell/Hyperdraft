@@ -1356,8 +1356,11 @@ async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSt
       // meanwhile (the fourth game's T5 gate measured four times on 2026-12-14 and was read none). The stage's end
       // takes the trunk and runs the loop at the merged head.
       const stand = making !== null && existsSync(making.out) && (await measuresStand(o, dir, s, id, st.round, making.out));
-      // Otherwise, the round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
-      const trunk = stand ? ["the lane keeps the tree its measures were made for: its end takes the trunk"] : await trunkAtGate(a, t, st.round);
+      // Nor does it take the trunk between two starts of one gate's measures (harness unit ID; the IB check): a start
+      // after a merge played under the key of another tree, and every chunk the earlier start kept went cold. It takes
+      // the trunk between rounds, before the round's first start (`trunkAtGate`), and at its end; a regate takes it too.
+      const trunk =
+        making !== null ? [stand ? "the lane keeps the tree its measures were made for: its end takes the trunk" : "the lane keeps the tree its measures were started on, so a start again plays under the same key: its end takes the trunk"] : await trunkAtGate(a, t, st.round);
       // The gate's long measures first, as a job in the lane: advance returns at once and says what it waits on.
       const measured = await measuresFirst(o, dir, s, t, id, head);
       if (measured !== "go") return measured !== "waiting";
