@@ -658,7 +658,7 @@ _cards = [
               "Avatar takes 5 less damage.",
               armor=5),
     make_tool("Elytra", "armor", _cost(diamond=2, redstone=2),
-              "Avatar takes 1 less damage. Aerial.",
+              "Avatar takes 1 less damage. Avatar attack has Aerial.",
               armor=1, mc_keywords={"aerial"}),
 
     # ===== Actions =====

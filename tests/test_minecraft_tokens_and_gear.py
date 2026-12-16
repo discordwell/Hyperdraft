@@ -14,7 +14,7 @@ from __future__ import annotations
 from src.cards.minecraft import MINECRAFT_CARDS
 from src.engine import minecraft as mc
 from src.engine.game import Game
-from src.engine.types import ZoneType
+from src.engine.types import EventType, ZoneType
 
 
 def _new_game():
@@ -46,6 +46,14 @@ def _play(game, player, name, target=None):
     card = _object(game, player, name, ZoneType.HAND)
     result = mc.play_card(game, player.id, card.id, target_id=target)
     return card, result[:2]
+
+
+def _on_grid(game, player, name, x, y):
+    """``name`` played onto ``player``'s grid; y 2 is the front row."""
+    card = _object(game, player, name, ZoneType.HAND)
+    ok, msg, _ = mc.play_card(game, player.id, card.id, cell={"x": x, "y": y})
+    assert ok, msg
+    return card
 
 
 # ---------------------------------------------------------------------------
@@ -116,3 +124,98 @@ def test_wardens_warning_lists_only_a_wounded_mob():
 
     assert mc.play_card(game, me.id, warning.id, target_id=zombie.id)[:2] == (True, "Action resolved")
     assert zombie.zone == ZoneType.GRAVEYARD
+
+
+# ---------------------------------------------------------------------------
+# Siege, Infect and armor keywords: one rule for a mob and for the avatar
+# ---------------------------------------------------------------------------
+
+def test_a_ravagers_siege_destroys_only_the_block_it_hit():
+    game, me, them = _new_game()
+    ravager = _object(game, me, "Ravager")                  # 4 ATK, Siege
+    wall = _on_grid(game, them, "Cobblestone Wall", 0, 1)   # 6, behind
+    planks = _on_grid(game, them, "Oak Planks", 0, 2)       # 3, in front
+
+    ok, msg, _ = mc.declare_attackers(game, me.id, [{"attacker_id": ravager.id, "target_column": 0}], auto_block=False)
+    assert ok, msg
+    assert mc.declare_blockers(game, them.id, [])[:2] == (True, "Combat resolved")
+
+    assert planks.zone == ZoneType.GRAVEYARD
+    assert wall.zone == ZoneType.BATTLEFIELD
+    assert wall.state.damage == 0
+    assert ravager.state.counters.get("+1/+1") == 1  # one Block destroyed
+
+
+def test_the_avatars_siege_destroys_the_block_it_hit_and_only_that_one():
+    # Each Block survives the weapon's damage; Siege then destroys it.
+    for weapon, block in (("Piston Hammer", "Cobblestone Wall"), ("Netherite Axe", "Obsidian Block")):
+        game, me, them = _new_game()
+        _play(game, me, weapon)
+        hit = _on_grid(game, them, block, 1, 2)
+        assert mc.avatar_attack(game, me.id, target_column=1)[:2] == (True, "Avatar attacked")
+        assert hit.zone == ZoneType.GRAVEYARD, weapon
+
+    # A Block the hit kills is the one layer: the Block behind it stands.
+    game, me, them = _new_game()
+    _play(game, me, "Netherite Axe")
+    wall = _on_grid(game, them, "Cobblestone Wall", 1, 1)
+    planks = _on_grid(game, them, "Oak Planks", 1, 2)
+    assert mc.avatar_attack(game, me.id, target_column=1)[:2] == (True, "Avatar attacked")
+    assert planks.zone == ZoneType.GRAVEYARD
+    assert wall.zone == ZoneType.BATTLEFIELD
+    assert wall.state.damage == 0
+
+
+def test_the_avatars_infect_puts_oil_counters_on_the_defender_before_armor():
+    for armor in (None, "Diamond Armor"):
+        game, me, them = _new_game()
+        _play(game, me, "Phyrexian Sword")  # 5, Infect
+        if armor:
+            _play(game, them, armor)        # takes 4 less
+        assert mc.avatar_attack(game, me.id, target_column=1)[:2] == (True, "Avatar attacked")
+        assert them.mc_oil_counters == 5, armor
+        assert them.has_lost, armor
+
+
+def _avatar_hit(gear):
+    """The avatar attacks column 0, a Cobblestone Wall (6) in front of a
+    Crafting Table (3), with ``gear`` equipped."""
+    game, me, them = _new_game()
+    for name in gear:
+        _play(game, me, name)
+    table = _on_grid(game, them, "Crafting Table", 0, 1)
+    wall = _on_grid(game, them, "Cobblestone Wall", 0, 2)
+    ok, msg, events = mc.avatar_attack(game, me.id, target_column=0)
+    assert ok, msg
+    hit = next(e.payload["target"] for e in events if e.type == EventType.MC_AVATAR_ACTION)
+    return {table.id: "table", wall.id: "wall"}[hit], table, wall
+
+
+def test_armor_gives_the_avatars_attack_aerial_or_climb():
+    for armor in ("Elytra", "Glistening Cloak", "Wraith Cloak", "Elytra Wings", "Skin of the Mimicer"):
+        hit, table, wall = _avatar_hit(["Iron Sword", armor])   # Iron Sword deals 4
+        assert hit == "table", armor
+        assert table.zone == ZoneType.GRAVEYARD, armor
+        assert wall.state.damage == 0, armor
+    hit, table, wall = _avatar_hit(["Iron Sword"])
+    assert hit == "wall"
+    assert wall.state.damage == 4
+    assert table.state.damage == 0
+
+
+# Each gear card whose keyword the avatar's attack has, with its keyword.
+GEAR_KEYWORDS = {
+    "Piston Hammer": "Siege", "Netherite Axe": "Siege", "Phyrexian Sword": "Infect",
+    "Elytra": "Aerial", "Glistening Cloak": "Aerial", "Wraith Cloak": "Aerial",
+    "Elytra Wings": "Aerial", "Skin of the Mimicer": "Climb",
+}
+
+
+def test_each_gear_card_states_its_keyword_and_its_number():
+    for name, keyword in GEAR_KEYWORDS.items():
+        card = MINECRAFT_CARDS[name]
+        assert keyword.lower() in card.mc_keywords, name
+        if card.mc_tool_slot == "weapon":
+            assert card.text == f"Avatar attack deals {card.mc_attack}. {keyword}.", name
+        else:
+            assert card.text == f"Avatar takes {card.mc_armor} less damage. Avatar attack has {keyword}.", name

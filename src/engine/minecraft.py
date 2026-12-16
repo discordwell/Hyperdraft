@@ -492,7 +492,15 @@ def avatar_attack(
 ) -> tuple[bool, str, list[Event]]:
     """The avatar action's attack: hit the front card of ``target_column`` on
     the opponent's grid, or the opponent's avatar when that column is empty.
-    Refused, with the action unspent, when no column 0 to 2 is named."""
+    Refused, with the action unspent, when no column 0 to 2 is named.
+
+    The attack has the keywords of the equipped weapon and armor together:
+    Aerial skips Blocks and Climb skips Walls when the column's front card is
+    found, and Siege then destroys the Block it hit (``_siege``). A weapon
+    with Infect puts oil counters on the defender for a hit on the avatar,
+    counted before armor. Ranged changes nothing: the avatar takes no damage
+    back.
+    """
     if not isinstance(target_column, int) or not 0 <= target_column < GRID_SIZE:
         return False, "Pick a column to attack", []
     state = game.state
@@ -506,16 +514,34 @@ def avatar_attack(
         return False, "No opponent", []
     weapon_id = player.mc_avatar_gear.get("weapon")
     weapon = state.objects.get(weapon_id) if weapon_id else None
+    armor_id = player.mc_avatar_gear.get("armor")
+    keywords = mc_keywords_of(weapon) | mc_keywords_of(state.objects.get(armor_id) if armor_id else None)
     amount = avatar_hit(state, player_id)
-    resolved = column_target(state, defender, target_column, mc_keywords_of(weapon)) or defender
+    resolved = column_target(state, defender, target_column, keywords) or defender
     player.mc_avatar_action_used = True
     player.mc_avatar_exhausted = True
     damage = Event(type=EventType.DAMAGE, payload={"target": resolved, "amount": amount, "source": weapon_id or player_id}, source=weapon_id)
     game.emit(damage)
+    _apply_infect(state, weapon, resolved, amount, defender)
     marker = Event(type=EventType.MC_AVATAR_ACTION, payload={"player": player_id, "kind": "attack", "target": resolved, "amount": amount}, source=weapon_id)
+    events = [marker, damage]
+    if "siege" in keywords:
+        events.extend(_siege(game, weapon_id, resolved))
     game.check_state_based_actions()
     handle_avatar_deaths(game)
-    return True, "Avatar attacked", [marker, damage]
+    return True, "Avatar attacked", events
+
+
+def _siege(game, source_id: Optional[str], hit_id: str) -> list[Event]:
+    """Siege, after an attack's damage: destroy the Block the attack hit if
+    it is still on the battlefield. A Block the damage killed is not followed
+    by a second destroy of the card behind it: Siege digs one layer a hit."""
+    hit = game.state.objects.get(hit_id)
+    if not hit or hit.zone != ZoneType.BATTLEFIELD or CardType.MC_BLOCK not in hit.characteristics.types:
+        return []
+    destroy = Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": hit.id, "reason": "siege"}, source=source_id)
+    game.emit(destroy)
+    return [destroy]
 
 
 OIL_COUNTERS_TO_LOSE = 5
@@ -1263,7 +1289,8 @@ def resolve_combat(
     - Unblocked: the attacker deals its ATK to its column's front card as of
       now, or to the defender's avatar when the column is empty, so a front
       card killed by an earlier attacker lets a later one reach the card
-      behind. Siege then destroys a Block at the front of that column.
+      behind. With Siege the attacker then destroys the Block it hit, if the
+      damage left it standing (``_siege``), never the card behind it.
     - Avatar deaths are checked once, after every attack, so a Bed and the
       avatar killed in one declaration give no respawn.
     """
@@ -1328,18 +1355,8 @@ def resolve_combat(
             game.emit(damage)
             events.append(damage)
             _apply_infect(state, attacker, target_id, attacker_power, defender_id)
-            # Siege: after dealing damage to a Block frontmost, also destroy it.
-            if "siege" in keywords and isinstance(column, int):
-                front_oid = column_target(state, defender_id, column, keywords)
-                front_obj = state.objects.get(front_oid) if front_oid else None
-                if front_obj and CardType.MC_BLOCK in front_obj.characteristics.types:
-                    destroy = Event(
-                        type=EventType.OBJECT_DESTROYED,
-                        payload={"object_id": front_obj.id, "reason": "siege"},
-                        source=attacker.id,
-                    )
-                    game.emit(destroy)
-                    events.append(destroy)
+            if "siege" in keywords:
+                events.extend(_siege(game, attacker.id, target_id))
 
     marker = Event(type=EventType.MC_COMBAT_DAMAGE, payload={"attacks": attacks, "blockers": state.minecraft_combat["blockers"]})
     game.emit(marker)

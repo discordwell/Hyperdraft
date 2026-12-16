@@ -505,7 +505,7 @@ _cards = [
               "Avatar takes 3 less damage.",
               armor=3),
     make_tool("Glistening Cloak", "armor", _cost(redstone=1, diamond=1),
-              "Avatar takes 2 less damage. Aerial.",
+              "Avatar takes 2 less damage. Avatar attack has Aerial.",
               armor=2, mc_keywords={"aerial"}),
     make_tool("Sword of the Compleat", "weapon", _cost(iron=2, diamond=1),
               "Avatar attack deals 6. Aerial.",

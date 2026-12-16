@@ -243,15 +243,19 @@ def _add(card: CardDefinition, *mechanics: str) -> CardDefinition:
     return card
 
 
-# The mobs whose play deals damage to a target say what the play does; the
-# other mobs of their tables keep the table's placeholder.
-_PLAY_TEXT = {
+# Cards of a table that say what they do: the mobs whose play deals damage to
+# a target, and the gear whose keyword the avatar's attack has. The other rows
+# of their tables keep the table's placeholder.
+_OWN_TEXT = {
     "Breeze": "When played, gain 1 Redstone and deal 2 to a target.",
     "Ominous Captain": "When played, draw a card and deal 2 to a target.",
     "Chamber Champion": "When played, draw a card and deal 3 to a target.",
     "Echo Warden": "When played, deal 5 to a target. Whenever a mob dies, draw a card.",
     "Ancient City Warden": "When played, deal 5 to a target. Whenever a mob dies, draw a card.",
     "Wither Raider": "When played, deal 2 to a target.",
+    "Piston Hammer": "Avatar attack deals 5. Siege.",
+    "Netherite Axe": "Avatar attack deals 6. Siege.",
+    "Elytra Wings": "Avatar takes 2 less damage. Avatar attack has Aerial.",
 }
 
 
@@ -358,7 +362,7 @@ for name, atk, hp, cost, kws, play in [
     ("Vault Golem", 4, 6, _cost(iron=2, redstone=1), {"reach"}, _trial_reward({"diamond": 1})),
     ("Chamber Champion", 5, 5, _cost(stone=1), set(), _trial_reward(draw=1, damage=3)),
 ]:
-    text = _PLAY_TEXT.get(name, "Trial payoff.")
+    text = _OWN_TEXT.get(name, "Trial payoff.")
     _add(make_mob(name, atk, hp, cost, {"Hostile", "Trial"}, text, mc_keywords=kws, on_play=play), "Trial")
 
 for name, atk, hp, cost in [
@@ -503,7 +507,7 @@ for name, slot, cost, attack, bonus, kws in [
     ("Piston Hammer", "weapon", _cost(iron=2, redstone=1), 5, None, {"siege"}),
 ]:
     kwargs = {"attack": attack, "mc_keywords": kws} if slot == "weapon" else {"mining_bonus": bonus}
-    _add(make_tool(name, slot, cost, "Copper/Redstone gear.", **kwargs), "Pulse")
+    _add(make_tool(name, slot, cost, _OWN_TEXT.get(name, "Copper/Redstone gear."), **kwargs), "Pulse")
 
 
 # ---------------------------------------------------------------------------
@@ -531,7 +535,7 @@ for name, atk, hp, cost, hook, kws, play in [
     ("Ancient City Warden", 8, 8, _cost(iron=3, redstone=2, diamond=1), _echo_gain(draw=1), set(), damage_target(5)),
     ("Sonic Boomer", 3, 4, _cost(iron=1, redstone=1), _echo_gain(materials={"redstone": 1}), {"ranged"}, damage_opponent(1)),
 ]:
-    text = _PLAY_TEXT.get(name, "Echo payoff.")
+    text = _OWN_TEXT.get(name, "Echo payoff.")
     _add(make_mob(name, atk, hp, cost, {"Hostile", "Sculk"}, text, mc_keywords=kws, on_play=play, on_event=hook), "Echo")
 
 for name, cost, effect, text in [
@@ -574,7 +578,7 @@ for name, atk, hp, cost, kws, play, attack in [
         hp,
         cost,
         {"Hostile", "Raider", "Nether"},
-        _PLAY_TEXT.get(name, "Raid pressure."),
+        _OWN_TEXT.get(name, "Raid pressure."),
         mc_keywords=kws,
         on_play=play,
         on_attack=attack,
@@ -618,7 +622,7 @@ for name, cost, attack, kws in [
     ("Piglin Crossbow", _cost(wood=1, iron=1), 4, {"ranged"}),
     ("Netherite Axe", _cost(iron=2, redstone=1), 6, {"siege"}),
 ]:
-    _add(make_tool(name, "weapon", cost, "Raid gear.", attack=attack, mc_keywords=kws), "Raid")
+    _add(make_tool(name, "weapon", cost, _OWN_TEXT.get(name, "Raid gear."), attack=attack, mc_keywords=kws), "Raid")
 
 
 # ---------------------------------------------------------------------------
@@ -678,7 +682,7 @@ for name, slot, cost, attack, bonus, kws in [
     kwargs = {"attack": attack, "mc_keywords": kws} if slot == "weapon" else (
         {"mining_bonus": bonus} if slot == "tool" else {"armor": 2, "mc_keywords": kws}
     )
-    _add(make_tool(name, slot, cost, "Voyage gear.", **kwargs), "Voyage")
+    _add(make_tool(name, slot, cost, _OWN_TEXT.get(name, "Voyage gear."), **kwargs), "Voyage")
 
 
 MCT_CARDS = {card.name: card for card in _cards}
