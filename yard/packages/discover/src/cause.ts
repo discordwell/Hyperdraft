@@ -109,11 +109,13 @@ function headlineOf(name: RunsHeadline, base: readonly CensusRun[], wider: reado
 }
 
 /** The reading of the arms as sampled: the sim's judgement, each reading with its sample. */
-export function judgeCause(x: Pick<CauseInput, "gameId" | "spec" | "limits" | "headline" | "arm">, arms: readonly Sampled[], read: BudgetRead, spentRuns: number, threadHours: number): CauseMeasured {
+export function judgeCause(x: Pick<CauseInput, "gameId" | "spec" | "limits" | "headline" | "arm" | "seeds">, arms: readonly Sampled[], read: BudgetRead, spentRuns: number, threadHours: number): CauseMeasured {
   const at = (id: string): Sampled | undefined => arms.find((a) => a.arm.id === id);
   const base = at(CAUSE_ARMS.base);
   const wider = at(CAUSE_ARMS.wider);
-  const drafts = at(CAUSE_ARMS.drafts);
+  // The drafting arm read once the player won few, set aside once its runs win enough after all.
+  const wanted = causeWants(x, new Map(arms.map((a) => [a.arm.id, a] as const))).some((w) => w.arm.id === CAUSE_ARMS.drafts);
+  const drafts = wanted ? at(CAUSE_ARMS.drafts) : undefined;
   const sampleOf = (a: Sampled | undefined): CauseSample => ({ runs: a?.sample.runs ?? 0, of: a?.sample.full ?? read.full, full: a !== undefined && a.sample.runs >= a.sample.full, settled: a?.sample.reading?.settled ?? "open" });
   const turns = turnsRead(rowsOf(base?.runs ?? []));
   const headline = headlineOf(x.headline, base?.runs ?? [], wider?.runs ?? []);
