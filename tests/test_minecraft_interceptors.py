@@ -92,14 +92,12 @@ SKIPPED_CARDS = {
     "Herobrine, World's Eye": "on_play destroys target mob — returns [] without target",
     # Putrefy needs a target mob
     "Putrefy":             "on_play destroys target mob — returns [] without target",
-    # Disfigure: returns [] with no opponent and no target
-    "Disfigure":           "on_play damages frontmost or avatar — returns [] with no opponent",
-    # Voltage Surge: same
-    "Voltage Surge":       "on_play damages frontmost or avatar — returns [] with no opponent",
-    # Wither Skull: same
-    "Wither Skull":        "on_play damages frontmost or avatar — returns [] with no opponent",
-    # TNT Blast: same
-    "TNT Blast":           "on_play damages frontmost or target — returns [] with no opponent",
+    # Disfigure, Voltage Surge, Wither Skull, TNT Blast: deal their damage to
+    #   the target the play names
+    "Disfigure":           "on_play damages the named target — returns [] with no target",
+    "Voltage Surge":       "on_play damages the named target — returns [] with no target",
+    "Wither Skull":        "on_play damages the named target — returns [] with no target",
+    "TNT Blast":           "on_play damages the named target — returns [] with no target",
     # Creeper Ambush: token summon (has an opponent requirement in targeting fallback,
     #   but the token itself is unconditional — we DO test this one)
 }

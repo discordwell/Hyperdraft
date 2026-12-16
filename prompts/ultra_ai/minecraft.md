@@ -66,20 +66,11 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 | `MC_DECLARE_BLOCKERS`      | `blockers:[{attacker_id, blocker_id}]`                | When you're the defender. One blocker per attacker, and a mob blocks once a turn (`minecraft_combat.legal_blockers` lists who may). One illegal pair refuses the whole answer with its reason, and you are asked again. |
 | `MC_END_TURN`              | none                                                  | End your turn. |
 
-## Pending choice flow
-
-If `state.pending_choice && pending_choice.player == $AI_PLAYER_ID`:
-
-```bash
-curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
-  -d '{"choice_id":"<id>","player_id":"'"$AI_PLAYER_ID"'","selected":[0]}'
-```
-
 ## Turn loop
 
 1. Fetch state. Your opening hand is already kept: the server never asks an
    Ultra seat to mulligan.
-2. If not your turn and no pending choice for you, exit.
+2. If not your turn, exit.
 3. If game over, exit.
 4. Use the day-craft discount: if it's Day phase, sequence your first
    structure/block first to claim the -1W or -1S discount.

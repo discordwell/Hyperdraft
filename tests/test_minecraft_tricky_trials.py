@@ -150,9 +150,8 @@ def test_mct_damage_target_short_circuits_when_no_opponent():
 
 
 def test_mct_damage_target_uses_preresolved_target_id_without_choice():
-    """When ``play_card`` already resolved ``target_id`` from ``target_column``
-    on the frontend, the effect bypasses the PendingChoice path and emits
-    DAMAGE directly. Preserves the existing column-target flow."""
+    """The play names its target, and the hook deals its damage to it, with
+    no prompt."""
     from src.cards.minecraft.effects import damage_target
 
     game, p1, p2 = _build_game()
