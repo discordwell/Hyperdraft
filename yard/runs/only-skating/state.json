@@ -494,7 +494,16 @@
       "merged": null,
       "outcome": null,
       "firstRun": true,
-      "revive": null,
+      "revive": {
+        "run": "wf_0922170a-751",
+        "stopped": [
+          {
+            "label": "the run",
+            "why": "the machine was restarted under it: it left no record, and nothing of it was written since the machine started"
+          }
+        ],
+        "failed": 0
+      },
       "after": null,
       "hold": null,
       "loop": {

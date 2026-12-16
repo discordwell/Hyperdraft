@@ -507,3 +507,4 @@
 {"at":"2026-12-16T00:08:21.815Z","key":"carried|T5|r4|content.dud-census","event":"listed","stage":"T5","round":4,"check":"content.dud-census","cls":"band","note":"LN396","placed":"A6"}
 {"at":"2026-12-16T00:08:21.815Z","key":"carried|T5|r4|content.pool-seen-census","event":"listed","stage":"T5","round":4,"check":"content.pool-seen-census","cls":"advisory","note":"LN397","placed":"F3"}
 {"at":"2026-12-16T00:08:21.815Z","key":"carried|T5|r4|players.growth-use","event":"listed","stage":"T5","round":4,"check":"players.growth-use","cls":"advisory","note":"LN398","placed":"A6"}
+{"at":"2026-12-16T04:22:01.523Z","key":"failed|T7|r1|p1|wf_0922170a-751","event":"failed","stage":"T7","round":1,"part":1,"run":"wf_0922170a-751","stopped":[{"label":"the run","why":"the machine was restarted under it: it left no record, and nothing of it was written since the machine started"}],"failedRows":0}
