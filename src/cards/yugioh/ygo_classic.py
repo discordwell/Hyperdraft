@@ -572,7 +572,8 @@ def _own_face_up_monster(state, player_id, obj) -> bool:
 
 def _return_from_banishment(monster_id: str, to_player: str, event, state) -> list[Event]:
     """At the End Phase the banished monster comes back to a free slot of ``to_player``'s Monster
-    Zone in its earlier position, or goes to its owner's Graveyard when none is free."""
+    Zone (its owner's: a monster taken from them does not stay taken) in its earlier position, or
+    goes to its owner's Graveyard when none is free."""
     monster = state.objects.get(monster_id)
     banished = state.zones.get(f"banished_{monster.owner}") if monster else None
     if not banished or monster_id not in banished.objects:
@@ -594,7 +595,7 @@ def _interdimensional_matter_transporter_resolve(event, state):
     state.zones[f"banished_{target.owner}"].objects.append(target.id)
     target.zone = ZoneType.EXILE
     at_next_end_phase(state, event.payload.get('card_id'), player_id,
-                      partial(_return_from_banishment, target.id, player_id))
+                      partial(_return_from_banishment, target.id, target.owner))
     return [Event(type=EventType.YGO_BANISH,
                   payload={'card_id': target.id, 'card_name': target.name, 'player': player_id,
                            'until': 'end_phase'},

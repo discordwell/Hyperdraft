@@ -293,6 +293,19 @@ def test_interdimensional_matter_transporter_with_no_room_at_the_end_phase_sends
     assert ox.zone == ZoneType.GRAVEYARD and len(_ids(g, f"monster_zone_{a.id}")) == 5
 
 
+def test_a_monster_banished_by_its_taker_comes_back_to_its_owner():
+    """A monster Brain Control took, banished by Interdimensional Matter Transporter, comes back
+    at the End Phase to its owner's field, as a banished card returns: it does not stay taken."""
+    g, a, b = _game()
+    luster = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
+    act(g, a.id, "activate_spell", _place(g, a.id, BRAIN_CONTROL, ZoneType.HAND), [luster.id])
+    act(g, a.id, "activate_trap", set_card(g, a.id, INTERDIMENSIONAL_MATTER_TRANSPORTER), [luster.id])
+    assert luster.zone == ZoneType.EXILE
+
+    end_phase(g, a.id)
+    assert zone_of(g, luster) == f"monster_zone_{b.id}" and luster.controller == b.id
+
+
 # --- A fork and a pickle carry the links and the returns ------------------------------------------
 
 def _board_with_every_link():
