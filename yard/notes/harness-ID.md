@@ -92,3 +92,11 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   bound what a node costs.
 - Item 4's strength measure started (box, 01:50 CET): dev 140 to 169, unbounded and at 50,000 steps, one worker each.
   The bound's value: 50,000, the first round number above the 45,255 of the ordinary turns read.
+- Item 4's strength measure, read (box, one thread each, 01:50 to 02:24 CET): unbounded against 50,000 steps on dev
+  140 to 169. Runs won 10 and 10; fights won a run 10.40 and 10.40; bounded less unbounded +0.000 [0.000, 0.000].
+  16 decisions reached the bound: 15 in seed 1001067's Devil fight (dev 152, in the stuck chunk), 1 a Drovers turn
+  (1001011, dev 144), which changed no play. 29 runs identical action for action (result, fights, health curve); the
+  30th, 1001067, won both ways with 14 fights, 47 health left bounded against 41. Seconds a run 66.9 to 45.9; the
+  slowest run 1,176 s to 557 s; the whole sample 2,007 s to 1,376 s. Where the theory was wrong: the Repo Man's turns
+  never reached the bound, a Drovers turn did; the bounded Devil fight ran longer (to turn 10) with its turns cut at
+  the bound, yet ended with more health. Set: LIMITS `search.decision-steps` 50,000, in the rung's flags (ade6d06dc).
