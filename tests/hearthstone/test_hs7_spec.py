@@ -85,6 +85,7 @@ MODULES = (basic, classic, druid, frierenrift, hero_powers, hunter, mage, paladi
 # Spec'd cards the text rule does not flag, each with its reason.
 UNFLAGGED = {
     "Shadowflame": "its \"all\" names the splash; the friendly minion it destroys is chosen",
+    "Swipe": "its \"all other enemies\" is the splash; the enemy that takes 4 is chosen",
     "Blessing of Wisdom": "\"Choose a minion\" names the target with a verb the rule does not list",
     "Corruption": "\"Choose an enemy minion\" names the target with a verb the rule does not list",
     "Betrayal": "\"An enemy minion deals its damage\": the target is the sentence's subject",

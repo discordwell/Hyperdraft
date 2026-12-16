@@ -224,7 +224,7 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        events = SHIELD_SLAM.spell_effect(obj, game.state, [enemy.id])
 
         assert len(events) == 1, f"Shield Slam should produce 1 damage event, got {len(events)}"
         assert events[0].type == EventType.DAMAGE
@@ -242,7 +242,7 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        events = SHIELD_SLAM.spell_effect(obj, game.state, [enemy.id])
 
         assert events == [], (
             "Shield Slam with 0 armor should produce no events"
@@ -259,7 +259,7 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        events = SHIELD_SLAM.spell_effect(obj, game.state, [enemy.id])
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 10, (

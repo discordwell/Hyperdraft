@@ -5,7 +5,6 @@ from src.engine.types import Event, EventType, CardType, GameObject, GameState, 
 from src.engine.hearthstone_targets import Option, PlaySpec, TargetSpec, chosen, declare, heal_event, target_in_play
 from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_friendly_minions, get_all_minions,
-    get_enemy_hero_id
 )
 
 
@@ -199,33 +198,27 @@ HEALING_TOUCH = make_spell(
 
 
 def swipe_effect(obj, state, targets):
-    """Deal 4 damage to an enemy and 1 damage to all other enemies."""
-    events = []
-    enemies = get_enemy_targets(obj, state)
-    if not enemies:
+    """Deal 4 damage to the enemy the move names and 1 damage to all other enemies."""
+    primary = target_in_play(targets, state)
+    if primary is None:
         return []
-    # Primary target: prefer enemy minions, then hero
-    enemy_minions = get_enemy_minions(obj, state)
-    primary = _get_rng(state).choice(enemy_minions) if enemy_minions else get_enemy_hero_id(obj, state)
-    if primary:
-        events.append(Event(type=EventType.DAMAGE,
-                           payload={'target': primary, 'amount': 4, 'source': obj.id, 'from_spell': True},
-                           source=obj.id))
-        # 1 damage to all other enemies
-        for eid in enemies:
-            if eid != primary:
-                events.append(Event(type=EventType.DAMAGE,
-                                   payload={'target': eid, 'amount': 1, 'source': obj.id, 'from_spell': True},
-                                   source=obj.id))
+    events = [Event(type=EventType.DAMAGE,
+                    payload={'target': primary.id, 'amount': 4, 'source': obj.id, 'from_spell': True},
+                    source=obj.id)]
+    for eid in get_enemy_targets(obj, state):
+        if eid != primary.id:
+            events.append(Event(type=EventType.DAMAGE,
+                                payload={'target': eid, 'amount': 1, 'source': obj.id, 'from_spell': True},
+                                source=obj.id))
     return events
 
-SWIPE = make_spell(
+SWIPE = declare(make_spell(
     name="Swipe",
     mana_cost="{4}",
     text="Deal 4 damage to an enemy and 1 damage to all other enemies.",
     rarity="Free",
     spell_effect=swipe_effect
-)
+), PlaySpec(target=TargetSpec(side="enemy", heroes=True)))
 
 
 def starfire_effect(obj, state, targets):
