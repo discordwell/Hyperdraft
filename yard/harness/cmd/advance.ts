@@ -1702,7 +1702,10 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
     return "waiting";
   }
   if (halted !== null) {
-    if (halted.reason === "disk-floor" || starts >= HALTED_STARTS) {
+    // A disk halt read before the gate was last read again by hand is the one the regate answered (the ID check: the
+    // regate read the old halted result and held at once, with no job started): the job starts again, and halts itself
+    // if the disk still lacks room.
+    if ((halted.reason === "disk-floor" && starts > 0) || starts >= HALTED_STARTS) {
       st.hold = STUCK_HOLD;
       t.log("gate", `measures-halted|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, halt: halted });
       haltRun(s, t, "machine", id, `Its gate's measures were halted by the machine${starts > 1 ? `, ${starts} starts in all` : ""}, so no check reads them: ${halted.message}. No fix round is opened, since the work was not at fault.`, false, `Once the machine has room, the session reads the gate again: \`${regateLine(o.game, id, "what made room")}\`.`);
