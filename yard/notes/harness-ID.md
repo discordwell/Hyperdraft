@@ -133,3 +133,7 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   config (harness/test): 104 of 106 files, 693 of 701 tests; failed: research.test.ts's seven (the box has no PIL for
   the research tools' Python, as IB's finish found) and live-games.test.ts on my id-share.test.ts naming a live game in
   a test's title (mended, 9166fd1b8; the two files green after, 6 of 6).
+- Suites on the box at 9166fd1b8 (2 workers, a private lock folder): lanes-run 72 of 72; dryrun 42 of 42; stage 104
+  of 104; brief 93 passed, 6 skipped; machine 70 of 70; intake 141 of 142, failed only stop/test/story.test.ts's "read
+  from the head's tree where the checkout does not hold the art run" (it reads pictures, LFS pointers on the box).
+  Discover and sim running.
