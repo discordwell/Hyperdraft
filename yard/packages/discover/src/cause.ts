@@ -15,47 +15,14 @@
 // The judgement is the sim's (`judgePlayerCause`): on its full sample a reading is judged as it always was; on fewer
 // runs it fails only where its interval says so, and one not settled is said, never a fault (verdict "open").
 
-import type { Difficulty, Game } from "@yard/core";
-import type { BotSpec, CauseSample, GameRef, HeadlineRead, Overrides, PlayerCause, PlayerCauseLimits, RunRow, RunsHeadline, WatchRead } from "@yard/sim";
-import { DRAFTS_BELOW, judgePlayerCause, pairedHeadline, runTaskWith, turnsRead, widerSpec } from "@yard/sim";
+import type { Difficulty } from "@yard/core";
+import type { BotSpec, CauseSample, GameRef, HeadlineRead, Overrides, PlayerCause, PlayerCauseLimits, RunsHeadline, WatchRead } from "@yard/sim";
+import { DRAFTS_BELOW, judgePlayerCause, pairedHeadline, turnsRead, widerSpec } from "@yard/sim";
 import type { ArmReading, BudgetRead, MeasureBudget, Sampled, SampleIn, Want } from "./breadth.ts";
 import { sampleArms } from "./breadth.ts";
-import type { CensusArm, CensusChunk, CensusRun } from "./census.ts";
-import { emptyAgg } from "./census.ts";
-import { loadGame } from "./game.ts";
+import type { CauseRun } from "./cause-job.ts";
+import type { CensusArm, CensusRun } from "./census.ts";
 import type { Pool } from "./pool.ts";
-
-/** A chunk of a cause arm: whole runs of the sim's own loop (task.ts) by `spec`, each with its watch where it is watched. */
-export type CauseJob = { readonly game: GameRef; readonly spec: BotSpec; readonly seeds: readonly number[]; readonly difficulty: Difficulty; readonly overrides: Overrides };
-
-/** A run as a cause arm keeps it: the census's run, and what the readings read of it. */
-export type CauseRun = CensusRun & {
-  readonly encounters: number;
-  /** Cut off inside a fight it lost nothing in (sim harness.ts endAtCap): counted apart from wins and losses. */
-  readonly stalled: boolean;
-  readonly taken: number;
-  readonly skipped: number;
-  readonly watch?: WatchRead;
-};
-
-/** Fights a run won: each encounter it started, less the one it ended in unless it won (sim player-cause-runs.ts). */
-const fightsOf = (r: RunRow): number => r.encounters - (r.result === "won" ? 0 : 1);
-
-export function causeRun(r: RunRow): CauseRun {
-  const fights = fightsOf(r);
-  return { seed: r.seed, result: r.result === "stalled" ? "capped" : r.result, act: r.act, fights, score: fights, acts: [], bosses: [], encounters: r.encounters, stalled: r.result === "stalled", taken: r.growth?.taken ?? 0, skipped: r.growth?.skipped ?? 0, ...(r.watch === undefined ? {} : { watch: r.watch }) };
-}
-
-const games = new Map<string, Game>();
-
-/** A cause chunk on a worker: its game (loaded once a thread) and its runs. */
-export async function causeJob(job: CauseJob): Promise<CensusChunk> {
-  const k = `${job.game.module}#${job.game.export}`;
-  let game = games.get(k);
-  if (game === undefined) games.set(k, (game = await loadGame(job.game)));
-  const r = runTaskWith(game, { game: job.game, spec: job.spec, seeds: job.seeds, difficulty: job.difficulty, overrides: job.overrides });
-  return { runs: r.rows.map(causeRun), agg: emptyAgg() };
-}
 
 /** The three arms' ids. */
 export const CAUSE_ARMS = { base: "cause:base", wider: "cause:wider", drafts: "cause:drafts" } as const;

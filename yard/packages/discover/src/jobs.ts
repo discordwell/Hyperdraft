@@ -17,8 +17,8 @@ import type { BoardRead, BossJob } from "./boss.ts";
 import { bossJob } from "./boss.ts";
 import type { SeenJob, SeenRun } from "./pool-seen.ts";
 import { seenJob } from "./pool-seen.ts";
-import type { CauseJob } from "./cause.ts";
-import { causeJob } from "./cause.ts";
+import type { CauseJob } from "./cause-job.ts";
+import { causeJob } from "./cause-job.ts";
 
 export type JobMap = {
   lab: [LabJob, FightOut[]];
