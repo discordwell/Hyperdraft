@@ -33,14 +33,13 @@ from src.engine.types import CardType, Event, GameObject, ZoneType
 
 
 def _zone_objects(game, key: str) -> list[GameObject]:
+    """The objects in a zone, which may hold ids or the objects themselves (the
+    server reads both, ``modes.base.zone_entry``); an id with no object is skipped."""
     zone = game.state.zones.get(key)
     if not zone:
         return []
-    return [
-        game.state.objects[obj_id]
-        for obj_id in list(zone.objects)
-        if obj_id in game.state.objects
-    ]
+    found = (game.state.objects.get(entry) if isinstance(entry, str) else entry for entry in list(zone.objects))
+    return [obj for obj in found if isinstance(obj, GameObject)]
 
 
 def _card_types(obj: GameObject) -> set[CardType]:

@@ -16,6 +16,7 @@ from src.server.models import GameLogEntry
 from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry, zone_entry
 from .pkm_log import pokemon_line, turn_at
 from src.engine.pokemon_legal_actions import DISCARD_FIELD
+from src.engine.types import ZoneType
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -50,6 +51,11 @@ class PokemonSeatBots:
         return self.bots[player_id].make_choice(player_id, choice, state)
 
 
+# The zones the rules and the cards read as lists of ids.
+_RULE_ZONES = frozenset({ZoneType.HAND, ZoneType.ACTIVE_SPOT, ZoneType.BENCH, ZoneType.STADIUM_ZONE,
+                         ZoneType.LIBRARY, ZoneType.GRAVEYARD})
+
+
 def _request_for(game_state: Any, payload: dict) -> dict:
     """The ``/action`` request that makes the engine move ``payload`` (the inverse of ``handle_action``)."""
     kind = payload["action_type"]
@@ -70,7 +76,8 @@ def _request_for(game_state: Any, payload: dict) -> dict:
         request["source_id"] = payload.get("pokemon_id")
     elif kind == "PKM_USE_STADIUM":
         stadium = game_state.zones.get("stadium_zone")
-        request.update(action_type="PKM_USE_ABILITY", source_id=stadium.objects[0] if stadium and stadium.objects else None)
+        card = zone_entry(game_state, stadium.objects[0]) if stadium and stadium.objects else None
+        request.update(action_type="PKM_USE_ABILITY", source_id=card.id if card is not None else None)
     return request
 
 
@@ -391,6 +398,12 @@ class PokemonModeAdapter(ModeAdapter):
 
         if (not viewer_id or session.is_finished or game_state.pending_choice is not None
                 or session.game.get_active_player() != viewer_id or session.game.is_game_over()):
+            return []
+        # The rules and the cards read a zone as a list of ids, the engine's own shape. A zone holding an
+        # object instead is one the serializer tolerates (zone_entry, the recorder's zone edges) and the
+        # rules cannot read: such a state has no offers.
+        if any(not isinstance(entry, str) for zone in game_state.zones.values()
+               if zone.type in _RULE_ZONES for entry in zone.objects):
             return []
         offers = offered_pokemon_actions(session.game, viewer_id)
         for offer in offers:

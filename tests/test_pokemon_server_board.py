@@ -23,6 +23,7 @@ from src.cards.pokemon.sv_starter import (
     NEST_BALL,
     PIDGEY,
     PROFESSOR_RESEARCH,
+    RARE_CANDY,
     SQUIRTLE,
     WATER_ENERGY,
 )
@@ -183,5 +184,18 @@ def test_artazons_state_sends_its_text_once():
         card = t.session.get_client_state(t.human).stadium_card
         assert (card.name, card.ability_name, card.ability_text) == ("Artazon", "Artazon", None)
         assert card.text == ARTAZON.text
+
+    _on_table(test)
+
+
+def test_a_state_whose_zone_holds_an_object_sends_no_offers_and_does_not_raise():
+    """The recorder's zone edges hold a Benched Pokémon as an object, which the serializer reads
+    (``zone_entry``) and the cards do not (Rare Candy's condition raised TypeError)."""
+    from tests.server.snapshot_recorder import _pokemon_zone_edges
+
+    async def test(t):
+        t.put(t.human, RARE_CANDY, ZoneType.HAND)
+        with _pokemon_zone_edges(t.session, t.human, t.bot):
+            assert _mode(t)["actions"] == []
 
     _on_table(test)
