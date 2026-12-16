@@ -312,3 +312,22 @@ def test_the_solvers_draw_no_random_number(monkeypatch):
             asked[d.kind] += 1
         assert PORT.apply(g, rng.choice(enabled(g, d))).ok
     assert asked["attack"] > 0 and asked["block"] > 0
+
+
+def test_the_attack_solver_declares_only_an_enabled_attacker():
+    """CLK-6: the plan's model does not know "can't attack", so it names Heavy Assembly with Heavy Watchpost, whose
+    declaration the core offers disabled. The solver passes it and declares the Prototype, then confirms; at the base
+    it returned the disabled declaration, which the port refuses."""
+    pos = build(seat(floor=[{"card": "Heavy Assembly", "parts": ["Heavy Watchpost"]}, "Workshop Prototype"]),
+                seat(integrity=9), turn=5, phase=core.ATTACK)
+    g = ClankersGame(pos.state)
+    heavy, proto = pos["Heavy Assembly"], pos["Workshop Prototype"]
+    d = PORT.decision(g)
+    assert C.best_attack(C.snapshot(g.state), "p1").attackers == (heavy, proto)  # 7 + 2 is lethal, by the model
+    assert next(a for a in PORT.legal(g, d) if a.source == heavy).disabled_reason == "Can't attack: Heavy Watchpost"
+    steps = []
+    while PORT.decision(g) is not None and PORT.decision(g).kind == "attack":
+        a = C.attack_solver(g, PORT.decision(g), PORT)
+        steps.append((a.kind, a.source))
+        assert PORT.apply(g, a).ok, a
+    assert steps == [("declare_attacker", proto), ("confirm_attack", None)]

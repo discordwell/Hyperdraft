@@ -1009,20 +1009,23 @@ def fired_cards(events) -> list[str]:
     """The cards whose effects happened, from the events `apply` returned."""
     names = []
     for e in events:
-        if e["kind"] == "effect" or (e["kind"] == "prevent" and "card" in e):
+        if e["kind"] in ("effect", "extra_tick") or (e["kind"] == "prevent" and "card" in e):
             names.append(e["card"])
         elif e["kind"] == "play":
             names += e["discounts"]
         elif e["kind"] == "damage":
             names += e["power_from"] + e["integrity_from"]
+        elif e["kind"] == "attack_tax":
+            names += e["cards"]
     return names
 
 
 def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter | None = None,
                 times: list | None = None, policy=None, cores=("FORGE-Δ", "FORGE-Δ"),
-                tally=None, watch=None) -> tuple[core.State, int]:
+                tally=None, watch=None, offered=None) -> tuple[core.State, int]:
     """One game, both seats taking a uniformly random enabled action from random.Random(seed). `tally`, if given,
-    is called with each accepted action's events, and `watch` with the state after it."""
+    is called with each accepted action's events, `watch` with the state after it, and `offered` with the actions
+    offered before it."""
     s = core.new_game(seed, [("a", cores[0], deck_a), ("b", cores[1], deck_b)])
     rng = random.Random(seed)
     n = 0
@@ -1034,6 +1037,8 @@ def play_random(seed: int, deck_a, deck_b, *, check: bool = True, fired: Counter
             for a in [a for a in acts if a.disabled_reason][:3]:
                 assert core.apply(s, a) == core.Result(False, a.disabled_reason), f"seed {seed}: {a}"
             assert core.digest(s) == before, f"seed {seed}: a refused action changed the state"
+        if offered is not None:
+            offered(acts)
         enabled = [a for a in acts if a.disabled_reason is None]
         action = (policy or rng.choice)(enabled)
         start = time.perf_counter()
@@ -1221,6 +1226,153 @@ def test_mirth_fuzz_40_random_games_hold_the_invariants():
     assert found.fired["MIRTHBOT-1"] > 0 and found.window["on"] > 0
 
 
+# ── BULWARK on the core (CLK-6 step 4): the fuzz, the fire census, armor never weakens its host ──
+
+BULWARK_MODULE = "src.cards.clankers.CLAN.data.bulwark"
+# The BULWARK cards CLK-3 and CLK-4 ported: the vanilla eight in common.py, and Scrap Salvo in ethos.py.
+BULWARK_ELSEWHERE = ("Vault Chassis", "Sentinel Crane", "Embankment", "Workshop Prototype", "Standard Issue Blaster",
+                     "Riveter Mk-I", "Spare Coilgun", "Vault Bracer", "Scrap Salvo")
+
+
+def bulwark_deck() -> tuple[str, ...]:
+    return starter_deck("CLAN_bulwark")
+
+
+def bulwark_every_card_deck() -> tuple[str, ...]:
+    """Each of the 39 BULWARK cards on the core that is not a Core (the 30 of bulwark.py and the nine ported before),
+    once; 11 chassis to carry the parts and fill the floor, and 10 armor add-ons, transients and scrap to feed the
+    exhausted-add-on cards and the scrap costs."""
+    every = [c.name for m, c in ported_cards() if m == BULWARK_MODULE and c.kind != core.CORE] + list(BULWARK_ELSEWHERE)
+    carry = ["Vault Chassis"] * 3 + ["Bastion Frame"] * 2 + ["Heavy Assembly"] * 2 + ["Workshop Prototype"] * 2 + [
+        "Foreman's Watch", "Containment Sergeant"]
+    feed = ["Reactive Shielding"] * 2 + ["Bunker Cradle"] * 2 + ["Containment Lining", "Riot Plating",
+                                                                 "Repair Subroutine"] + ["Forge Stoke"] * 3
+    assert (len(every), len(carry), len(feed)) == (39, 11, 10)
+    return tuple(every + carry + feed)
+
+
+BULWARK_PAIRS = (("bulwark mirror", bulwark_deck, bulwark_deck, ("BULWARK-9", "BULWARK-9")),
+                 ("bulwark v forge", bulwark_deck, forge_deck, ("BULWARK-9", "FORGE-Δ")),
+                 ("bulwark v ethos", bulwark_deck, ethos_deck, ("BULWARK-9", "ETHOS-7")),
+                 ("bulwark v mirth", bulwark_deck, mirth_deck, ("BULWARK-9", "MIRTHBOT-1")),
+                 ("bulwark every card", bulwark_every_card_deck, bulwark_every_card_deck, ("BULWARK-9", "BULWARK-9")))
+# BULWARK cards with an effect that random play may never fire, with the reason (none: every one fires).
+BULWARK_NEVER_FIRES: dict[str, str] = {}
+ARMOR_CARDS = tuple(c.name for c in core.catalog().values() if core.has_keyword(c, core.ARMOR_KEYWORD))
+
+
+def weakened_by_exhausting(s: core.State) -> list[str]:
+    """Row 51's invariant: on a clone, exhausting any ready add-on lowers no unit's effective power or integrity. An
+    add-on's numbers reach only its own seat's units (its host, "yours", its seat's counts), so those are read."""
+    copy = core.clone(s)
+    faults = []
+    for seat_id in copy.order:
+        floor = copy.seats[seat_id].floor
+        ready = [o for o in floor if not copy.objects[o].exhausted
+                 and core.card_named(copy.objects[o].card).kind == core.ADD_ON]
+        units = [o for o in floor if core.is_unit(copy, o)] if ready else []
+        before = {u: core._stats(copy, u) for u in units}  # power and integrity in one read
+        for oid in ready:
+            copy.objects[oid].exhausted = True
+            for u in units:
+                now = core._stats(copy, u)
+                if now.power < before[u].power or now.integrity < before[u].integrity:
+                    faults.append(f"exhausting {copy.objects[oid].card} ({oid}) lowers {u}")
+            copy.objects[oid].exhausted = False
+    return faults
+
+
+def exhausted_add_ons(s: core.State, seat_id: str) -> int:
+    return sum(1 for o in s.seats[seat_id].floor
+               if s.objects[o].exhausted and core.card_named(s.objects[o].card).kind == core.ADD_ON)
+
+
+def bulwark_fuzz(games: int, times: list | None = None) -> SimpleNamespace:
+    """`games` random games of each BULWARK deck pair, every check on and row 51's invariant after every apply; what
+    fired, the armor each armor card prevented, the choices asked by verb, the attacks offered disabled by reason,
+    the compute the attack tax took, the extra deathclock ticks, and how often a seat ended its turn with 3 or more
+    exhausted add-ons."""
+    out = SimpleNamespace(fired=Counter(), armor=Counter(), armor_prevented=Counter(), choices=Counter(),
+                          disabled=Counter(), tax=0, extra_ticks=0, turn_ends=0, three_exhausted=0, faults=[],
+                          turns={}, actions={}, draws={})
+
+    def tally(events):
+        for e in events:
+            if e["kind"] == "choice":
+                out.choices[e["do"]] += 1
+            elif e["kind"] == "prevent" and e["by"] == core.ARMOR:
+                out.armor[e["card"]] += 1
+                out.armor_prevented[e["card"]] += e["amount"]
+            elif e["kind"] == "attack_tax":
+                out.tax += e["paid"]
+            elif e["kind"] == "extra_tick":
+                out.extra_ticks += 1
+
+    def offered(acts):
+        for a in acts:
+            if a.kind == "declare_attacker" and a.disabled_reason:
+                out.disabled[a.disabled_reason.split(":")[0].split(" (")[0]] += 1
+
+    for label, deck_a, deck_b, cores in BULWARK_PAIRS:
+        a, b = deck_a(), deck_b()
+        out.turns[label], out.actions[label], out.draws[label] = [], [], 0
+        for seed in range(games):
+            seen = {"turn": 1}
+
+            def watch(s, seen=seen):
+                out.faults += weakened_by_exhausting(s)
+                for turn in range(seen["turn"], s.turn):  # each turn that ended: its active seat's exhausted add-ons
+                    out.turn_ends += 1
+                    out.three_exhausted += exhausted_add_ons(s, s.order[(turn - 1) % 2]) >= 3
+                seen["turn"] = s.turn
+
+            s, n = play_random(seed, a, b, fired=out.fired, cores=cores, times=times, offered=offered, tally=tally,
+                               watch=watch)
+            out.turns[label].append(s.turn)
+            out.actions[label].append(n)
+            out.draws[label] += core.outcome(s).winner is None
+    return out
+
+
+def test_bulwark_is_dealt_on_the_core_against_every_deck():
+    """Open item 5: at the base, new_game raised "'BULWARK-9' is not a Core" and 50 of the deck's 60 cards were not in
+    the catalog."""
+    for other, other_core in ((bulwark_deck, "BULWARK-9"), (forge_deck, "FORGE-Δ"), (ethos_deck, "ETHOS-7"),
+                              (mirth_deck, "MIRTHBOT-1")):
+        s = core.new_game(1, [("a", "BULWARK-9", bulwark_deck()), ("b", other_core, other())])
+        assert s.seats["a"].integrity == 27 and core.pending(s) == core.Pending("a", "main")
+    assert all(name in core.catalog() for name in bulwark_deck())
+    from src.ai.clankers import registry  # it takes every starter deck the core can deal: 9 pairings at the base
+
+    assert len(registry.pairings()) == 16 and ("CLAN_bulwark", "CLAN_mirth") in registry.pairings()
+
+
+@pytest.mark.slow
+def test_bulwark_fuzz_1000_random_games_hold_the_invariants_every_effect_fires_and_armor_never_weakens():
+    times: list = []
+    found = bulwark_fuzz(200, times)
+    assert [len(v) for v in found.turns.values()] == [200] * 5 and found.faults == []
+    bulwark = [c for m, c in ported_cards() if m == BULWARK_MODULE]
+    assert {c.name for c in bulwark if core.all_effects(c) and found.fired[c.name] == 0} == set(BULWARK_NEVER_FIRES)
+    dealt = {name for _, deck_a, deck_b, _ in BULWARK_PAIRS for name in deck_a() + deck_b()}
+    assert all(found.armor[name] > 0 for name in ARMOR_CARDS if name in dealt), dict(found.armor)
+    assert found.tax > 0 and found.extra_ticks > 0 and found.disabled and found.three_exhausted > 0
+    print("turns:", {k: (statistics.median(v), max(v)) for k, v in found.turns.items()})
+    print("actions:", {k: (statistics.median(v), max(v)) for k, v in found.actions.items()}, "draws:", found.draws)
+    print("fired:", {c.name: found.fired[c.name] for c in bulwark})
+    print("armor preventions:", dict(found.armor), "damage prevented:", dict(found.armor_prevented))
+    print("choices asked by verb:", dict(found.choices), "attacks disabled by reason:", dict(found.disabled))
+    print("tax paid:", found.tax, "extra ticks:", found.extra_ticks,
+          "turn ends with 3+ exhausted add-ons:", found.three_exhausted, "of", found.turn_ends)
+    print("apply ms mean, p95:", statistics.mean(times) * 1000, sorted(times)[int(len(times) * 0.95)] * 1000)
+
+
+def test_bulwark_fuzz_50_random_games_hold_the_invariants():
+    found = bulwark_fuzz(10)
+    assert [len(v) for v in found.turns.values()] == [10] * 5 and found.faults == []
+    assert found.fired["BULWARK-9"] > 0 and sum(found.armor.values()) > 0
+
+
 def _mutables(root) -> set[int]:
     """The ids of every list, dict, set, Random and mutable record reachable from `root`."""
     found: set[int] = set()
@@ -1276,9 +1428,9 @@ def test_clone_is_a_full_independent_copy_and_fast():
 _REPLAY = """
 import hashlib, json, random, sys
 from src.engine import clankers_core as core
-from tests.test_clankers_core import ethos_deck, forge_deck, mirth_deck
+from tests.test_clankers_core import bulwark_deck, ethos_deck, forge_deck, mirth_deck
 deck, core_name = {"forge": (forge_deck, "FORGE-Δ"), "ethos": (ethos_deck, "ETHOS-7"),
-                   "mirth": (mirth_deck, "MIRTHBOT-1")}[sys.argv[1]]
+                   "mirth": (mirth_deck, "MIRTHBOT-1"), "bulwark": (bulwark_deck, "BULWARK-9")}[sys.argv[1]]
 s = core.new_game(11, [("a", core_name, deck()), ("b", core_name, deck())])
 rng = random.Random(11)
 log = []
@@ -1318,6 +1470,11 @@ def test_one_seed_plays_the_same_mirth_game_under_any_hash_seed():
     assert runs[0] == runs[1] and runs[0]["actions"] > 0
 
 
+def test_one_seed_plays_the_same_bulwark_game_under_any_hash_seed():
+    runs = replays("bulwark")
+    assert runs[0] == runs[1] and runs[0]["actions"] > 0
+
+
 def test_a_game_never_calls_the_global_random(monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError("the global random was called")
@@ -1330,6 +1487,8 @@ def test_a_game_never_calls_the_global_random(monkeypatch):
     s, n = play_random(3, ethos_deck(), ethos_deck(), check=False, cores=("ETHOS-7", "ETHOS-7"))
     assert core.outcome(s) is not None and n > 0
     s, n = play_random(3, mirth_deck(), mirth_deck(), check=False, cores=("MIRTHBOT-1", "MIRTHBOT-1"))
+    assert core.outcome(s) is not None and n > 0
+    s, n = play_random(3, bulwark_deck(), bulwark_deck(), check=False, cores=("BULWARK-9", "BULWARK-9"))
     assert core.outcome(s) is not None and n > 0
 
 
@@ -1383,6 +1542,27 @@ def test_clone_of_a_mirth_game_is_a_full_independent_copy_and_fast():
         step_without_attacking(s, rng)
     timings["attach choice"] = clone_checks(s, random.Random(99))
     print("mirth clone median seconds:", timings, "at turn", s.turn, "choice of", s.objects[s.choice["source"]].card)
+    assert timings[8] < 0.015
+
+
+def test_clone_of_a_bulwark_game_is_a_full_independent_copy_and_fast():
+    rng = random.Random(5)
+    s = core.new_game(5, [("a", "BULWARK-9", bulwark_deck()), ("b", "BULWARK-9", bulwark_deck())])
+    timings = {}
+    for turn in (4, 8, 12):
+        while not (s.turn == turn and core.pending(s).kind == "main"):
+            step_without_attacking(s, rng)
+        timings[turn] = clone_checks(s, random.Random(turn))
+    for seed in range(7, 107):  # the first seeded mirror, played at random, that stops at one of the two choices
+        s = core.new_game(seed, [("a", "BULWARK-9", bulwark_deck()), ("b", "BULWARK-9", bulwark_deck())])
+        rng = random.Random(seed)
+        while (p := core.pending(s)) is not None and not (
+                p.kind == "choice" and s.objects[s.choice["source"]].card in ("Repair Subroutine", "Containment Whip")):
+            assert core.apply(s, rng.choice([a for a in core.legal_actions(s, p.seat) if a.disabled_reason is None])).ok
+        if p is not None:
+            break
+    timings["choice"] = clone_checks(s, random.Random(99))
+    print("bulwark clone median seconds:", timings, "at turn", s.turn, "choice of", s.objects[s.choice["source"]].card)
     assert timings[8] < 0.015
 
 
