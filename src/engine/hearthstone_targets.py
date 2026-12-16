@@ -116,8 +116,6 @@ def legal_targets(state: GameState, player_id: str, card: GameObject, choice: in
         if CardType.MINION in types:
             if obj.controller != player_id and obj.state.stealth:
                 continue
-            if spell_or_power and has_ability(obj, "elusive", state):
-                continue
             bucket = minions
         elif CardType.HERO in types and spec.heroes:
             bucket = heroes
@@ -127,6 +125,9 @@ def legal_targets(state: GameState, player_id: str, card: GameObject, choice: in
         if (spec.side == "friendly" and not friendly) or (spec.side == "enemy" and friendly):
             continue
         if spec.where is not None and not spec.where(obj, state):
+            continue
+        # Last, as it is the dearest check: it reads every live query.
+        if bucket is minions and spell_or_power and has_ability(obj, "elusive", state):
             continue
         bucket.append(oid)
     return minions + heroes
