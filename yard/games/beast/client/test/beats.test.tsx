@@ -341,7 +341,7 @@ describe("beast's cue table on the cage", () => {
 
   it("stamps the Counting Man's count with the game's own glyph, and Cornered with its own", () => {
     const { view, obs, things } = handOpen();
-    const log = [block("turnStart", { e: "turnStarted", turn: 2 } as BeastEvent, status(things[0]!, COUNTED, 1), cage("counted", 1, things[0]!), status(things[0]!, CORNERED, 2))];
+    const log = [block("turnStart", { e: "turnStarted", turn: 2 } as BeastEvent, status(things[0]!, COUNTED, 1), status(things[0]!, CORNERED, 2))];
     const laid = layOut(view, log, obs, obs);
     expect(all(laid, "status").map((x) => x.b.glyph)).toEqual(["counted", "cornered"]);
   });

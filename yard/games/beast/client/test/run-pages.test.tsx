@@ -76,6 +76,7 @@ import {
   deckFit,
   deckGroups,
   endingLines,
+  endingPages,
   fitCards,
   keptWhy,
   offerWords,
@@ -564,9 +565,10 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
   it("says each thing it offers once, with 'or' before the last", () => {
     const o = page("board");
     const said = eitherSays(o, ["rest", "study"]);
-    expect(said).toMatch(/^sleep, and heal up to \d+, or Ruth makes one of your cards better$/);
+    // How many cards Ruth makes better is the pack's (economy `studyUpgrades`: three since T5 r9), so no count is held here.
+    expect(said).toMatch(/^sleep, and heal up to \d+, or Ruth makes \w+ of your cards better$/);
     expect(said).not.toMatch(/sleep, or/);
-    expect(eitherSays(o, ["rest", "study", "fence"])).toMatch(/^sleep, and heal up to \d+, Ruth makes one of your cards better, or buy cards and trophies, or pay to take a card out$/);
+    expect(eitherSays(o, ["rest", "study", "fence"])).toMatch(/^sleep, and heal up to \d+, Ruth makes \w+ of your cards better, or buy cards and trophies, or pay to take a card out$/);
   });
 
   it("waits on the run page with a control for each thing, its heal the core's, and no room open until one is taken", () => {
@@ -879,8 +881,10 @@ describe("the pages between fights", () => {
     }
   });
 
-  // LN169 (1), LN185 (2) (ask T7-keep-answer, answered: core `CardCommon.kept`): Nan never takes out Put Up Bars, Duck or
-  // Hello, Everybody!, and her hatch says why they are not on the take-out list. Played to a shop.
+  // LN169 (1), LN185 (2) (ask T7-keep-answer, answered: core `CardCommon.kept`): Nan never takes out the last Put Up
+  // Bars, Duck or Hello, Everybody!, and her hatch says why it is not on the take-out list. Played to a shop. Since T5 r5
+  // (LN255) she keeps the last copy of each and takes a copy beside another, so which cards are greyed is read from the
+  // deck on the page and not held here.
   it("greys the cards Nan keeps in the take-out row, says why behind each and once at rest, and never on a card she takes", () => {
     const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
     rich.run.gold = 999;
@@ -890,10 +894,12 @@ describe("the pages between fights", () => {
     expect(anyOut).toBe(true);
     const kept = parts.remove.filter((r) => keptWhy(r.card, r.k, anyOut) !== null);
     const names = new Set(kept.map((r) => r.card.name));
-    for (const n of ["Put Up Bars", "Duck", "Hello, Everybody!"]) expect(names, n).toContain(n);
+    const copies = (n: string): number => parts.remove.filter((r) => r.card.name === n).length;
+    for (const n of ["Put Up Bars", "Duck", "Hello, Everybody!"]) expect([n, names.has(n)]).toEqual([n, copies(n) === 1]);
+    expect(kept.length).toBeGreaterThan(0);
     // Each one Nan keeps is one the engine offers no removal for, and each one with a removal is never marked kept.
     for (const r of parts.remove) expect(keptWhy(r.card, r.k, anyOut) !== null, r.card.name).toBe(r.k === null);
-    expect(keptWhy({ card: kindId("duck") }, null, true)).toBe("Nan keeps it in your deck: every deck needs a way to calm a thing that's too scared.");
+    expect(keptWhy({ card: kindId("duck") }, null, true)).toBe("Nan keeps your last one in: every deck needs a way to calm a thing that's too scared.");
     expect(keptWhy({ card: kindId("put_up_bars") }, null, true)).toMatch(/bars for the cage\.$/);
     expect(keptWhy({ card: kindId("hello") }, null, true)).toMatch(/frighten the whole room\.$/);
     // While she takes nothing (the take-out not affordable), nothing is greyed as kept.
@@ -903,7 +909,7 @@ describe("the pages between fights", () => {
     expect([...row.matchAll(/data-kept=""/g)].length).toBe(kept.length);
     const tips = [...row.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-kept=""/g)].map((x) => [html2text(x[1]!), html2text(x[2]!)] as const);
     expect(tips.length).toBe(kept.length);
-    for (const [title, line] of tips) expect(line, title).toMatch(/^Nan keeps it in your deck: /);
+    for (const [title, line] of tips) expect(line, title).toMatch(/^Nan keeps (your last one in|it in your deck): /);
     expect(markup).toMatch(new RegExp(`data-kept-line=""[^>]*>${html(KEPT_LINE).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
   });
 
@@ -1072,6 +1078,16 @@ describe("the pages between fights", () => {
     expect(endingLines(false).at(-1)!.by).toBe("The Beast");
     expect(endingLines(true)[0]!.by).toBe("The Beast");
     expect(endingLines(false).slice(0, -1).every((l) => l.by === null)).toBe(true);
+  });
+
+  // Regression (T7 r11, 2026-12-15): a lost run that had caged something said its report, his line and "Locked up: 3, in
+  // 2 cells" on one page, 32 and 33 words against the ending's 30. The frames had only ever drawn a loss with nothing
+  // caged; the drawing loop failed it at round 10's end, when the frames' own run lost with cells.
+  it("says a lost run's report on one page and what it locked up on the next, and keeps one page where nothing was caged", () => {
+    expect(endingPages(false)).toHaveLength(1);
+    const pages = endingPages(false, true);
+    expect(pages).toHaveLength(2);
+    expect([pages[0]!.length, pages[1]!.length]).toEqual([endingLines(false).length, 0]);
   });
 
   it("ends on the story's own words: the Site's report and his line when lost", () => {

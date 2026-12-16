@@ -303,7 +303,9 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
     const moth = thing(s, "moth");
     const line = o.turn!.cage.things.find((x) => x.uid === moth)!;
     expect(line).toMatchObject({ nerve: 8, fright: 12, panic: 4, push: 8, inCage: true });
-    expect(o.turn!.cage.door).toEqual({ heads: 1, short: 2, press: "burst", hold: 4 });
+    // T5 r7 added the door's `holdOff` (a hold whose price would end the run, not offered) and `takes` (the bars a
+    // door that shuts takes): here the hold is offered and nothing shuts.
+    expect(o.turn!.cage.door).toEqual({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 });
     expect(o.turn!.ends.map((e) => [e.key, e.does, e.takes])).toEqual([
       ["endTurn:press", "burst", 0],
       ["endTurn:hold", "shut", 4],

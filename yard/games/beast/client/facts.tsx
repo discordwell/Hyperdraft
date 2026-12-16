@@ -219,17 +219,27 @@ export const EXAMPLE_TAG = "example:11";
 export const FALLEN_TAG = "fallen";
 
 /**
- * Synthesis 11 on the real module: the Counting Man and two hall moths, Regular, with the starter and four finds (Found
- * You!, Steel Bars, Turn It Up, The Unboxing), on the seed whose hands of turns 1 to 3 are the example's (turn 1: Hello,
- * Everybody!, Surprise!, Put Up Bars, Duck, Turn It Up, which draws a second Surprise!; turn 2: The Unboxing, Put Up Bars
- * twice, Found You!, Surprise!; turn 3: Steel Bars, Duck, Surprise! twice, Put Up Bars). Found by trying seeds from 1
- * (the frames unit's probe, round 10); the simulation's shuffles are its own, so from turn 4 the hands differ.
+ * Synthesis 11's room and deck on the real module: the Counting Man and two hall moths, Regular, with the starter and
+ * four finds (Found You!, Steel Bars, Turn It Up, The Unboxing). The document's fight is the simulation's print "under
+ * round 5's cards", and the probes have tuned those cards since (T5 r8: Turn It Up draws for every 4 Hype; T5 r9: Hello,
+ * Everybody! is Loud 2), so its turns no longer play as written. The frames play the same room with the same deck by
+ * `playBy`, card by card as the pack stands, and hold no card's name or number: a tuned card changes what the frames
+ * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
+ * tuning stopped it in its first turn, and 8 of this client's tests had no frame of the example to read).
  */
 export const EXAMPLE_SEED = 4181;
 /** The finds of synthesis 11's deck, on top of the starter. */
 export const EXAMPLE_FINDS: readonly KindKey[] = ["found_you", "steel_bars", "turn_it_up", "unboxing"];
-/** The run of Act 1 on the Site's plan: `turnBy` wins it along `routeOf`, through the shop, the stores, a rest and a Hard room. */
+/** The seed of the opening's frames and of the fights entered one by one. */
 export const RUN_SEED = 7;
+/**
+ * The run of Act 1 on the Site's plan, played by `turnBy` along `routeOf`: the seeds it is tried from, in order, until a
+ * run plays every scene of the plan. The first three win the act as the pack stood at T5 r9, under each variant (the
+ * frames' player won 4 seeds of 16 then, and lost seed 7, where round 10 had pinned the run, before Cell Nine's row);
+ * the rest are there for the day a tuned card loses it a fight on those, so that costs the frames a seed and never a
+ * scene (T7 r11).
+ */
+export const PLAN_SEEDS: readonly number[] = [2, 8, 13, 3, 6, 9, 10, 11, 12, 14, 1, 4, 5, 7, 15, 16];
 /** The cold open's moments are played from this seed's: the Hall Moths, and two Surprise!, two Put Up Bars and Duck in the first hand. */
 export const OPENING_SEED = 1;
 
@@ -577,12 +587,15 @@ export function script(variant: string | null = null): { readonly frames: readon
       else if (want === "rest") restStop(t.state);
     }
   };
-  moment("the run on the plan", () => {
-    let s = newRunOf(RUN_SEED);
+  /** One run of Act 1 from a seed, framed as it goes: the scenes its rows played, by id. */
+  const planRun = (seedN: number): ReadonlySet<string> => {
+    const played = new Set<string>();
+    let s = newRunOf(seedN);
     let route: readonly string[] = [];
     for (let i = 0; i < 400 && s.screen.screen !== "over"; i++) {
       const o = packObs(s);
       const map = s.run.map;
+      for (const x of o.run.map?.scenes ?? []) played.add(x.id);
       if (o.screen.view === "board" && map !== undefined && keysOf(s, "offDuty").length === 0) {
         // The plan from the stop he stands on, before the scene its row plays over it: the run page's first frame is the
         // plan bare.
@@ -616,6 +629,27 @@ export function script(variant: string | null = null): { readonly frames: readon
     }
     if (s.screen.screen !== "over") throw new Missed("the run did not end");
     pushEnding(s);
+    return played;
+  };
+  // Framed from the first of `PLAN_SEEDS` whose run plays every scene of the plan. A run that falls short, or stops on a
+  // room it cannot end, leaves no frame: what it pushed is taken back, and the next seed is tried. If none plays them
+  // all, the last seed's run stands and the scene it lacks is a test's to name.
+  moment("the run on the plan", () => {
+    const want = (game.content.map?.scenes ?? []).map((x) => x.id);
+    for (const [k, seedN] of PLAN_SEEDS.entries()) {
+      const last = k === PLAN_SEEDS.length - 1;
+      const mark = { out: out.length, boards: boards.length, seen: [...seen] };
+      try {
+        const played = planRun(seedN);
+        if (last || want.every((id) => played.has(id))) return;
+      } catch (e) {
+        if (last || !(e instanceof Missed)) throw e;
+      }
+      out.length = mark.out;
+      boards.length = mark.boards;
+      seen.clear();
+      for (const x of mark.seen) seen.add(x);
+    }
   });
   // The plan from the middle room on: the way taken across half the floor, the ways open and the rooms ahead.
   const plan = boards.find((b) => b.row >= MIDDLE_ROW) ?? boards[boards.length - 1];
@@ -659,33 +693,30 @@ export function script(variant: string | null = null): { readonly frames: readon
   moment("the ending, lost", () => pushEnding(endingLost(variant)));
   moment("the ending, won", () => pushEnding(endingWon(variant)));
 
-  // Synthesis 11, turn by turn, on the real module, as the text plays it; from turn 4, whose hand the simulation dealt
-  // another way, by `turnBy` to the room's end.
+  // Synthesis 11's room and deck, turn by turn, on the real module: each of the first three turns as it opens
+  // (`example-<n>`) and with its cards laid (`example-<n>-laid`), the first thing run into the open cage as it stands
+  // there (`example-1-in`, whichever turn it comes in), turn 4 as it opens, then by `turnBy` to the room's end.
   moment("the worked example", () => {
     let s = enter(fight("boss"), { variant, seed: EXAMPLE_SEED, deck: [...STARTER, ...EXAMPLE_FINDS] });
-    const [boss, moth1, moth2] = thingsIn(s);
-    if (boss === undefined || moth1 === undefined || moth2 === undefined) throw new Missed(`the example's room holds ${thingsIn(s).length} things`);
-    push("example-1", s, [EXAMPLE_TAG]);
-    // "Surprise! on a moth: 6 of 8 ... Turn It Up: Hype 3, a point of noise on everyone, and a card drawn: a second
-    // Surprise!. Put Up Bars: bars 6. The second Surprise! on the other moth: 7, and its noise takes both moths to their
-    // nerve. Both run in: push 8 against 6 bars."
-    s = play(play(play(play(s, "Surprise!", moth1), "Turn It Up"), "Put Up Bars"), "Surprise!", moth2);
-    push("example-1-in", s, [EXAMPLE_TAG]);
-    // "Duck: Block 5 ... Hello, Everybody! stays in hand ... End turn: he holds the door, 2 bars short, 4 health."
-    s = play(s, "Duck");
-    push("example-1-laid", s, [EXAMPLE_TAG]);
-    s = press(s, HOLD);
-    push("example-2", s, [EXAMPLE_TAG]);
-    // "The Unboxing on him ... 19 of 68. Found You!: 30. Surprise!: 36. Two Put Up Bars: bars 12, standing in an empty cage."
-    s = play(play(play(play(play(s, "The Unboxing", boss), "Found You!", boss), "Surprise!", boss), "Put Up Bars"), "Put Up Bars");
-    push("example-2-laid", s, [EXAMPLE_TAG]);
-    s = press(s, PRESS);
-    push("example-3", s, [EXAMPLE_TAG]);
-    // "Steel Bars and Put Up Bars: bars 28. Duck: Block 5. Two Surprise!: 48 of 68."
-    s = play(play(play(play(play(s, "Steel Bars"), "Put Up Bars"), "Duck"), "Surprise!", boss), "Surprise!", boss);
-    push("example-3-laid", s, [EXAMPLE_TAG]);
-    s = press(s, PRESS);
-    push("example-4", s, [EXAMPLE_TAG]);
+    if (thingsIn(s).length !== 3) throw new Missed(`the example's room holds ${thingsIn(s).length} things`);
+    const heads = (x: S): number => cageIn(x)?.door.heads ?? 0;
+    let ranIn = false;
+    for (let turn = 1; turn <= 3 && inFight(s); turn++) {
+      push(`example-${turn}`, s, [EXAMPLE_TAG]);
+      if (!ranIn) {
+        s = playBy(s, (x) => heads(x) > 0);
+        if (inFight(s) && heads(s) > 0) {
+          ranIn = true;
+          push("example-1-in", s, [EXAMPLE_TAG]);
+        }
+      }
+      s = playBy(s);
+      if (!inFight(s)) break;
+      push(`example-${turn}-laid`, s, [EXAMPLE_TAG]);
+      s = press(s, bestEnd(s).payload === "hold" ? HOLD : PRESS);
+    }
+    if (!ranIn) throw new Missed("nothing ran into the cage in the example's first three turns");
+    if (inFight(s)) push("example-4", s, [EXAMPLE_TAG]);
     s = fightOut(s);
     if (s.screen.screen === "over" && s.screen.result === "won") pushEnding(s);
   });
@@ -700,9 +731,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     // The Surprise! that runs it in, held where it lands: the stage walks it into the cage.
     push("run-in", s, [`${MOMENT_TAG}:${playKey(s, "Surprise!", moth)}`]);
     s = play(s, "Surprise!", moth);
-    if (cageIn(s)?.door.hold === null) throw new Missed("the cage is not short with the moth in it");
+    const door = cageIn(s)?.door;
+    if (door === undefined || door.short === 0) throw new Missed("the cage is not short with the moth in it");
     push("cells", s, [composeTag("cells")]);
-    // He holds the door: the press held where it hits him, then the next turn with the moth shut in a cell of one.
+    // He holds the door: the press held where it hits him, then the next turn with the moth shut in a cell of one. Under
+    // a variant with no held door (variants/no-held-door.ts, T5 r8) the pack offers no hold, and the moment is not its.
+    if (door.hold === null) return;
     push("held", s, [`${MOMENT_TAG}:${HOLD}`]);
     push("held-after", press(s, HOLD));
   });
@@ -714,7 +748,13 @@ export function script(variant: string | null = null): { readonly frames: readon
     if (cageIn(s)?.door.press !== "shut") throw new Missed("the bars do not cover the moth's push");
     push("shut-ready", s);
     push("shut", s, [`${MOMENT_TAG}:${PRESS}`]);
-    push("caged", press(s, PRESS), [composeTag("caged")]);
+    const shut = press(s, PRESS);
+    push("caged", shut, [composeTag("caged")]);
+    // The same run lost from there, every turn ended with nothing played: the lost ending of a run that caged something,
+    // whose report is one page and what it locked up the next (views.tsx `endingPages`).
+    let lost = shut;
+    for (let i = 0; i < 60 && inFight(lost); i++) lost = press(lost, PRESS);
+    if (lost.screen.screen === "over" && lost.screen.result === "lost") push("ending-lost-caged", lost);
   });
   // A burst: the moth run in with no bars up. Its forecast, the press held where the cage bursts, and the next turn,
   // the moth loose at half its nerve and Cornered (2.6).
@@ -744,11 +784,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("dare", play(s, "Last to Leave"));
   });
 
-  // Hype and the big noise (2.9, 3.2, 8.2): Turn It Up's Hype, then Hello, Everybody!'s Loud 4 on the speaker, in a deck
-  // that holds Air Horn, which reads the noise.
+  // Hype and the big noise (2.9, 3.2, 8.2): Turn It Up's Hype, which the card itself reads, then Hype Man's big Loud on
+  // the speaker, in a deck that holds Air Horn, which reads the noise. The cage shows each count only in a deck with a
+  // card that reads it (words.ts `hypeShown`, `noiseUsable`), and Hello, Everybody! is under the big line since T5 r9.
   moment("Hype and the big noise", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "air_horn"] }, ["Turn It Up", "Hello, Everybody!"]);
-    const t = play(play(s, "Turn It Up"), "Hello, Everybody!");
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn"] }, ["Turn It Up", "Hype Man", "Air Horn"]);
+    const t = play(play(s, "Turn It Up"), "Hype Man");
     const cage = cageIn(t);
     if (cage?.hype === null || cage?.noise === null || (cage?.noise ?? 0) === 0) throw new Missed("Hype or the big noise is not shown");
     push("hype-noise", t);
@@ -791,7 +832,9 @@ export function script(variant: string | null = null): { readonly frames: readon
     let s = enterHolding(fight("tenant"), { variant, deck: ["hundred_days", "surprise", "surprise", "found_you", "put_up_bars", "duck"] }, ["A Hundred Days", "Surprise!", "Found You!"]);
     const thing = thingsIn(s)[0]!;
     s = playBy(s, (x) => (cageIn(x)?.things.some((t) => t.inCage) ?? false) || !inFight(x));
-    if (!(cageIn(s)?.things.some((t) => t.uid === thing && t.inCage) ?? false)) s = play(play(s, "Surprise!", thing), "Found You!", thing);
+    // What `playBy` left of the hand's scares, one at a time, until the thing is in the cage.
+    const caught = (x: S): boolean => cageIn(x)?.things.some((t) => t.uid === thing && t.inCage) ?? false;
+    for (const name of ["Surprise!", "Surprise!", "Found You!"]) if (!caught(s) && handOf(s).some((h) => h.name === name)) s = play(s, name, thing);
     s = play(s, "A Hundred Days");
     for (let i = 0; i < 4 && s.screen.screen === "reward"; i++) s = press(s, choiceOf(packObs(s), []));
     if (s.screen.screen !== "board" || !(s.run.mech?.[CAGE] as { cells?: { hundred: boolean }[] } | undefined)?.cells?.some((c) => c.hundred)) throw new Missed(`A Hundred Days' cell is not on his block (${s.screen.screen})`);
@@ -907,8 +950,14 @@ export function endingWon(variant: string | null): S {
 /** The core's row of the middle room (synthesis 12.6: `through` 5), from which the plan is composed. */
 const MIDDLE_ROW = 5;
 
-/** Long names on top of the starter: the hand's first seven are these four and three of the starter. */
-const HAND_SEVEN: readonly KindKey[] = ["never_seen", "mixed_company", "prize", "crowd_barrier"];
+/**
+ * Long names on top of the starter: the hand's first seven are these four and three of the starter. The longest names
+ * the fight's word rule allows, four words (the walker's `wordsProblems`: no block of five words at rest). The pool's two
+ * names of five words, Never Seen Anything Like It and A Prize Nobody Asked For, stood here through round 10 and failed
+ * this frame at 1440 by 900 in every drawing loop, the stage's end among them; the names are the gameplay lane's (ask
+ * T7-name-five, open; LN402), so the frame holds the hand's fit and the ask holds the names (T7 r11, 2026-12-15).
+ */
+const HAND_SEVEN: readonly KindKey[] = ["crowd_wild", "mixed_company", "bump", "crowd_barrier"];
 
 /** Seven plain finds, one of each, on top of the starter: a deck of seventeen. */
 const HAND_NINE: readonly KindKey[] = ["found_you", "steel_bars", "take_cover", "read_rules", "lights_out", "lean_on_it", "last_to_leave"];

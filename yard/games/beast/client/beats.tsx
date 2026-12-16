@@ -494,8 +494,6 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
   },
-  // The count's own status event stamps it (`counted`, under the Grit key).
-  counted: () => [],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.
@@ -507,6 +505,29 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   power: (e, _cue, at) => [hold(HOLD.power, at, e.n === 0 ? null : e.n)],
   megaphone: (_e, _cue, at) => [hold(HOLD.power, at)],
   louder: (_e, _cue, at) => [hold(HOLD.power, at)],
+  // The events T5 r5 to r9 added (types.ts `CageEvent`). The Counting Man's count is the chassis's status event alone
+  // now, stamped under its glyph (`glyphOfStatus`); the cage tells no `counted`.
+  // A door's cell takes its bars, and a burst breaks every bar: a moment for the plate's bars to fall.
+  taken: numberHold(HOLD.cage),
+  broken: numberHold(HOLD.cage),
+  // Hype a trophy or a power gave, each named where it pays: a moment for the count to climb, as `hypeUp`.
+  tinHype: numberHold(HOLD.cage),
+  ringHype: numberHold(HOLD.cage),
+  pleaserHype: numberHold(HOLD.cage),
+  wildHype: numberHold(HOLD.cage),
+  // Each of these names the trophy or card behind a number another event shows (the card's Loud as it lands, the card
+  // drawn, the Fright on its thing, the door's price, the fight's pay), or says why a card's word did nothing: the page
+  // shows the number where it changes, so they hold nothing of their own.
+  confetti: () => [],
+  bullhorn: () => [],
+  indoor: () => [],
+  popper: () => [],
+  earplugs: () => [],
+  megaphoneHit: () => [],
+  spareKey: () => [],
+  paid: () => [],
+  paidMixed: () => [],
+  idle: () => [],
 };
 
 function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {

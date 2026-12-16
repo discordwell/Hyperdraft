@@ -188,7 +188,9 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const first = fight([["surprise", 4], ["put_up_bars", 3], ["duck", 2], ["hello", 1]]);
   const short = shortCage();
   const burst = stepped(short, { t: "endTurn", payload: "press" } as Action);
-  const show = fightWithHand([["hype_man", 3], ["air_horn", 3], ["last_to_leave", 4]], { hype_man: 1, last_to_leave: 1 });
+  // The Unboxing reads Hype: since T5 r5 the cage shows Hype only in a deck that holds a card which reads it (words.ts
+  // `hypeShown`), and Hype Man alone makes it.
+  const show = fightWithHand([["hype_man", 3], ["air_horn", 3], ["last_to_leave", 2], ["unboxing", 2]], { hype_man: 1, last_to_leave: 1 });
   const shown = play(play(show, "hype_man"), "last_to_leave");
   const picks = fightWithHand([["surprise", 5], ["last_one", 5]], { surprise: 1, last_one: 1 });
   const picked = play(picks, "surprise", enemies(picks)[1]!.uid);

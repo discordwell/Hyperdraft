@@ -1,8 +1,11 @@
 // The run's introduction (packages/shell/src/game.ts `Intro`; L109, B5.24-intro-pictured), drawn by the shell over a new
-// run in the video's window: the pack's own (core `Content.intro`), so the shell draws what the text game prints before
-// its first screen (ask beast T5-text-intro). The trunk's pack has none yet (the gameplay lane's content/intro.ts brings
-// it), so until it does the client draws round 1's three screens, as the tag beast-v0.5 drew them: the story's first two
-// scenes (bible/story.ts `a1-intro`, `a1-call`; story synthesis 8) as three pictures with a line or two each. There is
+// run in the video's window: the pack's own (core `Content.intro`) once each of its screens holds a line or two, so the
+// shell draws what the text game prints before its first screen (ask beast T5-text-intro). The pack's intro (T5 r8,
+// content/intro.ts) takes the bible's scenes whole, three lines on its first screen and four on its third, where a
+// screen holds a picture and a line or two (the shell's `IntroScreen`; B5.24-intro-pictured: few words; ask
+// T7-intro-lines, open to the gameplay lane). Until it fits, the client draws round 1's three screens, as the tag
+// beast-v0.5 drew them: the same two scenes (bible/story.ts `a1-intro`, `a1-call`; story synthesis 8), the same three
+// pictures, the same `who` and `doing`, with a line or two each. There is
 // no narrator: the Beast tells his own video to his camera, and whoever answers him speaks for themselves
 // (docs/yard/beast/words/VOICE.md). The call is told once, as the third picture, where the bible puts it, and no row
 // scene of the map says it again (LN119; test/words.test.tsx).
@@ -61,4 +64,8 @@ const ROUND_ONE: Intro = {
   doing: "putting everything that broke out back in its cell instead of escaping",
 };
 
-export const INTRO: Intro = game.content.intro ?? ROUND_ONE;
+/** An intro the screen can draw: two or three screens, each a line or two. */
+const fits = (i: Intro): boolean => (i.screens ?? []).length > 0 && (i.screens ?? []).every((x) => x.lines.length === 1 || x.lines.length === 2);
+
+const PACK: Intro | undefined = game.content.intro;
+export const INTRO: Intro = PACK !== undefined && fits(PACK) ? PACK : ROUND_ONE;

@@ -83,9 +83,9 @@ export const words: GameWords = {
     Block: BLOCK_LINE,
     Cornered: `It got out when the cage burst. Each of its hits lands ${share(cage.cornerBps)} again as hard for each time it got out, until you cage it.`,
     Spooked: MARKS.spooked.tip,
-    Starstruck: `Its next hit lands ${share(10000 - STARSTRUCK_BPS)} softer.`,
+    // As the pack's note says it since T5 r9 (content/statuses.ts): it lasts the thing's next turn, whatever it does then.
+    Starstruck: `Its hits next turn are ${share(10000 - STARSTRUCK_BPS)} softer.`,
     prize: MARKS.prize.tip,
-    status: "A mark on a thing: Cornered, Spooked, Starstruck or a prize.",
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
     "Used up": "Once played, it's out until the fight ends.",
     dare: "A bet on your next door. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",

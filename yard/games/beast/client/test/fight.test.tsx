@@ -677,7 +677,10 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("surprise"))).toBe("scare");
     expect(cardGlyph(o, face("put_up_bars"))).toBe("bars");
     expect(cardGlyph(o, face("duck"))).toBe("block");
-    expect(cardGlyph(o, face("hello"))).toBe("loud");
+    // Hello, Everybody! frightens every loose thing since T5 r9 (cards.ts), so its first act is a scare; Lights Out is
+    // the card whose face is its Loud alone.
+    expect(cardGlyph(o, face("hello"))).toBe("scare");
+    expect(cardGlyph(o, face("lights_out"))).toBe("loud");
     expect(cardGlyph(o, face("hundred_days"))).toBe("cell");
     expect(cardNumbers(o, face("duck")).map((x) => x.glyph)).toEqual(["block", "calm"]);
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);

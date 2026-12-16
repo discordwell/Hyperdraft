@@ -755,9 +755,9 @@ export const ENDS_VISIT = "Ends your visit";
  * frighten what is in the room"), by the card's kind, in her hatch's words to him.
  */
 const KEPT_WHY: Readonly<Record<string, string>> = {
-  [kindId("put_up_bars")]: "Nan keeps it in your deck: every deck needs bars for the cage.",
-  [kindId("duck")]: "Nan keeps it in your deck: every deck needs a way to calm a thing that's too scared.",
-  [kindId("hello")]: "Nan keeps it in your deck: every deck needs a way to frighten the whole room.",
+  [kindId("put_up_bars")]: "Nan keeps your last one in: every deck needs bars for the cage.",
+  [kindId("duck")]: "Nan keeps your last one in: every deck needs a way to calm a thing that's too scared.",
+  [kindId("hello")]: "Nan keeps your last one in: every deck needs a way to frighten the whole room.",
 };
 
 /**
@@ -768,7 +768,7 @@ const KEPT_WHY: Readonly<Record<string, string>> = {
 export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, anyOut: boolean): string | null {
   if (k !== null || !anyOut) return null;
   const def = game.content.cards[card.card] as { readonly kept?: unknown; readonly type?: string } | undefined;
-  if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Nan keeps it in your deck: every deck needs it.";
+  if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Nan keeps your last one in: every deck needs it.";
   // Core rule 126: never his last card aimed at a thing (the chassis's last Attack).
   if (def?.type === "attack") return "Nan keeps it in your deck: it's the last card you can aim at a thing.";
   return "Nan keeps it in your deck: every deck needs it.";
@@ -1002,11 +1002,13 @@ export const ENDING_TIPS = {
 /**
  * The ending's pages, each the lines said over its picture: won, the act's close two lines a page as a scene says them
  * (content/map.ts `panelsOf`), then a page with no line for what the run did and the way to the title; lost, its report
- * and his line on one page. Said on one page, the close and the run's end held 53 words against the ending's 30.
+ * and his line on one page, and where the run caged something (`caged`) the same last page for it. Said on one page,
+ * the close and the run's end held 53 words against the ending's 30, and a lost run's report beside what it locked up
+ * held 32 and 33 (T7 r11: the frames had shown only a loss with nothing caged, until a run of theirs lost with cells).
  */
-export function endingPages(won: boolean): readonly (readonly { readonly by: string | null; readonly text: string }[])[] {
+export function endingPages(won: boolean, caged = false): readonly (readonly { readonly by: string | null; readonly text: string }[])[] {
   const lines = endingLines(won);
-  if (!won) return [lines];
+  if (!won) return caged ? [lines, []] : [lines];
   const pages: { readonly by: string | null; readonly text: string }[][] = [];
   for (let i = 0; i < lines.length; i += 2) pages.push(lines.slice(i, i + 2));
   return [...pages, []];
@@ -1048,7 +1050,7 @@ function Ending(props: Dressed) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const rect = windowOf(props.dress, props.box, o);
   // The pages are gone through as a scene's are (the slice's `scene`, from 0 at the step that ends the run).
-  const pages = endingPages(won);
+  const pages = endingPages(won, o !== null && cagedWords(o as BeastObs) !== null);
   const n = Math.min(props.model.scene, pages.length - 1);
   const last = n === pages.length - 1;
   const picture = won ? ART.close(1) : ART.lost;
