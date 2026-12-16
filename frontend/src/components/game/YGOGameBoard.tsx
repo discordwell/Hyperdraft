@@ -13,7 +13,6 @@ import { YGOActionBar } from './YGOActionBar';
 import YGOCardDetailPanel from './YGOCardDetailPanel';
 import YGOTurnBanner from './YGOTurnBanner';
 import YGOBanishedModal from './YGOBanishedModal';
-import YGOExtraDeckModal from './YGOExtraDeckModal';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
 import { type CardIntent } from '../../stores/cardZoneStore';
@@ -612,7 +611,6 @@ interface YGOOpponentInfoBarProps {
   oppLPDelta: number | null;
   oppGraveyard: CardData[];
   oppBanished: CardData[];
-  oppExtraDeckSize: number;
   inBattlePhase: boolean;
   onDirectAttackDrop: (attackerId: string) => void;
   onShowGraveyard: () => void;
@@ -624,7 +622,6 @@ function YGOOpponentInfoBar({
   oppLPDelta,
   oppGraveyard,
   oppBanished,
-  oppExtraDeckSize,
   inBattlePhase,
   onDirectAttackDrop,
   onShowGraveyard,
@@ -671,9 +668,6 @@ function YGOOpponentInfoBar({
           <button onClick={onShowBanished} className="text-gray-500 hover:text-gray-300 transition-colors">
             Ban: {oppBanished.length}
           </button>
-        )}
-        {(oppExtraDeckSize || 0) > 0 && (
-          <span className="text-purple-400">ED: {oppExtraDeckSize}</span>
         )}
       </div>
     </div>
@@ -730,14 +724,12 @@ interface YGOGameBoardProps {
   oppGraveyard: CardData[];
   myBanished?: CardData[];
   oppBanished?: CardData[];
-  myExtraDeckSize?: number;
-  oppExtraDeckSize?: number;
   ygoPhase: string;
   onNormalSummon: (cardId: string) => void;
   onSetMonster: (cardId: string) => void;
   onFlipSummon: (cardId: string) => void;
   onChangePosition: (cardId: string) => void;
-  onActivateCard: (cardId: string, targetId?: string) => void;
+  onActivateCard: (cardId: string, picks?: string[]) => void;
   onSetSpellTrap: (cardId: string) => void;
   onDeclareAttack: (attackerId: string, targetId: string) => void;
   onDirectAttack: (attackerId: string) => void;
@@ -762,8 +754,6 @@ export function YGOGameBoard({
   oppGraveyard,
   myBanished = [],
   oppBanished = [],
-  myExtraDeckSize = 0,
-  oppExtraDeckSize = 0,
   ygoPhase,
   onNormalSummon,
   onSetMonster,
@@ -781,7 +771,6 @@ export function YGOGameBoard({
   const [attackMode, setAttackMode] = useState<string | null>(null);
   const [showGraveyard, setShowGraveyard] = useState<'mine' | 'opp' | null>(null);
   const [showBanished, setShowBanished] = useState<'mine' | 'opp' | null>(null);
-  const [showExtraDeck, setShowExtraDeck] = useState(false);
   // Card preview (hover + pin) routes through a shared store so the detail
   // panel and other modes stay consistent. `setHoveredCard` wraps the store
   // action so existing zero-arg callers (framer-motion's `onHoverStart` /
@@ -1112,7 +1101,6 @@ export function YGOGameBoard({
         oppLPDelta={oppLPDelta}
         oppGraveyard={oppGraveyard}
         oppBanished={oppBanished}
-        oppExtraDeckSize={oppExtraDeckSize}
         inBattlePhase={inBattlePhase}
         onDirectAttackDrop={handleDirectAttackDrop}
         onShowGraveyard={() => setShowGraveyard('opp')}
@@ -1278,11 +1266,6 @@ export function YGOGameBoard({
           {myBanished.length > 0 && (
             <button onClick={() => setShowBanished('mine')} className="text-gray-500 hover:text-gray-300 transition-colors">
               Ban: {myBanished.length}
-            </button>
-          )}
-          {myExtraDeckSize > 0 && (
-            <button onClick={() => setShowExtraDeck(true)} className="text-purple-400 hover:text-purple-300 transition-colors">
-              ED: {myExtraDeckSize}
             </button>
           )}
           <span className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
@@ -1461,13 +1444,6 @@ export function YGOGameBoard({
         oppBanished={oppBanished}
         tab={showBanished || 'mine'}
         onTabChange={(t) => setShowBanished(t)}
-      />
-
-      {/* Extra deck modal */}
-      <YGOExtraDeckModal
-        isOpen={showExtraDeck}
-        onClose={() => setShowExtraDeck(false)}
-        cards={[]}
       />
     </div>
   );

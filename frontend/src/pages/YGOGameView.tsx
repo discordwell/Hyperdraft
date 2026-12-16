@@ -58,8 +58,6 @@ export function YGOGameView() {
     oppGraveyard,
     myBanished,
     oppBanished,
-    myExtraDeckSize,
-    oppExtraDeckSize,
     ygoPhase,
     gameLog,
     normalSummon,
@@ -187,8 +185,6 @@ export function YGOGameView() {
           oppGraveyard={oppGraveyard}
           myBanished={myBanished}
           oppBanished={oppBanished}
-          myExtraDeckSize={myExtraDeckSize}
-          oppExtraDeckSize={oppExtraDeckSize}
           ygoPhase={ygoPhase}
           onNormalSummon={normalSummon}
           onSetMonster={setMonster}
@@ -313,8 +309,6 @@ export function YGOGameView() {
                   <span className="text-gray-300 text-right">{myGraveyard.length}</span>
                   <span className="text-gray-400">Banished</span>
                   <span className="text-gray-300 text-right">{myBanished.length}</span>
-                  <span className="text-gray-400">Extra Deck</span>
-                  <span className="text-purple-400 text-right">{myExtraDeckSize}</span>
                 </div>
               </div>
 

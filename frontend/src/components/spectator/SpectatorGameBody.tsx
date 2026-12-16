@@ -172,10 +172,6 @@ function SpectatorYGOBoard({ gameState, playerId }: SpectatorGameBodyProps) {
   const oppGraveyard = opponentId ? gameState.graveyard?.[opponentId] || [] : [];
   const myBanished = gameState.banished?.[playerId] || [];
   const oppBanished = opponentId ? gameState.banished?.[opponentId] || [] : [];
-  const myExtraDeckSize = gameState.extra_deck_sizes?.[playerId] || 0;
-  const oppExtraDeckSize = opponentId
-    ? gameState.extra_deck_sizes?.[opponentId] || 0
-    : 0;
   const ygoPhase = gameState.ygo_phase || '';
 
   return (
@@ -196,8 +192,6 @@ function SpectatorYGOBoard({ gameState, playerId }: SpectatorGameBodyProps) {
       oppGraveyard={oppGraveyard}
       myBanished={myBanished}
       oppBanished={oppBanished}
-      myExtraDeckSize={myExtraDeckSize}
-      oppExtraDeckSize={oppExtraDeckSize}
       ygoPhase={ygoPhase}
       onNormalSummon={noop}
       onSetMonster={noop}
