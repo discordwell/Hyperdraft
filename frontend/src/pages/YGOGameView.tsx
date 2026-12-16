@@ -58,8 +58,8 @@ export function YGOGameView() {
     oppGraveyard,
     myBanished,
     oppBanished,
-    ygoPhase,
     ygoCards,
+    ygoPhase,
     gameLog,
     normalSummon,
     setMonster,
@@ -163,11 +163,11 @@ export function YGOGameView() {
       opponentName={opponentNameYgo}
       playerName={meYgo?.name}
     >
-    <div className="min-h-[calc(100vh-3.5rem)] flex"
+    <div className="h-[calc(100vh-3.5rem)] flex"
       style={{ background: 'linear-gradient(to bottom, #0a0e1a, #0f1425, #0a0e1a)' }}
     >
-      {/* Main Game Area */}
-      <div className="flex-1 relative">
+      {/* Main Game Area: the board fills the layout's body, below its header */}
+      <div className="flex-1 min-w-0 relative">
         <DragHintOverlay />
         <YGOGameBoard
           gameState={gameState}

@@ -353,4 +353,10 @@ describe('YGOGameBoard: attacks and pick mode', () => {
     ]);
   });
 
+  it('fills the layout\'s body rather than the whole window (the class only)', () => {
+    show(ygoState());
+    const root = screen.getByTestId('ygo-board');
+    expect(root.className).not.toMatch(/\bh-screen\b/);
+    expect(root.className).toMatch(/\bh-full\b/);
+  });
 });

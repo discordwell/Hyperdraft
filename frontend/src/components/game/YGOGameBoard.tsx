@@ -382,7 +382,7 @@ function YGOMonsterZoneSlot({
     <div
       className={`
         relative
-        w-[76px] h-[106px] border border-dashed rounded-lg flex items-center justify-center
+        w-[76px] h-[96px] border border-dashed rounded-lg flex items-center justify-center
         border-ygo-gold-dim/30
         ${!card ? 'bg-ygo-dark/40' : ''}
         ${attackMode && !isMine && card ? 'border-red-500/50 bg-red-950/20' : ''}
@@ -493,7 +493,7 @@ function YGOSpellTrapZoneSlot({
     <div
       className={`
         relative
-        w-[76px] h-[106px] border border-dashed rounded-lg flex items-center justify-center
+        w-[76px] h-[96px] border border-dashed rounded-lg flex items-center justify-center
         border-teal-800/30
         ${!card ? 'bg-ygo-dark/40' : ''}
         ${attackMode && !isMine && card ? 'border-red-500/50 bg-red-950/20' : ''}
@@ -1247,7 +1247,7 @@ export function YGOGameBoard({
   };
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden"
+    <div className="h-full flex flex-col overflow-hidden" data-testid="ygo-board"
       style={{
         background: 'linear-gradient(to bottom, #0a0e1a 0%, #0f1425 50%, #0a0e1a 100%)',
       }}
