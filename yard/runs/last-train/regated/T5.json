@@ -10,5 +10,11 @@
     "why": "the measures job ended with no result twice because the machine rebooted under it (18:14Z and 19:11Z on 2026-12-15), not for a fault of the measure; 3 of 8 chunks were played and are kept",
     "at": "2026-12-15T20:52:13.766Z",
     "trunk": "73a5055cfd3b601c02e47eece51101abf9006bc8"
+  },
+  {
+    "round": 2,
+    "why": "one decision's search bounded at 50,000 engine steps and the cause played on a budget (harness units ID and IB)",
+    "at": "2026-12-16T06:25:34.627Z",
+    "trunk": "af2554f057e15f8c881220a2d02fd7e7373c7935"
   }
 ]

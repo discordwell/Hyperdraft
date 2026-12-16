@@ -472,3 +472,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 2's removableAt throws on a recorded deck that holds a card the scored game lacks (packages/sim/test/players.test.ts, the newcomer's run policy: unknown card cold_feet, a deck from players/pilot-1.json scored on the first game), so the shop price must treat an unknown card as not removable, with a test, before T5 merges.
 - placed: T5
+
+## LN405
+
+- at: 2026-12-16T08:52:06.784Z
+- by: maintainer
+- rule: Round 1's fixer left one real defect open: stage-contract.spec fails because two replays of one run draw different pictures at frame 8, cause not found, so the fixer finds that cause first; start.spec (4 tests) and wide-card.spec fail for asks already filed; the Mac runs 9 to 18 times slower than a free core by the bench, so a spec that times out is rerun alone before it is called a fault.
+- placed: T7
