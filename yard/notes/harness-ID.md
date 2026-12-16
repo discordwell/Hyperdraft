@@ -128,3 +128,8 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
 - A gate's whole measures for delve now: census 4, growth 1 and cause 1 thread-hours on their budgets, strength and
   tiers about 1.3, fight ends and the pool census about 1: about 8.3 thread-hours, about 2.1 hours on four workers
   (before this unit, about 14 thread-hours, 3.5 hours: the cause alone 6.8).
+- Finish so far: origin/yard-trunk merged (a322a1ca9; no conflict; nothing newer at 03:08 CET). `pnpm typecheck` on
+  the box: 45 projects clean (after the cause plants' pool declared its field, as erasable syntax asks). The harness
+  config (harness/test): 104 of 106 files, 693 of 701 tests; failed: research.test.ts's seven (the box has no PIL for
+  the research tools' Python, as IB's finish found) and live-games.test.ts on my id-share.test.ts naming a live game in
+  a test's title (mended, 9166fd1b8; the two files green after, 6 of 6).
