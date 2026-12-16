@@ -7,9 +7,12 @@ All with working effects where applicable.
 Two 40-card decks: YUGI_DECK and KAIBA_DECK
 """
 
+from functools import partial
+
 from src.cards.yugioh.ygo_starter import (
     DARK_HOLE, GIANT_SOLDIER, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON,
-    SUMMONED_SKULL, SWORDS_OF_REVEALING_LIGHT, opponents_attack_position_monster,
+    SUMMONED_SKULL, SWORDS_OF_REVEALING_LIGHT, YgoActivation, activation_picks, at_next_end_phase,
+    leave_zone, opponents_attack_position_monster, put_in_monster_zone, take_control_until_end_phase,
 )
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import (
@@ -230,11 +233,31 @@ Z_METAL_TANK = make_ygo_monster(
 # Yugi's Spells
 # =============================================================================
 
+def _face_up_monster_on_field(state, player_id, obj) -> bool:
+    return obj.zone == ZoneType.MONSTER_ZONE and not obj.state.face_down
+
+
+def _book_of_moon_resolve(event, state):
+    """Turn the target face-down in Defense Position."""
+    target = state.objects.get((event.payload.get('targets') or [None])[0] or '')
+    if target is None or not _face_up_monster_on_field(state, event.payload.get('player'), target):
+        return []
+    before = target.state.ygo_position
+    target.state.ygo_position = 'face_down_def'
+    target.state.face_down = True
+    target.state.turns_set = 0
+    return [Event(type=EventType.YGO_POSITION_CHANGE,
+                  payload={'card_id': target.id, 'old_position': before, 'new_position': 'face_down_def'},
+                  source=event.payload.get('card_id'), controller=event.payload.get('player'))]
+
+
 BOOK_OF_MOON = make_ygo_spell(
     "Book of Moon", ygo_spell_type="Quick-Play",
     text="Target 1 face-up monster; change it to face-down Defense Position.",
+    resolve=_book_of_moon_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/14087893.jpg",
 )
+BOOK_OF_MOON.target_requirements = [YgoTarget("a face-up monster on the field", _face_up_monster_on_field)]
 
 # =============================================================================
 # Yugi's Traps
@@ -343,11 +366,71 @@ FLUTE_OF_SUMMONING_DRAGON = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/43973174.jpg",
 )
 
+def _monsters_by_name(state, player_id, keep) -> list[tuple[str, int, str]]:
+    """``(name, slot, id)`` of each monster in ``player_id``'s Monster Zone that ``keep`` takes."""
+    zone = state.zones.get(f"monster_zone_{player_id}")
+    found = []
+    for slot, oid in enumerate(zone.objects if zone else []):
+        obj = state.objects.get(oid) if oid else None
+        if obj is not None and obj.controller == player_id and keep(obj):
+            found.append((obj.name, slot, oid))
+    return sorted(found)
+
+
+def _enemy_controller_options(state, player_id, card) -> list[list[str]]:
+    """Its first mode, ``[their face-up monster]``, for each; then its second,
+    ``[your monster to tribute, their face-up monster]``, for each pair."""
+    theirs = [oid for pid in state.players if pid != player_id
+              for _name, _slot, oid in _monsters_by_name(state, pid, lambda o: not o.state.face_down)]
+    yours = [oid for _name, _slot, oid in _monsters_by_name(state, player_id, lambda o: True)]
+    return [[t] for t in theirs] + [[y, t] for y in yours for t in theirs]
+
+
+def _enemy_controller_refusal(state, player_id, card, targets) -> str | None:
+    options = _enemy_controller_options(state, player_id, card)
+    if not options:
+        return "Enemy Controller needs a face-up monster your opponent controls."
+    if not targets or list(targets) in options:
+        return None
+    if len(targets) == 2:
+        return "Enemy Controller tributes 1 of yours to take 1 of theirs."
+    return "Enemy Controller targets a face-up monster your opponent controls."
+
+
+def _enemy_controller_resolve(event, state):
+    """One pick: change that monster's battle position. Two: tribute the first (yours) and take
+    control of the second (theirs) until the End Phase."""
+    card = state.objects.get(event.payload.get('card_id') or '')
+    player_id = event.payload.get('player')
+    picks = activation_picks(state, player_id, card, event.payload.get('targets')) if card else None
+    if not picks:
+        return []
+    if len(picks) == 1:
+        target = state.objects[picks[0]]
+        before = target.state.ygo_position
+        target.state.ygo_position = 'face_up_def' if before == 'face_up_atk' else 'face_up_atk'
+        return [Event(type=EventType.YGO_POSITION_CHANGE,
+                      payload={'card_id': target.id, 'old_position': before,
+                               'new_position': target.state.ygo_position},
+                      source=card.id, controller=player_id)]
+    tribute, taken = picks
+    pipeline = state._pipeline
+    events = pipeline.emit(Event(
+        type=EventType.YGO_SEND_TO_GY,
+        payload={'card_id': tribute, 'player': player_id, 'reason': 'tribute',
+                 'from_zone': f"monster_zone_{player_id}"},
+        source=card.id, controller=player_id))
+    take_control_until_end_phase(state, card.id, taken, player_id)
+    return events
+
+
 ENEMY_CONTROLLER = make_ygo_spell(
     "Enemy Controller", ygo_spell_type="Quick-Play",
-    text="Change 1 monster's battle position, OR tribute 1 monster to take control of 1 opponent's monster.",
+    text="Change 1 monster's battle position, OR tribute 1 monster to take control of 1 opponent's monster until the End Phase.",
+    resolve=_enemy_controller_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/98045062.jpg",
 )
+ENEMY_CONTROLLER.ygo_activation = YgoActivation(_enemy_controller_options, _enemy_controller_refusal)
 
 COST_DOWN = make_ygo_spell(
     "Cost Down", ygo_spell_type="Normal",
@@ -411,9 +494,6 @@ RING_OF_DESTRUCTION = make_ygo_trap(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83555666.jpg",
 )
 
-
-def _face_up_monster_on_field(state, player_id, obj) -> bool:
-    return obj.zone == ZoneType.MONSTER_ZONE and not obj.state.face_down
 
 
 RING_OF_DESTRUCTION.target_requirements = [YgoTarget("a face-up monster on the field", _face_up_monster_on_field)]
@@ -485,11 +565,50 @@ CRUSH_CARD_VIRUS = make_ygo_trap(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/57728570.jpg",
 )
 
+def _own_face_up_monster(state, player_id, obj) -> bool:
+    return (obj.zone == ZoneType.MONSTER_ZONE and obj.controller == player_id
+            and not obj.state.face_down)
+
+
+def _return_from_banishment(monster_id: str, to_player: str, event, state) -> list[Event]:
+    """At the End Phase the banished monster comes back to a free slot of ``to_player``'s Monster
+    Zone in its earlier position, or goes to its owner's Graveyard when none is free."""
+    monster = state.objects.get(monster_id)
+    banished = state.zones.get(f"banished_{monster.owner}") if monster else None
+    if not banished or monster_id not in banished.objects:
+        return []
+    if put_in_monster_zone(state, monster_id, to_player):
+        return []
+    return [Event(type=EventType.YGO_SEND_TO_GY,
+                  payload={'card_id': monster_id, 'player': to_player, 'reason': 'no_room',
+                           'from_zone': f"banished_{monster.owner}"})]
+
+
+def _interdimensional_matter_transporter_resolve(event, state):
+    """Banish the target until the End Phase (``_return_from_banishment``)."""
+    target = state.objects.get((event.payload.get('targets') or [None])[0] or '')
+    player_id = event.payload.get('player')
+    if target is None or not _own_face_up_monster(state, player_id, target):
+        return []
+    leave_zone(state, target.id)
+    state.zones[f"banished_{target.owner}"].objects.append(target.id)
+    target.zone = ZoneType.EXILE
+    at_next_end_phase(state, event.payload.get('card_id'), player_id,
+                      partial(_return_from_banishment, target.id, player_id))
+    return [Event(type=EventType.YGO_BANISH,
+                  payload={'card_id': target.id, 'card_name': target.name, 'player': player_id,
+                           'until': 'end_phase'},
+                  source=event.payload.get('card_id'), controller=player_id)]
+
+
 INTERDIMENSIONAL_MATTER_TRANSPORTER = make_ygo_trap(
     "Interdimensional Matter Transporter", ygo_trap_type="Normal",
     text="Banish 1 face-up monster you control until the End Phase.",
+    resolve=_interdimensional_matter_transporter_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/36261276.jpg",
 )
+INTERDIMENSIONAL_MATTER_TRANSPORTER.target_requirements = [
+    YgoTarget("a face-up monster you control", _own_face_up_monster)]
 
 
 # =============================================================================

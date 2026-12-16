@@ -20,12 +20,15 @@ from src.cards.yugioh.ygo_starter import (
     BREAKER_THE_MAGICAL_WARRIOR, CALL_OF_THE_HAUNTED, DARK_HOLE, LUSTER_DRAGON, MAGICIAN_OF_FAITH,
     MAN_EATER_BUG, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON, SAKURETSU_ARMOR,
     SOLEMN_JUDGMENT, SPEAR_DRAGON, SWORDS_OF_REVEALING_LIGHT, MOUNTAIN_FIELD as MOUNTAIN,
-    YgoActivation, discard_for_cost, hand_options, has_monster_room,
-    opponents_attack_position_monster, picked_ignition_effect, sent_from_field_to_graveyard,
-    spell_or_trap_on_field,
+    YgoActivation, discard_for_cost, equip_link, give_back, hand_options, has_monster_room,
+    opponents_attack_position_monster, own_graveyard_monster_with_room, picked_ignition_effect,
+    put_in_monster_zone, sent_from_field_to_graveyard, spell_or_trap_on_field,
 )
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
-from src.engine.types import Event, EventType, ZoneType, CardType
+from src.engine.types import (
+    CardType, Event, EventType, Interceptor, InterceptorAction, InterceptorPriority,
+    InterceptorResult, ZoneType, new_id,
+)
 from src.engine.yugioh_helpers import (
     destroy_all_monsters,
     revive_from_graveyard, destroy_spell_trap,
@@ -286,15 +289,8 @@ PREMATURE_BURIAL = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/70828912.jpg",
 )
 
-
-def _own_graveyard_monster_with_room(state, player_id, obj) -> bool:
-    graveyard = state.zones.get(f"graveyard_{player_id}")
-    return (bool(graveyard) and obj.id in graveyard.objects
-            and CardType.YGO_MONSTER in obj.characteristics.types and has_monster_room(state, player_id))
-
-
 PREMATURE_BURIAL.target_requirements = [
-    YgoTarget("a monster in your Graveyard, with room", _own_graveyard_monster_with_room)]
+    YgoTarget("a monster in your Graveyard, with room", own_graveyard_monster_with_room)]
 
 def _nobleman_resolve(event, state):
     """Destroy the targeted face-down monster and banish it."""
@@ -801,33 +797,66 @@ SPIRIT_REAPER = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/23205979.jpg",
 )
 
-def _snatch_steal_setup(obj, state):
-    """Standby-phase 'gift' clause: opponent gains 1000 LP each of THEIR
-    standby phases while Snatch Steal is on the field.
+def _opponents_face_up_monster_with_room(state, player_id, obj) -> bool:
+    """A face-up monster ``player_id``'s opponent controls, while ``player_id`` has a free Monster
+    Zone slot to take it to (Brain Control, Snatch Steal)."""
+    return (obj.zone == ZoneType.MONSTER_ZONE and obj.controller != player_id and not obj.state.face_down
+            and has_monster_room(state, player_id))
 
-    ``YugiohTurnManager._do_activate_spell`` records the equip
-    (``obj.state.equipped_to``); nothing takes control of the target yet.
-    This setup covers only the LP gift.
-    """
-    def effect_fn(o, state):
-        target_id = getattr(o.state, 'equipped_to', None)
-        if not target_id:
-            return []
-        target = state.objects.get(target_id)
-        if not target:
-            return []
-        # "Opponent" here is the ORIGINAL owner of the stolen monster.
-        opponent_id = target.owner
-        return emit_lp_change(opponent_id, +1000, "Snatch Steal")
-    return [make_ygo_standby_trigger(obj, effect_fn, controllers_only=False)]
+
+def _snatch_steal_resolve(event, state):
+    """Take control of the target; the turn manager then equips Snatch Steal to it
+    (``equipped_to``), and Snatch Steal remembers who controlled it (``control_from``)."""
+    target = state.objects.get((event.payload.get('targets') or [None])[0] or '')
+    player_id = event.payload.get('player')
+    snatch = state.objects.get(event.payload.get('card_id') or '')
+    if not (target and snatch) or not _opponents_face_up_monster_with_room(state, player_id, target):
+        return []
+    snatch.state.control_from = target.controller
+    put_in_monster_zone(state, target.id, player_id)
+    return []
+
+
+def _snatch_steal_ends(snatch, state, monster_id) -> list[Event]:
+    """Snatch Steal left the field: the monster goes back to the player it was taken from."""
+    before = getattr(snatch.state, 'control_from', None)
+    snatch.state.control_from = None
+    return give_back(state, monster_id, snatch.controller, before) if before else []
+
+
+def _snatch_steal_setup(obj, state):
+    """While Snatch Steal equips the monster it took: its owner gains 1000 LP in each of their
+    Standby Phases; the link (``equip_link``) gives the monster back when Snatch Steal leaves the
+    field, and sends Snatch Steal to the Graveyard when the monster leaves it."""
+    def _filter(event, state):
+        if event.type != EventType.PHASE_CHANGE or event.payload.get('phase') != 'standby':
+            return False
+        target = state.objects.get(getattr(obj.state, 'equipped_to', None) or '')
+        return (obj.zone == ZoneType.SPELL_TRAP_ZONE and target is not None
+                and target.zone == ZoneType.MONSTER_ZONE and event.payload.get('player') == target.owner)
+
+    def _handler(event, state):
+        owner = state.objects[obj.state.equipped_to].owner
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=emit_lp_change(owner, +1000, "Snatch Steal"))
+
+    return [
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                    priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+                    duration='forever'),
+        equip_link(obj, _snatch_steal_ends),
+    ]
 
 
 SNATCH_STEAL = make_ygo_spell(
     "Snatch Steal", ygo_spell_type="Equip",
-    text="Take control of 1 opponent's monster. Opponent gains 1000 LP each Standby Phase.",
+    text="Take control of 1 opponent's face-up monster. Its owner gains 1000 LP each of their Standby Phases.",
+    resolve=_snatch_steal_resolve,
     setup_interceptors=_snatch_steal_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/45986603.jpg",
 )
+SNATCH_STEAL.target_requirements = [
+    YgoTarget("a face-up monster your opponent controls, with room", _opponents_face_up_monster_with_room)]
 
 GOAT_CONTROL_DECK = (
     [BLACK_LUSTER_SOLDIER] * 1 +
