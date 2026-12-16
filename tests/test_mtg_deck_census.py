@@ -77,9 +77,11 @@ The gaps:
   for a spell that targets a spell, the opponent's Serra Angel and Negate on
   the stack. The spell is cast through `PrioritySystem._execute_action` (the
   call a session or a bot makes) with the opponent's object, or the
-  opponent, as each target where one is legal; each choice the cast asks
-  (an additional cost) takes its first options; then the top of the stack
-  resolves (`StackManager.resolve_top`).
+  opponent, as each target where one is legal (as `Target`s, as the port and
+  the cast's own target choice hand them); each choice the cast asks (an
+  additional cost) takes its first options; then the top of the stack
+  resolves (`StackManager.resolve_top`, with `HYPERDRAFT_STRICT_STACK` set,
+  so a resolve that raises fails the census instead of hiding its ask).
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -117,6 +119,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import inspect
+import os
 import re
 import textwrap
 from collections import Counter
@@ -424,7 +427,7 @@ def resolution_choice(card_def):
     for each requirement, resolve it, and return the choice pending then (or
     None) with the ids its requirements accept at that moment."""
     from src.engine.stack import StackItem, StackItemType
-    from src.engine.targeting import TargetingSystem
+    from src.engine.targeting import Target, TargetingSystem
     from src.engine.turn import Phase, Step
     game, you, opponent = _bare_game()
     game.turn_manager.turn_state.phase, game.turn_manager.turn_state.step = Phase.PRECOMBAT_MAIN, Step.MAIN
@@ -460,9 +463,10 @@ def resolution_choice(card_def):
     offers = [la for la in game.priority_system.get_legal_actions(you.id)
               if la.type == ActionType.CAST_SPELL and la.card_id == card.id]
     assert offers, f"{card_def.name}: the table offers no cast of it"
+    players = game.state.players
     asyncio.run(game.priority_system._execute_action(PlayerAction(
         type=ActionType.CAST_SPELL, player_id=you.id, card_id=card.id, ability_id=offers[0].ability_id,
-        targets=chosen)))
+        targets=[[Target(id=oid, is_player=oid in players) for oid in group] for group in chosen])))
     for _ in range(5):  # the cast's own choices: an additional cost
         choice = game.state.pending_choice
         if choice is None:
@@ -471,7 +475,15 @@ def resolution_choice(card_def):
         game.submit_choice(choice.id, choice.player, picked)
     top = game.stack.items[-1] if game.stack.items else None
     assert top is not None and getattr(top, "card_id", None) == card.id, f"{card_def.name} did not reach the stack"
-    game.stack.resolve_top()
+    strict = os.environ.get("HYPERDRAFT_STRICT_STACK")
+    os.environ["HYPERDRAFT_STRICT_STACK"] = "1"  # a resolve that raises would hide its ask: fail on it
+    try:
+        game.stack.resolve_top()
+    finally:
+        if strict is None:
+            del os.environ["HYPERDRAFT_STRICT_STACK"]
+        else:
+            os.environ["HYPERDRAFT_STRICT_STACK"] = strict
     choice = game.state.pending_choice
     accepted = {oid for req in _requirements(card_def, game.state, you.id, chosen)
                 for oid in targeting.get_legal_targets(req, card, you.id)}
