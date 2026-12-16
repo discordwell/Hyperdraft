@@ -271,3 +271,12 @@ Built (branch yard-id):
   nodes); Migrate Callers Then Delete (the sim's unbudgeted `readRunsCause` and its bin deleted once the harness, the
   package script and the job called the new tool); Prove It Works (each claim on a real artifact: the bin's estimate,
   delve's three starts, the chunk replayed both ways, the 30 paired runs).
+
+### The first game's trace gate
+
+`node packages/sim/bin/trace.ts --workers 2` on the box at 0581bc7af (04:33 CET) did not end in 3,000 s (killed by
+its `timeout`; the gate's own test allows 2,400 s), as IB's runs found: it cannot end on the box in its time. The files
+it loads that differ from the trunk are six of the sim's: turn-search.ts, bots.ts, player-cause.ts,
+player-cause-runs.ts, pool.ts, cli.ts. None changes a decision unless a spec states `maxSteps` (`decisionCounter`
+gives no cap without it, and `spent` is then false), which no player of the first game states; pool.ts changes only
+how many threads a tool given no count takes. So its trace and text digest cannot move.
