@@ -714,8 +714,10 @@ class TargetRule:
     keywords), ``"avatar"`` the player, ``"graveyard"`` a card in the
     graveyard. ``side`` says whose: the opponent's, your own, or either
     (the opponent's first). The other fields narrow the list: at most
-    ``max_hp`` HP left (``hp_left``), a card of ``card_type``, a card with
-    ``subtype``, and with ``untargeted`` a card that has no rule itself.
+    ``max_hp`` HP left (``hp_left``), with ``wounded`` only a mob with damage
+    marked on it (damage never heals, so a mob hit once stays wounded), a
+    card of ``card_type``, a card with ``subtype``, and with ``untargeted`` a
+    card that has no rule itself.
     """
 
     reaches: tuple[Reach, ...]
@@ -724,6 +726,7 @@ class TargetRule:
     card_type: Optional[CardType] = None
     subtype: Optional[str] = None
     untargeted: bool = False
+    wounded: bool = False
 
 
 ENEMY_TARGET = TargetRule(("mob", "front", "avatar"))  # "a target", "Deal N"
@@ -797,9 +800,12 @@ def _reached(state: GameState, rule: TargetRule, reach: Reach, side: str) -> lis
         return [oid for oid in fronts if oid and _fits(state.objects[oid], rule)]
     if reach == "mob":
         # HP left is read only for a rule that caps it: each read is a query.
+        # A wound is read from the object's state, with no query.
         return [
             obj.id for obj in battle_row(state, side)
-            if _fits(obj, rule) and (rule.max_hp is None or hp_left(obj, state) <= rule.max_hp)
+            if _fits(obj, rule)
+            and (not rule.wounded or obj.state.damage > 0)
+            and (rule.max_hp is None or hp_left(obj, state) <= rule.max_hp)
         ]
     graveyard = state.zones.get(f"graveyard_{side}")
     cards = (state.objects.get(oid) for oid in (graveyard.objects if graveyard else []))

@@ -213,15 +213,16 @@ def _on_attack_if_raid(damage: int):
 
 
 def _wounded_destroy(threshold: int):
-    """Destroy a target mob, either side's, with ``threshold`` HP left or less."""
+    """Destroy a target wounded mob (damage marked on it), either side's,
+    with ``threshold`` HP left or less."""
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
-        if mc.hp_left(target, state) > threshold:
+        if target.state.damage <= 0 or mc.hp_left(target, state) > threshold:
             return []
         return [Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": target.id, "reason": "mct_wounded"}, source=obj.id)]
-    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold))(effect)
+    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold, wounded=True))(effect)
 
 
 def _two_effects(*effects):

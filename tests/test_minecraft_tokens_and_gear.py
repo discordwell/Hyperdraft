@@ -93,3 +93,26 @@ def test_every_card_that_may_hit_an_enemy_target_says_so():
         and "to a target" not in card.text.lower() and "to target" not in card.text.lower()
     ]
     assert silent == ["Ominous Bottle"]
+
+
+# ---------------------------------------------------------------------------
+# Wardens Warning destroys only a wounded mob
+# ---------------------------------------------------------------------------
+
+def test_wardens_warning_lists_only_a_wounded_mob():
+    game, me, them = _new_game()
+    helper = _object(game, them, "Steve's Helper")  # 1/2, never hit
+    zombie = _object(game, them, "Zombie")          # 2/2, hit once
+    zombie.state.damage = 1
+    warning = _object(game, me, "Wardens Warning", ZoneType.HAND)
+    redstone = me.mc_materials["redstone"]
+
+    assert mc.target_choices(game.state, me.id, warning) == [zombie.id]
+    assert mc.play_card(game, me.id, warning.id, target_id=helper.id) == (
+        False, "Wardens Warning cannot target Steve's Helper", [])
+    assert helper.zone == ZoneType.BATTLEFIELD
+    assert warning.zone == ZoneType.HAND
+    assert me.mc_materials["redstone"] == redstone
+
+    assert mc.play_card(game, me.id, warning.id, target_id=zombie.id)[:2] == (True, "Action resolved")
+    assert zombie.zone == ZoneType.GRAVEYARD
