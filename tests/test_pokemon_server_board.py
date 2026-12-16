@@ -32,8 +32,11 @@ from src.engine.types import ZoneType
 from tests.test_pokemon_log import _on_table, _scripted_bot, _until
 
 
-def _mode(t, viewer=None):
-    return t.session.get_client_state(t.human if viewer is None else viewer).mode_state
+def _mode(t, viewer="person"):
+    """The ``mode_state`` sent to ``viewer``: the person by default, None for a spectator."""
+    mode = t.session.get_client_state(t.human if viewer == "person" else viewer).mode_state
+    assert {"actions", "choice_cards"} <= set(mode), f"the state sends no offers: mode_state {mode!r}"
+    return mode
 
 
 def _key(payload) -> str:
@@ -102,7 +105,7 @@ def test_the_other_seat_and_a_spectator_get_no_offers_and_no_choice_cards():
         _position(t)
         assert _mode(t)["actions"]
         assert _mode(t, t.bot) == {"actions": [], "choice_cards": {}}
-        assert t.session.get_client_state(None).mode_state == {"actions": [], "choice_cards": {}}
+        assert _mode(t, None) == {"actions": [], "choice_cards": {}}
 
     _on_table(test)
 
@@ -122,7 +125,7 @@ def test_a_nest_balls_options_are_sent_as_cards_to_the_searching_seat_only():
         assert await _until(t.waits_on_choice)
         state = t.session.get_client_state(t.human)
         options = [o["id"] for o in state.pending_choice.options]
-        cards = state.mode_state["choice_cards"]
+        cards = _mode(t)["choice_cards"]
         assert sorted(cards) == sorted(options)
         assert sorted(card.name for card in cards.values()) == ["Lapras", "Pidgey"]
         assert state.mode_state["actions"] == []
