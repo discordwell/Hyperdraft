@@ -254,7 +254,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": "a stuck measure: its gate's measure stopped on a chunk far past its fellows",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -276,18 +276,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "11 defects still open: Looker-screen 1 (rest): at 1024 by 768 and 1280 by 720 two Heelers still overlap each other and stand 20 px over the rail; one foe height at the figure-size line and a plate under the feet leave no room.; First-timer 8: when a foe falls, the foes left move to new places in one step.; Looker-screen 5 (rest): at ten flatcars each car stands 44 px at 1440 by 900; one side-on row is the width's limit.; Looker-screen 7: the Devil's intent chips stand on his chest.; Looker-screen 8: a foe aboard's plate stands over a Heeler's head (fight-three-places, 1440 by 900).; Looker-screen 10 (rest): the next hand is dealt before the gauge refills during the replay.; First-timer 11: the fight open today is also drawn on the day it must be fought by, reading as two fights.; First-timer 13: a hard fight's reward has two picks and its card row no heading.; First-timer 17: the hooked car's tooltip stays after the Hook Car falls.; Looker-rules 11 (part): CowTrain's mark is on no engine, sign or notice.; Input loop: stage-contract.spec's 'a replay draws the same twice' fails: the stage's picture differs at frame 8 (160 ms) between two replays, in the full run and alone; cause not found (this round's one stage change is the foes ahead facing right).",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_aa6c6a9f-647",
-      "started": "2026-12-15T05:09:51.414Z",
-      "progress": "2026-12-15T16:18:21.468Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-16T04:44:52.300Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -297,19 +296,34 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-15T05:09:51.414Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "First-timer 1: a foe's hit on a car is not named before it lands, so the player cannot tell which car to guard. (waits on ask T7-early-named)",
+          "Looker-rules 1: the story's scenes between fights never play (The Devil Rides Up, The Back Car, Who's Driving?), so Clinker is never introduced. (waits on ask T7-scene-days)",
+          "Looker-rules 3: Coupling Rod's car says it swaps two carriages and swaps nothing on flatcar 1. (waits on ask T7-car-words, T7-early-rod-ends)",
+          "Looker-rules 4: the chart cannot be planned on: days ahead show only the days the rules fix. (waits on ask T7-early-ahead-days)",
+          "Looker-rules 5, first-timer 9: the train stands still on a still ground (LN221). (waits on ask T6-moving-ground)",
+          "Tuning: Drag in every run's first fight switches the train off, and Act 1 on starters has turns where the train does nothing (looker-rules 6, first-timer 10). (waits on ask T7-expert-loses)",
+          "Looker-screen 11: the intro's picture runs under the run bar. (waits on ask T7-intro-bar-room)",
+          "Looker-rules 9: at 1024 by 768 the intro's last CONTINUE stands on END TURN, and a second press ends turn 1. (waits on ask T7-intro-continue-press)",
+          "Looker-screen 9 (rest): with Names on, the run bar's money, day and deck glyphs keep no name. (waits on ask T7-names-bar)",
+          "First-timer 14 and 15: the card words mix carriage, car and flatcar, and the Ear Tag's face names the difficulty. (waits on ask T7-cold-words, T7-ear-tag-words)",
+          "Input loop: start.spec reads 0 frames of a fight when the click lands after its recorder's 400 ms of quiet (all six alone; motion off passed in the full run), and at light and lively the hero's entry fails as at p0. (waits on ask T7-start-click-race, T7-early-hero-entry)",
+          "Input loop: play.spec's first test times out while loops/play-plan.ts plays seeds with the sim's expert (about 39 minutes of its 20). (waits on ask T7-play-plan-time)",
+          "Input loop: wide-card.spec throws on a face with no .card-text, as at p0. (waits on ask T7-early-chip-text)"
+        ],
         "pictures": [],
         "advisories": []
       },
@@ -484,7 +498,8 @@
             }
           }
         }
-      }
+      },
+      "follow": null
     },
     "T8": {
       "status": "pending",
@@ -1449,16 +1464,29 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": null,
+  "halt": {
+    "reason": "machine",
+    "stage": "T5",
+    "round": 2,
+    "message": "The run of last-train holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 2. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 39 of 40 chunks done; STOPPED (lab.chunk-stuck): chunk runs 30 (runs, seeds 1001053 to 1001081) ran 54 min, past the hard bound of 54 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/player-cause.chunks/mxpe5pvh-xylvos.json No fix round is opened, since the work was not at fault. Still moving: T7. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game last-train --regate T5 --why \"<what mended the measure>\"`.",
+    "at": "2026-12-16T04:44:27.216Z",
+    "alone": true
+  },
   "messages": [
     "halt|machine|T5|r2|2026-12-15T14:37:36.571Z",
-    "halt|machine|T5|r2|2026-12-15T19:32:53.765Z"
+    "halt|machine|T5|r2|2026-12-15T19:32:53.765Z",
+    "halt|machine|T5|r2|2026-12-16T04:44:27.216Z"
   ],
   "outbox": [
     {
       "key": "halt|machine|T5|r2|2026-12-15T19:32:53.765Z",
       "message": "The run of last-train holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 2. Its gate's measures were not made: its job ended with no result 2 times (its log: yard/runs/last-train/jobs/T5/r2/gate/1b0103571953.log; it ends:   wall budget 12.4 h a start (2 times the estimate here, at least 0.5 h) /   done 3 of 8 chunks at 7918 thread-seconds a chunk, measured; left 5: 11.0 thread-hours, about 2.7 h /   disk: the output left: 31 MB and the floor of 5.0 GiB need 5.0 GiB; this volume has 76.5 GiB free). No check makes them in line, and no fix round is opened, since the gate has read nothing. Still moving: T7. Once the measure is mended, the session starts its job again: `pnpm yard advance --game last-train --regate T5 --why \"<what mended the measure>\"`.",
       "at": "2026-12-15T19:32:53.765Z"
+    },
+    {
+      "key": "halt|machine|T5|r2|2026-12-16T04:44:27.216Z",
+      "message": "The run of last-train holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 2. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 39 of 40 chunks done; STOPPED (lab.chunk-stuck): chunk runs 30 (runs, seeds 1001053 to 1001081) ran 54 min, past the hard bound of 54 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/player-cause.chunks/mxpe5pvh-xylvos.json No fix round is opened, since the work was not at fault. Still moving: T7. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game last-train --regate T5 --why \"<what mended the measure>\"`.",
+      "at": "2026-12-16T04:44:27.216Z"
     }
   ],
   "sentBack": null,
