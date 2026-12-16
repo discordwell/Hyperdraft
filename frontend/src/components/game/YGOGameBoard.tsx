@@ -1527,8 +1527,7 @@ export function YGOGameBoard({
           onFlipSummon={() => { onFlipSummon(selectedFieldCard!); clearSelections(); }}
           onChangePosition={() => { onChangePosition(selectedFieldCard!); clearSelections(); }}
           onActivateCard={() => selectedHandCardData && beginActivate(selectedHandCardData)}
-          onActivateSet={() => selectedFieldCardData && beginActivate(selectedFieldCardData)}
-          onUseEffect={() => selectedFieldCardData && beginActivate(selectedFieldCardData)}
+          onActivateField={() => selectedFieldCardData && beginActivate(selectedFieldCardData)}
           onSetSpellTrap={() => { onSetSpellTrap(selectedHandCard!); clearSelections(); }}
           onAttack={() => { setAttackMode(selectedFieldCard); setSelectedFieldCard(null); }}
           onCancelAttack={() => setAttackMode(null)}

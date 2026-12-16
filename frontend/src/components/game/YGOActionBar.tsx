@@ -33,8 +33,8 @@ interface YGOActionBarProps {
   onFlipSummon: () => void;
   onChangePosition: () => void;
   onActivateCard: () => void;
-  onActivateSet: () => void;
-  onUseEffect: () => void;
+  /** Activate the selected field card: a set Spell or Trap, or a monster's effect. */
+  onActivateField: () => void;
   onSetSpellTrap: () => void;
   onAttack: () => void;
   onCancelAttack: () => void;
@@ -61,8 +61,7 @@ export function YGOActionBar({
   onFlipSummon,
   onChangePosition,
   onActivateCard,
-  onActivateSet,
-  onUseEffect,
+  onActivateField,
   onSetSpellTrap,
   onAttack,
   onCancelAttack,
@@ -129,7 +128,7 @@ export function YGOActionBar({
         {/* Field card actions */}
         {selectedFieldCard && isSetSpellTrap && (
           <button
-            onClick={onActivateSet}
+            onClick={onActivateField}
             className="px-3 py-1.5 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold rounded transition-colors"
           >
             Activate
@@ -137,7 +136,7 @@ export function YGOActionBar({
         )}
         {selectedFieldCard && effectName && (
           <button
-            onClick={onUseEffect}
+            onClick={onActivateField}
             className="px-3 py-1.5 bg-orange-700 hover:bg-orange-600 text-white text-xs font-bold rounded transition-colors"
           >
             Use {effectName}

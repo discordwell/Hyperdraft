@@ -48,18 +48,13 @@ def _picks(request: "PlayerActionRequest") -> list[str]:
     return list(request.targets[0]) if request.targets else []
 
 
-def _attack(target: Callable[["PlayerActionRequest"], Optional[str]]):
-    def build(session: "GameSession", request: "PlayerActionRequest") -> dict:
-        return {"action_type": "declare_attack", "attacker_id": request.source_id or request.card_id,
-                "target_id": target(request)}
-    return build
+def _on(action_type: str, request: "PlayerActionRequest", **fields: Any) -> dict:
+    return {"action_type": action_type, "card_id": request.card_id, **fields}
 
 
-def _on_card(action_type: str, **picks: Callable[["PlayerActionRequest"], list[str]]):
-    def build(session: "GameSession", request: "PlayerActionRequest") -> dict:
-        return {"action_type": action_type, "card_id": request.card_id,
-                **{key: read(request) for key, read in picks.items()}}
-    return build
+def _attack(request: "PlayerActionRequest", target_id: Optional[str]) -> dict:
+    return {"action_type": "declare_attack", "attacker_id": request.source_id or request.card_id,
+            "target_id": target_id}
 
 
 def _activation(session: "GameSession", request: "PlayerActionRequest") -> dict:
@@ -76,15 +71,14 @@ def _activation(session: "GameSession", request: "PlayerActionRequest") -> dict:
 # Each request type the session routes here (``session._YGO_ACTION_TYPES``), as the engine's
 # action; the chain's two answer that there is nothing to respond to until YGO-8's window.
 _MOVES: dict[str, Callable[["GameSession", "PlayerActionRequest"], dict]] = {
-    "YGO_NORMAL_SUMMON": _on_card("normal_summon", tribute_ids=_picks),
-    "YGO_SET_MONSTER": _on_card("set_monster", tribute_ids=_picks),
-    "YGO_FLIP_SUMMON": _on_card("flip_summon"),
-    "YGO_CHANGE_POSITION": _on_card("change_position"),
+    "YGO_NORMAL_SUMMON": lambda session, request: _on("normal_summon", request, tribute_ids=_picks(request)),
+    "YGO_SET_MONSTER": lambda session, request: _on("set_monster", request, tribute_ids=_picks(request)),
+    "YGO_FLIP_SUMMON": lambda session, request: _on("flip_summon", request),
+    "YGO_CHANGE_POSITION": lambda session, request: _on("change_position", request),
     "YGO_ACTIVATE": _activation,
-    "YGO_SET_SPELL_TRAP": _on_card("set_spell_trap"),
-    "YGO_DECLARE_ATTACK": _attack(lambda request: request.targets[0][0]
-                                  if request.targets and request.targets[0] else None),
-    "YGO_DIRECT_ATTACK": _attack(lambda request: None),
+    "YGO_SET_SPELL_TRAP": lambda session, request: _on("set_spell_trap", request),
+    "YGO_DECLARE_ATTACK": lambda session, request: _attack(request, (_picks(request) or [None])[0]),
+    "YGO_DIRECT_ATTACK": lambda session, request: _attack(request, None),
     "YGO_END_TURN": lambda session, request: {"action_type": "end_turn"},
     "YGO_END_PHASE": lambda session, request: {"action_type": "end_phase"},
 }
@@ -182,11 +176,11 @@ def _card_picks(session: "GameSession", game_state: Any, viewer: str) -> dict[st
         if declared and (in_hand or not monster):
             entry["targets"] = [
                 {"what": t.what, "count": t.count,
-                 "ids": [oid for oid in seen if oid != obj.id and t.legal(game_state, viewer, objects[oid])]}
+                 "ids": [cid for cid in seen if cid != oid and t.legal(game_state, viewer, objects[cid])]}
                 for t in declared]
         activation = getattr(card_def, "ygo_activation", None)
         if activation is not None and not (monster and in_hand):
-            entry["options"] = [[{"id": oid, "name": _shown_name(viewer, objects[oid])} for oid in option]
+            entry["options"] = [[{"id": cid, "name": _shown_name(viewer, objects[cid])} for cid in option]
                                 for option in activation.options(game_state, viewer, obj)]
         if monster and not in_hand and _effect_ready(session, viewer, obj):
             entry["effect"] = True
