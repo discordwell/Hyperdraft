@@ -305,19 +305,13 @@ def _mtg_move(session, human, states, tried):
 
 
 def _hs_move(session, human, states, tried):
-    from src.engine.hearthstone_legal_actions import legal_hearthstone_actions
-
-    candidates = []
-    for action in legal_hearthstone_actions(session.game, human):
-        payload = action.get("payload", {})
-        atype = action.get("type")
-        if atype == "HS_END_TURN":
-            continue
-        targets = payload.get("targets") or ([payload["target_id"]] if payload.get("target_id") else [])
-        candidates.append(_request(
-            action_type=atype, player_id=human, card_id=payload.get("card_id"),
-            source_id=payload.get("attacker_id"), targets=[list(targets)] if targets else None,
-        ))
+    """The person's offers (``mode_state.legal`` of its client state, the engine's legal list) in
+    order, each sent as its ``request`` with the player id, as the board sends it: a Choose One
+    option and a minion's place included. End Turn when every offer was tried this turn."""
+    view = states["human"]
+    offers = (view.mode_state or {}).get("legal", []) if view is not None else []
+    candidates = [_request(player_id=human, **offer["request"])
+                  for offer in offers if offer["type"] != "HS_END_TURN"]
     turn_key = session.game.turn_manager.turn_number
     return _first_fresh(tried, turn_key, candidates, _request(action_type="HS_END_TURN", player_id=human))
 
