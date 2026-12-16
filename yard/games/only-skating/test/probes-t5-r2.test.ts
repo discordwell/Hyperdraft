@@ -320,10 +320,12 @@ describe("rules 9 and 10, first-timer 3: the words a hit grows by, a card with a
     const [fs, kt] = [game.content.cards[cardId("frontside_180")]!, game.content.cards[cardId("kick_turn")]!];
     expect(fs.type !== "junk" && kt.type !== "junk" && fs.base.cost < kt.base.cost).toBe(true);
   });
-  it("first-timer 3: the run opens on the story's zine and call, with the Deep End and the warning against the dark", () => {
+  it("first-timer 3: the run opens on the story's opening scene, with the Deep End and the warning against the dark", () => {
+    // The intro is said as pictured screens since T7 (content/intro.ts); its words are read in either form.
     const intro = game.content.intro;
-    expect(intro?.lines?.join(" ")).toContain("Deep End");
-    expect(intro?.lines?.join(" ")).toContain("never ends well");
+    const said = [...(intro?.lines ?? []), ...(intro?.screens ?? []).flatMap((s) => s.lines.map((l) => (typeof l === "string" ? l : l.text)))].join(" ");
+    expect(said).toContain("Deep End");
+    expect(said).toContain("never ends well");
   });
   it("first-timer 4: a debt with no gift sends a Bailiff named as a debt's", () => {
     const s = fightOf(game, "a1_boss", Array(10).fill("brace"), { hp: 999, debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: null, from: "card" }], nextId: 2 }) });
