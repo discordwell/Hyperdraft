@@ -479,17 +479,17 @@
       ]
     },
     "T7": {
-      "status": "running",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "the gate failed on what leaves the game playable: screen.glyphs (fail: the status winded of hero shows no count)",
+      "why": "the gate failed: run.stage-end (fail: is outside T7's declared paths (the graphics lane)); carried, not this round's work: screen.glyphs, art.screens",
       "work": [
         "look-fix"
       ],
-      "run": "wf_4db7e06f-2b4",
-      "started": "2026-12-16T04:43:44.930Z",
-      "progress": "2026-12-16T04:43:44.930Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-16T13:26:31.969Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -497,7 +497,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -727,7 +727,25 @@
           }
         }
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "screen.glyphs",
+          "cls": "gate",
+          "round": 2,
+          "what": "the status winded of hero shows no count",
+          "to": "G2",
+          "note": "LN406"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880)",
+          "to": "G1",
+          "note": "LN407"
+        }
+      ]
     },
     "T8": {
       "status": "pending",
