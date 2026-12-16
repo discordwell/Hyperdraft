@@ -1,6 +1,6 @@
 # only-skating: launches printed
 
-Play now: `pnpm yard play --game only-skating` serves the copy registered from df9abd44ed88b8034ad63a4ff37c5fa99c9af731 (df9abd44ed88), of 2026-12-15, 34 hours old; the trunk holds no client now.
+Play now: `pnpm yard play --game only-skating` serves the copy registered from df9abd44ed88b8034ad63a4ff37c5fa99c9af731 (df9abd44ed88), of 2026-12-15, 38 hours old; the trunk holds no client now.
 
 Grade so far: complete, untuned (bands open at T5: content.counts-explained: 4 out, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.

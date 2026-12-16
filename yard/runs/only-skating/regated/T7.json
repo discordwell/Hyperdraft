@@ -1,0 +1,8 @@
+[
+  {
+    "round": 2,
+    "why": "the stage's end refused one file only: a gameplay test mended in the graphics lane at the hand merge (LN404); the same mend is on the trunk now (79aa10eba), so the lane takes it from there and nothing is left outside T7's paths",
+    "at": "2026-12-16T17:02:38.956Z",
+    "trunk": "26243cebcb18f3faf86606e944aea2cbf37c04fc"
+  }
+]
