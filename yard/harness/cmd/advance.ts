@@ -518,12 +518,19 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // A stage the machine's halt keeps at its gate, or the machine holds there (state.ts `atGate`), whether or not the
   // run's one halt still names it: no fix round was opened, so none is given back.
   const named = s.halt?.reason === "machine" && s.halt.stage === id;
-  const machine = named || (st.status === "gating" && atGate(st.hold));
+  // A stage that waits on its gate's measures (MEASURES_HOLD) is read again too, once the job's process is gone: a job
+  // that ended with no result is started again by the next advance on the lane's own tree, which holds no mend the
+  // trunk has since taken (the fifth game's T5, 2026-12-16: a job placed on a machine slowed from outside was stopped at
+  // its wall budget, the mend was on the trunk, and the regate was refused). While the job lives nothing moves under it.
+  const making = st.status === "gating" && st.hold === MEASURES_HOLD ? readJobPlan(gateJobPlanFile(dir, id, st.round)) : null;
+  if (making !== null && jobAlive(making)) throw new Error(`--regate ${id}: its gate's measures are being made by a job (process ${making.pid}); a regate starts the job again on the trunk once that one has ended. ${waitLine(o.game)}`);
+  const ended = st.status === "gating" && st.hold === MEASURES_HOLD;
+  const machine = named || ended || (st.status === "gating" && atGate(st.hold));
   const g = stageOf(id);
   const L = st.loop;
   let round: number;
   if (machine) {
-    if (st.status !== "gating" || !atGate(st.hold)) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
+    if (st.status !== "gating" || !(ended || atGate(st.hold))) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
     round = st.round;
   } else {
     const gates = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`));
